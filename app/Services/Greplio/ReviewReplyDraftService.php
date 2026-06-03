@@ -5,6 +5,9 @@ namespace App\Services\Greplio;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
+use App\Models\Tenant;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Str;
 
 class ReviewReplyDraftService
@@ -35,6 +38,98 @@ class ReviewReplyDraftService
                 'is_risky' => $review->is_risky,
             ],
         ]);
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    public function approve(ReviewReplyDraft $draft, User $user, Tenant $tenant): ReviewReplyDraft
+    {
+        $this->authorizeDraftForTenant($draft, $user, $tenant);
+
+        $draft->update([
+            'status' => ReviewReplyDraftStatus::APPROVED,
+            'approved_by_user_id' => $user->id,
+            'approved_at' => now(),
+            'rejected_by_user_id' => null,
+            'rejected_at' => null,
+            'rejection_reason' => null,
+        ]);
+
+        return $draft->refresh();
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    public function reject(ReviewReplyDraft $draft, User $user, Tenant $tenant, ?string $reason = null): ReviewReplyDraft
+    {
+        $this->authorizeDraftForTenant($draft, $user, $tenant);
+
+        $draft->update([
+            'status' => ReviewReplyDraftStatus::REJECTED,
+            'approved_by_user_id' => null,
+            'approved_at' => null,
+            'rejected_by_user_id' => $user->id,
+            'rejected_at' => now(),
+            'rejection_reason' => $reason,
+        ]);
+
+        return $draft->refresh();
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    public function resetRejectedToDraft(ReviewReplyDraft $draft, User $user, Tenant $tenant): ReviewReplyDraft
+    {
+        $this->authorizeDraftForTenant($draft, $user, $tenant);
+
+        if ($draft->status !== ReviewReplyDraftStatus::REJECTED) {
+            return $draft->refresh();
+        }
+
+        $draft->update([
+            'status' => ReviewReplyDraftStatus::DRAFT,
+            'rejected_by_user_id' => null,
+            'rejected_at' => null,
+            'rejection_reason' => null,
+        ]);
+
+        return $draft->refresh();
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    public function markNeedsApproval(ReviewReplyDraft $draft, User $user, Tenant $tenant): ReviewReplyDraft
+    {
+        $this->authorizeDraftForTenant($draft, $user, $tenant);
+
+        $draft->update([
+            'status' => ReviewReplyDraftStatus::NEEDS_APPROVAL,
+            'approved_by_user_id' => null,
+            'approved_at' => null,
+        ]);
+
+        return $draft->refresh();
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    private function authorizeDraftForTenant(ReviewReplyDraft $draft, User $user, Tenant $tenant): void
+    {
+        $draft->loadMissing('review');
+
+        if (
+            $draft->tenant_id !== $tenant->id
+            || $draft->location_id !== $draft->review->location_id
+            || $draft->tenant_id !== $draft->review->tenant_id
+            || ! $user->canAccessTenant($tenant)
+        ) {
+            throw new AuthorizationException('You are not authorized to manage this review reply draft.');
+        }
     }
 
     /**

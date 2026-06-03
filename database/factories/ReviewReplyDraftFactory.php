@@ -34,6 +34,11 @@ class ReviewReplyDraftFactory extends Factory
             'metadata' => [
                 'source' => 'factory',
             ],
+            'approved_by_user_id' => null,
+            'approved_at' => null,
+            'rejected_by_user_id' => null,
+            'rejected_at' => null,
+            'rejection_reason' => null,
         ];
     }
 }

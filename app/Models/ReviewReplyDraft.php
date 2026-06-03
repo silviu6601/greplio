@@ -21,6 +21,11 @@ class ReviewReplyDraft extends Model
         'draft_text',
         'generator_slug',
         'metadata',
+        'approved_by_user_id',
+        'approved_at',
+        'rejected_by_user_id',
+        'rejected_at',
+        'rejection_reason',
     ];
 
     protected $attributes = [
@@ -32,6 +37,8 @@ class ReviewReplyDraft extends Model
     {
         return [
             'metadata' => 'array',
+            'approved_at' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
     }
 
@@ -62,5 +69,15 @@ class ReviewReplyDraft extends Model
     public function review(): BelongsTo
     {
         return $this->belongsTo(Review::class);
+    }
+
+    public function approvedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_user_id');
+    }
+
+    public function rejectedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by_user_id');
     }
 }
