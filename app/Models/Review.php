@@ -87,4 +87,9 @@ class Review extends Model
     {
         return $this->hasMany(ReviewRiskAlert::class);
     }
+
+    public function replyDrafts(): HasMany
+    {
+        return $this->hasMany(ReviewReplyDraft::class);
+    }
 }

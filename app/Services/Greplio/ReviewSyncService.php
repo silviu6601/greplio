@@ -18,7 +18,8 @@ use Throwable;
 class ReviewSyncService
 {
     public function __construct(
-        private ReviewRiskClassifier $reviewRiskClassifier
+        private ReviewRiskClassifier $reviewRiskClassifier,
+        private ReviewReplyDraftService $reviewReplyDraftService,
     ) {}
 
     /**
@@ -180,6 +181,8 @@ class ReviewSyncService
                     $review,
                     array_values(array_filter($options['industry_keywords'] ?? [])),
                 );
+
+                $this->reviewReplyDraftService->createDraftForReview($review, $options);
             }
 
             return [$newReviewsCount, $updatedReviewsCount];
