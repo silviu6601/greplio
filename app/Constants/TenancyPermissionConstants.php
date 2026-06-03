@@ -53,4 +53,10 @@ class TenancyPermissionConstants
     public const PERMISSION_DELETE_LOCATIONS = 'tenancy: delete locations';
 
     public const PERMISSION_MANAGE_LOCATION_IDENTITIES = 'tenancy: manage location identities';
+
+    public const PERMISSION_VIEW_REVIEWS = 'tenancy: view reviews';
+
+    public const PERMISSION_MANAGE_REVIEWS = 'tenancy: manage reviews';
+
+    public const PERMISSION_MANAGE_REVIEW_SYNCS = 'tenancy: manage review syncs';
 }

@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Services\Greplio;
+
+use App\Constants\ReviewSyncStatus;
+use App\Models\ExternalLocationIdentity;
+use App\Models\Location;
+use App\Models\Review;
+use App\Models\ReviewSyncRun;
+use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+class ReviewSyncService
+{
+    /**
+     * @param  array<string, mixed>  $options
+     */
+    public function sync(Location $location, ReviewProviderInterface $provider, ?ExternalLocationIdentity $identity = null, array $options = []): ReviewSyncRun
+    {
+        $this->ensureIdentityBelongsToLocation($location, $identity);
+
+        $syncRun = ReviewSyncRun::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity?->id,
+            'provider_slug' => $provider->providerSlug(),
+            'status' => ReviewSyncStatus::RUNNING,
+            'started_at' => now(),
+            'requested_depth' => (int) ($options['depth'] ?? 0),
+            'metadata' => [
+                'options' => $options,
+            ],
+        ]);
+
+        try {
+            $reviews = $provider->fetchReviews($location, $identity, $options);
+            [$newReviewsCount, $updatedReviewsCount] = $this->upsertReviews($location, $provider, $identity, $reviews);
+
+            $syncRun->update([
+                'status' => ReviewSyncStatus::COMPLETED,
+                'finished_at' => now(),
+                'reviews_found' => count($reviews),
+                'new_reviews_count' => $newReviewsCount,
+                'updated_reviews_count' => $updatedReviewsCount,
+            ]);
+
+            return $syncRun->refresh();
+        } catch (Throwable $exception) {
+            $syncRun->update([
+                'status' => ReviewSyncStatus::FAILED,
+                'finished_at' => now(),
+                'error_message' => $exception->getMessage(),
+            ]);
+
+            throw $exception;
+        }
+    }
+
+    private function ensureIdentityBelongsToLocation(Location $location, ?ExternalLocationIdentity $identity): void
+    {
+        if ($identity === null) {
+            return;
+        }
+
+        if ($identity->tenant_id !== $location->tenant_id || $identity->location_id !== $location->id) {
+            throw new \InvalidArgumentException('The external location identity does not belong to the selected location.');
+        }
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $reviews
+     * @return array{0: int, 1: int}
+     */
+    private function upsertReviews(Location $location, ReviewProviderInterface $provider, ?ExternalLocationIdentity $identity, array $reviews): array
+    {
+        return DB::transaction(function () use ($location, $provider, $identity, $reviews): array {
+            $newReviewsCount = 0;
+            $updatedReviewsCount = 0;
+
+            foreach ($reviews as $reviewData) {
+                $review = Review::query()->firstOrNew([
+                    'tenant_id' => $location->tenant_id,
+                    'location_id' => $location->id,
+                    'provider_slug' => $provider->providerSlug(),
+                    'external_review_id' => $reviewData['external_review_id'],
+                ]);
+
+                $review->fill(array_merge(
+                    Arr::only($reviewData, [
+                        'review_url',
+                        'reviewer_name',
+                        'reviewer_profile_url',
+                        'reviewer_profile_image_url',
+                        'rating',
+                        'rating_max',
+                        'review_text',
+                        'original_review_text',
+                        'original_language',
+                        'reviewed_at',
+                        'owner_reply_text',
+                        'owner_replied_at',
+                        'is_answered',
+                        'sentiment',
+                        'is_risky',
+                        'risk_score',
+                        'synced_at',
+                        'raw_payload',
+                    ]),
+                    [
+                        'tenant_id' => $location->tenant_id,
+                        'location_id' => $location->id,
+                        'external_location_identity_id' => $identity?->id,
+                        'provider_slug' => $provider->providerSlug(),
+                        'external_review_id' => $reviewData['external_review_id'],
+                    ],
+                ));
+
+                $review->exists ? $updatedReviewsCount++ : $newReviewsCount++;
+                $review->save();
+            }
+
+            return [$newReviewsCount, $updatedReviewsCount];
+        });
+    }
+}

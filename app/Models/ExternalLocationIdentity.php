@@ -6,6 +6,7 @@ use Database\Factories\ExternalLocationIdentityFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ExternalLocationIdentity extends Model
 {
@@ -55,5 +56,15 @@ class ExternalLocationIdentity extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);
+    }
+
+    public function reviewSyncRuns(): HasMany
+    {
+        return $this->hasMany(ReviewSyncRun::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
     }
 }

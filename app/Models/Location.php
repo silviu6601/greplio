@@ -46,6 +46,16 @@ class Location extends Model
         return $this->hasMany(ExternalLocationIdentity::class);
     }
 
+    public function reviewSyncRuns(): HasMany
+    {
+        return $this->hasMany(ReviewSyncRun::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
     public function getRouteKeyName(): string
     {
         return 'uuid';
