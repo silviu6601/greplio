@@ -20,6 +20,7 @@ class ReviewSyncService
     public function __construct(
         private ReviewRiskClassifier $reviewRiskClassifier,
         private ReviewReplyDraftService $reviewReplyDraftService,
+        private IndustryOnboardingPackService $industryOnboardingPackService,
     ) {}
 
     /**
@@ -204,7 +205,7 @@ class ReviewSyncService
 
                 $this->reviewRiskClassifier->classify(
                     $review,
-                    array_values(array_filter($options['industry_keywords'] ?? [])),
+                    $this->industryKeywords($location, $options),
                 );
 
                 $this->reviewReplyDraftService->createDraftForReview($review, array_merge($options, [
@@ -214,5 +215,17 @@ class ReviewSyncService
 
             return [$newReviewsCount, $updatedReviewsCount];
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $options
+     * @return array<int, string>
+     */
+    private function industryKeywords(Location $location, array $options): array
+    {
+        return array_values(array_filter(array_unique(array_merge(
+            $this->industryOnboardingPackService->industryKeywordsForTenant($location->tenant),
+            $options['industry_keywords'] ?? [],
+        ))));
     }
 }

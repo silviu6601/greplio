@@ -113,4 +113,9 @@ class Tenant extends Model
     {
         return $this->hasMany(ReputationTask::class);
     }
+
+    public function industryOnboardingSetting(): HasOne
+    {
+        return $this->hasOne(IndustryOnboardingSetting::class);
+    }
 }

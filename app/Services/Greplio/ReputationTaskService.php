@@ -17,6 +17,10 @@ use Illuminate\Support\Facades\DB;
 
 class ReputationTaskService
 {
+    public function __construct(
+        private IndustryOnboardingPackService $industryOnboardingPackService
+    ) {}
+
     /**
      * @param  array<string, mixed>  $data
      *
@@ -163,6 +167,14 @@ class ReputationTaskService
 
             return $tasks;
         });
+    }
+
+    /**
+     * @return array<int, array<string, string>>
+     */
+    public function defaultTaskTemplatesForTenant(Tenant $tenant): array
+    {
+        return $this->industryOnboardingPackService->defaultTaskTemplatesForTenant($tenant);
     }
 
     /**
