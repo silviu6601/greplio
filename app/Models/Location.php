@@ -66,6 +66,11 @@ class Location extends Model
         return $this->hasMany(ReviewReplyDraft::class);
     }
 
+    public function reviewRequestAssets(): HasMany
+    {
+        return $this->hasMany(ReviewRequestAsset::class);
+    }
+
     public function getRouteKeyName(): string
     {
         return 'uuid';

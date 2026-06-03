@@ -1,0 +1,216 @@
+<?php
+
+namespace App\Filament\Dashboard\Resources\ReviewRequestAssets;
+
+use App\Constants\ReviewRequestAssetStatus;
+use App\Constants\ReviewRequestAssetType;
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages\CreateReviewRequestAsset;
+use App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages\EditReviewRequestAsset;
+use App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages\ListReviewRequestAssets;
+use App\Models\Location;
+use App\Models\ReviewRequestAsset;
+use App\Services\TenantPermissionService;
+use BackedEnum;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Filament\Actions\Action;
+use Filament\Actions\EditAction;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
+
+class ReviewRequestAssetResource extends Resource
+{
+    protected static ?string $model = ReviewRequestAsset::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedQrCode;
+
+    protected static ?string $recordTitleAttribute = 'asset_type';
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make(__('Review Request Asset'))
+                    ->schema([
+                        Grid::make(2)
+                            ->schema([
+                                Select::make('location_id')
+                                    ->label(__('Location'))
+                                    ->options(fn () => Location::query()
+                                        ->where('tenant_id', Filament::getTenant()->id)
+                                        ->orderBy('name')
+                                        ->pluck('name', 'id')
+                                        ->toArray())
+                                    ->required()
+                                    ->searchable(),
+                                Select::make('asset_type')
+                                    ->label(__('Asset Type'))
+                                    ->options(ReviewRequestAssetType::options())
+                                    ->default(ReviewRequestAssetType::FRONT_DESK_SIGN)
+                                    ->required(),
+                                Select::make('status')
+                                    ->label(__('Status'))
+                                    ->options(ReviewRequestAssetStatus::options())
+                                    ->default(ReviewRequestAssetStatus::ACTIVE)
+                                    ->required(),
+                                Toggle::make('is_default')
+                                    ->label(__('Default Asset')),
+                                TextInput::make('review_link')
+                                    ->label(__('Review Link'))
+                                    ->url()
+                                    ->required()
+                                    ->maxLength(2048)
+                                    ->columnSpanFull(),
+                                Textarea::make('custom_message')
+                                    ->label(__('Message'))
+                                    ->default(ReviewRequestAsset::SAFE_DEFAULT_MESSAGE)
+                                    ->rows(3)
+                                    ->maxLength(500)
+                                    ->columnSpanFull(),
+                            ]),
+                    ])
+                    ->columnSpanFull(),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('location.name')
+                    ->label(__('Location'))
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('asset_type')
+                    ->label(__('Asset Type'))
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => ReviewRequestAssetType::options()[$state] ?? str($state)->headline()->toString())
+                    ->sortable(),
+                TextColumn::make('custom_message')
+                    ->label(__('Message'))
+                    ->limit(80)
+                    ->searchable(),
+                TextColumn::make('review_link')
+                    ->label(__('Review Link'))
+                    ->limit(60)
+                    ->searchable(),
+                TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => ReviewRequestAssetStatus::options()[$state] ?? str($state)->headline()->toString())
+                    ->sortable(),
+                IconColumn::make('is_default')
+                    ->label(__('Default'))
+                    ->boolean(),
+                TextColumn::make('updated_at')
+                    ->label(__('Updated At'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable(),
+            ])
+            ->filters([
+                SelectFilter::make('location_id')
+                    ->label(__('Location'))
+                    ->options(fn () => Location::query()
+                        ->where('tenant_id', Filament::getTenant()->id)
+                        ->orderBy('name')
+                        ->pluck('name', 'id')
+                        ->toArray()),
+                SelectFilter::make('asset_type')
+                    ->label(__('Asset Type'))
+                    ->options(ReviewRequestAssetType::options()),
+                SelectFilter::make('status')
+                    ->label(__('Status'))
+                    ->options(ReviewRequestAssetStatus::options()),
+            ])
+            ->recordActions([
+                Action::make('downloadPdf')
+                    ->label(__('Download PDF'))
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->action(function (ReviewRequestAsset $record) {
+                        $record->loadMissing('location');
+                        $payload = json_decode($record->qr_payload ?? '{}', true) ?: [];
+                        $pdf = Pdf::loadView('greplio.review-request-assets.printable', [
+                            'asset' => $record,
+                            'qrDataUri' => $payload['svg_data_uri'] ?? null,
+                        ]);
+                        $filename = Str::slug($record->location->name.' '.$record->asset_type).'.pdf';
+
+                        return response()->streamDownload(
+                            function () use ($pdf): void {
+                                echo $pdf->output();
+                            },
+                            $filename,
+                            ['Content-Type' => 'application/pdf'],
+                        );
+                    }),
+                EditAction::make(),
+            ])
+            ->defaultSort('updated_at', 'desc');
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListReviewRequestAssets::route('/'),
+            'create' => CreateReviewRequestAsset::route('/create'),
+            'edit' => EditReviewRequestAsset::route('/{record}/edit'),
+        ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->with('location')
+            ->where('tenant_id', Filament::getTenant()->id);
+    }
+
+    public static function canAccess(): bool
+    {
+        if (Filament::getTenant() === null || auth()->user() === null) {
+            return false;
+        }
+
+        /** @var TenantPermissionService $tenantPermissionService */
+        $tenantPermissionService = app(TenantPermissionService::class);
+
+        return $tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            auth()->user(),
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+        );
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Operations');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Review Request Assets');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Review Request Assets');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Review Request Asset');
+    }
+}

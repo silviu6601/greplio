@@ -103,4 +103,9 @@ class Tenant extends Model
     {
         return $this->hasOne(BrandVoiceSetting::class);
     }
+
+    public function reviewRequestAssets(): HasMany
+    {
+        return $this->hasMany(ReviewRequestAsset::class);
+    }
 }
