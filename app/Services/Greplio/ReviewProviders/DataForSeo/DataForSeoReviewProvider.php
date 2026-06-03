@@ -6,6 +6,7 @@ use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewSyncMetadata;
 use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
+use App\Services\Greplio\ReviewProviders\ReviewProviderNotReadyException;
 use Illuminate\Support\Carbon;
 use Throwable;
 
@@ -35,19 +36,23 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
     {
         $this->latestTaskId = null;
 
-        [$identifierKey, $identifierValue] = $this->resolveIdentifier($identity);
+        if (filled($options['task_id'] ?? null)) {
+            $this->latestTaskId = (string) $options['task_id'];
+        } else {
+            [$identifierKey, $identifierValue] = $this->resolveIdentifier($identity);
 
-        $taskResponse = $this->client->postGoogleReviewsTask([
-            [
-                'language_name' => (string) ($options['language_name'] ?? $options['language'] ?? 'English'),
-                'location_name' => (string) ($options['location_name'] ?? $this->defaultLocationName($location)),
-                'depth' => (int) ($options['depth'] ?? 10),
-                'sort_by' => 'newest',
-                $identifierKey => $identifierValue,
-            ],
-        ]);
+            $taskResponse = $this->client->postGoogleReviewsTask([
+                [
+                    'language_name' => (string) ($options['language_name'] ?? $options['language'] ?? 'English'),
+                    'location_name' => (string) ($options['location_name'] ?? $this->defaultLocationName($location)),
+                    'depth' => (int) ($options['depth'] ?? 10),
+                    'sort_by' => 'newest',
+                    $identifierKey => $identifierValue,
+                ],
+            ]);
 
-        $this->latestTaskId = $this->extractTaskId($taskResponse);
+            $this->latestTaskId = $this->extractTaskId($taskResponse);
+        }
 
         if ($this->latestTaskId === null) {
             throw new DataForSeoException('DataForSEO did not return a task id.');
@@ -55,7 +60,11 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
 
         $taskResultResponse = $this->client->getGoogleReviewsTask($this->latestTaskId);
 
-        if (! $this->taskHasResults($taskResultResponse)) {
+        if (! $this->taskIsReady($taskResultResponse)) {
+            throw new ReviewProviderNotReadyException($this->latestTaskId, 'DataForSEO review task is not ready yet.');
+        }
+
+        if ($this->extractReviewItems($taskResultResponse) === []) {
             return [];
         }
 
@@ -114,10 +123,19 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
         return filled($taskId) ? (string) $taskId : null;
     }
 
-    private function taskHasResults(array $response): bool
+    private function taskIsReady(array $response): bool
     {
-        return (int) data_get($response, 'tasks.0.status_code', 0) === 20000
-            && $this->extractReviewItems($response) !== [];
+        $taskStatusCode = (int) data_get($response, 'tasks.0.status_code', 0);
+
+        if ($taskStatusCode === 20000) {
+            return true;
+        }
+
+        if (in_array($taskStatusCode, [20100, 40601, 40602], true)) {
+            return false;
+        }
+
+        throw new DataForSeoException('DataForSEO task failed with status code '.$taskStatusCode.'.');
     }
 
     /**

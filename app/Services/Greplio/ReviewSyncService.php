@@ -9,6 +9,7 @@ use App\Models\Review;
 use App\Models\ReviewSyncRun;
 use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewSyncMetadata;
 use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
+use App\Services\Greplio\ReviewProviders\ReviewProviderNotReadyException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -23,18 +24,7 @@ class ReviewSyncService
     {
         $this->ensureIdentityBelongsToLocation($location, $identity);
 
-        $syncRun = ReviewSyncRun::query()->create([
-            'tenant_id' => $location->tenant_id,
-            'location_id' => $location->id,
-            'external_location_identity_id' => $identity?->id,
-            'provider_slug' => $provider->providerSlug(),
-            'status' => ReviewSyncStatus::RUNNING,
-            'started_at' => now(),
-            'requested_depth' => (int) ($options['depth'] ?? 0),
-            'metadata' => [
-                'options' => $options,
-            ],
-        ]);
+        $syncRun = $this->syncRun($location, $provider, $identity, $options);
 
         try {
             $reviews = $provider->fetchReviews($location, $identity, $options);
@@ -49,6 +39,16 @@ class ReviewSyncService
             ] + $this->providerSyncRunData($provider));
 
             return $syncRun->refresh();
+        } catch (ReviewProviderNotReadyException $exception) {
+            $syncRun->update([
+                'status' => ReviewSyncStatus::RUNNING,
+                'raw_task_id' => $exception->taskId,
+                'metadata' => array_merge($syncRun->metadata ?? [], [
+                    'last_not_ready_at' => now()->toISOString(),
+                ]),
+            ] + $this->providerSyncRunData($provider));
+
+            return $syncRun->refresh();
         } catch (Throwable $exception) {
             $syncRun->update([
                 'status' => ReviewSyncStatus::FAILED,
@@ -58,6 +58,40 @@ class ReviewSyncService
 
             throw $exception;
         }
+    }
+
+    private function syncRun(Location $location, ReviewProviderInterface $provider, ?ExternalLocationIdentity $identity, array $options): ReviewSyncRun
+    {
+        if (filled($options['review_sync_run_id'] ?? null)) {
+            $syncRun = ReviewSyncRun::query()
+                ->whereKey($options['review_sync_run_id'])
+                ->where('tenant_id', $location->tenant_id)
+                ->where('location_id', $location->id)
+                ->where('provider_slug', $provider->providerSlug())
+                ->firstOrFail();
+
+            if ($syncRun->external_location_identity_id !== $identity?->id) {
+                throw new InvalidArgumentException('The review sync run does not belong to the selected external location identity.');
+            }
+
+            return $syncRun;
+        }
+
+        return ReviewSyncRun::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity?->id,
+            'provider_slug' => $provider->providerSlug(),
+            'status' => ReviewSyncStatus::RUNNING,
+            'started_at' => now(),
+            'requested_depth' => (int) ($options['depth'] ?? 0),
+            'metadata' => [
+                'options' => Arr::except($options, [
+                    'review_sync_run_id',
+                    'task_id',
+                ]),
+            ],
+        ]);
     }
 
     private function ensureIdentityBelongsToLocation(Location $location, ?ExternalLocationIdentity $identity): void
