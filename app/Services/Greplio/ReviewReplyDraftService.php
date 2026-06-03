@@ -7,6 +7,7 @@ use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\ReviewReplyGenerators\Contracts\ReviewReplyGeneratorInterface;
 use App\Services\Greplio\ReviewReplyGenerators\ReviewReplyGeneratorResolver;
 use Illuminate\Auth\Access\AuthorizationException;
 
@@ -29,21 +30,39 @@ class ReviewReplyDraftService
         $status = $review->is_risky
             ? ReviewReplyDraftStatus::NEEDS_APPROVAL
             : ReviewReplyDraftStatus::DRAFT;
+        $generationContext = $this->generationContext($options);
+        $generator = $this->reviewReplyGeneratorResolver->resolve();
 
-        return ReviewReplyDraft::query()->firstOrCreate([
+        $draft = ReviewReplyDraft::query()->firstOrCreate([
             'tenant_id' => $review->tenant_id,
             'review_id' => $review->id,
         ], [
             'location_id' => $review->location_id,
             'status' => $status,
-            'draft_text' => $this->generateDraftText($review, $generationContext = $this->generationContext($options)),
-            'generator_slug' => $this->reviewReplyGeneratorResolver->resolve()->generatorSlug(),
+            'draft_text' => $this->generateDraftText($review, $generationContext, $generator),
+            'generator_slug' => $generator->generatorSlug(),
             'metadata' => [
                 'brand_voice' => $generationContext['brand_voice'],
                 'generator_context' => $generationContext,
                 'is_risky' => $review->is_risky,
             ],
         ]);
+
+        if ($draft->wasRecentlyCreated || ! $review->is_risky || $draft->status === ReviewReplyDraftStatus::NEEDS_APPROVAL) {
+            return $draft;
+        }
+
+        $draft->update([
+            'status' => ReviewReplyDraftStatus::NEEDS_APPROVAL,
+            'approved_by_user_id' => null,
+            'approved_at' => null,
+            'metadata' => array_merge($draft->metadata ?? [], [
+                'is_risky' => true,
+                'risk_reapproval_required_at' => now()->toISOString(),
+            ]),
+        ]);
+
+        return $draft->refresh();
     }
 
     /**
@@ -141,11 +160,9 @@ class ReviewReplyDraftService
     /**
      * @param  array<string, mixed>  $options
      */
-    private function generateDraftText(Review $review, array $generationContext): string
+    private function generateDraftText(Review $review, array $generationContext, ReviewReplyGeneratorInterface $generator): string
     {
-        return $this->reviewReplyGeneratorResolver
-            ->resolve()
-            ->generate($review, $generationContext);
+        return $generator->generate($review, $generationContext);
     }
 
     /**

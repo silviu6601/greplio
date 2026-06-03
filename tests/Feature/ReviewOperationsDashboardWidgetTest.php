@@ -98,6 +98,11 @@ class ReviewOperationsDashboardWidgetTest extends FeatureTest
         $this->assertTrue(ReviewOperationsOverviewWidget::canView());
     }
 
+    public function test_review_operations_widget_returns_false_without_authenticated_user(): void
+    {
+        $this->assertFalse(ReviewOperationsOverviewWidget::canView());
+    }
+
     private function setDashboardTenant($tenant): void
     {
         Filament::setCurrentPanel(

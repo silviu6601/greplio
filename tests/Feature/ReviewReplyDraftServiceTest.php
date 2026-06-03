@@ -85,6 +85,40 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertSame(1, ReviewReplyDraft::query()->where('tenant_id', $tenant->id)->where('review_id', $review->id)->count());
     }
 
+    public function test_existing_safe_draft_requires_approval_when_review_becomes_risky(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+
+        app(ReviewSyncService::class)->sync($location, $this->provider([
+            $this->reviewData([
+                'external_review_id' => 'escalating-draft-review',
+                'rating' => 5,
+                'review_text' => 'Helpful team.',
+                'is_answered' => false,
+            ]),
+        ]));
+
+        app(ReviewSyncService::class)->sync($location, $this->provider([
+            $this->reviewData([
+                'external_review_id' => 'escalating-draft-review',
+                'rating' => 1,
+                'review_text' => 'This was unsafe.',
+                'is_answered' => false,
+            ]),
+        ]));
+
+        $review = Review::query()->where('external_review_id', 'escalating-draft-review')->first();
+        $draft = ReviewReplyDraft::query()->where('review_id', $review->id)->first();
+
+        $this->assertTrue($review->is_risky);
+        $this->assertSame(ReviewReplyDraftStatus::NEEDS_APPROVAL, $draft->status);
+        $this->assertTrue($draft->metadata['is_risky']);
+        $this->assertArrayHasKey('risk_reapproval_required_at', $draft->metadata);
+    }
+
     public function test_reply_drafts_are_tenant_isolated(): void
     {
         $tenantA = $this->createTenant();

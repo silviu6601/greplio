@@ -41,6 +41,10 @@ class ReviewOperationsOverviewWidget extends BaseWidget
 
     public static function canView(): bool
     {
+        if (Filament::getTenant() === null || auth()->user() === null) {
+            return false;
+        }
+
         /** @var TenantPermissionService $tenantPermissionService */
         $tenantPermissionService = app(TenantPermissionService::class);
 

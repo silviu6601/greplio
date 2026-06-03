@@ -13,6 +13,11 @@ use App\Models\ReviewRiskAlert;
 class LocationScorecardService
 {
     /**
+     * @var array<int, array{score: int, risk_level: string, metrics: array<string, int|float>, recommended_actions: array<int, string>}>
+     */
+    private array $scorecardCache = [];
+
+    /**
      * @return array{
      *     score: int,
      *     risk_level: string,
@@ -22,10 +27,14 @@ class LocationScorecardService
      */
     public function scorecardForLocation(Location $location): array
     {
+        if (isset($this->scorecardCache[$location->id])) {
+            return $this->scorecardCache[$location->id];
+        }
+
         $metrics = $this->metrics($location);
         $score = $this->score($metrics);
 
-        return [
+        return $this->scorecardCache[$location->id] = [
             'score' => $score,
             'risk_level' => $this->riskLevel($score),
             'metrics' => $metrics,

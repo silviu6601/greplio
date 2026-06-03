@@ -58,7 +58,7 @@ class ReviewSyncService
             $syncRun->update([
                 'status' => ReviewSyncStatus::FAILED,
                 'finished_at' => now(),
-                'error_message' => $exception->getMessage(),
+                'error_message' => $this->safeExceptionMessage($exception),
             ] + $this->providerSyncRunData($provider));
 
             throw $exception;
@@ -124,6 +124,31 @@ class ReviewSyncService
             'cursor',
             'metadata',
         ]);
+    }
+
+    private function safeExceptionMessage(Throwable $exception): string
+    {
+        $message = $exception->getMessage();
+
+        foreach ($this->configuredSecretValues() as $secretValue) {
+            $message = str_replace($secretValue, '[redacted]', $message);
+        }
+
+        return $message;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function configuredSecretValues(): array
+    {
+        return collect(Arr::dot(config('services')))
+            ->filter(fn (mixed $value, string $key): bool => is_string($value)
+                && filled($value)
+                && strlen($value) >= 4
+                && str($key)->contains(['key', 'secret', 'password', 'token']))
+            ->values()
+            ->all();
     }
 
     /**

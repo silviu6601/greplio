@@ -10,6 +10,7 @@ use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRiskAlert;
 use App\Services\Greplio\LocationScorecardService;
+use Illuminate\Support\Facades\DB;
 
 class LocationScorecardServiceTest extends FeatureTest
 {
@@ -130,5 +131,34 @@ class LocationScorecardServiceTest extends FeatureTest
         $this->assertContains('Reply to unanswered reviews.', $scorecard['recommended_actions']);
         $this->assertContains('Triage risky reviews and resolve open risk alerts.', $scorecard['recommended_actions']);
         $this->assertContains('Approve or revise reply drafts waiting for approval.', $scorecard['recommended_actions']);
+    }
+
+    public function test_scorecard_is_memoized_per_service_instance(): void
+    {
+        $location = Location::factory()->create([
+            'tenant_id' => $this->createTenant()->id,
+        ]);
+
+        Review::factory()->create([
+            'location_id' => $location->id,
+            'rating' => 5,
+            'is_answered' => true,
+        ]);
+
+        $service = app(LocationScorecardService::class);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $service->scorecardForLocation($location);
+        $queriesAfterFirstCall = count(DB::getQueryLog());
+
+        $service->scorecardForLocation($location);
+        $queriesAfterSecondCall = count(DB::getQueryLog());
+
+        DB::disableQueryLog();
+
+        $this->assertGreaterThan(0, $queriesAfterFirstCall);
+        $this->assertSame($queriesAfterFirstCall, $queriesAfterSecondCall);
     }
 }

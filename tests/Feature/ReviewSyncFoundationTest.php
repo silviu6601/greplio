@@ -10,10 +10,13 @@ use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewSyncRun;
+use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
 use App\Services\Greplio\ReviewProviders\FakeReviewProvider;
 use App\Services\Greplio\ReviewSyncService;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Gate;
+use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ReviewSyncFoundationTest extends FeatureTest
@@ -225,6 +228,49 @@ class ReviewSyncFoundationTest extends FeatureTest
         $this->assertSame(0, $secondSyncRun->new_reviews_count);
         $this->assertSame(2, $secondSyncRun->updated_reviews_count);
         $this->assertSame(2, Review::query()->where('tenant_id', $tenantA->id)->where('location_id', $locationA->id)->count());
+    }
+
+    public function test_failed_review_sync_error_message_redacts_configured_secrets(): void
+    {
+        Config::set('services.dataforseo.password', 'super-secret-password');
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        $provider = new class implements ReviewProviderInterface
+        {
+            public function providerSlug(): string
+            {
+                return 'secret-failing-provider';
+            }
+
+            public function supportsReplyPublishing(): bool
+            {
+                return false;
+            }
+
+            public function fetchReviews(Location $location, $identity = null, array $options = []): array
+            {
+                throw new RuntimeException('Provider failed with password super-secret-password.');
+            }
+        };
+
+        try {
+            app(ReviewSyncService::class)->sync($location, $provider);
+        } catch (RuntimeException) {
+            //
+        }
+
+        $syncRun = ReviewSyncRun::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('provider_slug', 'secret-failing-provider')
+            ->first();
+
+        $this->assertNotNull($syncRun);
+        $this->assertSame(ReviewSyncStatus::FAILED, $syncRun->status);
+        $this->assertStringContainsString('[redacted]', $syncRun->error_message);
+        $this->assertStringNotContainsString('super-secret-password', $syncRun->error_message);
     }
 
     private function createReviewForTenant($tenant): Review
