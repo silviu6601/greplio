@@ -5,6 +5,16 @@ namespace Tests\Feature;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRequestAssetStatus;
 use App\Constants\ReviewRiskAlertStatus;
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
+use App\Filament\Dashboard\Resources\IndustryOnboardingSettings\IndustryOnboardingSettingResource;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
+use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
+use App\Filament\Dashboard\Resources\ReviewRequestAssets\ReviewRequestAssetResource;
+use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
+use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
 use App\Models\BrandVoiceSetting;
 use App\Models\IndustryOnboardingSetting;
 use App\Models\Location;
@@ -15,7 +25,9 @@ use App\Models\ReviewRequestAsset;
 use App\Models\ReviewRiskAlert;
 use App\Models\ReviewSyncRun;
 use App\Models\Tenant;
+use App\Models\User;
 use Database\Seeders\GreplioDemoSeeder;
+use Filament\Facades\Filament;
 
 class GreplioDemoSeederTest extends FeatureTest
 {
@@ -48,5 +60,76 @@ class GreplioDemoSeederTest extends FeatureTest
         $this->assertSame(0, ReviewRiskAlert::query()->where('tenant_id', $otherTenant->id)->count());
         $this->assertSame(0, ReviewReplyDraft::query()->where('tenant_id', $otherTenant->id)->count());
         $this->assertSame(0, ReputationTask::query()->where('tenant_id', $otherTenant->id)->count());
+    }
+
+    public function test_greplio_demo_user_can_access_greplio_dashboard_resources(): void
+    {
+        $this->seed(GreplioDemoSeeder::class);
+
+        $tenant = Tenant::query()
+            ->where('domain', 'greplio-demo')
+            ->firstOrFail();
+        $user = User::query()
+            ->where('email', 'demo@greplio.test')
+            ->firstOrFail();
+        $tenantUser = $user->tenants()
+            ->where('tenant_id', $tenant->id)
+            ->first()
+            ->pivot;
+
+        foreach ($this->requiredDemoPermissions() as $permission) {
+            $this->assertTrue($tenantUser->hasPermissionTo($permission), "Demo user is missing [{$permission}].");
+        }
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        foreach ($this->greplioResources() as $resource) {
+            $this->assertTrue($resource::canAccess(), $resource.' is not accessible to the demo user.');
+        }
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function requiredDemoPermissions(): array
+    {
+        return [
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_UPDATE_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_DELETE_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES,
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+        ];
+    }
+
+    /**
+     * @return array<int, class-string>
+     */
+    private function greplioResources(): array
+    {
+        return [
+            LocationResource::class,
+            ReviewResource::class,
+            ReviewRiskAlertResource::class,
+            ReviewReplyDraftResource::class,
+            ReviewSyncRunResource::class,
+            ReviewRequestAssetResource::class,
+            ReputationTaskResource::class,
+            BrandVoiceSettingResource::class,
+            IndustryOnboardingSettingResource::class,
+        ];
+    }
+
+    private function setDashboardTenant(Tenant $tenant): void
+    {
+        Filament::setCurrentPanel(
+            Filament::getPanel('dashboard'),
+        );
+
+        Filament::setTenant($tenant);
     }
 }

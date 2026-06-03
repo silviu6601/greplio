@@ -15,8 +15,10 @@ use App\Constants\ReviewRiskCategory;
 use App\Constants\ReviewRiskSeverity;
 use App\Constants\ReviewSentiment;
 use App\Constants\ReviewSyncStatus;
+use App\Constants\TenancyPermissionConstants;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
+use App\Models\Permission;
 use App\Models\ReputationTask;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
@@ -56,6 +58,8 @@ class GreplioDemoSeeder extends Seeder
             $tenant->users()->attach($user);
         }
 
+        $this->assignDemoTenantPermissions($tenant, $user);
+
         app(IndustryOnboardingPackService::class)->applyDefaultsToTenant($tenant, IndustryBusinessType::WELLNESS_CENTER);
         app(BrandVoiceSettingsService::class)->updateForTenant($tenant, [
             'tone' => BrandVoiceTone::WARM,
@@ -77,6 +81,40 @@ class GreplioDemoSeeder extends Seeder
             $this->reviewRequestAsset($location);
             $this->reputationTasks($location, $user, $reviews);
         }
+    }
+
+    private function assignDemoTenantPermissions(Tenant $tenant, User $user): void
+    {
+        $tenantUser = $user->tenants()
+            ->where('tenant_id', $tenant->id)
+            ->first()
+            ?->pivot;
+
+        if ($tenantUser === null) {
+            return;
+        }
+
+        foreach ($this->demoTenantPermissions() as $permission) {
+            Permission::findOrCreate($permission, 'web');
+            $tenantUser->givePermissionTo($permission);
+        }
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function demoTenantPermissions(): array
+    {
+        return [
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_UPDATE_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_DELETE_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES,
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+        ];
     }
 
     /**
