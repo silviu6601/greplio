@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Services\Greplio\ReviewProviders\DataForSeo;
+
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+class DataForSeoClient
+{
+    public function postGoogleReviewsTask(array $payload): array
+    {
+        return $this->request('post', '/v3/business_data/google/reviews/task_post', $payload);
+    }
+
+    public function getGoogleReviewsTask(string $taskId): array
+    {
+        return $this->request('get', '/v3/business_data/google/reviews/task_get/'.$taskId);
+    }
+
+    private function request(string $method, string $path, array $payload = []): array
+    {
+        $login = config('services.dataforseo.login');
+        $password = config('services.dataforseo.password');
+
+        if (blank($login) || blank($password)) {
+            throw new DataForSeoException('DataForSEO credentials are not configured.');
+        }
+
+        $response = Http::baseUrl($this->baseUrl())
+            ->withBasicAuth((string) $login, (string) $password)
+            ->acceptJson()
+            ->asJson()
+            ->timeout(30)
+            ->connectTimeout(10)
+            ->{$method}($path, $payload);
+
+        return $this->normalizeResponse($response);
+    }
+
+    private function normalizeResponse(Response $response): array
+    {
+        if ($response->failed()) {
+            throw new DataForSeoException('DataForSEO request failed with HTTP status '.$response->status().'.');
+        }
+
+        $data = $response->json();
+
+        if (! is_array($data)) {
+            throw new DataForSeoException('DataForSEO returned an invalid JSON response.');
+        }
+
+        $statusCode = (int) ($data['status_code'] ?? 0);
+
+        if ($statusCode !== 20000) {
+            throw new DataForSeoException($this->safeErrorMessage($data['status_message'] ?? 'DataForSEO request failed.'));
+        }
+
+        return $data;
+    }
+
+    private function baseUrl(): string
+    {
+        return Str::of((string) config('services.dataforseo.base_url', 'https://api.dataforseo.com'))
+            ->rtrim('/')
+            ->toString();
+    }
+
+    private function safeErrorMessage(string $message): string
+    {
+        $login = (string) config('services.dataforseo.login');
+        $password = (string) config('services.dataforseo.password');
+
+        return str($message)
+            ->replace($login, '[redacted]')
+            ->replace($password, '[redacted]')
+            ->prepend('DataForSEO request failed: ')
+            ->toString();
+    }
+}

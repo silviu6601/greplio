@@ -7,9 +7,11 @@ use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewSyncRun;
+use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewSyncMetadata;
 use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use Throwable;
 
 class ReviewSyncService
@@ -44,7 +46,7 @@ class ReviewSyncService
                 'reviews_found' => count($reviews),
                 'new_reviews_count' => $newReviewsCount,
                 'updated_reviews_count' => $updatedReviewsCount,
-            ]);
+            ] + $this->providerSyncRunData($provider));
 
             return $syncRun->refresh();
         } catch (Throwable $exception) {
@@ -52,7 +54,7 @@ class ReviewSyncService
                 'status' => ReviewSyncStatus::FAILED,
                 'finished_at' => now(),
                 'error_message' => $exception->getMessage(),
-            ]);
+            ] + $this->providerSyncRunData($provider));
 
             throw $exception;
         }
@@ -65,8 +67,24 @@ class ReviewSyncService
         }
 
         if ($identity->tenant_id !== $location->tenant_id || $identity->location_id !== $location->id) {
-            throw new \InvalidArgumentException('The external location identity does not belong to the selected location.');
+            throw new InvalidArgumentException('The external location identity does not belong to the selected location.');
         }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function providerSyncRunData(ReviewProviderInterface $provider): array
+    {
+        if (! $provider instanceof ProvidesReviewSyncMetadata) {
+            return [];
+        }
+
+        return Arr::only($provider->syncMetadata(), [
+            'raw_task_id',
+            'cursor',
+            'metadata',
+        ]);
     }
 
     /**
