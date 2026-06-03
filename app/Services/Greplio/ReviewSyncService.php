@@ -17,6 +17,10 @@ use Throwable;
 
 class ReviewSyncService
 {
+    public function __construct(
+        private ReviewRiskClassifier $reviewRiskClassifier
+    ) {}
+
     /**
      * @param  array<string, mixed>  $options
      */
@@ -28,7 +32,7 @@ class ReviewSyncService
 
         try {
             $reviews = $provider->fetchReviews($location, $identity, $options);
-            [$newReviewsCount, $updatedReviewsCount] = $this->upsertReviews($location, $provider, $identity, $reviews);
+            [$newReviewsCount, $updatedReviewsCount] = $this->upsertReviews($location, $provider, $identity, $reviews, $options);
 
             $syncRun->update([
                 'status' => ReviewSyncStatus::COMPLETED,
@@ -125,9 +129,9 @@ class ReviewSyncService
      * @param  array<int, array<string, mixed>>  $reviews
      * @return array{0: int, 1: int}
      */
-    private function upsertReviews(Location $location, ReviewProviderInterface $provider, ?ExternalLocationIdentity $identity, array $reviews): array
+    private function upsertReviews(Location $location, ReviewProviderInterface $provider, ?ExternalLocationIdentity $identity, array $reviews, array $options): array
     {
-        return DB::transaction(function () use ($location, $provider, $identity, $reviews): array {
+        return DB::transaction(function () use ($location, $provider, $identity, $reviews, $options): array {
             $newReviewsCount = 0;
             $updatedReviewsCount = 0;
 
@@ -171,6 +175,11 @@ class ReviewSyncService
 
                 $review->exists ? $updatedReviewsCount++ : $newReviewsCount++;
                 $review->save();
+
+                $this->reviewRiskClassifier->classify(
+                    $review,
+                    array_values(array_filter($options['industry_keywords'] ?? [])),
+                );
             }
 
             return [$newReviewsCount, $updatedReviewsCount];

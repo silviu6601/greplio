@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\ReviewRiskAlertFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ReviewRiskAlert extends Model
+{
+    /** @use HasFactory<ReviewRiskAlertFactory> */
+    use HasFactory;
+
+    protected $fillable = [
+        'tenant_id',
+        'location_id',
+        'review_id',
+        'category',
+        'alert_key',
+        'matched_keyword',
+        'severity',
+        'risk_score',
+        'metadata',
+    ];
+
+    protected $attributes = [
+        'risk_score' => 0,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'metadata' => 'array',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (ReviewRiskAlert $reviewRiskAlert) {
+            if ($reviewRiskAlert->review_id !== null) {
+                $review = Review::query()->find($reviewRiskAlert->review_id);
+
+                if ($review !== null) {
+                    $reviewRiskAlert->tenant_id = $review->tenant_id;
+                    $reviewRiskAlert->location_id = $review->location_id;
+                }
+            }
+        });
+    }
+
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class);
+    }
+
+    public function review(): BelongsTo
+    {
+        return $this->belongsTo(Review::class);
+    }
+}

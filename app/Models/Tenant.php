@@ -88,4 +88,9 @@ class Tenant extends Model
     {
         return $this->hasMany(Review::class);
     }
+
+    public function reviewRiskAlerts(): HasMany
+    {
+        return $this->hasMany(ReviewRiskAlert::class);
+    }
 }
