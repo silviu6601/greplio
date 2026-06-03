@@ -1,0 +1,242 @@
+<?php
+
+namespace App\Services\Greplio;
+
+use App\Constants\ReputationTaskStatus;
+use App\Constants\ReputationTaskType;
+use App\Constants\ReviewRiskAlertStatus;
+use App\Models\Location;
+use App\Models\ReputationTask;
+use App\Models\Review;
+use App\Models\ReviewRiskAlert;
+use App\Models\Tenant;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+
+class ReputationTaskService
+{
+    /**
+     * @param  array<string, mixed>  $data
+     *
+     * @throws AuthorizationException
+     */
+    public function createForLocation(Tenant $tenant, Location $location, array $data): ReputationTask
+    {
+        $this->ensureLocationBelongsToTenant($tenant, $location);
+        $this->ensureAssignedUserBelongsToTenant($tenant, $data['assigned_to_user_id'] ?? null);
+
+        return ReputationTask::query()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'task_type' => $data['task_type'],
+            'status' => $data['status'] ?? ReputationTaskStatus::OPEN,
+            'title' => $data['title'],
+            'description' => $data['description'] ?? null,
+            'due_at' => $data['due_at'] ?? null,
+            'assigned_to_user_id' => $data['assigned_to_user_id'] ?? null,
+            'proof_upload_path' => $data['proof_upload_path'] ?? null,
+            'recurrence' => $data['recurrence'] ?? null,
+            'source' => $data['source'] ?? 'manual',
+            'source_key' => $data['source_key'] ?? null,
+            'metadata' => $data['metadata'] ?? null,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     *
+     * @throws AuthorizationException
+     */
+    public function updateTask(Tenant $tenant, ReputationTask $task, array $data): ReputationTask
+    {
+        $this->ensureTaskBelongsToTenant($tenant, $task);
+        $location = Location::query()
+            ->where('tenant_id', $tenant->id)
+            ->findOrFail($data['location_id'] ?? $task->location_id);
+
+        $this->ensureAssignedUserBelongsToTenant($tenant, $data['assigned_to_user_id'] ?? null);
+
+        $task->update([
+            'location_id' => $location->id,
+            'task_type' => $data['task_type'] ?? $task->task_type,
+            'status' => $data['status'] ?? $task->status,
+            'title' => $data['title'] ?? $task->title,
+            'description' => $data['description'] ?? $task->description,
+            'due_at' => $data['due_at'] ?? $task->due_at,
+            'completed_at' => $data['completed_at'] ?? $task->completed_at,
+            'assigned_to_user_id' => $data['assigned_to_user_id'] ?? null,
+            'proof_upload_path' => $data['proof_upload_path'] ?? $task->proof_upload_path,
+            'recurrence' => $data['recurrence'] ?? $task->recurrence,
+            'source' => $data['source'] ?? $task->source,
+            'source_key' => $data['source_key'] ?? $task->source_key,
+            'metadata' => $data['metadata'] ?? $task->metadata,
+        ]);
+
+        return $task->refresh();
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    public function markComplete(Tenant $tenant, ReputationTask $task, ?string $proofUploadPath = null): ReputationTask
+    {
+        $this->ensureTaskBelongsToTenant($tenant, $task);
+
+        $task->update([
+            'status' => ReputationTaskStatus::COMPLETED,
+            'completed_at' => now(),
+            'proof_upload_path' => $proofUploadPath ?? $task->proof_upload_path,
+        ]);
+
+        return $task->refresh();
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    public function markSkipped(Tenant $tenant, ReputationTask $task): ReputationTask
+    {
+        $this->ensureTaskBelongsToTenant($tenant, $task);
+
+        $task->update([
+            'status' => ReputationTaskStatus::SKIPPED,
+            'completed_at' => null,
+        ]);
+
+        return $task->refresh();
+    }
+
+    public function detectOverdueTasks(Tenant $tenant): int
+    {
+        return ReputationTask::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('status', [
+                ReputationTaskStatus::OPEN,
+                ReputationTaskStatus::IN_PROGRESS,
+            ])
+            ->whereNotNull('due_at')
+            ->where('due_at', '<', now())
+            ->update([
+                'status' => ReputationTaskStatus::OVERDUE,
+            ]);
+    }
+
+    /**
+     * @return Collection<int, ReputationTask>
+     *
+     * @throws AuthorizationException
+     */
+    public function createRecommendedTasksForLocation(Tenant $tenant, Location $location): Collection
+    {
+        $this->ensureLocationBelongsToTenant($tenant, $location);
+
+        return DB::transaction(function () use ($tenant, $location): Collection {
+            $tasks = new Collection;
+
+            if ($this->hasUnansweredReviews($tenant, $location)) {
+                $tasks->push($this->firstOrCreateRecommendedTask($tenant, $location, [
+                    'task_type' => ReputationTaskType::REPLY_TO_REVIEWS,
+                    'title' => 'Reply to unanswered reviews',
+                    'description' => 'Review and respond to recent unanswered customer reviews.',
+                    'source' => 'review_sync',
+                    'source_key' => 'recommended:reply_to_reviews',
+                    'metadata' => [
+                        'condition' => 'unanswered_reviews',
+                    ],
+                ]));
+            }
+
+            if ($this->hasOpenRiskAlerts($tenant, $location)) {
+                $tasks->push($this->firstOrCreateRecommendedTask($tenant, $location, [
+                    'task_type' => ReputationTaskType::REVIEW_RISK_ALERTS,
+                    'title' => 'Review open risk alerts',
+                    'description' => 'Review open reputation risk alerts and decide next steps.',
+                    'source' => 'scorecard',
+                    'source_key' => 'recommended:review_risk_alerts',
+                    'metadata' => [
+                        'condition' => 'open_risk_alerts',
+                    ],
+                ]));
+            }
+
+            return $tasks;
+        });
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    private function ensureLocationBelongsToTenant(Tenant $tenant, Location $location): void
+    {
+        if ($location->tenant_id !== $tenant->id) {
+            throw new AuthorizationException('You are not authorized to manage reputation tasks for this location.');
+        }
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    private function ensureTaskBelongsToTenant(Tenant $tenant, ReputationTask $task): void
+    {
+        $task->loadMissing('location');
+
+        if ($task->tenant_id !== $tenant->id || $task->location->tenant_id !== $tenant->id) {
+            throw new AuthorizationException('You are not authorized to manage this reputation task.');
+        }
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    private function ensureAssignedUserBelongsToTenant(Tenant $tenant, mixed $assignedToUserId): void
+    {
+        if ($assignedToUserId === null) {
+            return;
+        }
+
+        $user = User::query()->find($assignedToUserId);
+
+        if ($user === null || ! $user->canAccessTenant($tenant)) {
+            throw new AuthorizationException('You are not authorized to assign this reputation task to that user.');
+        }
+    }
+
+    private function hasUnansweredReviews(Tenant $tenant, Location $location): bool
+    {
+        return Review::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->where('is_answered', false)
+            ->exists();
+    }
+
+    private function hasOpenRiskAlerts(Tenant $tenant, Location $location): bool
+    {
+        return ReviewRiskAlert::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->where('status', ReviewRiskAlertStatus::OPEN)
+            ->exists();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function firstOrCreateRecommendedTask(Tenant $tenant, Location $location, array $data): ReputationTask
+    {
+        return ReputationTask::query()->firstOrCreate([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'source_key' => $data['source_key'],
+        ], [
+            'task_type' => $data['task_type'],
+            'status' => ReputationTaskStatus::OPEN,
+            'title' => $data['title'],
+            'description' => $data['description'],
+            'source' => $data['source'],
+            'metadata' => $data['metadata'],
+        ]);
+    }
+}
