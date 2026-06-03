@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\Locations\Tables;
 
 use App\Constants\LocationStatus;
 use App\Models\Location;
+use App\Services\Greplio\LocationScorecardService;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -34,6 +35,33 @@ class LocationsTable
                     ->label(__('Status'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
+                TextColumn::make('scorecard_score')
+                    ->label(__('Location Score'))
+                    ->state(fn (Location $record, LocationScorecardService $service): int => $service->scorecardForLocation($record)['score'])
+                    ->badge()
+                    ->sortable(false),
+                TextColumn::make('scorecard_risk_level')
+                    ->label(__('Risk Level'))
+                    ->state(fn (Location $record, LocationScorecardService $service): string => $service->scorecardForLocation($record)['risk_level'])
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString()))
+                    ->sortable(false),
+                TextColumn::make('scorecard_average_rating')
+                    ->label(__('Avg Rating'))
+                    ->state(fn (Location $record, LocationScorecardService $service): string => number_format($service->scorecardForLocation($record)['metrics']['average_rating'], 2))
+                    ->sortable(false),
+                TextColumn::make('scorecard_unanswered_reviews')
+                    ->label(__('Unanswered'))
+                    ->state(fn (Location $record, LocationScorecardService $service): int => $service->scorecardForLocation($record)['metrics']['unanswered_reviews'])
+                    ->sortable(false),
+                TextColumn::make('scorecard_open_risk_alerts')
+                    ->label(__('Open Alerts'))
+                    ->state(fn (Location $record, LocationScorecardService $service): int => $service->scorecardForLocation($record)['metrics']['open_risk_alerts'])
+                    ->sortable(false),
+                TextColumn::make('scorecard_reply_drafts_needing_approval')
+                    ->label(__('Drafts Need Approval'))
+                    ->state(fn (Location $record, LocationScorecardService $service): int => $service->scorecardForLocation($record)['metrics']['reply_drafts_needing_approval'])
+                    ->sortable(false),
                 TextColumn::make('updated_at')
                     ->label(__('Updated At'))
                     ->dateTime(config('app.datetime_format'))
