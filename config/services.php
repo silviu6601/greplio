@@ -123,4 +123,13 @@ return [
         'base_url' => env('DATAFORSEO_BASE_URL', 'https://api.dataforseo.com'),
     ],
 
+    'openai' => [
+        'api_key' => env('OPENAI_API_KEY'),
+    ],
+
+    'greplio' => [
+        'ai_reply_provider' => env('GREPLIO_AI_REPLY_PROVIDER', 'local'),
+        'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
+    ],
+
 ];

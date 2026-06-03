@@ -32,11 +32,16 @@ class BrandVoiceSettingsService
 
     public function summaryForTenant(Tenant $tenant): ?string
     {
-        $setting = BrandVoiceSetting::query()
-            ->where('tenant_id', $tenant->id)
-            ->first();
+        $setting = $this->settingForTenant($tenant);
 
         return $setting?->summary();
+    }
+
+    public function settingForTenant(Tenant $tenant): ?BrandVoiceSetting
+    {
+        return BrandVoiceSetting::query()
+            ->where('tenant_id', $tenant->id)
+            ->first();
     }
 
     /**

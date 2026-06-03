@@ -35,7 +35,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $this->assertNotNull($draft);
         $this->assertSame(ReviewReplyDraftStatus::DRAFT, $draft->status);
-        $this->assertStringContainsString('Hi Alex', $draft->draft_text);
+        $this->assertStringContainsString('Hi there', $draft->draft_text);
         $this->assertSame('warm and concise', $draft->metadata['brand_voice']);
     }
 

@@ -7,13 +7,14 @@ use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\ReviewReplyGenerators\ReviewReplyGeneratorResolver;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Str;
 
 class ReviewReplyDraftService
 {
     public function __construct(
-        private BrandVoiceSettingsService $brandVoiceSettingsService
+        private BrandVoiceSettingsService $brandVoiceSettingsService,
+        private ReviewReplyGeneratorResolver $reviewReplyGeneratorResolver,
     ) {}
 
     /**
@@ -35,10 +36,11 @@ class ReviewReplyDraftService
         ], [
             'location_id' => $review->location_id,
             'status' => $status,
-            'draft_text' => $this->generateDraftText($review, $options),
-            'generator_slug' => 'local-deterministic',
+            'draft_text' => $this->generateDraftText($review, $generationContext = $this->generationContext($options)),
+            'generator_slug' => $this->reviewReplyGeneratorResolver->resolve()->generatorSlug(),
             'metadata' => [
-                'brand_voice' => $this->brandVoice($options),
+                'brand_voice' => $generationContext['brand_voice'],
+                'generator_context' => $generationContext,
                 'is_risky' => $review->is_risky,
             ],
         ]);
@@ -139,43 +141,44 @@ class ReviewReplyDraftService
     /**
      * @param  array<string, mixed>  $options
      */
-    private function generateDraftText(Review $review, array $options): string
+    private function generateDraftText(Review $review, array $generationContext): string
     {
-        $reviewerName = filled($review->reviewer_name) ? $review->reviewer_name : 'there';
-        $brandVoice = $this->brandVoice($options);
-
-        $reply = "Hi {$reviewerName}, thank you for taking the time to share your feedback.";
-
-        if ($review->rating >= 4) {
-            $reply .= ' We are glad to hear you had a positive experience.';
-        } else {
-            $reply .= ' We are sorry your experience did not meet expectations, and we would like the opportunity to make it right.';
-        }
-
-        if (filled($brandVoice)) {
-            $reply .= ' We will keep our response '.$brandVoice.'.';
-        }
-
-        return Str::limit($reply, 1000, '');
+        return $this->reviewReplyGeneratorResolver
+            ->resolve()
+            ->generate($review, $generationContext);
     }
 
     /**
      * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
      */
-    private function brandVoice(array $options): ?string
+    private function generationContext(array $options): array
     {
         $brandVoice = $options['brand_voice'] ?? $options['brand_voice_summary'] ?? null;
+        $forbiddenPhrases = array_values(array_filter($options['forbidden_phrases'] ?? []));
 
-        if (filled($brandVoice)) {
-            return (string) $brandVoice;
+        if (! filled($brandVoice)) {
+            $tenant = $options['tenant'] ?? null;
+
+            if ($tenant instanceof Tenant) {
+                $setting = $this->brandVoiceSettingsService->settingForTenant($tenant);
+
+                $brandVoice = $setting?->summary();
+                $forbiddenPhrases = array_values(array_filter(array_merge(
+                    $forbiddenPhrases,
+                    $setting?->forbidden_phrases ?? [],
+                )));
+            }
         }
 
-        $tenant = $options['tenant'] ?? null;
-
-        if ($tenant instanceof Tenant) {
-            return $this->brandVoiceSettingsService->summaryForTenant($tenant);
-        }
-
-        return null;
+        return [
+            'brand_voice' => filled($brandVoice) ? (string) $brandVoice : null,
+            'forbidden_phrases' => $forbiddenPhrases,
+            'safety_rules' => [
+                'never include private customer, patient, or client details',
+                'never promise refunds',
+                'never say "we guarantee"',
+            ],
+        ];
     }
 }
