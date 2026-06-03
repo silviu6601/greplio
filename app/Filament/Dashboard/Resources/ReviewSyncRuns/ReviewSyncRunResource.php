@@ -148,6 +148,10 @@ class ReviewSyncRunResource extends Resource
 
     public static function canAccess(): bool
     {
+        if (Filament::getTenant() === null || auth()->user() === null) {
+            return false;
+        }
+
         /** @var TenantPermissionService $tenantPermissionService */
         $tenantPermissionService = app(TenantPermissionService::class);
 
