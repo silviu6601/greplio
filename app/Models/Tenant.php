@@ -98,4 +98,9 @@ class Tenant extends Model
     {
         return $this->hasMany(ReviewReplyDraft::class);
     }
+
+    public function brandVoiceSetting(): HasOne
+    {
+        return $this->hasOne(BrandVoiceSetting::class);
+    }
 }

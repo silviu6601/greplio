@@ -12,6 +12,10 @@ use Illuminate\Support\Str;
 
 class ReviewReplyDraftService
 {
+    public function __construct(
+        private BrandVoiceSettingsService $brandVoiceSettingsService
+    ) {}
+
     /**
      * @param  array<string, mixed>  $options
      */
@@ -162,6 +166,16 @@ class ReviewReplyDraftService
     {
         $brandVoice = $options['brand_voice'] ?? $options['brand_voice_summary'] ?? null;
 
-        return filled($brandVoice) ? (string) $brandVoice : null;
+        if (filled($brandVoice)) {
+            return (string) $brandVoice;
+        }
+
+        $tenant = $options['tenant'] ?? null;
+
+        if ($tenant instanceof Tenant) {
+            return $this->brandVoiceSettingsService->summaryForTenant($tenant);
+        }
+
+        return null;
     }
 }

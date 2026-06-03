@@ -182,7 +182,9 @@ class ReviewSyncService
                     array_values(array_filter($options['industry_keywords'] ?? [])),
                 );
 
-                $this->reviewReplyDraftService->createDraftForReview($review, $options);
+                $this->reviewReplyDraftService->createDraftForReview($review, array_merge($options, [
+                    'tenant' => $location->tenant,
+                ]));
             }
 
             return [$newReviewsCount, $updatedReviewsCount];
