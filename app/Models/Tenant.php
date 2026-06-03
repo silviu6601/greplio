@@ -68,4 +68,14 @@ class Tenant extends Model
     {
         return $this->hasMany(Team::class);
     }
+
+    public function locations(): HasMany
+    {
+        return $this->hasMany(Location::class);
+    }
+
+    public function externalLocationIdentities(): HasMany
+    {
+        return $this->hasMany(ExternalLocationIdentity::class);
+    }
 }

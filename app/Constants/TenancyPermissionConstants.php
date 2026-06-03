@@ -43,4 +43,14 @@ class TenancyPermissionConstants
     public const PERMISSION_UPDATE_ROLES = 'tenancy: update roles';
 
     public const PERMISSION_DELETE_ROLES = 'tenancy: delete roles';
+
+    public const PERMISSION_VIEW_LOCATIONS = 'tenancy: view locations';
+
+    public const PERMISSION_CREATE_LOCATIONS = 'tenancy: create locations';
+
+    public const PERMISSION_UPDATE_LOCATIONS = 'tenancy: update locations';
+
+    public const PERMISSION_DELETE_LOCATIONS = 'tenancy: delete locations';
+
+    public const PERMISSION_MANAGE_LOCATION_IDENTITIES = 'tenancy: manage location identities';
 }

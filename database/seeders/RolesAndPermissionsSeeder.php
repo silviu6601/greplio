@@ -122,6 +122,11 @@ class RolesAndPermissionsSeeder extends Seeder
             TenancyPermissionConstants::PERMISSION_CREATE_ROLES,
             TenancyPermissionConstants::PERMISSION_UPDATE_ROLES,
             TenancyPermissionConstants::PERMISSION_DELETE_ROLES,
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_UPDATE_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_DELETE_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES,
         ];
 
         $tenancyPermissions = [];
