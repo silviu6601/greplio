@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewRiskCategory;
 use App\Constants\ReviewRiskSeverity;
 use App\Models\Review;
@@ -32,6 +33,7 @@ class ReviewRiskAlertFactory extends Factory
             'category' => ReviewRiskCategory::RISKY_KEYWORD,
             'alert_key' => 'risky_keyword:'.fake()->unique()->word(),
             'matched_keyword' => fake()->word(),
+            'status' => ReviewRiskAlertStatus::OPEN,
             'severity' => ReviewRiskSeverity::MEDIUM,
             'risk_score' => fake()->numberBetween(25, 100),
             'metadata' => [

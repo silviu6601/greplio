@@ -19,12 +19,14 @@ class ReviewRiskAlert extends Model
         'category',
         'alert_key',
         'matched_keyword',
+        'status',
         'severity',
         'risk_score',
         'metadata',
     ];
 
     protected $attributes = [
+        'status' => 'open',
         'risk_score' => 0,
     ];
 

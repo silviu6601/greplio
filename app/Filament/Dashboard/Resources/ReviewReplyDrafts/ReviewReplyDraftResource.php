@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Filament\Dashboard\Resources\ReviewReplyDrafts;
+
+use App\Constants\ReviewReplyDraftStatus;
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\ReviewReplyDrafts\Pages\ListReviewReplyDrafts;
+use App\Models\ReviewReplyDraft;
+use App\Services\Greplio\ReviewReplyDraftService;
+use App\Services\TenantPermissionService;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\Textarea;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+class ReviewReplyDraftResource extends Resource
+{
+    protected static ?string $model = ReviewReplyDraft::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('location.name')
+                    ->label(__('Location'))
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('review.review_text')
+                    ->label(__('Review'))
+                    ->limit(80)
+                    ->searchable(),
+                TextColumn::make('draft_text')
+                    ->label(__('Draft'))
+                    ->limit(100)
+                    ->searchable(),
+                TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString()))
+                    ->sortable(),
+                TextColumn::make('approvedByUser.name')
+                    ->label(__('Approved By'))
+                    ->toggleable(),
+                TextColumn::make('approved_at')
+                    ->label(__('Approved At'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('rejectedByUser.name')
+                    ->label(__('Rejected By'))
+                    ->toggleable(),
+                TextColumn::make('rejected_at')
+                    ->label(__('Rejected At'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('rejection_reason')
+                    ->label(__('Rejection Reason'))
+                    ->limit(80)
+                    ->toggleable(),
+            ])
+            ->filters([
+                SelectFilter::make('status')
+                    ->label(__('Status'))
+                    ->options([
+                        ReviewReplyDraftStatus::DRAFT => __('Draft'),
+                        ReviewReplyDraftStatus::NEEDS_APPROVAL => __('Needs Approval'),
+                        ReviewReplyDraftStatus::APPROVED => __('Approved'),
+                        ReviewReplyDraftStatus::REJECTED => __('Rejected'),
+                    ]),
+            ])
+            ->recordActions([
+                Action::make('approve')
+                    ->label(__('Approve'))
+                    ->visible(fn (ReviewReplyDraft $record): bool => $record->status !== ReviewReplyDraftStatus::APPROVED && self::canManageReviewDrafts())
+                    ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service) => $service->approve($record, auth()->user(), Filament::getTenant())),
+                Action::make('reject')
+                    ->label(__('Reject'))
+                    ->visible(fn (ReviewReplyDraft $record): bool => $record->status !== ReviewReplyDraftStatus::REJECTED && self::canManageReviewDrafts())
+                    ->schema([
+                        Textarea::make('rejection_reason')
+                            ->label(__('Reason'))
+                            ->maxLength(1000),
+                    ])
+                    ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service, array $data) => $service->reject($record, auth()->user(), Filament::getTenant(), $data['rejection_reason'] ?? null)),
+                Action::make('reset')
+                    ->label(__('Reset to Draft'))
+                    ->visible(fn (ReviewReplyDraft $record): bool => $record->status === ReviewReplyDraftStatus::REJECTED && self::canManageReviewDrafts())
+                    ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service) => $service->resetRejectedToDraft($record, auth()->user(), Filament::getTenant())),
+                Action::make('needsApproval')
+                    ->label(__('Needs Approval'))
+                    ->visible(fn (ReviewReplyDraft $record): bool => $record->status !== ReviewReplyDraftStatus::NEEDS_APPROVAL && self::canManageReviewDrafts())
+                    ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service) => $service->markNeedsApproval($record, auth()->user(), Filament::getTenant())),
+            ])
+            ->defaultSort('updated_at', 'desc');
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListReviewReplyDrafts::route('/'),
+        ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->with(['location', 'review', 'approvedByUser', 'rejectedByUser'])
+            ->where('tenant_id', Filament::getTenant()->id);
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canUpdate(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canAccess(): bool
+    {
+        /** @var TenantPermissionService $tenantPermissionService */
+        $tenantPermissionService = app(TenantPermissionService::class);
+
+        return $tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            auth()->user(),
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+        );
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Operations');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Reply Drafts');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Reply Drafts');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Reply Draft');
+    }
+
+    private static function canManageReviewDrafts(): bool
+    {
+        /** @var TenantPermissionService $tenantPermissionService */
+        $tenantPermissionService = app(TenantPermissionService::class);
+
+        return $tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            auth()->user(),
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        );
+    }
+}

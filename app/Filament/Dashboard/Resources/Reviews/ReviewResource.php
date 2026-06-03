@@ -69,6 +69,9 @@ class ReviewResource extends Resource
                 IconColumn::make('is_risky')
                     ->label(__('Risky'))
                     ->boolean(),
+                TextColumn::make('risk_score')
+                    ->label(__('Risk Score'))
+                    ->sortable(),
                 TextColumn::make('sentiment')
                     ->label(__('Sentiment'))
                     ->badge()
