@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Filament\Dashboard\Resources\GreplioAlerts;
+
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\GreplioAlerts\Pages\ListGreplioAlerts;
+use App\Filament\Dashboard\Resources\GreplioAlerts\Pages\ViewGreplioAlert;
+use App\Filament\Dashboard\Resources\GreplioAlerts\Schemas\GreplioAlertForm;
+use App\Filament\Dashboard\Resources\GreplioAlerts\Schemas\GreplioAlertInfolist;
+use App\Filament\Dashboard\Resources\GreplioAlerts\Tables\GreplioAlertsTable;
+use App\Models\GreplioAlert;
+use App\Services\TenantPermissionService;
+use BackedEnum;
+use Filament\Facades\Filament;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+class GreplioAlertResource extends Resource
+{
+    protected static ?string $model = GreplioAlert::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBellAlert;
+
+    public static function form(Schema $schema): Schema
+    {
+        return GreplioAlertForm::configure($schema);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return GreplioAlertInfolist::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return GreplioAlertsTable::configure($table);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            //
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListGreplioAlerts::route('/'),
+            'view' => ViewGreplioAlert::route('/{record}'),
+        ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->with('location')
+            ->where('tenant_id', Filament::getTenant()->id);
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canUpdate(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canAccess(): bool
+    {
+        if (Filament::getTenant() === null || auth()->user() === null) {
+            return false;
+        }
+
+        /** @var TenantPermissionService $tenantPermissionService */
+        $tenantPermissionService = app(TenantPermissionService::class);
+
+        return $tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            auth()->user(),
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+        );
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Operations');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Alerts');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Alerts');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Alert');
+    }
+}

@@ -20,6 +20,7 @@ return new class extends Migration
             $table->string('review_sync_frequency')->default('daily');
             $table->string('profile_sync_frequency')->default('daily');
             $table->unsignedSmallInteger('review_depth')->default(10);
+            $table->boolean('new_review_alerts_enabled')->default(true);
             $table->boolean('alert_on_new_risky_reviews_enabled')->default(true);
             $table->unsignedSmallInteger('alert_on_unanswered_reviews_after_hours')->default(24);
             $table->timestamps();

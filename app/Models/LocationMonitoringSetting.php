@@ -24,6 +24,7 @@ class LocationMonitoringSetting extends Model
         'review_sync_frequency',
         'profile_sync_frequency',
         'review_depth',
+        'new_review_alerts_enabled',
         'alert_on_new_risky_reviews_enabled',
         'alert_on_unanswered_reviews_after_hours',
     ];
@@ -34,6 +35,7 @@ class LocationMonitoringSetting extends Model
         'review_sync_frequency' => ReviewSyncFrequency::DAILY,
         'profile_sync_frequency' => ProfileSyncFrequency::DAILY,
         'review_depth' => 10,
+        'new_review_alerts_enabled' => true,
         'alert_on_new_risky_reviews_enabled' => true,
         'alert_on_unanswered_reviews_after_hours' => 24,
     ];
@@ -44,6 +46,7 @@ class LocationMonitoringSetting extends Model
             'reviews_monitoring_enabled' => 'boolean',
             'business_profile_monitoring_enabled' => 'boolean',
             'review_depth' => 'integer',
+            'new_review_alerts_enabled' => 'boolean',
             'alert_on_new_risky_reviews_enabled' => 'boolean',
             'alert_on_unanswered_reviews_after_hours' => 'integer',
         ];

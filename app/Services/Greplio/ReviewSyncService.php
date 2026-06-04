@@ -21,6 +21,7 @@ class ReviewSyncService
         private ReviewRiskClassifier $reviewRiskClassifier,
         private ReviewReplyDraftService $reviewReplyDraftService,
         private IndustryOnboardingPackService $industryOnboardingPackService,
+        private GreplioAlertService $greplioAlertService,
     ) {}
 
     /**
@@ -200,7 +201,8 @@ class ReviewSyncService
                     ],
                 ));
 
-                $review->exists ? $updatedReviewsCount++ : $newReviewsCount++;
+                $reviewAlreadyExists = $review->exists;
+                $reviewAlreadyExists ? $updatedReviewsCount++ : $newReviewsCount++;
                 $review->save();
 
                 $this->reviewRiskClassifier->classify(
@@ -211,6 +213,10 @@ class ReviewSyncService
                 $this->reviewReplyDraftService->createDraftForReview($review, array_merge($options, [
                     'tenant' => $location->tenant,
                 ]));
+
+                if (! $reviewAlreadyExists) {
+                    $this->greplioAlertService->generateAlertsFromReview($review->refresh(), true);
+                }
             }
 
             return [$newReviewsCount, $updatedReviewsCount];

@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Filament\Dashboard\Resources\GreplioAlerts\Schemas;
+
+use App\Constants\GreplioAlertSeverity;
+use App\Constants\GreplioAlertStatus;
+use App\Constants\GreplioAlertType;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+
+class GreplioAlertInfolist
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make(__('Alert'))
+                    ->schema([
+                        TextEntry::make('location.name')
+                            ->label(__('Location'))
+                            ->placeholder('-'),
+                        TextEntry::make('alert_type')
+                            ->label(__('Type'))
+                            ->badge()
+                            ->formatStateUsing(fn (string $state): string => GreplioAlertType::options()[$state] ?? str($state)->headline()->toString()),
+                        TextEntry::make('status')
+                            ->label(__('Status'))
+                            ->badge()
+                            ->formatStateUsing(fn (string $state): string => GreplioAlertStatus::options()[$state] ?? str($state)->headline()->toString()),
+                        TextEntry::make('severity')
+                            ->label(__('Severity'))
+                            ->badge()
+                            ->formatStateUsing(fn (string $state): string => GreplioAlertSeverity::options()[$state] ?? str($state)->headline()->toString()),
+                        TextEntry::make('title')
+                            ->label(__('Title'))
+                            ->columnSpanFull(),
+                        TextEntry::make('message')
+                            ->label(__('Message'))
+                            ->columnSpanFull()
+                            ->placeholder('-'),
+                        TextEntry::make('custom_key')
+                            ->label(__('Custom Key'))
+                            ->placeholder('-'),
+                        TextEntry::make('created_at')
+                            ->label(__('Created At'))
+                            ->dateTime(config('app.datetime_format')),
+                        TextEntry::make('metadata')
+                            ->label(__('Metadata'))
+                            ->formatStateUsing(fn (?array $state): string => $state === null ? '-' : json_encode($state, JSON_PRETTY_PRINT))
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(3)
+                    ->columnSpanFull(),
+            ]);
+    }
+}
