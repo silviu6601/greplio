@@ -78,7 +78,7 @@ class AlertNotificationDispatcherService
             'status' => $status,
             'destination_snapshot' => $this->preferenceService->redactDestination($destination),
             'error_message' => null,
-            'metadata' => $this->preferenceService->redactMetadata($metadata),
+            'metadata' => $this->preferenceService->redactMetadata(array_merge($this->alertMetadata($alert), $metadata)),
             'sent_at' => $sentAt,
         ]);
     }
@@ -93,10 +93,24 @@ class AlertNotificationDispatcherService
             'status' => AlertNotificationDeliveryStatus::FAILED,
             'destination_snapshot' => $this->preferenceService->redactDestination($destination),
             'error_message' => $this->redactErrorMessage($errorMessage, $destination),
-            'metadata' => [
+            'metadata' => array_merge($this->alertMetadata($alert), [
                 'driver' => 'null',
-            ],
+            ]),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function alertMetadata(GreplioAlert $alert): array
+    {
+        return [
+            'alert_type' => $alert->alert_type,
+            'alert_title' => $alert->title,
+            'alert_message' => $alert->message,
+            'location_id' => $alert->location_id,
+            'review_id' => $alert->review_id,
+        ];
     }
 
     private function redactErrorMessage(string $errorMessage, ?string $destination = null): string

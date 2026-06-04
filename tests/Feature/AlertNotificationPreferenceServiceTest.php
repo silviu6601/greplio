@@ -11,6 +11,7 @@ use App\Models\GreplioAlert;
 use App\Models\Location;
 use App\Services\Greplio\AlertNotificationDispatcherService;
 use App\Services\Greplio\AlertNotificationPreferenceService;
+use App\Services\Greplio\GreplioAlertService;
 use Illuminate\Support\Facades\Http;
 
 class AlertNotificationPreferenceServiceTest extends FeatureTest
@@ -119,6 +120,130 @@ class AlertNotificationPreferenceServiceTest extends FeatureTest
         $this->assertNotNull($delivery->sent_at);
     }
 
+    public function test_new_alert_creates_in_app_delivery(): void
+    {
+        $location = $this->location();
+
+        $alert = app(GreplioAlertService::class)->createCustomAlert(
+            $location->tenant,
+            $location,
+            'new-alert-delivery',
+            'New alert delivery',
+            'A delivery should be recorded.',
+        );
+
+        $delivery = AlertNotificationDelivery::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('greplio_alert_id', $alert->id)
+            ->where('channel', AlertNotificationChannel::IN_APP)
+            ->first();
+
+        $this->assertNotNull($delivery);
+        $this->assertSame(AlertNotificationDeliveryStatus::SENT, $delivery->status);
+        $this->assertSame($alert->alert_type, $delivery->metadata['alert_type']);
+        $this->assertSame($alert->title, $delivery->metadata['alert_title']);
+        $this->assertSame($alert->message, $delivery->metadata['alert_message']);
+        $this->assertSame($location->id, $delivery->metadata['location_id']);
+    }
+
+    public function test_duplicate_alert_does_not_create_duplicate_delivery(): void
+    {
+        $location = $this->location();
+        $service = app(GreplioAlertService::class);
+
+        $alert = $service->createCustomAlert($location->tenant, $location, 'duplicate-delivery', 'Duplicate');
+        $service->createCustomAlert($location->tenant, $location, 'duplicate-delivery', 'Duplicate again');
+
+        $this->assertSame(1, GreplioAlert::query()->where('alert_key', 'custom:duplicate-delivery')->count());
+        $this->assertSame(1, AlertNotificationDelivery::query()
+            ->where('greplio_alert_id', $alert->id)
+            ->where('channel', AlertNotificationChannel::IN_APP)
+            ->count());
+    }
+
+    public function test_disabled_in_app_preference_prevents_delivery(): void
+    {
+        $location = $this->location();
+
+        app(AlertNotificationPreferenceService::class)->updatePreference(
+            $location->tenant,
+            null,
+            AlertNotificationChannel::IN_APP,
+            GreplioAlertType::CUSTOM,
+            false,
+        );
+
+        app(GreplioAlertService::class)->createCustomAlert($location->tenant, $location, 'disabled-in-app', 'Disabled in-app');
+
+        $this->assertSame(0, AlertNotificationDelivery::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('channel', AlertNotificationChannel::IN_APP)
+            ->count());
+    }
+
+    public function test_enabled_email_preference_creates_pending_fake_delivery_without_sending(): void
+    {
+        $location = $this->location();
+
+        app(AlertNotificationPreferenceService::class)->updatePreference(
+            $location->tenant,
+            null,
+            AlertNotificationChannel::EMAIL,
+            GreplioAlertType::CUSTOM,
+            true,
+            'ops@example.test',
+        );
+
+        $alert = app(GreplioAlertService::class)->createCustomAlert($location->tenant, $location, 'enabled-email', 'Email alert');
+        $delivery = AlertNotificationDelivery::query()
+            ->where('greplio_alert_id', $alert->id)
+            ->where('channel', AlertNotificationChannel::EMAIL)
+            ->first();
+
+        $this->assertNotNull($delivery);
+        $this->assertSame(AlertNotificationDeliveryStatus::PENDING, $delivery->status);
+        $this->assertSame('null', $delivery->metadata['driver']);
+        $this->assertTrue($delivery->metadata['external_delivery_disabled']);
+        Http::assertNothingSent();
+    }
+
+    public function test_user_specific_override_is_respected_when_dispatching_for_user(): void
+    {
+        $location = $this->location();
+        $user = $this->createUser($location->tenant);
+        $alert = app(GreplioAlertService::class)->createCustomAlert($location->tenant, $location, 'user-override', 'User override');
+
+        app(AlertNotificationPreferenceService::class)->updatePreference(
+            $location->tenant,
+            null,
+            AlertNotificationChannel::EMAIL,
+            GreplioAlertType::CUSTOM,
+            false,
+        );
+        app(AlertNotificationPreferenceService::class)->updatePreference(
+            $location->tenant,
+            $user,
+            AlertNotificationChannel::EMAIL,
+            GreplioAlertType::CUSTOM,
+            true,
+            'user@example.test',
+        );
+
+        app(AlertNotificationDispatcherService::class)->dispatchAlertToChannel(
+            $location->tenant,
+            $alert,
+            AlertNotificationChannel::EMAIL,
+            $user,
+        );
+
+        $this->assertSame(1, AlertNotificationDelivery::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('user_id', $user->id)
+            ->where('channel', AlertNotificationChannel::EMAIL)
+            ->where('status', AlertNotificationDeliveryStatus::PENDING)
+            ->count());
+    }
+
     public function test_custom_webhook_preference_can_be_stored_without_leaking_destination(): void
     {
         $tenant = $this->createTenant();
@@ -200,5 +325,12 @@ class AlertNotificationPreferenceServiceTest extends FeatureTest
             ->where('channel', AlertNotificationChannel::IN_APP)
             ->where('enabled', true)
             ->count());
+    }
+
+    private function location(): Location
+    {
+        return Location::factory()->create([
+            'tenant_id' => $this->createTenant()->id,
+        ]);
     }
 }

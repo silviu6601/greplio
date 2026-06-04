@@ -26,6 +26,7 @@ class GreplioAlertService
 {
     public function __construct(
         private LocationScorecardService $locationScorecardService,
+        private AlertNotificationDispatcherService $alertNotificationDispatcherService,
     ) {}
 
     /**
@@ -37,7 +38,7 @@ class GreplioAlertService
             throw new \InvalidArgumentException('Alert location must belong to the tenant.');
         }
 
-        return GreplioAlert::query()->firstOrCreate([
+        $alert = GreplioAlert::query()->firstOrCreate([
             'tenant_id' => $tenant->id,
             'alert_key' => $alertKey,
         ], array_merge([
@@ -47,6 +48,12 @@ class GreplioAlertService
             'severity' => GreplioAlertSeverity::INFO,
             'title' => str($alertType)->headline()->toString(),
         ], $data));
+
+        if ($alert->wasRecentlyCreated) {
+            $this->alertNotificationDispatcherService->dispatchAlert($alert);
+        }
+
+        return $alert;
     }
 
     /**
