@@ -71,6 +71,9 @@ class LocationMonitoringSettingForm
                     ->schema([
                         Grid::make(2)
                             ->schema([
+                                Toggle::make('new_review_alerts_enabled')
+                                    ->label(__('Alert on New Reviews'))
+                                    ->default(true),
                                 Toggle::make('alert_on_new_risky_reviews_enabled')
                                     ->label(__('Alert on New Risky Reviews'))
                                     ->default(true),

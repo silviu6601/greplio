@@ -31,6 +31,7 @@ class LocationMonitoringSettingFactory extends Factory
             'review_sync_frequency' => ReviewSyncFrequency::DAILY,
             'profile_sync_frequency' => ProfileSyncFrequency::DAILY,
             'review_depth' => fake()->randomElement(LocationMonitoringSetting::REVIEW_DEPTH_OPTIONS),
+            'new_review_alerts_enabled' => true,
             'alert_on_new_risky_reviews_enabled' => true,
             'alert_on_unanswered_reviews_after_hours' => 24,
         ];

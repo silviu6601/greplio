@@ -45,6 +45,9 @@ class LocationMonitoringSettingsTable
                         default => __('Daily'),
                     })
                     ->badge(),
+                IconColumn::make('new_review_alerts_enabled')
+                    ->label(__('New Review Alerts'))
+                    ->boolean(),
                 IconColumn::make('alert_on_new_risky_reviews_enabled')
                     ->label(__('Risk Alerts'))
                     ->boolean(),

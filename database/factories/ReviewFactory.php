@@ -37,7 +37,7 @@ class ReviewFactory extends Factory
             'review_text' => fake()->paragraph(),
             'original_review_text' => null,
             'original_language' => 'en',
-            'reviewed_at' => fake()->dateTimeBetween('-3 months'),
+            'reviewed_at' => now()->subDays(fake()->numberBetween(0, 90))->setTime(12, 0),
             'owner_reply_text' => null,
             'owner_replied_at' => null,
             'is_answered' => false,

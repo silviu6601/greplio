@@ -9,8 +9,12 @@ class WeeklyReport extends Model
 {
     protected $fillable = [
         'tenant_id',
+        'period_type',
         'period_start',
         'period_end',
+        'location_scope',
+        'location_ids',
+        'location_scope_key',
         'summary_text',
         'metrics',
         'recommended_actions',
@@ -20,6 +24,7 @@ class WeeklyReport extends Model
     protected function casts(): array
     {
         return [
+            'location_ids' => 'array',
             'period_start' => 'date',
             'period_end' => 'date',
             'metrics' => 'array',
