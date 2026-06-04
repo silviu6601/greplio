@@ -8,6 +8,7 @@ use App\Models\ReviewSyncRun;
 use App\Services\Greplio\DataForSeoReviewPingbackUrlService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class DataForSeoReviewPingbackController extends Controller
 {
@@ -34,10 +35,21 @@ class DataForSeoReviewPingbackController extends Controller
             ->first();
 
         if ($syncRun === null) {
+            Log::info('DataForSEO review pingback accepted for unknown task.', [
+                'task_id' => $taskId,
+            ]);
+
             return response()->json([
                 'message' => 'Pingback accepted.',
             ], 202);
         }
+
+        Log::info('DataForSEO review pingback accepted.', [
+            'task_id' => $taskId,
+            'review_sync_run_id' => $syncRun->id,
+            'tenant_id' => $syncRun->tenant_id,
+            'location_id' => $syncRun->location_id,
+        ]);
 
         DataForSeoReviewSyncJob::dispatch(
             $syncRun->location_id,

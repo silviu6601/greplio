@@ -17,6 +17,11 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
 {
     private ?string $latestTaskId = null;
 
+    /**
+     * @var array<string, mixed>
+     */
+    private array $latestRequestMetadata = [];
+
     public function __construct(
         private DataForSeoClient $client,
         private GoogleMapsCidService $googleMapsCidService,
@@ -34,31 +39,26 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
     public function fetchProfile(Location $location, ?ExternalLocationIdentity $identity = null, array $options = []): array
     {
         $this->latestTaskId = null;
+        $this->latestRequestMetadata = [];
 
         if (filled($options['task_id'] ?? null)) {
             $this->latestTaskId = (string) $options['task_id'];
+
+            $taskResultResponse = $this->client->getGoogleMyBusinessInfoTask($this->latestTaskId);
+
+            if (! $this->taskIsReady($taskResultResponse)) {
+                throw new ReviewProviderNotReadyException($this->latestTaskId, 'DataForSEO business profile task is not ready yet.');
+            }
         } else {
-            $taskResponse = $this->client->postGoogleMyBusinessInfoTask([
+            $taskResultResponse = $this->client->postGoogleMyBusinessInfoLive([
                 $this->taskPayload($location, $identity, $options),
             ]);
-
-            $this->latestTaskId = $this->extractTaskId($taskResponse);
-        }
-
-        if ($this->latestTaskId === null) {
-            throw new DataForSeoException('DataForSEO did not return a business profile task id.');
-        }
-
-        $taskResultResponse = $this->client->getGoogleMyBusinessInfoTask($this->latestTaskId);
-
-        if (! $this->taskIsReady($taskResultResponse)) {
-            throw new ReviewProviderNotReadyException($this->latestTaskId, 'DataForSEO business profile task is not ready yet.');
         }
 
         $item = $this->extractProfileItem($taskResultResponse);
 
         if ($item === null) {
-            throw new DataForSeoException('DataForSEO did not return a business profile item.');
+            throw new DataForSeoException('DataForSEO did not return business profile data for this location. Check the Google Place ID/CID.');
         }
 
         return $this->normalizeProfile($item);
@@ -71,6 +71,7 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
     {
         return [
             'raw_task_id' => $this->latestTaskId,
+            'metadata' => $this->latestRequestMetadata,
         ];
     }
 
@@ -91,16 +92,44 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
             : null;
 
         if ($cid !== null) {
-            return $payload + ['cid' => $cid];
+            $this->latestRequestMetadata = [
+                'identifier_type' => 'cid',
+                'has_cid' => true,
+                'has_place_id' => filled($identity?->place_id),
+                'location_name' => $payload['location_name'],
+            ];
+
+            return $payload + ['keyword' => 'cid:'.$cid];
         }
 
         if ($identity !== null && filled($identity->place_id)) {
-            return $payload + ['place_id' => $identity->place_id];
+            $this->latestRequestMetadata = [
+                'identifier_type' => 'place_id',
+                'has_cid' => false,
+                'has_place_id' => true,
+                'location_name' => $payload['location_name'],
+            ];
+
+            return $payload + ['keyword' => 'place_id:'.$identity->place_id];
         }
 
         if (filled($options['keyword'] ?? null)) {
+            $this->latestRequestMetadata = [
+                'identifier_type' => 'keyword',
+                'has_cid' => false,
+                'has_place_id' => false,
+                'location_name' => $payload['location_name'],
+            ];
+
             return $payload + ['keyword' => (string) $options['keyword']];
         }
+
+        $this->latestRequestMetadata = [
+            'identifier_type' => 'keyword',
+            'has_cid' => false,
+            'has_place_id' => false,
+            'location_name' => $payload['location_name'],
+        ];
 
         return $payload + ['keyword' => $this->keywordForLocation($location)];
     }

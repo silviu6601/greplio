@@ -44,6 +44,8 @@ class DataForSeoReviewPingbackTest extends FeatureTest
         $this->assertSame(ReviewSyncStatus::RUNNING, $syncRun->status);
         $this->assertSame('task-pingback', $syncRun->raw_task_id);
         $this->assertTrue(data_get($syncRun->metadata, 'uses_pingback'));
+        $this->assertSame('greplio.example.test', data_get($syncRun->metadata, 'pingback_host'));
+        $this->assertArrayNotHasKey('pingback_url', $syncRun->metadata);
         $this->assertSame(0, Review::query()->where('tenant_id', $location->tenant_id)->count());
 
         Http::assertSent(function (Request $request): bool {
@@ -52,7 +54,8 @@ class DataForSeoReviewPingbackTest extends FeatureTest
             return $request->method() === 'POST'
                 && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/reviews/task_post'
                 && str_starts_with($pingbackUrl, 'https://greplio.example.test/api/greplio/dataforseo/reviews/pingback?token=')
-                && str_contains($pingbackUrl, '&task_id=$id')
+                && str_contains($pingbackUrl, '&id=$id')
+                && ! str_contains($pingbackUrl, '%24id')
                 && ! str_contains($pingbackUrl, 'dataforseo-login')
                 && ! str_contains($pingbackUrl, 'dataforseo-password');
         });
@@ -73,7 +76,7 @@ class DataForSeoReviewPingbackTest extends FeatureTest
             'raw_task_id' => 'task-pingback-ready',
         ]);
 
-        $this->getJson('/api/greplio/dataforseo/reviews/pingback?token='.$this->token().'&task_id=task-pingback-ready')
+        $this->getJson('/api/greplio/dataforseo/reviews/pingback?token='.$this->token().'&id=task-pingback-ready')
             ->assertOk()
             ->assertJsonPath('message', 'Pingback accepted.');
 
@@ -108,6 +111,87 @@ class DataForSeoReviewPingbackTest extends FeatureTest
 
         Bus::assertNothingDispatched();
         Http::assertNothingSent();
+    }
+
+    public function test_tasks_ready_command_dispatches_matching_running_sync_runs(): void
+    {
+        Bus::fake();
+
+        [$location, $identity] = $this->locationWithIdentity();
+        $matchingRun = ReviewSyncRun::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'ready-task-1',
+            'started_at' => now()->subMinutes(5),
+        ]);
+        ReviewSyncRun::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::COMPLETED,
+            'raw_task_id' => 'ready-task-completed',
+            'started_at' => now()->subMinutes(5),
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/reviews/tasks_ready' => Http::response($this->tasksReadyResponse(['ready-task-1', 'ready-task-completed'])),
+        ]);
+
+        $this->artisan('greplio:check-dataforseo-review-tasks', [
+            '--tenant-id' => $location->tenant_id,
+            '--location-id' => $location->id,
+        ])->assertSuccessful();
+
+        Bus::assertDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->reviewSyncRunId === $matchingRun->id
+            && $job->locationId === $location->id
+            && ($job->options['trigger'] ?? null) === 'dataforseo_tasks_ready');
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
+            && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/reviews/tasks_ready');
+        Http::assertSentCount(1);
+    }
+
+    public function test_tasks_ready_command_filters_tenant_and_location_and_never_creates_tasks(): void
+    {
+        Bus::fake();
+
+        [$location, $identity] = $this->locationWithIdentity();
+        [$foreignLocation, $foreignIdentity] = $this->locationWithIdentity();
+        $matchingRun = ReviewSyncRun::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'ready-task-own',
+            'started_at' => now()->subMinutes(5),
+        ]);
+        $foreignRun = ReviewSyncRun::factory()->create([
+            'tenant_id' => $foreignLocation->tenant_id,
+            'location_id' => $foreignLocation->id,
+            'external_location_identity_id' => $foreignIdentity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'ready-task-foreign',
+            'started_at' => now()->subMinutes(5),
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/reviews/tasks_ready' => Http::response($this->tasksReadyResponse(['ready-task-own', 'ready-task-foreign'])),
+        ]);
+
+        $this->artisan('greplio:check-dataforseo-review-tasks', [
+            '--tenant-id' => $location->tenant_id,
+            '--location-id' => $location->id,
+        ])->assertSuccessful();
+
+        Bus::assertDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->reviewSyncRunId === $matchingRun->id);
+        Bus::assertNotDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->reviewSyncRunId === $foreignRun->id);
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST');
     }
 
     public function test_fallback_polling_still_works_when_pingback_base_url_is_missing(): void
@@ -197,6 +281,7 @@ class DataForSeoReviewPingbackTest extends FeatureTest
             'provider_slug' => 'dataforseo',
             'status' => ReviewSyncStatus::RUNNING,
             'raw_task_id' => 'task-not-ready-after-pingback',
+            'started_at' => now(),
         ]);
 
         Http::fake([
@@ -211,6 +296,38 @@ class DataForSeoReviewPingbackTest extends FeatureTest
 
         $this->assertSame(ReviewSyncStatus::RUNNING, $syncRun->refresh()->status);
         Bus::assertDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->reviewSyncRunId === $syncRun->id);
+    }
+
+    public function test_persistent_task_get_40401_after_retry_window_fails_safely(): void
+    {
+        Bus::fake();
+
+        [$location, $identity] = $this->locationWithIdentity();
+        $syncRun = ReviewSyncRun::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'task-missing-after-wait',
+            'started_at' => now()->subMinutes(31),
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/reviews/task_get/task-missing-after-wait' => Http::response([
+                'status_code' => 40401,
+                'status_message' => 'Task not found.',
+            ]),
+        ]);
+
+        (new DataForSeoReviewSyncJob($location->id, $identity->id, [], $syncRun->id))
+            ->handle(app(ReviewSyncService::class), app(DataForSeoReviewProvider::class));
+
+        $syncRun->refresh();
+
+        $this->assertSame(ReviewSyncStatus::FAILED, $syncRun->status);
+        $this->assertSame('DataForSEO could not find the review task after waiting. Check the Google Place ID/CID or try again later.', $syncRun->error_message);
+        Bus::assertNothingDispatched();
     }
 
     /**
@@ -248,6 +365,30 @@ class DataForSeoReviewPingbackTest extends FeatureTest
                     'id' => $taskId,
                     'status_code' => 20100,
                     'status_message' => 'Task Created.',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $taskIds
+     */
+    private function tasksReadyResponse(array $taskIds): array
+    {
+        return [
+            'status_code' => 20000,
+            'status_message' => 'Ok.',
+            'tasks' => [
+                [
+                    'id' => 'tasks-ready',
+                    'status_code' => 20000,
+                    'result' => collect($taskIds)
+                        ->map(fn (string $taskId): array => [
+                            'id' => $taskId,
+                            'se' => 'google',
+                            'endpoint' => '/v3/business_data/google/reviews/task_get/'.$taskId,
+                        ])
+                        ->all(),
                 ],
             ],
         ];

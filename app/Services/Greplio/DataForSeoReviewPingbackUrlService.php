@@ -14,7 +14,7 @@ class DataForSeoReviewPingbackUrlService
             return null;
         }
 
-        return $baseUrl.'/api/greplio/dataforseo/reviews/pingback?token='.$this->token().'&task_id=$id';
+        return $baseUrl.'/api/greplio/dataforseo/reviews/pingback?token='.$this->token().'&id=$id';
     }
 
     public function token(): string

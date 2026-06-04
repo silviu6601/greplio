@@ -18,6 +18,10 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
 
     private ?string $latestPingbackUrl = null;
 
+    private ?int $latestStatusCode = null;
+
+    private ?string $latestIdentifierType = null;
+
     public function __construct(
         private DataForSeoClient $client,
         private DataForSeoReviewPingbackUrlService $pingbackUrlService,
@@ -42,11 +46,14 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
     {
         $this->latestTaskId = null;
         $this->latestPingbackUrl = null;
+        $this->latestStatusCode = null;
+        $this->latestIdentifierType = null;
 
         if (filled($options['task_id'] ?? null)) {
             $this->latestTaskId = (string) $options['task_id'];
         } else {
             [$identifierKey, $identifierValue] = $this->resolveIdentifier($identity);
+            $this->latestIdentifierType = $identifierKey;
             $payload = [
                 'language_name' => (string) ($options['language_name'] ?? $options['language'] ?? 'English'),
                 'location_name' => (string) ($options['location_name'] ?? $this->defaultLocationName($location)),
@@ -105,9 +112,17 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
 
         if ($this->latestPingbackUrl !== null) {
             $metadata['metadata'] = [
-                'pingback_url' => $this->latestPingbackUrl,
                 'uses_pingback' => true,
+                'pingback_host' => parse_url($this->latestPingbackUrl, PHP_URL_HOST),
             ];
+        }
+
+        if ($this->latestIdentifierType !== null) {
+            $metadata['metadata']['identifier_type'] = $this->latestIdentifierType;
+        }
+
+        if ($this->latestStatusCode !== null) {
+            $metadata['metadata']['last_dataforseo_status_code'] = $this->latestStatusCode;
         }
 
         return $metadata;
@@ -158,12 +173,14 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
     private function taskIsReady(array $response): bool
     {
         $topLevelStatusCode = (int) data_get($response, 'status_code', 0);
+        $this->latestStatusCode = $topLevelStatusCode;
 
         if ($topLevelStatusCode === 40401) {
             return false;
         }
 
         $taskStatusCode = (int) data_get($response, 'tasks.0.status_code', 0);
+        $this->latestStatusCode = $taskStatusCode ?: $topLevelStatusCode;
 
         if ($taskStatusCode === 20000) {
             return true;

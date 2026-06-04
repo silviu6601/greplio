@@ -18,6 +18,16 @@ class DataForSeoClient
         return $this->request('get', '/v3/business_data/google/reviews/task_get/'.$taskId, [], [20000, 40401]);
     }
 
+    public function getGoogleReviewsTasksReady(): array
+    {
+        return $this->request('get', '/v3/business_data/google/reviews/tasks_ready');
+    }
+
+    public function postGoogleMyBusinessInfoLive(array $payload): array
+    {
+        return $this->request('post', '/v3/business_data/google/my_business_info/live', $payload);
+    }
+
     public function postGoogleMyBusinessInfoTask(array $payload): array
     {
         return $this->request('post', '/v3/business_data/google/my_business_info/task_post', $payload);
