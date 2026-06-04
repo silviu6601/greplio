@@ -1,0 +1,208 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Models\ExternalLocationIdentity;
+use App\Services\Greplio\LocationOnboardingService;
+use Filament\Facades\Filament;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
+
+class LocationOnboardingServiceTest extends FeatureTest
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::preventStrayRequests();
+    }
+
+    public function test_creates_location_and_external_identity_from_selected_place_payload(): void
+    {
+        $tenant = $this->createTenant();
+
+        $location = app(LocationOnboardingService::class)->createOrUpdateFromGooglePlace($tenant, $this->googlePlacePayload());
+
+        $identity = ExternalLocationIdentity::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->where('provider_slug', 'google')
+            ->first();
+
+        $this->assertSame($tenant->id, $location->tenant_id);
+        $this->assertSame('Greplio Coffee Downtown', $location->name);
+        $this->assertSame('100 Main St, Austin, TX 78701, USA', $location->formatted_address);
+        $this->assertSame('+1 512-555-0100', $location->phone);
+        $this->assertSame('https://www.greplio.example/downtown', $location->website_url);
+        $this->assertSame(30.2672, $location->latitude);
+        $this->assertSame(-97.7431, $location->longitude);
+        $this->assertSame('https://maps.google.com/?cid=1234567890', $location->google_maps_url);
+        $this->assertSame('100 Main St', $location->address_line_1);
+        $this->assertSame('Austin', $location->city);
+        $this->assertSame('TX', $location->state);
+        $this->assertSame('78701', $location->postal_code);
+        $this->assertSame('US', $location->country);
+        $this->assertIsArray($location->address_components);
+        $this->assertNotNull($identity);
+        $this->assertSame('place_id', $identity->external_id_type);
+        $this->assertSame('ChIJGreplioPlace123', $identity->external_id_value);
+        $this->assertSame('ChIJGreplioPlace123', $identity->place_id);
+        $this->assertSame('ChIJGreplioPlace123', $identity->provider_location_id);
+        $this->assertSame('Greplio Coffee Downtown', $identity->metadata['raw_safe_place_payload']['name']);
+        $this->assertArrayNotHasKey('api_key', $identity->metadata['raw_safe_place_payload']);
+    }
+
+    public function test_duplicate_place_id_is_handled_safely(): void
+    {
+        $tenant = $this->createTenant();
+        $service = app(LocationOnboardingService::class);
+        $location = $service->createOrUpdateFromGooglePlace($tenant, $this->googlePlacePayload());
+
+        try {
+            $service->createOrUpdateFromGooglePlace($tenant, $this->googlePlacePayload([
+                'name' => 'Duplicate Name',
+            ]));
+            $this->fail('Expected duplicate place ID validation exception was not thrown.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('place_id', $exception->errors());
+        }
+
+        $updatedLocation = $service->createOrUpdateFromGooglePlace($tenant, $this->googlePlacePayload([
+            'name' => 'Greplio Coffee Updated',
+            'formatted_phone_number' => '+1 512-555-0199',
+        ]), updateExisting: true);
+
+        $this->assertSame($location->id, $updatedLocation->id);
+        $this->assertSame('Greplio Coffee Updated', $updatedLocation->name);
+        $this->assertSame('+1 512-555-0199', $updatedLocation->phone);
+        $this->assertSame(1, ExternalLocationIdentity::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('provider_slug', 'google')
+            ->where('external_id_value', 'ChIJGreplioPlace123')
+            ->count());
+    }
+
+    public function test_tenant_isolation_is_preserved(): void
+    {
+        $tenantA = $this->createTenant();
+        $tenantB = $this->createTenant();
+        $service = app(LocationOnboardingService::class);
+
+        $tenantALocation = $service->createOrUpdateFromGooglePlace($tenantA, $this->googlePlacePayload());
+        $tenantBLocation = $service->createOrUpdateFromGooglePlace($tenantB, $this->googlePlacePayload());
+
+        $this->assertNotSame($tenantALocation->id, $tenantBLocation->id);
+        $this->assertSame(1, ExternalLocationIdentity::query()->where('tenant_id', $tenantA->id)->where('place_id', 'ChIJGreplioPlace123')->count());
+        $this->assertSame(1, ExternalLocationIdentity::query()->where('tenant_id', $tenantB->id)->where('place_id', 'ChIJGreplioPlace123')->count());
+
+        $this->expectException(AuthorizationException::class);
+
+        $service->createOrUpdateFromGooglePlace($tenantA, $this->googlePlacePayload([
+            'place_id' => 'ChIJGreplioPlace999',
+        ]), $tenantBLocation);
+    }
+
+    public function test_missing_place_id_is_rejected(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        app(LocationOnboardingService::class)->createOrUpdateFromGooglePlace($this->createTenant(), $this->googlePlacePayload([
+            'place_id' => null,
+        ]));
+    }
+
+    public function test_no_real_google_api_call_is_made(): void
+    {
+        $tenant = $this->createTenant();
+
+        app(LocationOnboardingService::class)->createOrUpdateFromGooglePlace($tenant, $this->googlePlacePayload());
+
+        Http::assertNothingSent();
+    }
+
+    public function test_location_resource_google_action_is_accessible_to_permitted_user(): void
+    {
+        config()->set('services.google.maps_browser_key', 'browser-key-for-test');
+
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $this->get(LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee('Add Location from Google')
+            ->assertSee('browser-key-for-test');
+    }
+
+    private function setDashboardTenant($tenant): void
+    {
+        Filament::setCurrentPanel(
+            Filament::getPanel('dashboard'),
+        );
+
+        Filament::setTenant($tenant);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function googlePlacePayload(array $overrides = []): array
+    {
+        return array_replace_recursive([
+            'place_id' => 'ChIJGreplioPlace123',
+            'name' => 'Greplio Coffee Downtown',
+            'formatted_address' => '100 Main St, Austin, TX 78701, USA',
+            'formatted_phone_number' => '+1 512-555-0100',
+            'website' => 'https://www.greplio.example/downtown',
+            'geometry' => [
+                'location' => [
+                    'lat' => 30.2672,
+                    'lng' => -97.7431,
+                ],
+            ],
+            'url' => 'https://maps.google.com/?cid=1234567890',
+            'api_key' => 'should-not-be-stored',
+            'address_components' => [
+                [
+                    'long_name' => '100',
+                    'short_name' => '100',
+                    'types' => ['street_number'],
+                ],
+                [
+                    'long_name' => 'Main St',
+                    'short_name' => 'Main St',
+                    'types' => ['route'],
+                ],
+                [
+                    'long_name' => 'Austin',
+                    'short_name' => 'Austin',
+                    'types' => ['locality'],
+                ],
+                [
+                    'long_name' => 'Texas',
+                    'short_name' => 'TX',
+                    'types' => ['administrative_area_level_1'],
+                ],
+                [
+                    'long_name' => '78701',
+                    'short_name' => '78701',
+                    'types' => ['postal_code'],
+                ],
+                [
+                    'long_name' => 'United States',
+                    'short_name' => 'US',
+                    'types' => ['country'],
+                ],
+            ],
+        ], $overrides);
+    }
+}

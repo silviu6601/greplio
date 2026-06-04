@@ -73,6 +73,10 @@ class LocationForm
                                 TextInput::make('address_line_2')
                                     ->label(__('Address Line 2'))
                                     ->maxLength(255),
+                                TextInput::make('formatted_address')
+                                    ->label(__('Formatted Address'))
+                                    ->maxLength(255)
+                                    ->columnSpanFull(),
                                 TextInput::make('city')
                                     ->label(__('City'))
                                     ->maxLength(255),
@@ -85,6 +89,16 @@ class LocationForm
                                 TextInput::make('country')
                                     ->label(__('Country'))
                                     ->maxLength(2),
+                                TextInput::make('latitude')
+                                    ->label(__('Latitude'))
+                                    ->numeric(),
+                                TextInput::make('longitude')
+                                    ->label(__('Longitude'))
+                                    ->numeric(),
+                                TextInput::make('google_maps_url')
+                                    ->label(__('Google Maps URL'))
+                                    ->url()
+                                    ->columnSpanFull(),
                             ]),
                     ])
                     ->columnSpanFull(),

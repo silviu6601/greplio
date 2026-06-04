@@ -19,6 +19,7 @@ use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Models\BrandVoiceSetting;
+use App\Models\ExternalLocationIdentity;
 use App\Models\IndustryOnboardingSetting;
 use App\Models\Location;
 use App\Models\ReputationTask;
@@ -57,6 +58,19 @@ class GreplioDemoSeederTest extends FeatureTest
         $this->assertSame(4, ReviewRequestAsset::query()->where('tenant_id', $tenant->id)->where('status', ReviewRequestAssetStatus::ACTIVE)->count());
         $this->assertGreaterThanOrEqual(12, ReputationTask::query()->where('tenant_id', $tenant->id)->count());
         $this->assertSame(4, ReviewSyncRun::query()->where('tenant_id', $tenant->id)->where('provider_slug', 'google')->count());
+        $this->assertSame(4, ExternalLocationIdentity::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('provider_slug', 'google')
+            ->where('external_id_type', 'place_id')
+            ->whereNotNull('place_id')
+            ->count());
+        $this->assertSame(4, Location::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereNotNull('formatted_address')
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->whereNotNull('google_maps_url')
+            ->count());
         $this->assertSame(1, WeeklyReport::query()
             ->where('tenant_id', $tenant->id)
             ->where('period_type', ReportPeriodType::WEEKLY)

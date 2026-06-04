@@ -23,11 +23,16 @@ class Location extends Model
         'website_url',
         'address_line_1',
         'address_line_2',
+        'formatted_address',
         'city',
         'state',
         'postal_code',
         'country',
         'timezone',
+        'latitude',
+        'longitude',
+        'google_maps_url',
+        'address_components',
         'region',
         'status',
     ];
@@ -35,6 +40,15 @@ class Location extends Model
     protected $attributes = [
         'status' => LocationStatus::ACTIVE,
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'latitude' => 'float',
+            'longitude' => 'float',
+            'address_components' => 'array',
+        ];
+    }
 
     public function tenant(): BelongsTo
     {

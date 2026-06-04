@@ -137,7 +137,7 @@ class GreplioDemoSeeder extends Seeder
     }
 
     /**
-     * @return array<int, array<string, string>>
+     * @return array<int, array<string, float|string>>
      */
     private function locationData(): array
     {
@@ -148,6 +148,9 @@ class GreplioDemoSeeder extends Seeder
                 'state' => 'TX',
                 'region' => 'Central',
                 'address' => '1200 Demo Lake Ave',
+                'place_id' => 'ChIJDemoBrightHarborAustin01',
+                'latitude' => 30.2672,
+                'longitude' => -97.7431,
             ],
             [
                 'name' => 'Northstar Dental Studio',
@@ -155,6 +158,9 @@ class GreplioDemoSeeder extends Seeder
                 'state' => 'CO',
                 'region' => 'Mountain',
                 'address' => '48 Sample Pine St',
+                'place_id' => 'ChIJDemoNorthstarDenver02',
+                'latitude' => 39.7392,
+                'longitude' => -104.9903,
             ],
             [
                 'name' => 'Elm & Ivy Spa',
@@ -162,6 +168,9 @@ class GreplioDemoSeeder extends Seeder
                 'state' => 'OR',
                 'region' => 'West',
                 'address' => '810 Fictional Market Rd',
+                'place_id' => 'ChIJDemoElmIvyPortland03',
+                'latitude' => 45.5152,
+                'longitude' => -122.6784,
             ],
             [
                 'name' => 'Summit Local Fitness',
@@ -169,12 +178,15 @@ class GreplioDemoSeeder extends Seeder
                 'state' => 'NC',
                 'region' => 'Southeast',
                 'address' => '33 Example Station Blvd',
+                'place_id' => 'ChIJDemoSummitCharlotte04',
+                'latitude' => 35.2271,
+                'longitude' => -80.8431,
             ],
         ];
     }
 
     /**
-     * @param  array<string, string>  $data
+     * @param  array<string, float|string>  $data
      */
     private function location(Tenant $tenant, array $data, int $index): Location
     {
@@ -187,11 +199,37 @@ class GreplioDemoSeeder extends Seeder
             'phone' => '555-010'.$index,
             'website_url' => 'https://demo.greplio.test/'.Str::slug($data['name']),
             'address_line_1' => $data['address'],
+            'formatted_address' => $data['address'].', '.$data['city'].', '.$data['state'].' 1000'.$index.', USA',
             'city' => $data['city'],
             'state' => $data['state'],
             'postal_code' => '1000'.$index,
             'country' => 'US',
             'timezone' => 'America/New_York',
+            'latitude' => $data['latitude'],
+            'longitude' => $data['longitude'],
+            'google_maps_url' => 'https://maps.google.com/?q=place_id:'.$data['place_id'],
+            'address_components' => [
+                [
+                    'long_name' => $data['address'],
+                    'short_name' => $data['address'],
+                    'types' => ['street_address'],
+                ],
+                [
+                    'long_name' => $data['city'],
+                    'short_name' => $data['city'],
+                    'types' => ['locality'],
+                ],
+                [
+                    'long_name' => $data['state'],
+                    'short_name' => $data['state'],
+                    'types' => ['administrative_area_level_1'],
+                ],
+                [
+                    'long_name' => 'United States',
+                    'short_name' => 'US',
+                    'types' => ['country'],
+                ],
+            ],
             'region' => $data['region'],
             'status' => 'active',
         ]);
@@ -199,20 +237,35 @@ class GreplioDemoSeeder extends Seeder
 
     private function externalIdentity(Location $location, int $index): ExternalLocationIdentity
     {
+        $placeId = $this->locationData()[$index]['place_id'];
+
         return ExternalLocationIdentity::query()->updateOrCreate([
             'location_id' => $location->id,
             'provider_slug' => 'google',
-            'provider_location_id' => 'demo-google-location-'.$index,
+            'provider_location_id' => $placeId,
         ], [
             'tenant_id' => $location->tenant_id,
             'external_id_type' => 'place_id',
-            'external_id_value' => 'ChIJDemoGreplioPlace'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
-            'place_id' => 'ChIJDemoGreplioPlace'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+            'external_id_value' => $placeId,
+            'place_id' => $placeId,
             'cid' => '10000000000000000'.$index,
-            'maps_url' => 'https://maps.example.test/greplio-demo-'.$index,
+            'maps_url' => $location->google_maps_url,
             'profile_url' => 'https://business.example.test/greplio-demo-'.$index,
             'metadata' => [
                 'source' => 'greplio-demo-seeder',
+                'raw_safe_place_payload' => [
+                    'place_id' => $placeId,
+                    'name' => $location->name,
+                    'formatted_address' => $location->formatted_address,
+                    'geometry' => [
+                        'location' => [
+                            'lat' => $location->latitude,
+                            'lng' => $location->longitude,
+                        ],
+                    ],
+                    'url' => $location->google_maps_url,
+                    'address_components' => $location->address_components,
+                ],
             ],
             'last_verified_at' => now()->subDays($index + 1),
         ]);
