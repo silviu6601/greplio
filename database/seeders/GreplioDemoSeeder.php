@@ -30,6 +30,7 @@ use App\Models\User;
 use App\Services\Greplio\BrandVoiceSettingsService;
 use App\Services\Greplio\IndustryOnboardingPackService;
 use App\Services\Greplio\ReviewRequestAssetService;
+use App\Services\Greplio\WeeklyReportService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -81,6 +82,12 @@ class GreplioDemoSeeder extends Seeder
             $this->reviewRequestAsset($location);
             $this->reputationTasks($location, $user, $reviews);
         }
+
+        app(WeeklyReportService::class)->generateForTenant(
+            $tenant,
+            now()->subDays(6)->startOfDay(),
+            now()->endOfDay(),
+        );
     }
 
     private function assignDemoTenantPermissions(Tenant $tenant, User $user): void

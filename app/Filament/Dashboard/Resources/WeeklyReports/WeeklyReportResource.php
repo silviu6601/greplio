@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Filament\Dashboard\Resources\WeeklyReports;
+
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\WeeklyReports\Pages\ListWeeklyReports;
+use App\Filament\Dashboard\Resources\WeeklyReports\Pages\ViewWeeklyReport;
+use App\Filament\Dashboard\Resources\WeeklyReports\Schemas\WeeklyReportForm;
+use App\Filament\Dashboard\Resources\WeeklyReports\Schemas\WeeklyReportInfolist;
+use App\Filament\Dashboard\Resources\WeeklyReports\Tables\WeeklyReportsTable;
+use App\Models\WeeklyReport;
+use App\Services\TenantPermissionService;
+use BackedEnum;
+use Filament\Facades\Filament;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+class WeeklyReportResource extends Resource
+{
+    protected static ?string $model = WeeklyReport::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentChartBar;
+
+    public static function form(Schema $schema): Schema
+    {
+        return WeeklyReportForm::configure($schema);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return WeeklyReportInfolist::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return WeeklyReportsTable::configure($table);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            //
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListWeeklyReports::route('/'),
+            'view' => ViewWeeklyReport::route('/{record}'),
+        ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->where('tenant_id', Filament::getTenant()->id);
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return false;
+    }
+
+    public static function canUpdate(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canAccess(): bool
+    {
+        if (Filament::getTenant() === null || auth()->user() === null) {
+            return false;
+        }
+
+        /** @var TenantPermissionService $tenantPermissionService */
+        $tenantPermissionService = app(TenantPermissionService::class);
+
+        return $tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            auth()->user(),
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+        );
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Operations');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Weekly Reports');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Weekly Reports');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Weekly Report');
+    }
+}

@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Filament\Dashboard\Resources\WeeklyReports\Tables;
+
+use App\Models\WeeklyReport;
+use Filament\Actions\ViewAction;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+
+class WeeklyReportsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('period_start')
+                    ->label(__('Period Start'))
+                    ->date()
+                    ->sortable(),
+                TextColumn::make('period_end')
+                    ->label(__('Period End'))
+                    ->date()
+                    ->sortable(),
+                TextColumn::make('total_new_reviews')
+                    ->label(__('New Reviews'))
+                    ->state(fn (WeeklyReport $record): int => $record->metrics['total_new_reviews'] ?? 0),
+                TextColumn::make('average_rating')
+                    ->label(__('Avg Rating'))
+                    ->state(fn (WeeklyReport $record): string => number_format($record->metrics['average_rating'] ?? 0, 2)),
+                TextColumn::make('open_risk_alerts')
+                    ->label(__('Open Alerts'))
+                    ->state(fn (WeeklyReport $record): int => $record->metrics['open_risk_alerts'] ?? 0),
+                TextColumn::make('reply_drafts_needing_approval')
+                    ->label(__('Drafts Need Approval'))
+                    ->state(fn (WeeklyReport $record): int => $record->metrics['reply_drafts_needing_approval'] ?? 0),
+                TextColumn::make('generated_at')
+                    ->label(__('Generated At'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable(),
+            ])
+            ->filters([
+                //
+            ])
+            ->recordActions([
+                ViewAction::make(),
+            ])
+            ->defaultSort('generated_at', 'desc');
+    }
+}
