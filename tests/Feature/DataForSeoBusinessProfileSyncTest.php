@@ -15,6 +15,7 @@ use App\Models\ReputationTask;
 use App\Models\Review;
 use App\Services\Greplio\BusinessProfileProviders\DataForSeoBusinessProfileProvider;
 use App\Services\Greplio\BusinessProfileSyncService;
+use App\Services\Greplio\DataForSeoBusinessProfilePingbackUrlService;
 use App\Services\Greplio\LocationScorecardService;
 use App\Services\Greplio\ReputationReportService;
 use App\Services\Greplio\ReputationTaskService;
@@ -23,6 +24,7 @@ use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 
 class DataForSeoBusinessProfileSyncTest extends FeatureTest
@@ -96,6 +98,8 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
 
     public function test_sync_job_creates_snapshot_for_own_tenant_location(): void
     {
+        Bus::fake();
+
         $tenant = $this->createTenant();
         $location = Location::factory()->create([
             'tenant_id' => $tenant->id,
@@ -103,11 +107,67 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         $identity = ExternalLocationIdentity::factory()->create([
             'location_id' => $location->id,
             'cid' => '2758874712241637663',
-            'place_id' => 'place-123',
+            'place_id' => 'ChIJ1YtnRfxZwokRH4n4Au99SSY',
         ]);
-        $this->fakeSuccessfulDataForSeoResponses();
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post' => Http::response($this->taskPostResponse('profile-task-1')),
+        ]);
 
         (new DataForSeoBusinessProfileSyncJob($location->id, $identity->id))
+            ->handle(app(BusinessProfileSyncService::class), app(DataForSeoBusinessProfileProvider::class));
+
+        $syncRun = BusinessProfileSyncRun::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->first();
+
+        $this->assertNotNull($syncRun);
+        $this->assertSame(ReviewSyncStatus::RUNNING, $syncRun->status);
+        $this->assertSame('profile-task-1', $syncRun->raw_task_id);
+        $this->assertSame('cid', $syncRun->metadata['identifier_type']);
+        $this->assertTrue($syncRun->metadata['has_cid']);
+        $this->assertTrue($syncRun->metadata['has_place_id']);
+        $this->assertFalse($syncRun->metadata['pingback_configured']);
+        $this->assertSame(0, BusinessProfileSnapshot::query()->where('tenant_id', $tenant->id)->count());
+
+        Bus::assertDispatched(DataForSeoBusinessProfileSyncJob::class, fn (DataForSeoBusinessProfileSyncJob $job): bool => $job->locationId === $location->id
+            && $job->externalLocationIdentityId === $identity->id
+            && $job->businessProfileSyncRunId === $syncRun->id);
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post'
+            && ($request->data()[0]['keyword'] ?? null) === 'cid:2758874712241637663'
+            && ! array_key_exists('cid', $request->data()[0])
+            && ! array_key_exists('place_id', $request->data()[0]));
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'GET');
+    }
+
+    public function test_existing_raw_task_id_profile_job_calls_task_get_only_and_creates_snapshot(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        $identity = ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'cid' => '2758874712241637663',
+            'place_id' => 'ChIJ1YtnRfxZwokRH4n4Au99SSY',
+        ]);
+        $syncRun = BusinessProfileSyncRun::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'profile-ready-task',
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_get/profile-ready-task' => Http::response($this->taskGetResponse('profile-ready-task')),
+        ]);
+
+        (new DataForSeoBusinessProfileSyncJob($location->id, $identity->id, [], $syncRun->id))
             ->handle(app(BusinessProfileSyncService::class), app(DataForSeoBusinessProfileProvider::class));
 
         $snapshot = BusinessProfileSnapshot::query()
@@ -125,19 +185,54 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         $this->assertSame(4.7, $snapshot->rating);
         $this->assertSame(321, $snapshot->review_count);
         $this->assertSame($identity->id, $snapshot->external_location_identity_id);
-        $this->assertNotNull($syncRun);
-        $this->assertSame(ReviewSyncStatus::COMPLETED, $syncRun->status);
-        $this->assertNull($syncRun->raw_task_id);
+        $this->assertSame(ReviewSyncStatus::COMPLETED, $syncRun->refresh()->status);
+        $this->assertSame('profile-ready-task', $syncRun->raw_task_id);
         $this->assertSame($snapshot->id, $syncRun->business_profile_snapshot_id);
-        $this->assertSame('cid', $syncRun->metadata['identifier_type']);
-        $this->assertTrue($syncRun->metadata['has_cid']);
-        $this->assertTrue($syncRun->metadata['has_place_id']);
 
-        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
-            && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/live'
-            && ($request->data()[0]['keyword'] ?? null) === 'cid:2758874712241637663'
-            && ! array_key_exists('cid', $request->data()[0])
-            && ! array_key_exists('place_id', $request->data()[0]));
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
+            && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_get/profile-ready-task');
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST');
+    }
+
+    public function test_task_post_includes_business_profile_pingback_url_and_does_not_call_task_get_immediately(): void
+    {
+        config()->set('services.dataforseo.pingback_base_url', 'https://greplio.example.test');
+        Bus::fake();
+
+        $location = Location::factory()->create();
+        $identity = ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'cid' => '2758874712241637663',
+            'place_id' => 'ChIJ1YtnRfxZwokRH4n4Au99SSY',
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post' => Http::response($this->taskPostResponse('profile-pingback-task')),
+        ]);
+
+        app(BusinessProfileSyncService::class)->sync($location, $this->provider(), $identity);
+
+        $syncRun = BusinessProfileSyncRun::query()->where('location_id', $location->id)->first();
+
+        $this->assertNotNull($syncRun);
+        $this->assertSame(ReviewSyncStatus::RUNNING, $syncRun->status);
+        $this->assertSame('profile-pingback-task', $syncRun->raw_task_id);
+        $this->assertTrue($syncRun->metadata['pingback_configured']);
+        $this->assertSame('/api/greplio/dataforseo/business-profiles/pingback', $syncRun->metadata['endpoint']);
+        $this->assertSame('greplio.example.test', $syncRun->metadata['pingback_host']);
+
+        Http::assertSent(function (Request $request): bool {
+            $pingbackUrl = (string) ($request->data()[0]['pingback_url'] ?? '');
+
+            return $request->method() === 'POST'
+                && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post'
+                && str_starts_with($pingbackUrl, 'https://greplio.example.test/api/greplio/dataforseo/business-profiles/pingback?token=')
+                && str_contains($pingbackUrl, '&id=$id')
+                && ! str_contains($pingbackUrl, '%24id')
+                && ! str_contains($pingbackUrl, 'dataforseo-login')
+                && ! str_contains($pingbackUrl, 'dataforseo-password');
+        });
+        Http::assertSentCount(1);
     }
 
     public function test_foreign_tenant_location_identity_is_rejected(): void
@@ -177,7 +272,7 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         ]);
 
         Http::fake([
-            'https://api.dataforseo.test/v3/business_data/google/my_business_info/live' => Http::response([
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post' => Http::response([
                 'status_code' => 40000,
                 'status_message' => 'Invalid credentials for secret-login and secret-password.',
             ]),
@@ -194,7 +289,7 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         $syncRun = BusinessProfileSyncRun::query()->where('tenant_id', $tenant->id)->first();
 
         $this->assertNotNull($syncRun);
-        $this->assertSame(ReviewSyncStatus::FAILED, $syncRun->status);
+        $this->assertSame(ReviewSyncStatus::FAILED, $syncRun->refresh()->status);
         $this->assertStringNotContainsString('secret-login', $syncRun->error_message);
         $this->assertStringNotContainsString('secret-password', $syncRun->error_message);
         $this->assertStringContainsString('[redacted]', $syncRun->error_message);
@@ -308,7 +403,7 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
     public function test_no_real_api_calls_are_required_when_provider_is_faked(): void
     {
         Http::fake([
-            'https://api.dataforseo.test/v3/business_data/google/my_business_info/live' => Http::response($this->liveResponse()),
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post' => Http::response($this->taskPostResponse('profile-created-no-real-api')),
         ]);
 
         $tenant = $this->createTenant();
@@ -323,10 +418,10 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         app(BusinessProfileSyncService::class)->sync($location, $this->provider(), $identity);
 
         Http::assertSentCount(1);
-        $this->assertSame(1, BusinessProfileSnapshot::query()->where('tenant_id', $tenant->id)->count());
+        $this->assertSame(0, BusinessProfileSnapshot::query()->where('tenant_id', $tenant->id)->count());
     }
 
-    public function test_live_business_profile_sync_fails_safely_for_empty_response(): void
+    public function test_business_profile_task_get_fails_safely_for_empty_response(): void
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create([
@@ -336,14 +431,22 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
             'location_id' => $location->id,
             'cid' => '2758874712241637663',
         ]);
+        $syncRun = BusinessProfileSyncRun::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'profile-empty',
+        ]);
 
         Http::fake([
-            'https://api.dataforseo.test/v3/business_data/google/my_business_info/live' => Http::response([
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_get/profile-empty' => Http::response([
                 'status_code' => 20000,
                 'status_message' => 'Ok.',
                 'tasks' => [
                     [
-                        'id' => 'live-empty',
+                        'id' => 'profile-empty',
                         'status_code' => 20000,
                         'result' => [
                             [
@@ -356,16 +459,16 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         ]);
 
         try {
-            app(BusinessProfileSyncService::class)->sync($location, $this->provider(), $identity);
+            app(BusinessProfileSyncService::class)->sync($location, $this->provider(), $identity, [
+                'business_profile_sync_run_id' => $syncRun->id,
+                'task_id' => 'profile-empty',
+            ]);
             $this->fail('Expected DataForSeoException was not thrown.');
         } catch (DataForSeoException $exception) {
             $this->assertSame('DataForSEO did not return business profile data for this location. Check the Google Place ID/CID.', $exception->getMessage());
         }
 
-        $syncRun = BusinessProfileSyncRun::query()->where('tenant_id', $tenant->id)->first();
-
-        $this->assertNotNull($syncRun);
-        $this->assertSame(ReviewSyncStatus::FAILED, $syncRun->status);
+        $this->assertSame(ReviewSyncStatus::FAILED, $syncRun->refresh()->status);
         $this->assertSame('DataForSEO did not return business profile data for this location. Check the Google Place ID/CID.', $syncRun->error_message);
         $this->assertSame(0, BusinessProfileSnapshot::query()->where('tenant_id', $tenant->id)->count());
     }
@@ -383,7 +486,7 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
 
         app(BusinessProfileSyncService::class)->sync($location, $this->provider(), $identity);
 
-        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/live'
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post'
             && ($request->data()[0]['keyword'] ?? null) === 'cid:2758874712241637663');
     }
 
@@ -402,7 +505,7 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
 
         $syncRun = BusinessProfileSyncRun::query()->where('location_id', $location->id)->first();
 
-        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/live'
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post'
             && ($request->data()[0]['keyword'] ?? null) === 'place_id:ChIJ1YtnRfxZwokRH4n4Au99SSY'
             && ! array_key_exists('cid', $request->data()[0]));
         $this->assertSame('place_id', $syncRun?->metadata['identifier_type']);
@@ -421,9 +524,171 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
 
         app(BusinessProfileSyncService::class)->sync($location, $this->provider(), $identity);
 
-        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/live'
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post'
             && ($request->data()[0]['keyword'] ?? null) === 'place_id:ChIJ1YtnRfxZwokRH4n4Au99SSY'
             && ! array_key_exists('cid', $request->data()[0]));
+    }
+
+    public function test_business_profile_pingback_endpoint_dispatches_job_by_id(): void
+    {
+        Bus::fake();
+
+        $location = Location::factory()->create();
+        $identity = ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'cid' => '2758874712241637663',
+        ]);
+        $syncRun = BusinessProfileSyncRun::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'profile-pingback-ready',
+        ]);
+
+        $this->getJson('/api/greplio/dataforseo/business-profiles/pingback?token='.$this->businessProfilePingbackToken().'&id=profile-pingback-ready')
+            ->assertOk()
+            ->assertJsonPath('message', 'Pingback accepted.');
+
+        Bus::assertDispatched(DataForSeoBusinessProfileSyncJob::class, fn (DataForSeoBusinessProfileSyncJob $job): bool => $job->locationId === $location->id
+            && $job->externalLocationIdentityId === $identity->id
+            && $job->businessProfileSyncRunId === $syncRun->id
+            && ($job->options['trigger'] ?? null) === 'dataforseo_business_profile_pingback');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_business_profile_tasks_ready_command_dispatches_matching_running_profile_runs(): void
+    {
+        Bus::fake();
+
+        $location = Location::factory()->create();
+        $identity = ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'cid' => '2758874712241637663',
+        ]);
+        $matchingRun = BusinessProfileSyncRun::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'profile-ready-task-1',
+            'started_at' => now()->subMinutes(5),
+        ]);
+        BusinessProfileSyncRun::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::COMPLETED,
+            'raw_task_id' => 'profile-ready-completed',
+            'started_at' => now()->subMinutes(5),
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/tasks_ready' => Http::response($this->tasksReadyResponse(['profile-ready-task-1', 'profile-ready-completed'])),
+        ]);
+
+        $this->artisan('greplio:check-dataforseo-business-profile-tasks', [
+            '--tenant-id' => $location->tenant_id,
+            '--location-id' => $location->id,
+        ])->assertSuccessful();
+
+        Bus::assertDispatched(DataForSeoBusinessProfileSyncJob::class, fn (DataForSeoBusinessProfileSyncJob $job): bool => $job->businessProfileSyncRunId === $matchingRun->id
+            && $job->locationId === $location->id
+            && ($job->options['trigger'] ?? null) === 'dataforseo_business_profile_tasks_ready');
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
+            && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/tasks_ready');
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST');
+    }
+
+    public function test_business_profile_task_get_40401_remains_retryable_inside_retry_window(): void
+    {
+        Bus::fake();
+
+        $location = Location::factory()->create();
+        $identity = ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'cid' => '2758874712241637663',
+        ]);
+        $syncRun = BusinessProfileSyncRun::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'profile-not-ready',
+            'started_at' => now(),
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_get/profile-not-ready' => Http::response([
+                'status_code' => 40401,
+                'status_message' => 'Task not found or not ready.',
+            ]),
+        ]);
+
+        (new DataForSeoBusinessProfileSyncJob($location->id, $identity->id, [], $syncRun->id))
+            ->handle(app(BusinessProfileSyncService::class), app(DataForSeoBusinessProfileProvider::class));
+
+        $this->assertSame(ReviewSyncStatus::RUNNING, $syncRun->refresh()->status);
+        Bus::assertDispatched(DataForSeoBusinessProfileSyncJob::class, fn (DataForSeoBusinessProfileSyncJob $job): bool => $job->businessProfileSyncRunId === $syncRun->id);
+    }
+
+    public function test_persistent_business_profile_task_get_40401_fails_safely(): void
+    {
+        Bus::fake();
+
+        $location = Location::factory()->create();
+        $identity = ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'cid' => '2758874712241637663',
+        ]);
+        $syncRun = BusinessProfileSyncRun::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'profile-missing-after-wait',
+            'started_at' => now()->subMinutes(31),
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_get/profile-missing-after-wait' => Http::response([
+                'status_code' => 40401,
+                'status_message' => 'Task not found.',
+            ]),
+        ]);
+
+        (new DataForSeoBusinessProfileSyncJob($location->id, $identity->id, [], $syncRun->id))
+            ->handle(app(BusinessProfileSyncService::class), app(DataForSeoBusinessProfileProvider::class));
+
+        $syncRun->refresh();
+
+        $this->assertSame(ReviewSyncStatus::FAILED, $syncRun->status);
+        $this->assertSame('DataForSEO could not find the business profile task after waiting. Check the Google Place ID/CID or try again later.', $syncRun->error_message);
+        Bus::assertNothingDispatched();
+    }
+
+    public function test_manual_business_profile_sync_uses_async_task_post_and_not_live_endpoint(): void
+    {
+        $location = Location::factory()->create();
+        $identity = ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'cid' => '2758874712241637663',
+        ]);
+
+        $this->fakeSuccessfulDataForSeoResponses();
+
+        app(BusinessProfileSyncService::class)->sync($location, $this->provider(), $identity);
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post');
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/my_business_info/live'));
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'GET');
     }
 
     public function test_business_profile_snapshot_resource_query_is_tenant_scoped(): void
@@ -472,18 +737,64 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
     private function fakeSuccessfulDataForSeoResponses(): void
     {
         Http::fake([
-            'https://api.dataforseo.test/v3/business_data/google/my_business_info/live' => Http::response($this->liveResponse()),
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post' => Http::response($this->taskPostResponse('profile-task-created')),
         ]);
     }
 
-    private function liveResponse(): array
+    private function businessProfilePingbackToken(): string
+    {
+        return app(DataForSeoBusinessProfilePingbackUrlService::class)->token();
+    }
+
+    private function taskPostResponse(string $taskId): array
     {
         return [
             'status_code' => 20000,
             'status_message' => 'Ok.',
             'tasks' => [
                 [
-                    'id' => 'profile-live-1',
+                    'id' => $taskId,
+                    'status_code' => 20100,
+                    'status_message' => 'Task Created.',
+                    'result' => null,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $taskIds
+     */
+    private function tasksReadyResponse(array $taskIds): array
+    {
+        return [
+            'status_code' => 20000,
+            'status_message' => 'Ok.',
+            'tasks' => [
+                [
+                    'id' => 'business-profile-tasks-ready',
+                    'status_code' => 20000,
+                    'result' => collect($taskIds)
+                        ->map(fn (string $taskId): array => [
+                            'id' => $taskId,
+                            'se' => 'google',
+                            'se_type' => 'my_business_info',
+                            'endpoint' => '/v3/business_data/google/my_business_info/task_get/'.$taskId,
+                        ])
+                        ->all(),
+                ],
+            ],
+        ];
+    }
+
+    private function taskGetResponse(string $taskId): array
+    {
+        return [
+            'status_code' => 20000,
+            'status_message' => 'Ok.',
+            'tasks' => [
+                [
+                    'id' => $taskId,
                     'status_code' => 20000,
                     'result' => [
                         [

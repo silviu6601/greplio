@@ -57,6 +57,16 @@ class DataForSeoBusinessProfileSyncJob implements ShouldQueue
         $syncRun = $syncService->sync($location, $provider, $identity, $options);
 
         if ($syncRun->status === ReviewSyncStatus::RUNNING && filled($syncRun->raw_task_id)) {
+            if ($this->shouldFailMissingTask($syncRun)) {
+                $syncRun->update([
+                    'status' => ReviewSyncStatus::FAILED,
+                    'finished_at' => now(),
+                    'error_message' => 'DataForSEO could not find the business profile task after waiting. Check the Google Place ID/CID or try again later.',
+                ]);
+
+                return;
+            }
+
             self::dispatch(
                 $location->id,
                 $identity?->id,
@@ -85,5 +95,16 @@ class DataForSeoBusinessProfileSyncJob implements ShouldQueue
         $attempt = max(1, $this->attempts());
 
         return $backoff[min($attempt - 1, count($backoff) - 1)];
+    }
+
+    private function shouldFailMissingTask(BusinessProfileSyncRun $syncRun): bool
+    {
+        if ((int) data_get($syncRun->metadata, 'last_dataforseo_status_code') !== 40401) {
+            return false;
+        }
+
+        $startedAt = $syncRun->started_at ?? $syncRun->created_at;
+
+        return $startedAt !== null && $startedAt->lte(now()->subMinutes(30));
     }
 }

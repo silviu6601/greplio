@@ -6,6 +6,7 @@ use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Services\Greplio\BusinessProfileProviders\Contracts\BusinessProfileProviderInterface;
 use App\Services\Greplio\BusinessProfileProviders\Contracts\ProvidesBusinessProfileSyncMetadata;
+use App\Services\Greplio\DataForSeoBusinessProfilePingbackUrlService;
 use App\Services\Greplio\GoogleMapsCidService;
 use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoClient;
 use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoException;
@@ -17,6 +18,10 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
 {
     private ?string $latestTaskId = null;
 
+    private ?string $latestPingbackUrl = null;
+
+    private ?int $latestStatusCode = null;
+
     /**
      * @var array<string, mixed>
      */
@@ -24,6 +29,7 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
 
     public function __construct(
         private DataForSeoClient $client,
+        private DataForSeoBusinessProfilePingbackUrlService $pingbackUrlService,
         private GoogleMapsCidService $googleMapsCidService,
     ) {}
 
@@ -39,6 +45,8 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
     public function fetchProfile(Location $location, ?ExternalLocationIdentity $identity = null, array $options = []): array
     {
         $this->latestTaskId = null;
+        $this->latestPingbackUrl = null;
+        $this->latestStatusCode = null;
         $this->latestRequestMetadata = [];
 
         if (filled($options['task_id'] ?? null)) {
@@ -50,9 +58,22 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
                 throw new ReviewProviderNotReadyException($this->latestTaskId, 'DataForSEO business profile task is not ready yet.');
             }
         } else {
-            $taskResultResponse = $this->client->postGoogleMyBusinessInfoLive([
-                $this->taskPayload($location, $identity, $options),
-            ]);
+            $payload = $this->taskPayload($location, $identity, $options);
+            $pingbackUrl = $this->pingbackUrlService->pingbackUrl();
+
+            if ($pingbackUrl !== null) {
+                $payload['pingback_url'] = $pingbackUrl;
+                $this->latestPingbackUrl = $pingbackUrl;
+            }
+
+            $taskResponse = $this->client->postGoogleMyBusinessInfoTask([$payload]);
+            $this->latestTaskId = $this->extractTaskId($taskResponse);
+
+            if ($this->latestTaskId === null) {
+                throw new DataForSeoException('DataForSEO did not return a business profile task id.');
+            }
+
+            throw new ReviewProviderNotReadyException($this->latestTaskId, 'DataForSEO business profile task was created and will be fetched asynchronously.');
         }
 
         $item = $this->extractProfileItem($taskResultResponse);
@@ -69,9 +90,21 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
      */
     public function syncMetadata(): array
     {
+        $metadata = $this->latestRequestMetadata;
+        $metadata['pingback_configured'] = $this->latestPingbackUrl !== null;
+
+        if ($this->latestPingbackUrl !== null) {
+            $metadata['endpoint'] = '/api/greplio/dataforseo/business-profiles/pingback';
+            $metadata['pingback_host'] = parse_url($this->latestPingbackUrl, PHP_URL_HOST);
+        }
+
+        if ($this->latestStatusCode !== null) {
+            $metadata['last_dataforseo_status_code'] = $this->latestStatusCode;
+        }
+
         return [
             'raw_task_id' => $this->latestTaskId,
-            'metadata' => $this->latestRequestMetadata,
+            'metadata' => $metadata,
         ];
     }
 
@@ -163,13 +196,21 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
 
     private function taskIsReady(array $response): bool
     {
+        $topLevelStatusCode = (int) data_get($response, 'status_code', 0);
+        $this->latestStatusCode = $topLevelStatusCode;
+
+        if ($topLevelStatusCode === 40401) {
+            return false;
+        }
+
         $taskStatusCode = (int) data_get($response, 'tasks.0.status_code', 0);
+        $this->latestStatusCode = $taskStatusCode ?: $topLevelStatusCode;
 
         if ($taskStatusCode === 20000) {
             return true;
         }
 
-        if (in_array($taskStatusCode, [20100, 40601, 40602], true)) {
+        if (in_array($taskStatusCode, [20100, 40401, 40601, 40602], true)) {
             return false;
         }
 

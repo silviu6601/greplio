@@ -35,7 +35,12 @@ class DataForSeoClient
 
     public function getGoogleMyBusinessInfoTask(string $taskId): array
     {
-        return $this->request('get', '/v3/business_data/google/my_business_info/task_get/'.$taskId);
+        return $this->request('get', '/v3/business_data/google/my_business_info/task_get/'.$taskId, [], [20000, 40401]);
+    }
+
+    public function getGoogleMyBusinessInfoTasksReady(): array
+    {
+        return $this->request('get', '/v3/business_data/google/my_business_info/tasks_ready');
     }
 
     public function getUserData(): array

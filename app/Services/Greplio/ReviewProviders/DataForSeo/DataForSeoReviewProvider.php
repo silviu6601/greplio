@@ -108,13 +108,15 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
     {
         $metadata = [
             'raw_task_id' => $this->latestTaskId,
+            'metadata' => [
+                'pingback_configured' => $this->latestPingbackUrl !== null,
+            ],
         ];
 
         if ($this->latestPingbackUrl !== null) {
-            $metadata['metadata'] = [
-                'uses_pingback' => true,
-                'pingback_host' => parse_url($this->latestPingbackUrl, PHP_URL_HOST),
-            ];
+            $metadata['metadata']['uses_pingback'] = true;
+            $metadata['metadata']['endpoint'] = '/api/greplio/dataforseo/reviews/pingback';
+            $metadata['metadata']['pingback_host'] = parse_url($this->latestPingbackUrl, PHP_URL_HOST);
         }
 
         if ($this->latestIdentifierType !== null) {
