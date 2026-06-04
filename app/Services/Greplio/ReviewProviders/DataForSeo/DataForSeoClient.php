@@ -15,7 +15,7 @@ class DataForSeoClient
 
     public function getGoogleReviewsTask(string $taskId): array
     {
-        return $this->request('get', '/v3/business_data/google/reviews/task_get/'.$taskId);
+        return $this->request('get', '/v3/business_data/google/reviews/task_get/'.$taskId, [], [20000, 40401]);
     }
 
     public function postGoogleMyBusinessInfoTask(array $payload): array
@@ -33,7 +33,10 @@ class DataForSeoClient
         return $this->request('get', '/v3/appendix/user_data');
     }
 
-    private function request(string $method, string $path, array $payload = []): array
+    /**
+     * @param  array<int, int>  $successfulStatusCodes
+     */
+    private function request(string $method, string $path, array $payload = [], array $successfulStatusCodes = [20000]): array
     {
         $login = config('services.dataforseo.login');
         $password = config('services.dataforseo.password');
@@ -50,10 +53,13 @@ class DataForSeoClient
             ->connectTimeout(10)
             ->{$method}($path, $payload);
 
-        return $this->normalizeResponse($response);
+        return $this->normalizeResponse($response, $successfulStatusCodes);
     }
 
-    private function normalizeResponse(Response $response): array
+    /**
+     * @param  array<int, int>  $successfulStatusCodes
+     */
+    private function normalizeResponse(Response $response, array $successfulStatusCodes): array
     {
         if ($response->failed()) {
             throw new DataForSeoException('DataForSEO request failed with HTTP status '.$response->status().'.');
@@ -67,7 +73,7 @@ class DataForSeoClient
 
         $statusCode = (int) ($data['status_code'] ?? 0);
 
-        if ($statusCode !== 20000) {
+        if (! in_array($statusCode, $successfulStatusCodes, true)) {
             throw new DataForSeoException($this->safeErrorMessage($data['status_message'] ?? 'DataForSEO request failed.'));
         }
 
