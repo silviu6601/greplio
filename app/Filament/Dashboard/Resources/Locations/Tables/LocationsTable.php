@@ -3,15 +3,23 @@
 namespace App\Filament\Dashboard\Resources\Locations\Tables;
 
 use App\Constants\LocationStatus;
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
+use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
 use App\Models\Location;
+use App\Services\Greplio\DataForSeoLocationSyncDispatchService;
 use App\Services\Greplio\LocationScorecardService;
+use App\Services\TenantPermissionService;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use InvalidArgumentException;
 
 class LocationsTable
 {
@@ -86,6 +94,38 @@ class LocationsTable
                         ->toArray()),
             ])
             ->recordActions([
+                Action::make('syncReviewsNow')
+                    ->label(__('Sync Reviews Now'))
+                    ->icon('heroicon-o-arrow-path')
+                    ->visible(fn (): bool => self::canManageSyncs())
+                    ->action(fn (Location $record, DataForSeoLocationSyncDispatchService $syncDispatchService): mixed => self::dispatchSafely(
+                        fn () => $syncDispatchService->dispatchReviewSync(Filament::getTenant(), $record),
+                        __('Review sync queued'),
+                    )),
+                Action::make('syncBusinessProfileNow')
+                    ->label(__('Sync Business Profile Now'))
+                    ->icon('heroicon-o-building-storefront')
+                    ->visible(fn (): bool => self::canManageSyncs())
+                    ->action(fn (Location $record, DataForSeoLocationSyncDispatchService $syncDispatchService): mixed => self::dispatchSafely(
+                        fn () => $syncDispatchService->dispatchBusinessProfileSync(Filament::getTenant(), $record),
+                        __('Business profile sync queued'),
+                    )),
+                Action::make('syncAllNow')
+                    ->label(__('Sync All Now'))
+                    ->icon('heroicon-o-bolt')
+                    ->visible(fn (): bool => self::canManageSyncs())
+                    ->action(fn (Location $record, DataForSeoLocationSyncDispatchService $syncDispatchService): mixed => self::dispatchSafely(
+                        fn () => $syncDispatchService->dispatchAllSyncs(Filament::getTenant(), $record),
+                        __('Review and business profile syncs queued'),
+                    )),
+                Action::make('viewReviewSyncs')
+                    ->label(__('Review Syncs'))
+                    ->icon('heroicon-o-clock')
+                    ->url(fn (): string => ReviewSyncRunResource::getUrl('index')),
+                Action::make('viewProfileSyncs')
+                    ->label(__('Profile Syncs'))
+                    ->icon('heroicon-o-queue-list')
+                    ->url(fn (): string => BusinessProfileSyncRunResource::getUrl('index')),
                 EditAction::make(),
             ])
             ->toolbarActions([
@@ -93,5 +133,42 @@ class LocationsTable
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    private static function dispatchSafely(callable $callback, string $successTitle): null
+    {
+        try {
+            $callback();
+
+            Notification::make()
+                ->success()
+                ->title($successTitle)
+                ->body(__('DataForSEO sync has been queued.'))
+                ->send();
+        } catch (InvalidArgumentException $exception) {
+            Notification::make()
+                ->warning()
+                ->title(__('Sync not queued'))
+                ->body($exception->getMessage())
+                ->send();
+        }
+
+        return null;
+    }
+
+    private static function canManageSyncs(): bool
+    {
+        if (Filament::getTenant() === null || auth()->user() === null) {
+            return false;
+        }
+
+        /** @var TenantPermissionService $tenantPermissionService */
+        $tenantPermissionService = app(TenantPermissionService::class);
+
+        return $tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            auth()->user(),
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+        );
     }
 }

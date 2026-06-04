@@ -148,7 +148,7 @@ class ReviewSyncService
             ->filter(fn (mixed $value, string $key): bool => is_string($value)
                 && filled($value)
                 && strlen($value) >= 4
-                && str($key)->contains(['key', 'secret', 'password', 'token']))
+                && str($key)->contains(['key', 'secret', 'password', 'token', 'login']))
             ->values()
             ->all();
     }

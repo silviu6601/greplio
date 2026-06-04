@@ -3,14 +3,14 @@
 namespace App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Pages;
 
 use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\BusinessProfileSnapshotResource;
-use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
-use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
+use App\Services\Greplio\DataForSeoLocationSyncDispatchService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use InvalidArgumentException;
 
 class ListBusinessProfileSnapshots extends ListRecords
 {
@@ -32,15 +32,22 @@ class ListBusinessProfileSnapshots extends ListRecords
                         ->searchable()
                         ->required(),
                 ])
-                ->action(function (array $data): void {
+                ->action(function (array $data, DataForSeoLocationSyncDispatchService $syncDispatchService): void {
                     $location = Location::query()
                         ->where('tenant_id', Filament::getTenant()->id)
                         ->findOrFail($data['location_id']);
 
-                    DataForSeoBusinessProfileSyncJob::dispatch(
-                        $location->id,
-                        $this->bestIdentityId($location),
-                    );
+                    try {
+                        $syncDispatchService->dispatchBusinessProfileSync(Filament::getTenant(), $location);
+                    } catch (InvalidArgumentException $exception) {
+                        Notification::make()
+                            ->warning()
+                            ->title(__('Sync not queued'))
+                            ->body($exception->getMessage())
+                            ->send();
+
+                        return;
+                    }
 
                     Notification::make()
                         ->success()
@@ -48,14 +55,5 @@ class ListBusinessProfileSnapshots extends ListRecords
                         ->send();
                 }),
         ];
-    }
-
-    private function bestIdentityId(Location $location): ?int
-    {
-        return ExternalLocationIdentity::query()
-            ->where('tenant_id', Filament::getTenant()->id)
-            ->where('location_id', $location->id)
-            ->orderByRaw('CASE WHEN cid IS NOT NULL THEN 0 WHEN place_id IS NOT NULL THEN 1 ELSE 2 END')
-            ->value('id');
     }
 }

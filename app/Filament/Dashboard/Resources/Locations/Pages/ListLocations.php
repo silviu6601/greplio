@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Services\Greplio\DataForSeoConnectionCheckService;
 use App\Services\Greplio\LocationOnboardingService;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -22,6 +23,18 @@ class ListLocations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('checkDataForSeoConnection')
+                ->label(__('Check DataForSEO Connection'))
+                ->icon('heroicon-o-signal')
+                ->action(function (DataForSeoConnectionCheckService $connectionCheckService): void {
+                    $result = $connectionCheckService->check();
+                    $notification = Notification::make();
+
+                    ($result['ok'] ? $notification->success() : $notification->warning())
+                        ->title($result['title'])
+                        ->body($result['message'])
+                        ->send();
+                }),
             Action::make('addLocationFromGoogle')
                 ->label(__('Add Location from Google'))
                 ->extraAttributes(fn (): array => [

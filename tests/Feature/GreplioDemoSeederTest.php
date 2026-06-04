@@ -13,6 +13,7 @@ use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\AlertNotificati
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificationPreferenceResource;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
 use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\BusinessProfileSnapshotResource;
+use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
 use App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource;
 use App\Filament\Dashboard\Resources\IndustryOnboardingSettings\IndustryOnboardingSettingResource;
 use App\Filament\Dashboard\Resources\LocationMonitoringSettings\LocationMonitoringSettingResource;
@@ -200,6 +201,7 @@ class GreplioDemoSeederTest extends FeatureTest
         return [
             LocationResource::class,
             BusinessProfileSnapshotResource::class,
+            BusinessProfileSyncRunResource::class,
             LocationMonitoringSettingResource::class,
             ReviewResource::class,
             ReviewRiskAlertResource::class,
@@ -266,6 +268,11 @@ class GreplioDemoSeederTest extends FeatureTest
                 'group' => 'Business Profiles',
                 'label' => 'Business Profiles',
                 'plural' => 'Business Profiles',
+            ],
+            BusinessProfileSyncRunResource::class => [
+                'group' => 'Business Profiles',
+                'label' => 'Profile Syncs',
+                'plural' => 'Profile Syncs',
             ],
             LocationMonitoringSettingResource::class => [
                 'group' => 'Business Profiles',

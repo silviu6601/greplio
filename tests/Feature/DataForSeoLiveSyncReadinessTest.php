@@ -1,0 +1,197 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Pages\ListBusinessProfileSnapshots;
+use App\Filament\Dashboard\Resources\Locations\Pages\ListLocations;
+use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
+use App\Jobs\Greplio\DataForSeoReviewSyncJob;
+use App\Models\ExternalLocationIdentity;
+use App\Models\Location;
+use App\Services\Greplio\DataForSeoConnectionCheckService;
+use App\Services\Greplio\DataForSeoLocationSyncDispatchService;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
+use Livewire\Livewire;
+
+class DataForSeoLiveSyncReadinessTest extends FeatureTest
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::preventStrayRequests();
+    }
+
+    public function test_missing_credentials_returns_safe_message_without_http_call(): void
+    {
+        config()->set('services.dataforseo.login', null);
+        config()->set('services.dataforseo.password', null);
+
+        $result = app(DataForSeoConnectionCheckService::class)->check();
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame('DataForSEO credentials missing', $result['title']);
+        $this->assertSame('Add DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD before running live syncs.', $result['message']);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_connection_check_does_not_leak_credentials(): void
+    {
+        config()->set('services.dataforseo.login', 'live-login@example.test');
+        config()->set('services.dataforseo.password', 'super-secret-password');
+        config()->set('services.dataforseo.base_url', 'https://api.dataforseo.test');
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/appendix/user_data' => Http::response([
+                'status_code' => 40100,
+                'status_message' => 'Invalid live-login@example.test super-secret-password',
+            ]),
+        ]);
+
+        $result = app(DataForSeoConnectionCheckService::class)->check();
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame('DataForSEO connection failed', $result['title']);
+        $this->assertStringNotContainsString('live-login@example.test', $result['message']);
+        $this->assertStringNotContainsString('super-secret-password', $result['message']);
+        $this->assertStringContainsString('[redacted]', $result['message']);
+    }
+
+    public function test_sync_reviews_action_dispatches_job_for_own_tenant_location(): void
+    {
+        Bus::fake();
+
+        [$location, $identity] = $this->locationWithGoogleIdentity();
+
+        $this->actAsTenantUser($location->tenant);
+
+        Livewire::test(ListLocations::class)
+            ->callTableAction('syncReviewsNow', $location);
+
+        Bus::assertDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->locationId === $location->id
+            && $job->externalLocationIdentityId === $identity->id);
+        Bus::assertNotDispatched(DataForSeoBusinessProfileSyncJob::class);
+        Http::assertNothingSent();
+    }
+
+    public function test_sync_profile_action_dispatches_job_for_own_tenant_location(): void
+    {
+        Bus::fake();
+
+        [$location, $identity] = $this->locationWithGoogleIdentity();
+
+        $this->actAsTenantUser($location->tenant);
+
+        Livewire::test(ListLocations::class)
+            ->callTableAction('syncBusinessProfileNow', $location);
+
+        Bus::assertDispatched(DataForSeoBusinessProfileSyncJob::class, fn (DataForSeoBusinessProfileSyncJob $job): bool => $job->locationId === $location->id
+            && $job->externalLocationIdentityId === $identity->id);
+        Bus::assertNotDispatched(DataForSeoReviewSyncJob::class);
+        Http::assertNothingSent();
+    }
+
+    public function test_business_profiles_page_sync_action_dispatches_job_for_own_tenant_location(): void
+    {
+        Bus::fake();
+
+        [$location, $identity] = $this->locationWithGoogleIdentity();
+
+        $this->actAsTenantUser($location->tenant);
+
+        Livewire::test(ListBusinessProfileSnapshots::class)
+            ->callAction('syncBusinessProfileNow', [
+                'location_id' => $location->id,
+            ]);
+
+        Bus::assertDispatched(DataForSeoBusinessProfileSyncJob::class, fn (DataForSeoBusinessProfileSyncJob $job): bool => $job->locationId === $location->id
+            && $job->externalLocationIdentityId === $identity->id);
+        Bus::assertNotDispatched(DataForSeoReviewSyncJob::class);
+        Http::assertNothingSent();
+    }
+
+    public function test_location_without_google_identity_fails_safely(): void
+    {
+        Bus::fake();
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+
+        $this->actAsTenantUser($tenant);
+
+        Livewire::test(ListLocations::class)
+            ->callTableAction('syncReviewsNow', $location);
+
+        Bus::assertNothingDispatched();
+        Http::assertNothingSent();
+    }
+
+    public function test_foreign_tenant_location_is_rejected(): void
+    {
+        Bus::fake();
+
+        $tenant = $this->createTenant();
+        $foreignTenant = $this->createTenant();
+        $foreignLocation = Location::factory()->create([
+            'tenant_id' => $foreignTenant->id,
+        ]);
+
+        ExternalLocationIdentity::factory()->create([
+            'tenant_id' => $foreignTenant->id,
+            'location_id' => $foreignLocation->id,
+            'provider_slug' => 'google',
+            'external_id_type' => 'place_id',
+            'external_id_value' => 'foreign-place-id',
+            'place_id' => 'foreign-place-id',
+            'cid' => null,
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('current tenant');
+
+        app(DataForSeoLocationSyncDispatchService::class)->dispatchReviewSync($tenant, $foreignLocation);
+
+        Bus::assertNothingDispatched();
+    }
+
+    /**
+     * @return array{0: Location, 1: ExternalLocationIdentity}
+     */
+    private function locationWithGoogleIdentity(): array
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        $identity = ExternalLocationIdentity::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'provider_slug' => 'google',
+            'external_id_type' => 'place_id',
+            'external_id_value' => 'ChIJgreplioLiveReady',
+            'place_id' => 'ChIJgreplioLiveReady',
+            'cid' => null,
+        ]);
+
+        return [$location, $identity];
+    }
+
+    private function actAsTenantUser($tenant): void
+    {
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+    }
+}

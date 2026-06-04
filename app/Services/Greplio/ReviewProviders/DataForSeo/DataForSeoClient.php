@@ -28,6 +28,11 @@ class DataForSeoClient
         return $this->request('get', '/v3/business_data/google/my_business_info/task_get/'.$taskId);
     }
 
+    public function getUserData(): array
+    {
+        return $this->request('get', '/v3/appendix/user_data');
+    }
+
     private function request(string $method, string $path, array $payload = []): array
     {
         $login = config('services.dataforseo.login');
