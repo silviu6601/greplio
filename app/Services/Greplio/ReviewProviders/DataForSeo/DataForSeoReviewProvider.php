@@ -5,6 +5,7 @@ namespace App\Services\Greplio\ReviewProviders\DataForSeo;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Services\Greplio\DataForSeoReviewPingbackUrlService;
+use App\Services\Greplio\GoogleMapsCidService;
 use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewSyncMetadata;
 use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
 use App\Services\Greplio\ReviewProviders\ReviewProviderNotReadyException;
@@ -20,6 +21,7 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
     public function __construct(
         private DataForSeoClient $client,
         private DataForSeoReviewPingbackUrlService $pingbackUrlService,
+        private GoogleMapsCidService $googleMapsCidService,
     ) {}
 
     public function providerSlug(): string
@@ -117,12 +119,15 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
             throw new DataForSeoException('DataForSEO review sync requires an external location identity.');
         }
 
-        if (filled($identity->place_id)) {
-            return ['place_id', $identity->place_id];
+        $cid = $this->googleMapsCidService->numericCidOrNull($identity->cid)
+            ?? $this->googleMapsCidService->numericCidOrNull(data_get($identity->metadata, 'cid'));
+
+        if ($cid !== null) {
+            return ['cid', $cid];
         }
 
-        if (filled($identity->cid)) {
-            return ['cid', $identity->cid];
+        if (filled($identity->place_id)) {
+            return ['place_id', $identity->place_id];
         }
 
         if (filled($identity->provider_location_id)) {

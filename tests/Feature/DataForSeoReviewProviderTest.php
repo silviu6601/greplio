@@ -32,7 +32,7 @@ class DataForSeoReviewProviderTest extends FeatureTest
         $identity = ExternalLocationIdentity::factory()->create([
             'location_id' => $location->id,
             'place_id' => 'place-123',
-            'cid' => 'cid-456',
+            'cid' => null,
         ]);
         $this->fakeSuccessfulDataForSeoResponses();
 
@@ -64,13 +64,13 @@ class DataForSeoReviewProviderTest extends FeatureTest
             && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/reviews/task_get/task-abc');
     }
 
-    public function test_provider_uses_place_id_before_cid(): void
+    public function test_provider_uses_numeric_cid_before_place_id(): void
     {
         $location = Location::factory()->create();
         $identity = ExternalLocationIdentity::factory()->create([
             'location_id' => $location->id,
             'place_id' => 'preferred-place-id',
-            'cid' => 'fallback-cid',
+            'cid' => '2758874712241637663',
         ]);
         $this->fakeSuccessfulDataForSeoResponses();
 
@@ -81,8 +81,8 @@ class DataForSeoReviewProviderTest extends FeatureTest
                 return false;
             }
 
-            return ($request->data()[0]['place_id'] ?? null) === 'preferred-place-id'
-                && ! array_key_exists('cid', $request->data()[0]);
+            return ($request->data()[0]['cid'] ?? null) === '2758874712241637663'
+                && ! array_key_exists('place_id', $request->data()[0]);
         });
     }
 
@@ -92,7 +92,7 @@ class DataForSeoReviewProviderTest extends FeatureTest
         $identity = ExternalLocationIdentity::factory()->create([
             'location_id' => $location->id,
             'place_id' => null,
-            'cid' => 'fallback-cid',
+            'cid' => '2758874712241637663',
         ]);
         $this->fakeSuccessfulDataForSeoResponses();
 
@@ -103,8 +103,55 @@ class DataForSeoReviewProviderTest extends FeatureTest
                 return false;
             }
 
-            return ($request->data()[0]['cid'] ?? null) === 'fallback-cid'
+            return ($request->data()[0]['cid'] ?? null) === '2758874712241637663'
                 && ! array_key_exists('place_id', $request->data()[0]);
+        });
+    }
+
+    public function test_provider_uses_metadata_numeric_cid_when_identity_cid_is_missing(): void
+    {
+        $location = Location::factory()->create();
+        $identity = ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'place_id' => 'preferred-place-id',
+            'cid' => null,
+            'metadata' => [
+                'cid' => '2758874712241637663',
+            ],
+        ]);
+        $this->fakeSuccessfulDataForSeoResponses();
+
+        $this->provider()->fetchReviews($location, $identity);
+
+        Http::assertSent(function (Request $request): bool {
+            if ($request->method() !== 'POST') {
+                return false;
+            }
+
+            return ($request->data()[0]['cid'] ?? null) === '2758874712241637663'
+                && ! array_key_exists('place_id', $request->data()[0]);
+        });
+    }
+
+    public function test_provider_never_sends_chij_place_id_as_cid(): void
+    {
+        $location = Location::factory()->create();
+        $identity = ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'place_id' => 'ChIJ1YtnRfxZwokRH4n4Au99SSY',
+            'cid' => 'ChIJ1YtnRfxZwokRH4n4Au99SSY',
+        ]);
+        $this->fakeSuccessfulDataForSeoResponses();
+
+        $this->provider()->fetchReviews($location, $identity);
+
+        Http::assertSent(function (Request $request): bool {
+            if ($request->method() !== 'POST') {
+                return false;
+            }
+
+            return ($request->data()[0]['place_id'] ?? null) === 'ChIJ1YtnRfxZwokRH4n4Au99SSY'
+                && ! array_key_exists('cid', $request->data()[0]);
         });
     }
 

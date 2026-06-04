@@ -5,8 +5,11 @@ namespace Tests\Feature;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\Locations\Pages\AddLocationFromGoogle;
+use App\Filament\Dashboard\Resources\Locations\Pages\EditLocation;
+use App\Filament\Dashboard\Resources\Locations\RelationManagers\ExternalLocationIdentitiesRelationManager;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
+use App\Services\Greplio\GoogleMapsCidService;
 use App\Services\Greplio\LocationOnboardingService;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -54,9 +57,30 @@ class LocationOnboardingServiceTest extends FeatureTest
         $this->assertSame('ChIJGreplioPlace123', $identity->external_id_value);
         $this->assertSame('ChIJGreplioPlace123', $identity->place_id);
         $this->assertSame('ChIJGreplioPlace123', $identity->provider_location_id);
+        $this->assertSame('1234567890', $identity->cid);
         $this->assertSame('google_places_autocomplete', $identity->metadata['source']);
+        $this->assertSame('1234567890', $identity->metadata['cid']);
+        $this->assertSame('https://maps.google.com/?cid=1234567890', $identity->metadata['google_maps_url']);
         $this->assertSame('Greplio Coffee Downtown', $identity->metadata['raw_safe_place_payload']['name']);
         $this->assertArrayNotHasKey('api_key', $identity->metadata['raw_safe_place_payload']);
+    }
+
+    public function test_onboarding_without_cid_stores_place_id_only(): void
+    {
+        $tenant = $this->createTenant();
+
+        $location = app(LocationOnboardingService::class)->createOrUpdateFromGooglePlace($tenant, $this->googlePlacePayload([
+            'url' => 'https://maps.google.com/?q=place_id:ChIJGreplioPlace123',
+        ]));
+
+        $identity = ExternalLocationIdentity::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->firstOrFail();
+
+        $this->assertSame('ChIJGreplioPlace123', $identity->place_id);
+        $this->assertNull($identity->cid);
+        $this->assertNull($identity->metadata['cid']);
     }
 
     public function test_google_action_creates_location_and_identity_from_selected_place_payload(): void
@@ -99,6 +123,7 @@ class LocationOnboardingServiceTest extends FeatureTest
             ->firstOrFail();
 
         $this->assertSame('ChIJGreplioPlace123', $identity->place_id);
+        $this->assertSame('1234567890', $identity->cid);
         $this->assertSame('100 Main St, Austin, TX 78701, USA', $location->formatted_address);
         $this->assertSame('google_places_autocomplete', $identity->metadata['source']);
 
@@ -153,6 +178,81 @@ class LocationOnboardingServiceTest extends FeatureTest
         $service->createOrUpdateFromGooglePlace($tenantA, $this->googlePlacePayload([
             'place_id' => 'ChIJGreplioPlace999',
         ]), $tenantBLocation);
+    }
+
+    public function test_backfill_google_cids_repairs_missing_identity_cid_from_location_maps_url(): void
+    {
+        $tenantA = $this->createTenant();
+        $tenantB = $this->createTenant();
+        $locationA = Location::factory()->create([
+            'tenant_id' => $tenantA->id,
+            'google_maps_url' => 'https://maps.google.com/?cid=2758874712241637663',
+        ]);
+        $locationB = Location::factory()->create([
+            'tenant_id' => $tenantB->id,
+            'google_maps_url' => 'https://maps.google.com/?cid=9999999999999999999',
+        ]);
+        $identityA = ExternalLocationIdentity::factory()->create([
+            'tenant_id' => $tenantA->id,
+            'location_id' => $locationA->id,
+            'provider_slug' => 'google',
+            'place_id' => 'ChIJTenantAPlace',
+            'cid' => null,
+            'metadata' => [],
+        ]);
+        $identityB = ExternalLocationIdentity::factory()->create([
+            'tenant_id' => $tenantB->id,
+            'location_id' => $locationB->id,
+            'provider_slug' => 'google',
+            'place_id' => 'ChIJTenantBPlace',
+            'cid' => null,
+            'metadata' => [],
+        ]);
+
+        $counts = app(GoogleMapsCidService::class)->backfillMissingIdentityCids($tenantA->id);
+
+        $this->assertSame(1, $counts['locations_checked']);
+        $this->assertSame(1, $counts['identities_updated']);
+        $this->assertSame('2758874712241637663', $identityA->refresh()->cid);
+        $this->assertSame('2758874712241637663', $identityA->metadata['cid']);
+        $this->assertNull($identityB->refresh()->cid);
+    }
+
+    public function test_backfill_google_cids_command_is_tenant_scoped(): void
+    {
+        $tenantA = $this->createTenant();
+        $tenantB = $this->createTenant();
+        $locationA = Location::factory()->create([
+            'tenant_id' => $tenantA->id,
+            'google_maps_url' => 'https://maps.google.com/?cid=2758874712241637663',
+        ]);
+        $locationB = Location::factory()->create([
+            'tenant_id' => $tenantB->id,
+            'google_maps_url' => 'https://maps.google.com/?cid=9999999999999999999',
+        ]);
+        $identityA = ExternalLocationIdentity::factory()->create([
+            'tenant_id' => $tenantA->id,
+            'location_id' => $locationA->id,
+            'provider_slug' => 'google',
+            'cid' => null,
+            'metadata' => [],
+        ]);
+        $identityB = ExternalLocationIdentity::factory()->create([
+            'tenant_id' => $tenantB->id,
+            'location_id' => $locationB->id,
+            'provider_slug' => 'google',
+            'cid' => null,
+            'metadata' => [],
+        ]);
+
+        $this->artisan('greplio:backfill-google-cids', [
+            '--tenant-id' => $tenantA->id,
+        ])
+            ->assertSuccessful()
+            ->expectsOutput('Checked 1 locations and updated 1 Google profile IDs.');
+
+        $this->assertSame('2758874712241637663', $identityA->refresh()->cid);
+        $this->assertNull($identityB->refresh()->cid);
     }
 
     public function test_missing_place_id_is_rejected(): void
@@ -225,6 +325,37 @@ class LocationOnboardingServiceTest extends FeatureTest
             ->assertSee('place-search')
             ->assertSee('browser-key-for-test')
             ->assertDontSee('GOOGLE_PLACES_API_KEY');
+    }
+
+    public function test_google_profile_ids_ui_exposes_cid_separately_from_place_id(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        ExternalLocationIdentity::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'provider_slug' => 'google',
+            'place_id' => 'ChIJ1YtnRfxZwokRH4n4Au99SSY',
+            'cid' => '2758874712241637663',
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(ExternalLocationIdentitiesRelationManager::class, [
+            'ownerRecord' => $location,
+            'pageClass' => EditLocation::class,
+        ])
+            ->assertSee('CID')
+            ->assertSee('Place ID')
+            ->assertSee('2758874712241637663')
+            ->assertSee('ChIJ1YtnRfxZwokRH4n4Au99SSY');
     }
 
     private function setDashboardTenant($tenant): void

@@ -102,7 +102,7 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         ]);
         $identity = ExternalLocationIdentity::factory()->create([
             'location_id' => $location->id,
-            'cid' => 'cid-456',
+            'cid' => '2758874712241637663',
             'place_id' => 'place-123',
         ]);
         $this->fakeSuccessfulDataForSeoResponses('profile-task-1');
@@ -132,7 +132,7 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
             && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post'
-            && ($request->data()[0]['cid'] ?? null) === 'cid-456'
+            && ($request->data()[0]['cid'] ?? null) === '2758874712241637663'
             && ! array_key_exists('place_id', $request->data()[0]));
     }
 
@@ -148,7 +148,7 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         ]);
         $identityB = ExternalLocationIdentity::factory()->create([
             'location_id' => $locationB->id,
-            'cid' => 'foreign-cid',
+            'cid' => '2758874712241637663',
         ]);
         Http::fake();
 
@@ -169,7 +169,7 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         ]);
         $identity = ExternalLocationIdentity::factory()->create([
             'location_id' => $location->id,
-            'cid' => 'cid-456',
+            'cid' => '2758874712241637663',
         ]);
 
         Http::fake([
@@ -314,7 +314,7 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         ]);
         $identity = ExternalLocationIdentity::factory()->create([
             'location_id' => $location->id,
-            'cid' => 'cid-fake',
+            'cid' => '2758874712241637663',
         ]);
 
         app(BusinessProfileSyncService::class)->sync($location, $this->provider(), $identity);

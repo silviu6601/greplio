@@ -6,6 +6,7 @@ use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Services\Greplio\BusinessProfileProviders\Contracts\BusinessProfileProviderInterface;
 use App\Services\Greplio\BusinessProfileProviders\Contracts\ProvidesBusinessProfileSyncMetadata;
+use App\Services\Greplio\GoogleMapsCidService;
 use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoClient;
 use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoException;
 use App\Services\Greplio\ReviewProviders\ReviewProviderNotReadyException;
@@ -17,7 +18,8 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
     private ?string $latestTaskId = null;
 
     public function __construct(
-        private DataForSeoClient $client
+        private DataForSeoClient $client,
+        private GoogleMapsCidService $googleMapsCidService,
     ) {}
 
     public function providerSlug(): string
@@ -83,8 +85,13 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
             'location_name' => (string) ($options['location_name'] ?? $this->defaultLocationName($location)),
         ];
 
-        if ($identity !== null && filled($identity->cid)) {
-            return $payload + ['cid' => $identity->cid];
+        $cid = $identity instanceof ExternalLocationIdentity
+            ? $this->googleMapsCidService->numericCidOrNull($identity->cid)
+                ?? $this->googleMapsCidService->numericCidOrNull(data_get($identity->metadata, 'cid'))
+            : null;
+
+        if ($cid !== null) {
+            return $payload + ['cid' => $cid];
         }
 
         if ($identity !== null && filled($identity->place_id)) {

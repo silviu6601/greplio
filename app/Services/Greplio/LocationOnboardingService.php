@@ -14,6 +14,10 @@ use Illuminate\Validation\ValidationException;
 
 class LocationOnboardingService
 {
+    public function __construct(
+        private GoogleMapsCidService $googleMapsCidService,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $placePayload
      *
@@ -80,10 +84,13 @@ class LocationOnboardingService
                 'location_id' => $location->id,
                 'provider_location_id' => $normalizedPlace['place_id'],
                 'place_id' => $normalizedPlace['place_id'],
+                'cid' => $normalizedPlace['cid'],
                 'maps_url' => $normalizedPlace['google_maps_url'],
                 'profile_url' => $normalizedPlace['google_maps_url'],
                 'metadata' => [
                     'source' => $this->stringOrNull(data_get($placePayload, 'source')) ?? 'google_places_autocomplete',
+                    'cid' => $normalizedPlace['cid'],
+                    'google_maps_url' => $normalizedPlace['google_maps_url'],
                     'raw_safe_place_payload' => $this->safePlacePayload($placePayload),
                     'address_components' => $normalizedPlace['address_components'],
                 ],
@@ -105,6 +112,7 @@ class LocationOnboardingService
      *     latitude: ?float,
      *     longitude: ?float,
      *     google_maps_url: ?string,
+     *     cid: ?string,
      *     address_components: ?array<int, array<string, mixed>>,
      *     address_line_1: ?string,
      *     city: ?string,
@@ -119,6 +127,8 @@ class LocationOnboardingService
         $streetNumber = $this->componentLongName($addressComponents, 'street_number');
         $route = $this->componentLongName($addressComponents, 'route');
 
+        $googleMapsUrl = $this->stringOrNull(data_get($placePayload, 'url') ?? data_get($placePayload, 'google_maps_url') ?? data_get($placePayload, 'googleMapsUri'));
+
         return [
             'place_id' => $this->stringOrNull(data_get($placePayload, 'place_id') ?? data_get($placePayload, 'id')),
             'name' => $this->stringOrNull(data_get($placePayload, 'name') ?? data_get($placePayload, 'displayName.text')),
@@ -127,7 +137,8 @@ class LocationOnboardingService
             'website_url' => $this->stringOrNull(data_get($placePayload, 'website') ?? data_get($placePayload, 'websiteUri')),
             'latitude' => $this->floatOrNull(data_get($placePayload, 'geometry.location.lat') ?? data_get($placePayload, 'location.latitude')),
             'longitude' => $this->floatOrNull(data_get($placePayload, 'geometry.location.lng') ?? data_get($placePayload, 'location.longitude')),
-            'google_maps_url' => $this->stringOrNull(data_get($placePayload, 'url') ?? data_get($placePayload, 'google_maps_url') ?? data_get($placePayload, 'googleMapsUri')),
+            'google_maps_url' => $googleMapsUrl,
+            'cid' => $this->googleMapsCidService->extractCid($googleMapsUrl),
             'address_components' => $addressComponents,
             'address_line_1' => $this->addressLineOne($streetNumber, $route),
             'city' => $this->componentLongName($addressComponents, 'locality')

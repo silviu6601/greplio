@@ -55,6 +55,7 @@ class ExternalLocationIdentitiesRelationManager extends RelationManager
                                     ->maxLength(255),
                                 TextInput::make('cid')
                                     ->label(__('CID'))
+                                    ->helperText(__('Numeric Google CID only. Place IDs stay in the Place ID field.'))
                                     ->maxLength(255),
                                 TextInput::make('feature_id')
                                     ->label(__('Feature ID'))
@@ -92,6 +93,7 @@ class ExternalLocationIdentitiesRelationManager extends RelationManager
                     ->searchable(),
                 TextColumn::make('cid')
                     ->label(__('CID'))
+                    ->description(__('Numeric Google CID'))
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('place_id')
