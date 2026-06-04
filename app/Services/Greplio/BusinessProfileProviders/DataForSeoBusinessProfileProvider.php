@@ -8,6 +8,7 @@ use App\Services\Greplio\BusinessProfileProviders\Contracts\BusinessProfileProvi
 use App\Services\Greplio\BusinessProfileProviders\Contracts\ProvidesBusinessProfileSyncMetadata;
 use App\Services\Greplio\DataForSeoBusinessProfilePingbackUrlService;
 use App\Services\Greplio\DataForSeoDiagnosticsLogger;
+use App\Services\Greplio\DataForSeoLocationParameterBuilder;
 use App\Services\Greplio\GoogleMapsCidService;
 use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoClient;
 use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoException;
@@ -42,6 +43,7 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
         private DataForSeoBusinessProfilePingbackUrlService $pingbackUrlService,
         private GoogleMapsCidService $googleMapsCidService,
         private DataForSeoDiagnosticsLogger $diagnosticsLogger,
+        private DataForSeoLocationParameterBuilder $locationParameterBuilder,
     ) {}
 
     public function providerSlug(): string
@@ -117,10 +119,10 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
             ]);
 
             $taskResponse = $this->client->postGoogleMyBusinessInfoTask([$payload]);
-            $this->latestTaskId = $this->extractTaskId($taskResponse);
-            $this->latestTaskIdSource = $this->latestTaskId === null ? null : 'tasks.0.id';
             $this->latestTaskWasCreated = true;
             $this->latestTaskIds = $this->extractTaskIds($taskResponse);
+            $extractedTaskId = $this->extractTaskId($taskResponse);
+            $extractedTaskIdSource = $extractedTaskId === null ? null : 'tasks.0.id';
 
             $this->diagnosticsLogger->debug('dataforseo.business_profile.task_post.response', [
                 'provider_slug' => $this->providerSlug(),
@@ -129,10 +131,22 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
                 'location_id' => $location->id,
                 'response_summary' => $this->diagnosticsLogger->taskPostResponseSummary(
                     $taskResponse,
-                    $this->latestTaskId,
-                    $this->latestTaskIdSource,
+                    $extractedTaskId,
+                    $extractedTaskIdSource,
                 ),
+                'decision' => $this->taskPostAccepted($taskResponse) ? 'created' : 'rejected',
             ]);
+
+            if (! $this->taskPostAccepted($taskResponse)) {
+                $this->latestTaskId = null;
+                $this->latestTaskIdSource = null;
+                $this->latestStatusCode = (int) data_get($taskResponse, 'tasks.0.status_code', data_get($taskResponse, 'status_code', 0));
+
+                throw new DataForSeoException($this->safeTaskRejectedMessage($taskResponse));
+            }
+
+            $this->latestTaskId = $extractedTaskId;
+            $this->latestTaskIdSource = $extractedTaskIdSource;
 
             if ($this->latestTaskId === null) {
                 throw new DataForSeoException('DataForSEO did not return a business profile task id.');
@@ -185,9 +199,10 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
      */
     private function taskPayload(Location $location, ?ExternalLocationIdentity $identity, array $options): array
     {
-        $payload = [
+        $locationPayload = $this->locationParameterBuilder->payload($location, $options);
+        $locationMetadata = $this->locationParameterBuilder->metadata($locationPayload);
+        $payload = $locationPayload + [
             'language_name' => (string) ($options['language_name'] ?? $options['language'] ?? 'English'),
-            'location_name' => (string) ($options['location_name'] ?? $this->defaultLocationName($location)),
         ];
 
         $cid = $identity instanceof ExternalLocationIdentity
@@ -200,8 +215,7 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
                 'identifier_type' => 'cid',
                 'has_cid' => true,
                 'has_place_id' => filled($identity?->place_id),
-                'location_name' => $payload['location_name'],
-            ];
+            ] + $locationMetadata;
 
             return $payload + ['keyword' => 'cid:'.$cid];
         }
@@ -211,8 +225,7 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
                 'identifier_type' => 'place_id',
                 'has_cid' => false,
                 'has_place_id' => true,
-                'location_name' => $payload['location_name'],
-            ];
+            ] + $locationMetadata;
 
             return $payload + ['keyword' => 'place_id:'.$identity->place_id];
         }
@@ -222,8 +235,7 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
                 'identifier_type' => 'keyword',
                 'has_cid' => false,
                 'has_place_id' => false,
-                'location_name' => $payload['location_name'],
-            ];
+            ] + $locationMetadata;
 
             return $payload + ['keyword' => (string) $options['keyword']];
         }
@@ -232,21 +244,9 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
             'identifier_type' => 'keyword',
             'has_cid' => false,
             'has_place_id' => false,
-            'location_name' => $payload['location_name'],
-        ];
+        ] + $locationMetadata;
 
         return $payload + ['keyword' => $this->keywordForLocation($location)];
-    }
-
-    private function defaultLocationName(Location $location): string
-    {
-        $parts = array_filter([
-            $location->city,
-            $location->state,
-            $location->country,
-        ]);
-
-        return $parts === [] ? 'United States' : implode(', ', $parts);
     }
 
     private function keywordForLocation(Location $location): string
@@ -286,6 +286,8 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
         return [
             'language_name' => $payload['language_name'] ?? null,
             'location_name' => $payload['location_name'] ?? null,
+            'location_parameter_type' => $this->locationParameterBuilder->metadata($payload)['location_parameter_type'],
+            'location_coordinate_present' => array_key_exists('location_coordinate', $payload),
             'keyword_prefix' => is_string($payload['keyword'] ?? null) && str_contains((string) $payload['keyword'], ':')
                 ? Str::before((string) $payload['keyword'], ':')
                 : 'keyword',
@@ -315,6 +317,23 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
         }
 
         throw new DataForSeoException('DataForSEO business profile task failed with status code '.$taskStatusCode.'.');
+    }
+
+    private function taskPostAccepted(array $response): bool
+    {
+        return (int) data_get($response, 'tasks.0.status_code', 0) === 20100;
+    }
+
+    private function safeTaskRejectedMessage(array $response): string
+    {
+        $statusCode = (int) data_get($response, 'tasks.0.status_code', 0);
+        $statusMessage = (string) data_get($response, 'tasks.0.status_message', '');
+
+        if ($statusCode === 40501 || str($statusMessage)->lower()->contains('location')) {
+            return 'DataForSEO rejected the task: Invalid location parameter.';
+        }
+
+        return 'DataForSEO rejected the task.';
     }
 
     private function extractProfileItem(array $response): ?array

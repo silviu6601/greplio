@@ -5,6 +5,7 @@ namespace App\Services\Greplio\ReviewProviders\DataForSeo;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Services\Greplio\DataForSeoDiagnosticsLogger;
+use App\Services\Greplio\DataForSeoLocationParameterBuilder;
 use App\Services\Greplio\DataForSeoReviewPingbackUrlService;
 use App\Services\Greplio\GoogleMapsCidService;
 use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewSyncMetadata;
@@ -32,11 +33,17 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
      */
     private array $latestTaskIds = [];
 
+    /**
+     * @var array<string, mixed>
+     */
+    private array $latestLocationMetadata = [];
+
     public function __construct(
         private DataForSeoClient $client,
         private DataForSeoReviewPingbackUrlService $pingbackUrlService,
         private GoogleMapsCidService $googleMapsCidService,
         private DataForSeoDiagnosticsLogger $diagnosticsLogger,
+        private DataForSeoLocationParameterBuilder $locationParameterBuilder,
     ) {}
 
     public function providerSlug(): string
@@ -62,15 +69,18 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
         $this->latestTaskIdSource = null;
         $this->latestTaskWasCreated = false;
         $this->latestTaskIds = [];
+        $this->latestLocationMetadata = [];
 
         if (filled($options['task_id'] ?? null)) {
             $this->latestTaskId = (string) $options['task_id'];
         } else {
             [$identifierKey, $identifierValue] = $this->resolveIdentifier($identity);
             $this->latestIdentifierType = $identifierKey;
-            $payload = [
+            $locationPayload = $this->locationParameterBuilder->payload($location, $options);
+            $locationMetadata = $this->locationParameterBuilder->metadata($locationPayload);
+            $this->latestLocationMetadata = $locationMetadata;
+            $payload = $locationPayload + [
                 'language_name' => (string) ($options['language_name'] ?? $options['language'] ?? 'English'),
-                'location_name' => (string) ($options['location_name'] ?? $this->defaultLocationName($location)),
                 'depth' => (int) ($options['depth'] ?? 10),
                 'sort_by' => 'newest',
                 $identifierKey => $identifierValue,
@@ -96,6 +106,8 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
                 'identifier_type' => $identifierKey,
                 'has_cid' => $identifierKey === 'cid',
                 'has_place_id' => filled($identity?->place_id),
+                'location_parameter_type' => $locationMetadata['location_parameter_type'],
+                'location_coordinate_present' => $locationMetadata['location_coordinate_present'],
                 'uses_pingback' => $pingbackUrl !== null,
                 'pingback_configured' => $pingbackUrl !== null,
                 'pingback_url' => $this->diagnosticsLogger->pingbackUrlSummary($pingbackUrl),
@@ -104,10 +116,10 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
 
             $taskResponse = $this->client->postGoogleReviewsTask([$payload]);
 
-            $this->latestTaskId = $this->extractTaskId($taskResponse);
-            $this->latestTaskIdSource = $this->latestTaskId === null ? null : 'tasks.0.id';
             $this->latestTaskWasCreated = true;
             $this->latestTaskIds = $this->extractTaskIds($taskResponse);
+            $extractedTaskId = $this->extractTaskId($taskResponse);
+            $extractedTaskIdSource = $extractedTaskId === null ? null : 'tasks.0.id';
 
             $this->diagnosticsLogger->debug('dataforseo.reviews.task_post.response', [
                 'provider_slug' => $this->providerSlug(),
@@ -116,10 +128,22 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
                 'location_id' => $location->id,
                 'response_summary' => $this->diagnosticsLogger->taskPostResponseSummary(
                     $taskResponse,
-                    $this->latestTaskId,
-                    $this->latestTaskIdSource,
+                    $extractedTaskId,
+                    $extractedTaskIdSource,
                 ),
+                'decision' => $this->taskPostAccepted($taskResponse) ? 'created' : 'rejected',
             ]);
+
+            if (! $this->taskPostAccepted($taskResponse)) {
+                $this->latestTaskId = null;
+                $this->latestTaskIdSource = null;
+                $this->latestStatusCode = (int) data_get($taskResponse, 'tasks.0.status_code', data_get($taskResponse, 'status_code', 0));
+
+                throw new DataForSeoException($this->safeTaskRejectedMessage($taskResponse));
+            }
+
+            $this->latestTaskId = $extractedTaskId;
+            $this->latestTaskIdSource = $extractedTaskIdSource;
 
             if ($this->latestTaskId === null) {
                 throw new DataForSeoException('DataForSEO did not return a task id.');
@@ -180,6 +204,7 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
             $metadata['metadata']['pingback_configured'] = $this->latestPingbackUrl !== null;
             $metadata['metadata']['task_ids'] = $this->latestTaskIds;
             $metadata['metadata']['extracted_task_id_source'] = $this->latestTaskIdSource;
+            $metadata['metadata'] = array_merge($metadata['metadata'], $this->latestLocationMetadata);
         }
 
         if ($this->latestTaskWasCreated && $this->latestPingbackUrl !== null) {
@@ -232,6 +257,8 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
         return [
             'language_name' => $payload['language_name'] ?? null,
             'location_name' => $payload['location_name'] ?? null,
+            'location_parameter_type' => $this->locationParameterBuilder->metadata($payload)['location_parameter_type'],
+            'location_coordinate_present' => array_key_exists('location_coordinate', $payload),
             'depth' => $payload['depth'] ?? null,
             'sort_by' => $payload['sort_by'] ?? null,
             'has_cid' => array_key_exists('cid', $payload),
@@ -239,17 +266,6 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
             'has_pingback_url' => array_key_exists('pingback_url', $payload),
             'has_tag' => array_key_exists('tag', $payload),
         ];
-    }
-
-    private function defaultLocationName(Location $location): string
-    {
-        $parts = array_filter([
-            $location->city,
-            $location->state,
-            $location->country,
-        ]);
-
-        return $parts === [] ? 'United States' : implode(', ', $parts);
     }
 
     private function extractTaskId(array $response): ?string
@@ -292,6 +308,23 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
         }
 
         throw new DataForSeoException('DataForSEO task failed with status code '.$taskStatusCode.'.');
+    }
+
+    private function taskPostAccepted(array $response): bool
+    {
+        return (int) data_get($response, 'tasks.0.status_code', 0) === 20100;
+    }
+
+    private function safeTaskRejectedMessage(array $response): string
+    {
+        $statusCode = (int) data_get($response, 'tasks.0.status_code', 0);
+        $statusMessage = (string) data_get($response, 'tasks.0.status_message', '');
+
+        if ($statusCode === 40501 || str($statusMessage)->lower()->contains('location')) {
+            return 'DataForSEO rejected the task: Invalid location parameter.';
+        }
+
+        return 'DataForSEO rejected the task.';
     }
 
     /**

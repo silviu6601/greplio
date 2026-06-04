@@ -10,6 +10,7 @@ use App\Models\Review;
 use App\Models\ReviewSyncRun;
 use App\Services\Greplio\DataForSeoBusinessProfilePingbackUrlService;
 use App\Services\Greplio\DataForSeoDiagnosticsLogger;
+use App\Services\Greplio\DataForSeoLocationParameterBuilder;
 use App\Services\Greplio\DataForSeoReviewPingbackUrlService;
 use App\Services\Greplio\GoogleMapsCidService;
 use Illuminate\Console\Attributes\Description;
@@ -26,6 +27,7 @@ class GreplioDebugDataForSeoLocationCommand extends Command
         DataForSeoReviewPingbackUrlService $reviewPingbackUrlService,
         DataForSeoBusinessProfilePingbackUrlService $businessProfilePingbackUrlService,
         GoogleMapsCidService $googleMapsCidService,
+        DataForSeoLocationParameterBuilder $locationParameterBuilder,
     ): int {
         $locationId = $this->option('location-id');
         $tenantId = $this->option('tenant-id');
@@ -55,6 +57,8 @@ class GreplioDebugDataForSeoLocationCommand extends Command
 
         $reviewPingbackUrl = $reviewPingbackUrlService->pingbackUrl();
         $businessProfilePingbackUrl = $businessProfilePingbackUrlService->pingbackUrl();
+        $locationPayload = $locationParameterBuilder->payload($location);
+        $locationMetadata = $locationParameterBuilder->metadata($locationPayload);
 
         $this->components->info('Location');
         $this->table(['Field', 'Value'], [
@@ -87,6 +91,18 @@ class GreplioDebugDataForSeoLocationCommand extends Command
             ['business_profile_pingback', json_encode($diagnosticsLogger->pingbackUrlSummary($businessProfilePingbackUrl))],
         ]);
 
+        $this->components->info('Generated Payload Summaries');
+        $this->table(['Field', 'Value'], [
+            ['reviews_identifier_type', $this->identifierType($identity, $googleMapsCidService, 'reviews')],
+            ['business_profile_identifier_type', $this->identifierType($identity, $googleMapsCidService, 'business_profile')],
+            ['has_cid', filled($identity?->cid) ? 'yes' : 'no'],
+            ['has_place_id', filled($identity?->place_id) ? 'yes' : 'no'],
+            ['location_parameter_type', $locationMetadata['location_parameter_type']],
+            ['location_coordinate_present', $locationMetadata['location_coordinate_present'] ? 'yes' : 'no'],
+            ['reviews_pingback_id_placeholder_present', $diagnosticsLogger->pingbackUrlSummary($reviewPingbackUrl)['id_placeholder_present'] ? 'yes' : 'no'],
+            ['business_profile_pingback_id_placeholder_present', $diagnosticsLogger->pingbackUrlSummary($businessProfilePingbackUrl)['id_placeholder_present'] ? 'yes' : 'no'],
+        ]);
+
         $this->components->info('Latest Review Sync Runs');
         $this->table(['id', 'status', 'raw_task_id', 'metadata_keys', 'started_at'], $this->latestReviewRuns($location));
 
@@ -112,6 +128,26 @@ class GreplioDebugDataForSeoLocationCommand extends Command
             && is_string($host)
             && ! Str::of($host)->lower()->is(['localhost', '127.0.0.1', '::1'])
             && ! Str::of($host)->lower()->endsWith('.local');
+    }
+
+    private function identifierType(?ExternalLocationIdentity $identity, GoogleMapsCidService $googleMapsCidService, string $type): string
+    {
+        if ($identity === null) {
+            return 'missing_identity';
+        }
+
+        $cid = $googleMapsCidService->numericCidOrNull($identity->cid)
+            ?? $googleMapsCidService->numericCidOrNull(data_get($identity->metadata, 'cid'));
+
+        if ($cid !== null) {
+            return $type === 'business_profile' ? 'keyword:cid' : 'cid';
+        }
+
+        if (filled($identity->place_id)) {
+            return $type === 'business_profile' ? 'keyword:place_id' : 'place_id';
+        }
+
+        return 'keyword';
     }
 
     /**

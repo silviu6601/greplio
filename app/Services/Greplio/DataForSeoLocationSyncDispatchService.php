@@ -2,8 +2,10 @@
 
 namespace App\Services\Greplio;
 
+use App\Constants\ReviewSyncStatus;
 use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
 use App\Jobs\Greplio\DataForSeoReviewSyncJob;
+use App\Models\BusinessProfileSyncRun;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\Tenant;
@@ -12,11 +14,17 @@ use InvalidArgumentException;
 
 class DataForSeoLocationSyncDispatchService
 {
+    public function __construct(
+        private DataForSeoDiagnosticsLogger $diagnosticsLogger,
+    ) {}
+
     public function dispatchReviewSync(Tenant $tenant, Location $location): ExternalLocationIdentity
     {
         $identity = $this->googleIdentityForLocation($tenant, $location);
 
         DataForSeoReviewSyncJob::dispatch($location->id, $identity->id);
+
+        $this->logDispatched('reviews', $tenant, $location, $identity);
 
         return $identity;
     }
@@ -24,8 +32,11 @@ class DataForSeoLocationSyncDispatchService
     public function dispatchBusinessProfileSync(Tenant $tenant, Location $location): ExternalLocationIdentity
     {
         $identity = $this->googleIdentityForLocation($tenant, $location);
+        $syncRun = $this->createBusinessProfileSyncRun($location, $identity, 'dashboard_action');
 
-        DataForSeoBusinessProfileSyncJob::dispatch($location->id, $identity->id);
+        DataForSeoBusinessProfileSyncJob::dispatch($location->id, $identity->id, [], $syncRun->id);
+
+        $this->logDispatched('business_profile', $tenant, $location, $identity);
 
         return $identity;
     }
@@ -33,9 +44,12 @@ class DataForSeoLocationSyncDispatchService
     public function dispatchAllSyncs(Tenant $tenant, Location $location): ExternalLocationIdentity
     {
         $identity = $this->googleIdentityForLocation($tenant, $location);
+        $syncRun = $this->createBusinessProfileSyncRun($location, $identity, 'dashboard_sync_all_action');
 
         DataForSeoReviewSyncJob::dispatch($location->id, $identity->id);
-        DataForSeoBusinessProfileSyncJob::dispatch($location->id, $identity->id);
+        DataForSeoBusinessProfileSyncJob::dispatch($location->id, $identity->id, [], $syncRun->id);
+
+        $this->logDispatched('all', $tenant, $location, $identity);
 
         return $identity;
     }
@@ -43,6 +57,8 @@ class DataForSeoLocationSyncDispatchService
     public function googleIdentityForLocation(Tenant $tenant, Location $location): ExternalLocationIdentity
     {
         if ((int) $location->tenant_id !== (int) $tenant->id) {
+            $this->logRejected('tenant_mismatch', $tenant, $location);
+
             throw new InvalidArgumentException('This location does not belong to the current tenant.');
         }
 
@@ -59,14 +75,20 @@ class DataForSeoLocationSyncDispatchService
             ->first();
 
         if ($identity === null) {
+            $this->logRejected('missing_identity', $tenant, $location);
+
             throw new InvalidArgumentException('Add a Google place ID or CID before running a DataForSEO sync for this location.');
         }
 
         if (data_get($identity->metadata, 'source') === 'greplio-demo-seeder') {
+            $this->logRejected('demo_identity', $tenant, $location, $identity);
+
             throw new InvalidArgumentException('Demo Google identities cannot be used for live DataForSEO sync. Add the real Google Business Profile from Google first.');
         }
 
         if (! $this->hasRealLookingGoogleIdentifier($identity)) {
+            $this->logRejected('missing_real_identifier', $tenant, $location, $identity);
+
             throw new InvalidArgumentException('Add a real Google place ID or CID before running a live DataForSEO sync for this location.');
         }
 
@@ -105,5 +127,59 @@ class DataForSeoLocationSyncDispatchService
         }
 
         return Str::startsWith($placeId, 'ChIJ');
+    }
+
+    private function logDispatched(string $type, Tenant $tenant, Location $location, ExternalLocationIdentity $identity): void
+    {
+        $this->diagnosticsLogger->debug('dataforseo.sync.dispatch_queued', [
+            'sync_type' => $type,
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'identity_id' => $identity->id,
+            'identifier_type' => $this->identifierType($identity),
+            'has_cid' => filled($identity->cid),
+            'has_place_id' => filled($identity->place_id),
+        ]);
+    }
+
+    private function logRejected(string $reason, Tenant $tenant, Location $location, ?ExternalLocationIdentity $identity = null): void
+    {
+        $this->diagnosticsLogger->warning('dataforseo.sync.dispatch_rejected', [
+            'reason' => $reason,
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'identity_id' => $identity?->id,
+            'identifier_type' => $identity === null ? null : $this->identifierType($identity),
+            'has_cid' => filled($identity?->cid),
+            'has_place_id' => filled($identity?->place_id),
+        ]);
+    }
+
+    private function identifierType(ExternalLocationIdentity $identity): ?string
+    {
+        if ($this->looksLikeGoogleCid($identity->cid)) {
+            return 'cid';
+        }
+
+        if ($this->looksLikeGooglePlaceId($identity->place_id)) {
+            return 'place_id';
+        }
+
+        return null;
+    }
+
+    private function createBusinessProfileSyncRun(Location $location, ExternalLocationIdentity $identity, string $trigger): BusinessProfileSyncRun
+    {
+        return BusinessProfileSyncRun::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'started_at' => now(),
+            'metadata' => [
+                'trigger' => $trigger,
+            ],
+        ]);
     }
 }

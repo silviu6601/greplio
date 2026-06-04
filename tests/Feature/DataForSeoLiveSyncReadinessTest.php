@@ -7,6 +7,7 @@ use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Pages\ListBusiness
 use App\Filament\Dashboard\Resources\Locations\Pages\ListLocations;
 use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
 use App\Jobs\Greplio\DataForSeoReviewSyncJob;
+use App\Models\BusinessProfileSyncRun;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Services\Greplio\DataForSeoConnectionCheckService;
@@ -90,8 +91,16 @@ class DataForSeoLiveSyncReadinessTest extends FeatureTest
         Livewire::test(ListLocations::class)
             ->callTableAction('syncBusinessProfileNow', $location);
 
+        $syncRun = BusinessProfileSyncRun::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($syncRun);
         Bus::assertDispatched(DataForSeoBusinessProfileSyncJob::class, fn (DataForSeoBusinessProfileSyncJob $job): bool => $job->locationId === $location->id
-            && $job->externalLocationIdentityId === $identity->id);
+            && $job->externalLocationIdentityId === $identity->id
+            && $job->businessProfileSyncRunId === $syncRun->id);
         Bus::assertNotDispatched(DataForSeoReviewSyncJob::class);
         Http::assertNothingSent();
     }
@@ -109,8 +118,16 @@ class DataForSeoLiveSyncReadinessTest extends FeatureTest
                 'location_id' => $location->id,
             ]);
 
+        $syncRun = BusinessProfileSyncRun::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($syncRun);
         Bus::assertDispatched(DataForSeoBusinessProfileSyncJob::class, fn (DataForSeoBusinessProfileSyncJob $job): bool => $job->locationId === $location->id
-            && $job->externalLocationIdentityId === $identity->id);
+            && $job->externalLocationIdentityId === $identity->id
+            && $job->businessProfileSyncRunId === $syncRun->id);
         Bus::assertNotDispatched(DataForSeoReviewSyncJob::class);
         Http::assertNothingSent();
     }

@@ -145,6 +145,84 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         Http::assertNotSent(fn (Request $request): bool => $request->method() === 'GET');
     }
 
+    public function test_business_profile_payload_for_rooftop_fixture_uses_cid_keyword_and_location_coordinate(): void
+    {
+        config()->set('services.dataforseo.pingback_base_url', 'https://dev.greplio.com');
+
+        [$location, $identity] = $this->rooftopFixtureLocationWithIdentity();
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post' => Http::response($this->taskPostResponse('rooftop-profile-task')),
+        ]);
+
+        $syncRun = app(BusinessProfileSyncService::class)->sync($location, $this->provider(), $identity);
+
+        $this->assertSame('rooftop-profile-task', $syncRun->raw_task_id);
+        $this->assertSame('location_coordinate', $syncRun->metadata['location_parameter_type']);
+        $this->assertTrue($syncRun->metadata['location_coordinate_present']);
+
+        Http::assertSent(function (Request $request): bool {
+            $payload = $request->data()[0];
+
+            return $request->method() === 'POST'
+                && ($payload['keyword'] ?? null) === 'cid:2758874712241637663'
+                && ($payload['location_coordinate'] ?? null) === '40.7442419,-73.9886085,200'
+                && ! array_key_exists('location_name', $payload)
+                && str_contains((string) $payload['pingback_url'], 'id=$id');
+        });
+    }
+
+    public function test_business_profile_payload_falls_back_to_place_id_keyword_when_cid_missing(): void
+    {
+        config()->set('services.dataforseo.pingback_base_url', 'https://dev.greplio.com');
+
+        [$location, $identity] = $this->rooftopFixtureLocationWithIdentity([
+            'cid' => null,
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post' => Http::response($this->taskPostResponse('rooftop-profile-place-task')),
+        ]);
+
+        app(BusinessProfileSyncService::class)->sync($location, $this->provider(), $identity);
+
+        Http::assertSent(function (Request $request): bool {
+            $payload = $request->data()[0];
+
+            return ($payload['keyword'] ?? null) === 'place_id:ChIJ1YtnRfxZwokRH4n4Au99SSY'
+                && ! array_key_exists('cid', $payload)
+                && ! array_key_exists('place_id', $payload)
+                && ($payload['location_coordinate'] ?? null) === '40.7442419,-73.9886085,200';
+        });
+    }
+
+    public function test_business_profile_task_post_40501_fails_immediately_without_task_get_polling(): void
+    {
+        config()->set('services.dataforseo.pingback_base_url', 'https://dev.greplio.com');
+
+        [$location, $identity] = $this->rooftopFixtureLocationWithIdentity();
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post' => Http::response($this->taskPostResponse('invalid-profile-location-task', null, 40501, "Invalid Field: 'location_name'.")),
+        ]);
+
+        try {
+            app(BusinessProfileSyncService::class)->sync($location, $this->provider(), $identity);
+            $this->fail('Expected task rejection exception.');
+        } catch (DataForSeoException $exception) {
+            $this->assertSame('DataForSEO rejected the task: Invalid location parameter.', $exception->getMessage());
+        }
+
+        $syncRun = BusinessProfileSyncRun::query()->where('location_id', $location->id)->first();
+
+        $this->assertNotNull($syncRun);
+        $this->assertSame(ReviewSyncStatus::FAILED, $syncRun->status);
+        $this->assertNull($syncRun->raw_task_id);
+        $this->assertSame('DataForSEO rejected the task: Invalid location parameter.', $syncRun->error_message);
+
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'GET');
+    }
+
     public function test_existing_raw_task_id_profile_job_calls_task_get_only_and_creates_snapshot(): void
     {
         $tenant = $this->createTenant();
@@ -772,6 +850,34 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         Filament::setTenant($tenant);
     }
 
+    /**
+     * @param  array<string, mixed>  $identityOverrides
+     * @return array{0: Location, 1: ExternalLocationIdentity}
+     */
+    private function rooftopFixtureLocationWithIdentity(array $identityOverrides = []): array
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Rooftop Bars NYC',
+            'city' => 'New York',
+            'state' => 'NY',
+            'country' => 'US',
+            'formatted_address' => '1150 Broadway Entrance, New York, NY 10001, USA',
+            'latitude' => 40.7442419,
+            'longitude' => -73.9886085,
+        ]);
+        $identity = ExternalLocationIdentity::factory()->create(array_merge([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'provider_slug' => 'google',
+            'place_id' => 'ChIJ1YtnRfxZwokRH4n4Au99SSY',
+            'cid' => '2758874712241637663',
+        ], $identityOverrides));
+
+        return [$location, $identity];
+    }
+
     private function fakeSuccessfulDataForSeoResponses(): void
     {
         Http::fake([
@@ -784,7 +890,7 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         return app(DataForSeoBusinessProfilePingbackUrlService::class)->token();
     }
 
-    private function taskPostResponse(string $taskId, ?string $topLevelId = null): array
+    private function taskPostResponse(string $taskId, ?string $topLevelId = null, int $taskStatusCode = 20100, string $taskStatusMessage = 'Task Created.'): array
     {
         return array_filter([
             'id' => $topLevelId,
@@ -793,8 +899,8 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
             'tasks' => [
                 [
                     'id' => $taskId,
-                    'status_code' => 20100,
-                    'status_message' => 'Task Created.',
+                    'status_code' => $taskStatusCode,
+                    'status_message' => $taskStatusMessage,
                     'result' => null,
                 ],
             ],

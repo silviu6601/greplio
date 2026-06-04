@@ -9,6 +9,7 @@ use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewSyncRun;
 use App\Services\Greplio\DataForSeoReviewPingbackUrlService;
+use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoException;
 use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoReviewProvider;
 use App\Services\Greplio\ReviewSyncService;
 use Illuminate\Http\Client\Request;
@@ -84,6 +85,105 @@ class DataForSeoReviewPingbackTest extends FeatureTest
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
             && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/reviews/task_post'
             && count($request->data()) === 1);
+    }
+
+    public function test_reviews_payload_for_rooftop_fixture_uses_cid_and_location_coordinate(): void
+    {
+        config()->set('services.dataforseo.pingback_base_url', 'https://dev.greplio.com');
+
+        [$location, $identity] = $this->rooftopFixtureLocationWithIdentity();
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/reviews/task_post' => Http::response($this->taskPostResponse('rooftop-review-task')),
+        ]);
+
+        $syncRun = app(ReviewSyncService::class)->sync($location, app(DataForSeoReviewProvider::class), $identity);
+
+        $this->assertSame('rooftop-review-task', $syncRun->raw_task_id);
+        $this->assertSame('location_coordinate', $syncRun->metadata['location_parameter_type']);
+
+        Http::assertSent(function (Request $request): bool {
+            $payload = $request->data()[0];
+
+            return $request->method() === 'POST'
+                && $payload['cid'] === '2758874712241637663'
+                && ($payload['location_coordinate'] ?? null) === '40.7442419,-73.9886085,200'
+                && ! array_key_exists('location_name', $payload)
+                && ! array_key_exists('keyword', $payload)
+                && str_contains((string) $payload['pingback_url'], 'id=$id');
+        });
+    }
+
+    public function test_reviews_payload_falls_back_to_place_id_when_cid_is_missing(): void
+    {
+        config()->set('services.dataforseo.pingback_base_url', 'https://dev.greplio.com');
+
+        [$location, $identity] = $this->rooftopFixtureLocationWithIdentity([
+            'cid' => null,
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/reviews/task_post' => Http::response($this->taskPostResponse('rooftop-place-task')),
+        ]);
+
+        app(ReviewSyncService::class)->sync($location, app(DataForSeoReviewProvider::class), $identity);
+
+        Http::assertSent(function (Request $request): bool {
+            $payload = $request->data()[0];
+
+            return ($payload['place_id'] ?? null) === 'ChIJ1YtnRfxZwokRH4n4Au99SSY'
+                && ! array_key_exists('cid', $payload)
+                && ! array_key_exists('keyword', $payload);
+        });
+    }
+
+    public function test_reviews_payload_never_sends_chij_as_cid(): void
+    {
+        config()->set('services.dataforseo.pingback_base_url', 'https://dev.greplio.com');
+
+        [$location, $identity] = $this->rooftopFixtureLocationWithIdentity([
+            'cid' => 'ChIJ1YtnRfxZwokRH4n4Au99SSY',
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/reviews/task_post' => Http::response($this->taskPostResponse('rooftop-chij-task')),
+        ]);
+
+        app(ReviewSyncService::class)->sync($location, app(DataForSeoReviewProvider::class), $identity);
+
+        Http::assertSent(function (Request $request): bool {
+            $payload = $request->data()[0];
+
+            return ($payload['place_id'] ?? null) === 'ChIJ1YtnRfxZwokRH4n4Au99SSY'
+                && ! array_key_exists('cid', $payload);
+        });
+    }
+
+    public function test_reviews_task_post_40501_fails_immediately_without_task_get_polling(): void
+    {
+        config()->set('services.dataforseo.pingback_base_url', 'https://dev.greplio.com');
+
+        [$location, $identity] = $this->rooftopFixtureLocationWithIdentity();
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/reviews/task_post' => Http::response($this->taskPostResponse('invalid-location-task', null, 40501, "Invalid Field: 'location_name'.")),
+        ]);
+
+        try {
+            app(ReviewSyncService::class)->sync($location, app(DataForSeoReviewProvider::class), $identity);
+            $this->fail('Expected task rejection exception.');
+        } catch (DataForSeoException $exception) {
+            $this->assertSame('DataForSEO rejected the task: Invalid location parameter.', $exception->getMessage());
+        }
+
+        $syncRun = ReviewSyncRun::query()->where('location_id', $location->id)->first();
+
+        $this->assertNotNull($syncRun);
+        $this->assertSame(ReviewSyncStatus::FAILED, $syncRun->status);
+        $this->assertNull($syncRun->raw_task_id);
+        $this->assertSame('DataForSEO rejected the task: Invalid location parameter.', $syncRun->error_message);
+
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'GET');
     }
 
     public function test_pingback_endpoint_finds_sync_run_by_task_id_and_dispatches_job(): void
@@ -381,12 +481,40 @@ class DataForSeoReviewPingbackTest extends FeatureTest
         return [$location, $identity];
     }
 
+    /**
+     * @param  array<string, mixed>  $identityOverrides
+     * @return array{0: Location, 1: ExternalLocationIdentity}
+     */
+    private function rooftopFixtureLocationWithIdentity(array $identityOverrides = []): array
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Rooftop Bars NYC',
+            'city' => 'New York',
+            'state' => 'NY',
+            'country' => 'US',
+            'formatted_address' => '1150 Broadway Entrance, New York, NY 10001, USA',
+            'latitude' => 40.7442419,
+            'longitude' => -73.9886085,
+        ]);
+        $identity = ExternalLocationIdentity::factory()->create(array_merge([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'provider_slug' => 'google',
+            'place_id' => 'ChIJ1YtnRfxZwokRH4n4Au99SSY',
+            'cid' => '2758874712241637663',
+        ], $identityOverrides));
+
+        return [$location, $identity];
+    }
+
     private function token(): string
     {
         return app(DataForSeoReviewPingbackUrlService::class)->token();
     }
 
-    private function taskPostResponse(string $taskId, ?string $topLevelId = null): array
+    private function taskPostResponse(string $taskId, ?string $topLevelId = null, int $taskStatusCode = 20100, string $taskStatusMessage = 'Task Created.'): array
     {
         return array_filter([
             'id' => $topLevelId,
@@ -395,8 +523,8 @@ class DataForSeoReviewPingbackTest extends FeatureTest
             'tasks' => [
                 [
                     'id' => $taskId,
-                    'status_code' => 20100,
-                    'status_message' => 'Task Created.',
+                    'status_code' => $taskStatusCode,
+                    'status_message' => $taskStatusMessage,
                 ],
             ],
         ], fn (mixed $value): bool => $value !== null);
