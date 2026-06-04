@@ -44,6 +44,9 @@ class DataForSeoReviewPingbackTest extends FeatureTest
         $this->assertSame(ReviewSyncStatus::RUNNING, $syncRun->status);
         $this->assertSame('task-pingback', $syncRun->raw_task_id);
         $this->assertTrue(data_get($syncRun->metadata, 'uses_pingback'));
+        $this->assertTrue(data_get($syncRun->metadata, 'pingback_configured'));
+        $this->assertSame('tasks.0.id', data_get($syncRun->metadata, 'extracted_task_id_source'));
+        $this->assertSame(['task-pingback'], data_get($syncRun->metadata, 'task_ids'));
         $this->assertSame('greplio.example.test', data_get($syncRun->metadata, 'pingback_host'));
         $this->assertArrayNotHasKey('pingback_url', $syncRun->metadata);
         $this->assertSame(0, Review::query()->where('tenant_id', $location->tenant_id)->count());
@@ -60,6 +63,27 @@ class DataForSeoReviewPingbackTest extends FeatureTest
                 && ! str_contains($pingbackUrl, 'dataforseo-password');
         });
         Http::assertSentCount(1);
+    }
+
+    public function test_review_task_post_stores_tasks_zero_id_and_ignores_top_level_unrelated_id(): void
+    {
+        config()->set('services.dataforseo.pingback_base_url', 'https://greplio.example.test');
+
+        [$location, $identity] = $this->locationWithIdentity();
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/reviews/task_post' => Http::response($this->taskPostResponse('task-from-tasks-zero', 'unrelated-top-level-id')),
+        ]);
+
+        $syncRun = app(ReviewSyncService::class)->sync($location, app(DataForSeoReviewProvider::class), $identity);
+
+        $this->assertSame('task-from-tasks-zero', $syncRun->raw_task_id);
+        $this->assertSame('tasks.0.id', $syncRun->metadata['extracted_task_id_source']);
+        $this->assertSame(['task-from-tasks-zero'], $syncRun->metadata['task_ids']);
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/reviews/task_post'
+            && count($request->data()) === 1);
     }
 
     public function test_pingback_endpoint_finds_sync_run_by_task_id_and_dispatches_job(): void
@@ -282,6 +306,10 @@ class DataForSeoReviewPingbackTest extends FeatureTest
             'status' => ReviewSyncStatus::RUNNING,
             'raw_task_id' => 'task-not-ready-after-pingback',
             'started_at' => now(),
+            'metadata' => [
+                'uses_pingback' => true,
+                'pingback_configured' => true,
+            ],
         ]);
 
         Http::fake([
@@ -295,6 +323,9 @@ class DataForSeoReviewPingbackTest extends FeatureTest
             ->handle(app(ReviewSyncService::class), app(DataForSeoReviewProvider::class));
 
         $this->assertSame(ReviewSyncStatus::RUNNING, $syncRun->refresh()->status);
+        $this->assertTrue($syncRun->metadata['uses_pingback']);
+        $this->assertTrue($syncRun->metadata['pingback_configured']);
+        $this->assertSame(40401, $syncRun->metadata['last_dataforseo_status_code']);
         Bus::assertDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->reviewSyncRunId === $syncRun->id);
     }
 
@@ -355,9 +386,10 @@ class DataForSeoReviewPingbackTest extends FeatureTest
         return app(DataForSeoReviewPingbackUrlService::class)->token();
     }
 
-    private function taskPostResponse(string $taskId): array
+    private function taskPostResponse(string $taskId, ?string $topLevelId = null): array
     {
-        return [
+        return array_filter([
+            'id' => $topLevelId,
             'status_code' => 20000,
             'status_message' => 'Ok.',
             'tasks' => [
@@ -367,7 +399,7 @@ class DataForSeoReviewPingbackTest extends FeatureTest
                     'status_message' => 'Task Created.',
                 ],
             ],
-        ];
+        ], fn (mixed $value): bool => $value !== null);
     }
 
     /**

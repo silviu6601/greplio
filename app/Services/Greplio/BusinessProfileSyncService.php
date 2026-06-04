@@ -16,6 +16,10 @@ use Throwable;
 
 class BusinessProfileSyncService
 {
+    public function __construct(
+        private DataForSeoDiagnosticsLogger $diagnosticsLogger,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $options
      */
@@ -24,9 +28,11 @@ class BusinessProfileSyncService
         $this->ensureIdentityBelongsToLocation($location, $identity);
 
         $syncRun = $this->syncRun($location, $provider, $identity, $options);
+        $options['business_profile_sync_run_id'] ??= $syncRun->id;
 
         try {
             $profileData = $provider->fetchProfile($location, $identity, $options);
+            $providerSyncRunData = $this->providerSyncRunData($provider);
 
             $snapshot = BusinessProfileSnapshot::query()->create(array_merge(
                 Arr::only($profileData, [
@@ -62,7 +68,10 @@ class BusinessProfileSyncService
                 'status' => ReviewSyncStatus::COMPLETED,
                 'finished_at' => now(),
                 'business_profile_snapshot_id' => $snapshot->id,
-            ] + $this->providerSyncRunData($provider));
+                'metadata' => array_merge($syncRun->metadata ?? [], $providerSyncRunData['metadata'] ?? []),
+            ] + Arr::except($providerSyncRunData, ['metadata']));
+
+            $this->logSyncRunPersistence($syncRun->refresh(), 'completed');
 
             return $syncRun->refresh();
         } catch (ReviewProviderNotReadyException $exception) {
@@ -76,13 +85,20 @@ class BusinessProfileSyncService
                 ]),
             ] + Arr::except($providerSyncRunData, ['metadata']));
 
+            $this->logSyncRunPersistence($syncRun->refresh(), 'not_ready');
+
             return $syncRun->refresh();
         } catch (Throwable $exception) {
+            $providerSyncRunData = $this->providerSyncRunData($provider);
+
             $syncRun->update([
                 'status' => ReviewSyncStatus::FAILED,
                 'finished_at' => now(),
                 'error_message' => $this->safeExceptionMessage($exception),
-            ] + $this->providerSyncRunData($provider));
+                'metadata' => array_merge($syncRun->metadata ?? [], $providerSyncRunData['metadata'] ?? []),
+            ] + Arr::except($providerSyncRunData, ['metadata']));
+
+            $this->logSyncRunPersistence($syncRun->refresh(), 'failed');
 
             throw $exception;
         }
@@ -156,6 +172,21 @@ class BusinessProfileSyncService
         }
 
         return $message;
+    }
+
+    private function logSyncRunPersistence(BusinessProfileSyncRun $syncRun, string $decision): void
+    {
+        $this->diagnosticsLogger->debug('dataforseo.business_profile.sync_run.persisted', [
+            'provider_slug' => $syncRun->provider_slug,
+            'tenant_id' => $syncRun->tenant_id,
+            'location_id' => $syncRun->location_id,
+            'sync_run_id' => $syncRun->id,
+            'task_id' => $syncRun->raw_task_id,
+            'raw_task_id' => $syncRun->raw_task_id,
+            'status' => $syncRun->status,
+            'metadata_keys' => array_keys($syncRun->metadata ?? []),
+            'decision' => $decision,
+        ]);
     }
 
     /**

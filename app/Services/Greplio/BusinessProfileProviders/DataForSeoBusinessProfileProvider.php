@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Services\Greplio\BusinessProfileProviders\Contracts\BusinessProfileProviderInterface;
 use App\Services\Greplio\BusinessProfileProviders\Contracts\ProvidesBusinessProfileSyncMetadata;
 use App\Services\Greplio\DataForSeoBusinessProfilePingbackUrlService;
+use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\GoogleMapsCidService;
 use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoClient;
 use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoException;
@@ -22,6 +23,15 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
 
     private ?int $latestStatusCode = null;
 
+    private ?string $latestTaskIdSource = null;
+
+    private bool $latestTaskWasCreated = false;
+
+    /**
+     * @var array<int, string>
+     */
+    private array $latestTaskIds = [];
+
     /**
      * @var array<string, mixed>
      */
@@ -31,6 +41,7 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
         private DataForSeoClient $client,
         private DataForSeoBusinessProfilePingbackUrlService $pingbackUrlService,
         private GoogleMapsCidService $googleMapsCidService,
+        private DataForSeoDiagnosticsLogger $diagnosticsLogger,
     ) {}
 
     public function providerSlug(): string
@@ -47,18 +58,42 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
         $this->latestTaskId = null;
         $this->latestPingbackUrl = null;
         $this->latestStatusCode = null;
+        $this->latestTaskIdSource = null;
+        $this->latestTaskWasCreated = false;
+        $this->latestTaskIds = [];
         $this->latestRequestMetadata = [];
 
         if (filled($options['task_id'] ?? null)) {
             $this->latestTaskId = (string) $options['task_id'];
 
             $taskResultResponse = $this->client->getGoogleMyBusinessInfoTask($this->latestTaskId);
+            $ready = $this->taskIsReady($taskResultResponse);
 
-            if (! $this->taskIsReady($taskResultResponse)) {
+            $this->diagnosticsLogger->debug('dataforseo.business_profile.task_get.response', [
+                'provider_slug' => $this->providerSlug(),
+                'endpoint' => '/v3/business_data/google/my_business_info/task_get/'.$this->latestTaskId,
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+                'sync_run_id' => $options['business_profile_sync_run_id'] ?? null,
+                'task_id' => $this->latestTaskId,
+                'status_code' => data_get($taskResultResponse, 'status_code'),
+                'status_message' => data_get($taskResultResponse, 'status_message'),
+                'task_status_code' => data_get($taskResultResponse, 'tasks.0.status_code'),
+                'task_status_message' => data_get($taskResultResponse, 'tasks.0.status_message'),
+                'result_count' => data_get($taskResultResponse, 'tasks.0.result_count') ?? count((array) data_get($taskResultResponse, 'tasks.0.result', [])),
+                'decision' => $ready ? 'completed' : 'not_ready',
+            ]);
+
+            if (! $ready) {
                 throw new ReviewProviderNotReadyException($this->latestTaskId, 'DataForSEO business profile task is not ready yet.');
             }
         } else {
             $payload = $this->taskPayload($location, $identity, $options);
+
+            if (filled($options['business_profile_sync_run_id'] ?? null)) {
+                $payload['tag'] = 'business_profile_sync_run:'.$options['business_profile_sync_run_id'];
+            }
+
             $pingbackUrl = $this->pingbackUrlService->pingbackUrl();
 
             if ($pingbackUrl !== null) {
@@ -66,8 +101,38 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
                 $this->latestPingbackUrl = $pingbackUrl;
             }
 
+            $this->diagnosticsLogger->debug('dataforseo.business_profile.task_post.request', [
+                'provider_slug' => $this->providerSlug(),
+                'endpoint' => '/v3/business_data/google/my_business_info/task_post',
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+                'identity_id' => $identity?->id,
+                'identifier_type' => $this->latestRequestMetadata['identifier_type'] ?? null,
+                'has_cid' => (bool) ($this->latestRequestMetadata['has_cid'] ?? false),
+                'has_place_id' => (bool) ($this->latestRequestMetadata['has_place_id'] ?? false),
+                'uses_pingback' => $pingbackUrl !== null,
+                'pingback_configured' => $pingbackUrl !== null,
+                'pingback_url' => $this->diagnosticsLogger->pingbackUrlSummary($pingbackUrl),
+                'payload' => $this->payloadSummary($payload),
+            ]);
+
             $taskResponse = $this->client->postGoogleMyBusinessInfoTask([$payload]);
             $this->latestTaskId = $this->extractTaskId($taskResponse);
+            $this->latestTaskIdSource = $this->latestTaskId === null ? null : 'tasks.0.id';
+            $this->latestTaskWasCreated = true;
+            $this->latestTaskIds = $this->extractTaskIds($taskResponse);
+
+            $this->diagnosticsLogger->debug('dataforseo.business_profile.task_post.response', [
+                'provider_slug' => $this->providerSlug(),
+                'endpoint' => '/v3/business_data/google/my_business_info/task_post',
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+                'response_summary' => $this->diagnosticsLogger->taskPostResponseSummary(
+                    $taskResponse,
+                    $this->latestTaskId,
+                    $this->latestTaskIdSource,
+                ),
+            ]);
 
             if ($this->latestTaskId === null) {
                 throw new DataForSeoException('DataForSEO did not return a business profile task id.');
@@ -91,9 +156,15 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
     public function syncMetadata(): array
     {
         $metadata = $this->latestRequestMetadata;
-        $metadata['pingback_configured'] = $this->latestPingbackUrl !== null;
 
-        if ($this->latestPingbackUrl !== null) {
+        if ($this->latestTaskWasCreated) {
+            $metadata['pingback_configured'] = $this->latestPingbackUrl !== null;
+            $metadata['task_ids'] = $this->latestTaskIds;
+            $metadata['extracted_task_id_source'] = $this->latestTaskIdSource;
+        }
+
+        if ($this->latestTaskWasCreated && $this->latestPingbackUrl !== null) {
+            $metadata['uses_pingback'] = true;
             $metadata['endpoint'] = '/api/greplio/dataforseo/business-profiles/pingback';
             $metadata['pingback_host'] = parse_url($this->latestPingbackUrl, PHP_URL_HOST);
         }
@@ -189,9 +260,38 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
 
     private function extractTaskId(array $response): ?string
     {
-        $taskId = data_get($response, 'tasks.0.id') ?? data_get($response, 'tasks.0.task_id');
+        $taskId = data_get($response, 'tasks.0.id');
 
         return filled($taskId) ? (string) $taskId : null;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function extractTaskIds(array $response): array
+    {
+        return collect(data_get($response, 'tasks', []))
+            ->filter(fn (mixed $task): bool => is_array($task) && filled(data_get($task, 'id')))
+            ->map(fn (array $task): string => (string) data_get($task, 'id'))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function payloadSummary(array $payload): array
+    {
+        return [
+            'language_name' => $payload['language_name'] ?? null,
+            'location_name' => $payload['location_name'] ?? null,
+            'keyword_prefix' => is_string($payload['keyword'] ?? null) && str_contains((string) $payload['keyword'], ':')
+                ? Str::before((string) $payload['keyword'], ':')
+                : 'keyword',
+            'has_pingback_url' => array_key_exists('pingback_url', $payload),
+            'has_tag' => array_key_exists('tag', $payload),
+        ];
     }
 
     private function taskIsReady(array $response): bool

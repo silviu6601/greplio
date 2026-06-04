@@ -4,6 +4,7 @@ namespace App\Services\Greplio\ReviewProviders\DataForSeo;
 
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
+use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\DataForSeoReviewPingbackUrlService;
 use App\Services\Greplio\GoogleMapsCidService;
 use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewSyncMetadata;
@@ -22,10 +23,20 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
 
     private ?string $latestIdentifierType = null;
 
+    private ?string $latestTaskIdSource = null;
+
+    private bool $latestTaskWasCreated = false;
+
+    /**
+     * @var array<int, string>
+     */
+    private array $latestTaskIds = [];
+
     public function __construct(
         private DataForSeoClient $client,
         private DataForSeoReviewPingbackUrlService $pingbackUrlService,
         private GoogleMapsCidService $googleMapsCidService,
+        private DataForSeoDiagnosticsLogger $diagnosticsLogger,
     ) {}
 
     public function providerSlug(): string
@@ -48,6 +59,9 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
         $this->latestPingbackUrl = null;
         $this->latestStatusCode = null;
         $this->latestIdentifierType = null;
+        $this->latestTaskIdSource = null;
+        $this->latestTaskWasCreated = false;
+        $this->latestTaskIds = [];
 
         if (filled($options['task_id'] ?? null)) {
             $this->latestTaskId = (string) $options['task_id'];
@@ -61,6 +75,11 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
                 'sort_by' => 'newest',
                 $identifierKey => $identifierValue,
             ];
+
+            if (filled($options['review_sync_run_id'] ?? null)) {
+                $payload['tag'] = 'review_sync_run:'.$options['review_sync_run_id'];
+            }
+
             $pingbackUrl = $this->pingbackUrlService->pingbackUrl();
 
             if ($pingbackUrl !== null) {
@@ -68,9 +87,39 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
                 $this->latestPingbackUrl = $pingbackUrl;
             }
 
+            $this->diagnosticsLogger->debug('dataforseo.reviews.task_post.request', [
+                'provider_slug' => $this->providerSlug(),
+                'endpoint' => '/v3/business_data/google/reviews/task_post',
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+                'identity_id' => $identity?->id,
+                'identifier_type' => $identifierKey,
+                'has_cid' => $identifierKey === 'cid',
+                'has_place_id' => filled($identity?->place_id),
+                'uses_pingback' => $pingbackUrl !== null,
+                'pingback_configured' => $pingbackUrl !== null,
+                'pingback_url' => $this->diagnosticsLogger->pingbackUrlSummary($pingbackUrl),
+                'payload' => $this->payloadSummary($payload),
+            ]);
+
             $taskResponse = $this->client->postGoogleReviewsTask([$payload]);
 
             $this->latestTaskId = $this->extractTaskId($taskResponse);
+            $this->latestTaskIdSource = $this->latestTaskId === null ? null : 'tasks.0.id';
+            $this->latestTaskWasCreated = true;
+            $this->latestTaskIds = $this->extractTaskIds($taskResponse);
+
+            $this->diagnosticsLogger->debug('dataforseo.reviews.task_post.response', [
+                'provider_slug' => $this->providerSlug(),
+                'endpoint' => '/v3/business_data/google/reviews/task_post',
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+                'response_summary' => $this->diagnosticsLogger->taskPostResponseSummary(
+                    $taskResponse,
+                    $this->latestTaskId,
+                    $this->latestTaskIdSource,
+                ),
+            ]);
 
             if ($this->latestTaskId === null) {
                 throw new DataForSeoException('DataForSEO did not return a task id.');
@@ -86,8 +135,24 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
         }
 
         $taskResultResponse = $this->client->getGoogleReviewsTask($this->latestTaskId);
+        $ready = $this->taskIsReady($taskResultResponse);
 
-        if (! $this->taskIsReady($taskResultResponse)) {
+        $this->diagnosticsLogger->debug('dataforseo.reviews.task_get.response', [
+            'provider_slug' => $this->providerSlug(),
+            'endpoint' => '/v3/business_data/google/reviews/task_get/'.$this->latestTaskId,
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'sync_run_id' => $options['review_sync_run_id'] ?? null,
+            'task_id' => $this->latestTaskId,
+            'status_code' => data_get($taskResultResponse, 'status_code'),
+            'status_message' => data_get($taskResultResponse, 'status_message'),
+            'task_status_code' => data_get($taskResultResponse, 'tasks.0.status_code'),
+            'task_status_message' => data_get($taskResultResponse, 'tasks.0.status_message'),
+            'result_count' => data_get($taskResultResponse, 'tasks.0.result_count') ?? count((array) data_get($taskResultResponse, 'tasks.0.result', [])),
+            'decision' => $ready ? 'completed' : 'not_ready',
+        ]);
+
+        if (! $ready) {
             throw new ReviewProviderNotReadyException($this->latestTaskId, 'DataForSEO review task is not ready yet.');
         }
 
@@ -108,12 +173,16 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
     {
         $metadata = [
             'raw_task_id' => $this->latestTaskId,
-            'metadata' => [
-                'pingback_configured' => $this->latestPingbackUrl !== null,
-            ],
+            'metadata' => [],
         ];
 
-        if ($this->latestPingbackUrl !== null) {
+        if ($this->latestTaskWasCreated) {
+            $metadata['metadata']['pingback_configured'] = $this->latestPingbackUrl !== null;
+            $metadata['metadata']['task_ids'] = $this->latestTaskIds;
+            $metadata['metadata']['extracted_task_id_source'] = $this->latestTaskIdSource;
+        }
+
+        if ($this->latestTaskWasCreated && $this->latestPingbackUrl !== null) {
             $metadata['metadata']['uses_pingback'] = true;
             $metadata['metadata']['endpoint'] = '/api/greplio/dataforseo/reviews/pingback';
             $metadata['metadata']['pingback_host'] = parse_url($this->latestPingbackUrl, PHP_URL_HOST);
@@ -154,6 +223,24 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
         throw new DataForSeoException('DataForSEO review sync requires a place_id, cid, or provider location id.');
     }
 
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function payloadSummary(array $payload): array
+    {
+        return [
+            'language_name' => $payload['language_name'] ?? null,
+            'location_name' => $payload['location_name'] ?? null,
+            'depth' => $payload['depth'] ?? null,
+            'sort_by' => $payload['sort_by'] ?? null,
+            'has_cid' => array_key_exists('cid', $payload),
+            'has_place_id' => array_key_exists('place_id', $payload),
+            'has_pingback_url' => array_key_exists('pingback_url', $payload),
+            'has_tag' => array_key_exists('tag', $payload),
+        ];
+    }
+
     private function defaultLocationName(Location $location): string
     {
         $parts = array_filter([
@@ -167,9 +254,21 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
 
     private function extractTaskId(array $response): ?string
     {
-        $taskId = data_get($response, 'tasks.0.id') ?? data_get($response, 'tasks.0.task_id');
+        $taskId = data_get($response, 'tasks.0.id');
 
         return filled($taskId) ? (string) $taskId : null;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function extractTaskIds(array $response): array
+    {
+        return collect(data_get($response, 'tasks', []))
+            ->filter(fn (mixed $task): bool => is_array($task) && filled(data_get($task, 'id')))
+            ->map(fn (array $task): string => (string) data_get($task, 'id'))
+            ->values()
+            ->all();
     }
 
     private function taskIsReady(array $response): bool

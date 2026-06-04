@@ -129,6 +129,8 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         $this->assertTrue($syncRun->metadata['has_cid']);
         $this->assertTrue($syncRun->metadata['has_place_id']);
         $this->assertFalse($syncRun->metadata['pingback_configured']);
+        $this->assertSame('tasks.0.id', $syncRun->metadata['extracted_task_id_source']);
+        $this->assertSame(['profile-task-1'], $syncRun->metadata['task_ids']);
         $this->assertSame(0, BusinessProfileSnapshot::query()->where('tenant_id', $tenant->id)->count());
 
         Bus::assertDispatched(DataForSeoBusinessProfileSyncJob::class, fn (DataForSeoBusinessProfileSyncJob $job): bool => $job->locationId === $location->id
@@ -218,6 +220,9 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         $this->assertSame(ReviewSyncStatus::RUNNING, $syncRun->status);
         $this->assertSame('profile-pingback-task', $syncRun->raw_task_id);
         $this->assertTrue($syncRun->metadata['pingback_configured']);
+        $this->assertTrue($syncRun->metadata['uses_pingback']);
+        $this->assertSame('tasks.0.id', $syncRun->metadata['extracted_task_id_source']);
+        $this->assertSame(['profile-pingback-task'], $syncRun->metadata['task_ids']);
         $this->assertSame('/api/greplio/dataforseo/business-profiles/pingback', $syncRun->metadata['endpoint']);
         $this->assertSame('greplio.example.test', $syncRun->metadata['pingback_host']);
 
@@ -233,6 +238,32 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
                 && ! str_contains($pingbackUrl, 'dataforseo-password');
         });
         Http::assertSentCount(1);
+    }
+
+    public function test_business_profile_task_post_stores_tasks_zero_id_and_ignores_top_level_unrelated_id(): void
+    {
+        config()->set('services.dataforseo.pingback_base_url', 'https://greplio.example.test');
+
+        $location = Location::factory()->create();
+        $identity = ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'cid' => '2758874712241637663',
+            'place_id' => 'ChIJ1YtnRfxZwokRH4n4Au99SSY',
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post' => Http::response($this->taskPostResponse('profile-task-from-tasks-zero', 'profile-unrelated-top-level-id')),
+        ]);
+
+        $syncRun = app(BusinessProfileSyncService::class)->sync($location, $this->provider(), $identity);
+
+        $this->assertSame('profile-task-from-tasks-zero', $syncRun->raw_task_id);
+        $this->assertSame('tasks.0.id', $syncRun->metadata['extracted_task_id_source']);
+        $this->assertSame(['profile-task-from-tasks-zero'], $syncRun->metadata['task_ids']);
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_post'
+            && count($request->data()) === 1);
     }
 
     public function test_foreign_tenant_location_identity_is_rejected(): void
@@ -621,6 +652,10 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
             'status' => ReviewSyncStatus::RUNNING,
             'raw_task_id' => 'profile-not-ready',
             'started_at' => now(),
+            'metadata' => [
+                'uses_pingback' => true,
+                'pingback_configured' => true,
+            ],
         ]);
 
         Http::fake([
@@ -634,6 +669,9 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
             ->handle(app(BusinessProfileSyncService::class), app(DataForSeoBusinessProfileProvider::class));
 
         $this->assertSame(ReviewSyncStatus::RUNNING, $syncRun->refresh()->status);
+        $this->assertTrue($syncRun->metadata['uses_pingback']);
+        $this->assertTrue($syncRun->metadata['pingback_configured']);
+        $this->assertSame(40401, $syncRun->metadata['last_dataforseo_status_code']);
         Bus::assertDispatched(DataForSeoBusinessProfileSyncJob::class, fn (DataForSeoBusinessProfileSyncJob $job): bool => $job->businessProfileSyncRunId === $syncRun->id);
     }
 
@@ -746,9 +784,10 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         return app(DataForSeoBusinessProfilePingbackUrlService::class)->token();
     }
 
-    private function taskPostResponse(string $taskId): array
+    private function taskPostResponse(string $taskId, ?string $topLevelId = null): array
     {
-        return [
+        return array_filter([
+            'id' => $topLevelId,
             'status_code' => 20000,
             'status_message' => 'Ok.',
             'tasks' => [
@@ -759,7 +798,7 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
                     'result' => null,
                 ],
             ],
-        ];
+        ], fn (mixed $value): bool => $value !== null);
     }
 
     /**

@@ -22,6 +22,7 @@ class ReviewSyncService
         private ReviewReplyDraftService $reviewReplyDraftService,
         private IndustryOnboardingPackService $industryOnboardingPackService,
         private GreplioAlertService $greplioAlertService,
+        private DataForSeoDiagnosticsLogger $diagnosticsLogger,
     ) {}
 
     /**
@@ -32,10 +33,12 @@ class ReviewSyncService
         $this->ensureIdentityBelongsToLocation($location, $identity);
 
         $syncRun = $this->syncRun($location, $provider, $identity, $options);
+        $options['review_sync_run_id'] ??= $syncRun->id;
 
         try {
             $reviews = $provider->fetchReviews($location, $identity, $options);
             [$newReviewsCount, $updatedReviewsCount] = $this->upsertReviews($location, $provider, $identity, $reviews, $options);
+            $providerSyncRunData = $this->providerSyncRunData($provider);
 
             $syncRun->update([
                 'status' => ReviewSyncStatus::COMPLETED,
@@ -43,7 +46,10 @@ class ReviewSyncService
                 'reviews_found' => count($reviews),
                 'new_reviews_count' => $newReviewsCount,
                 'updated_reviews_count' => $updatedReviewsCount,
-            ] + $this->providerSyncRunData($provider));
+                'metadata' => array_merge($syncRun->metadata ?? [], $providerSyncRunData['metadata'] ?? []),
+            ] + Arr::except($providerSyncRunData, ['metadata']));
+
+            $this->logSyncRunPersistence($syncRun->refresh(), 'completed');
 
             return $syncRun->refresh();
         } catch (ReviewProviderNotReadyException $exception) {
@@ -57,13 +63,20 @@ class ReviewSyncService
                 ]),
             ] + Arr::except($providerSyncRunData, ['metadata']));
 
+            $this->logSyncRunPersistence($syncRun->refresh(), 'not_ready');
+
             return $syncRun->refresh();
         } catch (Throwable $exception) {
+            $providerSyncRunData = $this->providerSyncRunData($provider);
+
             $syncRun->update([
                 'status' => ReviewSyncStatus::FAILED,
                 'finished_at' => now(),
                 'error_message' => $this->safeExceptionMessage($exception),
-            ] + $this->providerSyncRunData($provider));
+                'metadata' => array_merge($syncRun->metadata ?? [], $providerSyncRunData['metadata'] ?? []),
+            ] + Arr::except($providerSyncRunData, ['metadata']));
+
+            $this->logSyncRunPersistence($syncRun->refresh(), 'failed');
 
             throw $exception;
         }
@@ -139,6 +152,21 @@ class ReviewSyncService
         }
 
         return $message;
+    }
+
+    private function logSyncRunPersistence(ReviewSyncRun $syncRun, string $decision): void
+    {
+        $this->diagnosticsLogger->debug('dataforseo.reviews.sync_run.persisted', [
+            'provider_slug' => $syncRun->provider_slug,
+            'tenant_id' => $syncRun->tenant_id,
+            'location_id' => $syncRun->location_id,
+            'sync_run_id' => $syncRun->id,
+            'task_id' => $syncRun->raw_task_id,
+            'raw_task_id' => $syncRun->raw_task_id,
+            'status' => $syncRun->status,
+            'metadata_keys' => array_keys($syncRun->metadata ?? []),
+            'decision' => $decision,
+        ]);
     }
 
     /**
