@@ -18,6 +18,16 @@ class DataForSeoClient
         return $this->request('get', '/v3/business_data/google/reviews/task_get/'.$taskId);
     }
 
+    public function postGoogleMyBusinessInfoTask(array $payload): array
+    {
+        return $this->request('post', '/v3/business_data/google/my_business_info/task_post', $payload);
+    }
+
+    public function getGoogleMyBusinessInfoTask(string $taskId): array
+    {
+        return $this->request('get', '/v3/business_data/google/my_business_info/task_get/'.$taskId);
+    }
+
     private function request(string $method, string $path, array $payload = []): array
     {
         $login = config('services.dataforseo.login');

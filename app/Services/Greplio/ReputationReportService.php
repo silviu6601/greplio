@@ -7,6 +7,7 @@ use App\Constants\ReportPeriodType;
 use App\Constants\ReputationTaskStatus;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRiskAlertStatus;
+use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\ReputationTask;
 use App\Models\Review;
@@ -173,6 +174,7 @@ class ReputationReportService
     {
         $reviewsQuery = $this->periodReviewsQuery($tenant, $periodStart, $periodEnd, $locationIds);
         $locationMetrics = $this->locationMetrics($tenant, $periodStart, $periodEnd, $locationIds);
+        $profileMetrics = $this->profileMetrics($locationMetrics);
 
         return [
             'period_start' => $periodStart->toDateString(),
@@ -182,6 +184,11 @@ class ReputationReportService
             'average_rating' => round((float) (clone $reviewsQuery)->avg('rating'), 2),
             'unanswered_reviews' => (clone $reviewsQuery)->where('is_answered', false)->count(),
             'risky_reviews' => (clone $reviewsQuery)->where('is_risky', true)->count(),
+            'profile_snapshot_metrics' => $profileMetrics,
+            'current_public_rating' => $profileMetrics['current_public_rating'],
+            'public_review_count' => $profileMetrics['public_review_count'],
+            'total_photos' => $profileMetrics['total_photos'],
+            'profile_completeness_signals' => $profileMetrics['profile_completeness_signals'],
             'open_risk_alerts' => ReviewRiskAlert::query()
                 ->where('tenant_id', $tenant->id)
                 ->whereIn('location_id', $locationIds)
@@ -281,6 +288,7 @@ class ReputationReportService
             ->get()
             ->map(function (Location $location) use ($tenant, $periodStart, $periodEnd): array {
                 $reviewsQuery = $this->periodReviewsQuery($tenant, $periodStart, $periodEnd, [$location->id]);
+                $snapshot = $this->latestProfileSnapshot($location);
 
                 $metrics = [
                     'location_id' => $location->id,
@@ -289,6 +297,10 @@ class ReputationReportService
                     'average_rating' => round((float) (clone $reviewsQuery)->avg('rating'), 2),
                     'unanswered_reviews' => (clone $reviewsQuery)->where('is_answered', false)->count(),
                     'risky_reviews' => (clone $reviewsQuery)->where('is_risky', true)->count(),
+                    'current_public_rating' => $snapshot?->rating,
+                    'public_review_count' => $snapshot?->review_count,
+                    'total_photos' => $snapshot?->total_photos,
+                    'profile_completeness_signals' => $this->profileCompletenessSignals($snapshot),
                     'open_risk_alerts' => ReviewRiskAlert::query()
                         ->where('tenant_id', $tenant->id)
                         ->where('location_id', $location->id)
@@ -305,6 +317,68 @@ class ReputationReportService
                     'score' => $this->score($metrics),
                 ]);
             });
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $locationMetrics
+     * @return array{
+     *     current_public_rating: float|null,
+     *     public_review_count: int,
+     *     total_photos: int,
+     *     profile_completeness_signals: array<string, int>
+     * }
+     */
+    private function profileMetrics(Collection $locationMetrics): array
+    {
+        $locationsWithRatings = $locationMetrics->filter(fn (array $metrics): bool => $metrics['current_public_rating'] !== null);
+        $publicReviewCount = (int) $locationMetrics->sum(fn (array $metrics): int => (int) ($metrics['public_review_count'] ?? 0));
+        $weightedRatingTotal = $locationsWithRatings->sum(fn (array $metrics): float => ((float) $metrics['current_public_rating']) * max(1, (int) ($metrics['public_review_count'] ?? 0)));
+        $weightedRatingCount = $locationsWithRatings->sum(fn (array $metrics): int => max(1, (int) ($metrics['public_review_count'] ?? 0)));
+        $signals = [
+            'missing_website' => 0,
+            'missing_phone' => 0,
+            'missing_hours' => 0,
+            'low_photo_count' => 0,
+            'stale_snapshot' => 0,
+        ];
+
+        foreach ($locationMetrics as $metrics) {
+            foreach ($signals as $signal => $count) {
+                if (($metrics['profile_completeness_signals'][$signal] ?? false) === true) {
+                    $signals[$signal] = $count + 1;
+                }
+            }
+        }
+
+        return [
+            'current_public_rating' => $weightedRatingCount > 0 ? round($weightedRatingTotal / $weightedRatingCount, 2) : null,
+            'public_review_count' => $publicReviewCount,
+            'total_photos' => (int) $locationMetrics->sum(fn (array $metrics): int => (int) ($metrics['total_photos'] ?? 0)),
+            'profile_completeness_signals' => $signals,
+        ];
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    private function profileCompletenessSignals(?BusinessProfileSnapshot $snapshot): array
+    {
+        return [
+            'missing_website' => $snapshot === null || blank($snapshot->website),
+            'missing_phone' => $snapshot === null || blank($snapshot->phone),
+            'missing_hours' => $snapshot === null || blank($snapshot->work_hours),
+            'low_photo_count' => $snapshot === null || ($snapshot->total_photos ?? 0) < 5,
+            'stale_snapshot' => $snapshot === null || $snapshot->synced_at === null || $snapshot->synced_at->lt(now()->subDays(14)),
+        ];
+    }
+
+    private function latestProfileSnapshot(Location $location): ?BusinessProfileSnapshot
+    {
+        return BusinessProfileSnapshot::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->latest('synced_at')
+            ->first();
     }
 
     /**
@@ -375,13 +449,15 @@ class ReputationReportService
     private function summaryText(array $metrics, string $periodType, string $locationScope): string
     {
         return sprintf(
-            '%s HQ report for %s to %s across %s: %d new reviews, %.2f average rating, %d unanswered reviews, %d risky reviews, %d open risk alerts, %d reply drafts needing approval, %d completed reputation tasks, and %d overdue/open tasks.',
+            '%s HQ report for %s to %s across %s: %d new reviews, %.2f average rating, %d public reviews, %d total photos, %d unanswered reviews, %d risky reviews, %d open risk alerts, %d reply drafts needing approval, %d completed reputation tasks, and %d overdue/open tasks.',
             ucfirst($periodType),
             $metrics['period_start'],
             $metrics['period_end'],
             str_replace('_', ' ', $locationScope),
             $metrics['total_new_reviews'],
             $metrics['average_rating'],
+            $metrics['public_review_count'],
+            $metrics['total_photos'],
             $metrics['unanswered_reviews'],
             $metrics['risky_reviews'],
             $metrics['open_risk_alerts'],

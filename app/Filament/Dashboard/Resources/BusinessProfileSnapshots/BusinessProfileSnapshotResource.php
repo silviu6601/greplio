@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Filament\Dashboard\Resources\BusinessProfileSnapshots;
+
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Pages\ListBusinessProfileSnapshots;
+use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Pages\ViewBusinessProfileSnapshot;
+use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Schemas\BusinessProfileSnapshotForm;
+use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Schemas\BusinessProfileSnapshotInfolist;
+use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Tables\BusinessProfileSnapshotsTable;
+use App\Models\BusinessProfileSnapshot;
+use App\Services\TenantPermissionService;
+use BackedEnum;
+use Filament\Facades\Filament;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+class BusinessProfileSnapshotResource extends Resource
+{
+    protected static ?string $model = BusinessProfileSnapshot::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
+
+    public static function form(Schema $schema): Schema
+    {
+        return BusinessProfileSnapshotForm::configure($schema);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return BusinessProfileSnapshotInfolist::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return BusinessProfileSnapshotsTable::configure($table);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            //
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListBusinessProfileSnapshots::route('/'),
+            'view' => ViewBusinessProfileSnapshot::route('/{record}'),
+        ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->with('location')
+            ->where('tenant_id', Filament::getTenant()->id)
+            ->whereIn('id', BusinessProfileSnapshot::query()
+                ->selectRaw('MAX(id)')
+                ->where('tenant_id', Filament::getTenant()->id)
+                ->groupBy('location_id'));
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return false;
+    }
+
+    public static function canUpdate(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canAccess(): bool
+    {
+        if (Filament::getTenant() === null || auth()->user() === null) {
+            return false;
+        }
+
+        /** @var TenantPermissionService $tenantPermissionService */
+        $tenantPermissionService = app(TenantPermissionService::class);
+
+        return $tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            auth()->user(),
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+        );
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Operations');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Business Profiles');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Business Profiles');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Business Profile');
+    }
+}

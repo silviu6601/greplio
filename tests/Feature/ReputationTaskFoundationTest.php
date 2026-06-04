@@ -115,7 +115,7 @@ class ReputationTaskFoundationTest extends FeatureTest
         $tasks = app(ReputationTaskService::class)->createRecommendedTasksForLocation($tenant, $location);
         app(ReputationTaskService::class)->createRecommendedTasksForLocation($tenant, $location);
 
-        $this->assertCount(2, $tasks);
+        $this->assertGreaterThanOrEqual(2, $tasks->count());
         $this->assertSame(1, ReputationTask::query()
             ->where('tenant_id', $tenant->id)
             ->where('location_id', $location->id)

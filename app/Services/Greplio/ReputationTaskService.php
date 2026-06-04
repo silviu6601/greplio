@@ -5,6 +5,7 @@ namespace App\Services\Greplio;
 use App\Constants\ReputationTaskStatus;
 use App\Constants\ReputationTaskType;
 use App\Constants\ReviewRiskAlertStatus;
+use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\ReputationTask;
 use App\Models\Review;
@@ -165,6 +166,10 @@ class ReputationTaskService
                 ]));
             }
 
+            foreach ($this->profileSnapshotTaskRecommendations($tenant, $location) as $taskData) {
+                $tasks->push($this->firstOrCreateRecommendedTask($tenant, $location, $taskData));
+            }
+
             return $tasks;
         });
     }
@@ -231,6 +236,89 @@ class ReputationTaskService
             ->where('location_id', $location->id)
             ->where('status', ReviewRiskAlertStatus::OPEN)
             ->exists();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function profileSnapshotTaskRecommendations(Tenant $tenant, Location $location): array
+    {
+        $snapshot = BusinessProfileSnapshot::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->latest('synced_at')
+            ->first();
+
+        $recommendations = [];
+
+        if ($snapshot === null || blank($snapshot->website)) {
+            $recommendations[] = [
+                'task_type' => ReputationTaskType::CONFIRM_BUSINESS_HOURS,
+                'title' => 'Add website to business profile',
+                'description' => 'Add or verify the public website on the business profile.',
+                'source' => 'business_profile_snapshot',
+                'source_key' => 'recommended:business_profile:missing_website',
+                'metadata' => [
+                    'condition' => 'missing_website',
+                ],
+            ];
+        }
+
+        if ($snapshot === null || blank($snapshot->phone)) {
+            $recommendations[] = [
+                'task_type' => ReputationTaskType::CONFIRM_BUSINESS_HOURS,
+                'title' => 'Add phone number to business profile',
+                'description' => 'Add or verify the public phone number on the business profile.',
+                'source' => 'business_profile_snapshot',
+                'source_key' => 'recommended:business_profile:missing_phone',
+                'metadata' => [
+                    'condition' => 'missing_phone',
+                ],
+            ];
+        }
+
+        if ($snapshot === null || blank($snapshot->work_hours)) {
+            $recommendations[] = [
+                'task_type' => ReputationTaskType::CONFIRM_BUSINESS_HOURS,
+                'title' => 'Confirm business profile hours',
+                'description' => 'Add or verify public opening hours on the business profile.',
+                'source' => 'business_profile_snapshot',
+                'source_key' => 'recommended:business_profile:missing_hours',
+                'metadata' => [
+                    'condition' => 'missing_hours',
+                ],
+            ];
+        }
+
+        if ($snapshot === null || ($snapshot->total_photos ?? 0) < 5) {
+            $recommendations[] = [
+                'task_type' => ReputationTaskType::UPLOAD_GOOGLE_PHOTOS,
+                'title' => 'Upload more business profile photos',
+                'description' => 'Add fresh photos to improve profile completeness.',
+                'source' => 'business_profile_snapshot',
+                'source_key' => 'recommended:business_profile:low_photo_count',
+                'metadata' => [
+                    'condition' => 'low_photo_count',
+                    'photo_count' => $snapshot?->total_photos,
+                ],
+            ];
+        }
+
+        if ($snapshot === null || $snapshot->synced_at === null || $snapshot->synced_at->lt(now()->subDays(14))) {
+            $recommendations[] = [
+                'task_type' => ReputationTaskType::CONFIRM_BUSINESS_HOURS,
+                'title' => 'Refresh business profile snapshot',
+                'description' => 'Run a fresh business profile sync and review public profile data.',
+                'source' => 'business_profile_snapshot',
+                'source_key' => 'recommended:business_profile:stale_snapshot',
+                'metadata' => [
+                    'condition' => 'stale_profile_snapshot',
+                    'synced_at' => $snapshot?->synced_at?->toISOString(),
+                ],
+            ];
+        }
+
+        return $recommendations;
     }
 
     /**

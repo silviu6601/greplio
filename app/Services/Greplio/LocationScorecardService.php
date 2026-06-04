@@ -5,6 +5,7 @@ namespace App\Services\Greplio;
 use App\Constants\LocationScoreRiskLevel;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRiskAlertStatus;
+use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
@@ -46,6 +47,9 @@ class LocationScorecardService
      * @return array{
      *     average_rating: float,
      *     review_volume: int,
+     *     current_public_rating: float|null,
+     *     public_review_count: int|null,
+     *     total_photos: int|null,
      *     unanswered_reviews: int,
      *     risky_reviews: int,
      *     open_risk_alerts: int,
@@ -57,10 +61,14 @@ class LocationScorecardService
         $reviewsQuery = Review::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id);
+        $snapshot = $this->latestProfileSnapshot($location);
 
         return [
-            'average_rating' => round((float) (clone $reviewsQuery)->avg('rating'), 2),
-            'review_volume' => (clone $reviewsQuery)->count(),
+            'average_rating' => $snapshot?->rating ?? round((float) (clone $reviewsQuery)->avg('rating'), 2),
+            'review_volume' => $snapshot?->review_count ?? (clone $reviewsQuery)->count(),
+            'current_public_rating' => $snapshot?->rating,
+            'public_review_count' => $snapshot?->review_count,
+            'total_photos' => $snapshot?->total_photos,
             'unanswered_reviews' => (clone $reviewsQuery)->where('is_answered', false)->count(),
             'risky_reviews' => (clone $reviewsQuery)->where('is_risky', true)->count(),
             'open_risk_alerts' => ReviewRiskAlert::query()
@@ -74,6 +82,15 @@ class LocationScorecardService
                 ->where('status', ReviewReplyDraftStatus::NEEDS_APPROVAL)
                 ->count(),
         ];
+    }
+
+    private function latestProfileSnapshot(Location $location): ?BusinessProfileSnapshot
+    {
+        return BusinessProfileSnapshot::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->latest('synced_at')
+            ->first();
     }
 
     /**
