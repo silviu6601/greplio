@@ -29,8 +29,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\BrandVoiceSettingsService;
 use App\Services\Greplio\IndustryOnboardingPackService;
+use App\Services\Greplio\ReputationReportService;
 use App\Services\Greplio\ReviewRequestAssetService;
-use App\Services\Greplio\WeeklyReportService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -71,8 +71,11 @@ class GreplioDemoSeeder extends Seeder
             'default_apology_style' => 'Acknowledge concerns without admitting fault and invite a direct follow-up.',
         ]);
 
+        $locations = [];
+
         foreach ($this->locationData() as $index => $locationData) {
             $location = $this->location($tenant, $locationData, $index);
+            $locations[] = $location;
             $identity = $this->externalIdentity($location, $index);
             $reviews = $this->reviews($location, $identity, $index);
 
@@ -83,11 +86,20 @@ class GreplioDemoSeeder extends Seeder
             $this->reputationTasks($location, $user, $reviews);
         }
 
-        app(WeeklyReportService::class)->generateForTenant(
-            $tenant,
-            now()->subDays(6)->startOfDay(),
-            now()->endOfDay(),
-        );
+        $reportService = app(ReputationReportService::class);
+
+        $reportService->generateWeeklyReport($tenant, now());
+
+        if (isset($locations[0])) {
+            $reportService->generateDailyReport($tenant, now()->subDay(), [$locations[0]->id]);
+        }
+
+        if (count($locations) >= 2) {
+            $reportService->generateMonthlyReport($tenant, now(), [
+                $locations[0]->id,
+                $locations[1]->id,
+            ]);
+        }
     }
 
     private function assignDemoTenantPermissions(Tenant $tenant, User $user): void

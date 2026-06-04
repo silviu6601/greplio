@@ -2,6 +2,9 @@
 
 namespace App\Filament\Dashboard\Resources\WeeklyReports\Schemas;
 
+use App\Constants\ReportLocationScope;
+use App\Constants\ReportPeriodType;
+use App\Models\Location;
 use App\Models\WeeklyReport;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -15,6 +18,14 @@ class WeeklyReportInfolist
             ->components([
                 Section::make(__('Summary'))
                     ->schema([
+                        TextEntry::make('period_type')
+                            ->label(__('Period Type'))
+                            ->badge()
+                            ->formatStateUsing(fn (string $state): string => ReportPeriodType::options()[$state] ?? str($state)->headline()->toString()),
+                        TextEntry::make('location_scope')
+                            ->label(__('Location Scope'))
+                            ->badge()
+                            ->formatStateUsing(fn (string $state): string => ReportLocationScope::options()[$state] ?? str($state)->headline()->toString()),
                         TextEntry::make('period_start')
                             ->label(__('Period Start'))
                             ->date(),
@@ -24,6 +35,10 @@ class WeeklyReportInfolist
                         TextEntry::make('generated_at')
                             ->label(__('Generated At'))
                             ->dateTime(config('app.datetime_format')),
+                        TextEntry::make('selected_locations')
+                            ->label(__('Selected Locations'))
+                            ->state(fn (WeeklyReport $record): string => self::formatSelectedLocations($record))
+                            ->columnSpanFull(),
                         TextEntry::make('summary_text')
                             ->label(__('Summary'))
                             ->columnSpanFull(),
@@ -93,5 +108,25 @@ class WeeklyReportInfolist
                 $location['open_risk_alerts'],
             ))
             ->implode("\n");
+    }
+
+    private static function formatSelectedLocations(WeeklyReport $record): string
+    {
+        if ($record->location_scope === ReportLocationScope::ALL) {
+            return __('All Locations');
+        }
+
+        $locationIds = $record->location_ids ?? [];
+
+        if ($locationIds === []) {
+            return '-';
+        }
+
+        return Location::query()
+            ->where('tenant_id', $record->tenant_id)
+            ->whereIn('id', $locationIds)
+            ->orderBy('name')
+            ->pluck('name')
+            ->implode(', ');
     }
 }

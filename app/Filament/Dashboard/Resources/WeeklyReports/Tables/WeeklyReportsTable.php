@@ -2,6 +2,8 @@
 
 namespace App\Filament\Dashboard\Resources\WeeklyReports\Tables;
 
+use App\Constants\ReportLocationScope;
+use App\Constants\ReportPeriodType;
 use App\Models\WeeklyReport;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
@@ -13,6 +15,16 @@ class WeeklyReportsTable
     {
         return $table
             ->columns([
+                TextColumn::make('period_type')
+                    ->label(__('Period Type'))
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => ReportPeriodType::options()[$state] ?? str($state)->headline()->toString())
+                    ->sortable(),
+                TextColumn::make('location_scope')
+                    ->label(__('Location Scope'))
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => ReportLocationScope::options()[$state] ?? str($state)->headline()->toString())
+                    ->sortable(),
                 TextColumn::make('period_start')
                     ->label(__('Period Start'))
                     ->date()

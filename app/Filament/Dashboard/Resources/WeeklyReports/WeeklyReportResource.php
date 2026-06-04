@@ -109,16 +109,16 @@ class WeeklyReportResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Weekly Reports');
+        return __('HQ Reports');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Weekly Reports');
+        return __('HQ Reports');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Weekly Report');
+        return __('HQ Report');
     }
 }

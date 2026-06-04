@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Constants\ReportLocationScope;
+use App\Constants\ReportPeriodType;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRequestAssetStatus;
 use App\Constants\ReviewRiskAlertStatus;
@@ -15,6 +17,7 @@ use App\Filament\Dashboard\Resources\ReviewRequestAssets\ReviewRequestAssetResou
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
+use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Models\BrandVoiceSetting;
 use App\Models\IndustryOnboardingSetting;
 use App\Models\Location;
@@ -26,6 +29,7 @@ use App\Models\ReviewRiskAlert;
 use App\Models\ReviewSyncRun;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\WeeklyReport;
 use Database\Seeders\GreplioDemoSeeder;
 use Filament\Facades\Filament;
 
@@ -53,6 +57,21 @@ class GreplioDemoSeederTest extends FeatureTest
         $this->assertSame(4, ReviewRequestAsset::query()->where('tenant_id', $tenant->id)->where('status', ReviewRequestAssetStatus::ACTIVE)->count());
         $this->assertGreaterThanOrEqual(12, ReputationTask::query()->where('tenant_id', $tenant->id)->count());
         $this->assertSame(4, ReviewSyncRun::query()->where('tenant_id', $tenant->id)->where('provider_slug', 'google')->count());
+        $this->assertSame(1, WeeklyReport::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('period_type', ReportPeriodType::WEEKLY)
+            ->where('location_scope', ReportLocationScope::ALL)
+            ->count());
+        $this->assertSame(1, WeeklyReport::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('period_type', ReportPeriodType::DAILY)
+            ->where('location_scope', ReportLocationScope::SINGLE)
+            ->count());
+        $this->assertSame(1, WeeklyReport::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('period_type', ReportPeriodType::MONTHLY)
+            ->where('location_scope', ReportLocationScope::SELECTED)
+            ->count());
 
         $otherTenant = $this->createTenant();
 
@@ -119,6 +138,7 @@ class GreplioDemoSeederTest extends FeatureTest
             ReviewSyncRunResource::class,
             ReviewRequestAssetResource::class,
             ReputationTaskResource::class,
+            WeeklyReportResource::class,
             BrandVoiceSettingResource::class,
             IndustryOnboardingSettingResource::class,
         ];
