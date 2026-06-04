@@ -26,6 +26,8 @@ class ReviewResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedStar;
 
+    protected static ?int $navigationSort = 10;
+
     protected static ?string $recordTitleAttribute = 'reviewer_name';
 
     public static function form(Schema $schema): Schema
@@ -187,7 +189,26 @@ class ReviewResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('Review Management');
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        if (! static::canAccess()) {
+            return null;
+        }
+
+        $count = Review::query()
+            ->where('tenant_id', Filament::getTenant()->id)
+            ->where('is_answered', false)
+            ->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
     }
 
     public static function getNavigationLabel(): string

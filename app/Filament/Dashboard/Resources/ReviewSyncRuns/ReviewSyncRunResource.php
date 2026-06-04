@@ -25,6 +25,8 @@ class ReviewSyncRunResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowPath;
 
+    protected static ?int $navigationSort = 40;
+
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -164,7 +166,26 @@ class ReviewSyncRunResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('Review Management');
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        if (! static::canAccess()) {
+            return null;
+        }
+
+        $count = ReviewSyncRun::query()
+            ->where('tenant_id', Filament::getTenant()->id)
+            ->whereIn('status', [ReviewSyncStatus::PENDING, ReviewSyncStatus::RUNNING, ReviewSyncStatus::FAILED])
+            ->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'gray';
     }
 
     public static function getNavigationLabel(): string

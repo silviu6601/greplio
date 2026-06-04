@@ -26,11 +26,13 @@ class ExternalLocationIdentitiesRelationManager extends RelationManager
 {
     protected static string $relationship = 'externalLocationIdentities';
 
+    protected static ?string $title = 'Google Profile IDs';
+
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Section::make(__('Provider Identity'))
+                Section::make(__('Google Profile ID'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
@@ -78,7 +80,7 @@ class ExternalLocationIdentitiesRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->heading(__('External Location Identities'))
+            ->heading(__('Google Profile IDs'))
             ->recordTitleAttribute('provider_slug')
             ->columns([
                 TextColumn::make('provider_slug')

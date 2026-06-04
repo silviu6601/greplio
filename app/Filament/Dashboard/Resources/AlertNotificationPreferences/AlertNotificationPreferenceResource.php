@@ -24,6 +24,8 @@ class AlertNotificationPreferenceResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBell;
 
+    protected static ?int $navigationSort = 30;
+
     public static function form(Schema $schema): Schema
     {
         return AlertNotificationPreferenceForm::configure($schema);
@@ -75,7 +77,7 @@ class AlertNotificationPreferenceResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('Settings');
     }
 
     public static function getNavigationLabel(): string

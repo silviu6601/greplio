@@ -38,13 +38,15 @@ class ReviewRequestAssetResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedQrCode;
 
+    protected static ?int $navigationSort = 10;
+
     protected static ?string $recordTitleAttribute = 'asset_type';
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Section::make(__('Review Request Asset'))
+                Section::make(__('QR Review Asset'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
@@ -196,21 +198,21 @@ class ReviewRequestAssetResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('Growth Assets');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Review Request Assets');
+        return __('QR Review Assets');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Review Request Assets');
+        return __('QR Review Assets');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Review Request Asset');
+        return __('QR Review Asset');
     }
 }

@@ -30,11 +30,13 @@ class IndustryOnboardingSettingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
 
+    protected static ?int $navigationSort = 20;
+
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Section::make(__('Industry Onboarding'))
+                Section::make(__('Industry Setup'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
@@ -123,22 +125,22 @@ class IndustryOnboardingSettingResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('Settings');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Industry Onboarding');
+        return __('Industry Setup');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Industry Onboarding');
+        return __('Industry Setup');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Industry Onboarding');
+        return __('Industry Setup');
     }
 
     private static function canManageIndustryOnboarding(): bool

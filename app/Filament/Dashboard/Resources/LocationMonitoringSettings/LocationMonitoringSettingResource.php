@@ -24,6 +24,8 @@ class LocationMonitoringSettingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
+    protected static ?int $navigationSort = 40;
+
     public static function form(Schema $schema): Schema
     {
         return LocationMonitoringSettingForm::configure($schema);
@@ -75,7 +77,7 @@ class LocationMonitoringSettingResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('Business Profiles');
     }
 
     public static function getNavigationLabel(): string

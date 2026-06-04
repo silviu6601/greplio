@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Resources\GreplioAlerts;
 
+use App\Constants\GreplioAlertStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\GreplioAlerts\Pages\ListGreplioAlerts;
 use App\Filament\Dashboard\Resources\GreplioAlerts\Pages\ViewGreplioAlert;
@@ -24,6 +25,8 @@ class GreplioAlertResource extends Resource
     protected static ?string $model = GreplioAlert::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBellAlert;
+
+    protected static ?int $navigationSort = 30;
 
     public static function form(Schema $schema): Schema
     {
@@ -100,7 +103,26 @@ class GreplioAlertResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('Reputation Overview');
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        if (! static::canAccess()) {
+            return null;
+        }
+
+        $count = GreplioAlert::query()
+            ->where('tenant_id', Filament::getTenant()->id)
+            ->where('status', GreplioAlertStatus::PENDING)
+            ->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
     }
 
     public static function getNavigationLabel(): string

@@ -9,9 +9,13 @@ use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRequestAssetStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\AlertNotificationDeliveryResource;
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificationPreferenceResource;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
+use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\BusinessProfileSnapshotResource;
+use App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource;
 use App\Filament\Dashboard\Resources\IndustryOnboardingSettings\IndustryOnboardingSettingResource;
+use App\Filament\Dashboard\Resources\LocationMonitoringSettings\LocationMonitoringSettingResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
@@ -150,6 +154,27 @@ class GreplioDemoSeederTest extends FeatureTest
         }
     }
 
+    public function test_greplio_navigation_uses_customer_friendly_demo_labels_and_groups(): void
+    {
+        $this->seed(GreplioDemoSeeder::class);
+
+        $tenant = Tenant::query()
+            ->where('domain', 'greplio-demo')
+            ->firstOrFail();
+        $user = User::query()
+            ->where('email', 'demo@greplio.test')
+            ->firstOrFail();
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        foreach ($this->expectedNavigationMetadata() as $resource => $metadata) {
+            $this->assertSame($metadata['group'], $resource::getNavigationGroup(), $resource.' has the wrong navigation group.');
+            $this->assertSame($metadata['label'], $resource::getNavigationLabel(), $resource.' has the wrong navigation label.');
+            $this->assertSame($metadata['plural'], $resource::getPluralModelLabel(), $resource.' has the wrong plural model label.');
+        }
+    }
+
     /**
      * @return array<int, string>
      */
@@ -174,6 +199,8 @@ class GreplioDemoSeederTest extends FeatureTest
     {
         return [
             LocationResource::class,
+            BusinessProfileSnapshotResource::class,
+            LocationMonitoringSettingResource::class,
             ReviewResource::class,
             ReviewRiskAlertResource::class,
             ReviewReplyDraftResource::class,
@@ -181,9 +208,95 @@ class GreplioDemoSeederTest extends FeatureTest
             ReviewRequestAssetResource::class,
             ReputationTaskResource::class,
             WeeklyReportResource::class,
+            GreplioAlertResource::class,
+            AlertNotificationDeliveryResource::class,
             AlertNotificationPreferenceResource::class,
             BrandVoiceSettingResource::class,
             IndustryOnboardingSettingResource::class,
+        ];
+    }
+
+    /**
+     * @return array<class-string, array{group: string, label: string, plural: string}>
+     */
+    private function expectedNavigationMetadata(): array
+    {
+        return [
+            WeeklyReportResource::class => [
+                'group' => 'Reputation Overview',
+                'label' => 'HQ Reports',
+                'plural' => 'HQ Reports',
+            ],
+            GreplioAlertResource::class => [
+                'group' => 'Reputation Overview',
+                'label' => 'Alerts',
+                'plural' => 'Alerts',
+            ],
+            AlertNotificationDeliveryResource::class => [
+                'group' => 'Reputation Overview',
+                'label' => 'Notifications',
+                'plural' => 'Notifications',
+            ],
+            ReviewResource::class => [
+                'group' => 'Review Management',
+                'label' => 'Reviews',
+                'plural' => 'Reviews',
+            ],
+            ReviewRiskAlertResource::class => [
+                'group' => 'Review Management',
+                'label' => 'Risk Alerts',
+                'plural' => 'Risk Alerts',
+            ],
+            ReviewReplyDraftResource::class => [
+                'group' => 'Review Management',
+                'label' => 'Reply Drafts',
+                'plural' => 'Reply Drafts',
+            ],
+            ReviewSyncRunResource::class => [
+                'group' => 'Review Management',
+                'label' => 'Review Syncs',
+                'plural' => 'Review Syncs',
+            ],
+            LocationResource::class => [
+                'group' => 'Business Profiles',
+                'label' => 'Locations',
+                'plural' => 'Locations',
+            ],
+            BusinessProfileSnapshotResource::class => [
+                'group' => 'Business Profiles',
+                'label' => 'Business Profiles',
+                'plural' => 'Business Profiles',
+            ],
+            LocationMonitoringSettingResource::class => [
+                'group' => 'Business Profiles',
+                'label' => 'Monitoring Settings',
+                'plural' => 'Monitoring Settings',
+            ],
+            ReviewRequestAssetResource::class => [
+                'group' => 'Growth Assets',
+                'label' => 'QR Review Assets',
+                'plural' => 'QR Review Assets',
+            ],
+            ReputationTaskResource::class => [
+                'group' => 'Operations',
+                'label' => 'Staff Tasks',
+                'plural' => 'Staff Tasks',
+            ],
+            BrandVoiceSettingResource::class => [
+                'group' => 'Settings',
+                'label' => 'Brand Voice',
+                'plural' => 'Brand Voice',
+            ],
+            IndustryOnboardingSettingResource::class => [
+                'group' => 'Settings',
+                'label' => 'Industry Setup',
+                'plural' => 'Industry Setup',
+            ],
+            AlertNotificationPreferenceResource::class => [
+                'group' => 'Settings',
+                'label' => 'Notification Preferences',
+                'plural' => 'Notification Preferences',
+            ],
         ];
     }
 

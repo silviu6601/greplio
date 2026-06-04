@@ -31,6 +31,8 @@ class BrandVoiceSettingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMegaphone;
 
+    protected static ?int $navigationSort = 10;
+
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -130,7 +132,7 @@ class BrandVoiceSettingResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('Settings');
     }
 
     public static function getNavigationLabel(): string
@@ -140,12 +142,12 @@ class BrandVoiceSettingResource extends Resource
 
     public static function getPluralModelLabel(): string
     {
-        return __('Brand Voice Settings');
+        return __('Brand Voice');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Brand Voice Setting');
+        return __('Brand Voice');
     }
 
     private static function canManageBrandVoice(): bool

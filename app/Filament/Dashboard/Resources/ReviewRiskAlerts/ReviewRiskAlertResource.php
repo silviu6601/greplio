@@ -24,6 +24,8 @@ class ReviewRiskAlertResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedExclamationTriangle;
 
+    protected static ?int $navigationSort = 20;
+
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -135,7 +137,26 @@ class ReviewRiskAlertResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('Review Management');
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        if (! static::canAccess()) {
+            return null;
+        }
+
+        $count = ReviewRiskAlert::query()
+            ->where('tenant_id', Filament::getTenant()->id)
+            ->where('status', ReviewRiskAlertStatus::OPEN)
+            ->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
     }
 
     public static function getNavigationLabel(): string

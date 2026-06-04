@@ -36,13 +36,15 @@ class ReputationTaskResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentCheck;
 
+    protected static ?int $navigationSort = 10;
+
     protected static ?string $recordTitleAttribute = 'title';
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Section::make(__('Task Details'))
+                Section::make(__('Staff Task'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
@@ -87,7 +89,7 @@ class ReputationTaskResource extends Resource
                                 DateTimePicker::make('completed_at')
                                     ->label(__('Completed At')),
                                 TextInput::make('proof_upload_path')
-                                    ->label(__('Proof Upload Path'))
+                                    ->label(__('Completion Note / Proof Path'))
                                     ->maxLength(255),
                                 TextInput::make('recurrence')
                                     ->label(__('Recurrence'))
@@ -158,16 +160,16 @@ class ReputationTaskResource extends Resource
             ])
             ->recordActions([
                 Action::make('complete')
-                    ->label(__('Complete'))
+                    ->label(__('Mark Complete'))
                     ->visible(fn (ReputationTask $record): bool => $record->status !== ReputationTaskStatus::COMPLETED && self::canManageTasks())
                     ->schema([
                         TextInput::make('proof_upload_path')
-                            ->label(__('Proof Upload Path'))
+                            ->label(__('Completion Note / Proof Path'))
                             ->maxLength(255),
                     ])
                     ->action(fn (ReputationTask $record, ReputationTaskService $service, array $data) => $service->markComplete(Filament::getTenant(), $record, $data['proof_upload_path'] ?? null)),
                 Action::make('skip')
-                    ->label(__('Skip'))
+                    ->label(__('Skip Task'))
                     ->visible(fn (ReputationTask $record): bool => $record->status !== ReputationTaskStatus::SKIPPED && self::canManageTasks())
                     ->action(fn (ReputationTask $record, ReputationTaskService $service) => $service->markSkipped(Filament::getTenant(), $record)),
                 EditAction::make()
@@ -215,17 +217,36 @@ class ReputationTaskResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Reputation Tasks');
+        return __('Staff Tasks');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Reputation Tasks');
+        return __('Staff Tasks');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Reputation Task');
+        return __('Staff Task');
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        if (! static::canAccess()) {
+            return null;
+        }
+
+        $count = ReputationTask::query()
+            ->where('tenant_id', Filament::getTenant()->id)
+            ->whereIn('status', [ReputationTaskStatus::OPEN, ReputationTaskStatus::IN_PROGRESS, ReputationTaskStatus::OVERDUE])
+            ->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
     }
 
     private static function canManageTasks(): bool

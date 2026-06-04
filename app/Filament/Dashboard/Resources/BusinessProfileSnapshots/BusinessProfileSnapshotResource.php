@@ -25,6 +25,8 @@ class BusinessProfileSnapshotResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
 
+    protected static ?int $navigationSort = 20;
+
     public static function form(Schema $schema): Schema
     {
         return BusinessProfileSnapshotForm::configure($schema);
@@ -109,7 +111,7 @@ class BusinessProfileSnapshotResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('Business Profiles');
     }
 
     public static function getNavigationLabel(): string
