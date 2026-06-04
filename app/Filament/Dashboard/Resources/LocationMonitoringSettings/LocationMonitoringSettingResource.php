@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Filament\Dashboard\Resources\LocationMonitoringSettings;
+
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Pages\CreateLocationMonitoringSetting;
+use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Pages\EditLocationMonitoringSetting;
+use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Pages\ListLocationMonitoringSettings;
+use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Schemas\LocationMonitoringSettingForm;
+use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Tables\LocationMonitoringSettingsTable;
+use App\Models\LocationMonitoringSetting;
+use App\Services\TenantPermissionService;
+use BackedEnum;
+use Filament\Facades\Filament;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+
+class LocationMonitoringSettingResource extends Resource
+{
+    protected static ?string $model = LocationMonitoringSetting::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
+
+    public static function form(Schema $schema): Schema
+    {
+        return LocationMonitoringSettingForm::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return LocationMonitoringSettingsTable::configure($table);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            //
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListLocationMonitoringSettings::route('/'),
+            'create' => CreateLocationMonitoringSetting::route('/create'),
+            'edit' => EditLocationMonitoringSetting::route('/{record}/edit'),
+        ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->with('location')
+            ->where('tenant_id', Filament::getTenant()->id);
+    }
+
+    public static function canAccess(): bool
+    {
+        if (Filament::getTenant() === null || auth()->user() === null) {
+            return false;
+        }
+
+        /** @var TenantPermissionService $tenantPermissionService */
+        $tenantPermissionService = app(TenantPermissionService::class);
+
+        return $tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            auth()->user(),
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+        );
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Operations');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Monitoring Settings');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Monitoring Settings');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Monitoring Setting');
+    }
+}

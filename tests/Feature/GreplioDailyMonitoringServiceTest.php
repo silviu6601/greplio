@@ -9,6 +9,7 @@ use App\Jobs\Greplio\DataForSeoReviewSyncJob;
 use App\Models\BusinessProfileSyncRun;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
+use App\Models\LocationMonitoringSetting;
 use App\Models\ReputationTask;
 use App\Models\ReviewSyncRun;
 use App\Services\Greplio\GreplioDailyMonitoringService;
@@ -24,6 +25,7 @@ class GreplioDailyMonitoringServiceTest extends FeatureTest
         BusinessProfileSyncRun::query()->delete();
         ReviewSyncRun::query()->delete();
         ReputationTask::query()->delete();
+        LocationMonitoringSetting::query()->delete();
         ExternalLocationIdentity::query()->delete();
         Location::query()->delete();
 
@@ -31,7 +33,7 @@ class GreplioDailyMonitoringServiceTest extends FeatureTest
         Http::preventStrayRequests();
     }
 
-    public function test_dispatches_review_and_profile_sync_jobs_for_active_locations(): void
+    public function test_default_settings_preserve_existing_behavior_for_active_locations(): void
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create([
@@ -46,10 +48,55 @@ class GreplioDailyMonitoringServiceTest extends FeatureTest
         $this->assertSame(1, $counts['review_jobs_dispatched']);
         $this->assertSame(1, $counts['profile_jobs_dispatched']);
         Bus::assertDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->locationId === $location->id
-            && $job->externalLocationIdentityId === $identity->id);
+            && $job->externalLocationIdentityId === $identity->id
+            && $job->options['depth'] === 10);
         Bus::assertDispatched(DataForSeoBusinessProfileSyncJob::class, fn (DataForSeoBusinessProfileSyncJob $job): bool => $job->locationId === $location->id
             && $job->externalLocationIdentityId === $identity->id);
         $this->assertGreaterThan(0, ReputationTask::query()->where('tenant_id', $tenant->id)->where('location_id', $location->id)->count());
+    }
+
+    public function test_disabled_review_monitoring_skips_review_sync(): void
+    {
+        $location = Location::factory()->create([
+            'tenant_id' => $this->createTenant()->id,
+            'status' => LocationStatus::ACTIVE,
+        ]);
+        $this->googleIdentity($location);
+        LocationMonitoringSetting::factory()->create([
+            'location_id' => $location->id,
+            'reviews_monitoring_enabled' => false,
+            'business_profile_monitoring_enabled' => true,
+        ]);
+
+        $counts = app(GreplioDailyMonitoringService::class)->dispatchDailyMonitoring();
+
+        $this->assertSame(0, $counts['review_jobs_dispatched']);
+        $this->assertSame(1, $counts['review_jobs_skipped_disabled']);
+        $this->assertSame(1, $counts['profile_jobs_dispatched']);
+        Bus::assertNotDispatched(DataForSeoReviewSyncJob::class);
+        Bus::assertDispatched(DataForSeoBusinessProfileSyncJob::class);
+    }
+
+    public function test_disabled_profile_monitoring_skips_profile_sync(): void
+    {
+        $location = Location::factory()->create([
+            'tenant_id' => $this->createTenant()->id,
+            'status' => LocationStatus::ACTIVE,
+        ]);
+        $this->googleIdentity($location);
+        LocationMonitoringSetting::factory()->create([
+            'location_id' => $location->id,
+            'reviews_monitoring_enabled' => true,
+            'business_profile_monitoring_enabled' => false,
+        ]);
+
+        $counts = app(GreplioDailyMonitoringService::class)->dispatchDailyMonitoring();
+
+        $this->assertSame(1, $counts['review_jobs_dispatched']);
+        $this->assertSame(0, $counts['profile_jobs_dispatched']);
+        $this->assertSame(1, $counts['profile_jobs_skipped_disabled']);
+        Bus::assertDispatched(DataForSeoReviewSyncJob::class);
+        Bus::assertNotDispatched(DataForSeoBusinessProfileSyncJob::class);
     }
 
     public function test_skips_locations_without_google_identity(): void
@@ -138,6 +185,25 @@ class GreplioDailyMonitoringServiceTest extends FeatureTest
         $this->assertSame(1, $counts['profile_jobs_skipped_recent']);
         Bus::assertNotDispatched(DataForSeoReviewSyncJob::class);
         Bus::assertNotDispatched(DataForSeoBusinessProfileSyncJob::class);
+    }
+
+    public function test_review_depth_is_passed_into_review_sync_job_options(): void
+    {
+        $location = Location::factory()->create([
+            'tenant_id' => $this->createTenant()->id,
+            'status' => LocationStatus::ACTIVE,
+        ]);
+        $identity = $this->googleIdentity($location);
+        LocationMonitoringSetting::factory()->create([
+            'location_id' => $location->id,
+            'review_depth' => 50,
+        ]);
+
+        app(GreplioDailyMonitoringService::class)->dispatchDailyMonitoring();
+
+        Bus::assertDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->locationId === $location->id
+            && $job->externalLocationIdentityId === $identity->id
+            && $job->options['depth'] === 50);
     }
 
     public function test_command_runs_safely_without_external_api_calls(): void

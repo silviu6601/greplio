@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Location extends Model
 {
@@ -58,6 +59,11 @@ class Location extends Model
     public function externalLocationIdentities(): HasMany
     {
         return $this->hasMany(ExternalLocationIdentity::class);
+    }
+
+    public function monitoringSetting(): HasOne
+    {
+        return $this->hasOne(LocationMonitoringSetting::class);
     }
 
     public function reviewSyncRuns(): HasMany
