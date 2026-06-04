@@ -10,7 +10,9 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Support\Arr;
 use InvalidArgumentException;
+use Throwable;
 
 class ListBusinessProfileSnapshots extends ListRecords
 {
@@ -47,6 +49,14 @@ class ListBusinessProfileSnapshots extends ListRecords
                             ->send();
 
                         return;
+                    } catch (Throwable $exception) {
+                        Notification::make()
+                            ->warning()
+                            ->title(__('Sync not queued'))
+                            ->body($this->safeExceptionMessage($exception))
+                            ->send();
+
+                        return;
                     }
 
                     Notification::make()
@@ -55,5 +65,32 @@ class ListBusinessProfileSnapshots extends ListRecords
                         ->send();
                 }),
         ];
+    }
+
+    private function safeExceptionMessage(Throwable $exception): string
+    {
+        $message = $exception->getMessage();
+
+        foreach ($this->configuredSecretValues() as $secretValue) {
+            $message = str_replace($secretValue, '[redacted]', $message);
+        }
+
+        return blank($message)
+            ? __('DataForSEO sync could not be queued. Check the location and try again.')
+            : $message;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function configuredSecretValues(): array
+    {
+        return collect(Arr::dot(config('services')))
+            ->filter(fn (mixed $value, string $key): bool => is_string($value)
+                && filled($value)
+                && strlen($value) >= 4
+                && str($key)->contains(['key', 'secret', 'password', 'token', 'login']))
+            ->values()
+            ->all();
     }
 }
