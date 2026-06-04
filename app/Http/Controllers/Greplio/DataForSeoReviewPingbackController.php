@@ -5,22 +5,36 @@ namespace App\Http\Controllers\Greplio;
 use App\Http\Controllers\Controller;
 use App\Jobs\Greplio\DataForSeoReviewSyncJob;
 use App\Models\ReviewSyncRun;
+use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\DataForSeoReviewPingbackUrlService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 
 class DataForSeoReviewPingbackController extends Controller
 {
-    public function __invoke(Request $request, DataForSeoReviewPingbackUrlService $pingbackUrlService): JsonResponse
-    {
-        if (! $pingbackUrlService->tokenIsValid($request->string('token')->toString())) {
+    public function __invoke(
+        Request $request,
+        DataForSeoReviewPingbackUrlService $pingbackUrlService,
+        DataForSeoDiagnosticsLogger $diagnosticsLogger,
+    ): JsonResponse {
+        $taskId = $this->taskId($request);
+        $tokenValid = $pingbackUrlService->tokenIsValid($request->string('token')->toString());
+
+        $diagnosticsLogger->debug('dataforseo.reviews.pingback.received', $this->requestContext($request) + [
+            'task_id' => $taskId,
+            'token_valid' => $tokenValid,
+        ]);
+
+        if (! $tokenValid) {
+            $diagnosticsLogger->warning('dataforseo.reviews.pingback.invalid_token', $this->requestContext($request) + [
+                'task_id' => $taskId,
+                'token_valid' => false,
+            ]);
+
             return response()->json([
                 'message' => 'Invalid pingback token.',
             ], 403);
         }
-
-        $taskId = $this->taskId($request);
 
         if ($taskId === null) {
             return response()->json([
@@ -35,8 +49,11 @@ class DataForSeoReviewPingbackController extends Controller
             ->first();
 
         if ($syncRun === null) {
-            Log::info('DataForSEO review pingback accepted for unknown task.', [
+            $diagnosticsLogger->warning('dataforseo.reviews.pingback.unknown_task', $this->requestContext($request) + [
                 'task_id' => $taskId,
+                'token_valid' => true,
+                'matched_sync_run_id' => null,
+                'dispatched_job' => false,
             ]);
 
             return response()->json([
@@ -44,11 +61,14 @@ class DataForSeoReviewPingbackController extends Controller
             ], 202);
         }
 
-        Log::info('DataForSEO review pingback accepted.', [
+        $diagnosticsLogger->debug('dataforseo.reviews.pingback.matched', $this->requestContext($request) + [
             'task_id' => $taskId,
-            'review_sync_run_id' => $syncRun->id,
+            'sync_run_id' => $syncRun->id,
             'tenant_id' => $syncRun->tenant_id,
             'location_id' => $syncRun->location_id,
+            'token_valid' => true,
+            'matched_sync_run_id' => $syncRun->id,
+            'dispatched_job' => true,
         ]);
 
         DataForSeoReviewSyncJob::dispatch(
@@ -79,5 +99,17 @@ class DataForSeoReviewPingbackController extends Controller
         $taskId = trim((string) $taskId);
 
         return $taskId === '' ? null : $taskId;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function requestContext(Request $request): array
+    {
+        return [
+            'request_method' => $request->method(),
+            'remote_ip' => $request->ip(),
+            'cloudflare_connecting_ip' => $request->headers->get('CF-Connecting-IP'),
+        ];
     }
 }

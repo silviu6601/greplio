@@ -124,6 +124,8 @@ return [
         'password' => env('DATAFORSEO_PASSWORD'),
         'base_url' => env('DATAFORSEO_BASE_URL', 'https://api.dataforseo.com'),
         'pingback_base_url' => env('DATAFORSEO_PINGBACK_BASE_URL'),
+        'debug' => env('GREPLIO_DATAFORSEO_DEBUG', false),
+        'log_channel' => env('GREPLIO_DATAFORSEO_LOG_CHANNEL', 'greplio_dataforseo'),
     ],
 
     'openai' => [

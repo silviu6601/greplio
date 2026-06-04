@@ -8,6 +8,7 @@ use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Services\Greplio\BusinessProfileProviders\DataForSeoBusinessProfileProvider;
 use App\Services\Greplio\BusinessProfileSyncService;
+use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -33,8 +34,9 @@ class DataForSeoBusinessProfileSyncJob implements ShouldQueue
         return [60, 300, 900];
     }
 
-    public function handle(BusinessProfileSyncService $syncService, DataForSeoBusinessProfileProvider $provider): void
+    public function handle(BusinessProfileSyncService $syncService, DataForSeoBusinessProfileProvider $provider, ?DataForSeoDiagnosticsLogger $diagnosticsLogger = null): void
     {
+        $diagnosticsLogger ??= app(DataForSeoDiagnosticsLogger::class);
         $location = Location::query()->findOrFail($this->locationId);
         $identity = $this->externalLocationIdentity($location);
         $options = $this->options;
@@ -58,6 +60,15 @@ class DataForSeoBusinessProfileSyncJob implements ShouldQueue
 
         if ($syncRun->status === ReviewSyncStatus::RUNNING && filled($syncRun->raw_task_id)) {
             if ($this->shouldFailMissingTask($syncRun)) {
+                $diagnosticsLogger->warning('dataforseo.business_profile.task_get.decision', [
+                    'decision' => 'fail',
+                    'tenant_id' => $syncRun->tenant_id,
+                    'location_id' => $syncRun->location_id,
+                    'sync_run_id' => $syncRun->id,
+                    'task_id' => $syncRun->raw_task_id,
+                    'status_code' => data_get($syncRun->metadata, 'last_dataforseo_status_code'),
+                ]);
+
                 $syncRun->update([
                     'status' => ReviewSyncStatus::FAILED,
                     'finished_at' => now(),
@@ -66,6 +77,16 @@ class DataForSeoBusinessProfileSyncJob implements ShouldQueue
 
                 return;
             }
+
+            $diagnosticsLogger->debug('dataforseo.business_profile.task_get.decision', [
+                'decision' => 'retry',
+                'tenant_id' => $syncRun->tenant_id,
+                'location_id' => $syncRun->location_id,
+                'sync_run_id' => $syncRun->id,
+                'task_id' => $syncRun->raw_task_id,
+                'status_code' => data_get($syncRun->metadata, 'last_dataforseo_status_code'),
+                'retry_delay_seconds' => $this->retryDelay(),
+            ]);
 
             self::dispatch(
                 $location->id,

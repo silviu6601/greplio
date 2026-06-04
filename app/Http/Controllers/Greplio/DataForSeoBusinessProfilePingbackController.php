@@ -6,21 +6,35 @@ use App\Http\Controllers\Controller;
 use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
 use App\Models\BusinessProfileSyncRun;
 use App\Services\Greplio\DataForSeoBusinessProfilePingbackUrlService;
+use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 
 class DataForSeoBusinessProfilePingbackController extends Controller
 {
-    public function __invoke(Request $request, DataForSeoBusinessProfilePingbackUrlService $pingbackUrlService): JsonResponse
-    {
-        if (! $pingbackUrlService->tokenIsValid($request->query('token'))) {
+    public function __invoke(
+        Request $request,
+        DataForSeoBusinessProfilePingbackUrlService $pingbackUrlService,
+        DataForSeoDiagnosticsLogger $diagnosticsLogger,
+    ): JsonResponse {
+        $taskId = $this->taskId($request);
+        $tokenValid = $pingbackUrlService->tokenIsValid($request->query('token'));
+
+        $diagnosticsLogger->debug('dataforseo.business_profile.pingback.received', $this->requestContext($request) + [
+            'task_id' => $taskId,
+            'token_valid' => $tokenValid,
+        ]);
+
+        if (! $tokenValid) {
+            $diagnosticsLogger->warning('dataforseo.business_profile.pingback.invalid_token', $this->requestContext($request) + [
+                'task_id' => $taskId,
+                'token_valid' => false,
+            ]);
+
             return response()->json([
                 'message' => 'Invalid pingback token.',
             ], 403);
         }
-
-        $taskId = $this->taskId($request);
 
         if ($taskId === null) {
             return response()->json([
@@ -31,11 +45,15 @@ class DataForSeoBusinessProfilePingbackController extends Controller
         $syncRun = BusinessProfileSyncRun::query()
             ->where('provider_slug', 'dataforseo')
             ->where('raw_task_id', $taskId)
+            ->latest('id')
             ->first();
 
         if ($syncRun === null) {
-            Log::info('DataForSEO business profile pingback received for unknown task.', [
+            $diagnosticsLogger->warning('dataforseo.business_profile.pingback.unknown_task', $this->requestContext($request) + [
                 'task_id' => $taskId,
+                'token_valid' => true,
+                'matched_sync_run_id' => null,
+                'dispatched_job' => false,
             ]);
 
             return response()->json([
@@ -43,11 +61,14 @@ class DataForSeoBusinessProfilePingbackController extends Controller
             ], 202);
         }
 
-        Log::info('DataForSEO business profile pingback accepted.', [
+        $diagnosticsLogger->debug('dataforseo.business_profile.pingback.matched', $this->requestContext($request) + [
             'task_id' => $taskId,
+            'sync_run_id' => $syncRun->id,
             'tenant_id' => $syncRun->tenant_id,
             'location_id' => $syncRun->location_id,
-            'business_profile_sync_run_id' => $syncRun->id,
+            'token_valid' => true,
+            'matched_sync_run_id' => $syncRun->id,
+            'dispatched_job' => true,
         ]);
 
         DataForSeoBusinessProfileSyncJob::dispatch(
@@ -74,5 +95,17 @@ class DataForSeoBusinessProfilePingbackController extends Controller
             ?? data_get($request->input('tasks'), '0.task_id');
 
         return filled($taskId) ? (string) $taskId : null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function requestContext(Request $request): array
+    {
+        return [
+            'request_method' => $request->method(),
+            'remote_ip' => $request->ip(),
+            'cloudflare_connecting_ip' => $request->headers->get('CF-Connecting-IP'),
+        ];
     }
 }

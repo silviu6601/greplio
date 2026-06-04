@@ -6,6 +6,7 @@ use App\Constants\ReviewSyncStatus;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\ReviewSyncRun;
+use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoReviewProvider;
 use App\Services\Greplio\ReviewSyncService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -38,8 +39,9 @@ class DataForSeoReviewSyncJob implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(ReviewSyncService $reviewSyncService, DataForSeoReviewProvider $provider): void
+    public function handle(ReviewSyncService $reviewSyncService, DataForSeoReviewProvider $provider, ?DataForSeoDiagnosticsLogger $diagnosticsLogger = null): void
     {
+        $diagnosticsLogger ??= app(DataForSeoDiagnosticsLogger::class);
         $location = Location::query()->findOrFail($this->locationId);
         $identity = $this->externalLocationIdentity($location);
         $options = $this->options;
@@ -63,6 +65,15 @@ class DataForSeoReviewSyncJob implements ShouldQueue
 
         if ($syncRun->status === ReviewSyncStatus::RUNNING && filled($syncRun->raw_task_id)) {
             if ($this->shouldFailMissingTask($syncRun)) {
+                $diagnosticsLogger->warning('dataforseo.reviews.task_get.decision', [
+                    'decision' => 'fail',
+                    'tenant_id' => $syncRun->tenant_id,
+                    'location_id' => $syncRun->location_id,
+                    'sync_run_id' => $syncRun->id,
+                    'task_id' => $syncRun->raw_task_id,
+                    'status_code' => data_get($syncRun->metadata, 'last_dataforseo_status_code'),
+                ]);
+
                 $syncRun->update([
                     'status' => ReviewSyncStatus::FAILED,
                     'finished_at' => now(),
@@ -71,6 +82,16 @@ class DataForSeoReviewSyncJob implements ShouldQueue
 
                 return;
             }
+
+            $diagnosticsLogger->debug('dataforseo.reviews.task_get.decision', [
+                'decision' => 'retry',
+                'tenant_id' => $syncRun->tenant_id,
+                'location_id' => $syncRun->location_id,
+                'sync_run_id' => $syncRun->id,
+                'task_id' => $syncRun->raw_task_id,
+                'status_code' => data_get($syncRun->metadata, 'last_dataforseo_status_code'),
+                'retry_delay_seconds' => $this->retryDelay(),
+            ]);
 
             self::dispatch(
                 $location->id,
