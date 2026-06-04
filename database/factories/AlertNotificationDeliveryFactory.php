@@ -31,6 +31,8 @@ class AlertNotificationDeliveryFactory extends Factory
                 'source' => 'factory',
             ],
             'sent_at' => null,
+            'read_at' => null,
+            'dismissed_at' => null,
         ];
     }
 }

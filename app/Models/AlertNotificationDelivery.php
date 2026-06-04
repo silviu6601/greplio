@@ -24,6 +24,8 @@ class AlertNotificationDelivery extends Model
         'error_message',
         'metadata',
         'sent_at',
+        'read_at',
+        'dismissed_at',
     ];
 
     protected $attributes = [
@@ -36,6 +38,8 @@ class AlertNotificationDelivery extends Model
         return [
             'metadata' => 'array',
             'sent_at' => 'datetime',
+            'read_at' => 'datetime',
+            'dismissed_at' => 'datetime',
         ];
     }
 
