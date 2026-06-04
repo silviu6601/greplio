@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\Locations;
 
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\Locations\Pages\AddLocationFromGoogle;
 use App\Filament\Dashboard\Resources\Locations\Pages\CreateLocation;
 use App\Filament\Dashboard\Resources\Locations\Pages\EditLocation;
 use App\Filament\Dashboard\Resources\Locations\Pages\ListLocations;
@@ -50,6 +51,7 @@ class LocationResource extends Resource
     {
         return [
             'index' => ListLocations::route('/'),
+            'add-from-google' => AddLocationFromGoogle::route('/add-from-google'),
             'create' => CreateLocation::route('/create'),
             'edit' => EditLocation::route('/{record}/edit'),
         ];

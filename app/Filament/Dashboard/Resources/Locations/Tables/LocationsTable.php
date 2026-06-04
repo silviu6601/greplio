@@ -19,7 +19,9 @@ use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Arr;
 use InvalidArgumentException;
+use Throwable;
 
 class LocationsTable
 {
@@ -151,6 +153,12 @@ class LocationsTable
                 ->title(__('Sync not queued'))
                 ->body($exception->getMessage())
                 ->send();
+        } catch (Throwable $exception) {
+            Notification::make()
+                ->warning()
+                ->title(__('Sync not queued'))
+                ->body(self::safeExceptionMessage($exception))
+                ->send();
         }
 
         return null;
@@ -170,5 +178,32 @@ class LocationsTable
             auth()->user(),
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
         );
+    }
+
+    private static function safeExceptionMessage(Throwable $exception): string
+    {
+        $message = $exception->getMessage();
+
+        foreach (self::configuredSecretValues() as $secretValue) {
+            $message = str_replace($secretValue, '[redacted]', $message);
+        }
+
+        return blank($message)
+            ? __('DataForSEO sync could not be queued. Check the location and try again.')
+            : $message;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function configuredSecretValues(): array
+    {
+        return collect(Arr::dot(config('services')))
+            ->filter(fn (mixed $value, string $key): bool => is_string($value)
+                && filled($value)
+                && strlen($value) >= 4
+                && str($key)->contains(['key', 'secret', 'password', 'token', 'login']))
+            ->values()
+            ->all();
     }
 }

@@ -31,7 +31,7 @@ class LocationOnboardingService
 
         if (blank($placeId)) {
             throw ValidationException::withMessages([
-                'place_id' => __('A Google place ID is required.'),
+                'place_id' => __('Choose a Google suggestion so Greplio can save the real Place ID.'),
             ]);
         }
 
@@ -83,6 +83,7 @@ class LocationOnboardingService
                 'maps_url' => $normalizedPlace['google_maps_url'],
                 'profile_url' => $normalizedPlace['google_maps_url'],
                 'metadata' => [
+                    'source' => $this->stringOrNull(data_get($placePayload, 'source')) ?? 'google_places_autocomplete',
                     'raw_safe_place_payload' => $this->safePlacePayload($placePayload),
                     'address_components' => $normalizedPlace['address_components'],
                 ],
@@ -267,6 +268,7 @@ class LocationOnboardingService
             'googleMapsUri',
             'address_components',
             'addressComponents',
+            'source',
         ]);
     }
 

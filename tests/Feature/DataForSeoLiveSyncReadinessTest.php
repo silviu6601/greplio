@@ -133,6 +133,66 @@ class DataForSeoLiveSyncReadinessTest extends FeatureTest
         Http::assertNothingSent();
     }
 
+    public function test_demo_fake_seeded_identity_is_blocked_from_live_sync_dispatch(): void
+    {
+        Bus::fake();
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        ExternalLocationIdentity::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'provider_slug' => 'google',
+            'external_id_type' => 'place_id',
+            'external_id_value' => 'ChIJDemoBrightHarborAustin01',
+            'place_id' => 'ChIJDemoBrightHarborAustin01',
+            'cid' => '100000000000000001',
+            'metadata' => [
+                'source' => 'greplio-demo-seeder',
+            ],
+        ]);
+
+        $this->actAsTenantUser($tenant);
+
+        Livewire::test(ListLocations::class)
+            ->callTableAction('syncReviewsNow', $location);
+
+        Bus::assertNothingDispatched();
+        Http::assertNothingSent();
+    }
+
+    public function test_fake_place_id_is_blocked_from_live_sync_dispatch(): void
+    {
+        Bus::fake();
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        ExternalLocationIdentity::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'provider_slug' => 'google',
+            'external_id_type' => 'place_id',
+            'external_id_value' => 'fake-place-id',
+            'place_id' => 'fake-place-id',
+            'cid' => null,
+            'metadata' => [
+                'source' => 'google_places_autocomplete',
+            ],
+        ]);
+
+        $this->actAsTenantUser($tenant);
+
+        Livewire::test(ListLocations::class)
+            ->callTableAction('syncReviewsNow', $location);
+
+        Bus::assertNothingDispatched();
+        Http::assertNothingSent();
+    }
+
     public function test_foreign_tenant_location_is_rejected(): void
     {
         Bus::fake();
@@ -175,9 +235,12 @@ class DataForSeoLiveSyncReadinessTest extends FeatureTest
             'location_id' => $location->id,
             'provider_slug' => 'google',
             'external_id_type' => 'place_id',
-            'external_id_value' => 'ChIJgreplioLiveReady',
-            'place_id' => 'ChIJgreplioLiveReady',
+            'external_id_value' => 'ChIJa147K9HX3IAR-lwiGIQv9i4',
+            'place_id' => 'ChIJa147K9HX3IAR-lwiGIQv9i4',
             'cid' => null,
+            'metadata' => [
+                'source' => 'google_places_autocomplete',
+            ],
         ]);
 
         return [$location, $identity];

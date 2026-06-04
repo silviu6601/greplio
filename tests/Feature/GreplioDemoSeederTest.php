@@ -153,6 +153,10 @@ class GreplioDemoSeederTest extends FeatureTest
         foreach ($this->greplioResources() as $resource) {
             $this->assertTrue($resource::canAccess(), $resource.' is not accessible to the demo user.');
         }
+
+        $this->get(LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee('place-search');
     }
 
     public function test_greplio_navigation_uses_customer_friendly_demo_labels_and_groups(): void

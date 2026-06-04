@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Resources\Locations\Pages\AddLocationFromGoogle;
 use App\Models\ExternalLocationIdentity;
+use App\Models\Location;
 use App\Services\Greplio\LocationOnboardingService;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 
 class LocationOnboardingServiceTest extends FeatureTest
 {
@@ -51,8 +54,55 @@ class LocationOnboardingServiceTest extends FeatureTest
         $this->assertSame('ChIJGreplioPlace123', $identity->external_id_value);
         $this->assertSame('ChIJGreplioPlace123', $identity->place_id);
         $this->assertSame('ChIJGreplioPlace123', $identity->provider_location_id);
+        $this->assertSame('google_places_autocomplete', $identity->metadata['source']);
         $this->assertSame('Greplio Coffee Downtown', $identity->metadata['raw_safe_place_payload']['name']);
         $this->assertArrayNotHasKey('api_key', $identity->metadata['raw_safe_place_payload']);
+    }
+
+    public function test_google_action_creates_location_and_identity_from_selected_place_payload(): void
+    {
+        config()->set('services.google.maps_browser_key', 'browser-key-for-test');
+
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(AddLocationFromGoogle::class)
+            ->set('google_place_search', 'Greplio Coffee Downtown')
+            ->set('place_id', 'ChIJGreplioPlace123')
+            ->set('name', 'Greplio Coffee Downtown')
+            ->set('formatted_address', '100 Main St, Austin, TX 78701, USA')
+            ->set('phone', '+1 512-555-0100')
+            ->set('website', 'https://www.greplio.example/downtown')
+            ->set('latitude', 30.2672)
+            ->set('longitude', -97.7431)
+            ->set('google_maps_url', 'https://maps.google.com/?cid=1234567890')
+            ->set('address_components_json', json_encode($this->googlePlacePayload()['address_components']))
+            ->set('raw_place_payload_json', json_encode($this->googlePlacePayload()))
+            ->set('update_existing', false)
+            ->call('save');
+
+        $location = Location::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('name', 'Greplio Coffee Downtown')
+            ->firstOrFail();
+
+        $identity = ExternalLocationIdentity::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->where('provider_slug', 'google')
+            ->firstOrFail();
+
+        $this->assertSame('ChIJGreplioPlace123', $identity->place_id);
+        $this->assertSame('100 Main St, Austin, TX 78701, USA', $location->formatted_address);
+        $this->assertSame('google_places_autocomplete', $identity->metadata['source']);
+
+        Http::assertNothingSent();
     }
 
     public function test_duplicate_place_id_is_handled_safely(): void
@@ -107,11 +157,40 @@ class LocationOnboardingServiceTest extends FeatureTest
 
     public function test_missing_place_id_is_rejected(): void
     {
-        $this->expectException(ValidationException::class);
+        try {
+            app(LocationOnboardingService::class)->createOrUpdateFromGooglePlace($this->createTenant(), $this->googlePlacePayload([
+                'place_id' => null,
+            ]));
+            $this->fail('Expected missing place ID validation exception was not thrown.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(
+                'Choose a Google suggestion so Greplio can save the real Place ID.',
+                $exception->errors()['place_id'][0],
+            );
+        }
+    }
 
-        app(LocationOnboardingService::class)->createOrUpdateFromGooglePlace($this->createTenant(), $this->googlePlacePayload([
-            'place_id' => null,
-        ]));
+    public function test_google_action_missing_place_id_fails_with_friendly_validation(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(AddLocationFromGoogle::class)
+            ->set('name', 'Manual Business Without Place')
+            ->set('formatted_address', '100 Main St, Austin, TX 78701, USA')
+            ->set('update_existing', false)
+            ->call('save')
+            ->assertHasErrors(['place_id']);
+
+        $this->assertSame(0, Location::query()->where('tenant_id', $tenant->id)->count());
+
+        Http::assertNothingSent();
     }
 
     public function test_no_real_google_api_call_is_made(): void
@@ -139,7 +218,13 @@ class LocationOnboardingServiceTest extends FeatureTest
         $this->get(LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
             ->assertSee('Add Location from Google')
-            ->assertSee('browser-key-for-test');
+            ->assertDontSee('GOOGLE_PLACES_API_KEY');
+
+        $this->get(LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee('place-search')
+            ->assertSee('browser-key-for-test')
+            ->assertDontSee('GOOGLE_PLACES_API_KEY');
     }
 
     private function setDashboardTenant($tenant): void
