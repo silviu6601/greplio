@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Greplio\DataForSeoReviewPingbackController;
 use App\Http\Controllers\PaymentProviders\CreemController;
 use App\Http\Controllers\PaymentProviders\LemonSqueezyController;
 use App\Http\Controllers\PaymentProviders\PaddleController;
@@ -42,3 +43,6 @@ Route::post('/payments-providers/polar/webhook', [
     PolarController::class,
     'handleWebhook',
 ])->name('payments-providers.polar.webhook');
+
+Route::match(['get', 'post'], '/greplio/dataforseo/reviews/pingback', DataForSeoReviewPingbackController::class)
+    ->name('greplio.dataforseo.reviews.pingback');

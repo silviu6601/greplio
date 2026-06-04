@@ -4,6 +4,7 @@ namespace App\Services\Greplio\ReviewProviders\DataForSeo;
 
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
+use App\Services\Greplio\DataForSeoReviewPingbackUrlService;
 use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewSyncMetadata;
 use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
 use App\Services\Greplio\ReviewProviders\ReviewProviderNotReadyException;
@@ -14,8 +15,11 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
 {
     private ?string $latestTaskId = null;
 
+    private ?string $latestPingbackUrl = null;
+
     public function __construct(
-        private DataForSeoClient $client
+        private DataForSeoClient $client,
+        private DataForSeoReviewPingbackUrlService $pingbackUrlService,
     ) {}
 
     public function providerSlug(): string
@@ -35,23 +39,37 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
     public function fetchReviews(Location $location, ?ExternalLocationIdentity $identity = null, array $options = []): array
     {
         $this->latestTaskId = null;
+        $this->latestPingbackUrl = null;
 
         if (filled($options['task_id'] ?? null)) {
             $this->latestTaskId = (string) $options['task_id'];
         } else {
             [$identifierKey, $identifierValue] = $this->resolveIdentifier($identity);
+            $payload = [
+                'language_name' => (string) ($options['language_name'] ?? $options['language'] ?? 'English'),
+                'location_name' => (string) ($options['location_name'] ?? $this->defaultLocationName($location)),
+                'depth' => (int) ($options['depth'] ?? 10),
+                'sort_by' => 'newest',
+                $identifierKey => $identifierValue,
+            ];
+            $pingbackUrl = $this->pingbackUrlService->pingbackUrl();
 
-            $taskResponse = $this->client->postGoogleReviewsTask([
-                [
-                    'language_name' => (string) ($options['language_name'] ?? $options['language'] ?? 'English'),
-                    'location_name' => (string) ($options['location_name'] ?? $this->defaultLocationName($location)),
-                    'depth' => (int) ($options['depth'] ?? 10),
-                    'sort_by' => 'newest',
-                    $identifierKey => $identifierValue,
-                ],
-            ]);
+            if ($pingbackUrl !== null) {
+                $payload['pingback_url'] = $pingbackUrl;
+                $this->latestPingbackUrl = $pingbackUrl;
+            }
+
+            $taskResponse = $this->client->postGoogleReviewsTask([$payload]);
 
             $this->latestTaskId = $this->extractTaskId($taskResponse);
+
+            if ($this->latestTaskId === null) {
+                throw new DataForSeoException('DataForSEO did not return a task id.');
+            }
+
+            if ($this->latestPingbackUrl !== null) {
+                throw new ReviewProviderNotReadyException($this->latestTaskId, 'DataForSEO review task was created and will be fetched after pingback.');
+            }
         }
 
         if ($this->latestTaskId === null) {
@@ -79,9 +97,18 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
      */
     public function syncMetadata(): array
     {
-        return [
+        $metadata = [
             'raw_task_id' => $this->latestTaskId,
         ];
+
+        if ($this->latestPingbackUrl !== null) {
+            $metadata['metadata'] = [
+                'pingback_url' => $this->latestPingbackUrl,
+                'uses_pingback' => true,
+            ];
+        }
+
+        return $metadata;
     }
 
     private function resolveIdentifier(?ExternalLocationIdentity $identity): array
@@ -125,13 +152,19 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
 
     private function taskIsReady(array $response): bool
     {
+        $topLevelStatusCode = (int) data_get($response, 'status_code', 0);
+
+        if ($topLevelStatusCode === 40401) {
+            return false;
+        }
+
         $taskStatusCode = (int) data_get($response, 'tasks.0.status_code', 0);
 
         if ($taskStatusCode === 20000) {
             return true;
         }
 
-        if (in_array($taskStatusCode, [20100, 40601, 40602], true)) {
+        if (in_array($taskStatusCode, [20100, 40401, 40601, 40602], true)) {
             return false;
         }
 

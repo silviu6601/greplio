@@ -123,6 +123,7 @@ return [
         'login' => env('DATAFORSEO_LOGIN'),
         'password' => env('DATAFORSEO_PASSWORD'),
         'base_url' => env('DATAFORSEO_BASE_URL', 'https://api.dataforseo.com'),
+        'pingback_base_url' => env('DATAFORSEO_PINGBACK_BASE_URL'),
     ],
 
     'openai' => [

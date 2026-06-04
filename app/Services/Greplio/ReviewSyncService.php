@@ -47,13 +47,15 @@ class ReviewSyncService
 
             return $syncRun->refresh();
         } catch (ReviewProviderNotReadyException $exception) {
+            $providerSyncRunData = $this->providerSyncRunData($provider);
+
             $syncRun->update([
                 'status' => ReviewSyncStatus::RUNNING,
                 'raw_task_id' => $exception->taskId,
-                'metadata' => array_merge($syncRun->metadata ?? [], [
+                'metadata' => array_merge($syncRun->metadata ?? [], $providerSyncRunData['metadata'] ?? [], [
                     'last_not_ready_at' => now()->toISOString(),
                 ]),
-            ] + $this->providerSyncRunData($provider));
+            ] + Arr::except($providerSyncRunData, ['metadata']));
 
             return $syncRun->refresh();
         } catch (Throwable $exception) {
