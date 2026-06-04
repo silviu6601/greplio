@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Constants\AlertNotificationChannel;
 use App\Constants\ReportLocationScope;
 use App\Constants\ReportPeriodType;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRequestAssetStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificationPreferenceResource;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
 use App\Filament\Dashboard\Resources\IndustryOnboardingSettings\IndustryOnboardingSettingResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
@@ -18,6 +20,7 @@ use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
+use App\Models\AlertNotificationPreference;
 use App\Models\BrandVoiceSetting;
 use App\Models\ExternalLocationIdentity;
 use App\Models\IndustryOnboardingSetting;
@@ -70,6 +73,31 @@ class GreplioDemoSeederTest extends FeatureTest
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->whereNotNull('google_maps_url')
+            ->count());
+        $this->assertGreaterThan(0, AlertNotificationPreference::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('channel', AlertNotificationChannel::IN_APP)
+            ->where('enabled', true)
+            ->count());
+        $this->assertGreaterThan(0, AlertNotificationPreference::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('channel', AlertNotificationChannel::EMAIL)
+            ->where('enabled', false)
+            ->count());
+        $this->assertGreaterThan(0, AlertNotificationPreference::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('channel', AlertNotificationChannel::TELEGRAM)
+            ->where('enabled', false)
+            ->count());
+        $this->assertGreaterThan(0, AlertNotificationPreference::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('channel', AlertNotificationChannel::WEB_PUSH)
+            ->where('enabled', false)
+            ->count());
+        $this->assertGreaterThan(0, AlertNotificationPreference::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('channel', AlertNotificationChannel::CUSTOM_WEBHOOK)
+            ->where('enabled', false)
             ->count());
         $this->assertSame(1, WeeklyReport::query()
             ->where('tenant_id', $tenant->id)
@@ -153,6 +181,7 @@ class GreplioDemoSeederTest extends FeatureTest
             ReviewRequestAssetResource::class,
             ReputationTaskResource::class,
             WeeklyReportResource::class,
+            AlertNotificationPreferenceResource::class,
             BrandVoiceSettingResource::class,
             IndustryOnboardingSettingResource::class,
         ];

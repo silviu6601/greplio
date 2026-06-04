@@ -2,8 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Constants\AlertNotificationChannel;
 use App\Constants\BrandVoiceResponseLength;
 use App\Constants\BrandVoiceTone;
+use App\Constants\GreplioAlertType;
 use App\Constants\IndustryBusinessType;
 use App\Constants\ReputationTaskStatus;
 use App\Constants\ReputationTaskType;
@@ -27,6 +29,7 @@ use App\Models\ReviewRiskAlert;
 use App\Models\ReviewSyncRun;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\AlertNotificationPreferenceService;
 use App\Services\Greplio\BrandVoiceSettingsService;
 use App\Services\Greplio\IndustryOnboardingPackService;
 use App\Services\Greplio\ReputationReportService;
@@ -60,6 +63,7 @@ class GreplioDemoSeeder extends Seeder
         }
 
         $this->assignDemoTenantPermissions($tenant, $user);
+        $this->notificationPreferences($tenant);
 
         app(IndustryOnboardingPackService::class)->applyDefaultsToTenant($tenant, IndustryBusinessType::WELLNESS_CENTER);
         app(BrandVoiceSettingsService::class)->updateForTenant($tenant, [
@@ -116,6 +120,34 @@ class GreplioDemoSeeder extends Seeder
         foreach ($this->demoTenantPermissions() as $permission) {
             Permission::findOrCreate($permission, 'web');
             $tenantUser->givePermissionTo($permission);
+        }
+    }
+
+    private function notificationPreferences(Tenant $tenant): void
+    {
+        $preferenceService = app(AlertNotificationPreferenceService::class);
+        $channels = [
+            AlertNotificationChannel::IN_APP => true,
+            AlertNotificationChannel::EMAIL => false,
+            AlertNotificationChannel::TELEGRAM => false,
+            AlertNotificationChannel::WEB_PUSH => false,
+            AlertNotificationChannel::CUSTOM_WEBHOOK => false,
+        ];
+
+        foreach ($channels as $channel => $enabled) {
+            foreach (GreplioAlertType::TYPES as $alertType) {
+                $preferenceService->updatePreference(
+                    $tenant,
+                    null,
+                    $channel,
+                    $alertType,
+                    $enabled,
+                    $channel === AlertNotificationChannel::CUSTOM_WEBHOOK ? 'https://hooks.example.test/greplio-demo' : null,
+                    [
+                        'source' => 'greplio-demo-seeder',
+                    ],
+                );
+            }
         }
     }
 

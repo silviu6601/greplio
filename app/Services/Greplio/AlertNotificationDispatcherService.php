@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Services\Greplio;
+
+use App\Constants\AlertNotificationChannel;
+use App\Constants\AlertNotificationDeliveryStatus;
+use App\Models\AlertNotificationDelivery;
+use App\Models\GreplioAlert;
+use App\Models\Tenant;
+use App\Models\User;
+
+class AlertNotificationDispatcherService
+{
+    public function __construct(
+        private AlertNotificationPreferenceService $preferenceService,
+    ) {}
+
+    /**
+     * @return array<int, AlertNotificationDelivery>
+     */
+    public function dispatchAlert(GreplioAlert $alert, ?User $user = null, bool $recordSkipped = false): array
+    {
+        $alert->loadMissing('tenant');
+        $deliveries = [];
+
+        foreach (AlertNotificationChannel::CHANNELS as $channel) {
+            $delivery = $this->dispatchAlertToChannel($alert->tenant, $alert, $channel, $user, $recordSkipped);
+
+            if ($delivery !== null) {
+                $deliveries[] = $delivery;
+            }
+        }
+
+        return $deliveries;
+    }
+
+    public function dispatchAlertToChannel(Tenant $tenant, GreplioAlert $alert, string $channel, ?User $user = null, bool $recordSkipped = false): ?AlertNotificationDelivery
+    {
+        if ($alert->tenant_id !== $tenant->id) {
+            throw new \InvalidArgumentException('Alert must belong to the tenant.');
+        }
+
+        $preference = $this->preferenceService->effectivePreference($tenant, $user, $channel, $alert->alert_type);
+
+        if (! $preference->enabled) {
+            if (! $recordSkipped) {
+                return null;
+            }
+
+            return $this->createDelivery($alert, $user, $channel, AlertNotificationDeliveryStatus::SKIPPED, $preference->destination, [
+                'reason' => 'channel_disabled',
+            ]);
+        }
+
+        if ($channel === AlertNotificationChannel::IN_APP) {
+            return $this->createDelivery($alert, $user, $channel, AlertNotificationDeliveryStatus::SENT, $preference->destination, [
+                'driver' => 'in_app',
+                'sent_without_external_provider' => true,
+            ], sentAt: now());
+        }
+
+        return $this->createDelivery($alert, $user, $channel, AlertNotificationDeliveryStatus::PENDING, $preference->destination, [
+            'driver' => 'null',
+            'external_delivery_disabled' => true,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    private function createDelivery(GreplioAlert $alert, ?User $user, string $channel, string $status, ?string $destination, array $metadata = [], mixed $sentAt = null): AlertNotificationDelivery
+    {
+        return AlertNotificationDelivery::query()->create([
+            'tenant_id' => $alert->tenant_id,
+            'user_id' => $user?->id,
+            'greplio_alert_id' => $alert->id,
+            'channel' => $channel,
+            'status' => $status,
+            'destination_snapshot' => $this->preferenceService->redactDestination($destination),
+            'error_message' => null,
+            'metadata' => $this->preferenceService->redactMetadata($metadata),
+            'sent_at' => $sentAt,
+        ]);
+    }
+
+    public function failedDelivery(GreplioAlert $alert, ?User $user, string $channel, string $errorMessage, ?string $destination = null): AlertNotificationDelivery
+    {
+        return AlertNotificationDelivery::query()->create([
+            'tenant_id' => $alert->tenant_id,
+            'user_id' => $user?->id,
+            'greplio_alert_id' => $alert->id,
+            'channel' => $channel,
+            'status' => AlertNotificationDeliveryStatus::FAILED,
+            'destination_snapshot' => $this->preferenceService->redactDestination($destination),
+            'error_message' => $this->redactErrorMessage($errorMessage, $destination),
+            'metadata' => [
+                'driver' => 'null',
+            ],
+        ]);
+    }
+
+    private function redactErrorMessage(string $errorMessage, ?string $destination = null): string
+    {
+        if ($destination !== null && $destination !== '') {
+            $errorMessage = str_replace($destination, '[redacted]', $errorMessage);
+        }
+
+        foreach (config('services', []) as $serviceConfig) {
+            if (! is_array($serviceConfig)) {
+                continue;
+            }
+
+            foreach ($serviceConfig as $key => $value) {
+                if (is_string($value) && filled($value) && str((string) $key)->contains(['key', 'secret', 'token', 'password'])) {
+                    $errorMessage = str_replace($value, '[redacted]', $errorMessage);
+                }
+            }
+        }
+
+        return $errorMessage;
+    }
+}
