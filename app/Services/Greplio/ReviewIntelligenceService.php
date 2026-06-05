@@ -6,7 +6,9 @@ use App\Models\Review;
 use App\Models\ReviewAnalysisResult;
 use App\Models\ReviewAnalysisSource;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 class ReviewIntelligenceService
 {
@@ -88,6 +90,7 @@ class ReviewIntelligenceService
     public function __construct(
         private IndustryOnboardingPackService $industryOnboardingPackService,
         private ReviewRiskAlertService $reviewRiskAlertService,
+        private ReviewReplyDraftService $reviewReplyDraftService,
     ) {}
 
     /**
@@ -139,8 +142,29 @@ class ReviewIntelligenceService
         ]);
 
         $this->reviewRiskAlertService->process($analysisResult);
+        $this->createReplyDraft($analysisResult);
 
         return $analysisResult;
+    }
+
+    private function createReplyDraft(ReviewAnalysisResult $analysisResult): void
+    {
+        if (! $analysisResult->reply_needed) {
+            return;
+        }
+
+        try {
+            $this->reviewReplyDraftService->createOrUpdateDraftFromAnalysis($analysisResult);
+        } catch (Throwable $exception) {
+            Log::warning('greplio.review_reply_draft.generation_failed', [
+                'tenant_id' => $analysisResult->tenant_id,
+                'location_id' => $analysisResult->location_id,
+                'review_id' => $analysisResult->review_id,
+                'review_analysis_result_id' => $analysisResult->id,
+                'exception_class' => $exception::class,
+                'message' => Str::limit($exception->getMessage(), 180, ''),
+            ]);
+        }
     }
 
     /**

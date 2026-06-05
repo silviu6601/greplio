@@ -56,6 +56,29 @@ class ReviewReplyDraftResource extends Resource
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString()))
                     ->sortable(),
+                TextColumn::make('reply_strategy')
+                    ->label(__('Strategy'))
+                    ->badge()
+                    ->placeholder('-')
+                    ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString()))
+                    ->sortable(),
+                TextColumn::make('risk_level')
+                    ->label(__('Risk'))
+                    ->badge()
+                    ->placeholder('-')
+                    ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString()))
+                    ->sortable(),
+                TextColumn::make('sentiment')
+                    ->label(__('Sentiment'))
+                    ->badge()
+                    ->placeholder('-')
+                    ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString()))
+                    ->sortable(),
+                TextColumn::make('requires_approval')
+                    ->label(__('Approval Required'))
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Yes') : __('No'))
+                    ->sortable(),
                 TextColumn::make('approvedByUser.name')
                     ->label(__('Approved By'))
                     ->toggleable(),
@@ -82,12 +105,38 @@ class ReviewReplyDraftResource extends Resource
                     ->label(__('Status'))
                     ->options([
                         ReviewReplyDraftStatus::DRAFT => __('Draft'),
+                        ReviewReplyDraftStatus::PENDING_REVIEW => __('Pending Review'),
                         ReviewReplyDraftStatus::NEEDS_APPROVAL => __('Needs Approval'),
                         ReviewReplyDraftStatus::APPROVED => __('Approved'),
                         ReviewReplyDraftStatus::REJECTED => __('Rejected'),
+                        ReviewReplyDraftStatus::NEEDS_CHANGES => __('Needs Changes'),
+                        ReviewReplyDraftStatus::ARCHIVED => __('Archived'),
+                    ]),
+                SelectFilter::make('requires_approval')
+                    ->label(__('Approval Required'))
+                    ->options([
+                        1 => __('Yes'),
+                        0 => __('No'),
                     ]),
             ])
             ->recordActions([
+                Action::make('editDraft')
+                    ->label(__('Edit Draft'))
+                    ->visible(fn (): bool => self::canManageReviewDrafts())
+                    ->schema([
+                        Textarea::make('draft_text')
+                            ->label(__('Draft'))
+                            ->required()
+                            ->maxLength(2000),
+                    ])
+                    ->fillForm(fn (ReviewReplyDraft $record): array => [
+                        'draft_text' => $record->draft_text,
+                    ])
+                    ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service, array $data) => $service->updateDraftText($record, auth()->user(), Filament::getTenant(), $data['draft_text'])),
+                Action::make('regenerate')
+                    ->label(__('Regenerate'))
+                    ->visible(fn (): bool => self::canManageReviewDrafts())
+                    ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service) => $service->regenerate($record, auth()->user(), Filament::getTenant())),
                 Action::make('approve')
                     ->label(__('Approve'))
                     ->visible(fn (ReviewReplyDraft $record): bool => $record->status !== ReviewReplyDraftStatus::APPROVED && self::canManageReviewDrafts())
@@ -109,6 +158,19 @@ class ReviewReplyDraftResource extends Resource
                     ->label(__('Request Approval'))
                     ->visible(fn (ReviewReplyDraft $record): bool => $record->status !== ReviewReplyDraftStatus::NEEDS_APPROVAL && self::canManageReviewDrafts())
                     ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service) => $service->markNeedsApproval($record, auth()->user(), Filament::getTenant())),
+                Action::make('needsChanges')
+                    ->label(__('Needs Changes'))
+                    ->visible(fn (ReviewReplyDraft $record): bool => $record->status !== ReviewReplyDraftStatus::NEEDS_CHANGES && self::canManageReviewDrafts())
+                    ->schema([
+                        Textarea::make('rejection_reason')
+                            ->label(__('Notes'))
+                            ->maxLength(1000),
+                    ])
+                    ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service, array $data) => $service->markNeedsChanges($record, auth()->user(), Filament::getTenant(), $data['rejection_reason'] ?? null)),
+                Action::make('archive')
+                    ->label(__('Archive'))
+                    ->visible(fn (ReviewReplyDraft $record): bool => $record->status !== ReviewReplyDraftStatus::ARCHIVED && self::canManageReviewDrafts())
+                    ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service) => $service->archive($record, auth()->user(), Filament::getTenant())),
             ])
             ->defaultSort('updated_at', 'desc');
     }
@@ -123,7 +185,7 @@ class ReviewReplyDraftResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['location', 'review', 'approvedByUser', 'rejectedByUser'])
+            ->with(['analysisResult', 'location', 'review', 'riskAlert', 'approvedByUser', 'rejectedByUser'])
             ->where('tenant_id', Filament::getTenant()->id);
     }
 

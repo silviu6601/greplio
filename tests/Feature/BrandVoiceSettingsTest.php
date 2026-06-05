@@ -117,9 +117,9 @@ class BrandVoiceSettingsTest extends FeatureTest
         ]);
 
         $this->assertNotNull($draft);
-        $this->assertStringContainsString('hospitality-style', $draft->metadata['brand_voice']);
-        $this->assertStringContainsString('avoid phrases: No worries', $draft->metadata['brand_voice']);
-        $this->assertStringContainsString('aligned with our brand voice', $draft->draft_text);
+        $this->assertSame(BrandVoiceTone::HOSPITALITY_STYLE, $draft->metadata['brand_voice_tone']);
+        $this->assertStringContainsString('avoid phrases: No worries', $draft->metadata['brand_voice_summary']);
+        $this->assertStringContainsString('kind review', $draft->draft_text);
     }
 
     private function setDashboardTenant($tenant): void

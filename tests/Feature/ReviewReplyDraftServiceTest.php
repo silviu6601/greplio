@@ -2,211 +2,374 @@
 
 namespace Tests\Feature;
 
+use App\Constants\BrandVoiceTone;
+use App\Constants\ReputationTaskType;
 use App\Constants\ReviewReplyDraftStatus;
+use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
+use App\Models\BrandVoiceSetting;
 use App\Models\Location;
+use App\Models\ReputationTask;
 use App\Models\Review;
+use App\Models\ReviewAnalysisResult;
+use App\Models\ReviewAnalysisSource;
 use App\Models\ReviewReplyDraft;
-use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
-use App\Services\Greplio\ReviewSyncService;
+use App\Services\Greplio\ReviewIntelligenceService;
+use App\Services\Greplio\ReviewReplyDraftService;
+use Illuminate\Support\Facades\Http;
 
 class ReviewReplyDraftServiceTest extends FeatureTest
 {
-    public function test_safe_review_creates_reply_draft(): void
+    public function test_creates_draft_for_unanswered_negative_review(): void
     {
-        $tenant = $this->createTenant();
-        $location = Location::factory()->create([
-            'tenant_id' => $tenant->id,
+        $result = $this->analysisResult([
+            'sentiment' => 'negative',
+            'risk_level' => 'medium',
+            'risk_score' => 45,
+            'reply_needed' => true,
+            'topics' => ['wait_time'],
+            'complaint_categories' => ['wait_time'],
+            'recommended_action' => 'reply_now',
+        ], [
+            'rating' => 2,
+            'review_text' => 'The wait time was too long.',
+            'is_answered' => false,
+            'has_owner_answer' => false,
         ]);
 
-        app(ReviewSyncService::class)->sync($location, $this->provider([
-            $this->reviewData([
-                'external_review_id' => 'safe-draft-review',
-                'rating' => 5,
-                'reviewer_name' => 'Alex',
-                'review_text' => 'Great service.',
-                'is_answered' => false,
-            ]),
-        ]), options: [
-            'brand_voice' => 'warm and concise',
-        ]);
-
-        $review = Review::query()->where('external_review_id', 'safe-draft-review')->first();
-        $draft = ReviewReplyDraft::query()->where('tenant_id', $tenant->id)->where('review_id', $review->id)->first();
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
         $this->assertNotNull($draft);
-        $this->assertSame(ReviewReplyDraftStatus::DRAFT, $draft->status);
-        $this->assertStringContainsString('Hi there', $draft->draft_text);
-        $this->assertSame('warm and concise', $draft->metadata['brand_voice']);
+        $this->assertSame(ReviewReplyDraftStatus::NEEDS_APPROVAL, $draft->status);
+        $this->assertSame('address_complaint', $draft->reply_strategy);
+        $this->assertStringContainsString('wait time', $draft->draft_text);
+        $this->assertSame($result->id, $draft->review_analysis_result_id);
     }
 
-    public function test_risky_review_requires_approval(): void
+    public function test_skips_review_with_owner_answer_unless_force(): void
     {
-        $tenant = $this->createTenant();
-        $location = Location::factory()->create([
-            'tenant_id' => $tenant->id,
+        $result = $this->analysisResult([
+            'reply_needed' => true,
+            'risk_level' => 'medium',
+        ], [
+            'owner_answer' => 'Thanks for visiting.',
+            'owner_reply_text' => 'Thanks for visiting.',
+            'is_answered' => true,
+            'has_owner_answer' => true,
         ]);
 
-        app(ReviewSyncService::class)->sync($location, $this->provider([
-            $this->reviewData([
-                'external_review_id' => 'risky-draft-review',
-                'rating' => 1,
-                'review_text' => 'This felt unsafe.',
-                'is_answered' => false,
-            ]),
-        ]));
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        $review = Review::query()->where('external_review_id', 'risky-draft-review')->first();
-        $draft = ReviewReplyDraft::query()->where('review_id', $review->id)->first();
+        $this->assertNull($draft);
+        $this->assertSame(0, ReviewReplyDraft::query()->where('review_id', $result->review_id)->count());
 
-        $this->assertTrue($review->is_risky);
+        $forcedDraft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result, force: true);
+
+        $this->assertNotNull($forcedDraft);
+        $this->assertSame('acknowledge_owner_replied', $forcedDraft->reply_strategy);
+    }
+
+    public function test_high_risk_review_draft_requires_approval(): void
+    {
+        $result = $this->analysisResult([
+            'risk_level' => 'high',
+            'risk_score' => 75,
+            'recommended_action' => 'escalate_to_manager',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertTrue($draft->requires_approval);
         $this->assertSame(ReviewReplyDraftStatus::NEEDS_APPROVAL, $draft->status);
     }
 
-    public function test_duplicate_draft_is_not_created_on_repeated_sync(): void
+    public function test_critical_review_uses_deescalate_risk_strategy(): void
     {
-        $tenant = $this->createTenant();
-        $location = Location::factory()->create([
-            'tenant_id' => $tenant->id,
-        ]);
-        $provider = $this->provider([
-            $this->reviewData([
-                'external_review_id' => 'duplicate-draft-review',
-                'rating' => 5,
-                'review_text' => 'Helpful team.',
-                'is_answered' => false,
-            ]),
+        $result = $this->analysisResult([
+            'risk_level' => 'critical',
+            'risk_score' => 95,
+            'recommended_action' => 'escalate_to_manager',
+            'topics' => ['safety', 'legal'],
+            'complaint_categories' => ['safety', 'legal'],
         ]);
 
-        app(ReviewSyncService::class)->sync($location, $provider);
-        app(ReviewSyncService::class)->sync($location, $provider);
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        $review = Review::query()->where('external_review_id', 'duplicate-draft-review')->first();
-
-        $this->assertSame(1, ReviewReplyDraft::query()->where('tenant_id', $tenant->id)->where('review_id', $review->id)->count());
+        $this->assertSame('deescalate_risk', $draft->reply_strategy);
+        $this->assertStringContainsString('right team', $draft->draft_text);
+        $this->assertStringContainsString('appropriate channel', $draft->draft_text);
     }
 
-    public function test_existing_safe_draft_requires_approval_when_review_becomes_risky(): void
+    public function test_positive_review_gets_thank_positive_strategy(): void
     {
-        $tenant = $this->createTenant();
-        $location = Location::factory()->create([
-            'tenant_id' => $tenant->id,
-        ]);
-
-        app(ReviewSyncService::class)->sync($location, $this->provider([
-            $this->reviewData([
-                'external_review_id' => 'escalating-draft-review',
-                'rating' => 5,
-                'review_text' => 'Helpful team.',
-                'is_answered' => false,
-            ]),
-        ]));
-
-        app(ReviewSyncService::class)->sync($location, $this->provider([
-            $this->reviewData([
-                'external_review_id' => 'escalating-draft-review',
-                'rating' => 1,
-                'review_text' => 'This was unsafe.',
-                'is_answered' => false,
-            ]),
-        ]));
-
-        $review = Review::query()->where('external_review_id', 'escalating-draft-review')->first();
-        $draft = ReviewReplyDraft::query()->where('review_id', $review->id)->first();
-
-        $this->assertTrue($review->is_risky);
-        $this->assertSame(ReviewReplyDraftStatus::NEEDS_APPROVAL, $draft->status);
-        $this->assertTrue($draft->metadata['is_risky']);
-        $this->assertArrayHasKey('risk_reapproval_required_at', $draft->metadata);
-    }
-
-    public function test_reply_drafts_are_tenant_isolated(): void
-    {
-        $tenantA = $this->createTenant();
-        $tenantB = $this->createTenant();
-        $locationA = Location::factory()->create([
-            'tenant_id' => $tenantA->id,
-        ]);
-        $locationB = Location::factory()->create([
-            'tenant_id' => $tenantB->id,
-        ]);
-
-        app(ReviewSyncService::class)->sync($locationA, $this->provider([
-            $this->reviewData([
-                'external_review_id' => 'tenant-a-draft-review',
-                'rating' => 5,
-                'review_text' => 'Great service.',
-                'is_answered' => false,
-            ]),
-        ]));
-
-        $this->assertSame(1, ReviewReplyDraft::query()->where('tenant_id', $tenantA->id)->where('location_id', $locationA->id)->count());
-        $this->assertSame(0, ReviewReplyDraft::query()->where('tenant_id', $tenantB->id)->where('location_id', $locationB->id)->count());
-    }
-
-    public function test_existing_owner_reply_prevents_draft_creation(): void
-    {
-        $tenant = $this->createTenant();
-        $location = Location::factory()->create([
-            'tenant_id' => $tenant->id,
-        ]);
-
-        app(ReviewSyncService::class)->sync($location, $this->provider([
-            $this->reviewData([
-                'external_review_id' => 'answered-review',
-                'rating' => 5,
-                'review_text' => 'Great service.',
-                'owner_reply_text' => 'Thank you for visiting.',
-                'owner_replied_at' => now(),
-                'is_answered' => true,
-            ]),
-        ]));
-
-        $review = Review::query()->where('external_review_id', 'answered-review')->first();
-
-        $this->assertSame(0, ReviewReplyDraft::query()->where('tenant_id', $tenant->id)->where('review_id', $review->id)->count());
-    }
-
-    private function reviewData(array $overrides = []): array
-    {
-        return array_merge([
-            'external_review_id' => fake()->uuid(),
-            'reviewer_name' => 'Customer',
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'reply_needed' => true,
+            'topics' => ['service', 'atmosphere'],
+            'praise_categories' => ['service'],
+            'recommended_action' => 'draft_reply',
+        ], [
             'rating' => 5,
-            'rating_max' => 5,
-            'review_text' => 'Helpful and professional service.',
-            'reviewed_at' => now(),
-            'owner_reply_text' => null,
-            'owner_replied_at' => null,
-            'is_answered' => false,
-            'synced_at' => now(),
-            'raw_payload' => [
-                'source' => 'reply-draft-test',
-            ],
-        ], $overrides);
+            'review_text' => 'Great service and atmosphere.',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('thank_positive', $draft->reply_strategy);
+        $this->assertSame(ReviewReplyDraftStatus::PENDING_REVIEW, $draft->status);
+        $this->assertStringContainsString('kind review', $draft->draft_text);
+        $this->assertStringContainsString('service', $draft->draft_text);
     }
 
-    private function provider(array $reviews): ReviewProviderInterface
+    public function test_complaint_categories_and_topics_are_reflected_safely(): void
     {
-        return new class($reviews) implements ReviewProviderInterface
-        {
-            public function __construct(
-                private array $reviews
-            ) {}
+        $result = $this->analysisResult([
+            'sentiment' => 'negative',
+            'risk_level' => 'medium',
+            'topics' => ['billing'],
+            'complaint_categories' => ['billing'],
+            'reply_needed' => true,
+        ], [
+            'rating' => 2,
+            'review_text' => 'They overcharged me. https://profiles.example/private',
+        ]);
 
-            public function providerSlug(): string
-            {
-                return 'reply-draft-test';
-            }
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-            public function supportsReplyPublishing(): bool
-            {
-                return false;
-            }
+        $this->assertStringContainsString('billing', $draft->draft_text);
+        $this->assertStringNotContainsString('profiles.example', $draft->draft_text);
+    }
 
-            public function fetchReviews(Location $location, $identity = null, array $options = []): array
-            {
-                return $this->reviews;
-            }
-        };
+    public function test_no_unsafe_or_internal_phrases_are_generated(): void
+    {
+        $result = $this->analysisResult([
+            'risk_level' => 'critical',
+            'risk_score' => 100,
+            'topics' => ['legal'],
+            'complaint_categories' => ['legal'],
+        ], [
+            'reviewer_profile_url' => 'https://profiles.example/private',
+            'reviewer_profile_image_url' => 'https://images.example/private.jpg',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertStringNotContainsString('liability', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('fault', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('risk score', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('profiles.example', $draft->draft_text);
+        $this->assertStringNotContainsString('images.example', $draft->draft_text);
+    }
+
+    public function test_duplicate_active_draft_is_not_created(): void
+    {
+        $result = $this->analysisResult();
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame(1, ReviewReplyDraft::query()->where('review_id', $result->review_id)->count());
+    }
+
+    public function test_force_regenerates_and_updates_draft(): void
+    {
+        $result = $this->analysisResult([
+            'topics' => ['service'],
+            'complaint_categories' => ['service'],
+        ]);
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+        $draft->update([
+            'draft_text' => 'Old draft text.',
+        ]);
+        $result->update([
+            'risk_level' => 'medium',
+            'topics' => ['wait_time'],
+            'complaint_categories' => ['wait_time'],
+        ]);
+
+        $updatedDraft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh(), force: true);
+
+        $this->assertSame($draft->id, $updatedDraft->id);
+        $this->assertStringContainsString('wait time', $updatedDraft->draft_text);
+        $this->assertStringNotContainsString('Old draft text', $updatedDraft->draft_text);
+    }
+
+    public function test_command_dry_run_writes_nothing(): void
+    {
+        $result = $this->analysisResult();
+
+        $this->artisan('greplio:draft-review-replies', [
+            '--tenant-id' => $result->tenant_id,
+            '--dry-run' => true,
+        ])->expectsOutput('Reviews considered: 1')
+            ->expectsOutput('Reply drafts created or updated: 1')
+            ->assertSuccessful();
+
+        $this->assertSame(0, ReviewReplyDraft::query()->where('review_id', $result->review_id)->count());
+    }
+
+    public function test_command_respects_tenant_location_and_review_filters(): void
+    {
+        $result = $this->analysisResult();
+        $otherResult = $this->analysisResult();
+
+        $this->artisan('greplio:draft-review-replies', [
+            '--tenant-id' => $result->tenant_id,
+            '--location-id' => $result->location_id,
+            '--review-id' => $result->review_id,
+        ])->assertSuccessful();
+
+        $this->assertSame(1, ReviewReplyDraft::query()->where('review_id', $result->review_id)->count());
+        $this->assertSame(0, ReviewReplyDraft::query()->where('review_id', $otherResult->review_id)->count());
+    }
+
+    public function test_cross_tenant_review_cannot_create_or_update_draft(): void
+    {
+        $result = $this->analysisResult();
+        $otherTenant = $this->createTenant();
+
+        $result->forceFill([
+            'tenant_id' => $otherTenant->id,
+        ])->save();
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+    }
+
+    public function test_integration_after_review_intelligence_creates_draft_when_reply_needed(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => 'Worst wait time.',
+            'is_answered' => false,
+            'has_owner_answer' => false,
+        ]);
+        $source = ReviewAnalysisSource::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'input_json' => [
+                'review_text' => 'Worst wait time.',
+                'rating_value' => 1,
+                'rating_max' => 5,
+                'has_owner_answer' => false,
+                'review_highlights' => [],
+            ],
+        ]);
+
+        $analysisResult = app(ReviewIntelligenceService::class)->analyze($source);
+
+        $this->assertTrue($analysisResult->reply_needed);
+        $this->assertSame(1, ReviewReplyDraft::query()->where('review_id', $review->id)->count());
+    }
+
+    public function test_brand_voice_tone_is_stored_on_draft(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['service'],
+            'praise_categories' => ['service'],
+        ], [
+            'rating' => 5,
+        ]);
+        BrandVoiceSetting::factory()->create([
+            'tenant_id' => $result->tenant_id,
+            'tone' => BrandVoiceTone::WARM,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame(BrandVoiceTone::WARM, $draft->tone);
+        $this->assertSame(BrandVoiceTone::WARM, $draft->metadata['brand_voice_tone']);
+    }
+
+    public function test_reputation_task_is_created_for_reply_needed_draft(): void
+    {
+        $result = $this->analysisResult([
+            'risk_level' => 'high',
+            'risk_score' => 75,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $task = ReputationTask::query()
+            ->where('tenant_id', $result->tenant_id)
+            ->where('source_key', 'review-reply-draft:'.$result->review_id)
+            ->firstOrFail();
+
+        $this->assertSame(ReputationTaskType::REPLY_TO_REVIEWS, $task->task_type);
+        $this->assertSame($draft->id, $task->metadata['review_reply_draft_id']);
+        $this->assertSame('high', $task->metadata['priority']);
+    }
+
+    public function test_reply_drafts_ui_does_not_expose_provider_raw_payloads(): void
+    {
+        $resourceSource = file_get_contents((new \ReflectionClass(ReviewReplyDraftResource::class))->getFileName());
+
+        $this->assertStringNotContainsString('ProviderRawPayload', $resourceSource);
+        $this->assertStringNotContainsString('provider_raw_payloads', $resourceSource);
+        $this->assertStringNotContainsString('payload_json', $resourceSource);
+        $this->assertStringNotContainsString('profile_url', $resourceSource);
+        $this->assertStringNotContainsString('profile_image_url', $resourceSource);
+    }
+
+    public function test_no_external_api_calls_are_made(): void
+    {
+        Http::fake();
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
+
+        Http::assertNothingSent();
+    }
+
+    /**
+     * @param  array<string, mixed>  $analysisOverrides
+     * @param  array<string, mixed>  $reviewOverrides
+     */
+    private function analysisResult(array $analysisOverrides = [], array $reviewOverrides = []): ReviewAnalysisResult
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        $review = Review::factory()->create(array_merge([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => 'The service was disappointing.',
+            'is_answered' => false,
+            'has_owner_answer' => false,
+            'owner_answer' => null,
+            'owner_reply_text' => null,
+        ], $reviewOverrides));
+
+        return ReviewAnalysisResult::factory()->create(array_merge([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'analysis_version' => 'v1',
+            'sentiment' => 'negative',
+            'risk_score' => 65,
+            'risk_level' => 'high',
+            'reply_needed' => true,
+            'detected_language' => 'en',
+            'topics' => ['service'],
+            'complaint_categories' => ['service'],
+            'praise_categories' => [],
+            'owner_reply_quality' => 'none',
+            'recommended_action' => 'escalate_to_manager',
+            'summary' => 'High-risk synthetic review mentioning service. Reply needed.',
+            'analyzed_at' => now(),
+        ], $analysisOverrides));
     }
 }

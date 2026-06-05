@@ -17,9 +17,18 @@ class ReviewReplyDraft extends Model
         'tenant_id',
         'location_id',
         'review_id',
+        'review_analysis_result_id',
+        'review_risk_alert_id',
         'status',
         'draft_text',
         'generator_slug',
+        'source',
+        'tone',
+        'language',
+        'risk_level',
+        'sentiment',
+        'reply_strategy',
+        'requires_approval',
         'metadata',
         'approved_by_user_id',
         'approved_at',
@@ -29,13 +38,16 @@ class ReviewReplyDraft extends Model
     ];
 
     protected $attributes = [
-        'status' => ReviewReplyDraftStatus::DRAFT,
-        'generator_slug' => 'local-deterministic',
+        'status' => ReviewReplyDraftStatus::PENDING_REVIEW,
+        'generator_slug' => 'rule_based_v1',
+        'source' => 'rule_based_v1',
+        'requires_approval' => true,
     ];
 
     protected function casts(): array
     {
         return [
+            'requires_approval' => 'boolean',
             'metadata' => 'array',
             'approved_at' => 'datetime',
             'rejected_at' => 'datetime',
@@ -69,6 +81,16 @@ class ReviewReplyDraft extends Model
     public function review(): BelongsTo
     {
         return $this->belongsTo(Review::class);
+    }
+
+    public function analysisResult(): BelongsTo
+    {
+        return $this->belongsTo(ReviewAnalysisResult::class, 'review_analysis_result_id');
+    }
+
+    public function riskAlert(): BelongsTo
+    {
+        return $this->belongsTo(ReviewRiskAlert::class, 'review_risk_alert_id');
     }
 
     public function approvedByUser(): BelongsTo

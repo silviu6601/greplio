@@ -28,9 +28,18 @@ class ReviewReplyDraftFactory extends Factory
             'location_id' => function (array $attributes) {
                 return Review::query()->find($attributes['review_id'])?->location_id;
             },
-            'status' => ReviewReplyDraftStatus::DRAFT,
+            'review_analysis_result_id' => null,
+            'review_risk_alert_id' => null,
+            'status' => ReviewReplyDraftStatus::PENDING_REVIEW,
             'draft_text' => 'Thank you for sharing your feedback.',
-            'generator_slug' => 'local-deterministic',
+            'generator_slug' => 'rule_based_v1',
+            'source' => 'rule_based_v1',
+            'tone' => 'professional',
+            'language' => 'en',
+            'risk_level' => 'none',
+            'sentiment' => 'positive',
+            'reply_strategy' => 'thank_positive',
+            'requires_approval' => true,
             'metadata' => [
                 'source' => 'factory',
             ],
