@@ -78,6 +78,16 @@ class ReviewResource extends Resource
                     ->label(__('Sentiment'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
+                TextColumn::make('latestAnalysisResult.risk_level')
+                    ->label(__('Analysis Risk'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
+                IconColumn::make('latestAnalysisResult.reply_needed')
+                    ->label(__('Reply Needed'))
+                    ->boolean(),
+                TextColumn::make('latestAnalysisResult.analyzed_at')
+                    ->label(__('Analyzed At'))
+                    ->dateTime(config('app.datetime_format')),
             ])
             ->filters([
                 SelectFilter::make('location_id')
@@ -137,7 +147,7 @@ class ReviewResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with('location')
+            ->with(['latestAnalysisResult', 'location'])
             ->where('tenant_id', Filament::getTenant()->id);
     }
 

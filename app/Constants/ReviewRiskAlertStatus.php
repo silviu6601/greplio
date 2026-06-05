@@ -6,5 +6,7 @@ class ReviewRiskAlertStatus
 {
     public const OPEN = 'open';
 
+    public const ACKNOWLEDGED = 'acknowledged';
+
     public const RESOLVED = 'resolved';
 }

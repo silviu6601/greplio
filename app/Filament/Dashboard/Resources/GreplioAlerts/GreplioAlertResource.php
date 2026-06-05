@@ -61,7 +61,7 @@ class GreplioAlertResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with('location')
+            ->with(['location', 'review', 'reviewRiskAlert'])
             ->where('tenant_id', Filament::getTenant()->id);
     }
 

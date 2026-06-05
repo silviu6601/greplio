@@ -16,12 +16,21 @@ class ReviewRiskAlert extends Model
         'tenant_id',
         'location_id',
         'review_id',
+        'review_analysis_result_id',
         'category',
         'alert_key',
         'matched_keyword',
         'status',
         'severity',
         'risk_score',
+        'risk_level',
+        'sentiment',
+        'topics',
+        'complaint_categories',
+        'recommended_action',
+        'summary',
+        'detected_at',
+        'resolved_at',
         'metadata',
     ];
 
@@ -33,6 +42,10 @@ class ReviewRiskAlert extends Model
     protected function casts(): array
     {
         return [
+            'topics' => 'array',
+            'complaint_categories' => 'array',
+            'detected_at' => 'datetime',
+            'resolved_at' => 'datetime',
             'metadata' => 'array',
         ];
     }
@@ -64,5 +77,10 @@ class ReviewRiskAlert extends Model
     public function review(): BelongsTo
     {
         return $this->belongsTo(Review::class);
+    }
+
+    public function analysisResult(): BelongsTo
+    {
+        return $this->belongsTo(ReviewAnalysisResult::class, 'review_analysis_result_id');
     }
 }

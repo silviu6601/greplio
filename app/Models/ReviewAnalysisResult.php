@@ -6,6 +6,7 @@ use Database\Factories\ReviewAnalysisResultFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ReviewAnalysisResult extends Model
 {
@@ -68,5 +69,10 @@ class ReviewAnalysisResult extends Model
     public function analysisSource(): BelongsTo
     {
         return $this->belongsTo(ReviewAnalysisSource::class, 'review_analysis_source_id');
+    }
+
+    public function riskAlerts(): HasMany
+    {
+        return $this->hasMany(ReviewRiskAlert::class);
     }
 }

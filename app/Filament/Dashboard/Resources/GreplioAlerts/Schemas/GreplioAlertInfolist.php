@@ -32,6 +32,31 @@ class GreplioAlertInfolist
                             ->label(__('Severity'))
                             ->badge()
                             ->formatStateUsing(fn (string $state): string => GreplioAlertSeverity::options()[$state] ?? str($state)->headline()->toString()),
+                        TextEntry::make('review.rating')
+                            ->label(__('Review Rating'))
+                            ->placeholder('-')
+                            ->formatStateUsing(fn (?int $state): string => $state === null ? '-' : "{$state}/5"),
+                        TextEntry::make('review.reviewer_name')
+                            ->label(__('Reviewer'))
+                            ->placeholder('-'),
+                        TextEntry::make('metadata.risk_level')
+                            ->label(__('Risk Level'))
+                            ->badge()
+                            ->placeholder('-')
+                            ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
+                        TextEntry::make('metadata.risk_score')
+                            ->label(__('Risk Score'))
+                            ->placeholder('-'),
+                        TextEntry::make('metadata.sentiment')
+                            ->label(__('Sentiment'))
+                            ->badge()
+                            ->placeholder('-')
+                            ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
+                        TextEntry::make('metadata.recommended_action')
+                            ->label(__('Recommended Action'))
+                            ->badge()
+                            ->placeholder('-')
+                            ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
                         TextEntry::make('title')
                             ->label(__('Title'))
                             ->columnSpanFull(),
@@ -43,8 +68,12 @@ class GreplioAlertInfolist
                             ->label(__('Custom Key'))
                             ->placeholder('-'),
                         TextEntry::make('created_at')
-                            ->label(__('Created At'))
+                            ->label(__('Detected At'))
                             ->dateTime(config('app.datetime_format')),
+                        TextEntry::make('resolved_at')
+                            ->label(__('Resolved At'))
+                            ->dateTime(config('app.datetime_format'))
+                            ->placeholder('-'),
                         TextEntry::make('metadata')
                             ->label(__('Metadata'))
                             ->formatStateUsing(fn (?array $state): string => $state === null ? '-' : json_encode($state, JSON_PRETTY_PRINT))

@@ -11,4 +11,6 @@ class ReviewRiskCategory
     public const UNANSWERED_NEGATIVE = 'unanswered_negative';
 
     public const INDUSTRY_KEYWORD = 'industry_keyword';
+
+    public const REVIEW_INTELLIGENCE = 'review_intelligence';
 }

@@ -86,7 +86,8 @@ class ReviewIntelligenceService
     ];
 
     public function __construct(
-        private IndustryOnboardingPackService $industryOnboardingPackService
+        private IndustryOnboardingPackService $industryOnboardingPackService,
+        private ReviewRiskAlertService $reviewRiskAlertService,
     ) {}
 
     /**
@@ -115,7 +116,7 @@ class ReviewIntelligenceService
         $praiseCategories = $this->praiseCategories($rating, $reviewHighlights, $topics, $text);
         $recommendedAction = $this->recommendedAction($riskLevel, $replyNeeded, $hasOwnerAnswer);
 
-        return ReviewAnalysisResult::query()->updateOrCreate([
+        $analysisResult = ReviewAnalysisResult::query()->updateOrCreate([
             'review_id' => $analysisSource->review_id,
             'analysis_version' => self::VERSION,
         ], [
@@ -136,6 +137,10 @@ class ReviewIntelligenceService
             'summary' => $this->summary($sentiment, $rating, $topics, $matchedRiskCategories, $replyNeeded, $hasOwnerAnswer),
             'analyzed_at' => now(),
         ]);
+
+        $this->reviewRiskAlertService->process($analysisResult);
+
+        return $analysisResult;
     }
 
     /**
