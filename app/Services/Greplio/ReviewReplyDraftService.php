@@ -69,6 +69,43 @@ class ReviewReplyDraftService
     }
 
     /**
+     * Generates a safe reply draft preview without writing ReviewReplyDraft or task records.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array{draft_text: string, provider: string, model: ?string, prompt_version: string, fallback_used: bool, ai_attempted: bool, risk_level: ?string, sentiment: ?string, reply_strategy: string, requires_approval: bool}
+     */
+    public function previewDraftForReview(Review $review, array $options = []): array
+    {
+        $review->loadMissing(['latestAnalysisResult', 'tenant']);
+        $analysisResult = $review->latestAnalysisResult;
+
+        if ($analysisResult !== null) {
+            $analysisResult->loadMissing(['review', 'tenant', 'location']);
+            $this->ensureAnalysisResultMatchesReview($analysisResult);
+        }
+
+        $brandVoice = $this->brandVoiceSetting($review, $options);
+        $strategy = $this->replyStrategy($review, $analysisResult);
+        $requiresApproval = $this->requiresApproval($review, $analysisResult);
+        $generation = $this->generateDraft($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $options);
+        $generationResult = $generation['result'];
+        $generationMetadata = $generation['metadata'];
+
+        return [
+            'draft_text' => $generation['draft_text'],
+            'provider' => $generationResult->provider,
+            'model' => $generationResult->model,
+            'prompt_version' => $generationResult->promptVersion,
+            'fallback_used' => (bool) $generationMetadata['fallback_used'],
+            'ai_attempted' => (bool) $generationMetadata['ai_attempted'],
+            'risk_level' => $analysisResult?->risk_level,
+            'sentiment' => $analysisResult?->sentiment ?? $review->sentiment,
+            'reply_strategy' => $strategy,
+            'requires_approval' => $requiresApproval,
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $options
      */
     public function createOrUpdateDraftFromAnalysis(ReviewAnalysisResult $analysisResult, bool $force = false, array $options = []): ?ReviewReplyDraft
