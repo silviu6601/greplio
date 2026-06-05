@@ -30,8 +30,18 @@ class Review extends Model
         'original_language',
         'reviewed_at',
         'owner_reply_text',
+        'owner_answer',
+        'original_owner_answer',
         'owner_replied_at',
+        'owner_answered_at',
         'is_answered',
+        'has_owner_answer',
+        'local_guide',
+        'reviewer_reviews_count',
+        'reviewer_photos_count',
+        'images_count',
+        'source_payload_hash',
+        'source_synced_at',
         'sentiment',
         'is_risky',
         'risk_score',
@@ -42,6 +52,8 @@ class Review extends Model
     protected $attributes = [
         'rating_max' => 5,
         'is_answered' => false,
+        'has_owner_answer' => false,
+        'images_count' => 0,
         'is_risky' => false,
     ];
 
@@ -50,7 +62,14 @@ class Review extends Model
         return [
             'reviewed_at' => 'datetime',
             'owner_replied_at' => 'datetime',
+            'owner_answered_at' => 'datetime',
             'is_answered' => 'boolean',
+            'has_owner_answer' => 'boolean',
+            'local_guide' => 'boolean',
+            'reviewer_reviews_count' => 'integer',
+            'reviewer_photos_count' => 'integer',
+            'images_count' => 'integer',
+            'source_synced_at' => 'datetime',
             'is_risky' => 'boolean',
             'synced_at' => 'datetime',
             'raw_payload' => 'array',
@@ -91,5 +110,10 @@ class Review extends Model
     public function replyDrafts(): HasMany
     {
         return $this->hasMany(ReviewReplyDraft::class);
+    }
+
+    public function analysisSources(): HasMany
+    {
+        return $this->hasMany(ReviewAnalysisSource::class);
     }
 }
