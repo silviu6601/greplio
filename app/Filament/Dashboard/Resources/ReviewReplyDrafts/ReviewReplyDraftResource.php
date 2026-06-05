@@ -62,6 +62,18 @@ class ReviewReplyDraftResource extends Resource
                     ->placeholder('-')
                     ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString()))
                     ->sortable(),
+                TextColumn::make('source')
+                    ->label(__('Source'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->replace('_', ' ')->headline()->toString()))
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('metadata.fallback_used')
+                    ->label(__('Fallback'))
+                    ->badge()
+                    ->state(fn (ReviewReplyDraft $record): bool => (bool) data_get($record->metadata, 'fallback_used', false))
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Yes') : __('No'))
+                    ->toggleable(),
                 TextColumn::make('risk_level')
                     ->label(__('Risk'))
                     ->badge()

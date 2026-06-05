@@ -8,12 +8,20 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('greplio:draft-review-replies {--tenant-id=} {--location-id=} {--review-id=} {--force} {--dry-run}')]
-#[Description('Create or update safe rule-based review reply drafts.')]
+#[Signature('greplio:draft-review-replies {--tenant-id=} {--location-id=} {--review-id=} {--provider=} {--ai} {--no-ai} {--force} {--dry-run}')]
+#[Description('Create or update safe review reply drafts.')]
 class GreplioDraftReviewRepliesCommand extends Command
 {
     public function handle(ReviewReplyDraftService $reviewReplyDraftService): int
     {
+        $provider = filled($this->option('provider')) ? (string) $this->option('provider') : null;
+
+        if ($provider !== null && ! in_array($provider, ['rule_based', 'openai'], true)) {
+            $this->error('The --provider option must be rule_based or openai.');
+
+            return self::INVALID;
+        }
+
         $query = Review::query()
             ->with(['latestAnalysisResult', 'tenant'])
             ->whereHas('latestAnalysisResult', function ($query): void {
@@ -65,8 +73,8 @@ class GreplioDraftReviewRepliesCommand extends Command
                 }
 
                 $draft = $analysisResult === null
-                    ? $reviewReplyDraftService->createDraftForReview($review, ['force' => (bool) $this->option('force')])
-                    : $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($analysisResult, (bool) $this->option('force'));
+                    ? $reviewReplyDraftService->createDraftForReview($review, array_merge(['force' => (bool) $this->option('force')], $this->generationOptions()))
+                    : $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($analysisResult, (bool) $this->option('force'), $this->generationOptions());
 
                 if ($draft === null) {
                     $skipped++;
@@ -94,5 +102,22 @@ class GreplioDraftReviewRepliesCommand extends Command
             || $review->is_answered
             || filled($review->owner_answer)
             || filled($review->owner_reply_text);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function generationOptions(): array
+    {
+        $options = [
+            'ai' => (bool) $this->option('ai'),
+            'no_ai' => (bool) $this->option('no-ai'),
+        ];
+
+        if (filled($this->option('provider'))) {
+            $options['provider'] = (string) $this->option('provider');
+        }
+
+        return $options;
     }
 }

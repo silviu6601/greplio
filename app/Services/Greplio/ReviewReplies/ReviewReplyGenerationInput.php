@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Services\Greplio\ReviewReplies;
+
+readonly class ReviewReplyGenerationInput
+{
+    /**
+     * @param  array<int, string>  $topics
+     * @param  array<int, string>  $complaintCategories
+     * @param  array<int, string>  $praiseCategories
+     * @param  array<int, mixed>  $reviewHighlights
+     */
+    public function __construct(
+        public int $tenantId,
+        public int $locationId,
+        public int $reviewId,
+        public ?string $locationName,
+        public ?int $rating,
+        public ?string $reviewText,
+        public ?string $originalLanguage,
+        public ?string $sentiment,
+        public ?string $riskLevel,
+        public ?int $riskScore,
+        public bool $replyNeeded,
+        public array $topics,
+        public array $complaintCategories,
+        public array $praiseCategories,
+        public array $reviewHighlights,
+        public bool $hasOwnerAnswer,
+        public ?string $recommendedAction,
+        public ?string $brandVoiceTone,
+        public ?string $brandVoiceStyle,
+        public ?string $language,
+        public bool $requiresApproval,
+        public string $replyStrategy,
+    ) {}
+
+    /**
+     * Safe provider input. This intentionally excludes raw provider payloads,
+     * reviewer profile URLs, profile image URLs, full image URLs, and secrets.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'tenant_id' => $this->tenantId,
+            'location_id' => $this->locationId,
+            'review_id' => $this->reviewId,
+            'location_name' => $this->locationName,
+            'rating' => $this->rating,
+            'review_text' => $this->reviewText,
+            'original_language' => $this->originalLanguage,
+            'sentiment' => $this->sentiment,
+            'risk_level' => $this->riskLevel,
+            'risk_score' => $this->riskScore,
+            'reply_needed' => $this->replyNeeded,
+            'topics' => $this->topics,
+            'complaint_categories' => $this->complaintCategories,
+            'praise_categories' => $this->praiseCategories,
+            'review_highlights' => $this->reviewHighlights,
+            'has_owner_answer' => $this->hasOwnerAnswer,
+            'recommended_action' => $this->recommendedAction,
+            'brand_voice_tone' => $this->brandVoiceTone,
+            'brand_voice_style' => $this->brandVoiceStyle,
+            'language' => $this->language,
+            'requires_approval' => $this->requiresApproval,
+            'reply_strategy' => $this->replyStrategy,
+        ];
+    }
+}

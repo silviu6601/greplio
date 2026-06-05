@@ -1,0 +1,354 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Constants\ReviewReplyDraftStatus;
+use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
+use App\Models\Location;
+use App\Models\ProviderRawPayload;
+use App\Models\Review;
+use App\Models\ReviewAnalysisResult;
+use App\Models\ReviewReplyDraft;
+use App\Services\Greplio\ReviewReplies\ReviewReplyGeneratorResolver;
+use App\Services\Greplio\ReviewReplies\RuleBasedReviewReplyGenerator;
+use App\Services\Greplio\ReviewReplyDraftService;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+
+class AiReviewReplyDraftsTest extends FeatureTest
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('services.greplio.reply_draft_provider', 'rule_based');
+        config()->set('services.greplio.openai_api_key', null);
+        config()->set('services.greplio.openai_reply_model', null);
+        config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
+        config()->set('services.greplio.ai_reply_drafts_enabled', false);
+        config()->set('services.greplio.ai_reply_prompt_version', 'v-test');
+        config()->set('services.greplio.ai_reply_max_length', 900);
+    }
+
+    public function test_rule_based_provider_still_works(): void
+    {
+        Http::fake();
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
+
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertSame('rule_based_v1', $draft->generator_slug);
+        $this->assertFalse($draft->metadata['ai_attempted']);
+        $this->assertStringContainsString('right team', $draft->draft_text);
+        Http::assertNothingSent();
+    }
+
+    public function test_provider_abstraction_defaults_to_rule_based(): void
+    {
+        $this->assertInstanceOf(
+            RuleBasedReviewReplyGenerator::class,
+            app(ReviewReplyGeneratorResolver::class)->resolve(),
+        );
+    }
+
+    public function test_ai_disabled_means_no_external_call_even_when_openai_is_configured(): void
+    {
+        config()->set('services.greplio.reply_draft_provider', 'openai');
+        config()->set('services.greplio.openai_api_key', 'test-openai-key');
+        config()->set('services.greplio.openai_reply_model', 'gpt-test');
+        Http::fake();
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
+
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertFalse($draft->metadata['ai_attempted']);
+        Http::assertNothingSent();
+    }
+
+    public function test_ai_enabled_with_mocked_provider_creates_openai_v2_draft(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/chat/completions' => Http::response([
+                'choices' => [
+                    [
+                        'message' => [
+                            'content' => 'Thank you for sharing your feedback. We are sorry the wait time affected your visit and will share this with the local team.',
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'risk_level' => 'medium',
+            'topics' => ['wait_time'],
+            'complaint_categories' => ['wait_time'],
+        ]));
+
+        $this->assertSame('openai_v2', $draft->source);
+        $this->assertSame('openai_v2', $draft->generator_slug);
+        $this->assertSame('gpt-test', $draft->metadata['model']);
+        $this->assertSame('v-test', $draft->metadata['prompt_version']);
+        $this->assertTrue($draft->metadata['ai_attempted']);
+        $this->assertFalse($draft->metadata['fallback_used']);
+        $this->assertStringContainsString('wait time', $draft->draft_text);
+        Http::assertSentCount(1);
+    }
+
+    public function test_ai_failure_falls_back_to_rule_based_draft(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/chat/completions' => Http::response(['error' => ['message' => 'Synthetic failure.']], 500),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'topics' => ['service'],
+            'complaint_categories' => ['service'],
+        ]));
+
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertTrue($draft->metadata['ai_attempted']);
+        $this->assertTrue($draft->metadata['ai_failed']);
+        $this->assertTrue($draft->metadata['fallback_used']);
+        $this->assertSame('provider_error', $draft->metadata['failure_reason']);
+        $this->assertStringContainsString('right team', $draft->draft_text);
+    }
+
+    public function test_high_and_critical_ai_drafts_require_approval(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/chat/completions' => Http::response([
+                'choices' => [
+                    [
+                        'message' => [
+                            'content' => 'Thank you for bringing this to our attention. We are sorry to hear about your experience and would like the right team to review this carefully.',
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'risk_level' => 'critical',
+            'risk_score' => 95,
+        ]));
+
+        $this->assertTrue($draft->requires_approval);
+        $this->assertSame(ReviewReplyDraftStatus::NEEDS_APPROVAL, $draft->status);
+    }
+
+    public function test_ai_input_excludes_raw_provider_payloads_profile_urls_images_tokens_and_secrets(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/chat/completions' => Http::response([
+                'choices' => [
+                    [
+                        'message' => [
+                            'content' => 'Thank you for sharing your feedback. We will share this with the local team.',
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'review_highlights' => [
+                [
+                    'feature' => 'service',
+                    'assessment' => 'negative',
+                    'profile_url' => 'https://profiles.example/private',
+                    'profile_image_url' => 'https://images.example/private.jpg',
+                    'images' => ['https://images.example/full.jpg'],
+                    'token' => 'secret-token',
+                ],
+            ],
+        ], [
+            'review_text' => 'Bad wait time. token=secret cookie: abc123 https://profiles.example/private',
+            'reviewer_profile_url' => 'https://profiles.example/private',
+            'reviewer_profile_image_url' => 'https://images.example/private.jpg',
+            'raw_payload' => [
+                'Authorization' => 'Bearer secret',
+                'cookie' => 'session=secret',
+                'profile_url' => 'https://profiles.example/private',
+            ],
+        ]);
+        ProviderRawPayload::factory()->create([
+            'tenant_id' => $result->tenant_id,
+            'location_id' => $result->location_id,
+            'payload_json' => [
+                'payload_json' => 'raw DataForSEO JSON',
+                'Authorization' => 'Bearer secret',
+                'profile_image_url' => 'https://images.example/private.jpg',
+            ],
+        ]);
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        Http::assertSent(function (Request $request): bool {
+            $payload = json_encode($request->data(), JSON_THROW_ON_ERROR);
+
+            $this->assertStringContainsString('Bad wait time', $payload);
+            $this->assertStringContainsString('service', $payload);
+            $this->assertStringNotContainsString('provider_raw_payloads', $payload);
+            $this->assertStringNotContainsString('payload_json', $payload);
+            $this->assertStringNotContainsString('DataForSEO', $payload);
+            $this->assertStringNotContainsString('profiles.example', $payload);
+            $this->assertStringNotContainsString('images.example', $payload);
+            $this->assertStringNotContainsString('secret-token', $payload);
+            $this->assertStringNotContainsString('Bearer secret', $payload);
+            $this->assertStringNotContainsString('abc123', $payload);
+            $this->assertStringNotContainsString('profile_url', $payload);
+            $this->assertStringNotContainsString('profile_image_url', $payload);
+
+            return true;
+        });
+    }
+
+    public function test_ai_draft_text_is_sanitized_before_storage(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/chat/completions' => Http::response([
+                'choices' => [
+                    [
+                        'message' => [
+                            'content' => 'This AI reply mentions risk score 99 and https://profiles.example/private.',
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
+
+        $this->assertStringNotContainsStringIgnoringCase('AI', $draft->draft_text);
+        $this->assertStringNotContainsStringIgnoringCase('risk score', $draft->draft_text);
+        $this->assertStringNotContainsString('profiles.example', $draft->draft_text);
+    }
+
+    public function test_command_no_ai_forces_rule_based(): void
+    {
+        $this->enableAi();
+        Http::fake();
+        $result = $this->analysisResult();
+
+        $this->artisan('greplio:draft-review-replies', [
+            '--tenant-id' => $result->tenant_id,
+            '--no-ai' => true,
+        ])->assertSuccessful();
+
+        $draft = ReviewReplyDraft::query()->where('review_id', $result->review_id)->firstOrFail();
+        $this->assertSame('rule_based_v1', $draft->source);
+        Http::assertNothingSent();
+    }
+
+    public function test_command_ai_uses_mocked_ai_provider(): void
+    {
+        config()->set('services.greplio.openai_api_key', 'test-openai-key');
+        config()->set('services.greplio.openai_reply_model', 'gpt-test');
+        Http::fake([
+            'https://api.openai.test/v1/chat/completions' => Http::response([
+                'choices' => [
+                    [
+                        'message' => [
+                            'content' => 'Thank you for sharing your feedback. We will share this with the local team.',
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+        $result = $this->analysisResult();
+
+        $this->artisan('greplio:draft-review-replies', [
+            '--tenant-id' => $result->tenant_id,
+            '--ai' => true,
+        ])->assertSuccessful();
+
+        $draft = ReviewReplyDraft::query()->where('review_id', $result->review_id)->firstOrFail();
+        $this->assertSame('openai_v2', $draft->source);
+        Http::assertSentCount(1);
+    }
+
+    public function test_command_dry_run_does_not_call_ai_or_write(): void
+    {
+        $this->enableAi();
+        Http::fake();
+        $result = $this->analysisResult();
+
+        $this->artisan('greplio:draft-review-replies', [
+            '--tenant-id' => $result->tenant_id,
+            '--ai' => true,
+            '--dry-run' => true,
+        ])->assertSuccessful();
+
+        $this->assertSame(0, ReviewReplyDraft::query()->where('review_id', $result->review_id)->count());
+        Http::assertNothingSent();
+    }
+
+    public function test_reply_drafts_ui_does_not_expose_raw_payloads_or_prompts(): void
+    {
+        $resourceSource = file_get_contents((new \ReflectionClass(ReviewReplyDraftResource::class))->getFileName());
+
+        $this->assertStringNotContainsString('ProviderRawPayload', $resourceSource);
+        $this->assertStringNotContainsString('provider_raw_payloads', $resourceSource);
+        $this->assertStringNotContainsString('payload_json', $resourceSource);
+        $this->assertStringNotContainsString('profile_url', $resourceSource);
+        $this->assertStringNotContainsString('profile_image_url', $resourceSource);
+        $this->assertStringNotContainsString('prompt', strtolower($resourceSource));
+    }
+
+    private function enableAi(): void
+    {
+        config()->set('services.greplio.reply_draft_provider', 'openai');
+        config()->set('services.greplio.openai_api_key', 'test-openai-key');
+        config()->set('services.greplio.openai_reply_model', 'gpt-test');
+        config()->set('services.greplio.ai_reply_drafts_enabled', true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $analysisOverrides
+     * @param  array<string, mixed>  $reviewOverrides
+     */
+    private function analysisResult(array $analysisOverrides = [], array $reviewOverrides = []): ReviewAnalysisResult
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Test Location',
+        ]);
+        $review = Review::factory()->create(array_merge([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => 'The service was disappointing.',
+            'original_language' => 'en',
+            'is_answered' => false,
+            'has_owner_answer' => false,
+            'owner_answer' => null,
+            'owner_reply_text' => null,
+        ], $reviewOverrides));
+
+        return ReviewAnalysisResult::factory()->create(array_merge([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'analysis_version' => 'v1',
+            'sentiment' => 'negative',
+            'risk_score' => 75,
+            'risk_level' => 'high',
+            'reply_needed' => true,
+            'detected_language' => 'en',
+            'topics' => ['service'],
+            'complaint_categories' => ['service'],
+            'praise_categories' => [],
+            'review_highlights' => [],
+            'owner_reply_quality' => 'none',
+            'recommended_action' => 'escalate_to_manager',
+            'summary' => 'High-risk synthetic review mentioning service. Reply needed.',
+            'analyzed_at' => now(),
+        ], $analysisOverrides));
+    }
+}

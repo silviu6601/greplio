@@ -13,8 +13,16 @@ use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\ReviewReplies\Contracts\ReviewReplyGeneratorInterface;
+use App\Services\Greplio\ReviewReplies\ReviewReplyGenerationInput;
+use App\Services\Greplio\ReviewReplies\ReviewReplyGenerationResult;
+use App\Services\Greplio\ReviewReplies\ReviewReplyGeneratorResolver;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 class ReviewReplyDraftService
 {
@@ -37,6 +45,7 @@ class ReviewReplyDraftService
 
     public function __construct(
         private BrandVoiceSettingsService $brandVoiceSettingsService,
+        private ReviewReplyGeneratorResolver $reviewReplyGeneratorResolver,
     ) {}
 
     /**
@@ -255,7 +264,8 @@ class ReviewReplyDraftService
         $strategy = $this->replyStrategy($review, $analysisResult);
         $requiresApproval = $this->requiresApproval($review, $analysisResult);
         $status = $this->draftStatus($review, $analysisResult);
-        $draftText = $this->generateDraftText($review, $analysisResult, $brandVoice, $strategy);
+        $generation = $this->generateDraft($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $options);
+        $generationResult = $generation['result'];
 
         $draft = ReviewReplyDraft::query()
             ->where('tenant_id', $review->tenant_id)
@@ -277,9 +287,9 @@ class ReviewReplyDraftService
             'review_analysis_result_id' => $analysisResult?->id,
             'review_risk_alert_id' => $riskAlert?->id,
             'status' => $status,
-            'draft_text' => $draftText,
-            'generator_slug' => 'rule_based_v1',
-            'source' => 'rule_based_v1',
+            'draft_text' => $generation['draft_text'],
+            'generator_slug' => $generationResult->provider,
+            'source' => $generationResult->provider,
             'tone' => $brandVoice?->tone,
             'language' => $analysisResult?->detected_language ?? $review->original_language,
             'risk_level' => $analysisResult?->risk_level,
@@ -291,7 +301,7 @@ class ReviewReplyDraftService
             'rejected_by_user_id' => null,
             'rejected_at' => null,
             'rejection_reason' => null,
-            'metadata' => $this->metadata($review, $analysisResult, $brandVoice, $riskAlert),
+            'metadata' => $this->metadata($review, $analysisResult, $brandVoice, $riskAlert, $generationResult, $generation['metadata']),
         ];
 
         if ($draft === null) {
@@ -364,32 +374,88 @@ class ReviewReplyDraftService
         return ReviewReplyDraftStatus::PENDING_REVIEW;
     }
 
-    private function generateDraftText(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, string $strategy): string
+    /**
+     * @param  array<string, mixed>  $options
+     * @return array{draft_text: string, result: ReviewReplyGenerationResult, metadata: array<string, mixed>}
+     */
+    private function generateDraft(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, string $strategy, bool $requiresApproval, array $options): array
     {
-        $topic = $this->humanizedFirst($analysisResult?->topics ?? []);
-        $complaint = $this->humanizedFirst($analysisResult?->complaint_categories ?? []);
-        $praise = $this->humanizedFirst($analysisResult?->praise_categories ?? []);
-        $tonePrefix = $this->tonePrefix($brandVoice);
+        $input = $this->generationInput($review, $analysisResult, $brandVoice, $strategy, $requiresApproval);
+        $provider = $this->resolveGenerator($options);
+        $aiAttempted = $provider->providerSlug() === 'openai_v2';
+        $fallbackUsed = false;
+        $failureReason = null;
 
-        $draft = match ($strategy) {
-            'deescalate_risk' => 'Thank you for bringing this to our attention. We are sorry to hear about your experience. We would like the right team to review this carefully and follow up through the appropriate channel.',
-            'address_complaint' => 'Thank you for sharing your feedback. We are sorry the '.($complaint ?: $topic ?: 'experience').' affected your visit. We will share this with the local team so they can keep improving the experience.',
-            'thank_positive' => 'Thank you for the kind review. We are glad you enjoyed the '.($praise ?: $topic ?: 'experience').', and we appreciate you taking the time to share your experience.',
-            'invite_follow_up' => 'Thank you for taking the time to share your feedback. We appreciate hearing about your experience and will share it with the local team.',
-            'acknowledge_owner_replied' => 'Thank you again for sharing your feedback. Our team has already responded and appreciates the opportunity to follow up.',
-            default => 'Thank you for taking the time to share your feedback. We appreciate hearing about your experience.',
-        };
+        try {
+            $result = $provider->generate($input);
+        } catch (Throwable $exception) {
+            Log::warning('Review reply generator failed; falling back to rule-based draft.', [
+                'provider' => $provider->providerSlug(),
+                'tenant_id' => $input->tenantId,
+                'location_id' => $input->locationId,
+                'review_id' => $input->reviewId,
+                'risk_level' => $input->riskLevel,
+                'failure_reason' => $this->safeFailureReason($exception),
+            ]);
 
-        return $this->sanitize(trim($tonePrefix.$draft), $brandVoice);
+            $result = $this->reviewReplyGeneratorResolver->fallback()->generate($input);
+            $aiAttempted = $aiAttempted || $provider->providerSlug() !== 'rule_based_v1';
+            $fallbackUsed = true;
+            $failureReason = $this->safeFailureReason($exception);
+        }
+
+        return [
+            'draft_text' => $this->sanitize($result->draftText, $brandVoice),
+            'result' => $result,
+            'metadata' => [
+                'ai_attempted' => $aiAttempted,
+                'ai_failed' => $fallbackUsed,
+                'fallback_used' => $fallbackUsed,
+                'failure_reason' => $failureReason,
+            ],
+        ];
     }
 
-    private function tonePrefix(?BrandVoiceSetting $brandVoice): string
+    /**
+     * @param  array<string, mixed>  $options
+     */
+    private function resolveGenerator(array $options): ReviewReplyGeneratorInterface
     {
-        return match ($brandVoice?->tone) {
-            'warm', 'friendly' => '',
-            'professional', 'legal-safe', 'healthcare-safe' => '',
-            default => '',
-        };
+        return $this->reviewReplyGeneratorResolver->resolve(
+            providerOverride: filled($options['provider'] ?? null) ? (string) $options['provider'] : null,
+            forceAi: (bool) ($options['ai'] ?? false),
+            forceRuleBased: (bool) ($options['no_ai'] ?? false),
+        );
+    }
+
+    private function generationInput(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, string $strategy, bool $requiresApproval): ReviewReplyGenerationInput
+    {
+        $review->loadMissing('location');
+
+        return new ReviewReplyGenerationInput(
+            tenantId: (int) $review->tenant_id,
+            locationId: (int) $review->location_id,
+            reviewId: (int) $review->id,
+            locationName: $this->safeText($review->location?->name),
+            rating: $review->rating === null ? null : (int) $review->rating,
+            reviewText: $this->safeText($review->review_text),
+            originalLanguage: $this->safeText($review->original_language),
+            sentiment: $this->safeText($analysisResult?->sentiment ?? $review->sentiment),
+            riskLevel: $this->safeText($analysisResult?->risk_level),
+            riskScore: $analysisResult?->risk_score === null ? null : (int) $analysisResult->risk_score,
+            replyNeeded: (bool) ($analysisResult?->reply_needed ?? true),
+            topics: $this->safeStringList($analysisResult?->topics ?? []),
+            complaintCategories: $this->safeStringList($analysisResult?->complaint_categories ?? []),
+            praiseCategories: $this->safeStringList($analysisResult?->praise_categories ?? []),
+            reviewHighlights: $this->safeArray($analysisResult?->review_highlights ?? []),
+            hasOwnerAnswer: $this->reviewHasOwnerAnswer($review),
+            recommendedAction: $this->safeText($analysisResult?->recommended_action),
+            brandVoiceTone: $this->safeText($brandVoice?->tone),
+            brandVoiceStyle: $this->safeText($brandVoice?->summary()),
+            language: $this->safeText($analysisResult?->detected_language ?? $review->original_language),
+            requiresApproval: $requiresApproval,
+            replyStrategy: $strategy,
+        );
     }
 
     private function sanitize(string $draft, ?BrandVoiceSetting $brandVoice): string
@@ -399,9 +465,10 @@ class ReviewReplyDraftService
         }
 
         $draft = preg_replace('/https?:\/\/\S+/i', '', $draft) ?? $draft;
+        $draft = preg_replace('/\bAI\b/i', '', $draft) ?? $draft;
         $draft = preg_replace('/\s+/', ' ', $draft) ?? $draft;
 
-        return trim(Str::limit($draft, 1000, ''));
+        return trim(Str::limit($draft, (int) config('services.greplio.ai_reply_max_length', 900), ''));
     }
 
     /**
@@ -415,14 +482,94 @@ class ReviewReplyDraftService
         ))));
     }
 
+    private function safeText(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $value = preg_replace('/https?:\/\/\S+/i', '[redacted-url]', $value) ?? $value;
+        $value = preg_replace('/\b(authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|token|cookie|session[_-]?id|csrf[_-]?token|password)\s*[:=]\s*\S+/i', '$1=[redacted]', $value) ?? $value;
+        $value = preg_replace('/([?&](?:token|access_token|refresh_token|api_key|session|session_id|csrf|csrf_token)=)[^&\s]+/i', '$1[redacted]', $value) ?? $value;
+        $value = preg_replace('/\s+/', ' ', $value) ?? $value;
+
+        return trim(Str::limit($value, 1200, ''));
+    }
+
     /**
      * @param  array<int, mixed>  $values
+     * @return array<int, string>
      */
-    private function humanizedFirst(array $values): ?string
+    private function safeStringList(array $values): array
     {
-        $value = collect($values)->first(fn (mixed $item): bool => filled($item));
+        return array_values(array_filter(array_map(
+            fn (mixed $value): ?string => $this->safeText((string) $value),
+            $values,
+        )));
+    }
 
-        return filled($value) ? str((string) $value)->replace('_', ' ')->lower()->toString() : null;
+    /**
+     * @param  array<int|string, mixed>  $values
+     * @return array<int|string, mixed>
+     */
+    private function safeArray(array $values): array
+    {
+        $safe = [];
+
+        foreach ($values as $key => $value) {
+            $normalizedKey = str((string) $key)->lower()->toString();
+
+            if (in_array($normalizedKey, [
+                'authorization',
+                'auth',
+                'api_key',
+                'access_token',
+                'refresh_token',
+                'cookie',
+                'cookies',
+                'session',
+                'session_id',
+                'csrf',
+                'csrf_token',
+                'token',
+                'password',
+                'credentials',
+                'profile_url',
+                'profile_image_url',
+                'reviewer_profile_url',
+                'reviewer_profile_image_url',
+                'image_url',
+                'image_urls',
+                'images',
+                'url',
+                'urls',
+                'xpath',
+                'raw_payload',
+                'payload_json',
+                'provider_raw_payloads',
+            ], true)) {
+                continue;
+            }
+
+            if (is_array($value)) {
+                $safe[$key] = $this->safeArray($value);
+
+                continue;
+            }
+
+            $safe[$key] = is_string($value) ? $this->safeText($value) : $value;
+        }
+
+        return $safe;
+    }
+
+    private function safeFailureReason(Throwable $exception): string
+    {
+        return match (true) {
+            $exception instanceof ConnectionException => 'connection_error',
+            $exception instanceof RequestException => 'provider_error',
+            default => 'generation_error',
+        };
     }
 
     private function reviewHasOwnerAnswer(Review $review): bool
@@ -436,10 +583,23 @@ class ReviewReplyDraftService
     /**
      * @return array<string, mixed>
      */
-    private function metadata(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, ?ReviewRiskAlert $riskAlert): array
+    /**
+     * @param  array<string, mixed>  $generationMetadata
+     * @return array<string, mixed>
+     */
+    private function metadata(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, ?ReviewRiskAlert $riskAlert, ReviewReplyGenerationResult $generationResult, array $generationMetadata): array
     {
         return [
-            'source' => 'rule_based_v1',
+            'source' => $generationResult->provider,
+            'provider' => $generationResult->provider,
+            'model' => $generationResult->model,
+            'prompt_version' => $generationResult->promptVersion,
+            'ai_attempted' => $generationMetadata['ai_attempted'],
+            'ai_failed' => $generationMetadata['ai_failed'],
+            'fallback_used' => $generationMetadata['fallback_used'],
+            'failure_reason' => $generationMetadata['failure_reason'],
+            'safety_flags' => $generationResult->safetyFlags,
+            'generator_metadata' => $generationResult->metadata,
             'brand_voice_tone' => $brandVoice?->tone,
             'brand_voice_summary' => $brandVoice?->summary(),
             'review_analysis_result_id' => $analysisResult?->id,

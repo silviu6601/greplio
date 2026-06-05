@@ -135,6 +135,13 @@ return [
     'greplio' => [
         'ai_reply_provider' => env('GREPLIO_AI_REPLY_PROVIDER', 'local'),
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
+        'reply_draft_provider' => env('GREPLIO_REPLY_DRAFT_PROVIDER', 'rule_based'),
+        'openai_api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),
+        'openai_reply_model' => env('GREPLIO_OPENAI_REPLY_MODEL', env('GREPLIO_AI_REPLY_MODEL')),
+        'openai_base_url' => env('GREPLIO_OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+        'ai_reply_drafts_enabled' => env('GREPLIO_AI_REPLY_DRAFTS_ENABLED', false),
+        'ai_reply_prompt_version' => env('GREPLIO_AI_REPLY_PROMPT_VERSION', 'v1'),
+        'ai_reply_max_length' => env('GREPLIO_AI_REPLY_MAX_LENGTH', 900),
         'store_provider_raw_payloads' => env('GREPLIO_STORE_PROVIDER_RAW_PAYLOADS', true),
         'provider_raw_payload_retention_days' => env('GREPLIO_PROVIDER_RAW_PAYLOAD_RETENTION_DAYS', 180),
         'show_raw_provider_payloads' => env('GREPLIO_SHOW_RAW_PROVIDER_PAYLOADS', false),
