@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Review extends Model
 {
@@ -115,5 +116,15 @@ class Review extends Model
     public function analysisSources(): HasMany
     {
         return $this->hasMany(ReviewAnalysisSource::class);
+    }
+
+    public function analysisResults(): HasMany
+    {
+        return $this->hasMany(ReviewAnalysisResult::class);
+    }
+
+    public function latestAnalysisResult(): HasOne
+    {
+        return $this->hasOne(ReviewAnalysisResult::class)->latestOfMany('analyzed_at');
     }
 }

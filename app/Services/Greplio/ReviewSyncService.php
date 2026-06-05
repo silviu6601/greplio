@@ -26,6 +26,7 @@ class ReviewSyncService
         private DataForSeoDiagnosticsLogger $diagnosticsLogger,
         private ProviderRawPayloadService $providerRawPayloadService,
         private ReviewAnalysisSourceService $reviewAnalysisSourceService,
+        private ReviewIntelligenceService $reviewIntelligenceService,
     ) {}
 
     /**
@@ -264,11 +265,15 @@ class ReviewSyncService
                 );
 
                 if ($provider->providerSlug() === 'dataforseo') {
-                    $this->reviewAnalysisSourceService->syncFromDataForSeoReview(
+                    $analysisSource = $this->reviewAnalysisSourceService->syncFromDataForSeoReview(
                         $review->refresh(),
                         $reviewData,
                         is_array($reviewData['source_result_summary'] ?? null) ? $reviewData['source_result_summary'] : null,
                     );
+
+                    $this->reviewIntelligenceService->analyze($analysisSource, [
+                        'industry_keywords' => $this->industryKeywords($location, $options),
+                    ]);
                 }
 
                 $this->reviewReplyDraftService->createDraftForReview($review, array_merge($options, [
