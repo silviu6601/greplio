@@ -7,6 +7,7 @@ use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewSyncRun;
+use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewRawPayloads;
 use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewSyncMetadata;
 use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
 use App\Services\Greplio\ReviewProviders\ReviewProviderNotReadyException;
@@ -23,6 +24,8 @@ class ReviewSyncService
         private IndustryOnboardingPackService $industryOnboardingPackService,
         private GreplioAlertService $greplioAlertService,
         private DataForSeoDiagnosticsLogger $diagnosticsLogger,
+        private ProviderRawPayloadService $providerRawPayloadService,
+        private ReviewAnalysisSourceService $reviewAnalysisSourceService,
     ) {}
 
     /**
@@ -37,8 +40,10 @@ class ReviewSyncService
 
         try {
             $reviews = $provider->fetchReviews($location, $identity, $options);
-            [$newReviewsCount, $updatedReviewsCount] = $this->upsertReviews($location, $provider, $identity, $reviews, $options);
             $providerSyncRunData = $this->providerSyncRunData($provider);
+            $externalTaskId = $providerSyncRunData['raw_task_id'] ?? $syncRun->raw_task_id;
+            $this->storeReviewProviderPayloads($location, $provider, $syncRun, $externalTaskId);
+            [$newReviewsCount, $updatedReviewsCount] = $this->upsertReviews($location, $provider, $identity, $reviews, $options, $externalTaskId);
 
             $syncRun->update([
                 'status' => ReviewSyncStatus::COMPLETED,
@@ -187,9 +192,9 @@ class ReviewSyncService
      * @param  array<int, array<string, mixed>>  $reviews
      * @return array{0: int, 1: int}
      */
-    private function upsertReviews(Location $location, ReviewProviderInterface $provider, ?ExternalLocationIdentity $identity, array $reviews, array $options): array
+    private function upsertReviews(Location $location, ReviewProviderInterface $provider, ?ExternalLocationIdentity $identity, array $reviews, array $options, ?string $externalTaskId): array
     {
-        return DB::transaction(function () use ($location, $provider, $identity, $reviews, $options): array {
+        return DB::transaction(function () use ($location, $provider, $identity, $reviews, $options, $externalTaskId): array {
             $newReviewsCount = 0;
             $updatedReviewsCount = 0;
 
@@ -214,8 +219,17 @@ class ReviewSyncService
                         'original_language',
                         'reviewed_at',
                         'owner_reply_text',
+                        'owner_answer',
+                        'original_owner_answer',
                         'owner_replied_at',
+                        'owner_answered_at',
                         'is_answered',
+                        'has_owner_answer',
+                        'local_guide',
+                        'reviewer_reviews_count',
+                        'reviewer_photos_count',
+                        'images_count',
+                        'source_synced_at',
                         'sentiment',
                         'is_risky',
                         'risk_score',
@@ -235,10 +249,27 @@ class ReviewSyncService
                 $reviewAlreadyExists ? $updatedReviewsCount++ : $newReviewsCount++;
                 $review->save();
 
+                $sourcePayloadHash = $this->storeReviewItemPayload($location, $provider, $review, $reviewData, $externalTaskId);
+
+                if ($sourcePayloadHash !== null) {
+                    $review->forceFill([
+                        'source_payload_hash' => $sourcePayloadHash,
+                        'source_synced_at' => $review->source_synced_at ?? now(),
+                    ])->save();
+                }
+
                 $this->reviewRiskClassifier->classify(
                     $review,
                     $this->industryKeywords($location, $options),
                 );
+
+                if ($provider->providerSlug() === 'dataforseo') {
+                    $this->reviewAnalysisSourceService->syncFromDataForSeoReview(
+                        $review->refresh(),
+                        $reviewData,
+                        is_array($reviewData['source_result_summary'] ?? null) ? $reviewData['source_result_summary'] : null,
+                    );
+                }
 
                 $this->reviewReplyDraftService->createDraftForReview($review, array_merge($options, [
                     'tenant' => $location->tenant,
@@ -251,6 +282,77 @@ class ReviewSyncService
 
             return [$newReviewsCount, $updatedReviewsCount];
         });
+    }
+
+    private function storeReviewProviderPayloads(Location $location, ReviewProviderInterface $provider, ReviewSyncRun $syncRun, mixed $externalTaskId): void
+    {
+        if (! $provider instanceof ProvidesReviewRawPayloads || $provider->providerSlug() !== 'dataforseo') {
+            return;
+        }
+
+        $taskGetResponse = $provider->latestReviewTaskGetResponse();
+        $taskId = filled($externalTaskId) ? (string) $externalTaskId : $syncRun->raw_task_id;
+
+        if ($taskGetResponse !== null) {
+            $this->providerRawPayloadService->store(
+                $location->tenant,
+                $location,
+                $provider->providerSlug(),
+                'reviews_task_get_response',
+                $taskGetResponse,
+                $syncRun,
+                $taskId,
+            );
+        }
+
+        foreach ($provider->latestReviewResultSummaries() as $resultSummary) {
+            $this->providerRawPayloadService->store(
+                $location->tenant,
+                $location,
+                $provider->providerSlug(),
+                'reviews_result_summary',
+                $resultSummary,
+                $syncRun,
+                $taskId,
+                $this->externalResultObjectId($resultSummary),
+            );
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $reviewData
+     */
+    private function storeReviewItemPayload(Location $location, ReviewProviderInterface $provider, Review $review, array $reviewData, ?string $externalTaskId): ?string
+    {
+        if ($provider->providerSlug() !== 'dataforseo' || ! is_array($reviewData['raw_payload'] ?? null)) {
+            return null;
+        }
+
+        $payload = $reviewData['raw_payload'];
+        $storedPayload = $this->providerRawPayloadService->store(
+            $location->tenant,
+            $location,
+            $provider->providerSlug(),
+            'review_item',
+            $payload,
+            $review,
+            $externalTaskId,
+            $review->external_review_id,
+        );
+
+        return $storedPayload?->payload_hash ?? $this->providerRawPayloadService->sanitizedHash($payload);
+    }
+
+    /**
+     * @param  array<string, mixed>  $resultSummary
+     */
+    private function externalResultObjectId(array $resultSummary): ?string
+    {
+        $externalObjectId = data_get($resultSummary, 'place_id')
+            ?? data_get($resultSummary, 'cid')
+            ?? data_get($resultSummary, 'feature_id');
+
+        return filled($externalObjectId) ? (string) $externalObjectId : null;
     }
 
     /**

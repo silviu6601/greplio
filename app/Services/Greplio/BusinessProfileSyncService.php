@@ -8,6 +8,7 @@ use App\Models\BusinessProfileSyncRun;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Services\Greplio\BusinessProfileProviders\Contracts\BusinessProfileProviderInterface;
+use App\Services\Greplio\BusinessProfileProviders\Contracts\ProvidesBusinessProfileRawPayloads;
 use App\Services\Greplio\BusinessProfileProviders\Contracts\ProvidesBusinessProfileSyncMetadata;
 use App\Services\Greplio\ReviewProviders\ReviewProviderNotReadyException;
 use Illuminate\Support\Arr;
@@ -18,6 +19,7 @@ class BusinessProfileSyncService
 {
     public function __construct(
         private DataForSeoDiagnosticsLogger $diagnosticsLogger,
+        private ProviderRawPayloadService $providerRawPayloadService,
     ) {}
 
     /**
@@ -63,6 +65,8 @@ class BusinessProfileSyncService
                     'provider_slug' => $provider->providerSlug(),
                 ],
             ));
+
+            $this->storeBusinessProfileProviderPayloads($location, $provider, $syncRun, $snapshot, $providerSyncRunData['raw_task_id'] ?? $syncRun->raw_task_id);
 
             $syncRun->update([
                 'status' => ReviewSyncStatus::COMPLETED,
@@ -187,6 +191,43 @@ class BusinessProfileSyncService
             'metadata_keys' => array_keys($syncRun->metadata ?? []),
             'decision' => $decision,
         ]);
+    }
+
+    private function storeBusinessProfileProviderPayloads(Location $location, BusinessProfileProviderInterface $provider, BusinessProfileSyncRun $syncRun, BusinessProfileSnapshot $snapshot, mixed $externalTaskId): void
+    {
+        if (! $provider instanceof ProvidesBusinessProfileRawPayloads || $provider->providerSlug() !== 'dataforseo') {
+            return;
+        }
+
+        $taskId = filled($externalTaskId) ? (string) $externalTaskId : $syncRun->raw_task_id;
+        $taskGetResponse = $provider->latestBusinessProfileTaskGetResponse();
+
+        if ($taskGetResponse !== null) {
+            $this->providerRawPayloadService->store(
+                $location->tenant,
+                $location,
+                $provider->providerSlug(),
+                'business_profile_task_get_response',
+                $taskGetResponse,
+                $syncRun,
+                $taskId,
+            );
+        }
+
+        $businessProfileResult = $provider->latestBusinessProfileResult();
+
+        if ($businessProfileResult !== null) {
+            $this->providerRawPayloadService->store(
+                $location->tenant,
+                $location,
+                $provider->providerSlug(),
+                'business_profile_result',
+                $businessProfileResult,
+                $snapshot,
+                $taskId,
+                filled($snapshot->business_name) ? $snapshot->business_name : null,
+            );
+        }
     }
 
     /**

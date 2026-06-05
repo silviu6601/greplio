@@ -135,6 +135,9 @@ return [
     'greplio' => [
         'ai_reply_provider' => env('GREPLIO_AI_REPLY_PROVIDER', 'local'),
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),
+        'store_provider_raw_payloads' => env('GREPLIO_STORE_PROVIDER_RAW_PAYLOADS', true),
+        'provider_raw_payload_retention_days' => env('GREPLIO_PROVIDER_RAW_PAYLOAD_RETENTION_DAYS', 180),
+        'show_raw_provider_payloads' => env('GREPLIO_SHOW_RAW_PROVIDER_PAYLOADS', false),
     ],
 
 ];

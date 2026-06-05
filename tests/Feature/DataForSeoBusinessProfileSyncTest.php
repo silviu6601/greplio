@@ -11,6 +11,7 @@ use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
+use App\Models\ProviderRawPayload;
 use App\Models\ReputationTask;
 use App\Models\Review;
 use App\Services\Greplio\BusinessProfileProviders\DataForSeoBusinessProfileProvider;
@@ -23,6 +24,7 @@ use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoException;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
@@ -272,6 +274,81 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
             && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_get/profile-ready-task');
         Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST');
+    }
+
+    public function test_business_profile_sync_stores_sanitized_task_get_and_result_payloads(): void
+    {
+        config()->set('services.greplio.store_provider_raw_payloads', true);
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        $identity = ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'cid' => '1234567890123456789',
+            'place_id' => 'place-fixture-1',
+        ]);
+        $syncRun = BusinessProfileSyncRun::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'business-profile-task-fixture',
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/my_business_info/task_get/business-profile-task-fixture' => Http::response($this->businessProfileFixture()),
+        ]);
+
+        app(BusinessProfileSyncService::class)->sync($location, $this->provider(), $identity, [
+            'business_profile_sync_run_id' => $syncRun->id,
+            'task_id' => 'business-profile-task-fixture',
+        ]);
+
+        $snapshot = BusinessProfileSnapshot::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->firstOrFail();
+
+        $this->assertSame('Greplio Coffee Downtown', $snapshot->business_name);
+        $this->assertSame(4.7, $snapshot->rating);
+        $this->assertSame(321, $snapshot->review_count);
+        $this->assertSame(['Cafe'], $snapshot->additional_categories);
+        $this->assertSame('100 Main St, Austin, TX', $snapshot->address);
+        $this->assertSame('+1 512-555-0100', $snapshot->phone);
+        $this->assertSame('https://www.greplio.example/downtown?token=website-secret', $snapshot->website);
+        $this->assertSame('greplio.example', $snapshot->domain);
+        $this->assertSame(['monday' => '8:00-17:00', 'tuesday' => '8:00-17:00'], $snapshot->work_hours);
+        $this->assertSame(24, $snapshot->total_photos);
+        $this->assertTrue($snapshot->is_claimed);
+        $this->assertSame(30.2672, $snapshot->latitude);
+        $this->assertSame(-97.7431, $snapshot->longitude);
+
+        $taskPayload = ProviderRawPayload::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('payload_type', 'business_profile_task_get_response')
+            ->firstOrFail();
+        $resultPayload = ProviderRawPayload::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('payload_type', 'business_profile_result')
+            ->firstOrFail();
+
+        $this->assertSame('BusinessProfileSyncRun', $taskPayload->source_type);
+        $this->assertSame($syncRun->id, $taskPayload->source_id);
+        $this->assertSame('business-profile-task-fixture', $taskPayload->external_task_id);
+        $this->assertSame('BusinessProfileSnapshot', $resultPayload->source_type);
+        $this->assertSame($snapshot->id, $resultPayload->source_id);
+        $this->assertSame('Greplio Coffee Downtown', $resultPayload->external_object_id);
+        $this->assertFalse(Arr::has($taskPayload->payload_json, 'Authorization'));
+        $this->assertFalse(Arr::has($taskPayload->payload_json, 'cookies'));
+        $this->assertFalse(Arr::has($taskPayload->payload_json, 'tasks.0.data.access_token'));
+        $this->assertFalse(Arr::has($resultPayload->payload_json, 'refresh_token'));
+        $this->assertFalse(Arr::has($resultPayload->payload_json, 'csrf'));
+        $this->assertSame('https://www.greplio.example/downtown?token=[redacted]', $resultPayload->payload_json['url']);
+        $this->assertSame('Greplio Coffee Downtown', $resultPayload->payload_json['title']);
+        $this->assertSame(4.7, $resultPayload->payload_json['rating']['value']);
     }
 
     public function test_task_post_includes_business_profile_pingback_url_and_does_not_call_task_get_immediately(): void
@@ -963,6 +1040,16 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
                 ],
             ],
         ];
+    }
+
+    private function businessProfileFixture(): array
+    {
+        return json_decode(
+            file_get_contents(base_path('tests/Fixtures/dataforseo/google_my_business_info_task_get_response.json')),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
     }
 
     /**

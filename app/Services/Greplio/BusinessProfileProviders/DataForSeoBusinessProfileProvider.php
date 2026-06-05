@@ -5,6 +5,7 @@ namespace App\Services\Greplio\BusinessProfileProviders;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Services\Greplio\BusinessProfileProviders\Contracts\BusinessProfileProviderInterface;
+use App\Services\Greplio\BusinessProfileProviders\Contracts\ProvidesBusinessProfileRawPayloads;
 use App\Services\Greplio\BusinessProfileProviders\Contracts\ProvidesBusinessProfileSyncMetadata;
 use App\Services\Greplio\DataForSeoBusinessProfilePingbackUrlService;
 use App\Services\Greplio\DataForSeoDiagnosticsLogger;
@@ -16,7 +17,7 @@ use App\Services\Greplio\ReviewProviders\ReviewProviderNotReadyException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
-class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterface, ProvidesBusinessProfileSyncMetadata
+class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterface, ProvidesBusinessProfileRawPayloads, ProvidesBusinessProfileSyncMetadata
 {
     private ?string $latestTaskId = null;
 
@@ -37,6 +38,16 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
      * @var array<string, mixed>
      */
     private array $latestRequestMetadata = [];
+
+    /**
+     * @var array<string, mixed>|null
+     */
+    private ?array $latestTaskGetResponse = null;
+
+    /**
+     * @var array<string, mixed>|null
+     */
+    private ?array $latestBusinessProfileResult = null;
 
     public function __construct(
         private DataForSeoClient $client,
@@ -64,11 +75,14 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
         $this->latestTaskWasCreated = false;
         $this->latestTaskIds = [];
         $this->latestRequestMetadata = [];
+        $this->latestTaskGetResponse = null;
+        $this->latestBusinessProfileResult = null;
 
         if (filled($options['task_id'] ?? null)) {
             $this->latestTaskId = (string) $options['task_id'];
 
             $taskResultResponse = $this->client->getGoogleMyBusinessInfoTask($this->latestTaskId);
+            $this->latestTaskGetResponse = $taskResultResponse;
             $ready = $this->taskIsReady($taskResultResponse);
 
             $this->diagnosticsLogger->debug('dataforseo.business_profile.task_get.response', [
@@ -156,12 +170,23 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
         }
 
         $item = $this->extractProfileItem($taskResultResponse);
+        $this->latestBusinessProfileResult = $item;
 
         if ($item === null) {
             throw new DataForSeoException('DataForSEO did not return business profile data for this location. Check the Google Place ID/CID.');
         }
 
         return $this->normalizeProfile($item);
+    }
+
+    public function latestBusinessProfileTaskGetResponse(): ?array
+    {
+        return $this->latestTaskGetResponse;
+    }
+
+    public function latestBusinessProfileResult(): ?array
+    {
+        return $this->latestBusinessProfileResult;
     }
 
     /**

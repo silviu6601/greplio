@@ -8,13 +8,15 @@ use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\DataForSeoLocationParameterBuilder;
 use App\Services\Greplio\DataForSeoReviewPingbackUrlService;
 use App\Services\Greplio\GoogleMapsCidService;
+use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewRawPayloads;
 use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewSyncMetadata;
 use App\Services\Greplio\ReviewProviders\Contracts\ReviewProviderInterface;
 use App\Services\Greplio\ReviewProviders\ReviewProviderNotReadyException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Throwable;
 
-class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProviderInterface
+class DataForSeoReviewProvider implements ProvidesReviewRawPayloads, ProvidesReviewSyncMetadata, ReviewProviderInterface
 {
     private ?string $latestTaskId = null;
 
@@ -37,6 +39,16 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
      * @var array<string, mixed>
      */
     private array $latestLocationMetadata = [];
+
+    /**
+     * @var array<string, mixed>|null
+     */
+    private ?array $latestTaskGetResponse = null;
+
+    /**
+     * @var array<int, array<string, mixed>>
+     */
+    private array $latestResultSummaries = [];
 
     public function __construct(
         private DataForSeoClient $client,
@@ -70,6 +82,8 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
         $this->latestTaskWasCreated = false;
         $this->latestTaskIds = [];
         $this->latestLocationMetadata = [];
+        $this->latestTaskGetResponse = null;
+        $this->latestResultSummaries = [];
 
         if (filled($options['task_id'] ?? null)) {
             $this->latestTaskId = (string) $options['task_id'];
@@ -159,6 +173,8 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
         }
 
         $taskResultResponse = $this->client->getGoogleReviewsTask($this->latestTaskId);
+        $this->latestTaskGetResponse = $taskResultResponse;
+        $this->latestResultSummaries = $this->extractReviewResultSummaries($taskResultResponse);
         $ready = $this->taskIsReady($taskResultResponse);
 
         $this->diagnosticsLogger->debug('dataforseo.reviews.task_get.response', [
@@ -180,14 +196,28 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
             throw new ReviewProviderNotReadyException($this->latestTaskId, 'DataForSEO review task is not ready yet.');
         }
 
-        if ($this->extractReviewItems($taskResultResponse) === []) {
+        $reviewItems = $this->extractReviewItemsWithResultSummaries($taskResultResponse);
+
+        if ($reviewItems === []) {
             return [];
         }
 
-        return collect($this->extractReviewItems($taskResultResponse))
-            ->map(fn (array $item): array => $this->normalizeReview($item))
+        return collect($reviewItems)
+            ->map(fn (array $reviewItem): array => $this->normalizeReview($reviewItem['item']) + [
+                'source_result_summary' => $reviewItem['result_summary'],
+            ])
             ->values()
             ->all();
+    }
+
+    public function latestReviewTaskGetResponse(): ?array
+    {
+        return $this->latestTaskGetResponse;
+    }
+
+    public function latestReviewResultSummaries(): array
+    {
+        return $this->latestResultSummaries;
     }
 
     /**
@@ -339,6 +369,70 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
         return is_array($items) ? array_values(array_filter($items, 'is_array')) : [];
     }
 
+    /**
+     * @return array<int, array{item: array<string, mixed>, result_summary: array<string, mixed>}>
+     */
+    private function extractReviewItemsWithResultSummaries(array $response): array
+    {
+        $results = data_get($response, 'tasks.0.result', []);
+
+        if (! is_array($results)) {
+            return [];
+        }
+
+        if (! array_is_list($results)) {
+            $results = [$results];
+        }
+
+        $reviewItems = [];
+
+        foreach ($results as $result) {
+            if (! is_array($result)) {
+                continue;
+            }
+
+            $summary = Arr::except($result, ['items']);
+            $items = data_get($result, 'items', []);
+
+            if (! is_array($items)) {
+                continue;
+            }
+
+            foreach ($items as $item) {
+                if (is_array($item)) {
+                    $reviewItems[] = [
+                        'item' => $item,
+                        'result_summary' => $summary,
+                    ];
+                }
+            }
+        }
+
+        return $reviewItems;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function extractReviewResultSummaries(array $response): array
+    {
+        $results = data_get($response, 'tasks.0.result', []);
+
+        if (! is_array($results)) {
+            return [];
+        }
+
+        if (! array_is_list($results)) {
+            $results = [$results];
+        }
+
+        return collect($results)
+            ->filter(fn (mixed $result): bool => is_array($result))
+            ->map(fn (array $result): array => Arr::except($result, ['items']))
+            ->values()
+            ->all();
+    }
+
     private function normalizeReview(array $item): array
     {
         $ownerReplyText = $this->firstFilled($item, [
@@ -350,6 +444,7 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
         ]);
         $ownerRepliedAt = $this->parseDate($this->firstFilled($item, [
             'owner_answer_timestamp',
+            'owner_timestamp',
             'owner_answer_datetime_utc',
             'owner_replied_at',
             'response.timestamp',
@@ -370,8 +465,17 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
             'original_language' => $this->firstFilled($item, ['original_language', 'language_code', 'language']),
             'reviewed_at' => $this->parseDate($this->firstFilled($item, ['timestamp', 'datetime_utc', 'reviewed_at', 'time'])),
             'owner_reply_text' => $ownerReplyText,
+            'owner_answer' => $ownerReplyText,
+            'original_owner_answer' => $this->firstFilled($item, ['original_owner_answer', 'original_owner_reply_text']),
             'owner_replied_at' => $ownerRepliedAt,
+            'owner_answered_at' => $ownerRepliedAt,
             'is_answered' => filled($ownerReplyText) || $ownerRepliedAt !== null,
+            'has_owner_answer' => filled($ownerReplyText) || $ownerRepliedAt !== null,
+            'local_guide' => $this->boolOrNull($this->firstFilled($item, ['local_guide', 'is_local_guide'])),
+            'reviewer_reviews_count' => $this->intOrNull($this->firstFilled($item, ['reviews_count', 'reviewer_reviews_count'])),
+            'reviewer_photos_count' => $this->intOrNull($this->firstFilled($item, ['photos_count', 'reviewer_photos_count'])),
+            'images_count' => $this->imagesCount($item),
+            'source_synced_at' => now(),
             'synced_at' => now(),
             'raw_payload' => $item,
         ];
@@ -402,6 +506,31 @@ class DataForSeoReviewProvider implements ProvidesReviewSyncMetadata, ReviewProv
         }
 
         return null;
+    }
+
+    private function boolOrNull(mixed $value): ?bool
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
+    }
+
+    private function intOrNull(mixed $value): ?int
+    {
+        return is_numeric($value) ? (int) $value : null;
+    }
+
+    private function imagesCount(array $item): int
+    {
+        $images = data_get($item, 'images');
+
+        if (is_array($images)) {
+            return count($images);
+        }
+
+        return (int) ($this->intOrNull(data_get($item, 'images_count')) ?? 0);
     }
 
     private function parseDate(mixed $value): ?Carbon
