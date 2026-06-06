@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Constants\ReviewReplyDraftStatus;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
+use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\ProviderRawPayload;
 use App\Models\Review;
@@ -69,7 +70,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
     {
         $this->enableAi();
         Http::fake([
-            'https://api.openai.test/v1/chat/completions' => Http::response([
+            'https://api.openai.test/v1/responses' => Http::response([
                 'choices' => [
                     [
                         'message' => [
@@ -100,7 +101,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
     {
         $this->enableAi();
         Http::fake([
-            'https://api.openai.test/v1/chat/completions' => Http::response(['error' => ['message' => 'Synthetic failure.']], 500),
+            'https://api.openai.test/v1/responses' => Http::response(['error' => ['message' => 'Synthetic failure.']], 500),
         ]);
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
@@ -112,7 +113,9 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertTrue($draft->metadata['ai_attempted']);
         $this->assertTrue($draft->metadata['ai_failed']);
         $this->assertTrue($draft->metadata['fallback_used']);
-        $this->assertSame('provider_error', $draft->metadata['failure_reason']);
+        $this->assertSame('openai_5xx', $draft->metadata['failure_reason']);
+        $this->assertSame(500, $draft->metadata['openai_status']);
+        $this->assertSame('Synthetic failure.', $draft->metadata['openai_safe_message']);
         $this->assertStringContainsString('right team', $draft->draft_text);
     }
 
@@ -120,7 +123,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
     {
         $this->enableAi();
         Http::fake([
-            'https://api.openai.test/v1/chat/completions' => Http::response([
+            'https://api.openai.test/v1/responses' => Http::response([
                 'choices' => [
                     [
                         'message' => [
@@ -144,7 +147,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
     {
         $this->enableAi();
         Http::fake([
-            'https://api.openai.test/v1/chat/completions' => Http::response([
+            'https://api.openai.test/v1/responses' => Http::response([
                 'choices' => [
                     [
                         'message' => [
@@ -207,11 +210,74 @@ class AiReviewReplyDraftsTest extends FeatureTest
         });
     }
 
+    public function test_ai_input_includes_safe_local_seo_context_and_token_budget(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the kind review. We are glad you enjoyed the brunch at Greplio Cafe.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['brunch', 'food_poisoning', 'refund'],
+            'praise_categories' => ['friendly_service'],
+            'complaint_categories' => [],
+            'review_highlights' => [
+                ['feature' => 'patio seating'],
+                ['feature' => 'profile_url', 'profile_url' => 'https://profiles.example/private'],
+            ],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great brunch and friendly service.',
+        ]);
+        $result->location->update([
+            'name' => 'Greplio Cafe',
+            'city' => 'Austin',
+            'state' => 'TX',
+            'country' => 'US',
+        ]);
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $result->tenant_id,
+            'location_id' => $result->location_id,
+            'business_name' => 'Greplio Cafe',
+            'primary_category' => 'Restaurant',
+            'additional_categories' => ['Breakfast Restaurant', 'refund help'],
+            'main_image_url' => 'https://images.example/private.jpg',
+            'raw_payload' => [
+                'payload_json' => 'raw DataForSEO JSON',
+            ],
+        ]);
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        Http::assertSent(function (Request $request): bool {
+            $payload = $request->data();
+            $json = json_encode($payload, JSON_THROW_ON_ERROR);
+
+            $this->assertSame(500, $payload['max_output_tokens']);
+            $this->assertStringContainsString('Greplio Cafe', $json);
+            $this->assertStringContainsString('Austin', $json);
+            $this->assertStringContainsString('Restaurant', $json);
+            $this->assertStringContainsString('brunch', $json);
+            $this->assertStringContainsString('friendly service', $json);
+            $this->assertStringNotContainsString('food poisoning', $json);
+            $this->assertStringNotContainsString('refund help', $json);
+            $this->assertStringNotContainsString('raw DataForSEO JSON', $json);
+            $this->assertStringNotContainsString('profiles.example', $json);
+            $this->assertStringNotContainsString('images.example', $json);
+
+            return true;
+        });
+    }
+
     public function test_ai_draft_text_is_sanitized_before_storage(): void
     {
         $this->enableAi();
         Http::fake([
-            'https://api.openai.test/v1/chat/completions' => Http::response([
+            'https://api.openai.test/v1/responses' => Http::response([
                 'choices' => [
                     [
                         'message' => [
@@ -227,6 +293,46 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertStringNotContainsStringIgnoringCase('AI', $draft->draft_text);
         $this->assertStringNotContainsStringIgnoringCase('risk score', $draft->draft_text);
         $this->assertStringNotContainsString('profiles.example', $draft->draft_text);
+    }
+
+    public function test_ai_draft_with_obvious_keyword_stuffing_falls_back_to_rule_based(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Service service service service at our service location.',
+            ]),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'topics' => ['service'],
+            'complaint_categories' => ['service'],
+        ]));
+
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertTrue($draft->metadata['fallback_used']);
+        $this->assertSame('openai_unsafe_response', $draft->metadata['failure_reason']);
+        $this->assertStringNotContainsString('Service service service', $draft->draft_text);
+    }
+
+    public function test_ai_draft_with_invented_promotional_claim_falls_back_to_rule_based(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thanks for visiting our award-winning spa and best in town service.',
+            ]),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'topics' => ['service'],
+            'complaint_categories' => ['service'],
+        ]));
+
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertTrue($draft->metadata['fallback_used']);
+        $this->assertStringNotContainsString('award-winning', $draft->draft_text);
+        $this->assertStringNotContainsString('best in town', $draft->draft_text);
     }
 
     public function test_command_no_ai_forces_rule_based(): void
@@ -250,7 +356,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         config()->set('services.greplio.openai_api_key', 'test-openai-key');
         config()->set('services.greplio.openai_reply_model', 'gpt-test');
         Http::fake([
-            'https://api.openai.test/v1/chat/completions' => Http::response([
+            'https://api.openai.test/v1/responses' => Http::response([
                 'choices' => [
                     [
                         'message' => [

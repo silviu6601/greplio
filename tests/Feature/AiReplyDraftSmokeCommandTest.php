@@ -92,6 +92,26 @@ class AiReplyDraftSmokeCommandTest extends FeatureTest
         Http::assertNothingSent();
     }
 
+    public function test_openai_dry_run_does_not_call_openai_and_prints_skip_reason(): void
+    {
+        config()->set('services.greplio.reply_draft_provider', 'openai');
+        Http::fake();
+        $result = $this->analysisResult();
+
+        $this->artisan('greplio:test-ai-reply-draft', [
+            '--tenant-id' => $result->tenant_id,
+            '--review-id' => $result->review_id,
+            '--provider' => 'openai',
+            '--dry-run' => true,
+        ])->expectsOutput('Provider: rule_based_v1')
+            ->expectsOutput('Fallback used: yes')
+            ->expectsOutput('Fallback reason: dry_run_skips_external_ai')
+            ->assertSuccessful();
+
+        $this->assertSame(0, ReviewReplyDraft::query()->where('review_id', $result->review_id)->count());
+        Http::assertNothingSent();
+    }
+
     public function test_openai_provider_requires_enabled_key_and_model(): void
     {
         $result = $this->analysisResult();
@@ -108,14 +128,8 @@ class AiReplyDraftSmokeCommandTest extends FeatureTest
     {
         $this->enableAi();
         Http::fake([
-            'https://api.openai.test/v1/chat/completions' => Http::response([
-                'choices' => [
-                    [
-                        'message' => [
-                            'content' => 'Thank you for sharing your feedback. We are sorry the wait time affected your visit and will share this with the local team.',
-                        ],
-                    ],
-                ],
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for sharing your feedback. We are sorry the wait time affected your visit and will share this with the local team.',
             ]),
         ]);
         $result = $this->analysisResult([
@@ -174,6 +188,70 @@ class AiReplyDraftSmokeCommandTest extends FeatureTest
         });
     }
 
+    public function test_mocked_401_returns_auth_fallback_reason_without_printing_secrets_or_prompt(): void
+    {
+        $this->assertOpenAiFallbackDiagnostics(
+            status: 401,
+            errorCode: 'invalid_api_key',
+            errorMessage: 'Incorrect API key provided: sk-secret. Authorization: Bearer secret-token.',
+            expectedReason: 'openai_401_auth',
+        );
+    }
+
+    public function test_mocked_404_model_not_found_returns_model_not_found_fallback_reason(): void
+    {
+        $this->assertOpenAiFallbackDiagnostics(
+            status: 404,
+            errorCode: 'model_not_found',
+            errorMessage: 'The model gpt-missing does not exist or you do not have access to it.',
+            expectedReason: 'openai_404_model_not_found',
+        );
+    }
+
+    public function test_mocked_429_returns_rate_limit_fallback_reason(): void
+    {
+        $this->assertOpenAiFallbackDiagnostics(
+            status: 429,
+            errorCode: 'rate_limit_exceeded',
+            errorMessage: 'Rate limit reached for requests.',
+            expectedReason: 'openai_429_rate_limit',
+        );
+    }
+
+    public function test_mocked_400_returns_bad_request_fallback_reason(): void
+    {
+        $this->assertOpenAiFallbackDiagnostics(
+            status: 400,
+            errorCode: 'invalid_request_error',
+            errorMessage: 'Invalid request payload.',
+            expectedReason: 'openai_400_bad_request',
+        );
+    }
+
+    public function test_empty_successful_openai_response_returns_empty_response_fallback_reason(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([]),
+        ]);
+        $result = $this->analysisResult();
+
+        $this->artisan('greplio:test-ai-reply-draft', [
+            '--tenant-id' => $result->tenant_id,
+            '--review-id' => $result->review_id,
+            '--provider' => 'openai',
+        ])->expectsOutput('Provider: rule_based_v1')
+            ->expectsOutput('Fallback used: yes')
+            ->expectsOutput('Fallback reason: openai_empty_response')
+            ->expectsOutput('OpenAI status: 200')
+            ->expectsOutput('OpenAI error code: unknown')
+            ->expectsOutput('OpenAI safe message: OpenAI returned an empty text response.')
+            ->doesntExpectOutputToContain('Generate one public review reply draft')
+            ->assertSuccessful();
+
+        $this->assertSame(0, ReviewReplyDraft::query()->where('review_id', $result->review_id)->count());
+    }
+
     public function test_review_lookup_is_tenant_scoped(): void
     {
         Http::fake();
@@ -196,6 +274,56 @@ class AiReplyDraftSmokeCommandTest extends FeatureTest
         config()->set('services.greplio.openai_api_key', 'test-openai-key');
         config()->set('services.greplio.openai_reply_model', 'gpt-test');
         config()->set('services.greplio.ai_reply_drafts_enabled', true);
+    }
+
+    private function assertOpenAiFallbackDiagnostics(int $status, string $errorCode, string $errorMessage, string $expectedReason): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'error' => [
+                    'code' => $errorCode,
+                    'message' => $errorMessage,
+                ],
+            ], $status),
+        ]);
+        $result = $this->analysisResult([], [
+            'review_text' => 'Bad service. token=secret https://profiles.example/private',
+            'raw_payload' => [
+                'Authorization' => 'Bearer raw-secret',
+                'payload_json' => 'raw provider payload',
+            ],
+        ]);
+
+        $this->artisan('greplio:test-ai-reply-draft', [
+            '--tenant-id' => $result->tenant_id,
+            '--review-id' => $result->review_id,
+            '--provider' => 'openai',
+            '--verbose' => true,
+        ])->expectsOutput('Provider: rule_based_v1')
+            ->expectsOutput('Fallback used: yes')
+            ->expectsOutput('Fallback reason: '.$expectedReason)
+            ->expectsOutput('OpenAI status: '.$status)
+            ->expectsOutput('OpenAI error code: '.$errorCode)
+            ->expectsOutputToContain('OpenAI safe message:')
+            ->expectsOutput('requested_provider: openai')
+            ->expectsOutput('configured_provider: openai')
+            ->expectsOutput('ai_enabled: yes')
+            ->expectsOutput('has_api_key: yes')
+            ->expectsOutput('has_model: yes')
+            ->expectsOutput('model: gpt-test')
+            ->expectsOutput('base_url: https://api.openai.test/[redacted]')
+            ->expectsOutput('dry_run: no')
+            ->expectsOutput('save: no')
+            ->doesntExpectOutputToContain('sk-secret')
+            ->doesntExpectOutputToContain('secret-token')
+            ->doesntExpectOutputToContain('raw provider payload')
+            ->doesntExpectOutputToContain('Generate one public review reply draft')
+            ->doesntExpectOutputToContain('safe_input')
+            ->doesntExpectOutputToContain('profiles.example')
+            ->assertSuccessful();
+
+        $this->assertSame(0, ReviewReplyDraft::query()->where('review_id', $result->review_id)->count());
     }
 
     /**

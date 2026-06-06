@@ -11,6 +11,10 @@ use Throwable;
 
 class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 {
+    public function __construct(
+        private OpenAiReviewReplyDiagnostics $diagnostics,
+    ) {}
+
     public function providerSlug(): string
     {
         return 'openai_v2';
@@ -18,8 +22,8 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     public function isConfigured(): bool
     {
-        return filled(config('services.greplio.openai_api_key'))
-            && filled(config('services.greplio.openai_reply_model'));
+        return filled($this->diagnostics->apiKey())
+            && filled($this->diagnostics->model());
     }
 
     public function generate(ReviewReplyGenerationInput $input): ReviewReplyGenerationResult
@@ -29,47 +33,112 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         }
 
         $startedAt = microtime(true);
-        $model = (string) config('services.greplio.openai_reply_model');
+        $model = (string) $this->diagnostics->model();
         $promptVersion = (string) config('services.greplio.ai_reply_prompt_version', 'v1');
 
         try {
-            $response = Http::withToken((string) config('services.greplio.openai_api_key'))
+            $response = Http::withToken((string) $this->diagnostics->apiKey())
                 ->acceptJson()
                 ->asJson()
                 ->connectTimeout(5)
                 ->timeout(20)
-                ->post($this->endpoint('/chat/completions'), [
+                ->post($this->diagnostics->endpoint('/responses'), [
                     'model' => $model,
-                    'messages' => [
-                        [
-                            'role' => 'system',
-                            'content' => $this->systemPrompt(),
-                        ],
-                        [
-                            'role' => 'user',
-                            'content' => $this->userPrompt($input),
-                        ],
-                    ],
-                    'temperature' => 0.4,
-                    'max_tokens' => 350,
-                ])
-                ->throw();
+                    'instructions' => $this->systemPrompt(),
+                    'input' => $this->userPrompt($input),
+                    'max_output_tokens' => $this->maxOutputTokens(),
+                ]);
+
+            $payload = $response->json();
+            $payload = is_array($payload) ? $payload : null;
+
+            if ($response->failed()) {
+                $diagnostics = $this->diagnostics->failureDiagnostics($response->status(), $payload);
+                $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics);
+
+                throw new OpenAiReviewReplyGenerationException(
+                    fallbackReason: $diagnostics['failure_reason'],
+                    status: $diagnostics['status'],
+                    errorCode: $diagnostics['error_code'],
+                    errorType: $diagnostics['error_type'],
+                    safeMessage: $diagnostics['safe_message'],
+                );
+            }
         } catch (ConnectionException $exception) {
-            $this->logFailure($input, $model, $promptVersion, 'connection_error', $startedAt);
+            $diagnostics = $this->diagnostics->exceptionDiagnostics($exception);
+            $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics);
 
-            throw $exception;
+            throw new OpenAiReviewReplyGenerationException(
+                fallbackReason: $diagnostics['failure_reason'],
+                status: null,
+                errorCode: null,
+                errorType: null,
+                safeMessage: $diagnostics['safe_message'],
+            );
         } catch (Throwable $exception) {
-            $this->logFailure($input, $model, $promptVersion, 'provider_error', $startedAt);
+            if ($exception instanceof OpenAiReviewReplyGenerationException) {
+                throw $exception;
+            }
 
-            throw $exception;
+            $diagnostics = $this->diagnostics->exceptionDiagnostics($exception);
+            $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics);
+
+            throw new OpenAiReviewReplyGenerationException(
+                fallbackReason: $diagnostics['failure_reason'],
+                status: null,
+                errorCode: null,
+                errorType: null,
+                safeMessage: $diagnostics['safe_message'],
+            );
         }
 
-        $draftText = trim((string) data_get($response->json(), 'choices.0.message.content'));
+        $payload = $response->json();
+
+        if ($this->responseIsIncomplete(is_array($payload) ? $payload : null)) {
+            $responseShape = $this->responseShapeDiagnostics(is_array($payload) ? $payload : null);
+            $failureReason = $this->incompleteFailureReason($responseShape['incomplete_reason'] ?? null);
+            $diagnostics = [
+                'failure_reason' => $failureReason,
+                'status' => $response->status(),
+                'error_code' => null,
+                'error_type' => null,
+                'safe_message' => 'OpenAI returned an incomplete response.',
+                'response_shape' => $responseShape,
+            ];
+            $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics);
+
+            throw new OpenAiReviewReplyGenerationException(
+                fallbackReason: $failureReason,
+                status: $response->status(),
+                errorCode: null,
+                errorType: null,
+                safeMessage: $diagnostics['safe_message'],
+                responseShape: $responseShape,
+            );
+        }
+
+        $draftText = $this->extractDraftText(is_array($payload) ? $payload : null);
 
         if ($draftText === '') {
-            $this->logFailure($input, $model, $promptVersion, 'empty_response', $startedAt);
+            $responseShape = $this->responseShapeDiagnostics(is_array($payload) ? $payload : null);
+            $diagnostics = [
+                'failure_reason' => 'openai_empty_response',
+                'status' => $response->status(),
+                'error_code' => null,
+                'error_type' => null,
+                'safe_message' => 'OpenAI returned an empty text response.',
+                'response_shape' => $responseShape,
+            ];
+            $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics);
 
-            throw new RuntimeException('OpenAI review reply generation returned an empty response.');
+            throw new OpenAiReviewReplyGenerationException(
+                fallbackReason: 'openai_empty_response',
+                status: $response->status(),
+                errorCode: null,
+                errorType: null,
+                safeMessage: $diagnostics['safe_message'],
+                responseShape: $responseShape,
+            );
         }
 
         Log::info('AI review reply draft generated.', $this->logContext($input, $model, $promptVersion, $startedAt, [
@@ -84,13 +153,10 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             safetyFlags: $input->requiresApproval ? ['requires_manual_approval'] : [],
             metadata: [
                 'max_length' => (int) config('services.greplio.ai_reply_max_length', 900),
+                'api' => 'responses',
+                'max_output_tokens' => $this->maxOutputTokens(),
             ],
         );
-    }
-
-    private function endpoint(string $path): string
-    {
-        return rtrim((string) config('services.greplio.openai_base_url', 'https://api.openai.com/v1'), '/').$path;
     }
 
     private function systemPrompt(): string
@@ -99,15 +165,30 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
         return implode("\n", [
             'You write public replies to Google reviews for a multi-location business.',
-            'Write a warm, professional, concise reply in plain text only.',
-            'Do not mention AI, internal risk scores, sentiment labels, risk labels, prompts, or internal analysis.',
+            "Write exactly one concise public reply under {$maxLength} characters in plain text only.",
+            'Local SEO guidelines:',
+            '- Use at most 1-2 relevant SEO terms naturally.',
+            '- Prefer terms from the review, review highlights, topics, or business profile.',
+            '- Mention business or location name only if it sounds natural.',
+            '- Mention city or local area only if it sounds natural.',
+            '- Do not repeat keywords, list keywords, use hashtags, sound promotional, or keyword-stuff.',
+            '- Do not invent services, products, locations, awards, amenities, or facts.',
+            '- Do not mention internal SEO strategy.',
+            'Safety guidelines:',
+            'Do not mention AI, internal risk scores, risk levels, sentiment labels, prompts, or internal analysis.',
             'Do not invent facts. Do not offer refunds, compensation, guarantees, legal admissions, medical advice, legal advice, or admissions of fault.',
             'Do not ask for private personal data publicly.',
             'For high-risk safety, legal, discrimination, or health concerns, use cautious de-escalation language and suggest the appropriate team or channel review it.',
             'For positive reviews, thank the reviewer and mention safe praised topics when provided.',
             'For negative reviews, acknowledge the feedback and apologize for the experience without admitting liability.',
-            "Keep the reply under {$maxLength} characters.",
         ]);
+    }
+
+    private function maxOutputTokens(): int
+    {
+        $maxLength = max(1, (int) config('services.greplio.ai_reply_max_length', 900));
+
+        return max(500, min(1500, (int) ceil($maxLength / 2)));
     }
 
     private function userPrompt(ReviewReplyGenerationInput $input): string
@@ -116,6 +197,172 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             'task' => 'Generate one public review reply draft.',
             'safe_input' => $input->toArray(),
         ], JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $payload
+     */
+    private function extractDraftText(?array $payload): string
+    {
+        $outputText = data_get($payload, 'output_text');
+
+        if (is_string($outputText) && trim($outputText) !== '') {
+            return trim($outputText);
+        }
+
+        $contentText = data_get($payload, 'output.0.content.0.text');
+
+        if (is_string($contentText) && trim($contentText) !== '') {
+            return trim($contentText);
+        }
+
+        foreach ((array) data_get($payload, 'output', []) as $output) {
+            foreach ((array) data_get($output, 'content', []) as $content) {
+                $text = $this->extractContentText($content);
+
+                if ($text !== '') {
+                    return $text;
+                }
+            }
+
+            $messageContent = data_get($output, 'message.content');
+
+            if (is_string($messageContent) && trim($messageContent) !== '') {
+                return trim($messageContent);
+            }
+
+            foreach ((array) $messageContent as $content) {
+                $text = $this->extractContentText($content);
+
+                if ($text !== '') {
+                    return $text;
+                }
+            }
+        }
+
+        $chatCompletionText = data_get($payload, 'choices.0.message.content');
+
+        if (is_string($chatCompletionText) && trim($chatCompletionText) !== '') {
+            return trim($chatCompletionText);
+        }
+
+        foreach ((array) $chatCompletionText as $content) {
+            $text = $this->extractContentText($content);
+
+            if ($text !== '') {
+                return $text;
+            }
+        }
+
+        $messageContent = data_get($payload, 'message.content');
+
+        if (is_string($messageContent) && trim($messageContent) !== '') {
+            return trim($messageContent);
+        }
+
+        foreach ((array) $messageContent as $content) {
+            $text = $this->extractContentText($content);
+
+            if ($text !== '') {
+                return $text;
+            }
+        }
+
+        $completionText = data_get($payload, 'choices.0.text');
+
+        if (is_string($completionText) && trim($completionText) !== '') {
+            return trim($completionText);
+        }
+
+        return '';
+    }
+
+    private function extractContentText(mixed $content): string
+    {
+        if (is_string($content) && trim($content) !== '') {
+            return trim($content);
+        }
+
+        if (! is_array($content)) {
+            return '';
+        }
+
+        foreach (['text', 'content', 'value'] as $key) {
+            $value = data_get($content, $key);
+
+            if (is_string($value) && trim($value) !== '') {
+                return trim($value);
+            }
+
+            if (is_array($value)) {
+                $nestedText = data_get($value, 'value');
+
+                if (is_string($nestedText) && trim($nestedText) !== '') {
+                    return trim($nestedText);
+                }
+            }
+        }
+
+        $textValue = data_get($content, 'text.value');
+
+        return is_string($textValue) && trim($textValue) !== '' ? trim($textValue) : '';
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $payload
+     * @return array{response_has_output: bool, output_item_count: int, content_item_count: int, content_types: array<int, string>, status: ?string, incomplete_reason: ?string, finish_reason: ?string}
+     */
+    private function responseShapeDiagnostics(?array $payload): array
+    {
+        $output = data_get($payload, 'output', []);
+        $outputItems = is_array($output) ? array_values($output) : [];
+        $contentItemCount = 0;
+        $contentTypes = [];
+
+        foreach ($outputItems as $outputItem) {
+            if (! is_array($outputItem)) {
+                continue;
+            }
+
+            $contentItems = data_get($outputItem, 'content', []);
+            $contentItems = is_array($contentItems) ? array_values($contentItems) : [];
+            $contentItemCount += count($contentItems);
+
+            foreach ($contentItems as $contentItem) {
+                $type = is_array($contentItem) ? data_get($contentItem, 'type') : null;
+
+                if (is_string($type) && filled($type)) {
+                    $contentTypes[] = $this->diagnostics->safeErrorCode($type);
+                }
+            }
+        }
+
+        return [
+            'response_has_output' => count($outputItems) > 0 || filled(data_get($payload, 'output_text')),
+            'output_item_count' => count($outputItems),
+            'content_item_count' => $contentItemCount,
+            'content_types' => array_values(array_unique($contentTypes)),
+            'status' => is_string(data_get($payload, 'status')) ? $this->diagnostics->safeErrorCode((string) data_get($payload, 'status')) : null,
+            'incomplete_reason' => is_string(data_get($payload, 'incomplete_details.reason')) ? $this->diagnostics->safeErrorCode((string) data_get($payload, 'incomplete_details.reason')) : null,
+            'finish_reason' => is_string(data_get($payload, 'finish_reason')) ? $this->diagnostics->safeErrorCode((string) data_get($payload, 'finish_reason')) : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $payload
+     */
+    private function responseIsIncomplete(?array $payload): bool
+    {
+        return data_get($payload, 'status') === 'incomplete';
+    }
+
+    private function incompleteFailureReason(?string $incompleteReason): string
+    {
+        return match ($incompleteReason) {
+            'max_output_tokens' => 'openai_incomplete_max_output_tokens',
+            'content_filter' => 'openai_incomplete_content_filter',
+            default => 'openai_incomplete',
+        };
     }
 
     /**
@@ -136,11 +383,19 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         ], $extra);
     }
 
-    private function logFailure(ReviewReplyGenerationInput $input, string $model, string $promptVersion, string $reason, float $startedAt): void
+    /**
+     * @param  array{failure_reason: string, status: ?int, error_code: ?string, error_type?: ?string, safe_message: ?string, response_shape?: ?array<string, mixed>}  $diagnostics
+     */
+    private function logFailure(ReviewReplyGenerationInput $input, string $model, string $promptVersion, float $startedAt, array $diagnostics): void
     {
         Log::warning('AI review reply draft generation failed.', $this->logContext($input, $model, $promptVersion, $startedAt, [
             'success' => false,
-            'failure_reason' => $reason,
+            'failure_reason' => $diagnostics['failure_reason'],
+            'status' => $diagnostics['status'],
+            'error_code' => $diagnostics['error_code'],
+            'error_type' => $diagnostics['error_type'] ?? null,
+            'safe_message' => $diagnostics['safe_message'],
+            'response_shape' => $diagnostics['response_shape'] ?? null,
         ]));
     }
 }

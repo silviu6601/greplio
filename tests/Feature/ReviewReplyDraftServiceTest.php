@@ -122,6 +122,30 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertStringContainsString('service', $draft->draft_text);
     }
 
+    public function test_rule_based_fallback_uses_safe_seo_context_naturally(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['coffee'],
+            'praise_categories' => ['friendly_service'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great coffee and friendly service.',
+        ]);
+        $result->location->update([
+            'name' => 'Greplio Coffee Bar',
+            'city' => 'Austin',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('thank_positive', $draft->reply_strategy);
+        $this->assertStringContainsString('friendly service at Greplio Coffee Bar', $draft->draft_text);
+        $this->assertStringNotContainsString('Austin', $draft->draft_text);
+    }
+
     public function test_complaint_categories_and_topics_are_reflected_safely(): void
     {
         $result = $this->analysisResult([
