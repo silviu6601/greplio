@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use App\Constants\ReviewReplyDraftStatus;
+use App\Constants\ReviewReplyPublishStatus;
 use Database\Factories\ReviewReplyDraftFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ReviewReplyDraft extends Model
 {
@@ -35,6 +37,14 @@ class ReviewReplyDraft extends Model
         'rejected_by_user_id',
         'rejected_at',
         'rejection_reason',
+        'publish_status',
+        'approved_for_publish_at',
+        'approved_for_publish_by',
+        'publish_blocked_reason',
+        'published_at',
+        'published_by',
+        'external_publish_reference',
+        'publish_metadata',
     ];
 
     protected $attributes = [
@@ -42,6 +52,7 @@ class ReviewReplyDraft extends Model
         'generator_slug' => 'rule_based_v1',
         'source' => 'rule_based_v1',
         'requires_approval' => true,
+        'publish_status' => ReviewReplyPublishStatus::NOT_READY,
     ];
 
     protected function casts(): array
@@ -51,6 +62,9 @@ class ReviewReplyDraft extends Model
             'metadata' => 'array',
             'approved_at' => 'datetime',
             'rejected_at' => 'datetime',
+            'approved_for_publish_at' => 'datetime',
+            'published_at' => 'datetime',
+            'publish_metadata' => 'array',
         ];
     }
 
@@ -101,5 +115,20 @@ class ReviewReplyDraft extends Model
     public function rejectedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'rejected_by_user_id');
+    }
+
+    public function approvedForPublishByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_for_publish_by');
+    }
+
+    public function publishedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'published_by');
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(ReviewReplyDraftEvent::class);
     }
 }

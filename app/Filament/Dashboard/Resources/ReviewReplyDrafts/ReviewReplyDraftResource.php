@@ -3,14 +3,17 @@
 namespace App\Filament\Dashboard\Resources\ReviewReplyDrafts;
 
 use App\Constants\ReviewReplyDraftStatus;
+use App\Constants\ReviewReplyPublishStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\Pages\ListReviewReplyDrafts;
 use App\Models\ReviewReplyDraft;
 use App\Services\Greplio\ReviewReplyDraftService;
+use App\Services\Greplio\ReviewReplyPublishPreparationService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -99,6 +102,16 @@ class ReviewReplyDraftResource extends Resource
                     ->dateTime(config('app.datetime_format'))
                     ->sortable()
                     ->toggleable(),
+                TextColumn::make('publish_status')
+                    ->label(__('Publish Status'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => $state === null ? __('Not Ready') : __(str($state)->headline()->toString()))
+                    ->sortable(),
+                TextColumn::make('approved_for_publish_at')
+                    ->label(__('Ready At'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('rejectedByUser.name')
                     ->label(__('Rejected By'))
                     ->toggleable(),
@@ -129,6 +142,15 @@ class ReviewReplyDraftResource extends Resource
                     ->options([
                         1 => __('Yes'),
                         0 => __('No'),
+                    ]),
+                SelectFilter::make('publish_status')
+                    ->label(__('Publish Status'))
+                    ->options([
+                        ReviewReplyPublishStatus::NOT_READY => __('Not Ready'),
+                        ReviewReplyPublishStatus::READY_TO_PUBLISH => __('Ready to Publish'),
+                        ReviewReplyPublishStatus::PUBLISH_BLOCKED => __('Publish Blocked'),
+                        ReviewReplyPublishStatus::PUBLISHED => __('Published'),
+                        ReviewReplyPublishStatus::FAILED => __('Failed'),
                     ]),
             ])
             ->recordActions([
@@ -183,6 +205,49 @@ class ReviewReplyDraftResource extends Resource
                     ->label(__('Archive'))
                     ->visible(fn (ReviewReplyDraft $record): bool => $record->status !== ReviewReplyDraftStatus::ARCHIVED && self::canManageReviewDrafts())
                     ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service) => $service->archive($record, auth()->user(), Filament::getTenant())),
+                Action::make('markReadyToPublish')
+                    ->label(__('Mark Ready to Publish'))
+                    ->visible(fn (ReviewReplyDraft $record): bool => $record->publish_status !== ReviewReplyPublishStatus::READY_TO_PUBLISH && self::canManageReviewDrafts())
+                    ->requiresConfirmation()
+                    ->modalDescription(__('Publishing to Google is not enabled yet. This only marks the draft ready for publishing.'))
+                    ->action(fn (ReviewReplyDraft $record, ReviewReplyPublishPreparationService $service) => $service->markReadyToPublish($record, auth()->user())),
+                Action::make('unmarkReadyToPublish')
+                    ->label(__('Unmark Ready'))
+                    ->visible(fn (ReviewReplyDraft $record): bool => $record->publish_status === ReviewReplyPublishStatus::READY_TO_PUBLISH && self::canManageReviewDrafts())
+                    ->requiresConfirmation()
+                    ->modalDescription(__('Publishing to Google is not enabled yet. This only removes the ready-for-publishing marker.'))
+                    ->action(fn (ReviewReplyDraft $record, ReviewReplyPublishPreparationService $service) => $service->unmarkReadyToPublish($record, auth()->user())),
+                Action::make('blockPublish')
+                    ->label(__('Block Publish'))
+                    ->visible(fn (): bool => self::canManageReviewDrafts())
+                    ->schema([
+                        Textarea::make('reason')
+                            ->label(__('Reason'))
+                            ->required()
+                            ->maxLength(255),
+                    ])
+                    ->action(fn (ReviewReplyDraft $record, ReviewReplyPublishPreparationService $service, array $data) => $service->blockPublish($record, $data['reason'], auth()->user())),
+                Action::make('viewEventHistory')
+                    ->label(__('View Event History'))
+                    ->visible(fn (): bool => self::canManageReviewDrafts())
+                    ->modalSubmitAction(false)
+                    ->schema([
+                        Placeholder::make('events')
+                            ->label(__('Events'))
+                            ->content(fn (ReviewReplyDraft $record): string => $record->events()
+                                ->latest('created_at')
+                                ->limit(20)
+                                ->get()
+                                ->map(fn ($event): string => trim(sprintf(
+                                    '%s - %s (%s -> %s) %s',
+                                    $event->created_at?->toDateTimeString() ?? '-',
+                                    (string) $event->event_type,
+                                    $event->from_status ?? '-',
+                                    $event->to_status ?? '-',
+                                    $event->message ?? '',
+                                )))
+                                ->implode("\n") ?: __('No events recorded yet.')),
+                    ]),
             ])
             ->defaultSort('updated_at', 'desc');
     }

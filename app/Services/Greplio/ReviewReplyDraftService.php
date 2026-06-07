@@ -4,12 +4,15 @@ namespace App\Services\Greplio;
 
 use App\Constants\ReputationTaskStatus;
 use App\Constants\ReputationTaskType;
+use App\Constants\ReviewReplyDraftEventType;
 use App\Constants\ReviewReplyDraftStatus;
+use App\Constants\ReviewReplyPublishStatus;
 use App\Models\BrandVoiceSetting;
 use App\Models\ReputationTask;
 use App\Models\Review;
 use App\Models\ReviewAnalysisResult;
 use App\Models\ReviewReplyDraft;
+use App\Models\ReviewReplyDraftEvent;
 use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
 use App\Models\User;
@@ -153,6 +156,7 @@ class ReviewReplyDraftService
     public function approve(ReviewReplyDraft $draft, User $user, Tenant $tenant): ReviewReplyDraft
     {
         $this->authorizeDraftForTenant($draft, $user, $tenant);
+        $fromStatus = $draft->status;
 
         $draft->update([
             'status' => ReviewReplyDraftStatus::APPROVED,
@@ -163,6 +167,8 @@ class ReviewReplyDraftService
             'rejection_reason' => null,
         ]);
 
+        $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_APPROVED, $fromStatus, ReviewReplyDraftStatus::APPROVED, 'Draft approved.', $user);
+
         return $draft->refresh();
     }
 
@@ -172,6 +178,7 @@ class ReviewReplyDraftService
     public function reject(ReviewReplyDraft $draft, User $user, Tenant $tenant, ?string $reason = null): ReviewReplyDraft
     {
         $this->authorizeDraftForTenant($draft, $user, $tenant);
+        $fromStatus = $draft->status;
 
         $draft->update([
             'status' => ReviewReplyDraftStatus::REJECTED,
@@ -180,7 +187,13 @@ class ReviewReplyDraftService
             'rejected_by_user_id' => $user->id,
             'rejected_at' => now(),
             'rejection_reason' => $reason,
+            'publish_status' => ReviewReplyPublishStatus::NOT_READY,
+            'approved_for_publish_at' => null,
+            'approved_for_publish_by' => null,
+            'publish_blocked_reason' => null,
         ]);
+
+        $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_REJECTED, $fromStatus, ReviewReplyDraftStatus::REJECTED, 'Draft rejected.', $user);
 
         return $draft->refresh();
     }
@@ -217,6 +230,10 @@ class ReviewReplyDraftService
             'status' => ReviewReplyDraftStatus::NEEDS_APPROVAL,
             'approved_by_user_id' => null,
             'approved_at' => null,
+            'publish_status' => ReviewReplyPublishStatus::NOT_READY,
+            'approved_for_publish_at' => null,
+            'approved_for_publish_by' => null,
+            'publish_blocked_reason' => null,
         ]);
 
         return $draft->refresh();
@@ -228,6 +245,7 @@ class ReviewReplyDraftService
     public function markNeedsChanges(ReviewReplyDraft $draft, User $user, Tenant $tenant, ?string $reason = null): ReviewReplyDraft
     {
         $this->authorizeDraftForTenant($draft, $user, $tenant);
+        $fromStatus = $draft->status;
 
         $draft->update([
             'status' => ReviewReplyDraftStatus::NEEDS_CHANGES,
@@ -236,7 +254,13 @@ class ReviewReplyDraftService
             'rejected_by_user_id' => $user->id,
             'rejected_at' => now(),
             'rejection_reason' => $reason,
+            'publish_status' => ReviewReplyPublishStatus::NOT_READY,
+            'approved_for_publish_at' => null,
+            'approved_for_publish_by' => null,
+            'publish_blocked_reason' => null,
         ]);
+
+        $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_NEEDS_CHANGES, $fromStatus, ReviewReplyDraftStatus::NEEDS_CHANGES, 'Draft marked as needing changes.', $user);
 
         return $draft->refresh();
     }
@@ -250,6 +274,10 @@ class ReviewReplyDraftService
 
         $draft->update([
             'status' => ReviewReplyDraftStatus::ARCHIVED,
+            'publish_status' => ReviewReplyPublishStatus::NOT_READY,
+            'approved_for_publish_at' => null,
+            'approved_for_publish_by' => null,
+            'publish_blocked_reason' => null,
         ]);
 
         return $draft->refresh();
@@ -261,13 +289,20 @@ class ReviewReplyDraftService
     public function updateDraftText(ReviewReplyDraft $draft, User $user, Tenant $tenant, string $draftText): ReviewReplyDraft
     {
         $this->authorizeDraftForTenant($draft, $user, $tenant);
+        $fromStatus = $draft->status;
 
         $draft->update([
             'draft_text' => $this->sanitize($draftText, null),
             'status' => ReviewReplyDraftStatus::PENDING_REVIEW,
             'approved_by_user_id' => null,
             'approved_at' => null,
+            'publish_status' => ReviewReplyPublishStatus::NOT_READY,
+            'approved_for_publish_at' => null,
+            'approved_for_publish_by' => null,
+            'publish_blocked_reason' => null,
         ]);
+
+        $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_NEEDS_CHANGES, $fromStatus, ReviewReplyDraftStatus::PENDING_REVIEW, 'Draft text updated.', $user);
 
         return $draft->refresh();
     }
@@ -302,6 +337,24 @@ class ReviewReplyDraftService
         ) {
             throw new AuthorizationException('You are not authorized to manage this review reply draft.');
         }
+    }
+
+    private function recordDraftEvent(ReviewReplyDraft $draft, string $eventType, ?string $fromStatus, ?string $toStatus, ?string $message = null, ?User $user = null): void
+    {
+        ReviewReplyDraftEvent::query()->create([
+            'tenant_id' => $draft->tenant_id,
+            'location_id' => $draft->location_id,
+            'review_reply_draft_id' => $draft->id,
+            'review_id' => $draft->review_id,
+            'user_id' => $user?->id,
+            'event_type' => $eventType,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'message' => $message,
+            'metadata' => [
+                'source' => 'review_reply_draft_service',
+            ],
+        ]);
     }
 
     /**
@@ -352,13 +405,24 @@ class ReviewReplyDraftService
             'rejected_by_user_id' => null,
             'rejected_at' => null,
             'rejection_reason' => null,
+            'publish_status' => ReviewReplyPublishStatus::NOT_READY,
+            'approved_for_publish_at' => null,
+            'approved_for_publish_by' => null,
+            'publish_blocked_reason' => null,
+            'published_at' => null,
+            'published_by' => null,
+            'external_publish_reference' => null,
+            'publish_metadata' => null,
             'metadata' => $this->metadata($review, $analysisResult, $brandVoice, $riskAlert, $generationResult, $generation['metadata'], $aiReplySettings),
         ];
 
         if ($draft === null) {
             $draft = ReviewReplyDraft::query()->create($attributes);
+            $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_CREATED, null, $draft->status, 'Draft created.');
         } else {
+            $fromStatus = $draft->status;
             $draft->update($attributes);
+            $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_REGENERATED, $fromStatus, $draft->status, 'Draft regenerated.');
         }
 
         $this->createOrUpdateTask($draft->refresh(), $analysisResult);

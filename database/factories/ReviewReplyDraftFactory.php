@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Constants\ReviewReplyDraftStatus;
+use App\Constants\ReviewReplyPublishStatus;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\Tenant;
@@ -48,6 +49,14 @@ class ReviewReplyDraftFactory extends Factory
             'rejected_by_user_id' => null,
             'rejected_at' => null,
             'rejection_reason' => null,
+            'publish_status' => ReviewReplyPublishStatus::NOT_READY,
+            'approved_for_publish_at' => null,
+            'approved_for_publish_by' => null,
+            'publish_blocked_reason' => null,
+            'published_at' => null,
+            'published_by' => null,
+            'external_publish_reference' => null,
+            'publish_metadata' => null,
         ];
     }
 }
