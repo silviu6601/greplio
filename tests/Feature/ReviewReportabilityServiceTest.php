@@ -12,6 +12,7 @@ use App\Models\ReviewReportabilityEvent;
 use App\Services\Greplio\ReviewReportabilityService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 
 class ReviewReportabilityServiceTest extends FeatureTest
 {
@@ -279,6 +280,37 @@ class ReviewReportabilityServiceTest extends FeatureTest
         app(ReviewReportabilityService::class)->analyzeReview($review);
 
         $this->assertSame(1, ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->count());
+    }
+
+    public function test_events_migration_is_idempotent_when_table_already_exists(): void
+    {
+        $migration = require database_path('migrations/2026_06_07_200903_create_review_reportability_events_table.php');
+
+        $migration->up();
+
+        $this->assertTrue(Schema::hasTable('review_reportability_events'));
+        $this->assertTrue(Schema::hasColumn('review_reportability_events', 'review_reportability_analysis_id'));
+        $this->assertTrue(Schema::hasColumn('review_reportability_events', 'tenant_id'));
+        $this->assertTrue(Schema::hasColumn('review_reportability_events', 'location_id'));
+        $this->assertTrue(Schema::hasColumn('review_reportability_events', 'review_id'));
+        $this->assertTrue(Schema::hasColumn('review_reportability_events', 'user_id'));
+    }
+
+    public function test_events_migration_uses_short_explicit_constraint_names(): void
+    {
+        $migration = file_get_contents(database_path('migrations/2026_06_07_200903_create_review_reportability_events_table.php'));
+
+        $this->assertStringContainsString('rra_events_analysis_idx', $migration);
+        $this->assertStringContainsString('rra_events_analysis_fk', $migration);
+        $this->assertStringContainsString('rra_events_tenant_idx', $migration);
+        $this->assertStringContainsString('rra_events_tenant_fk', $migration);
+        $this->assertStringContainsString('rra_events_location_idx', $migration);
+        $this->assertStringContainsString('rra_events_location_fk', $migration);
+        $this->assertStringContainsString('rra_events_review_idx', $migration);
+        $this->assertStringContainsString('rra_events_review_fk', $migration);
+        $this->assertStringContainsString('rra_events_user_idx', $migration);
+        $this->assertStringContainsString('rra_events_user_fk', $migration);
+        $this->assertStringNotContainsString('->constrained()', $migration);
     }
 
     public function test_tenant_isolation_for_location_bulk_analysis(): void
