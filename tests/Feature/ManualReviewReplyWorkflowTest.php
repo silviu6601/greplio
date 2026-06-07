@@ -108,8 +108,21 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
         $this->assertStringContainsString('View Full Draft', $source);
         $this->assertStringContainsString('Reply Draft', $source);
         $this->assertStringContainsString('Manual Steps', $source);
-        $this->assertStringContainsString('Copyable Draft', $source);
+        $this->assertStringNotContainsString('Copyable Draft', $source);
+        $this->assertStringNotContainsString('copyableState', $source);
+        $this->assertStringContainsString('Draft copied. Open the original review and paste it manually.', $source);
         $this->assertStringContainsString('Greplio does not post this reply to Google. You stay in control.', $source);
+    }
+
+    public function test_manual_steps_are_rendered_as_separate_readable_steps(): void
+    {
+        $source = file_get_contents((new ReflectionClass(ReviewReplyDraftResource::class))->getFileName());
+
+        $this->assertStringContainsString('1. Copy the approved draft.', $source);
+        $this->assertStringContainsString('2. Open the original review in Google.', $source);
+        $this->assertStringContainsString('3. Paste the reply manually.', $source);
+        $this->assertStringContainsString('4. Return to Greplio and mark it manually published.', $source);
+        $this->assertStringNotContainsString('1. Copy the draft. 2. Open the original review.', $source);
     }
 
     public function test_reply_draft_row_actions_are_prominent_and_iconed(): void
@@ -128,6 +141,92 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
             'heroicon-o-arrow-top-right-on-square',
             'heroicon-o-pencil-square',
             'heroicon-o-check-circle',
+            'copyDraftFromManualReply',
+            'openOriginalReviewFromManualReply',
+            'editDraftFromManualReply',
+            'markManuallyPublishedFromManualReply',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $source);
+        }
+    }
+
+    public function test_source_column_is_hidden_by_default(): void
+    {
+        $source = file_get_contents((new ReflectionClass(ReviewReplyDraftResource::class))->getFileName());
+
+        $this->assertStringContainsString("TextColumn::make('source')", $source);
+        $this->assertStringContainsString("TextColumn::make('updated_at')", $source);
+        $this->assertStringContainsString("TextColumn::make('created_at')", $source);
+        $this->assertStringContainsString('toggleable(isToggledHiddenByDefault: true)', $source);
+    }
+
+    public function test_leading_and_trailing_kebab_menus_are_compact_and_consistent(): void
+    {
+        $resourceSource = file_get_contents((new ReflectionClass(ReviewReplyDraftResource::class))->getFileName());
+        $menuSource = file_get_contents(resource_path('views/filament/dashboard/review-reply-drafts/quick-actions.blade.php'));
+
+        $this->assertStringContainsString("ViewColumn::make('quick_actions')", $resourceSource);
+        $this->assertStringContainsString("->view('filament.dashboard.review-reply-drafts.quick-actions')", $resourceSource);
+        $this->assertStringNotContainsString('RecordActionsPosition::BeforeColumns', $resourceSource);
+
+        $this->assertStringContainsString('data-reply-draft-leading-menu', $menuSource);
+        $this->assertStringContainsString('<x-filament::dropdown', $menuSource);
+        $this->assertStringContainsString('<x-filament::icon-button', $menuSource);
+        $this->assertStringContainsString('icon="heroicon-o-ellipsis-vertical"', $menuSource);
+        $this->assertStringContainsString('label="{{ __(\'Reply draft quick actions\') }}"', $menuSource);
+        $this->assertStringContainsString('leadingQuickActionItems($record)', $menuSource);
+
+        $this->assertStringContainsString("mountTableAction('{{ \$item['name'] }}'", $menuSource);
+
+        $this->assertStringContainsString('<x-filament::dropdown.list.item', $menuSource);
+        $this->assertStringContainsString('window.greplioCopyReviewReplyDraft', $menuSource);
+        $this->assertStringContainsString('Select the text and press Ctrl+C / Cmd+C', $menuSource);
+
+        $this->assertStringContainsString('...self::primaryRowActions()', $resourceSource);
+        $this->assertStringContainsString('self::secondaryRowActionGroup()', $resourceSource);
+        $this->assertStringContainsString('private static function primaryRowActions(): array', $resourceSource);
+        $this->assertStringContainsString('private static function secondaryRowActionGroup(): ActionGroup', $resourceSource);
+        $this->assertStringContainsString('private static function secondaryRowActions(): array', $resourceSource);
+        $this->assertStringContainsString('->icon(\'heroicon-o-ellipsis-vertical\')', $resourceSource);
+        $this->assertStringContainsString('->iconButton()', $resourceSource);
+        $this->assertStringNotContainsString("->recordActions([\n                Action::make", $resourceSource);
+
+        foreach ([
+            'self::viewFullDraftAction()',
+            "self::copyDraftAction('copyDraft')",
+            'self::openOriginalReviewAction()',
+            'self::editDraftAction()',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $resourceSource);
+        }
+
+        $this->assertStringContainsString("Action::make('viewFullDraft')", $resourceSource);
+        $this->assertStringContainsString('private static function copyDraftAction(string $name): Action', $resourceSource);
+        $this->assertStringContainsString("Action::make('openOriginalReview')", $resourceSource);
+        $this->assertStringContainsString("Action::make('editDraft')", $resourceSource);
+        $this->assertStringContainsString("Action::make('markManuallyPublished')", $resourceSource);
+        $this->assertStringContainsString("Action::make('markReadyToPublish')", $resourceSource);
+        $this->assertStringContainsString("Action::make('unmarkReadyToPublish')", $resourceSource);
+        $this->assertStringContainsString("Action::make('blockPublish')", $resourceSource);
+        $this->assertStringContainsString("Action::make('needsChanges')", $resourceSource);
+        $this->assertStringContainsString("Action::make('regenerate')", $resourceSource);
+        $this->assertStringContainsString("Action::make('archive')", $resourceSource);
+        $this->assertStringContainsString("Action::make('viewEventHistory')", $resourceSource);
+    }
+
+    public function test_bulk_actions_are_available_for_manual_workflow(): void
+    {
+        $source = file_get_contents((new ReflectionClass(ReviewReplyDraftResource::class))->getFileName());
+
+        foreach ([
+            'BulkActionGroup::make',
+            'bulkMarkReadyToPublish',
+            'bulkMarkManuallyPublished',
+            'bulkNeedsChanges',
+            'bulkArchive',
+            'ReviewReplyPublishPreparationService::class',
+            'ReviewReplyManualPublishService::class',
+            'Confirm these replies were already pasted manually in Google. Greplio will only mark them as published locally.',
         ] as $expected) {
             $this->assertStringContainsString($expected, $source);
         }
@@ -189,6 +288,17 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
             ->where('review_reply_draft_id', $draft->id)
             ->latest('id')
             ->value('event_type'));
+    }
+
+    public function test_view_full_draft_uses_updated_draft_text_after_edit(): void
+    {
+        [$tenant, $user, $draft] = $this->approvedDraft([
+            'draft_text' => 'Old draft text.',
+        ]);
+
+        app(ReviewReplyDraftService::class)->updateDraftText($draft, $user, $tenant, 'Updated draft text for manual reply.');
+
+        $this->assertSame('Updated draft text for manual reply.', $draft->refresh()->draft_text);
     }
 
     public function test_manual_publish_sets_publish_fields(): void
