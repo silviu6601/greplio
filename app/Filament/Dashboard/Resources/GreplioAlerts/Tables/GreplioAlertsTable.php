@@ -46,7 +46,7 @@ class GreplioAlertsTable
                     ->label(__('Risk Level'))
                     ->badge()
                     ->placeholder('-')
-                    ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
+                    ->formatStateUsing(fn (mixed $state): string => self::labelState($state)),
                 TextColumn::make('metadata.risk_score')
                     ->label(__('Risk Score'))
                     ->placeholder('-'),
@@ -54,7 +54,7 @@ class GreplioAlertsTable
                     ->label(__('Sentiment'))
                     ->badge()
                     ->placeholder('-')
-                    ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
+                    ->formatStateUsing(fn (mixed $state): string => self::labelState($state)),
                 TextColumn::make('metadata.complaint_categories')
                     ->label(__('Complaints'))
                     ->placeholder('-')
@@ -69,7 +69,7 @@ class GreplioAlertsTable
                     ->label(__('Action'))
                     ->badge()
                     ->placeholder('-')
-                    ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
+                    ->formatStateUsing(fn (mixed $state): string => self::labelState($state)),
                 TextColumn::make('title')
                     ->label(__('Title'))
                     ->searchable()
@@ -152,7 +152,26 @@ class GreplioAlertsTable
 
         return collect($state)
             ->filter(fn (mixed $value): bool => filled($value))
-            ->map(fn (mixed $value): string => str((string) $value)->headline()->toString())
+            ->map(fn (mixed $value): string => is_scalar($value)
+                ? str((string) $value)->headline()->toString()
+                : (json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '-'))
             ->implode(', ') ?: '-';
+    }
+
+    private static function labelState(mixed $state): string
+    {
+        if ($state === null || $state === '') {
+            return '-';
+        }
+
+        if (is_bool($state)) {
+            return $state ? __('True') : __('False');
+        }
+
+        if (is_scalar($state)) {
+            return __(str((string) $state)->headline()->toString());
+        }
+
+        return self::listState($state);
     }
 }

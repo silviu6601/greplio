@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\GreplioAlerts\Schemas;
 use App\Constants\GreplioAlertSeverity;
 use App\Constants\GreplioAlertStatus;
 use App\Constants\GreplioAlertType;
+use App\Support\Greplio\SafeMetadataFormatter;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -43,7 +44,7 @@ class GreplioAlertInfolist
                             ->label(__('Risk Level'))
                             ->badge()
                             ->placeholder('-')
-                            ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
+                            ->formatStateUsing(fn (mixed $state): string => self::formatMetadataLabel($state)),
                         TextEntry::make('metadata.risk_score')
                             ->label(__('Risk Score'))
                             ->placeholder('-'),
@@ -51,12 +52,12 @@ class GreplioAlertInfolist
                             ->label(__('Sentiment'))
                             ->badge()
                             ->placeholder('-')
-                            ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
+                            ->formatStateUsing(fn (mixed $state): string => self::formatMetadataLabel($state)),
                         TextEntry::make('metadata.recommended_action')
                             ->label(__('Recommended Action'))
                             ->badge()
                             ->placeholder('-')
-                            ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
+                            ->formatStateUsing(fn (mixed $state): string => self::formatMetadataLabel($state)),
                         TextEntry::make('title')
                             ->label(__('Title'))
                             ->columnSpanFull(),
@@ -76,11 +77,33 @@ class GreplioAlertInfolist
                             ->placeholder('-'),
                         TextEntry::make('metadata')
                             ->label(__('Metadata'))
-                            ->formatStateUsing(fn (?array $state): string => $state === null ? '-' : json_encode($state, JSON_PRETTY_PRINT))
+                            ->formatStateUsing(fn (mixed $state): string => self::formatMetadataState($state))
                             ->columnSpanFull(),
                     ])
                     ->columns(3)
                     ->columnSpanFull(),
             ]);
+    }
+
+    public static function formatMetadataState(mixed $state): string
+    {
+        return SafeMetadataFormatter::format($state);
+    }
+
+    private static function formatMetadataLabel(mixed $state): string
+    {
+        if ($state === null || $state === '') {
+            return '-';
+        }
+
+        if (is_bool($state)) {
+            return $state ? __('True') : __('False');
+        }
+
+        if (is_scalar($state)) {
+            return __(str((string) $state)->headline()->toString());
+        }
+
+        return self::formatMetadataState($state);
     }
 }
