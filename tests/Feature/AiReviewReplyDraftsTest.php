@@ -273,6 +273,169 @@ class AiReviewReplyDraftsTest extends FeatureTest
         });
     }
 
+    public function test_ai_draft_falls_back_when_cocktail_is_not_grounded(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for visiting us for cocktails. We appreciate your feedback.',
+            ]),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great visit.',
+        ]));
+
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertTrue($draft->metadata['fallback_used']);
+        $this->assertSame('openai_unsupported_details', $draft->metadata['failure_reason']);
+        $this->assertSame(['cocktails'], $draft->metadata['unsupported_terms']);
+        $this->assertStringNotContainsStringIgnoringCase('cocktail', $draft->draft_text);
+    }
+
+    public function test_ai_draft_may_reference_cocktail_when_grounded_in_review_text(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the kind review. We are glad you enjoyed the cocktail and appreciate you sharing your experience.',
+            ]),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great cocktail.',
+        ]));
+
+        $this->assertSame('openai_v2', $draft->source);
+        $this->assertFalse($draft->metadata['fallback_used']);
+        $this->assertStringContainsString('cocktail', $draft->draft_text);
+    }
+
+    public function test_ai_draft_falls_back_when_music_is_not_grounded(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for visiting. We are glad you enjoyed the music and appreciate your feedback.',
+            ]),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great visit.',
+        ]));
+
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertSame('openai_unsupported_details', $draft->metadata['failure_reason']);
+        $this->assertSame(['music'], $draft->metadata['unsupported_terms']);
+        $this->assertStringNotContainsStringIgnoringCase('music', $draft->draft_text);
+    }
+
+    public function test_ai_draft_may_mention_business_name_and_city_when_provided(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the kind review. We appreciate you visiting Greplio Cafe in Austin and sharing your experience.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great visit.',
+        ]);
+        $result->location->update([
+            'name' => 'Greplio Cafe',
+            'city' => 'Austin',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('openai_v2', $draft->source);
+        $this->assertFalse($draft->metadata['fallback_used']);
+        $this->assertStringContainsString('Greplio Cafe', $draft->draft_text);
+        $this->assertStringContainsString('Austin', $draft->draft_text);
+    }
+
+    public function test_ai_prompt_limits_seo_terms_to_two_and_prefers_grounded_terms(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the kind review. We appreciate you sharing your experience.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['brunch', 'cocktail', 'music'],
+            'praise_categories' => ['friendly_service'],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great brunch, cocktail, music, and friendly service.',
+        ]);
+        $result->location->update([
+            'name' => 'Greplio Cafe',
+            'city' => 'Austin',
+        ]);
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $result->tenant_id,
+            'location_id' => $result->location_id,
+            'business_name' => 'Greplio Cafe',
+            'primary_category' => 'Restaurant',
+            'additional_categories' => ['Breakfast Restaurant'],
+        ]);
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        Http::assertSent(function (Request $request): bool {
+            $payload = $request->data();
+            $input = json_decode((string) $payload['input'], true, 512, JSON_THROW_ON_ERROR);
+            $seoContext = data_get($input, 'safe_input.seo_context');
+
+            $this->assertCount(2, $seoContext['seo_terms']);
+            $this->assertEmpty(array_diff($seoContext['seo_terms'], $seoContext['grounded_review_terms']));
+            $this->assertNotContains('Greplio Cafe', $seoContext['seo_terms']);
+            $this->assertNotContains('Austin', $seoContext['seo_terms']);
+            $this->assertNotContains('Restaurant', $seoContext['seo_terms']);
+            $this->assertContains('Greplio Cafe', $seoContext['safe_business_terms']);
+            $this->assertContains('Restaurant', $seoContext['safe_business_terms']);
+
+            return true;
+        });
+    }
+
     public function test_ai_draft_text_is_sanitized_before_storage(): void
     {
         $this->enableAi();

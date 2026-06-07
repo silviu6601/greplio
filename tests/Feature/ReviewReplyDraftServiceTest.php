@@ -119,7 +119,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertSame('thank_positive', $draft->reply_strategy);
         $this->assertSame(ReviewReplyDraftStatus::PENDING_REVIEW, $draft->status);
         $this->assertStringContainsString('kind review', $draft->draft_text);
-        $this->assertStringContainsString('service', $draft->draft_text);
+        $this->assertStringContainsString("We're glad you enjoyed your experience", $draft->draft_text);
+        $this->assertStringNotContainsString('enjoyed service', $draft->draft_text);
     }
 
     public function test_rule_based_fallback_uses_safe_seo_context_naturally(): void
@@ -144,6 +145,33 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertSame('thank_positive', $draft->reply_strategy);
         $this->assertStringContainsString('friendly service at Greplio Coffee Bar', $draft->draft_text);
         $this->assertStringNotContainsString('Austin', $draft->draft_text);
+    }
+
+    public function test_rule_based_positive_draft_uses_grounded_topic_only_when_available(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great visit.',
+        ]);
+        $result->location->update([
+            'name' => 'Greplio Coffee Bar',
+            'city' => 'Austin',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('thank_positive', $draft->reply_strategy);
+        $this->assertStringContainsString("We're glad you enjoyed your experience at Greplio Coffee Bar", $draft->draft_text);
+        $this->assertStringNotContainsString('Austin', $draft->draft_text);
+        $this->assertStringNotContainsString('Restaurant', $draft->draft_text);
+        $this->assertStringNotContainsString('enjoyed service', $draft->draft_text);
     }
 
     public function test_complaint_categories_and_topics_are_reflected_safely(): void

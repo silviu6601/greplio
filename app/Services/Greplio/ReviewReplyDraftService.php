@@ -44,6 +44,29 @@ class ReviewReplyDraftService
         'artificial intelligence',
     ];
 
+    /**
+     * @var array<int, string>
+     */
+    private array $suspiciousUnsupportedDetailTerms = [
+        'cocktail',
+        'cocktails',
+        'music',
+        'dj',
+        'food',
+        'menu',
+        'brunch',
+        'happy hour',
+        'staff',
+        'rooftop views',
+        'rooftop view',
+        'skyline',
+        'terrace',
+        'reservation',
+        'reservations',
+        'service',
+        'atmosphere',
+    ];
+
     public function __construct(
         private BrandVoiceSettingsService $brandVoiceSettingsService,
         private ReviewReplyGeneratorResolver $reviewReplyGeneratorResolver,
@@ -74,7 +97,7 @@ class ReviewReplyDraftService
      * Generates a safe reply draft preview without writing ReviewReplyDraft or task records.
      *
      * @param  array<string, mixed>  $options
-     * @return array{draft_text: string, provider: string, model: ?string, prompt_version: string, fallback_used: bool, ai_attempted: bool, failure_reason: ?string, openai_status: ?int, openai_error_code: ?string, openai_safe_message: ?string, openai_response_shape: ?array<string, mixed>, risk_level: ?string, sentiment: ?string, reply_strategy: string, requires_approval: bool}
+     * @return array{draft_text: string, provider: string, model: ?string, prompt_version: string, fallback_used: bool, ai_attempted: bool, failure_reason: ?string, openai_status: ?int, openai_error_code: ?string, openai_safe_message: ?string, openai_response_shape: ?array<string, mixed>, unsupported_terms: array<int, string>, risk_level: ?string, sentiment: ?string, reply_strategy: string, requires_approval: bool}
      */
     public function previewDraftForReview(Review $review, array $options = []): array
     {
@@ -105,6 +128,7 @@ class ReviewReplyDraftService
             'openai_error_code' => $generationMetadata['openai_error_code'],
             'openai_safe_message' => $generationMetadata['openai_safe_message'],
             'openai_response_shape' => $generationMetadata['openai_response_shape'],
+            'unsupported_terms' => $generationMetadata['unsupported_terms'],
             'risk_level' => $analysisResult?->risk_level,
             'sentiment' => $analysisResult?->sentiment ?? $review->sentiment,
             'reply_strategy' => $strategy,
@@ -433,17 +457,24 @@ class ReviewReplyDraftService
         try {
             $result = $provider->generate($input);
             $draftText = $this->sanitize($result->draftText, $brandVoice);
+            $unsupportedTerms = $result->provider === 'openai_v2'
+                ? $this->unsupportedDetailTerms($draftText, $input)
+                : [];
 
             if (
                 $result->provider === 'openai_v2'
                 && (
                     $this->aiDraftShouldFallback($result->draftText, $input)
                     || $this->aiDraftShouldFallback($draftText, $input)
+                    || count($unsupportedTerms) > 0
                 )
             ) {
                 throw new OpenAiReviewReplyGenerationException(
-                    fallbackReason: 'openai_unsafe_response',
-                    safeMessage: 'OpenAI returned text that failed reply draft safety checks.',
+                    fallbackReason: count($unsupportedTerms) > 0 ? 'openai_unsupported_details' : 'openai_unsafe_response',
+                    safeMessage: count($unsupportedTerms) > 0
+                        ? 'OpenAI returned text with unsupported business details.'
+                        : 'OpenAI returned text that failed reply draft safety checks.',
+                    unsupportedTerms: $unsupportedTerms,
                 );
             }
         } catch (Throwable $exception) {
@@ -461,6 +492,7 @@ class ReviewReplyDraftService
                 'openai_error_type' => $failureDiagnostics['openai_error_type'],
                 'openai_safe_message' => $failureDiagnostics['openai_safe_message'],
                 'openai_response_shape' => $failureDiagnostics['openai_response_shape'],
+                'unsupported_terms' => $failureDiagnostics['unsupported_terms'],
             ]);
 
             $result = $this->reviewReplyGeneratorResolver->fallback()->generate($input);
@@ -482,6 +514,7 @@ class ReviewReplyDraftService
                 'openai_error_type' => $failureDiagnostics['openai_error_type'],
                 'openai_safe_message' => $failureDiagnostics['openai_safe_message'],
                 'openai_response_shape' => $failureDiagnostics['openai_response_shape'],
+                'unsupported_terms' => $failureDiagnostics['unsupported_terms'],
             ],
         ];
     }
@@ -508,9 +541,11 @@ class ReviewReplyDraftService
                 'state' => null,
                 'country' => null,
                 'business_categories' => [],
+                'grounded_review_terms' => [],
+                'safe_business_terms' => [],
                 'seo_terms' => [],
             ]
-            : $this->reviewReplySeoContextService->contextFor($review->location, $analysisResult);
+            : $this->reviewReplySeoContextService->contextFor($review->location, $analysisResult, $review);
 
         return new ReviewReplyGenerationInput(
             tenantId: (int) $review->tenant_id,
@@ -519,6 +554,7 @@ class ReviewReplyDraftService
             locationName: $this->safeText($review->location?->name),
             rating: $review->rating === null ? null : (int) $review->rating,
             reviewText: $this->safeText($review->review_text),
+            originalReviewText: $this->safeText($review->original_review_text),
             originalLanguage: $this->safeText($review->original_language),
             sentiment: $this->safeText($analysisResult?->sentiment ?? $review->sentiment),
             riskLevel: $this->safeText($analysisResult?->risk_level),
@@ -528,6 +564,8 @@ class ReviewReplyDraftService
             state: $seoContext['state'],
             country: $seoContext['country'],
             businessCategories: $seoContext['business_categories'],
+            groundedReviewTerms: $seoContext['grounded_review_terms'],
+            safeBusinessTerms: $seoContext['safe_business_terms'],
             seoTerms: $seoContext['seo_terms'],
             replyNeeded: (bool) ($analysisResult?->reply_needed ?? true),
             topics: $this->safeStringList($analysisResult?->topics ?? []),
@@ -653,7 +691,7 @@ class ReviewReplyDraftService
     }
 
     /**
-     * @return array{failure_reason: ?string, openai_status: ?int, openai_error_code: ?string, openai_error_type: ?string, openai_safe_message: ?string, openai_response_shape: ?array<string, mixed>}
+     * @return array{failure_reason: ?string, openai_status: ?int, openai_error_code: ?string, openai_error_type: ?string, openai_safe_message: ?string, openai_response_shape: ?array<string, mixed>, unsupported_terms: array<int, string>}
      */
     private function safeFailureDiagnostics(?Throwable $exception): array
     {
@@ -665,6 +703,7 @@ class ReviewReplyDraftService
                 'openai_error_type' => null,
                 'openai_safe_message' => null,
                 'openai_response_shape' => null,
+                'unsupported_terms' => [],
             ];
         }
 
@@ -676,6 +715,7 @@ class ReviewReplyDraftService
                 'openai_error_type' => $exception->errorType,
                 'openai_safe_message' => $exception->safeMessage,
                 'openai_response_shape' => $exception->responseShape,
+                'unsupported_terms' => $exception->unsupportedTerms,
             ];
         }
 
@@ -690,6 +730,7 @@ class ReviewReplyDraftService
             'openai_error_type' => null,
             'openai_safe_message' => null,
             'openai_response_shape' => null,
+            'unsupported_terms' => [],
         ];
     }
 
@@ -733,6 +774,214 @@ class ReviewReplyDraftService
         return false;
     }
 
+    /**
+     * @return array<int, string>
+     */
+    private function unsupportedDetailTerms(string $draftText, ReviewReplyGenerationInput $input): array
+    {
+        $unsupportedTerms = [];
+        $allowedContext = $this->allowedGroundingContext($input);
+
+        foreach ($this->suspiciousUnsupportedDetailTerms as $term) {
+            if (! $this->containsTerm($draftText, $term)) {
+                continue;
+            }
+
+            if ($this->termIsAllowedByContext($term, $allowedContext)) {
+                continue;
+            }
+
+            $unsupportedTerms[] = $term;
+        }
+
+        return array_values(array_unique($unsupportedTerms));
+    }
+
+    /**
+     * @return array{normalized_text: string, words: array<string, bool>, stems: array<string, bool>}
+     */
+    private function allowedGroundingContext(ReviewReplyGenerationInput $input): array
+    {
+        $values = array_merge([
+            $input->reviewText,
+            $input->originalReviewText,
+            $input->businessName,
+            $input->locationName,
+            $input->city,
+            $input->state,
+            $input->country,
+        ], $this->genericAllowedWords(), $input->topics, $input->complaintCategories, $input->praiseCategories, $input->businessCategories, $input->groundedReviewTerms, $input->safeBusinessTerms, $input->seoTerms, $this->flattenStringValues($input->reviewHighlights));
+
+        $normalizedText = $this->normalizedWordsText(implode(' ', array_filter($values, fn (mixed $value): bool => is_scalar($value) && filled((string) $value))));
+        $words = $this->wordSet($normalizedText);
+        $stems = [];
+
+        foreach (array_keys($words) as $word) {
+            $stems[$this->simpleStem($word)] = true;
+        }
+
+        return [
+            'normalized_text' => $normalizedText,
+            'words' => $words,
+            'stems' => $stems,
+        ];
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $values
+     * @return array<int, string>
+     */
+    private function flattenStringValues(array $values): array
+    {
+        $strings = [];
+
+        foreach ($values as $key => $value) {
+            $normalizedKey = str((string) $key)->lower()->toString();
+
+            if (in_array($normalizedKey, [
+                'authorization',
+                'auth',
+                'api_key',
+                'access_token',
+                'refresh_token',
+                'cookie',
+                'cookies',
+                'session',
+                'session_id',
+                'csrf',
+                'csrf_token',
+                'token',
+                'password',
+                'credentials',
+                'profile_url',
+                'profile_image_url',
+                'reviewer_profile_url',
+                'reviewer_profile_image_url',
+                'image_url',
+                'image_urls',
+                'images',
+                'url',
+                'urls',
+                'xpath',
+                'raw_payload',
+                'payload_json',
+                'provider_raw_payloads',
+            ], true)) {
+                continue;
+            }
+
+            if (is_array($value)) {
+                $strings = array_merge($strings, $this->flattenStringValues($value));
+
+                continue;
+            }
+
+            if (is_scalar($value) && filled((string) $value)) {
+                $strings[] = (string) $value;
+            }
+        }
+
+        return $strings;
+    }
+
+    private function containsTerm(string $text, string $term): bool
+    {
+        $pattern = '/\b'.str_replace('\ ', '\s+', preg_quote($term, '/')).'\b/i';
+
+        return preg_match($pattern, $text) === 1;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function genericAllowedWords(): array
+    {
+        return [
+            'appreciate',
+            'business',
+            'customer',
+            'experience',
+            'feedback',
+            'glad',
+            'local',
+            'manager',
+            'review',
+            'share',
+            'sharing',
+            'team',
+            'thank',
+            'thanks',
+            'time',
+            'visit',
+            'visiting',
+        ];
+    }
+
+    /**
+     * @param  array{normalized_text: string, words: array<string, bool>, stems: array<string, bool>}  $allowedContext
+     */
+    private function termIsAllowedByContext(string $term, array $allowedContext): bool
+    {
+        $normalizedTerm = $this->normalizedWordsText($term);
+
+        if ($normalizedTerm === '') {
+            return false;
+        }
+
+        if (str_contains($allowedContext['normalized_text'], $normalizedTerm)) {
+            return true;
+        }
+
+        $termWords = array_keys($this->wordSet($normalizedTerm));
+
+        if (count($termWords) === 0) {
+            return false;
+        }
+
+        foreach ($termWords as $word) {
+            if (
+                ! isset($allowedContext['words'][$word])
+                && ! isset($allowedContext['stems'][$this->simpleStem($word)])
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function normalizedWordsText(string $value): string
+    {
+        $value = Str::of($value)
+            ->lower()
+            ->replace('_', ' ')
+            ->replaceMatches('/https?:\/\/\S+/i', ' ')
+            ->replaceMatches('/[^a-z0-9]+/', ' ')
+            ->squish()
+            ->toString();
+
+        return $value === '' ? '' : ' '.$value.' ';
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    private function wordSet(string $value): array
+    {
+        preg_match_all('/[a-z0-9]+/', $value, $matches);
+
+        return array_fill_keys($matches[0] ?? [], true);
+    }
+
+    private function simpleStem(string $word): string
+    {
+        if (strlen($word) > 3 && str_ends_with($word, 's')) {
+            return substr($word, 0, -1);
+        }
+
+        return $word;
+    }
+
     private function reviewHasOwnerAnswer(Review $review): bool
     {
         return $review->has_owner_answer
@@ -764,6 +1013,7 @@ class ReviewReplyDraftService
             'openai_error_type' => $generationMetadata['openai_error_type'],
             'openai_safe_message' => $generationMetadata['openai_safe_message'],
             'openai_response_shape' => $generationMetadata['openai_response_shape'],
+            'unsupported_terms' => $generationMetadata['unsupported_terms'],
             'safety_flags' => $generationResult->safetyFlags,
             'generator_metadata' => $generationResult->metadata,
             'brand_voice_tone' => $brandVoice?->tone,

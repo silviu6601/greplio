@@ -4,6 +4,7 @@ namespace App\Services\Greplio;
 
 use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
+use App\Models\Review;
 use App\Models\ReviewAnalysisResult;
 use Illuminate\Support\Str;
 
@@ -29,9 +30,9 @@ class ReviewReplySeoContextService
     ];
 
     /**
-     * @return array{business_name: ?string, city: ?string, state: ?string, country: ?string, business_categories: array<int, string>, seo_terms: array<int, string>}
+     * @return array{business_name: ?string, city: ?string, state: ?string, country: ?string, business_categories: array<int, string>, grounded_review_terms: array<int, string>, safe_business_terms: array<int, string>, seo_terms: array<int, string>}
      */
-    public function contextFor(Location $location, ?ReviewAnalysisResult $analysisResult): array
+    public function contextFor(Location $location, ?ReviewAnalysisResult $analysisResult, ?Review $review = null): array
     {
         $snapshot = $this->latestSnapshot($location);
         $businessName = $this->safeTerm($snapshot?->business_name) ?? $this->safeTerm($location->name);
@@ -40,15 +41,21 @@ class ReviewReplySeoContextService
             is_array($snapshot?->additional_categories) ? $snapshot->additional_categories : [],
         ), 3);
 
-        $candidateTerms = array_merge(
-            [$businessName],
-            [$this->safeTerm($location->city)],
+        $groundedReviewTerms = $this->safeTerms(array_merge(
+            $this->reviewTextDetailTerms($review?->review_text, $review?->original_review_text),
             $this->safeTerms($analysisResult?->topics ?? [], 8),
             $this->safeTerms($analysisResult?->praise_categories ?? [], 8),
             $this->safeTerms($analysisResult?->complaint_categories ?? [], 8),
             $this->highlightFeatureTerms($analysisResult?->review_highlights ?? []),
+        ), 8);
+
+        $safeBusinessTerms = $this->safeTerms(array_merge(
+            [$businessName],
+            [$this->safeTerm($location->city)],
+            [$this->safeTerm($location->state)],
+            [$this->safeTerm($location->country)],
             $categories,
-        );
+        ), 8);
 
         return [
             'business_name' => $businessName,
@@ -56,7 +63,9 @@ class ReviewReplySeoContextService
             'state' => $this->safeTerm($location->state),
             'country' => $this->safeTerm($location->country),
             'business_categories' => $categories,
-            'seo_terms' => $this->safeTerms($candidateTerms, 5),
+            'grounded_review_terms' => $groundedReviewTerms,
+            'safe_business_terms' => $safeBusinessTerms,
+            'seo_terms' => $this->safeTerms(array_merge($groundedReviewTerms, $safeBusinessTerms), 2),
         ];
     }
 
@@ -83,7 +92,7 @@ class ReviewReplySeoContextService
                 continue;
             }
 
-            foreach (['feature', 'topic', 'category'] as $key) {
+            foreach (['feature', 'assessment', 'topic', 'category'] as $key) {
                 if (isset($highlight[$key])) {
                     $terms[] = $highlight[$key];
                 }
@@ -91,6 +100,43 @@ class ReviewReplySeoContextService
         }
 
         return $this->safeTerms($terms, 8);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function reviewTextDetailTerms(?string $reviewText, ?string $originalReviewText): array
+    {
+        $text = Str::of(implode(' ', array_filter([$reviewText, $originalReviewText])))
+            ->lower()
+            ->toString();
+
+        if (! filled($text)) {
+            return [];
+        }
+
+        $detailTerms = [
+            'cocktail',
+            'cocktails',
+            'music',
+            'dj',
+            'food',
+            'menu',
+            'brunch',
+            'happy hour',
+            'staff',
+            'rooftop views',
+            'skyline',
+            'terrace',
+            'reservation',
+            'service',
+            'atmosphere',
+        ];
+
+        return $this->safeTerms(array_filter(
+            $detailTerms,
+            fn (string $term): bool => preg_match('/\b'.preg_quote($term, '/').'\b/i', $text) === 1,
+        ), 8);
     }
 
     /**

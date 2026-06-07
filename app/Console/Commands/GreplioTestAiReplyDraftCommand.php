@@ -75,6 +75,7 @@ class GreplioTestAiReplyDraftCommand extends Command
                 'openai_error_code' => data_get($draft->metadata, 'openai_error_code'),
                 'openai_safe_message' => data_get($draft->metadata, 'openai_safe_message'),
                 'openai_response_shape' => data_get($draft->metadata, 'openai_response_shape'),
+                'unsupported_terms' => data_get($draft->metadata, 'unsupported_terms', []),
                 'risk_level' => $draft->risk_level,
             ];
         } else {
@@ -88,6 +89,7 @@ class GreplioTestAiReplyDraftCommand extends Command
                 $summary['openai_error_code'] = null;
                 $summary['openai_safe_message'] = null;
                 $summary['openai_response_shape'] = null;
+                $summary['unsupported_terms'] = [];
             }
         }
 
@@ -117,6 +119,14 @@ class GreplioTestAiReplyDraftCommand extends Command
             $this->line('base_url: '.$safeConfig['base_url']);
             $this->line('dry_run: '.($explicitDryRun ? 'yes' : 'no'));
             $this->line('save: '.((bool) $this->option('save') ? 'yes' : 'no'));
+            $unsupportedTerms = is_array($summary['unsupported_terms'] ?? null) ? $summary['unsupported_terms'] : [];
+
+            $this->line('grounding_fallback_used: '.(($summary['failure_reason'] ?? null) === 'openai_unsupported_details' ? 'yes' : 'no'));
+
+            if (($summary['failure_reason'] ?? null) === 'openai_unsupported_details') {
+                $this->line('fallback_reason: openai_unsupported_details');
+                $this->line('unsupported_terms: '.(count($unsupportedTerms) > 0 ? implode(',', $unsupportedTerms) : 'none'));
+            }
 
             if (in_array($summary['failure_reason'] ?? null, [
                 'openai_empty_response',

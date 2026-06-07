@@ -188,6 +188,44 @@ class AiReplyDraftSmokeCommandTest extends FeatureTest
         });
     }
 
+    public function test_verbose_openai_smoke_test_prints_safe_unsupported_detail_diagnostics(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for visiting us for cocktails. We appreciate your feedback.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great visit.',
+        ]);
+
+        $this->artisan('greplio:test-ai-reply-draft', [
+            '--tenant-id' => $result->tenant_id,
+            '--review-id' => $result->review_id,
+            '--provider' => 'openai',
+            '--verbose' => true,
+        ])->expectsOutput('Provider: rule_based_v1')
+            ->expectsOutput('Fallback used: yes')
+            ->expectsOutput('Fallback reason: openai_unsupported_details')
+            ->expectsOutput('grounding_fallback_used: yes')
+            ->expectsOutput('fallback_reason: openai_unsupported_details')
+            ->expectsOutput('unsupported_terms: cocktails')
+            ->doesntExpectOutputToContain('Generate one public review reply draft')
+            ->doesntExpectOutputToContain('safe_input')
+            ->assertSuccessful();
+
+        $this->assertSame(0, ReviewReplyDraft::query()->where('review_id', $result->review_id)->count());
+    }
+
     public function test_mocked_401_returns_auth_fallback_reason_without_printing_secrets_or_prompt(): void
     {
         $this->assertOpenAiFallbackDiagnostics(

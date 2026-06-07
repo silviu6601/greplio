@@ -10,6 +10,8 @@ readonly class ReviewReplyGenerationInput
      * @param  array<int, string>  $praiseCategories
      * @param  array<int, mixed>  $reviewHighlights
      * @param  array<int, string>  $businessCategories
+     * @param  array<int, string>  $groundedReviewTerms
+     * @param  array<int, string>  $safeBusinessTerms
      * @param  array<int, string>  $seoTerms
      */
     public function __construct(
@@ -19,6 +21,7 @@ readonly class ReviewReplyGenerationInput
         public ?string $locationName,
         public ?int $rating,
         public ?string $reviewText,
+        public ?string $originalReviewText,
         public ?string $originalLanguage,
         public ?string $sentiment,
         public ?string $riskLevel,
@@ -28,6 +31,8 @@ readonly class ReviewReplyGenerationInput
         public ?string $state,
         public ?string $country,
         public array $businessCategories,
+        public array $groundedReviewTerms,
+        public array $safeBusinessTerms,
         public array $seoTerms,
         public bool $replyNeeded,
         public array $topics,
@@ -58,6 +63,7 @@ readonly class ReviewReplyGenerationInput
             'location_name' => $this->locationName,
             'rating' => $this->rating,
             'review_text' => $this->reviewText,
+            'original_review_text' => $this->originalReviewText,
             'original_language' => $this->originalLanguage,
             'sentiment' => $this->sentiment,
             'risk_level' => $this->riskLevel,
@@ -68,6 +74,8 @@ readonly class ReviewReplyGenerationInput
                 'state' => $this->state,
                 'country' => $this->country,
                 'business_categories' => $this->businessCategories,
+                'grounded_review_terms' => $this->groundedReviewTerms,
+                'safe_business_terms' => $this->safeBusinessTerms,
                 'seo_terms' => $this->seoTerms,
             ],
             'reply_needed' => $this->replyNeeded,

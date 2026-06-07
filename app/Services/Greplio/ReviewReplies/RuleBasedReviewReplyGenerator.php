@@ -16,7 +16,8 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
         $topic = $this->humanizedFirst($input->topics);
         $complaint = $this->humanizedFirst($input->complaintCategories);
         $praise = $this->humanizedFirst($input->praiseCategories);
-        $safeTopic = $praise ?: $complaint ?: $topic ?: $this->humanizedFirst($input->seoTerms);
+        $highlight = $this->humanizedFirst($this->highlightTopics($input->reviewHighlights));
+        $safeTopic = $praise ?: $complaint ?: $topic ?: $highlight;
         $businessName = $this->safeBusinessName($input->businessName ?? $input->locationName);
 
         $draft = match ($input->replyStrategy) {
@@ -50,17 +51,38 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
         return filled($value) ? str((string) $value)->replace('_', ' ')->lower()->toString() : null;
     }
 
+    /**
+     * @param  array<int, mixed>  $highlights
+     * @return array<int, string>
+     */
+    private function highlightTopics(array $highlights): array
+    {
+        $topics = [];
+
+        foreach ($highlights as $highlight) {
+            if (! is_array($highlight)) {
+                continue;
+            }
+
+            foreach (['feature', 'topic', 'category'] as $key) {
+                if (filled($highlight[$key] ?? null)) {
+                    $topics[] = (string) $highlight[$key];
+                }
+            }
+        }
+
+        return $topics;
+    }
+
     private function positiveDraft(?string $topic, ?string $businessName): string
     {
-        if ($topic !== null && $businessName !== null) {
-            return "Thank you for the kind review. We are glad you enjoyed {$topic} at {$businessName}, and we appreciate you sharing your experience.";
+        $enjoyedPhrase = $this->positiveEnjoyedPhrase($topic);
+
+        if ($businessName !== null) {
+            return "Thank you for the kind review. We're glad you enjoyed {$enjoyedPhrase} at {$businessName}, and we appreciate you taking the time to share your experience.";
         }
 
-        if ($topic !== null) {
-            return "Thank you for the kind review. We are glad you enjoyed {$topic}, and we appreciate you taking the time to share your experience.";
-        }
-
-        return 'Thank you for the kind review. We are glad you enjoyed the experience, and we appreciate you taking the time to share your experience.';
+        return "Thank you for the kind review. We're glad you enjoyed {$enjoyedPhrase}, and we appreciate you taking the time to share your experience.";
     }
 
     private function negativeDraft(?string $topic, ?string $businessName): string
@@ -74,6 +96,15 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
         }
 
         return 'Thank you for sharing your feedback. We are sorry the experience affected your visit. We will share this with the local team so they can keep improving the experience.';
+    }
+
+    private function positiveEnjoyedPhrase(?string $topic): string
+    {
+        if ($topic === null || in_array($topic, ['service', 'atmosphere'], true)) {
+            return 'your experience';
+        }
+
+        return 'the '.$topic;
     }
 
     private function safeBusinessName(?string $value): ?string
