@@ -20,23 +20,23 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         return 'openai_v2';
     }
 
-    public function isConfigured(): bool
+    public function isConfigured(?string $modelOverride = null): bool
     {
         return filled($this->diagnostics->apiKey())
-            && filled($this->diagnostics->model());
+            && filled($modelOverride ?: $this->diagnostics->model());
     }
 
     public function generate(ReviewReplyGenerationInput $input): ReviewReplyGenerationResult
     {
-        if (! $this->isConfigured()) {
+        if (! $this->isConfigured($input->aiReplyModel)) {
             throw new RuntimeException('OpenAI review reply generation is not configured.');
         }
 
         $startedAt = microtime(true);
-        $model = (string) $this->diagnostics->model();
-        $promptVersion = (string) config('services.greplio.ai_reply_prompt_version', 'v1');
-        $maxOutputTokens = $this->maxOutputTokens();
-        $reasoningEffort = $this->reasoningEffort();
+        $model = (string) ($input->aiReplyModel ?: $this->diagnostics->model());
+        $promptVersion = (string) ($input->aiPromptVersion ?: config('services.greplio.ai_reply_prompt_version', 'v1'));
+        $maxOutputTokens = $this->maxOutputTokens($input);
+        $reasoningEffort = $this->reasoningEffort($input);
 
         try {
             $response = Http::withToken((string) $this->diagnostics->apiKey())
@@ -46,7 +46,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
                 ->timeout(20)
                 ->post($this->diagnostics->endpoint('/responses'), [
                     'model' => $model,
-                    'instructions' => $this->systemPrompt(),
+                    'instructions' => $this->systemPrompt($input),
                     'input' => $this->userPrompt($input),
                     'reasoning' => [
                         'effort' => $reasoningEffort,
@@ -157,17 +157,18 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             promptVersion: $promptVersion,
             safetyFlags: $input->requiresApproval ? ['requires_manual_approval'] : [],
             metadata: [
-                'max_length' => (int) config('services.greplio.ai_reply_max_length', 900),
+                'max_length' => $this->maxLength($input),
                 'api' => 'responses',
                 'max_output_tokens' => $maxOutputTokens,
                 'reasoning_effort' => $reasoningEffort,
+                'seo_mode' => $input->seoMode,
             ],
         );
     }
 
-    private function systemPrompt(): string
+    private function systemPrompt(ReviewReplyGenerationInput $input): string
     {
-        $maxLength = (int) config('services.greplio.ai_reply_max_length', 900);
+        $maxLength = $this->maxLength($input);
 
         return implode("\n", [
             'You write public replies to Google reviews for a multi-location business.',
@@ -176,6 +177,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             'Sound like a real human business owner or manager: warm, concise, conversational, not marketing copy.',
             'Use only details from review_text, original_review_text, review_highlights, topics, categories, business name, or location context.',
             'You may include 1-2 natural SEO/local terms only if they are grounded in the allowed context.',
+            "SEO mode: {$input->seoMode}.",
             'Natural human tone is more important than keyword usage. Do not force keywords into every reply.',
             'Do not keyword-stuff, list keywords, sound promotional, or sound robotic.',
             'Do not invent services, products, amenities, staff roles, treatments, menu items, events, awards, offers, or locations.',
@@ -184,22 +186,29 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         ]);
     }
 
-    private function maxOutputTokens(): int
+    private function maxOutputTokens(ReviewReplyGenerationInput $input): int
     {
-        $configuredTokens = (int) config('services.greplio.openai_reply_max_output_tokens', 3000);
+        $configuredTokens = $input->aiMaxOutputTokens ?? (int) config('services.greplio.openai_reply_max_output_tokens', 3000);
 
         return max(1000, min(6000, $configuredTokens > 0 ? $configuredTokens : 3000));
     }
 
-    private function reasoningEffort(): string
+    private function reasoningEffort(ReviewReplyGenerationInput $input): string
     {
-        $effort = str((string) config('services.greplio.openai_reasoning_effort', 'low'))
+        $effort = str((string) ($input->aiReasoningEffort ?: config('services.greplio.openai_reasoning_effort', 'low')))
             ->lower()
             ->toString();
 
         return in_array($effort, ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'], true)
             ? $effort
             : 'low';
+    }
+
+    private function maxLength(ReviewReplyGenerationInput $input): int
+    {
+        $configuredLength = $input->aiMaxLength ?? (int) config('services.greplio.ai_reply_max_length', 900);
+
+        return max(200, min(2000, $configuredLength > 0 ? $configuredLength : 900));
     }
 
     private function userPrompt(ReviewReplyGenerationInput $input): string

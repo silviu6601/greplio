@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Services\Greplio;
+
+use App\Models\AiReplySetting;
+use App\Models\Location;
+use App\Models\Review;
+use App\Models\Tenant;
+
+class AiReplySettingsResolver
+{
+    public function resolveForReview(Review $review): AiReplyResolvedSettings
+    {
+        $review->loadMissing(['location', 'tenant']);
+
+        return $this->resolve(
+            tenant: $review->tenant,
+            location: $review->location,
+        );
+    }
+
+    public function resolve(Tenant $tenant, ?Location $location = null): AiReplyResolvedSettings
+    {
+        $setting = null;
+        $source = 'config';
+
+        if ($location !== null && $location->tenant_id === $tenant->id) {
+            $setting = AiReplySetting::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('location_id', $location->id)
+                ->first();
+            $source = $setting === null ? 'config' : 'location';
+        }
+
+        if ($setting === null) {
+            $setting = AiReplySetting::query()
+                ->where('tenant_id', $tenant->id)
+                ->whereNull('location_id')
+                ->first();
+            $source = $setting === null ? 'config' : 'tenant';
+        }
+
+        return $setting === null
+            ? $this->fromConfig()
+            : $this->fromSetting($setting, $source);
+    }
+
+    private function fromConfig(): AiReplyResolvedSettings
+    {
+        $globalEnabled = $this->globalEnabled();
+        $provider = (string) config('services.greplio.reply_draft_provider', 'rule_based');
+
+        return new AiReplyResolvedSettings(
+            globalEnabled: $globalEnabled,
+            enabled: $globalEnabled && $provider === AiReplySetting::PROVIDER_OPENAI,
+            provider: $provider,
+            model: filled(config('services.greplio.openai_reply_model')) ? (string) config('services.greplio.openai_reply_model') : null,
+            promptVersion: (string) config('services.greplio.ai_reply_prompt_version', 'v1'),
+            reasoningEffort: filled(config('services.greplio.openai_reasoning_effort')) ? (string) config('services.greplio.openai_reasoning_effort') : 'low',
+            maxOutputTokens: filled(config('services.greplio.openai_reply_max_output_tokens')) ? (int) config('services.greplio.openai_reply_max_output_tokens') : null,
+            maxLength: filled(config('services.greplio.ai_reply_max_length')) ? (int) config('services.greplio.ai_reply_max_length') : 900,
+            seoMode: AiReplySetting::SEO_BALANCED,
+            tone: null,
+            approvalMode: AiReplySetting::APPROVAL_ALWAYS_REVIEW,
+            allowAiForHighRisk: true,
+            allowAiForCriticalRisk: true,
+            requireApprovalForRatingLte: 3,
+            forbiddenPhrases: [],
+            approvedPhrases: [],
+            source: 'config',
+        );
+    }
+
+    private function fromSetting(AiReplySetting $setting, string $source): AiReplyResolvedSettings
+    {
+        $globalEnabled = $this->globalEnabled();
+
+        return new AiReplyResolvedSettings(
+            globalEnabled: $globalEnabled,
+            enabled: $globalEnabled && $setting->enabled,
+            provider: $setting->provider,
+            model: $setting->model ?: (filled(config('services.greplio.openai_reply_model')) ? (string) config('services.greplio.openai_reply_model') : null),
+            promptVersion: $setting->prompt_version ?: (string) config('services.greplio.ai_reply_prompt_version', 'v1'),
+            reasoningEffort: $setting->reasoning_effort ?: (filled(config('services.greplio.openai_reasoning_effort')) ? (string) config('services.greplio.openai_reasoning_effort') : 'low'),
+            maxOutputTokens: $setting->max_output_tokens,
+            maxLength: $setting->max_length,
+            seoMode: $setting->seo_mode ?: AiReplySetting::SEO_BALANCED,
+            tone: $setting->tone,
+            approvalMode: $setting->approval_mode ?: AiReplySetting::APPROVAL_ALWAYS_REVIEW,
+            allowAiForHighRisk: (bool) $setting->allow_ai_for_high_risk,
+            allowAiForCriticalRisk: (bool) $setting->allow_ai_for_critical_risk,
+            requireApprovalForRatingLte: $setting->require_approval_for_rating_lte,
+            forbiddenPhrases: $this->cleanPhrases($setting->forbidden_phrases ?? []),
+            approvedPhrases: $this->cleanPhrases($setting->approved_phrases ?? []),
+            source: $source,
+        );
+    }
+
+    private function globalEnabled(): bool
+    {
+        return (bool) config('services.greplio.ai_reply_drafts_enabled', false);
+    }
+
+    /**
+     * @param  array<int, mixed>  $phrases
+     * @return array<int, string>
+     */
+    private function cleanPhrases(array $phrases): array
+    {
+        return array_values(array_filter(array_map(
+            fn (mixed $phrase): string => trim((string) $phrase),
+            $phrases,
+        )));
+    }
+}

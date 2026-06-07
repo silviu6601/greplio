@@ -11,7 +11,7 @@ class ReviewReplyGeneratorResolver
         private OpenAiReviewReplyGenerator $openAiReviewReplyGenerator,
     ) {}
 
-    public function resolve(?string $providerOverride = null, bool $forceAi = false, bool $forceRuleBased = false): ReviewReplyGeneratorInterface
+    public function resolve(?string $providerOverride = null, bool $forceAi = false, bool $forceRuleBased = false, ?string $modelOverride = null): ReviewReplyGeneratorInterface
     {
         if ($forceRuleBased) {
             return $this->ruleBasedReviewReplyGenerator;
@@ -28,7 +28,7 @@ class ReviewReplyGeneratorResolver
         if (
             $provider === 'openai'
             && ($aiEnabled || $providerOverride === 'openai')
-            && $this->openAiReviewReplyGenerator->isConfigured()
+            && $this->openAiReviewReplyGenerator->isConfigured($modelOverride)
         ) {
             return $this->openAiReviewReplyGenerator;
         }

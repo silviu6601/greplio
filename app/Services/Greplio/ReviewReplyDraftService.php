@@ -48,6 +48,7 @@ class ReviewReplyDraftService
         private BrandVoiceSettingsService $brandVoiceSettingsService,
         private ReviewReplyGeneratorResolver $reviewReplyGeneratorResolver,
         private ReviewReplySeoContextService $reviewReplySeoContextService,
+        private AiReplySettingsResolver $aiReplySettingsResolver,
     ) {}
 
     /**
@@ -87,9 +88,10 @@ class ReviewReplyDraftService
         }
 
         $brandVoice = $this->brandVoiceSetting($review, $options);
+        $aiReplySettings = $this->aiReplySettingsResolver->resolveForReview($review);
         $strategy = $this->replyStrategy($review, $analysisResult);
-        $requiresApproval = $this->requiresApproval($review, $analysisResult);
-        $generation = $this->generateDraft($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $options);
+        $requiresApproval = $this->requiresApproval($review, $analysisResult, $aiReplySettings);
+        $generation = $this->generateDraft($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $options, $aiReplySettings);
         $generationResult = $generation['result'];
         $generationMetadata = $generation['metadata'];
 
@@ -309,10 +311,11 @@ class ReviewReplyDraftService
     {
         $review->loadMissing('tenant');
         $brandVoice = $this->brandVoiceSetting($review, $options);
+        $aiReplySettings = $this->aiReplySettingsResolver->resolveForReview($review);
         $strategy = $this->replyStrategy($review, $analysisResult);
-        $requiresApproval = $this->requiresApproval($review, $analysisResult);
-        $status = $this->draftStatus($review, $analysisResult);
-        $generation = $this->generateDraft($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $options);
+        $requiresApproval = $this->requiresApproval($review, $analysisResult, $aiReplySettings);
+        $status = $this->draftStatus($review, $analysisResult, $aiReplySettings);
+        $generation = $this->generateDraft($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $options, $aiReplySettings);
         $generationResult = $generation['result'];
 
         $draft = ReviewReplyDraft::query()
@@ -349,7 +352,7 @@ class ReviewReplyDraftService
             'rejected_by_user_id' => null,
             'rejected_at' => null,
             'rejection_reason' => null,
-            'metadata' => $this->metadata($review, $analysisResult, $brandVoice, $riskAlert, $generationResult, $generation['metadata']),
+            'metadata' => $this->metadata($review, $analysisResult, $brandVoice, $riskAlert, $generationResult, $generation['metadata'], $aiReplySettings),
         ];
 
         if ($draft === null) {
@@ -400,22 +403,28 @@ class ReviewReplyDraftService
         return $analysisResult?->reply_needed ? 'invite_follow_up' : 'no_reply_needed';
     }
 
-    private function requiresApproval(Review $review, ?ReviewAnalysisResult $analysisResult): bool
+    private function requiresApproval(Review $review, ?ReviewAnalysisResult $analysisResult, AiReplyResolvedSettings $aiReplySettings): bool
     {
         if (in_array($analysisResult?->risk_level, ['medium', 'high', 'critical'], true)) {
             return true;
         }
 
-        if ((int) $review->rating <= 3) {
+        if ($aiReplySettings->requireApprovalForRatingLte !== null && (int) $review->rating <= $aiReplySettings->requireApprovalForRatingLte) {
             return true;
         }
 
         return true;
     }
 
-    private function draftStatus(Review $review, ?ReviewAnalysisResult $analysisResult): string
+    private function draftStatus(Review $review, ?ReviewAnalysisResult $analysisResult, AiReplyResolvedSettings $aiReplySettings): string
     {
-        if (in_array($analysisResult?->risk_level, ['medium', 'high', 'critical'], true) || (int) $review->rating <= 3) {
+        if (
+            in_array($analysisResult?->risk_level, ['medium', 'high', 'critical'], true)
+            || (
+                $aiReplySettings->requireApprovalForRatingLte !== null
+                && (int) $review->rating <= $aiReplySettings->requireApprovalForRatingLte
+            )
+        ) {
             return ReviewReplyDraftStatus::NEEDS_APPROVAL;
         }
 
@@ -426,18 +435,29 @@ class ReviewReplyDraftService
      * @param  array<string, mixed>  $options
      * @return array{draft_text: string, result: ReviewReplyGenerationResult, metadata: array<string, mixed>}
      */
-    private function generateDraft(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, string $strategy, bool $requiresApproval, array $options): array
+    private function generateDraft(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, string $strategy, bool $requiresApproval, array $options, AiReplyResolvedSettings $aiReplySettings): array
     {
-        $input = $this->generationInput($review, $analysisResult, $brandVoice, $strategy, $requiresApproval);
-        $provider = $this->resolveGenerator($options);
+        $input = $this->generationInput($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $aiReplySettings);
+        $preflightFailureReason = $this->aiPreflightFailureReason($input, $aiReplySettings, $options);
+        $provider = $this->resolveGenerator($options, $aiReplySettings, $preflightFailureReason);
         $aiAttempted = $provider->providerSlug() === 'openai_v2';
-        $fallbackUsed = false;
+        $fallbackUsed = $preflightFailureReason !== null;
         $failureDiagnostics = $this->safeFailureDiagnostics(null);
         $groundingDiagnostics = $this->emptyGroundingDiagnostics();
 
+        if ($preflightFailureReason !== null) {
+            $failureDiagnostics['failure_reason'] = $preflightFailureReason;
+            $failureDiagnostics['openai_safe_message'] = match ($preflightFailureReason) {
+                'missing_model' => 'OpenAI reply model is not configured for the resolved AI reply settings.',
+                'ai_disabled_for_high_risk' => 'AI replies are disabled for high-risk reviews by the resolved AI reply settings.',
+                'ai_disabled_for_critical_risk' => 'AI replies are disabled for critical-risk reviews by the resolved AI reply settings.',
+                default => null,
+            };
+        }
+
         try {
             $result = $provider->generate($input);
-            $draftText = $this->sanitize($result->draftText, $brandVoice);
+            $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
             $groundingDiagnostics = $result->provider === 'openai_v2'
                 ? $this->groundingDiagnostics($draftText, $input)
                 : $this->emptyGroundingDiagnostics();
@@ -482,7 +502,7 @@ class ReviewReplyDraftService
             ]);
 
             $result = $this->reviewReplyGeneratorResolver->fallback()->generate($input);
-            $draftText = $this->sanitize($result->draftText, $brandVoice);
+            $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
             $aiAttempted = $aiAttempted || $provider->providerSlug() !== 'rule_based_v1';
             $fallbackUsed = true;
         }
@@ -504,6 +524,7 @@ class ReviewReplyDraftService
                 'seo_terms_used' => $groundingDiagnostics['seo_terms_used'],
                 'soft_unsupported_terms' => $groundingDiagnostics['soft_unsupported_terms'],
                 'grounding_warnings' => $groundingDiagnostics['grounding_warnings'],
+                'ai_reply_settings' => $aiReplySettings->safeMetadata(),
             ],
         ];
     }
@@ -511,16 +532,60 @@ class ReviewReplyDraftService
     /**
      * @param  array<string, mixed>  $options
      */
-    private function resolveGenerator(array $options): ReviewReplyGeneratorInterface
+    private function resolveGenerator(array $options, AiReplyResolvedSettings $aiReplySettings, ?string $preflightFailureReason): ReviewReplyGeneratorInterface
     {
+        $explicitAi = ($options['provider'] ?? null) === 'openai' || (bool) ($options['ai'] ?? false);
+
+        if (
+            $preflightFailureReason !== null
+            || (
+                ! $aiReplySettings->enabled
+                && ! ($aiReplySettings->source === 'config' && $explicitAi)
+            )
+        ) {
+            return $this->reviewReplyGeneratorResolver->fallback();
+        }
+
         return $this->reviewReplyGeneratorResolver->resolve(
-            providerOverride: filled($options['provider'] ?? null) ? (string) $options['provider'] : null,
+            providerOverride: filled($options['provider'] ?? null) ? (string) $options['provider'] : $aiReplySettings->provider,
             forceAi: (bool) ($options['ai'] ?? false),
             forceRuleBased: (bool) ($options['no_ai'] ?? false),
+            modelOverride: $aiReplySettings->model,
         );
     }
 
-    private function generationInput(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, string $strategy, bool $requiresApproval): ReviewReplyGenerationInput
+    /**
+     * @param  array<string, mixed>  $options
+     */
+    private function aiPreflightFailureReason(ReviewReplyGenerationInput $input, AiReplyResolvedSettings $aiReplySettings, array $options): ?string
+    {
+        if ((bool) ($options['no_ai'] ?? false)) {
+            return null;
+        }
+
+        $explicitAi = ($options['provider'] ?? null) === 'openai' || (bool) ($options['ai'] ?? false);
+        $aiEnabled = $aiReplySettings->enabled || ($aiReplySettings->source === 'config' && $aiReplySettings->globalEnabled && $explicitAi);
+
+        if (! $aiReplySettings->globalEnabled || ! $aiEnabled) {
+            return null;
+        }
+
+        if ($input->riskLevel === 'critical' && ! $aiReplySettings->allowAiForCriticalRisk) {
+            return 'ai_disabled_for_critical_risk';
+        }
+
+        if ($input->riskLevel === 'high' && ! $aiReplySettings->allowAiForHighRisk) {
+            return 'ai_disabled_for_high_risk';
+        }
+
+        if ($aiReplySettings->provider === 'openai' && ! filled($aiReplySettings->model)) {
+            return 'missing_model';
+        }
+
+        return null;
+    }
+
+    private function generationInput(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, string $strategy, bool $requiresApproval, AiReplyResolvedSettings $aiReplySettings): ReviewReplyGenerationInput
     {
         $review->loadMissing('location');
         $seoContext = $review->location === null
@@ -565,15 +630,24 @@ class ReviewReplyDraftService
             recommendedAction: $this->safeText($analysisResult?->recommended_action),
             brandVoiceTone: $this->safeText($brandVoice?->tone),
             brandVoiceStyle: $this->safeText($brandVoice?->summary()),
+            settingTone: $this->safeText($aiReplySettings->tone),
+            settingForbiddenPhrases: $this->safeStringList($aiReplySettings->forbiddenPhrases),
+            settingApprovedPhrases: $this->safeStringList($aiReplySettings->approvedPhrases),
+            aiReplyModel: $this->safeText($aiReplySettings->model),
+            aiPromptVersion: $this->safeText($aiReplySettings->promptVersion),
+            aiReasoningEffort: $this->safeText($aiReplySettings->reasoningEffort),
+            aiMaxOutputTokens: $aiReplySettings->maxOutputTokens,
+            aiMaxLength: $aiReplySettings->maxLength,
+            seoMode: $aiReplySettings->seoMode,
             language: $this->safeText($analysisResult?->detected_language ?? $review->original_language),
             requiresApproval: $requiresApproval,
             replyStrategy: $strategy,
         );
     }
 
-    private function sanitize(string $draft, ?BrandVoiceSetting $brandVoice): string
+    private function sanitize(string $draft, ?BrandVoiceSetting $brandVoice, ?AiReplyResolvedSettings $aiReplySettings = null): string
     {
-        foreach ($this->blockedPhrases($brandVoice) as $phrase) {
+        foreach ($this->blockedPhrases($brandVoice, $aiReplySettings) as $phrase) {
             $draft = str_ireplace($phrase, '', $draft);
         }
 
@@ -590,11 +664,12 @@ class ReviewReplyDraftService
     /**
      * @return array<int, string>
      */
-    private function blockedPhrases(?BrandVoiceSetting $brandVoice): array
+    private function blockedPhrases(?BrandVoiceSetting $brandVoice, ?AiReplyResolvedSettings $aiReplySettings = null): array
     {
         return array_values(array_filter(array_unique(array_merge(
             $this->blockedPhrases,
             $brandVoice?->forbidden_phrases ?? [],
+            $aiReplySettings?->forbiddenPhrases ?? [],
         ))));
     }
 
@@ -1127,7 +1202,7 @@ class ReviewReplyDraftService
      * @param  array<string, mixed>  $generationMetadata
      * @return array<string, mixed>
      */
-    private function metadata(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, ?ReviewRiskAlert $riskAlert, ReviewReplyGenerationResult $generationResult, array $generationMetadata): array
+    private function metadata(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, ?ReviewRiskAlert $riskAlert, ReviewReplyGenerationResult $generationResult, array $generationMetadata, AiReplyResolvedSettings $aiReplySettings): array
     {
         return [
             'source' => $generationResult->provider,
@@ -1147,6 +1222,10 @@ class ReviewReplyDraftService
             'seo_terms_used' => $generationMetadata['seo_terms_used'],
             'soft_unsupported_terms' => $generationMetadata['soft_unsupported_terms'],
             'grounding_warnings' => $generationMetadata['grounding_warnings'],
+            'ai_reply_setting_source' => $aiReplySettings->source,
+            'seo_mode' => $aiReplySettings->seoMode,
+            'approval_mode' => $aiReplySettings->approvalMode,
+            'ai_reply_settings' => $generationMetadata['ai_reply_settings'],
             'safety_flags' => $generationResult->safetyFlags,
             'generator_metadata' => $generationResult->metadata,
             'brand_voice_tone' => $brandVoice?->tone,

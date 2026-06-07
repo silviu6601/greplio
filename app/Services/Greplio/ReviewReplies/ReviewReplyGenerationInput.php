@@ -13,6 +13,8 @@ readonly class ReviewReplyGenerationInput
      * @param  array<int, string>  $groundedReviewTerms
      * @param  array<int, string>  $safeBusinessTerms
      * @param  array<int, string>  $seoTerms
+     * @param  array<int, string>  $settingForbiddenPhrases
+     * @param  array<int, string>  $settingApprovedPhrases
      */
     public function __construct(
         public int $tenantId,
@@ -43,6 +45,15 @@ readonly class ReviewReplyGenerationInput
         public ?string $recommendedAction,
         public ?string $brandVoiceTone,
         public ?string $brandVoiceStyle,
+        public ?string $settingTone,
+        public array $settingForbiddenPhrases,
+        public array $settingApprovedPhrases,
+        public ?string $aiReplyModel,
+        public ?string $aiPromptVersion,
+        public ?string $aiReasoningEffort,
+        public ?int $aiMaxOutputTokens,
+        public ?int $aiMaxLength,
+        public string $seoMode,
         public ?string $language,
         public bool $requiresApproval,
         public string $replyStrategy,
@@ -87,6 +98,10 @@ readonly class ReviewReplyGenerationInput
             'recommended_action' => $this->recommendedAction,
             'brand_voice_tone' => $this->brandVoiceTone,
             'brand_voice_style' => $this->brandVoiceStyle,
+            'setting_tone' => $this->settingTone,
+            'setting_forbidden_phrases' => $this->settingForbiddenPhrases,
+            'setting_approved_phrases' => $this->settingApprovedPhrases,
+            'seo_mode' => $this->seoMode,
             'language' => $this->language,
             'requires_approval' => $this->requiresApproval,
             'reply_strategy' => $this->replyStrategy,
