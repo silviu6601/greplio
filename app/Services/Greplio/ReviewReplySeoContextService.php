@@ -30,6 +30,39 @@ class ReviewReplySeoContextService
     ];
 
     /**
+     * @var array<int, string>
+     */
+    private array $reviewTermStopWords = [
+        'about',
+        'after',
+        'again',
+        'also',
+        'because',
+        'been',
+        'being',
+        'could',
+        'from',
+        'great',
+        'have',
+        'just',
+        'like',
+        'really',
+        'that',
+        'their',
+        'there',
+        'they',
+        'this',
+        'cookie',
+        'secret',
+        'token',
+        'very',
+        'visit',
+        'with',
+        'would',
+        'your',
+    ];
+
+    /**
      * @return array{business_name: ?string, city: ?string, state: ?string, country: ?string, business_categories: array<int, string>, grounded_review_terms: array<int, string>, safe_business_terms: array<int, string>, seo_terms: array<int, string>}
      */
     public function contextFor(Location $location, ?ReviewAnalysisResult $analysisResult, ?Review $review = null): array
@@ -42,7 +75,7 @@ class ReviewReplySeoContextService
         ), 3);
 
         $groundedReviewTerms = $this->safeTerms(array_merge(
-            $this->reviewTextDetailTerms($review?->review_text, $review?->original_review_text),
+            $this->reviewTextTerms($review?->review_text, $review?->original_review_text),
             $this->safeTerms($analysisResult?->topics ?? [], 8),
             $this->safeTerms($analysisResult?->praise_categories ?? [], 8),
             $this->safeTerms($analysisResult?->complaint_categories ?? [], 8),
@@ -55,6 +88,7 @@ class ReviewReplySeoContextService
             [$this->safeTerm($location->state)],
             [$this->safeTerm($location->country)],
             $categories,
+            $this->safeLocationMetadataTerms($location),
         ), 8);
 
         return [
@@ -105,38 +139,66 @@ class ReviewReplySeoContextService
     /**
      * @return array<int, string>
      */
-    private function reviewTextDetailTerms(?string $reviewText, ?string $originalReviewText): array
+    private function reviewTextTerms(?string $reviewText, ?string $originalReviewText): array
     {
-        $text = Str::of(implode(' ', array_filter([$reviewText, $originalReviewText])))
+        $text = str(implode(' ', array_filter([$reviewText, $originalReviewText])))
             ->lower()
+            ->replaceMatches('/https?:\/\/\S+/i', ' ')
+            ->replaceMatches('/\b(authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|token|cookie|session[_-]?id|csrf[_-]?token|password)\s*[:=]\s*\S+/i', ' ')
+            ->replaceMatches('/[^a-z0-9 ]+/', ' ')
+            ->squish()
             ->toString();
 
         if (! filled($text)) {
             return [];
         }
 
-        $detailTerms = [
-            'cocktail',
-            'cocktails',
-            'music',
-            'dj',
-            'food',
-            'menu',
-            'brunch',
-            'happy hour',
-            'staff',
-            'rooftop views',
-            'skyline',
-            'terrace',
-            'reservation',
-            'service',
-            'atmosphere',
+        preg_match_all('/\b[a-z0-9]{4,}\b/', $text, $matches);
+
+        return $this->safeTerms(array_values(array_filter(
+            array_unique($matches[0] ?? []),
+            fn (string $term): bool => ! in_array($term, $this->reviewTermStopWords, true)
+                && preg_match('/\d/', $term) !== 1,
+        )), 8);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function safeLocationMetadataTerms(Location $location): array
+    {
+        $terms = [
+            $location->region,
         ];
 
-        return $this->safeTerms(array_filter(
-            $detailTerms,
-            fn (string $term): bool => preg_match('/\b'.preg_quote($term, '/').'\b/i', $text) === 1,
-        ), 8);
+        if (is_array($location->address_components)) {
+            $terms = array_merge($terms, $this->flattenScalarTerms($location->address_components));
+        }
+
+        return $this->safeTerms($terms, 4);
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $values
+     * @return array<int, string>
+     */
+    private function flattenScalarTerms(array $values): array
+    {
+        $terms = [];
+
+        foreach ($values as $value) {
+            if (is_array($value)) {
+                $terms = array_merge($terms, $this->flattenScalarTerms($value));
+
+                continue;
+            }
+
+            if (is_scalar($value) && filled((string) $value)) {
+                $terms[] = (string) $value;
+            }
+        }
+
+        return $terms;
     }
 
     /**

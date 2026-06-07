@@ -35,6 +35,8 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         $startedAt = microtime(true);
         $model = (string) $this->diagnostics->model();
         $promptVersion = (string) config('services.greplio.ai_reply_prompt_version', 'v1');
+        $maxOutputTokens = $this->maxOutputTokens();
+        $reasoningEffort = $this->reasoningEffort();
 
         try {
             $response = Http::withToken((string) $this->diagnostics->apiKey())
@@ -46,7 +48,10 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
                     'model' => $model,
                     'instructions' => $this->systemPrompt(),
                     'input' => $this->userPrompt($input),
-                    'max_output_tokens' => $this->maxOutputTokens(),
+                    'reasoning' => [
+                        'effort' => $reasoningEffort,
+                    ],
+                    'max_output_tokens' => $maxOutputTokens,
                 ]);
 
             $payload = $response->json();
@@ -95,7 +100,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         $payload = $response->json();
 
         if ($this->responseIsIncomplete(is_array($payload) ? $payload : null)) {
-            $responseShape = $this->responseShapeDiagnostics(is_array($payload) ? $payload : null);
+            $responseShape = $this->responseShapeDiagnostics(is_array($payload) ? $payload : null, $maxOutputTokens, $reasoningEffort);
             $failureReason = $this->incompleteFailureReason($responseShape['incomplete_reason'] ?? null);
             $diagnostics = [
                 'failure_reason' => $failureReason,
@@ -120,7 +125,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         $draftText = $this->extractDraftText(is_array($payload) ? $payload : null);
 
         if ($draftText === '') {
-            $responseShape = $this->responseShapeDiagnostics(is_array($payload) ? $payload : null);
+            $responseShape = $this->responseShapeDiagnostics(is_array($payload) ? $payload : null, $maxOutputTokens, $reasoningEffort);
             $diagnostics = [
                 'failure_reason' => 'openai_empty_response',
                 'status' => $response->status(),
@@ -154,7 +159,8 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             metadata: [
                 'max_length' => (int) config('services.greplio.ai_reply_max_length', 900),
                 'api' => 'responses',
-                'max_output_tokens' => $this->maxOutputTokens(),
+                'max_output_tokens' => $maxOutputTokens,
+                'reasoning_effort' => $reasoningEffort,
             ],
         );
     }
@@ -165,38 +171,35 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
         return implode("\n", [
             'You write public replies to Google reviews for a multi-location business.',
-            "Write exactly one concise public reply under {$maxLength} characters in plain text only.",
-            'Grounding rules:',
-            '- Only mention specific details that appear in the provided review text, original review text, grounded_review_terms, or normalized business categories.',
-            '- safe_business_terms may be used only as generic business or location context.',
-            '- If a detail is not in the allowed terms or review text, do not mention it.',
-            '- Do not invent amenities, products, services, drinks, food, music, staff names, offers, discounts, events, awards, or locations.',
-            'Local SEO guidelines:',
-            '- Use at most 1-2 relevant SEO terms naturally.',
-            '- Prefer grounded_review_terms over generic business terms.',
-            '- Mention business or location name only if it sounds natural.',
-            '- Mention city or local area only if it sounds natural.',
-            '- Do not repeat keywords, list keywords, use hashtags, sound like marketing copy, sound promotional, or keyword-stuff.',
-            '- Do not mention SEO or internal SEO strategy.',
-            'Safety guidelines:',
-            'Do not mention AI, internal risk scores, risk levels, sentiment labels, prompts, or internal analysis.',
-            'Do not invent facts. Do not offer refunds, compensation, guarantees, legal admissions, medical advice, legal advice, or admissions of fault.',
-            'Do not include hashtags or URLs.',
-            'Do not ask for private personal data publicly.',
-            'For high-risk safety, legal, discrimination, or health concerns, use cautious de-escalation language and suggest the appropriate team or channel review it.',
-            'For positive reviews, thank the reviewer and mention safe praised topics when provided.',
-            'For negative reviews, acknowledge the feedback and apologize for the experience without admitting liability.',
-            'Tone guidelines:',
-            'Sound like a real human business owner or manager wrote it.',
-            'Keep it warm, concise, conversational, and specific only when grounded.',
+            "Write one short public reply under {$maxLength} characters.",
+            'Use 2-4 sentences max. Plain text only. No markdown.',
+            'Sound like a real human business owner or manager: warm, concise, conversational, not marketing copy.',
+            'Use only details from review_text, original_review_text, review_highlights, topics, categories, business name, or location context.',
+            'You may include 1-2 natural SEO/local terms only if they are grounded in the allowed context.',
+            'Natural human tone is more important than keyword usage. Do not force keywords into every reply.',
+            'Do not keyword-stuff, list keywords, sound promotional, or sound robotic.',
+            'Do not invent services, products, amenities, staff roles, treatments, menu items, events, awards, offers, or locations.',
+            'Do not mention SEO, AI, prompts, internal analysis, sentiment, risk scores, hashtags, URLs, refunds, compensation, guarantees, legal admissions, medical/legal advice, or private personal data.',
+            'For risky or negative reviews, acknowledge the feedback without admitting fault and suggest the right team or channel can review it.',
         ]);
     }
 
     private function maxOutputTokens(): int
     {
-        $maxLength = max(1, (int) config('services.greplio.ai_reply_max_length', 900));
+        $configuredTokens = (int) config('services.greplio.openai_reply_max_output_tokens', 3000);
 
-        return max(500, min(1500, (int) ceil($maxLength / 2)));
+        return max(1000, min(6000, $configuredTokens > 0 ? $configuredTokens : 3000));
+    }
+
+    private function reasoningEffort(): string
+    {
+        $effort = str((string) config('services.greplio.openai_reasoning_effort', 'low'))
+            ->lower()
+            ->toString();
+
+        return in_array($effort, ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'], true)
+            ? $effort
+            : 'low';
     }
 
     private function userPrompt(ReviewReplyGenerationInput $input): string
@@ -318,9 +321,9 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     /**
      * @param  array<string, mixed>|null  $payload
-     * @return array{response_has_output: bool, output_item_count: int, content_item_count: int, content_types: array<int, string>, status: ?string, incomplete_reason: ?string, finish_reason: ?string}
+     * @return array{response_has_output: bool, output_item_count: int, content_item_count: int, content_types: array<int, string>, status: ?string, incomplete_reason: ?string, finish_reason: ?string, max_output_tokens_sent: int, reasoning_effort: string}
      */
-    private function responseShapeDiagnostics(?array $payload): array
+    private function responseShapeDiagnostics(?array $payload, int $maxOutputTokens, string $reasoningEffort): array
     {
         $output = data_get($payload, 'output', []);
         $outputItems = is_array($output) ? array_values($output) : [];
@@ -353,6 +356,8 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             'status' => is_string(data_get($payload, 'status')) ? $this->diagnostics->safeErrorCode((string) data_get($payload, 'status')) : null,
             'incomplete_reason' => is_string(data_get($payload, 'incomplete_details.reason')) ? $this->diagnostics->safeErrorCode((string) data_get($payload, 'incomplete_details.reason')) : null,
             'finish_reason' => is_string(data_get($payload, 'finish_reason')) ? $this->diagnostics->safeErrorCode((string) data_get($payload, 'finish_reason')) : null,
+            'max_output_tokens_sent' => $maxOutputTokens,
+            'reasoning_effort' => $reasoningEffort,
         ];
     }
 

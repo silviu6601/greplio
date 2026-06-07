@@ -257,7 +257,13 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $payload = $request->data();
             $json = json_encode($payload, JSON_THROW_ON_ERROR);
 
-            $this->assertSame(500, $payload['max_output_tokens']);
+            $this->assertSame(3000, $payload['max_output_tokens']);
+            $this->assertGreaterThanOrEqual(3000, $payload['max_output_tokens']);
+            $this->assertSame('low', data_get($payload, 'reasoning.effort'));
+            $this->assertStringContainsString('2-4 sentences max', $payload['instructions']);
+            $this->assertStringContainsString('You may include 1-2 natural SEO/local terms only if they are grounded in the allowed context.', $payload['instructions']);
+            $this->assertStringContainsString('Natural human tone is more important than keyword usage.', $payload['instructions']);
+            $this->assertStringContainsString('Do not invent services, products, amenities, staff roles, treatments, menu items, events, awards, offers, or locations.', $payload['instructions']);
             $this->assertStringContainsString('Greplio Cafe', $json);
             $this->assertStringContainsString('Austin', $json);
             $this->assertStringContainsString('Restaurant', $json);
@@ -325,6 +331,195 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('openai_v2', $draft->source);
         $this->assertFalse($draft->metadata['fallback_used']);
         $this->assertStringContainsString('cocktail', $draft->draft_text);
+    }
+
+    public function test_bar_category_allows_cocktail_as_soft_category_compatible_term(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the kind review. We are glad you enjoyed the cocktails and skyline, and appreciate you sharing your experience.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great visit.',
+        ]);
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $result->tenant_id,
+            'location_id' => $result->location_id,
+            'business_name' => 'Greplio Bar',
+            'primary_category' => 'Bar',
+            'additional_categories' => [],
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('openai_v2', $draft->source);
+        $this->assertFalse($draft->metadata['fallback_used']);
+        $this->assertContains('cocktails', $draft->metadata['soft_unsupported_terms']);
+        $this->assertContains('skyline', $draft->metadata['soft_unsupported_terms']);
+        $this->assertNotEmpty($draft->metadata['grounding_warnings']);
+    }
+
+    public function test_dental_category_does_not_allow_cocktail_without_review_grounding(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for visiting our dental clinic. We are glad you enjoyed the cocktails.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great visit.',
+        ]);
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $result->tenant_id,
+            'location_id' => $result->location_id,
+            'business_name' => 'Greplio Dental',
+            'primary_category' => 'Dental Clinic',
+            'additional_categories' => ['Dentist'],
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertTrue($draft->metadata['fallback_used']);
+        $this->assertSame('openai_unsupported_details', $draft->metadata['failure_reason']);
+        $this->assertContains('cocktails', $draft->metadata['unsupported_terms']);
+    }
+
+    public function test_dental_category_allows_appointment_and_cleaning_as_category_compatible_terms(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the kind review. We are glad your appointment and cleaning went well.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great visit.',
+        ]);
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $result->tenant_id,
+            'location_id' => $result->location_id,
+            'business_name' => 'Greplio Dental',
+            'primary_category' => 'Dental Clinic',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('openai_v2', $draft->source);
+        $this->assertFalse($draft->metadata['fallback_used']);
+        $this->assertContains('appointment', $draft->metadata['soft_unsupported_terms']);
+        $this->assertContains('cleaning', $draft->metadata['soft_unsupported_terms']);
+    }
+
+    public function test_hotel_category_allows_room_and_check_in_as_category_compatible_terms(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the kind review. We are glad your room and check-in experience went smoothly.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great visit.',
+        ]);
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $result->tenant_id,
+            'location_id' => $result->location_id,
+            'business_name' => 'Greplio Hotel',
+            'primary_category' => 'Hotel',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('openai_v2', $draft->source);
+        $this->assertFalse($draft->metadata['fallback_used']);
+        $this->assertContains('room', $draft->metadata['soft_unsupported_terms']);
+        $this->assertContains('check-in', $draft->metadata['soft_unsupported_terms']);
+    }
+
+    public function test_gym_category_allows_trainer_and_equipment_as_category_compatible_terms(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the kind review. We are glad the trainer and equipment made your visit a good one.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great visit.',
+        ]);
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $result->tenant_id,
+            'location_id' => $result->location_id,
+            'business_name' => 'Greplio Gym',
+            'primary_category' => 'Gym',
+            'additional_categories' => ['Fitness Center'],
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('openai_v2', $draft->source);
+        $this->assertFalse($draft->metadata['fallback_used']);
+        $this->assertContains('trainer', $draft->metadata['soft_unsupported_terms']);
+        $this->assertContains('equipment', $draft->metadata['soft_unsupported_terms']);
+    }
+
+    public function test_global_generic_allow_list_does_not_contain_bar_specific_terms(): void
+    {
+        $service = app(ReviewReplyDraftService::class);
+        $method = new \ReflectionMethod($service, 'genericAllowedWords');
+        $method->setAccessible(true);
+
+        $words = $method->invoke($service);
+
+        $this->assertNotContains('cocktail', $words);
+        $this->assertNotContains('cocktails', $words);
+        $this->assertNotContains('music', $words);
+        $this->assertNotContains('skyline', $words);
+        $this->assertNotContains('atmosphere', $words);
     }
 
     public function test_ai_draft_falls_back_when_music_is_not_grounded(): void

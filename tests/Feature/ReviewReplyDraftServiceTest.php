@@ -168,7 +168,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
         $this->assertSame('thank_positive', $draft->reply_strategy);
-        $this->assertStringContainsString("We're glad you enjoyed your experience at Greplio Coffee Bar", $draft->draft_text);
+        $this->assertStringContainsString("We're glad you enjoyed your visit to Greplio Coffee Bar", $draft->draft_text);
         $this->assertStringNotContainsString('Austin', $draft->draft_text);
         $this->assertStringNotContainsString('Restaurant', $draft->draft_text);
         $this->assertStringNotContainsString('enjoyed service', $draft->draft_text);

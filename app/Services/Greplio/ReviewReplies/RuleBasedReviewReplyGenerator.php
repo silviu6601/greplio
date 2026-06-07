@@ -78,11 +78,19 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
     {
         $enjoyedPhrase = $this->positiveEnjoyedPhrase($topic);
 
-        if ($businessName !== null) {
-            return "Thank you for the kind review. We're glad you enjoyed {$enjoyedPhrase} at {$businessName}, and we appreciate you taking the time to share your experience.";
+        if ($topic !== null && $businessName !== null) {
+            return "Thank you for the kind review. We're glad you enjoyed {$enjoyedPhrase} at {$businessName}, and we appreciate you sharing your experience.";
         }
 
-        return "Thank you for the kind review. We're glad you enjoyed {$enjoyedPhrase}, and we appreciate you taking the time to share your experience.";
+        if ($businessName !== null) {
+            return "Thank you for the kind review. We're glad you enjoyed your visit to {$businessName}, and we appreciate you taking the time to share it.";
+        }
+
+        if ($topic !== null) {
+            return "Thank you for the kind review. We're glad you enjoyed {$enjoyedPhrase}, and we appreciate you sharing your experience.";
+        }
+
+        return "Thank you for the kind review. We're glad you enjoyed your visit, and we appreciate you taking the time to share it.";
     }
 
     private function negativeDraft(?string $topic, ?string $businessName): string
