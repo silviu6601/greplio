@@ -1,0 +1,638 @@
+<?php
+
+namespace App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses;
+
+use App\Constants\ReviewReportabilityCategory;
+use App\Constants\ReviewReportabilityConfidence;
+use App\Constants\ReviewReportabilityEventType;
+use App\Constants\ReviewReportabilityStatus;
+use App\Constants\ReviewReportStatus;
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages\ListReviewReportabilityAnalyses;
+use App\Models\Location;
+use App\Models\ReviewReportabilityAnalysis;
+use App\Services\Greplio\ReviewOriginalUrlService;
+use App\Services\Greplio\ReviewReportabilityService;
+use App\Services\TenantPermissionService;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ReviewReportabilityAnalysisResource extends Resource
+{
+    protected static ?string $model = ReviewReportabilityAnalysis::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFlag;
+
+    protected static ?int $navigationSort = 15;
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('location.name')
+                    ->label(__('Location'))
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('rating')
+                    ->label(__('Rating'))
+                    ->sortable()
+                    ->formatStateUsing(fn (int $state): string => "{$state}/5"),
+                TextColumn::make('review.review_text')
+                    ->label(__('Review Preview'))
+                    ->limit(90)
+                    ->searchable(),
+                TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => self::optionLabel(ReviewReportabilityStatus::options(), $state))
+                    ->color(fn (?string $state): string => self::statusColor($state))
+                    ->sortable(),
+                TextColumn::make('recommended_policy_category')
+                    ->label(__('Category'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => self::optionLabel(ReviewReportabilityCategory::options(), $state))
+                    ->sortable(),
+                TextColumn::make('confidence_level')
+                    ->label(__('Confidence'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => self::optionLabel(ReviewReportabilityConfidence::options(), $state))
+                    ->color(fn (?string $state): string => self::confidenceColor($state))
+                    ->sortable(),
+                TextColumn::make('recommended_google_reason')
+                    ->label(__('Google Reason'))
+                    ->limit(48),
+                TextColumn::make('report_status')
+                    ->label(__('Manual Report Status'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => self::optionLabel(ReviewReportStatus::options(), $state))
+                    ->sortable(),
+                TextColumn::make('created_at')
+                    ->label(__('Analyzed At'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable(),
+                IconColumn::make('original_review_url_present')
+                    ->label(__('Original Link'))
+                    ->boolean()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                SelectFilter::make('rating')
+                    ->label(__('Rating'))
+                    ->multiple()
+                    ->options([
+                        1 => '1',
+                        2 => '2',
+                        3 => '3',
+                    ]),
+                SelectFilter::make('status')
+                    ->label(__('Status'))
+                    ->options(ReviewReportabilityStatus::options()),
+                SelectFilter::make('recommended_policy_category')
+                    ->label(__('Category'))
+                    ->options(ReviewReportabilityCategory::options()),
+                SelectFilter::make('confidence_level')
+                    ->label(__('Confidence'))
+                    ->options(ReviewReportabilityConfidence::options()),
+                SelectFilter::make('location_id')
+                    ->label(__('Location'))
+                    ->options(fn (): array => Location::query()
+                        ->where('tenant_id', Filament::getTenant()->id)
+                        ->orderBy('name')
+                        ->pluck('name', 'id')
+                        ->toArray()),
+                TernaryFilter::make('manually_reported_at')
+                    ->label(__('Manually Reported'))
+                    ->nullable()
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->whereNotNull('manually_reported_at'),
+                        false: fn (Builder $query): Builder => $query->whereNull('manually_reported_at'),
+                    ),
+                Filter::make('created_at')
+                    ->schema([
+                        DatePicker::make('created_from')
+                            ->label(__('Analyzed from')),
+                        DatePicker::make('created_until')
+                            ->label(__('Analyzed until')),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => $query
+                        ->when($data['created_from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('created_at', '>=', $date))
+                        ->when($data['created_until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('created_at', '<=', $date))),
+            ])
+            ->recordActions([
+                self::analyzeAction('reanalyze'),
+                self::detailsAction(),
+                self::openOriginalReviewAction(),
+                self::copySuggestedReportNoteAction(),
+                self::copySuggestedPublicResponseAction(),
+                ActionGroup::make([
+                    self::markManuallyReportedAction(),
+                    self::updateReportStatusAction(),
+                    self::deleteAnalysisAction(),
+                ])->icon('heroicon-o-ellipsis-vertical')->iconButton(),
+            ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                    BulkAction::make('analyzeSelected')
+                        ->label(__('Analyze selected'))
+                        ->icon('heroicon-o-sparkles')
+                        ->requiresConfirmation()
+                        ->action(function (Collection $records, ReviewReportabilityService $service): void {
+                            self::bulkAnalyze($records, $service, false);
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                    BulkAction::make('reanalyzeSelected')
+                        ->label(__('Re-analyze selected'))
+                        ->icon('heroicon-o-arrow-path')
+                        ->requiresConfirmation()
+                        ->action(function (Collection $records, ReviewReportabilityService $service): void {
+                            self::bulkAnalyze($records, $service, true);
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                    BulkAction::make('markManuallyReported')
+                        ->label(__('Mark manually reported'))
+                        ->icon('heroicon-o-flag')
+                        ->requiresConfirmation()
+                        ->action(function (Collection $records, ReviewReportabilityService $service): void {
+                            foreach ($records as $record) {
+                                if ($record->tenant_id === Filament::getTenant()->id && auth()->user() !== null) {
+                                    $service->markManuallyReported($record, auth()->user());
+                                }
+                            }
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                    BulkAction::make('updateReportStatus')
+                        ->label(__('Update report status'))
+                        ->icon('heroicon-o-pencil-square')
+                        ->schema([
+                            Select::make('report_status')
+                                ->label(__('Report Status'))
+                                ->options(ReviewReportStatus::options())
+                                ->required(),
+                        ])
+                        ->action(function (Collection $records, array $data, ReviewReportabilityService $service): void {
+                            foreach ($records as $record) {
+                                if ($record->tenant_id === Filament::getTenant()->id) {
+                                    $service->updateReportStatus($record, $data['report_status'], auth()->user());
+                                }
+                            }
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                    BulkAction::make('exportCsv')
+                        ->label(__('Export CSV'))
+                        ->icon('heroicon-o-arrow-down-tray')
+                        ->action(fn (Collection $records): StreamedResponse => self::exportCsv($records)),
+                    BulkAction::make('deleteAnalyses')
+                        ->label(__('Delete analyses'))
+                        ->icon('heroicon-o-trash')
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->action(function (Collection $records): void {
+                            $records
+                                ->filter(fn (ReviewReportabilityAnalysis $record): bool => $record->tenant_id === Filament::getTenant()->id)
+                                ->each
+                                ->delete();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                ]),
+            ])
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('rating', '<=', 3))
+            ->defaultSort('updated_at', 'desc')
+            ->emptyStateHeading(__('No low-rating reviews need reportability review.'))
+            ->emptyStateDescription(__('Run Analyze Reportability to check reviews rated 1-3 stars. No likely policy violations found. Negative feedback alone is not reportable.'));
+    }
+
+    private static function bulkAnalyze(Collection $records, ReviewReportabilityService $service, bool $force): void
+    {
+        $analyzed = 0;
+        $skipped = 0;
+
+        foreach ($records as $record) {
+            if ($record->tenant_id !== Filament::getTenant()->id || $record->review === null) {
+                $skipped++;
+
+                continue;
+            }
+
+            $service->analyzeReview($record->review, $force);
+            $analyzed++;
+        }
+
+        Notification::make()
+            ->success()
+            ->title(__('Analyzed: :analyzed. Skipped: :skipped.', ['analyzed' => $analyzed, 'skipped' => $skipped]))
+            ->send();
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListReviewReportabilityAnalyses::route('/'),
+        ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->with(['location', 'review', 'manuallyReportedBy'])
+            ->where('tenant_id', Filament::getTenant()->id);
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canUpdate(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canAccess(): bool
+    {
+        if (Filament::getTenant() === null || auth()->user() === null) {
+            return false;
+        }
+
+        /** @var TenantPermissionService $tenantPermissionService */
+        $tenantPermissionService = app(TenantPermissionService::class);
+
+        return $tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            auth()->user(),
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+        );
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Review Management');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Reportable Reviews');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Reportable Reviews');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Review Reportability Analysis');
+    }
+
+    private static function analyzeAction(string $name): Action
+    {
+        return Action::make($name)
+            ->label(__('Re-analyze'))
+            ->icon('heroicon-o-sparkles')
+            ->requiresConfirmation()
+            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
+                if ($record->tenant_id !== Filament::getTenant()->id || $record->review === null) {
+                    return;
+                }
+
+                $service->analyzeReview($record->review, true);
+
+                Notification::make()
+                    ->success()
+                    ->title(__('Reportability analysis updated.'))
+                    ->send();
+            });
+    }
+
+    private static function detailsAction(): Action
+    {
+        return Action::make('viewReportabilityDetails')
+            ->label(__('View Reportability Details'))
+            ->icon('heroicon-o-eye')
+            ->modalHeading(__('Review Reportability Details'))
+            ->modalWidth('7xl')
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'))
+            ->extraModalFooterActions([
+                self::openOriginalReviewAction('openOriginalReviewFromDetails'),
+                self::markManuallyReportedAction('markManuallyReportedFromDetails'),
+                self::updateReportStatusAction('updateReportStatusFromDetails'),
+                self::analyzeAction('reanalyzeFromDetails'),
+            ])
+            ->schema([
+                Placeholder::make('details')
+                    ->label('')
+                    ->content(fn (ReviewReportabilityAnalysis $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.details', [
+                        'record' => $record->loadMissing(['location', 'review']),
+                        'reviewSummaryRows' => self::reviewSummaryRows($record),
+                        'recommendationRows' => self::recommendationRows($record),
+                        'evidenceRows' => self::evidenceRows($record),
+                        'manualSteps' => self::manualSteps(),
+                        'statusColor' => self::statusColor($record->status),
+                        'confidenceColor' => self::confidenceColor($record->confidence_level),
+                        'reportNoteId' => self::reportNoteElementId($record),
+                        'publicResponseId' => self::publicResponseElementId($record),
+                        'manualStepsId' => self::manualStepsElementId($record),
+                    ])->render()))
+                    ->columnSpanFull(),
+            ]);
+    }
+
+    private static function openOriginalReviewAction(string $name = 'openOriginalReview'): Action
+    {
+        return Action::make($name)
+            ->label(__('Open Original Review'))
+            ->icon('heroicon-o-arrow-top-right-on-square')
+            ->url(fn (ReviewReportabilityAnalysis $record): ?string => $record->review === null ? null : app(ReviewOriginalUrlService::class)->safeUrlForReview($record->review))
+            ->openUrlInNewTab()
+            ->extraAttributes(['rel' => 'noopener noreferrer'])
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->review !== null && app(ReviewOriginalUrlService::class)->hasSafeUrl($record->review));
+    }
+
+    private static function copySuggestedReportNoteAction(): Action
+    {
+        return Action::make('copySuggestedReportNote')
+            ->label(__('Copy Suggested Report Note'))
+            ->icon('heroicon-o-clipboard-document')
+            ->modalHeading(__('Suggested Report Note'))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'))
+            ->schema([
+                Placeholder::make('copy_report_note')
+                    ->label('')
+                    ->content(fn (ReviewReportabilityAnalysis $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
+                        'elementId' => self::reportNoteElementId($record),
+                        'label' => __('Suggested Manual Report Note'),
+                        'text' => (string) $record->suggested_report_note,
+                    ])->render())),
+            ])
+            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
+                $service->recordCopyEvent($record, ReviewReportabilityEventType::NOTE_COPIED, auth()->user());
+            });
+    }
+
+    private static function copySuggestedPublicResponseAction(): Action
+    {
+        return Action::make('copySuggestedPublicResponse')
+            ->label(__('Copy Suggested Public Response'))
+            ->icon('heroicon-o-chat-bubble-left-right')
+            ->modalHeading(__('Suggested Public Response'))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'))
+            ->schema([
+                Placeholder::make('copy_public_response')
+                    ->label('')
+                    ->content(fn (ReviewReportabilityAnalysis $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
+                        'elementId' => self::publicResponseElementId($record),
+                        'label' => __('Suggested Public Response'),
+                        'text' => (string) $record->suggested_public_response,
+                    ])->render())),
+            ])
+            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
+                $service->recordCopyEvent($record, ReviewReportabilityEventType::RESPONSE_COPIED, auth()->user());
+            });
+    }
+
+    private static function markManuallyReportedAction(string $name = 'markManuallyReported'): Action
+    {
+        return Action::make($name)
+            ->label(__('Mark Manually Reported'))
+            ->icon('heroicon-o-flag')
+            ->requiresConfirmation()
+            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
+                if (auth()->user() === null) {
+                    return;
+                }
+
+                $service->markManuallyReported($record, auth()->user());
+                Notification::make()->success()->title(__('Review marked as manually reported.'))->send();
+            });
+    }
+
+    private static function updateReportStatusAction(string $name = 'updateReportStatus'): Action
+    {
+        return Action::make($name)
+            ->label(__('Update Report Status'))
+            ->icon('heroicon-o-pencil-square')
+            ->schema([
+                Select::make('report_status')
+                    ->label(__('Report Status'))
+                    ->options(ReviewReportStatus::options())
+                    ->required(),
+            ])
+            ->action(function (ReviewReportabilityAnalysis $record, array $data, ReviewReportabilityService $service): void {
+                $service->updateReportStatus($record, $data['report_status'], auth()->user());
+                Notification::make()->success()->title(__('Report status updated.'))->send();
+            });
+    }
+
+    private static function deleteAnalysisAction(): Action
+    {
+        return Action::make('deleteAnalysis')
+            ->label(__('Delete analysis'))
+            ->icon('heroicon-o-trash')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->action(function (ReviewReportabilityAnalysis $record): void {
+                if ($record->tenant_id !== Filament::getTenant()->id) {
+                    return;
+                }
+
+                $record->delete();
+
+                Notification::make()
+                    ->success()
+                    ->title(__('Reportability analysis deleted.'))
+                    ->send();
+            });
+    }
+
+    /**
+     * @return array<int, array{label: string, value: string, badge?: string}>
+     */
+    private static function reviewSummaryRows(ReviewReportabilityAnalysis $record): array
+    {
+        return [
+            ['label' => __('Location'), 'value' => (string) ($record->location?->name ?? '-')],
+            ['label' => __('Rating'), 'value' => $record->rating.'/5', 'badge' => 'gray'],
+            ['label' => __('Review preview'), 'value' => str((string) $record->review?->review_text)->limit(500)->toString()],
+            ['label' => __('Review date'), 'value' => $record->review?->reviewed_at?->format(config('app.datetime_format')) ?? '-'],
+            ['label' => __('Owner reply present'), 'value' => ($record->review?->has_owner_answer || $record->review?->is_answered || filled($record->review?->owner_answer ?? $record->review?->owner_reply_text)) ? __('Yes') : __('No')],
+            ['label' => __('Original review link status'), 'value' => $record->original_review_url_present ? __('Available') : __('Unavailable')],
+        ];
+    }
+
+    /**
+     * @return array<int, array{label: string, value: string, badge?: string}>
+     */
+    private static function recommendationRows(ReviewReportabilityAnalysis $record): array
+    {
+        return [
+            ['label' => __('Reportability status'), 'value' => self::optionLabel(ReviewReportabilityStatus::options(), $record->status), 'badge' => self::statusColor($record->status)],
+            ['label' => __('Recommended policy category'), 'value' => self::optionLabel(ReviewReportabilityCategory::options(), $record->recommended_policy_category)],
+            ['label' => __('Recommended Google reason'), 'value' => (string) ($record->recommended_google_reason ?: '-')],
+            ['label' => __('Confidence level / score'), 'value' => self::optionLabel(ReviewReportabilityConfidence::options(), $record->confidence_level).' / '.$record->confidence_score, 'badge' => self::confidenceColor($record->confidence_level)],
+            ['label' => __('Report status'), 'value' => self::optionLabel(ReviewReportStatus::options(), $record->report_status)],
+            ['label' => __('Analysis version'), 'value' => (string) $record->analysis_version],
+            ['label' => __('Policy source version'), 'value' => (string) ($record->policy_source_version ?: '-')],
+        ];
+    }
+
+    /**
+     * @return array<int, array{signal: string, snippet: string, why: string, missing: string}>
+     */
+    private static function evidenceRows(ReviewReportabilityAnalysis $record): array
+    {
+        $signals = array_values($record->matched_signals ?? []);
+        $snippets = array_values($record->evidence_snippets ?? []);
+        $missing = array_values($record->missing_evidence ?? []);
+        $max = max(count($signals), count($snippets), count($missing), 1);
+
+        return collect(range(0, $max - 1))
+            ->map(fn (int $index): array => [
+                'signal' => (string) ($signals[$index] ?? ($signals[0] ?? __('No specific signal'))),
+                'snippet' => (string) ($snippets[$index] ?? __('No snippet stored.')),
+                'why' => self::whySignalMatters((string) ($signals[$index] ?? $record->recommended_policy_category ?? '')),
+                'missing' => (string) ($missing[$index] ?? __('Verify against business records before manual reporting.')),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function manualSteps(): array
+    {
+        return [
+            __('Open the original review.'),
+            __('Click the three-dot menu or flag/report option.'),
+            __('Choose the closest Google policy reason.'),
+            __('Submit the report.'),
+            __('Track status in Google Business Profile / review management tool.'),
+            __('Return to Greplio and mark as manually reported.'),
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $options
+     */
+    private static function optionLabel(array $options, ?string $state): string
+    {
+        return $state === null ? '-' : (string) ($options[$state] ?? str($state)->headline());
+    }
+
+    private static function statusColor(?string $state): string
+    {
+        return match ($state) {
+            ReviewReportabilityStatus::LIKELY_REPORTABLE => 'success',
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'warning',
+            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'danger',
+            ReviewReportabilityStatus::UNLIKELY_REPORTABLE => 'info',
+            default => 'gray',
+        };
+    }
+
+    private static function confidenceColor(?string $state): string
+    {
+        return match ($state) {
+            ReviewReportabilityConfidence::HIGH => 'success',
+            ReviewReportabilityConfidence::MEDIUM => 'warning',
+            ReviewReportabilityConfidence::LOW => 'gray',
+            default => 'gray',
+        };
+    }
+
+    private static function whySignalMatters(string $signal): string
+    {
+        return match (true) {
+            str($signal)->contains('fake_engagement_or_spam') => __('May indicate spam, fake engagement, or no concrete customer experience.'),
+            str($signal)->contains('conflict_of_interest') => __('May indicate a competitor, employee, vendor, or personal conflict.'),
+            str($signal)->contains('off_topic') => __('May not describe a real experience with this business.'),
+            str($signal)->contains('privacy') => __('May expose private personal information.'),
+            str($signal)->contains('harassment') => __('May target a person with abuse, insults, or threats.'),
+            str($signal)->contains('legal') => __('May need legal review rather than ordinary Google reporting.'),
+            default => __('Verify whether this is a plausible Google policy violation.'),
+        };
+    }
+
+    private static function reportNoteElementId(ReviewReportabilityAnalysis $record): string
+    {
+        return 'greplio-report-note-'.$record->id;
+    }
+
+    private static function publicResponseElementId(ReviewReportabilityAnalysis $record): string
+    {
+        return 'greplio-report-response-'.$record->id;
+    }
+
+    private static function manualStepsElementId(ReviewReportabilityAnalysis $record): string
+    {
+        return 'greplio-report-steps-'.$record->id;
+    }
+
+    private static function exportCsv(Collection $records): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($records): void {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['location', 'rating', 'status', 'category', 'confidence', 'google_reason', 'report_status', 'analyzed_at']);
+
+            foreach ($records as $record) {
+                if ($record->tenant_id !== Filament::getTenant()->id) {
+                    continue;
+                }
+
+                fputcsv($handle, [
+                    $record->location?->name,
+                    $record->rating,
+                    $record->status,
+                    $record->recommended_policy_category,
+                    $record->confidence_level,
+                    $record->recommended_google_reason,
+                    $record->report_status,
+                    $record->created_at?->toISOString(),
+                ]);
+            }
+
+            fclose($handle);
+        }, 'greplio-reportable-reviews.csv', [
+            'Content-Type' => 'text/csv',
+        ]);
+    }
+}

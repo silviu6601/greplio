@@ -2,26 +2,38 @@
 
 namespace App\Filament\Dashboard\Resources\Reviews;
 
+use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewSentiment;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
+use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
 use App\Models\Location;
 use App\Models\Review;
+use App\Models\ReviewAnalysisSource;
+use App\Services\Greplio\ReviewIntelligenceService;
 use App\Services\Greplio\ReviewOriginalUrlService;
+use App\Services\Greplio\ReviewReplyDraftService;
+use App\Services\Greplio\ReviewReportabilityService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Throwable;
 
 class ReviewResource extends Resource
 {
@@ -91,6 +103,24 @@ class ReviewResource extends Resource
                 TextColumn::make('latestAnalysisResult.analyzed_at')
                     ->label(__('Analyzed At'))
                     ->dateTime(config('app.datetime_format')),
+                TextColumn::make('latestReportabilityAnalysis.status')
+                    ->label(__('Reportability'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        ReviewReportabilityStatus::LIKELY_REPORTABLE,
+                        ReviewReportabilityStatus::POSSIBLY_REPORTABLE => __('Possible policy issue'),
+                        ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => __('Human review needed'),
+                        null => '-',
+                        default => __('Reportability checked'),
+                    })
+                    ->color(fn (?string $state): string => match ($state) {
+                        ReviewReportabilityStatus::LIKELY_REPORTABLE => 'success',
+                        ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'warning',
+                        ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'danger',
+                        null => 'gray',
+                        default => 'gray',
+                    })
+                    ->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('location_id')
@@ -136,8 +166,42 @@ class ReviewResource extends Resource
                         ->distinct()
                         ->pluck('provider_slug', 'provider_slug')
                         ->toArray()),
+                Filter::make('low_rating_reportability_needed')
+                    ->label(__('Low rating reportability needed'))
+                    ->query(fn (Builder $query): Builder => $query
+                        ->where('rating', '<=', 3)
+                        ->whereDoesntHave('latestReportabilityAnalysis')),
             ])
             ->recordActions([
+                Action::make('checkReportability')
+                    ->label(__('Check reportability'))
+                    ->icon('heroicon-o-flag')
+                    ->requiresConfirmation()
+                    ->visible(fn (Review $record): bool => (int) $record->rating <= 3)
+                    ->action(function (Review $record, ReviewReportabilityService $service): void {
+                        if ($record->tenant_id !== Filament::getTenant()->id) {
+                            return;
+                        }
+
+                        $analysis = $service->analyzeReview($record, true);
+
+                        Notification::make()
+                            ->success()
+                            ->title(__('Reportability: :status', [
+                                'status' => __(str($analysis->status)->headline()->toString()),
+                            ]))
+                            ->send();
+                    }),
+                Action::make('viewReportability')
+                    ->label(__('Reportability: possible'))
+                    ->icon('heroicon-o-eye')
+                    ->url(fn (): string => ReviewReportabilityAnalysisResource::getUrl('index'))
+                    ->visible(fn (Review $record): bool => $record->latestReportabilityAnalysis !== null
+                        && in_array($record->latestReportabilityAnalysis->status, [
+                            ReviewReportabilityStatus::LIKELY_REPORTABLE,
+                            ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+                            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+                        ], true)),
                 Action::make('openOriginalReview')
                     ->label(__('Open Original Review'))
                     ->icon('heroicon-o-arrow-top-right-on-square')
@@ -151,7 +215,102 @@ class ReviewResource extends Resource
                     ->url(fn (): string => ReviewReplyDraftResource::getUrl('index'))
                     ->visible(fn (Review $record): bool => $record->replyDrafts()->exists()),
             ])
+            ->emptyStateHeading(__('No reviews synced yet'))
+            ->emptyStateDescription(__('Run Sync Reviews Now to import reviews for this workspace.'))
+            ->bulkActions([
+                BulkActionGroup::make([
+                    BulkAction::make('analyzeSelectedReviews')
+                        ->label(__('Analyze Selected Reviews'))
+                        ->icon('heroicon-o-sparkles')
+                        ->requiresConfirmation()
+                        ->action(function (Collection $records, ReviewIntelligenceService $reviewIntelligenceService): void {
+                            $analyzed = 0;
+                            $skipped = 0;
+
+                            foreach ($records as $review) {
+                                if ($review->tenant_id !== Filament::getTenant()->id) {
+                                    $skipped++;
+
+                                    continue;
+                                }
+
+                                try {
+                                    $reviewIntelligenceService->analyze(self::analysisSourceForReview($review), ['force' => true]);
+                                    $analyzed++;
+                                } catch (Throwable) {
+                                    $skipped++;
+                                }
+                            }
+
+                            Notification::make()
+                                ->title(__('Analyzed: :analyzed. Skipped: :skipped.', [
+                                    'analyzed' => $analyzed,
+                                    'skipped' => $skipped,
+                                ]))
+                                ->success()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                    BulkAction::make('generateReplyDrafts')
+                        ->label(__('Generate Reply Drafts'))
+                        ->icon('heroicon-o-chat-bubble-left-right')
+                        ->requiresConfirmation()
+                        ->action(function (Collection $records, ReviewReplyDraftService $reviewReplyDraftService): void {
+                            $generated = 0;
+                            $skipped = 0;
+
+                            foreach ($records as $review) {
+                                if ($review->tenant_id !== Filament::getTenant()->id) {
+                                    $skipped++;
+
+                                    continue;
+                                }
+
+                                try {
+                                    $draft = $reviewReplyDraftService->createDraftForReview($review, ['force' => true]);
+                                    $draft === null ? $skipped++ : $generated++;
+                                } catch (Throwable) {
+                                    $skipped++;
+                                }
+                            }
+
+                            Notification::make()
+                                ->title(__('Reply drafts generated: :generated. Skipped: :skipped.', [
+                                    'generated' => $generated,
+                                    'skipped' => $skipped,
+                                ]))
+                                ->success()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                ]),
+            ])
             ->defaultSort('reviewed_at', 'desc');
+    }
+
+    private static function analysisSourceForReview(Review $review): ReviewAnalysisSource
+    {
+        return ReviewAnalysisSource::query()->updateOrCreate([
+            'review_id' => $review->id,
+            'source_provider_slug' => 'manual_review_bulk_action',
+        ], [
+            'tenant_id' => $review->tenant_id,
+            'location_id' => $review->location_id,
+            'source_payload_hash' => $review->source_payload_hash,
+            'input_json' => [
+                'review_text' => $review->review_text,
+                'original_review_text' => $review->original_review_text,
+                'original_language' => $review->original_language,
+                'rating_value' => $review->rating,
+                'rating_max' => $review->rating_max,
+                'reviewed_at' => $review->reviewed_at?->toISOString(),
+                'owner_answer' => $review->owner_answer ?? $review->owner_reply_text,
+                'has_owner_answer' => $review->has_owner_answer || $review->is_answered,
+            ],
+            'input_schema_version' => 1,
+            'generated_at' => now(),
+            'expires_at' => null,
+        ]);
     }
 
     public static function getPages(): array
@@ -164,7 +323,7 @@ class ReviewResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['latestAnalysisResult', 'location'])
+            ->with(['latestAnalysisResult', 'latestReportabilityAnalysis', 'location'])
             ->where('tenant_id', Filament::getTenant()->id);
     }
 

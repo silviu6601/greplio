@@ -7,13 +7,18 @@ use App\Jobs\Greplio\DataForSeoReviewSyncJob;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\Review;
+use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewSyncRun;
+use App\Models\Tenant;
 use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoException;
 use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoReviewProvider;
+use App\Services\Greplio\ReviewReportabilityService;
 use App\Services\Greplio\ReviewSyncService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
+use Mockery;
+use RuntimeException;
 
 class DataForSeoReviewSyncJobTest extends FeatureTest
 {
@@ -119,6 +124,68 @@ class DataForSeoReviewSyncJobTest extends FeatureTest
         Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST');
     }
 
+    public function test_ready_task_auto_analyzes_new_one_star_review_reportability(): void
+    {
+        Bus::fake();
+
+        [$tenant, $location, $identity, $syncRun] = $this->readySyncContext('task-one-star');
+        $this->fakeReadyTaskResponse('task-one-star', rating: 1, text: 'Wrong business and unrelated politics.', reviewId: 'review-one-star');
+
+        $this->job($location, $identity, [], $syncRun)->handle(app(ReviewSyncService::class), app(DataForSeoReviewProvider::class));
+
+        $review = Review::query()->where('tenant_id', $tenant->id)->where('external_review_id', 'review-one-star')->firstOrFail();
+
+        $this->assertSame(1, ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->count());
+    }
+
+    public function test_ready_task_auto_analyzes_new_two_star_review_reportability(): void
+    {
+        Bus::fake();
+
+        [$tenant, $location, $identity, $syncRun] = $this->readySyncContext('task-two-star');
+        $this->fakeReadyTaskResponse('task-two-star', rating: 2, text: 'I worked there and this is a former employee dispute.', reviewId: 'review-two-star');
+
+        $this->job($location, $identity, [], $syncRun)->handle(app(ReviewSyncService::class), app(DataForSeoReviewProvider::class));
+
+        $review = Review::query()->where('tenant_id', $tenant->id)->where('external_review_id', 'review-two-star')->firstOrFail();
+
+        $this->assertSame(1, ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->count());
+    }
+
+    public function test_ready_task_does_not_auto_analyze_new_three_star_review_by_default(): void
+    {
+        Bus::fake();
+
+        [$tenant, $location, $identity, $syncRun] = $this->readySyncContext('task-three-star');
+        $this->fakeReadyTaskResponse('task-three-star', rating: 3, text: 'Slow service and long wait.', reviewId: 'review-three-star');
+
+        $this->job($location, $identity, [], $syncRun)->handle(app(ReviewSyncService::class), app(DataForSeoReviewProvider::class));
+
+        $review = Review::query()->where('tenant_id', $tenant->id)->where('external_review_id', 'review-three-star')->firstOrFail();
+
+        $this->assertSame(0, ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->count());
+    }
+
+    public function test_reportability_auto_analysis_failure_does_not_fail_sync(): void
+    {
+        Bus::fake();
+
+        $service = Mockery::mock(ReviewReportabilityService::class);
+        $service->shouldReceive('shouldAutoAnalyzeSyncedReview')->andReturn(true);
+        $service->shouldReceive('analyzeReview')->andThrow(new RuntimeException('safe failure'));
+        $this->app->instance(ReviewReportabilityService::class, $service);
+
+        [$tenant, $location, $identity, $syncRun] = $this->readySyncContext('task-reportability-fails');
+        $this->fakeReadyTaskResponse('task-reportability-fails', rating: 1, text: 'Wrong business.', reviewId: 'review-reportability-fails');
+
+        $this->job($location, $identity, [], $syncRun)->handle(app(ReviewSyncService::class), app(DataForSeoReviewProvider::class));
+
+        $syncRun->refresh();
+
+        $this->assertSame(ReviewSyncStatus::COMPLETED, $syncRun->status);
+        $this->assertSame(1, Review::query()->where('tenant_id', $tenant->id)->count());
+    }
+
     public function test_failed_provider_response_records_safe_error_metadata(): void
     {
         config()->set('services.dataforseo.login', 'secret-login');
@@ -216,10 +283,10 @@ class DataForSeoReviewSyncJobTest extends FeatureTest
         ]);
     }
 
-    private function fakeReadyTaskResponse(string $taskId): void
+    private function fakeReadyTaskResponse(string $taskId, int $rating = 5, string $text = 'Queued sync worked.', string $reviewId = 'review-queued-123'): void
     {
         Http::fake([
-            'https://api.dataforseo.test/v3/business_data/google/reviews/task_get/'.$taskId => Http::response($this->taskGetResponse($taskId)),
+            'https://api.dataforseo.test/v3/business_data/google/reviews/task_get/'.$taskId => Http::response($this->taskGetResponse($taskId, $rating, $text, $reviewId)),
         ]);
     }
 
@@ -238,7 +305,7 @@ class DataForSeoReviewSyncJobTest extends FeatureTest
         ];
     }
 
-    private function taskGetResponse(string $taskId): array
+    private function taskGetResponse(string $taskId, int $rating = 5, string $text = 'Queued sync worked.', string $reviewId = 'review-queued-123'): array
     {
         return [
             'status_code' => 20000,
@@ -251,14 +318,14 @@ class DataForSeoReviewSyncJobTest extends FeatureTest
                         [
                             'items' => [
                                 [
-                                    'review_id' => 'review-queued-123',
-                                    'review_url' => 'https://example.test/reviews/review-queued-123',
+                                    'review_id' => $reviewId,
+                                    'review_url' => 'https://example.test/reviews/'.$reviewId,
                                     'profile_name' => 'Casey Rivera',
                                     'rating' => [
-                                        'value' => 5,
+                                        'value' => $rating,
                                         'max' => 5,
                                     ],
-                                    'review_text' => 'Queued sync worked.',
+                                    'review_text' => $text,
                                     'original_language' => 'en',
                                     'timestamp' => '2026-06-01 10:00:00 +00:00',
                                 ],
@@ -268,5 +335,30 @@ class DataForSeoReviewSyncJobTest extends FeatureTest
                 ],
             ],
         ];
+    }
+
+    /**
+     * @return array{0: Tenant, 1: Location, 2: ExternalLocationIdentity, 3: ReviewSyncRun}
+     */
+    private function readySyncContext(string $taskId): array
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        $identity = ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'place_id' => 'place-123',
+        ]);
+        $syncRun = ReviewSyncRun::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => $taskId,
+        ]);
+
+        return [$tenant, $location, $identity, $syncRun];
     }
 }

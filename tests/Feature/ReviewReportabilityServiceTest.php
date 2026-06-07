@@ -1,0 +1,314 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Constants\ReviewReportabilityCategory;
+use App\Constants\ReviewReportabilityStatus;
+use App\Constants\ReviewReportStatus;
+use App\Models\Location;
+use App\Models\Review;
+use App\Models\ReviewReportabilityAnalysis;
+use App\Models\ReviewReportabilityEvent;
+use App\Services\Greplio\ReviewReportabilityService;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+
+class ReviewReportabilityServiceTest extends FeatureTest
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::preventStrayRequests();
+    }
+
+    public function test_one_two_and_three_star_reviews_are_analyzed_by_default(): void
+    {
+        foreach ([1, 2, 3] as $rating) {
+            $review = $this->review($rating, 'This review says wrong business and not about this business.');
+
+            $analysis = app(ReviewReportabilityService::class)->analyzeReview($review);
+
+            $this->assertNotSame(ReviewReportabilityStatus::NOT_CHECKED, $analysis->status);
+        }
+    }
+
+    public function test_four_and_five_star_reviews_are_skipped_by_default(): void
+    {
+        foreach ([4, 5] as $rating) {
+            $review = $this->review($rating, 'Great visit.');
+
+            $analysis = app(ReviewReportabilityService::class)->analyzeReview($review);
+
+            $this->assertSame(ReviewReportabilityStatus::NOT_CHECKED, $analysis->status);
+            $this->assertSame('rating_above_default_threshold', $analysis->metadata['skip_reason']);
+        }
+    }
+
+    public function test_deterministic_signals_map_to_policy_categories(): void
+    {
+        $cases = [
+            ['Terrible', ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM],
+            ['I worked there and this is about a former employee dispute.', ReviewReportabilityCategory::CONFLICT_OF_INTEREST],
+            ['Wrong business. This is about local politics and an election.', ReviewReportabilityCategory::OFF_TOPIC],
+            ['The manager is an asshole and this place is shit.', ReviewReportabilityCategory::PROFANITY_OR_OFFENSIVE_CONTENT],
+            ['John the manager is worthless and should be fired.', ReviewReportabilityCategory::HARASSMENT_OR_BULLYING],
+            ['Call me at 555-123-4567 or email private@example.com.', ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY],
+        ];
+
+        foreach ($cases as [$text, $category]) {
+            $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, $text), true);
+
+            $this->assertSame($category, $analysis->recommended_policy_category);
+        }
+    }
+
+    public function test_normal_negative_experience_maps_to_not_reportable(): void
+    {
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(2, 'I waited 30 minutes, the service was slow, and the food was cold.'), true);
+
+        $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
+        $this->assertSame(ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE, $analysis->recommended_policy_category);
+        $this->assertStringContainsString('Do not report this review only because it is negative', $analysis->suggested_report_note);
+    }
+
+    public function test_legal_defamation_issue_maps_to_needs_human_review(): void
+    {
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'The owner is a criminal and stole from me. I hired a lawyer.'), true);
+
+        $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
+        $this->assertSame(ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED, $analysis->recommended_policy_category);
+        $this->assertStringContainsString('consult legal counsel', strtolower($analysis->disclaimer));
+    }
+
+    public function test_evidence_snippets_are_short_and_redacted(): void
+    {
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'My phone is 555-123-4567 and email is private@example.com and home address is 123 Main Street.'), true);
+
+        $joined = implode(' ', $analysis->evidence_snippets);
+
+        $this->assertStringContainsString('[redacted-phone]', $joined);
+        $this->assertStringContainsString('[redacted-email]', $joined);
+        $this->assertStringNotContainsString('555-123-4567', $joined);
+        $this->assertStringNotContainsString('private@example.com', $joined);
+    }
+
+    public function test_raw_provider_payloads_profile_urls_and_images_are_not_used_or_stored(): void
+    {
+        $review = $this->review(1, 'Wrong business and unrelated politics.');
+        $review->update([
+            'raw_payload' => ['secret_raw' => 'do-not-copy'],
+            'reviewer_profile_url' => 'https://profiles.example/private',
+            'reviewer_profile_image_url' => 'https://images.example/private.jpg',
+        ]);
+
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($review, true);
+        $serialized = json_encode($analysis->toArray());
+
+        $this->assertStringNotContainsString('do-not-copy', $serialized);
+        $this->assertStringNotContainsString('profiles.example', $serialized);
+        $this->assertStringNotContainsString('images.example', $serialized);
+    }
+
+    public function test_suggested_note_and_public_response_are_safe_and_professional(): void
+    {
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'Terrible'), true);
+
+        $this->assertStringContainsString('Google decides', $analysis->suggested_report_note);
+        $this->assertStringNotContainsString('this is fake', strtolower($analysis->suggested_public_response));
+        $this->assertStringNotContainsString('legal', strtolower($analysis->suggested_public_response));
+        $this->assertStringContainsString('contact our management team', strtolower($analysis->suggested_public_response));
+    }
+
+    public function test_manual_reported_marking_and_status_updates_work(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $review = $this->review(1, 'Wrong business.', $location);
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($review, true);
+
+        $reported = app(ReviewReportabilityService::class)->markManuallyReported($analysis, $user, ['case' => 'manual']);
+        $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $reported->report_status);
+        $this->assertNotNull($reported->manually_reported_at);
+        $this->assertSame($user->id, $reported->manually_reported_by);
+
+        $updated = app(ReviewReportabilityService::class)->updateReportStatus($reported, ReviewReportStatus::REJECTED_BY_GOOGLE, $user);
+
+        $this->assertSame(ReviewReportStatus::REJECTED_BY_GOOGLE, $updated->report_status);
+        $this->assertSame(3, ReviewReportabilityEvent::query()->where('review_reportability_analysis_id', $analysis->id)->count());
+    }
+
+    public function test_command_dry_run_writes_nothing_and_prints_safe_counts(): void
+    {
+        $review = $this->review(1, 'Wrong business.');
+
+        $this->artisan('greplio:analyze-review-reportability', [
+            '--tenant-id' => $review->tenant_id,
+            '--dry-run' => true,
+        ])->expectsOutputToContain('tenant_id: '.$review->tenant_id.' location_id: '.$review->location_id.' checked: 1 analyzed: 1 skipped: 0')
+            ->expectsOutput('total_checked: 1')
+            ->expectsOutput('total_analyzed: 1')
+            ->expectsOutput('total_skipped: 0')
+            ->assertSuccessful();
+
+        $this->assertSame(0, ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->count());
+    }
+
+    public function test_command_requires_tenant_id_unless_all_tenants_is_provided(): void
+    {
+        $this->artisan('greplio:analyze-review-reportability')
+            ->expectsOutput('Provide --tenant-id or explicitly pass --all-tenants.')
+            ->assertFailed();
+    }
+
+    public function test_command_analyzes_all_locations_for_tenant_by_default(): void
+    {
+        $tenant = $this->createTenant();
+        $locationA = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locationB = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->review(1, 'Wrong business.', $locationA);
+        $this->review(2, 'I worked there as a former employee.', $locationB);
+
+        $this->artisan('greplio:analyze-review-reportability', [
+            '--tenant-id' => $tenant->id,
+        ])->expectsOutputToContain('location_id: '.$locationA->id.' checked: 1')
+            ->expectsOutputToContain('location_id: '.$locationB->id.' checked: 1')
+            ->expectsOutput('total_checked: 2')
+            ->assertSuccessful();
+
+        $this->assertSame(2, ReviewReportabilityAnalysis::query()->where('tenant_id', $tenant->id)->count());
+    }
+
+    public function test_command_all_tenants_analyzes_all_tenants_safely(): void
+    {
+        $reviewA = $this->review(1, 'Wrong business.');
+        $reviewB = $this->review(2, 'I worked there.');
+
+        $this->artisan('greplio:analyze-review-reportability', [
+            '--all-tenants' => true,
+        ])->assertSuccessful();
+
+        $this->assertSame(1, ReviewReportabilityAnalysis::query()->where('review_id', $reviewA->id)->count());
+        $this->assertSame(1, ReviewReportabilityAnalysis::query()->where('review_id', $reviewB->id)->count());
+    }
+
+    public function test_provider_override_works_for_deterministic(): void
+    {
+        config()->set('services.greplio.review_reportability_ai_enabled', true);
+        config()->set('services.greplio.openai_api_key', 'sk-test');
+        config()->set('services.greplio.review_reportability_model', 'gpt-test');
+        $review = $this->review(1, 'Wrong business.');
+
+        $this->artisan('greplio:analyze-review-reportability', [
+            '--tenant-id' => $review->tenant_id,
+            '--provider' => 'deterministic',
+        ])->assertSuccessful();
+
+        $analysis = ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->firstOrFail();
+
+        $this->assertSame('deterministic_v1', $analysis->metadata['provider_used']);
+    }
+
+    public function test_openai_enabled_and_configured_uses_ai_provider_with_safe_payload(): void
+    {
+        config()->set('services.greplio.review_reportability_ai_enabled', true);
+        config()->set('services.greplio.openai_api_key', 'sk-test');
+        config()->set('services.greplio.review_reportability_model', 'gpt-test');
+        config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
+
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => json_encode([
+                    'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+                    'recommended_policy_category' => ReviewReportabilityCategory::OFF_TOPIC,
+                    'confidence_score' => 66,
+                    'confidence_level' => 'medium',
+                    'evidence_snippets' => ['Wrong business.'],
+                    'matched_signals' => ['off_topic:wrong business'],
+                    'missing_evidence' => ['Verify business records.'],
+                    'recommended_google_reason' => 'Off topic',
+                    'suggested_report_note' => 'May be off topic. Google decides.',
+                    'suggested_public_response' => 'We take feedback seriously. Please contact our management team directly so we can investigate.',
+                    'owner_action_checklist' => ['Verify records.'],
+                    'disclaimer' => 'Greplio does not report automatically. Google decides whether the review violates policy.',
+                ]),
+            ]),
+        ]);
+
+        $review = $this->review(1, 'Wrong business.');
+        $review->update([
+            'raw_payload' => ['secret_raw' => 'do-not-send'],
+            'reviewer_profile_url' => 'https://profiles.example/private',
+            'reviewer_profile_image_url' => 'https://images.example/private.jpg',
+        ]);
+
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($review, true);
+
+        $this->assertSame('openai_v1', $analysis->metadata['provider_used']);
+        $this->assertFalse($analysis->metadata['fallback_used']);
+        $this->assertSame(ReviewReportabilityCategory::OFF_TOPIC, $analysis->recommended_policy_category);
+
+        Http::assertSent(function (Request $request): bool {
+            $body = json_encode($request->data());
+
+            return ! str_contains($body, 'do-not-send')
+                && ! str_contains($body, 'profiles.example')
+                && ! str_contains($body, 'images.example')
+                && str_contains($body, 'safe_review_context');
+        });
+    }
+
+    public function test_openai_provider_falls_back_to_deterministic_without_external_call(): void
+    {
+        config()->set('services.greplio.review_reportability_ai_enabled', true);
+        config()->set('services.greplio.openai_api_key', 'sk-test');
+        config()->set('services.greplio.review_reportability_model', 'gpt-test');
+
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'Wrong business and local politics.'), true, 'openai');
+
+        $this->assertSame('deterministic_v1', $analysis->metadata['provider_used']);
+        $this->assertTrue($analysis->metadata['fallback_used']);
+        $this->assertSame(ReviewReportabilityCategory::OFF_TOPIC, $analysis->recommended_policy_category);
+    }
+
+    public function test_idempotency_prevents_duplicate_analyses(): void
+    {
+        $review = $this->review(1, 'Wrong business.');
+        app(ReviewReportabilityService::class)->analyzeReview($review);
+        app(ReviewReportabilityService::class)->analyzeReview($review);
+
+        $this->assertSame(1, ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->count());
+    }
+
+    public function test_tenant_isolation_for_location_bulk_analysis(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $otherLocation = Location::factory()->create();
+        $review = $this->review(1, 'Wrong business.', $location);
+        $otherReview = $this->review(1, 'Wrong business.', $otherLocation);
+
+        app(ReviewReportabilityService::class)->analyzeLowRatingReviewsForLocation($location);
+
+        $this->assertSame(1, ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->count());
+        $this->assertSame(0, ReviewReportabilityAnalysis::query()->where('review_id', $otherReview->id)->count());
+    }
+
+    private function review(int $rating, string $text, ?Location $location = null): Review
+    {
+        $location ??= Location::factory()->create();
+
+        return Review::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'rating' => $rating,
+            'review_text' => $text,
+            'review_url' => 'https://www.google.com/maps/contrib/123/reviews',
+            'raw_payload' => [
+                'source' => 'factory',
+                'should_not_be_used' => 'raw',
+            ],
+        ]);
+    }
+}

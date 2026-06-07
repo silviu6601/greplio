@@ -1,0 +1,503 @@
+<?php
+
+namespace App\Services\Greplio;
+
+use App\Constants\ReviewReportabilityEventType;
+use App\Constants\ReviewReportabilityStatus;
+use App\Constants\ReviewReportStatus;
+use App\Models\Location;
+use App\Models\Review;
+use App\Models\ReviewReportabilityAnalysis;
+use App\Models\ReviewReportabilityEvent;
+use App\Models\User;
+use App\Services\Greplio\ReviewReportability\DeterministicReviewReportabilityAnalyzer;
+use App\Services\Greplio\ReviewReportability\OpenAiReviewReportabilityAnalyzer;
+use App\Services\Greplio\ReviewReportability\ReviewReportabilityAnalyzerInterface;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Throwable;
+
+class ReviewReportabilityService
+{
+    private const VERSION = 'v1';
+
+    public function __construct(
+        private GoogleReviewPolicySourceService $policySourceService,
+        private ReviewOriginalUrlService $reviewOriginalUrlService,
+        private DeterministicReviewReportabilityAnalyzer $deterministicAnalyzer,
+        private OpenAiReviewReportabilityAnalyzer $openAiAnalyzer,
+    ) {}
+
+    public function analyzeReview(Review $review, bool $force = false, ?string $provider = null): ReviewReportabilityAnalysis
+    {
+        $review->loadMissing(['location', 'latestAnalysisResult']);
+
+        if (! $force && ! $this->shouldAnalyzeByDefault($review)) {
+            return $this->notCheckedAnalysis($review, 'rating_above_default_threshold');
+        }
+
+        $existing = ReviewReportabilityAnalysis::query()
+            ->where('review_id', $review->id)
+            ->where('analysis_version', self::VERSION)
+            ->first();
+
+        $inputHash = $this->inputHash($review);
+
+        if ($existing !== null
+            && ! $force
+            && $existing->status !== ReviewReportabilityStatus::NOT_CHECKED
+            && ($existing->metadata['input_hash'] ?? null) === $inputHash) {
+            return $existing;
+        }
+
+        $policySourceVersion = $this->policySourceService->policySourceVersion();
+        $analysis = $this->safeAnalyze($review, $provider, $policySourceVersion);
+        $reportUrl = $this->reviewOriginalUrlService->safeUrlForReview($review);
+        $latestAnalysisResult = $review->latestAnalysisResult;
+
+        $record = ReviewReportabilityAnalysis::query()->updateOrCreate([
+            'review_id' => $review->id,
+            'analysis_version' => self::VERSION,
+        ], [
+            'tenant_id' => $review->tenant_id,
+            'location_id' => $review->location_id,
+            'review_analysis_result_id' => $latestAnalysisResult?->id,
+            'policy_source_version' => $policySourceVersion,
+            'rating' => (int) $review->rating,
+            'status' => $analysis['status'],
+            'recommended_policy_category' => $analysis['recommended_policy_category'],
+            'confidence_score' => $analysis['confidence_score'],
+            'confidence_level' => $analysis['confidence_level'],
+            'evidence_snippets' => $analysis['evidence_snippets'],
+            'matched_signals' => $analysis['matched_signals'],
+            'missing_evidence' => $analysis['missing_evidence'],
+            'recommended_google_reason' => $analysis['recommended_google_reason'],
+            'suggested_report_note' => $analysis['suggested_report_note'],
+            'suggested_public_response' => $analysis['suggested_public_response'],
+            'owner_action_checklist' => $analysis['owner_action_checklist'],
+            'disclaimer' => $analysis['disclaimer'],
+            'report_url' => $reportUrl,
+            'original_review_url_present' => $reportUrl !== null,
+            'report_status' => $existing?->report_status ?? ReviewReportStatus::NOT_REPORTED,
+            'manually_reported_at' => $existing?->manually_reported_at,
+            'manually_reported_by' => $existing?->manually_reported_by,
+            'metadata' => array_merge($this->safeMetadata($analysis['metadata'] ?? []), [
+                'input_hash' => $inputHash,
+                'policy_source_version' => $policySourceVersion,
+            ]),
+        ]);
+
+        $this->recordEvent(
+            $record,
+            ReviewReportabilityEventType::ANALYZED,
+            $existing?->status,
+            $record->status,
+            'Review reportability analyzed.',
+            null,
+            ['provider_used' => (string) ($record->metadata['provider_used'] ?? $record->metadata['analyzer'] ?? 'deterministic_v1')],
+        );
+
+        return $record->refresh();
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array<string, int>
+     */
+    public function analyzeLowRatingReviewsForLocation(Location $location, array $filters = []): array
+    {
+        $ratingMax = (int) ($filters['rating_max'] ?? 3);
+        $force = (bool) ($filters['force'] ?? false);
+        $provider = isset($filters['provider']) ? (string) $filters['provider'] : null;
+        $dryRun = (bool) ($filters['dry_run'] ?? false);
+
+        $counts = $this->emptyCounts();
+
+        $query = Review::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('rating', '<=', $ratingMax)
+            ->orderBy('id');
+
+        if (filled($filters['review_id'] ?? null)) {
+            $query->whereKey((int) $filters['review_id']);
+        }
+
+        $query->chunkById(100, function ($reviews) use (&$counts, $force, $provider, $dryRun): void {
+            foreach ($reviews as $review) {
+                $counts['checked']++;
+
+                if (! $force && ! $this->shouldAnalyzeByDefault($review)) {
+                    $counts['skipped']++;
+
+                    continue;
+                }
+
+                if ($dryRun) {
+                    $counts['analyzed']++;
+
+                    continue;
+                }
+
+                $analysis = $this->analyzeReview($review, $force, $provider);
+                $counts['analyzed']++;
+                $counts[$analysis->status] = ($counts[$analysis->status] ?? 0) + 1;
+            }
+        });
+
+        return $counts;
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    public function markManuallyReported(ReviewReportabilityAnalysis $analysis, User $user, array $metadata = []): ReviewReportabilityAnalysis
+    {
+        $this->authorizeTenantUser($analysis, $user);
+
+        $fromStatus = $analysis->report_status;
+        $analysis->update([
+            'manually_reported_at' => now(),
+            'manually_reported_by' => $user->id,
+            'report_status' => ReviewReportStatus::REPORTED_MANUALLY,
+            'metadata' => array_merge($analysis->metadata ?? [], [
+                'manual_report_metadata' => $this->safeMetadata($metadata),
+            ]),
+        ]);
+
+        $this->recordEvent(
+            $analysis->refresh(),
+            ReviewReportabilityEventType::MARKED_MANUALLY_REPORTED,
+            $fromStatus,
+            ReviewReportStatus::REPORTED_MANUALLY,
+            'Review marked as manually reported.',
+            $user,
+            $metadata,
+        );
+
+        return $analysis->refresh();
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    public function updateReportStatus(ReviewReportabilityAnalysis $analysis, string $status, ?User $user = null, array $metadata = []): ReviewReportabilityAnalysis
+    {
+        if (! array_key_exists($status, ReviewReportStatus::options())) {
+            throw new \InvalidArgumentException('Unsupported review report status.');
+        }
+
+        if ($user !== null) {
+            $this->authorizeTenantUser($analysis, $user);
+        }
+
+        $fromStatus = $analysis->report_status;
+        $analysis->update([
+            'report_status' => $status,
+            'metadata' => array_merge($analysis->metadata ?? [], [
+                'latest_status_metadata' => $this->safeMetadata($metadata),
+            ]),
+        ]);
+
+        $this->recordEvent(
+            $analysis->refresh(),
+            ReviewReportabilityEventType::STATUS_UPDATED,
+            $fromStatus,
+            $status,
+            'Manual Google report status updated.',
+            $user,
+            $metadata,
+        );
+
+        return $analysis->refresh();
+    }
+
+    public function recordCopyEvent(ReviewReportabilityAnalysis $analysis, string $eventType, ?User $user = null): void
+    {
+        if (! in_array($eventType, [ReviewReportabilityEventType::NOTE_COPIED, ReviewReportabilityEventType::RESPONSE_COPIED], true)) {
+            return;
+        }
+
+        $this->recordEvent($analysis, $eventType, null, null, 'Recommendation text copied.', $user);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function emptyCounts(): array
+    {
+        return [
+            'checked' => 0,
+            'analyzed' => 0,
+            'skipped' => 0,
+            ReviewReportabilityStatus::LIKELY_REPORTABLE => 0,
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 0,
+            ReviewReportabilityStatus::UNLIKELY_REPORTABLE => 0,
+            ReviewReportabilityStatus::NOT_REPORTABLE => 0,
+            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 0,
+        ];
+    }
+
+    public function shouldAnalyzeByDefault(Review $review): bool
+    {
+        return (int) $review->rating >= 1 && (int) $review->rating <= 3;
+    }
+
+    public function shouldAutoAnalyzeSyncedReview(Review $review): bool
+    {
+        return (int) $review->rating >= 1 && (int) $review->rating <= 2;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function safeAnalyze(Review $review, ?string $provider, string $policySourceVersion): array
+    {
+        $requestedProvider = $this->requestedProvider($provider);
+        $analyzer = $this->analyzer($requestedProvider);
+        $context = [
+            'policy_summaries' => $this->policySourceService->safePolicySummaries(),
+            'prompt_version' => config('services.greplio.review_reportability_prompt_version', 'v1'),
+            'policy_source_version' => $policySourceVersion,
+        ];
+
+        try {
+            $analysis = $this->validatedAnalysis($analyzer->analyze($review, $context));
+            $analysis['metadata'] = array_merge($analysis['metadata'], [
+                'provider_requested' => $requestedProvider,
+                'provider_used' => $analyzer instanceof OpenAiReviewReportabilityAnalyzer ? 'openai_v1' : 'deterministic_v1',
+                'fallback_used' => false,
+                'safe_failure_reason' => null,
+                'prompt_version' => (string) $context['prompt_version'],
+                'policy_source_version' => $policySourceVersion,
+            ]);
+
+            return $analysis;
+        } catch (Throwable $exception) {
+            if ($analyzer instanceof DeterministicReviewReportabilityAnalyzer) {
+                throw $exception;
+            }
+
+            $safeFailureReason = $this->safeFailureReason($exception);
+
+            Log::warning('greplio.review_reportability.ai_fallback', [
+                'tenant_id' => $review->tenant_id,
+                'location_id' => $review->location_id,
+                'review_id' => $review->id,
+                'exception_class' => $exception::class,
+                'safe_failure_reason' => $safeFailureReason,
+            ]);
+
+            $analysis = $this->validatedAnalysis($this->deterministicAnalyzer->analyze($review, $context));
+            $analysis['metadata'] = array_merge($analysis['metadata'], [
+                'provider_requested' => $requestedProvider,
+                'provider_used' => 'deterministic_v1',
+                'fallback_used' => true,
+                'safe_failure_reason' => $safeFailureReason,
+                'prompt_version' => (string) $context['prompt_version'],
+                'policy_source_version' => $policySourceVersion,
+            ]);
+
+            return $analysis;
+        }
+    }
+
+    private function requestedProvider(?string $provider): string
+    {
+        if (in_array($provider, ['deterministic', 'openai'], true)) {
+            return $provider;
+        }
+
+        if ($this->openAiConfigured()) {
+            return 'openai';
+        }
+
+        return 'deterministic';
+    }
+
+    private function analyzer(string $provider): ReviewReportabilityAnalyzerInterface
+    {
+        if ($provider === 'openai' && $this->openAiConfigured()) {
+            return $this->openAiAnalyzer;
+        }
+
+        return $this->deterministicAnalyzer;
+    }
+
+    private function openAiConfigured(): bool
+    {
+        return (bool) config('services.greplio.review_reportability_ai_enabled', false)
+            && filled(config('services.greplio.openai_api_key', config('services.openai.api_key')))
+            && filled(config('services.greplio.review_reportability_model'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $analysis
+     * @return array<string, mixed>
+     */
+    private function validatedAnalysis(array $analysis): array
+    {
+        $status = (string) ($analysis['status'] ?? ReviewReportabilityStatus::NOT_REPORTABLE);
+
+        if (! array_key_exists($status, ReviewReportabilityStatus::options())) {
+            $status = ReviewReportabilityStatus::NOT_REPORTABLE;
+        }
+
+        return [
+            'status' => $status,
+            'recommended_policy_category' => $this->safeString($analysis['recommended_policy_category'] ?? $analysis['category'] ?? null),
+            'confidence_score' => max(0, min(100, (int) ($analysis['confidence_score'] ?? $analysis['confidence'] ?? 0))),
+            'confidence_level' => $this->safeString($analysis['confidence_level'] ?? null),
+            'evidence_snippets' => $this->safeStringList($analysis['evidence_snippets'] ?? $analysis['evidence'] ?? []),
+            'matched_signals' => $this->safeStringList($analysis['matched_signals'] ?? []),
+            'missing_evidence' => $this->safeStringList($analysis['missing_evidence'] ?? []),
+            'recommended_google_reason' => $this->safeString($analysis['recommended_google_reason'] ?? $analysis['recommended_reason'] ?? null),
+            'suggested_report_note' => $this->safeString($analysis['suggested_report_note'] ?? null),
+            'suggested_public_response' => $this->safeString($analysis['suggested_public_response'] ?? $analysis['public_response_suggestion'] ?? null),
+            'owner_action_checklist' => $this->safeStringList($analysis['owner_action_checklist'] ?? []),
+            'disclaimer' => $this->safeString($analysis['disclaimer'] ?? null),
+            'metadata' => $this->safeMetadata((array) ($analysis['metadata'] ?? [])),
+        ];
+    }
+
+    private function notCheckedAnalysis(Review $review, string $reason): ReviewReportabilityAnalysis
+    {
+        return ReviewReportabilityAnalysis::query()->updateOrCreate([
+            'review_id' => $review->id,
+            'analysis_version' => self::VERSION,
+        ], [
+            'tenant_id' => $review->tenant_id,
+            'location_id' => $review->location_id,
+            'rating' => (int) $review->rating,
+            'status' => ReviewReportabilityStatus::NOT_CHECKED,
+            'confidence_score' => 0,
+            'confidence_level' => null,
+            'evidence_snippets' => [],
+            'matched_signals' => [],
+            'missing_evidence' => ['Review rating is above the default reportability threshold.'],
+            'recommended_google_reason' => null,
+            'suggested_report_note' => null,
+            'suggested_public_response' => null,
+            'owner_action_checklist' => [],
+            'disclaimer' => 'Greplio does not report reviews automatically. Google decides whether a review violates policy.',
+            'metadata' => [
+                'analyzer' => 'deterministic_v1',
+                'provider_requested' => 'deterministic',
+                'provider_used' => 'deterministic_v1',
+                'fallback_used' => false,
+                'safe_failure_reason' => null,
+                'prompt_version' => (string) config('services.greplio.review_reportability_prompt_version', 'v1'),
+                'input_hash' => $this->inputHash($review),
+                'skip_reason' => $reason,
+            ],
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     * @return array<string, mixed>
+     */
+    private function safeMetadata(array $metadata): array
+    {
+        return Arr::except($metadata, [
+            'raw_payload',
+            'provider_raw_payload',
+            'provider_raw_payloads',
+            'profile_url',
+            'profile_image_url',
+            'reviewer_profile_url',
+            'reviewer_profile_image_url',
+            'api_key',
+            'authorization',
+            'token',
+            'secret',
+            'prompt',
+            'instructions',
+            'system_prompt',
+            'user_prompt',
+        ]);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function safeStringList(mixed $value): array
+    {
+        return collect((array) $value)
+            ->filter(fn (mixed $item): bool => is_scalar($item) && filled((string) $item))
+            ->map(fn (mixed $item): string => str((string) $item)->squish()->limit(240, '')->toString())
+            ->values()
+            ->all();
+    }
+
+    private function safeString(mixed $value): ?string
+    {
+        if (! is_scalar($value) || blank((string) $value)) {
+            return null;
+        }
+
+        return str((string) $value)->squish()->limit(1200, '')->toString();
+    }
+
+    private function authorizeTenantUser(ReviewReportabilityAnalysis $analysis, User $user): void
+    {
+        if (! $user->tenants()->where('tenant_id', $analysis->tenant_id)->exists() && ! $user->is_admin) {
+            throw new AuthorizationException('This reportability analysis belongs to another workspace.');
+        }
+    }
+
+    private function inputHash(Review $review): string
+    {
+        return hash('sha256', json_encode([
+            'rating' => (int) $review->rating,
+            'review_text' => (string) $review->review_text,
+            'original_review_text' => (string) $review->original_review_text,
+            'original_language' => (string) $review->original_language,
+            'owner_answer_present' => filled($review->owner_answer ?? $review->owner_reply_text) || (bool) $review->has_owner_answer || (bool) $review->is_answered,
+            'review_url_present' => filled($review->review_url),
+            'location_name' => (string) $review->location?->name,
+            'topics' => $review->latestAnalysisResult?->topics ?? [],
+            'complaint_categories' => $review->latestAnalysisResult?->complaint_categories ?? [],
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    private function safeFailureReason(Throwable $exception): string
+    {
+        $message = Str::of($exception->getMessage())
+            ->lower()
+            ->replaceMatches('/[^a-z0-9_ -]/', '')
+            ->replace(' ', '_')
+            ->limit(80, '')
+            ->toString();
+
+        return filled($message) ? $message : 'reportability_ai_failed';
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    private function recordEvent(
+        ReviewReportabilityAnalysis $analysis,
+        string $eventType,
+        ?string $fromStatus = null,
+        ?string $toStatus = null,
+        ?string $message = null,
+        ?User $user = null,
+        array $metadata = [],
+    ): void {
+        ReviewReportabilityEvent::query()->create([
+            'review_reportability_analysis_id' => $analysis->id,
+            'tenant_id' => $analysis->tenant_id,
+            'location_id' => $analysis->location_id,
+            'review_id' => $analysis->review_id,
+            'user_id' => $user?->id,
+            'event_type' => $eventType,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'message' => $message,
+            'metadata' => $this->safeMetadata($metadata),
+        ]);
+    }
+}

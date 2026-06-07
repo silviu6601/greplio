@@ -27,6 +27,7 @@ class ReviewSyncService
         private ProviderRawPayloadService $providerRawPayloadService,
         private ReviewAnalysisSourceService $reviewAnalysisSourceService,
         private ReviewIntelligenceService $reviewIntelligenceService,
+        private ReviewReportabilityService $reviewReportabilityService,
     ) {}
 
     /**
@@ -276,6 +277,8 @@ class ReviewSyncService
                     ]);
                 }
 
+                $this->autoAnalyzeReportabilityForSyncedReview($review->refresh());
+
                 $this->reviewReplyDraftService->createDraftForReview($review, array_merge($options, [
                     'tenant' => $location->tenant,
                 ]));
@@ -287,6 +290,25 @@ class ReviewSyncService
 
             return [$newReviewsCount, $updatedReviewsCount];
         });
+    }
+
+    private function autoAnalyzeReportabilityForSyncedReview(Review $review): void
+    {
+        if (! $this->reviewReportabilityService->shouldAutoAnalyzeSyncedReview($review)) {
+            return;
+        }
+
+        try {
+            $this->reviewReportabilityService->analyzeReview($review);
+        } catch (Throwable $exception) {
+            $this->diagnosticsLogger->warning('greplio.review_reportability.sync_auto_analysis_failed', [
+                'tenant_id' => $review->tenant_id,
+                'location_id' => $review->location_id,
+                'review_id' => $review->id,
+                'exception_class' => $exception::class,
+                'message' => str($this->safeExceptionMessage($exception))->limit(180, '')->toString(),
+            ]);
+        }
     }
 
     private function storeReviewProviderPayloads(Location $location, ReviewProviderInterface $provider, ReviewSyncRun $syncRun, mixed $externalTaskId): void
