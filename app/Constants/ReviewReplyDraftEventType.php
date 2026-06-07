@@ -14,6 +14,8 @@ class ReviewReplyDraftEventType
 
     public const DRAFT_NEEDS_CHANGES = 'draft_needs_changes';
 
+    public const DRAFT_EDITED = 'draft_edited';
+
     public const READY_TO_PUBLISH = 'ready_to_publish';
 
     public const PUBLISH_BLOCKED = 'publish_blocked';
@@ -21,4 +23,10 @@ class ReviewReplyDraftEventType
     public const PUBLISH_UNMARKED = 'publish_unmarked';
 
     public const PUBLISHED_PLACEHOLDER = 'published_placeholder';
+
+    public const DRAFT_COPIED = 'draft_copied';
+
+    public const ORIGINAL_REVIEW_OPENED = 'original_review_opened';
+
+    public const MANUALLY_PUBLISHED = 'manually_published';
 }

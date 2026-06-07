@@ -4,11 +4,14 @@ namespace App\Filament\Dashboard\Resources\Reviews;
 
 use App\Constants\ReviewSentiment;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
 use App\Models\Location;
 use App\Models\Review;
+use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -133,6 +136,20 @@ class ReviewResource extends Resource
                         ->distinct()
                         ->pluck('provider_slug', 'provider_slug')
                         ->toArray()),
+            ])
+            ->recordActions([
+                Action::make('openOriginalReview')
+                    ->label(__('Open Original Review'))
+                    ->icon('heroicon-o-arrow-top-right-on-square')
+                    ->url(fn (Review $record): ?string => app(ReviewOriginalUrlService::class)->safeUrlForReview($record))
+                    ->openUrlInNewTab()
+                    ->extraAttributes(['rel' => 'noopener noreferrer'])
+                    ->visible(fn (Review $record): bool => app(ReviewOriginalUrlService::class)->hasSafeUrl($record)),
+                Action::make('viewReplyDrafts')
+                    ->label(__('View Reply Drafts'))
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->url(fn (): string => ReviewReplyDraftResource::getUrl('index'))
+                    ->visible(fn (Review $record): bool => $record->replyDrafts()->exists()),
             ])
             ->defaultSort('reviewed_at', 'desc');
     }

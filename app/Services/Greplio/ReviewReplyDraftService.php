@@ -302,7 +302,7 @@ class ReviewReplyDraftService
             'publish_blocked_reason' => null,
         ]);
 
-        $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_NEEDS_CHANGES, $fromStatus, ReviewReplyDraftStatus::PENDING_REVIEW, 'Draft text updated.', $user);
+        $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_EDITED, $fromStatus, ReviewReplyDraftStatus::PENDING_REVIEW, 'Draft text updated.', $user);
 
         return $draft->refresh();
     }
