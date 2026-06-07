@@ -14,6 +14,7 @@ use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\ReviewReplies\Contracts\ReviewReplyGeneratorInterface;
+use App\Services\Greplio\ReviewReplies\OpenAiReviewReplyGenerationException;
 use App\Services\Greplio\ReviewReplies\ReviewReplyGenerationInput;
 use App\Services\Greplio\ReviewReplies\ReviewReplyGenerationResult;
 use App\Services\Greplio\ReviewReplies\ReviewReplyGeneratorResolver;
@@ -46,6 +47,7 @@ class ReviewReplyDraftService
     public function __construct(
         private BrandVoiceSettingsService $brandVoiceSettingsService,
         private ReviewReplyGeneratorResolver $reviewReplyGeneratorResolver,
+        private ReviewReplySeoContextService $reviewReplySeoContextService,
     ) {}
 
     /**
@@ -72,7 +74,7 @@ class ReviewReplyDraftService
      * Generates a safe reply draft preview without writing ReviewReplyDraft or task records.
      *
      * @param  array<string, mixed>  $options
-     * @return array{draft_text: string, provider: string, model: ?string, prompt_version: string, fallback_used: bool, ai_attempted: bool, risk_level: ?string, sentiment: ?string, reply_strategy: string, requires_approval: bool}
+     * @return array{draft_text: string, provider: string, model: ?string, prompt_version: string, fallback_used: bool, ai_attempted: bool, failure_reason: ?string, openai_status: ?int, openai_error_code: ?string, openai_safe_message: ?string, openai_response_shape: ?array<string, mixed>, risk_level: ?string, sentiment: ?string, reply_strategy: string, requires_approval: bool}
      */
     public function previewDraftForReview(Review $review, array $options = []): array
     {
@@ -98,6 +100,11 @@ class ReviewReplyDraftService
             'prompt_version' => $generationResult->promptVersion,
             'fallback_used' => (bool) $generationMetadata['fallback_used'],
             'ai_attempted' => (bool) $generationMetadata['ai_attempted'],
+            'failure_reason' => $generationMetadata['failure_reason'],
+            'openai_status' => $generationMetadata['openai_status'],
+            'openai_error_code' => $generationMetadata['openai_error_code'],
+            'openai_safe_message' => $generationMetadata['openai_safe_message'],
+            'openai_response_shape' => $generationMetadata['openai_response_shape'],
             'risk_level' => $analysisResult?->risk_level,
             'sentiment' => $analysisResult?->sentiment ?? $review->sentiment,
             'reply_strategy' => $strategy,
@@ -421,34 +428,60 @@ class ReviewReplyDraftService
         $provider = $this->resolveGenerator($options);
         $aiAttempted = $provider->providerSlug() === 'openai_v2';
         $fallbackUsed = false;
-        $failureReason = null;
+        $failureDiagnostics = $this->safeFailureDiagnostics(null);
 
         try {
             $result = $provider->generate($input);
+            $draftText = $this->sanitize($result->draftText, $brandVoice);
+
+            if (
+                $result->provider === 'openai_v2'
+                && (
+                    $this->aiDraftShouldFallback($result->draftText, $input)
+                    || $this->aiDraftShouldFallback($draftText, $input)
+                )
+            ) {
+                throw new OpenAiReviewReplyGenerationException(
+                    fallbackReason: 'openai_unsafe_response',
+                    safeMessage: 'OpenAI returned text that failed reply draft safety checks.',
+                );
+            }
         } catch (Throwable $exception) {
+            $failureDiagnostics = $this->safeFailureDiagnostics($exception);
+
             Log::warning('Review reply generator failed; falling back to rule-based draft.', [
                 'provider' => $provider->providerSlug(),
                 'tenant_id' => $input->tenantId,
                 'location_id' => $input->locationId,
                 'review_id' => $input->reviewId,
                 'risk_level' => $input->riskLevel,
-                'failure_reason' => $this->safeFailureReason($exception),
+                'failure_reason' => $failureDiagnostics['failure_reason'],
+                'openai_status' => $failureDiagnostics['openai_status'],
+                'openai_error_code' => $failureDiagnostics['openai_error_code'],
+                'openai_error_type' => $failureDiagnostics['openai_error_type'],
+                'openai_safe_message' => $failureDiagnostics['openai_safe_message'],
+                'openai_response_shape' => $failureDiagnostics['openai_response_shape'],
             ]);
 
             $result = $this->reviewReplyGeneratorResolver->fallback()->generate($input);
+            $draftText = $this->sanitize($result->draftText, $brandVoice);
             $aiAttempted = $aiAttempted || $provider->providerSlug() !== 'rule_based_v1';
             $fallbackUsed = true;
-            $failureReason = $this->safeFailureReason($exception);
         }
 
         return [
-            'draft_text' => $this->sanitize($result->draftText, $brandVoice),
+            'draft_text' => $draftText,
             'result' => $result,
             'metadata' => [
                 'ai_attempted' => $aiAttempted,
                 'ai_failed' => $fallbackUsed,
                 'fallback_used' => $fallbackUsed,
-                'failure_reason' => $failureReason,
+                'failure_reason' => $failureDiagnostics['failure_reason'],
+                'openai_status' => $failureDiagnostics['openai_status'],
+                'openai_error_code' => $failureDiagnostics['openai_error_code'],
+                'openai_error_type' => $failureDiagnostics['openai_error_type'],
+                'openai_safe_message' => $failureDiagnostics['openai_safe_message'],
+                'openai_response_shape' => $failureDiagnostics['openai_response_shape'],
             ],
         ];
     }
@@ -468,6 +501,16 @@ class ReviewReplyDraftService
     private function generationInput(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, string $strategy, bool $requiresApproval): ReviewReplyGenerationInput
     {
         $review->loadMissing('location');
+        $seoContext = $review->location === null
+            ? [
+                'business_name' => null,
+                'city' => null,
+                'state' => null,
+                'country' => null,
+                'business_categories' => [],
+                'seo_terms' => [],
+            ]
+            : $this->reviewReplySeoContextService->contextFor($review->location, $analysisResult);
 
         return new ReviewReplyGenerationInput(
             tenantId: (int) $review->tenant_id,
@@ -480,6 +523,12 @@ class ReviewReplyDraftService
             sentiment: $this->safeText($analysisResult?->sentiment ?? $review->sentiment),
             riskLevel: $this->safeText($analysisResult?->risk_level),
             riskScore: $analysisResult?->risk_score === null ? null : (int) $analysisResult->risk_score,
+            businessName: $seoContext['business_name'],
+            city: $seoContext['city'],
+            state: $seoContext['state'],
+            country: $seoContext['country'],
+            businessCategories: $seoContext['business_categories'],
+            seoTerms: $seoContext['seo_terms'],
             replyNeeded: (bool) ($analysisResult?->reply_needed ?? true),
             topics: $this->safeStringList($analysisResult?->topics ?? []),
             complaintCategories: $this->safeStringList($analysisResult?->complaint_categories ?? []),
@@ -502,7 +551,10 @@ class ReviewReplyDraftService
         }
 
         $draft = preg_replace('/https?:\/\/\S+/i', '', $draft) ?? $draft;
+        $draft = preg_replace('/\bas an?\s+ai\b/i', '', $draft) ?? $draft;
         $draft = preg_replace('/\bAI\b/i', '', $draft) ?? $draft;
+        $draft = preg_replace('/\b(language model|large language model|prompt|internal risk|risk level|internal analysis|provider raw payload|provider_raw_payload|profile_url|profile_image_url|api key|authorization header)\b/i', '', $draft) ?? $draft;
+        $draft = preg_replace('/\b(\w[\w -]{1,40})\b(?:\s+\1\b){2,}/i', '$1', $draft) ?? $draft;
         $draft = preg_replace('/\s+/', ' ', $draft) ?? $draft;
 
         return trim(Str::limit($draft, (int) config('services.greplio.ai_reply_max_length', 900), ''));
@@ -600,13 +652,85 @@ class ReviewReplyDraftService
         return $safe;
     }
 
-    private function safeFailureReason(Throwable $exception): string
+    /**
+     * @return array{failure_reason: ?string, openai_status: ?int, openai_error_code: ?string, openai_error_type: ?string, openai_safe_message: ?string, openai_response_shape: ?array<string, mixed>}
+     */
+    private function safeFailureDiagnostics(?Throwable $exception): array
     {
-        return match (true) {
-            $exception instanceof ConnectionException => 'connection_error',
-            $exception instanceof RequestException => 'provider_error',
-            default => 'generation_error',
-        };
+        if ($exception === null) {
+            return [
+                'failure_reason' => null,
+                'openai_status' => null,
+                'openai_error_code' => null,
+                'openai_error_type' => null,
+                'openai_safe_message' => null,
+                'openai_response_shape' => null,
+            ];
+        }
+
+        if ($exception instanceof OpenAiReviewReplyGenerationException) {
+            return [
+                'failure_reason' => $exception->fallbackReason,
+                'openai_status' => $exception->status,
+                'openai_error_code' => $exception->errorCode,
+                'openai_error_type' => $exception->errorType,
+                'openai_safe_message' => $exception->safeMessage,
+                'openai_response_shape' => $exception->responseShape,
+            ];
+        }
+
+        return [
+            'failure_reason' => match (true) {
+                $exception instanceof ConnectionException => 'openai_network_error',
+                $exception instanceof RequestException => 'openai_unknown_error',
+                default => 'openai_unknown_error',
+            },
+            'openai_status' => null,
+            'openai_error_code' => null,
+            'openai_error_type' => null,
+            'openai_safe_message' => null,
+            'openai_response_shape' => null,
+        ];
+    }
+
+    private function aiDraftShouldFallback(string $draftText, ReviewReplyGenerationInput $input): bool
+    {
+        $lower = str($draftText)->lower()->toString();
+
+        foreach ([
+            'provider_raw_payload',
+            'provider raw payload',
+            'profile_url',
+            'profile_image_url',
+            'risk score',
+            'as an ai',
+            'api key',
+            'authorization header',
+            'csrf',
+            'cookie',
+            'session token',
+            'internal seo',
+            'internal risk',
+            'award-winning',
+            'award winning',
+            'best in town',
+        ] as $blockedPattern) {
+            if (str_contains($lower, $blockedPattern)) {
+                return true;
+            }
+        }
+
+        foreach ($input->seoTerms as $term) {
+            if (! filled($term)) {
+                continue;
+            }
+
+            if (substr_count($lower, str($term)->lower()->toString()) > 2) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function reviewHasOwnerAnswer(Review $review): bool
@@ -635,6 +759,11 @@ class ReviewReplyDraftService
             'ai_failed' => $generationMetadata['ai_failed'],
             'fallback_used' => $generationMetadata['fallback_used'],
             'failure_reason' => $generationMetadata['failure_reason'],
+            'openai_status' => $generationMetadata['openai_status'],
+            'openai_error_code' => $generationMetadata['openai_error_code'],
+            'openai_error_type' => $generationMetadata['openai_error_type'],
+            'openai_safe_message' => $generationMetadata['openai_safe_message'],
+            'openai_response_shape' => $generationMetadata['openai_response_shape'],
             'safety_flags' => $generationResult->safetyFlags,
             'generator_metadata' => $generationResult->metadata,
             'brand_voice_tone' => $brandVoice?->tone,

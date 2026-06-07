@@ -16,11 +16,13 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
         $topic = $this->humanizedFirst($input->topics);
         $complaint = $this->humanizedFirst($input->complaintCategories);
         $praise = $this->humanizedFirst($input->praiseCategories);
+        $safeTopic = $praise ?: $complaint ?: $topic ?: $this->humanizedFirst($input->seoTerms);
+        $businessName = $this->safeBusinessName($input->businessName ?? $input->locationName);
 
         $draft = match ($input->replyStrategy) {
             'deescalate_risk' => 'Thank you for bringing this to our attention. We are sorry to hear about your experience. We would like the right team to review this carefully and follow up through the appropriate channel.',
-            'address_complaint' => 'Thank you for sharing your feedback. We are sorry the '.($complaint ?: $topic ?: 'experience').' affected your visit. We will share this with the local team so they can keep improving the experience.',
-            'thank_positive' => 'Thank you for the kind review. We are glad you enjoyed the '.($praise ?: $topic ?: 'experience').', and we appreciate you taking the time to share your experience.',
+            'address_complaint' => $this->negativeDraft($safeTopic, $businessName),
+            'thank_positive' => $this->positiveDraft($safeTopic, $businessName),
             'invite_follow_up' => 'Thank you for taking the time to share your feedback. We appreciate hearing about your experience and will share it with the local team.',
             'acknowledge_owner_replied' => 'Thank you again for sharing your feedback. Our team has already responded and appreciates the opportunity to follow up.',
             default => 'Thank you for taking the time to share your feedback. We appreciate hearing about your experience.',
@@ -46,5 +48,47 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
         $value = collect($values)->first(fn (mixed $item): bool => filled($item));
 
         return filled($value) ? str((string) $value)->replace('_', ' ')->lower()->toString() : null;
+    }
+
+    private function positiveDraft(?string $topic, ?string $businessName): string
+    {
+        if ($topic !== null && $businessName !== null) {
+            return "Thank you for the kind review. We are glad you enjoyed {$topic} at {$businessName}, and we appreciate you sharing your experience.";
+        }
+
+        if ($topic !== null) {
+            return "Thank you for the kind review. We are glad you enjoyed {$topic}, and we appreciate you taking the time to share your experience.";
+        }
+
+        return 'Thank you for the kind review. We are glad you enjoyed the experience, and we appreciate you taking the time to share your experience.';
+    }
+
+    private function negativeDraft(?string $topic, ?string $businessName): string
+    {
+        if ($topic !== null && $businessName !== null) {
+            return "Thank you for sharing your feedback. We are sorry {$topic} affected your visit to {$businessName}. We will share this with the local team so they can keep improving the experience.";
+        }
+
+        if ($topic !== null) {
+            return "Thank you for sharing your feedback. We are sorry {$topic} affected your visit. We will share this with the local team so they can keep improving the experience.";
+        }
+
+        return 'Thank you for sharing your feedback. We are sorry the experience affected your visit. We will share this with the local team so they can keep improving the experience.';
+    }
+
+    private function safeBusinessName(?string $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        $name = str((string) $value)
+            ->replaceMatches('/https?:\/\/\S+/i', '')
+            ->replaceMatches('/[^A-Za-z0-9& .,\'-]/', ' ')
+            ->squish()
+            ->limit(60, '')
+            ->toString();
+
+        return filled($name) ? $name : null;
     }
 }

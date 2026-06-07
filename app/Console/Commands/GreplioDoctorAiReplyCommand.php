@@ -117,6 +117,12 @@ class GreplioDoctorAiReplyCommand extends Command
                 if (is_string($text) && trim($text) !== '') {
                     return trim($text);
                 }
+
+                $textValue = data_get($content, 'text.value');
+
+                if (is_string($textValue) && trim($textValue) !== '') {
+                    return trim($textValue);
+                }
             }
         }
 

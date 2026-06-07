@@ -9,6 +9,8 @@ readonly class ReviewReplyGenerationInput
      * @param  array<int, string>  $complaintCategories
      * @param  array<int, string>  $praiseCategories
      * @param  array<int, mixed>  $reviewHighlights
+     * @param  array<int, string>  $businessCategories
+     * @param  array<int, string>  $seoTerms
      */
     public function __construct(
         public int $tenantId,
@@ -21,6 +23,12 @@ readonly class ReviewReplyGenerationInput
         public ?string $sentiment,
         public ?string $riskLevel,
         public ?int $riskScore,
+        public ?string $businessName,
+        public ?string $city,
+        public ?string $state,
+        public ?string $country,
+        public array $businessCategories,
+        public array $seoTerms,
         public bool $replyNeeded,
         public array $topics,
         public array $complaintCategories,
@@ -54,6 +62,14 @@ readonly class ReviewReplyGenerationInput
             'sentiment' => $this->sentiment,
             'risk_level' => $this->riskLevel,
             'risk_score' => $this->riskScore,
+            'seo_context' => [
+                'business_name' => $this->businessName,
+                'city' => $this->city,
+                'state' => $this->state,
+                'country' => $this->country,
+                'business_categories' => $this->businessCategories,
+                'seo_terms' => $this->seoTerms,
+            ],
             'reply_needed' => $this->replyNeeded,
             'topics' => $this->topics,
             'complaint_categories' => $this->complaintCategories,
