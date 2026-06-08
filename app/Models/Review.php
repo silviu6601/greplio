@@ -123,8 +123,18 @@ class Review extends Model
         return $this->hasMany(ReviewAnalysisResult::class);
     }
 
+    public function reportabilityAnalyses(): HasMany
+    {
+        return $this->hasMany(ReviewReportabilityAnalysis::class);
+    }
+
     public function latestAnalysisResult(): HasOne
     {
         return $this->hasOne(ReviewAnalysisResult::class)->latestOfMany('analyzed_at');
+    }
+
+    public function latestReportabilityAnalysis(): HasOne
+    {
+        return $this->hasOne(ReviewReportabilityAnalysis::class)->latestOfMany('updated_at');
     }
 }

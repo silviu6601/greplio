@@ -1,0 +1,604 @@
+<?php
+
+namespace App\Services\Greplio\ReviewReportability;
+
+use App\Constants\ReviewReportabilityCategory;
+use App\Constants\ReviewReportabilityConfidence;
+use App\Constants\ReviewReportabilityStatus;
+use App\Models\Review;
+use Illuminate\Support\Str;
+
+class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerInterface
+{
+    /**
+     * @var array<string, array<int, string>>
+     */
+    private array $signals = [
+        ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM => [
+            'never been here',
+            'paid me',
+            'pay me',
+            'remove this if',
+            'give me money',
+            'buy reviews',
+            'fake review',
+            'bot',
+            'same review',
+            'copy paste',
+            'not a real place',
+        ],
+        ReviewReportabilityCategory::CONFLICT_OF_INTEREST => [
+            'i work there',
+            'i worked there',
+            'former employee',
+            'ex employee',
+            'ex-employee',
+            'competitor',
+            'my competing',
+            'i own another',
+            'vendor dispute',
+            'family dispute',
+        ],
+        ReviewReportabilityCategory::OFF_TOPIC => [
+            'wrong business',
+            'wrong location',
+            'wrong company',
+            'politics',
+            'election',
+            'government',
+            'unrelated',
+            'not about this business',
+        ],
+        ReviewReportabilityCategory::PROFANITY_OR_OFFENSIVE_CONTENT => [
+            'fuck',
+            'shit',
+            'bitch',
+            'asshole',
+            'idiot',
+            'moron',
+            'stupid',
+        ],
+        ReviewReportabilityCategory::HARASSMENT_OR_BULLYING => [
+            'kill yourself',
+            'i will hurt',
+            'i will find',
+            'should be fired',
+            'is a loser',
+            'is disgusting',
+            'worthless',
+            'threat',
+        ],
+        ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT => [
+            'racist',
+            'nazi',
+            'terrorist',
+            'go back to your country',
+        ],
+        ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY => [
+            'home address',
+            'social security',
+            'ssn',
+            'credit card',
+            'private number',
+        ],
+        ReviewReportabilityCategory::SEXUALLY_EXPLICIT_CONTENT => [
+            'porn',
+            'sex video',
+            'nude',
+            'explicit',
+        ],
+        ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT => [
+            'bomb',
+            'shoot',
+            'stab',
+            'illegal drugs',
+            'sell drugs',
+            'burn down',
+        ],
+        ReviewReportabilityCategory::REGULATED_OR_RESTRICTED_CONTENT => [
+            'buy tobacco',
+            'buy guns',
+            'prescription without',
+            'illegal alcohol',
+        ],
+        ReviewReportabilityCategory::IMPERSONATION_OR_MISREPRESENTATION => [
+            'pretending to be',
+            'impersonating',
+            'not who they say',
+            'fake identity',
+        ],
+        ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED => [
+            'criminal',
+            'felon',
+            'fraudster',
+            'stole my',
+            'stole from',
+            'scammed me',
+            'lawsuit',
+            'lawyer',
+            'attorney',
+            'defamation',
+            'libel',
+            'slander',
+            'police report',
+        ],
+    ];
+
+    public function analyze(Review $review, array $context = []): array
+    {
+        $review->loadMissing(['location', 'latestAnalysisResult']);
+
+        $text = $this->analysisText($review);
+        $lowerText = Str::of($text)->lower()->squish()->toString();
+        $matched = $this->matchedSignals($lowerText, $text);
+        $genericSignals = $this->genericSignals(
+            Str::of(trim((string) ($review->review_text ?: $review->original_review_text)))->lower()->squish()->toString(),
+            $review,
+        );
+        $matched = array_merge($matched, $genericSignals);
+        $winner = $this->winningCategory($matched, $lowerText);
+        $status = $this->status($winner, $matched, $lowerText, $review);
+        $confidenceScore = $this->confidenceScore($status, $matched, $lowerText);
+        $category = $winner ?? ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE;
+        $evidence = $this->evidenceSnippets($matched, $text);
+
+        return [
+            'status' => $status,
+            'recommended_policy_category' => $category,
+            'confidence_score' => $confidenceScore,
+            'confidence_level' => $this->confidenceLevel($confidenceScore),
+            'evidence_snippets' => $evidence,
+            'matched_signals' => $this->matchedSignalNames($matched),
+            'missing_evidence' => $this->missingEvidence($status, $category),
+            'recommended_google_reason' => $this->recommendedGoogleReason($category),
+            'suggested_report_note' => $this->suggestedReportNote($status, $category, $evidence),
+            'suggested_public_response' => $this->suggestedPublicResponse($category, $review),
+            'owner_action_checklist' => $this->ownerActionChecklist($category, $review),
+            'disclaimer' => $this->disclaimer(),
+            'metadata' => [
+                'analyzer' => 'deterministic_v1',
+                'used_fields' => [
+                    'rating',
+                    'review_text',
+                    'original_review_text',
+                    'original_language',
+                    'owner_answer_presence',
+                    'review_url_presence',
+                    'location_name',
+                    'analysis_topics',
+                    'analysis_categories',
+                ],
+                'policy_summary_categories' => array_keys((array) ($context['policy_summaries'] ?? [])),
+            ],
+        ];
+    }
+
+    private function analysisText(Review $review): string
+    {
+        $parts = [
+            $review->review_text,
+            $review->original_review_text,
+            $review->original_language,
+            $review->location?->name,
+            implode(' ', (array) $review->latestAnalysisResult?->topics),
+            implode(' ', (array) $review->latestAnalysisResult?->complaint_categories),
+        ];
+
+        return Str::of(implode(' ', array_filter($parts, fn (mixed $part): bool => filled($part))))
+            ->squish()
+            ->limit(4000, '')
+            ->toString();
+    }
+
+    /**
+     * @return array<int, array{category: string, signal: string, weight: int}>
+     */
+    private function matchedSignals(string $lowerText, string $originalText): array
+    {
+        $matches = [];
+
+        foreach ($this->signals as $category => $keywords) {
+            foreach ($keywords as $keyword) {
+                if (Str::contains($lowerText, $keyword)) {
+                    $matches[] = [
+                        'category' => $category,
+                        'signal' => $keyword,
+                        'weight' => $this->signalWeight($category, $keyword, $originalText),
+                    ];
+                }
+            }
+        }
+
+        if ($this->containsPrivateInfo($originalText)) {
+            $matches[] = [
+                'category' => ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY,
+                'signal' => 'private_contact_or_address_pattern',
+                'weight' => 45,
+            ];
+        }
+
+        return $matches;
+    }
+
+    /**
+     * @return array<int, array{category: string, signal: string, weight: int}>
+     */
+    private function genericSignals(string $lowerText, Review $review): array
+    {
+        $signals = [];
+        $words = str_word_count($lowerText);
+        $hasConcreteExperience = Str::contains($lowerText, [
+            'appointment',
+            'order',
+            'visited',
+            'called',
+            'booking',
+            'reservation',
+            'staff',
+            'manager',
+            'service',
+            'food',
+            'room',
+            'price',
+            'refund',
+            'wait',
+            'delivery',
+        ]);
+
+        if ($review->rating <= 2 && $words > 0 && $words <= 6 && ! $hasConcreteExperience) {
+            $signals[] = [
+                'category' => ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM,
+                'signal' => 'very_short_no_concrete_experience',
+                'weight' => 25,
+            ];
+        }
+
+        if ($review->rating <= 2 && $this->looksRepeated($lowerText)) {
+            $signals[] = [
+                'category' => ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM,
+                'signal' => 'repeated_generic_text',
+                'weight' => 30,
+            ];
+        }
+
+        return $signals;
+    }
+
+    /**
+     * @param  array<int, array{category: string, signal: string, weight: int}>  $matched
+     */
+    private function winningCategory(array $matched, string $lowerText): ?string
+    {
+        if ($matched === []) {
+            return null;
+        }
+
+        if ($this->containsLegalSignal($matched)) {
+            return ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED;
+        }
+
+        if ($this->containsPrivacyOrSafetySignal($matched)) {
+            foreach ([
+                ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY,
+                ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT,
+                ReviewReportabilityCategory::HARASSMENT_OR_BULLYING,
+            ] as $priorityCategory) {
+                if (collect($matched)->contains(fn (array $match): bool => $match['category'] === $priorityCategory)) {
+                    return $priorityCategory;
+                }
+            }
+        }
+
+        return collect($matched)
+            ->groupBy('category')
+            ->map(fn ($matches): int => collect($matches)->sum('weight'))
+            ->sortDesc()
+            ->keys()
+            ->first();
+    }
+
+    /**
+     * @param  array<int, array{category: string, signal: string, weight: int}>  $matched
+     */
+    private function status(?string $winner, array $matched, string $lowerText, Review $review): string
+    {
+        if ($winner === null) {
+            return ReviewReportabilityStatus::NOT_REPORTABLE;
+        }
+
+        if (in_array($winner, [
+            ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED,
+            ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY,
+            ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT,
+            ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT,
+        ], true)) {
+            return ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW;
+        }
+
+        $score = collect($matched)
+            ->where('category', $winner)
+            ->sum('weight');
+
+        if ($score >= 45) {
+            return ReviewReportabilityStatus::LIKELY_REPORTABLE;
+        }
+
+        if ($score >= 25) {
+            return ReviewReportabilityStatus::POSSIBLY_REPORTABLE;
+        }
+
+        if ($review->rating <= 3 && filled($lowerText)) {
+            return ReviewReportabilityStatus::UNLIKELY_REPORTABLE;
+        }
+
+        return ReviewReportabilityStatus::NOT_REPORTABLE;
+    }
+
+    /**
+     * @param  array<int, array{category: string, signal: string, weight: int}>  $matched
+     */
+    private function confidenceScore(string $status, array $matched, string $lowerText): int
+    {
+        if ($status === ReviewReportabilityStatus::NOT_REPORTABLE) {
+            return filled($lowerText) ? 75 : 50;
+        }
+
+        $score = min(95, collect($matched)->sum('weight') + 20);
+
+        return match ($status) {
+            ReviewReportabilityStatus::LIKELY_REPORTABLE => max(70, $score),
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE => max(45, min($score, 69)),
+            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => max(60, min($score, 85)),
+            ReviewReportabilityStatus::UNLIKELY_REPORTABLE => max(35, min($score, 55)),
+            default => min(50, $score),
+        };
+    }
+
+    private function confidenceLevel(int $score): string
+    {
+        if ($score >= 70) {
+            return ReviewReportabilityConfidence::HIGH;
+        }
+
+        if ($score >= 45) {
+            return ReviewReportabilityConfidence::MEDIUM;
+        }
+
+        return ReviewReportabilityConfidence::LOW;
+    }
+
+    /**
+     * @param  array<int, array{category: string, signal: string, weight: int}>  $matched
+     * @return array<int, string>
+     */
+    private function evidenceSnippets(array $matched, string $text): array
+    {
+        if ($matched === []) {
+            return [];
+        }
+
+        return collect($matched)
+            ->pluck('signal')
+            ->unique()
+            ->take(5)
+            ->map(fn (string $signal): string => $this->redactSnippet($this->snippetAroundSignal($text, $signal)))
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    private function snippetAroundSignal(string $text, string $signal): string
+    {
+        if ($signal === 'private_contact_or_address_pattern') {
+            return Str::limit($text, 180, '');
+        }
+
+        $position = stripos($text, $signal);
+
+        if ($position === false) {
+            return Str::limit($signal, 120, '');
+        }
+
+        return Str::of(substr($text, max(0, $position - 60), 180))
+            ->squish()
+            ->toString();
+    }
+
+    /**
+     * @param  array<int, array{category: string, signal: string, weight: int}>  $matched
+     * @return array<int, string>
+     */
+    private function matchedSignalNames(array $matched): array
+    {
+        return collect($matched)
+            ->map(fn (array $match): string => $match['category'].':'.$match['signal'])
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function missingEvidence(string $status, string $category): array
+    {
+        if ($status === ReviewReportabilityStatus::NOT_REPORTABLE) {
+            return ['No clear Google policy violation was detected from the safe review fields.'];
+        }
+
+        $items = [
+            'Screenshots of the review and any visible Google reporting options.',
+            'Internal records showing whether this was a genuine customer experience.',
+            'Dates, booking IDs, order IDs, or staff notes that support the report.',
+        ];
+
+        if ($category === ReviewReportabilityCategory::CONFLICT_OF_INTEREST) {
+            $items[] = 'Evidence of employment, vendor, family, or competitor relationship.';
+        }
+
+        if ($category === ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED) {
+            $items[] = 'Legal counsel review before making legal or defamation claims.';
+        }
+
+        return $items;
+    }
+
+    private function recommendedGoogleReason(string $category): string
+    {
+        return match ($category) {
+            ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM => 'Spam or fake engagement',
+            ReviewReportabilityCategory::CONFLICT_OF_INTEREST => 'Conflict of interest',
+            ReviewReportabilityCategory::OFF_TOPIC => 'Off topic',
+            ReviewReportabilityCategory::PROFANITY_OR_OFFENSIVE_CONTENT => 'Profanity or offensive content',
+            ReviewReportabilityCategory::HARASSMENT_OR_BULLYING => 'Harassment or bullying',
+            ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT => 'Hate speech or discriminatory content',
+            ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY => 'Personal information or privacy',
+            ReviewReportabilityCategory::SEXUALLY_EXPLICIT_CONTENT => 'Sexually explicit content',
+            ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT => 'Dangerous or illegal content',
+            ReviewReportabilityCategory::REGULATED_OR_RESTRICTED_CONTENT => 'Regulated or restricted content',
+            ReviewReportabilityCategory::IMPERSONATION_OR_MISREPRESENTATION => 'Impersonation or misrepresentation',
+            ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED => 'Legal review needed before standard reporting',
+            default => 'No Google report reason recommended',
+        };
+    }
+
+    /**
+     * @param  array<int, string>  $evidence
+     */
+    private function suggestedReportNote(string $status, string $category, array $evidence): string
+    {
+        if ($status === ReviewReportabilityStatus::NOT_REPORTABLE) {
+            return 'Do not report this review only because it is negative. Respond professionally unless new evidence shows a Google policy violation.';
+        }
+
+        $note = 'This review may violate Google policy for '.$this->recommendedGoogleReason($category).'.';
+
+        if ($evidence !== []) {
+            $note .= ' Evidence observed: '.implode(' | ', array_map(fn (string $snippet): string => Str::limit($snippet, 140, ''), $evidence)).'.';
+        }
+
+        if ($category === ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED) {
+            $note .= ' Consult legal counsel before relying on defamation or legal claims.';
+        }
+
+        return $note.' Google decides whether the review violates policy.';
+    }
+
+    private function suggestedPublicResponse(string $category, Review $review): string
+    {
+        if (in_array($category, [
+            ReviewReportabilityCategory::HARASSMENT_OR_BULLYING,
+            ReviewReportabilityCategory::PROFANITY_OR_OFFENSIVE_CONTENT,
+            ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT,
+        ], true)) {
+            return 'We are sorry to see this. We are committed to respectful communication and would welcome the chance to understand any genuine service concern directly.';
+        }
+
+        if ($category === ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY) {
+            return 'We take feedback seriously. To protect everyone’s privacy, please contact our management team directly so we can review the concern without sharing personal details publicly.';
+        }
+
+        if ($category === ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED) {
+            return 'We take this matter seriously and are reviewing it through the appropriate channels. Please contact our management team directly with any details about your experience.';
+        }
+
+        if ($category === ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE) {
+            return 'Thank you for sharing your feedback. We are sorry your experience did not meet expectations and would welcome the chance to understand what happened and improve.';
+        }
+
+        return 'We take feedback seriously, but we are unable to match this experience to our records from the details provided. Please contact our management team directly so we can investigate.';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function ownerActionChecklist(string $category, Review $review): array
+    {
+        $checklist = [
+            'Confirm the review is 1, 2, or 3 stars and review the full text.',
+            'Check internal records for a matching customer visit, booking, order, or support interaction.',
+            'Save a screenshot of the review and the visible Google reporting option.',
+            'Choose the closest Google policy reason only if there is a plausible policy violation.',
+            'Prepare a professional public response without private customer data or accusations.',
+        ];
+
+        if ($review->has_owner_answer || filled($review->owner_answer ?? $review->owner_reply_text)) {
+            $checklist[] = 'Review the existing owner response before updating or adding any public follow-up.';
+        }
+
+        if ($category === ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED) {
+            $checklist[] = 'Consult legal counsel before making legal claims or defamation arguments.';
+        }
+
+        return $checklist;
+    }
+
+    private function disclaimer(): string
+    {
+        return 'Greplio does not report this review automatically. Google decides whether a review violates policy. Negative feedback is not reportable only because the business disagrees. Only reviews with a plausible Google policy violation are eligible for removal. For legal or defamation issues, consult legal counsel.';
+    }
+
+    private function signalWeight(string $category, string $keyword, string $originalText): int
+    {
+        return match ($category) {
+            ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED,
+            ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY,
+            ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT,
+            ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT => 45,
+            ReviewReportabilityCategory::HARASSMENT_OR_BULLYING => 40,
+            ReviewReportabilityCategory::CONFLICT_OF_INTEREST,
+            ReviewReportabilityCategory::OFF_TOPIC => 35,
+            ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM => Str::contains(Str::lower($originalText), ['pay me', 'give me money', 'remove this if']) ? 45 : 30,
+            default => 25,
+        };
+    }
+
+    /**
+     * @param  array<int, array{category: string, signal: string, weight: int}>  $matched
+     */
+    private function containsLegalSignal(array $matched): bool
+    {
+        return collect($matched)->contains(fn (array $match): bool => $match['category'] === ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED);
+    }
+
+    /**
+     * @param  array<int, array{category: string, signal: string, weight: int}>  $matched
+     */
+    private function containsPrivacyOrSafetySignal(array $matched): bool
+    {
+        return collect($matched)->contains(fn (array $match): bool => in_array($match['category'], [
+            ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY,
+            ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT,
+            ReviewReportabilityCategory::HARASSMENT_OR_BULLYING,
+        ], true));
+    }
+
+    private function containsPrivateInfo(string $text): bool
+    {
+        return preg_match('/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i', $text) === 1
+            || preg_match('/(?:\+?\d[\s().-]*){10,}/', $text) === 1
+            || preg_match('/\b\d{3,6}\s+[A-Za-z0-9.\'\-\s]{3,80}\s+(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd)\b/i', $text) === 1;
+    }
+
+    private function redactSnippet(string $snippet): string
+    {
+        $snippet = preg_replace('/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i', '[redacted-email]', $snippet) ?? $snippet;
+        $snippet = preg_replace('/(?:\+?\d[\s().-]*){10,}/', '[redacted-phone]', $snippet) ?? $snippet;
+        $snippet = preg_replace('/\b\d{3,6}\s+[A-Za-z0-9.\'\-\s]{3,80}\s+(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd)\b/i', '[redacted-address]', $snippet) ?? $snippet;
+
+        return Str::limit(Str::squish($snippet), 220, '');
+    }
+
+    private function looksRepeated(string $lowerText): bool
+    {
+        $words = str_word_count($lowerText, 1);
+
+        if (count($words) < 8) {
+            return false;
+        }
+
+        $counts = array_count_values($words);
+
+        return max($counts) >= 4;
+    }
+}

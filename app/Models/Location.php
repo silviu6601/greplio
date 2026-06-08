@@ -86,6 +86,11 @@ class Location extends Model
         return $this->hasMany(ReviewReplyDraft::class);
     }
 
+    public function reviewReportabilityAnalyses(): HasMany
+    {
+        return $this->hasMany(ReviewReportabilityAnalysis::class);
+    }
+
     public function reviewRequestAssets(): HasMany
     {
         return $this->hasMany(ReviewRequestAsset::class);
