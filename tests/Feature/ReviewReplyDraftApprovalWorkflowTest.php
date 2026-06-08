@@ -76,7 +76,7 @@ class ReviewReplyDraftApprovalWorkflowTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->resetRejectedToDraft($draft, $user, $tenant);
 
-        $this->assertSame(ReviewReplyDraftStatus::PENDING_REVIEW, $draft->status);
+        $this->assertSame(ReviewReplyDraftStatus::DRAFT, $draft->status);
         $this->assertNull($draft->rejected_by_user_id);
         $this->assertNull($draft->rejected_at);
         $this->assertNull($draft->rejection_reason);

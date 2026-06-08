@@ -211,10 +211,16 @@ class ReviewReplyDraftService
         }
 
         $draft->update([
-            'status' => ReviewReplyDraftStatus::PENDING_REVIEW,
+            'status' => ReviewReplyDraftStatus::DRAFT,
+            'approved_by_user_id' => null,
+            'approved_at' => null,
             'rejected_by_user_id' => null,
             'rejected_at' => null,
             'rejection_reason' => null,
+            'publish_status' => ReviewReplyPublishStatus::NOT_READY,
+            'approved_for_publish_at' => null,
+            'approved_for_publish_by' => null,
+            'publish_blocked_reason' => null,
         ]);
 
         return $draft->refresh();
@@ -1273,9 +1279,6 @@ class ReviewReplyDraftService
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    /**
      * @param  array<string, mixed>  $generationMetadata
      * @return array<string, mixed>
      */
@@ -1303,6 +1306,7 @@ class ReviewReplyDraftService
             'seo_mode' => $aiReplySettings->seoMode,
             'approval_mode' => $aiReplySettings->approvalMode,
             'ai_reply_settings' => $generationMetadata['ai_reply_settings'],
+            'generator_context' => $this->generatorContext($brandVoice, $aiReplySettings),
             'safety_flags' => $generationResult->safetyFlags,
             'generator_metadata' => $generationResult->metadata,
             'brand_voice_tone' => $brandVoice?->tone,
@@ -1321,6 +1325,28 @@ class ReviewReplyDraftService
                 'never admit legal liability',
                 'never mention internal risk scores',
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function generatorContext(?BrandVoiceSetting $brandVoice, AiReplyResolvedSettings $aiReplySettings): array
+    {
+        return [
+            'brand_voice' => $this->safeText($brandVoice?->summary()),
+            'brand_voice_tone' => $this->safeText($brandVoice?->tone),
+            'setting_tone' => $this->safeText($aiReplySettings->tone),
+            'forbidden_phrases' => $this->safeStringList(array_merge(
+                $brandVoice?->forbidden_phrases ?? [],
+                $aiReplySettings->forbiddenPhrases,
+            )),
+            'approved_phrases' => $this->safeStringList(array_merge(
+                $brandVoice?->approved_phrases ?? [],
+                $aiReplySettings->approvedPhrases,
+            )),
+            'seo_mode' => $aiReplySettings->seoMode,
+            'approval_mode' => $aiReplySettings->approvalMode,
         ];
     }
 

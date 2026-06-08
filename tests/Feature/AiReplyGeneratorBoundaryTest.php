@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Config;
 
 class AiReplyGeneratorBoundaryTest extends FeatureTest
 {
-    public function test_local_generator_still_works(): void
+    public function test_rule_based_generator_still_works(): void
     {
         $tenant = $this->createTenant();
         $review = $this->review($tenant, [
@@ -32,8 +32,8 @@ class AiReplyGeneratorBoundaryTest extends FeatureTest
             ->first();
 
         $this->assertNotNull($replyDraft);
-        $this->assertSame('local-deterministic', $replyDraft->generator_slug);
-        $this->assertStringContainsString('Hi there', $replyDraft->draft_text);
+        $this->assertSame('rule_based_v1', $replyDraft->generator_slug);
+        $this->assertStringContainsString('Thank you', $replyDraft->draft_text);
         $this->assertStringNotContainsString('Private Name', $replyDraft->draft_text);
     }
 
