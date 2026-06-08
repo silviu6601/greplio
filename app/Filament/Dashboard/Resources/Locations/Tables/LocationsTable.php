@@ -12,6 +12,7 @@ use App\Models\Location;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
+use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\DataForSeoLocationSyncDispatchService;
 use App\Services\Greplio\LocationScorecardService;
 use App\Services\TenantPermissionService;
@@ -199,6 +200,12 @@ class LocationsTable
                 ->body($exception->getMessage())
                 ->send();
         } catch (Throwable $exception) {
+            app(DataForSeoDiagnosticsLogger::class)->warning('dataforseo.sync.dispatch_exception', [
+                'tenant_id' => Filament::getTenant()?->id,
+                'exception_class' => $exception::class,
+                'message' => $exception->getMessage(),
+            ]);
+
             Notification::make()
                 ->warning()
                 ->title(__('Sync not queued'))
