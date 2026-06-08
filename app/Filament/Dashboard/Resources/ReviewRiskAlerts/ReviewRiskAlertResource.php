@@ -8,7 +8,11 @@ use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages\ListReviewRiskAlerts
 use App\Models\ReviewRiskAlert;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -16,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 class ReviewRiskAlertResource extends Resource
@@ -81,6 +86,106 @@ class ReviewRiskAlertResource extends Resource
                         ->distinct()
                         ->pluck('severity', 'severity')
                         ->toArray()),
+            ])
+            ->emptyStateHeading(__('No risk alerts yet'))
+            ->emptyStateDescription(__('High and critical risk alerts appear here after reviews are analyzed.'))
+            ->recordActions([
+                Action::make('resolve')
+                    ->label(__('Resolve'))
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->visible(fn (ReviewRiskAlert $record): bool => $record->status !== ReviewRiskAlertStatus::RESOLVED)
+                    ->requiresConfirmation()
+                    ->action(function (ReviewRiskAlert $record): void {
+                        if ($record->tenant_id !== Filament::getTenant()->id) {
+                            return;
+                        }
+
+                        $record->update([
+                            'status' => ReviewRiskAlertStatus::RESOLVED,
+                            'resolved_at' => now(),
+                        ]);
+
+                        Notification::make()
+                            ->title(__('Risk alert resolved.'))
+                            ->success()
+                            ->send();
+                    }),
+                Action::make('reopen')
+                    ->label(__('Reopen'))
+                    ->icon('heroicon-o-arrow-path')
+                    ->visible(fn (ReviewRiskAlert $record): bool => $record->status === ReviewRiskAlertStatus::RESOLVED)
+                    ->requiresConfirmation()
+                    ->action(function (ReviewRiskAlert $record): void {
+                        if ($record->tenant_id !== Filament::getTenant()->id) {
+                            return;
+                        }
+
+                        $record->update([
+                            'status' => ReviewRiskAlertStatus::OPEN,
+                            'resolved_at' => null,
+                        ]);
+
+                        Notification::make()
+                            ->title(__('Risk alert reopened.'))
+                            ->success()
+                            ->send();
+                    }),
+            ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                    BulkAction::make('resolveSelected')
+                        ->label(__('Resolve Selected'))
+                        ->icon('heroicon-o-check-circle')
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->action(function (Collection $records): void {
+                            $updated = 0;
+
+                            foreach ($records as $record) {
+                                if ($record->tenant_id !== Filament::getTenant()->id) {
+                                    continue;
+                                }
+
+                                $record->update([
+                                    'status' => ReviewRiskAlertStatus::RESOLVED,
+                                    'resolved_at' => now(),
+                                ]);
+                                $updated++;
+                            }
+
+                            Notification::make()
+                                ->title(__('Resolved :count selected risk alerts.', ['count' => $updated]))
+                                ->success()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                    BulkAction::make('reopenSelected')
+                        ->label(__('Reopen Selected'))
+                        ->icon('heroicon-o-arrow-path')
+                        ->requiresConfirmation()
+                        ->action(function (Collection $records): void {
+                            $updated = 0;
+
+                            foreach ($records as $record) {
+                                if ($record->tenant_id !== Filament::getTenant()->id) {
+                                    continue;
+                                }
+
+                                $record->update([
+                                    'status' => ReviewRiskAlertStatus::OPEN,
+                                    'resolved_at' => null,
+                                ]);
+                                $updated++;
+                            }
+
+                            Notification::make()
+                                ->title(__('Reopened :count selected risk alerts.', ['count' => $updated]))
+                                ->success()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                ]),
             ])
             ->defaultSort('created_at', 'desc');
     }
