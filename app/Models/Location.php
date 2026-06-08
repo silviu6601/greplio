@@ -101,6 +101,36 @@ class Location extends Model
         return $this->hasMany(ReputationTask::class);
     }
 
+    public function locationSeoSnapshots(): HasMany
+    {
+        return $this->hasMany(LocationSeoSnapshot::class);
+    }
+
+    public function locationBusinessPosts(): HasMany
+    {
+        return $this->hasMany(LocationBusinessPost::class);
+    }
+
+    public function locationSeoEventOpportunities(): HasMany
+    {
+        return $this->hasMany(LocationSeoEventOpportunity::class);
+    }
+
+    public function locationGrowthPlan(): HasOne
+    {
+        return $this->hasOne(LocationGrowthPlan::class);
+    }
+
+    public function locationSeoSuggestions(): HasMany
+    {
+        return $this->hasMany(LocationSeoSuggestion::class);
+    }
+
+    public function locationSeoProviderTasks(): HasMany
+    {
+        return $this->hasMany(LocationSeoProviderTask::class);
+    }
+
     public function getRouteKeyName(): string
     {
         return 'uuid';

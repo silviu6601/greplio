@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Filament\Dashboard\Resources\LocationGrowthPlans;
+
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\LocationGrowthPlans\Pages\CreateLocationGrowthPlan;
+use App\Filament\Dashboard\Resources\LocationGrowthPlans\Pages\EditLocationGrowthPlan;
+use App\Filament\Dashboard\Resources\LocationGrowthPlans\Pages\ListLocationGrowthPlans;
+use App\Models\Location;
+use App\Models\LocationGrowthPlan;
+use App\Services\TenantPermissionService;
+use BackedEnum;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+
+class LocationGrowthPlanResource extends Resource
+{
+    protected static ?string $model = LocationGrowthPlan::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
+
+    protected static ?int $navigationSort = 22;
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Select::make('location_id')
+                ->label(__('Location'))
+                ->options(fn (): array => Location::query()->where('tenant_id', Filament::getTenant()->id)->orderBy('name')->pluck('name', 'id')->toArray())
+                ->required(),
+            TagsInput::make('planned_services')
+                ->label(__('Planned services'))
+                ->helperText(__('Only add real approved services. Greplio will not invent services.')),
+            TagsInput::make('planned_products')
+                ->label(__('Planned products'))
+                ->helperText(__('Only add real approved products. Greplio will not invent products.')),
+            TagsInput::make('planned_offers')
+                ->label(__('Planned offers'))
+                ->helperText(__('Only add real approved offers/events. Greplio will not invent discounts.')),
+            TagsInput::make('planned_events')
+                ->label(__('Planned events'))
+                ->helperText(__('Only add real approved offers/events. Greplio will not invent discounts.')),
+            Textarea::make('notes')->label(__('Notes'))->maxLength(2000)->columnSpanFull(),
+            DatePicker::make('active_from')->label(__('Active from')),
+            DatePicker::make('active_until')->label(__('Active until')),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('location.name')->label(__('Location'))->searchable()->sortable(),
+                TextColumn::make('planned_services')->label(__('Planned services'))->listWithLineBreaks()->limitList(2),
+                TextColumn::make('planned_products')->label(__('Planned products'))->listWithLineBreaks()->limitList(2),
+                TextColumn::make('planned_offers')->label(__('Planned offers'))->listWithLineBreaks()->limitList(2),
+                TextColumn::make('planned_events')->label(__('Planned events'))->listWithLineBreaks()->limitList(2),
+                TextColumn::make('active_from')->label(__('Active from'))->date()->sortable(),
+                TextColumn::make('active_until')->label(__('Active until'))->date()->sortable(),
+            ])
+            ->defaultSort('updated_at', 'desc')
+            ->emptyStateHeading(__('No growth plan yet'))
+            ->emptyStateDescription(__('No growth plan yet. Add planned services, products, offers, or events so AI can create more accurate post ideas.'));
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->with('location')->where('tenant_id', Filament::getTenant()->id);
+    }
+
+    public static function mutateFormDataBeforeCreate(array $data): array
+    {
+        $data['tenant_id'] = Filament::getTenant()->id;
+
+        return $data;
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListLocationGrowthPlans::route('/'),
+            'create' => CreateLocationGrowthPlan::route('/create'),
+            'edit' => EditLocationGrowthPlan::route('/{record}/edit'),
+        ];
+    }
+
+    public static function canAccess(): bool
+    {
+        return Filament::getTenant() !== null
+            && auth()->user() !== null
+            && app(TenantPermissionService::class)->tenantUserHasPermissionTo(Filament::getTenant(), auth()->user(), TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS);
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Growth Assets');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Location Growth Plans');
+    }
+}

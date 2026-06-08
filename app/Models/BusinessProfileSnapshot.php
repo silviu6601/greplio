@@ -6,6 +6,7 @@ use Database\Factories\BusinessProfileSnapshotFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BusinessProfileSnapshot extends Model
 {
@@ -79,5 +80,10 @@ class BusinessProfileSnapshot extends Model
     public function externalLocationIdentity(): BelongsTo
     {
         return $this->belongsTo(ExternalLocationIdentity::class);
+    }
+
+    public function locationSeoSnapshots(): HasMany
+    {
+        return $this->hasMany(LocationSeoSnapshot::class);
     }
 }

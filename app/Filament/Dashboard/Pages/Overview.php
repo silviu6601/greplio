@@ -8,6 +8,9 @@ use App\Constants\TenancyPermissionConstants;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
 use App\Models\Location;
+use App\Models\LocationSeoEventOpportunity;
+use App\Models\LocationSeoSnapshot;
+use App\Models\LocationSeoSuggestion;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRiskAlert;
@@ -113,6 +116,45 @@ class Overview extends Page
                 'business_profile_source' => $latestProfileSnapshot === null ? __('No synced Business Profile data yet') : __('Business Profile synced'),
                 'last_review_sync' => ReviewSyncRun::query()->where('tenant_id', $tenant->id)->latest('started_at')->value('started_at'),
                 'last_business_profile_sync' => BusinessProfileSyncRun::query()->where('tenant_id', $tenant->id)->latest('started_at')->value('started_at'),
+                'open_seo_suggestions' => LocationSeoSuggestion::query()
+                    ->where('tenant_id', $tenant->id)
+                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('status', ['suggested', 'accepted', 'planned'])
+                    ->count(),
+                'upcoming_seo_opportunities' => LocationSeoEventOpportunity::query()
+                    ->where('tenant_id', $tenant->id)
+                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('status', ['discovered', 'suggested'])
+                    ->where(fn (Builder $query): Builder => $query->whereNull('event_date')->orWhereDate('event_date', '>=', now()->toDateString()))
+                    ->count(),
+                'event_based_suggestions' => LocationSeoSuggestion::query()
+                    ->where('tenant_id', $tenant->id)
+                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('suggestion_type', ['event', 'local_event_content'])
+                    ->count(),
+                'seasonal_suggestions' => LocationSeoSuggestion::query()
+                    ->where('tenant_id', $tenant->id)
+                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->where('suggestion_type', 'seasonal_content')
+                    ->count(),
+                'locations_with_no_recent_posts' => LocationSeoSnapshot::query()
+                    ->where('tenant_id', $tenant->id)
+                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->where(fn (Builder $query): Builder => $query->whereNull('latest_post_at')->orWhere('days_since_latest_post', '>=', 30))
+                    ->distinct('location_id')
+                    ->count('location_id'),
+                'locations_needing_photos' => LocationSeoSnapshot::query()
+                    ->where('tenant_id', $tenant->id)
+                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->where(fn (Builder $query): Builder => $query->whereNull('total_photos')->orWhere('total_photos', '<', 5)->orWhere('main_image_present', false))
+                    ->distinct('location_id')
+                    ->count('location_id'),
+                'high_priority_seo_suggestions' => LocationSeoSuggestion::query()
+                    ->where('tenant_id', $tenant->id)
+                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('priority', ['high', 'critical'])
+                    ->whereIn('status', ['suggested', 'accepted', 'planned'])
+                    ->count(),
             ],
             'star_distribution' => $this->starDistribution($reviews),
             'average_rating_over_time' => $this->averageRatingOverTime($start, $end, $locationIds),

@@ -51,9 +51,20 @@
             ['label' => __('High/Critical Alerts'), 'value' => $stats['high_critical_alerts'], 'tooltip' => __('High or critical review intelligence alerts.')],
             ['label' => __('Business Profile Rating'), 'value' => $stats['business_profile_rating'] ?? __('No synced Business Profile data yet'), 'tooltip' => __('Latest synced Business Profile rating when available.')],
             ['label' => __('Business Profile Review Count'), 'value' => $stats['business_profile_review_count'] ?? __('Not available'), 'tooltip' => __('Latest synced Google Business Profile snapshot review count.')],
+            ['label' => __('Open SEO suggestions'), 'value' => $stats['open_seo_suggestions'], 'tooltip' => __('Open SEO suggestions for manual review.')],
+            ['label' => __('Upcoming SEO opportunities'), 'value' => $stats['upcoming_seo_opportunities'], 'tooltip' => __('Upcoming local event and seasonal opportunities.')],
+            ['label' => __('Event-based suggestions'), 'value' => $stats['event_based_suggestions'], 'tooltip' => __('Suggestions tied to real or planned event context.')],
+            ['label' => __('Seasonal suggestions'), 'value' => $stats['seasonal_suggestions'], 'tooltip' => __('Suggestions created from the seasonal calendar.')],
+            ['label' => __('Locations with no recent posts'), 'value' => $stats['locations_with_no_recent_posts'], 'tooltip' => __('Locations where latest synced post is missing or older than 30 days.')],
+            ['label' => __('Locations needing photos'), 'value' => $stats['locations_needing_photos'], 'tooltip' => __('Locations with low or missing safe photo signals.')],
+            ['label' => __('High priority SEO suggestions'), 'value' => $stats['high_priority_seo_suggestions'], 'tooltip' => __('High and critical SEO suggestions still open.')],
         ];
 @endphp
 
+<div class="mb-6 rounded-lg bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-sky-700/20 dark:bg-sky-500/10 dark:text-sky-100 dark:ring-sky-400/30">
+    <a class="font-medium underline" href="{{ \App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource::getUrl('index') }}">{{ __('Location SEO Suggestions') }}</a>
+    <span class="ml-2">{{ __('Suggestions only. Confirm accuracy before publishing. Greplio does not post to Google automatically.') }}</span>
+</div>
 
     <div class="space-y-6">
         <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">

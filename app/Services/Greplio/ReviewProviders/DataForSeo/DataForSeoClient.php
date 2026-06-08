@@ -43,6 +43,26 @@ class DataForSeoClient
         return $this->request('get', '/v3/business_data/google/my_business_info/tasks_ready');
     }
 
+    public function postGoogleMyBusinessUpdatesTask(array $payload): array
+    {
+        return $this->request('post', '/v3/business_data/google/my_business_updates/task_post', $payload);
+    }
+
+    public function getGoogleMyBusinessUpdatesTask(string $taskId): array
+    {
+        return $this->request('get', '/v3/business_data/google/my_business_updates/task_get/'.$taskId, [], [20000, 40401]);
+    }
+
+    public function postGoogleOrganicSerpTask(array $payload): array
+    {
+        return $this->request('post', '/v3/serp/google/organic/task_post', $payload);
+    }
+
+    public function getGoogleOrganicSerpTask(string $taskId): array
+    {
+        return $this->request('get', '/v3/serp/google/organic/task_get/regular/'.$taskId, [], [20000, 40401]);
+    }
+
     public function getUserData(): array
     {
         return $this->request('get', '/v3/appendix/user_data');

@@ -5,8 +5,13 @@ namespace App\Filament\Dashboard\Resources\Locations\Tables;
 use App\Constants\LocationStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
+use App\Filament\Dashboard\Resources\LocationGrowthPlans\LocationGrowthPlanResource;
+use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
 use App\Models\Location;
+use App\Models\LocationSeoEventOpportunity;
+use App\Models\LocationSeoSnapshot;
+use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\DataForSeoLocationSyncDispatchService;
 use App\Services\Greplio\LocationScorecardService;
 use App\Services\TenantPermissionService;
@@ -68,6 +73,38 @@ class LocationsTable
                     ->label(__('Open Alerts'))
                     ->state(fn (Location $record, LocationScorecardService $service): int => $service->scorecardForLocation($record)['metrics']['open_risk_alerts'])
                     ->sortable(false),
+                TextColumn::make('latest_seo_post_date')
+                    ->label(__('Latest SEO Post'))
+                    ->state(fn (Location $record): string => optional(LocationSeoSnapshot::query()->where('tenant_id', $record->tenant_id)->where('location_id', $record->id)->latest('synced_at')->first()?->latest_post_at)->format(config('app.date_format')) ?? '-')
+                    ->sortable(false)
+                    ->toggleable(),
+                TextColumn::make('seo_days_since_last_post')
+                    ->label(__('Days Since Post'))
+                    ->state(fn (Location $record): string => (string) (LocationSeoSnapshot::query()->where('tenant_id', $record->tenant_id)->where('location_id', $record->id)->latest('synced_at')->value('days_since_latest_post') ?? '-'))
+                    ->badge()
+                    ->sortable(false)
+                    ->toggleable(),
+                TextColumn::make('seo_total_photos')
+                    ->label(__('Total Photos'))
+                    ->state(fn (Location $record): string => (string) (LocationSeoSnapshot::query()->where('tenant_id', $record->tenant_id)->where('location_id', $record->id)->latest('synced_at')->value('total_photos') ?? '-'))
+                    ->sortable(false)
+                    ->toggleable(),
+                TextColumn::make('open_seo_suggestion_count')
+                    ->label(__('Open SEO Suggestions'))
+                    ->state(fn (Location $record): int => LocationSeoSuggestion::query()->where('tenant_id', $record->tenant_id)->where('location_id', $record->id)->whereIn('status', ['suggested', 'accepted', 'planned'])->count())
+                    ->badge()
+                    ->sortable(false),
+                TextColumn::make('seo_profile_completeness_score')
+                    ->label(__('Profile Completeness'))
+                    ->state(fn (Location $record): string => (string) (LocationSeoSnapshot::query()->where('tenant_id', $record->tenant_id)->where('location_id', $record->id)->latest('synced_at')->value('profile_completeness_score') ?? '-'))
+                    ->suffix('%')
+                    ->sortable(false)
+                    ->toggleable(),
+                TextColumn::make('upcoming_event_opportunity_count')
+                    ->label(__('SEO Opportunities'))
+                    ->state(fn (Location $record): int => LocationSeoEventOpportunity::query()->where('tenant_id', $record->tenant_id)->where('location_id', $record->id)->whereIn('status', ['discovered', 'suggested'])->where(fn ($query) => $query->whereNull('event_date')->orWhereDate('event_date', '>=', now()->toDateString()))->count())
+                    ->badge()
+                    ->sortable(false),
                 TextColumn::make('scorecard_reply_drafts_needing_approval')
                     ->label(__('Drafts Need Approval'))
                     ->state(fn (Location $record, LocationScorecardService $service): int => $service->scorecardForLocation($record)['metrics']['reply_drafts_needing_approval'])
@@ -128,6 +165,14 @@ class LocationsTable
                     ->label(__('Profile Syncs'))
                     ->icon('heroicon-o-queue-list')
                     ->url(fn (): string => BusinessProfileSyncRunResource::getUrl('index')),
+                Action::make('seoSuggestions')
+                    ->label(__('SEO Suggestions'))
+                    ->icon('heroicon-o-sparkles')
+                    ->url(fn (): string => LocationSeoSuggestionResource::getUrl('index')),
+                Action::make('growthPlan')
+                    ->label(__('Growth Plan'))
+                    ->icon('heroicon-o-rocket-launch')
+                    ->url(fn (): string => LocationGrowthPlanResource::getUrl('index')),
                 EditAction::make(),
             ])
             ->toolbarActions([

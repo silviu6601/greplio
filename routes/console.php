@@ -1,5 +1,6 @@
 <?php
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -17,7 +18,29 @@ Schedule::command('app:generate-sitemap')->everyOddHour();
 
 Schedule::command('app:metrics-beat')->dailyAt('00:01');
 
-Schedule::command('greplio:monitor-daily')->dailyAt('01:15');
+if (config('services.greplio.daily_review_sync_enabled', true) || config('services.greplio.daily_business_profile_sync_enabled', true)) {
+    Schedule::command('greplio:monitor-daily')
+        ->dailyAt((string) config('services.greplio.daily_sync_time', '02:00'))
+        ->withoutOverlapping();
+}
+
+if (config('services.greplio.location_seo_daily_enabled', true)) {
+    $locationSeoDailyTime = (string) config('services.greplio.location_seo_daily_time', '03:00');
+
+    Schedule::command('greplio:sync-location-seo-data --all-tenants')
+        ->dailyAt($locationSeoDailyTime)
+        ->withoutOverlapping();
+
+    if (config('services.greplio.location_seo_event_intelligence_enabled', true)) {
+        Schedule::command('greplio:discover-location-seo-events --all-tenants')
+            ->dailyAt(CarbonImmutable::parse($locationSeoDailyTime)->addMinutes(20)->format('H:i'))
+            ->withoutOverlapping();
+    }
+
+    Schedule::command('greplio:generate-location-seo-suggestions --all-tenants')
+        ->dailyAt(CarbonImmutable::parse($locationSeoDailyTime)->addMinutes(40)->format('H:i'))
+        ->withoutOverlapping();
+}
 
 Schedule::command('greplio:check-dataforseo-review-tasks')->everyFiveMinutes();
 

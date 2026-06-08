@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use App\Services\Greplio\LocationSeoEvents\DataForSeoLocalEventDiscoveryProvider;
+use App\Services\Greplio\LocationSeoEvents\LocalEventDiscoveryProviderInterface;
+use App\Services\Greplio\LocationSeoSuggestions\LocationSeoAiGeneratorInterface;
+use App\Services\Greplio\LocationSeoSuggestions\OpenAiLocationSeoGenerator;
+use App\Services\Greplio\LocationSeoSuggestions\RuleBasedLocationSeoGenerator;
 use App\Services\PaymentProviders\Creem\CreemProvider;
 use App\Services\PaymentProviders\LemonSqueezy\LemonSqueezyProvider;
 use App\Services\PaymentProviders\Offline\OfflineProvider;
@@ -49,6 +54,13 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->afterResolving(UserVerificationService::class, function (UserVerificationService $service) {
             $service->setVerificationProviders(...$this->app->tagged('verification-providers'));
+        });
+
+        $this->app->bind(LocalEventDiscoveryProviderInterface::class, DataForSeoLocalEventDiscoveryProvider::class);
+        $this->app->bind(LocationSeoAiGeneratorInterface::class, function () {
+            return config('services.greplio.location_seo_provider', 'openai') === 'openai'
+                ? app(OpenAiLocationSeoGenerator::class)
+                : app(RuleBasedLocationSeoGenerator::class);
         });
     }
 
