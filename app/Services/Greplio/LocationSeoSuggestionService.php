@@ -1,0 +1,585 @@
+<?php
+
+namespace App\Services\Greplio;
+
+use App\Models\Location;
+use App\Models\LocationBusinessPost;
+use App\Models\LocationGrowthPlan;
+use App\Models\LocationSeoEventOpportunity;
+use App\Models\LocationSeoSnapshot;
+use App\Models\LocationSeoSuggestion;
+use App\Models\LocationSeoSuggestionEvent;
+use App\Models\ReviewAnalysisResult;
+use App\Models\User;
+use App\Services\Greplio\LocationSeoSuggestions\LocationSeoAiGeneratorInterface;
+use App\Services\Greplio\LocationSeoSuggestions\RuleBasedLocationSeoGenerator;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+class LocationSeoSuggestionService
+{
+    public const DISCLAIMER = 'Suggestions only. Confirm accuracy before publishing. Greplio does not post to Google automatically.';
+
+    public function __construct(
+        private LocationSeoAiGeneratorInterface $aiGenerator,
+        private RuleBasedLocationSeoGenerator $ruleBasedGenerator,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $options
+     * @return array{generated: int, skipped: int, provider: string, post_drafts_created: int, photo_briefs_created: int, article_drafts_created: int, ai_used: int, rule_based_used: int, ai_fallbacks: int}
+     */
+    public function generateForLocation(Location $location, array $options = []): array
+    {
+        $input = $this->safeInput($location);
+        $provider = (string) ($options['provider'] ?? config('services.greplio.location_seo_provider', 'openai'));
+        $suggestions = [];
+        $aiUsed = 0;
+        $ruleBasedUsed = 0;
+        $aiFallbacks = 0;
+
+        if ($provider === 'openai' && config('services.greplio.location_seo_ai_enabled', true)) {
+            try {
+                $suggestions = $this->aiGenerator->generate($input);
+                $aiUsed = 1;
+            } catch (\Throwable) {
+                $provider = 'rule_based';
+                $suggestions = $this->ruleBasedGenerator->generate($input);
+                $ruleBasedUsed = 1;
+                $aiFallbacks = 1;
+            }
+        } else {
+            $provider = 'rule_based';
+            $suggestions = $this->ruleBasedGenerator->generate($input);
+            $ruleBasedUsed = 1;
+        }
+
+        if ($options['dry_run'] ?? false) {
+            $sanitized = collect($suggestions)
+                ->map(fn (array $suggestion): ?array => $this->sanitizeSuggestion($suggestion, $input))
+                ->filter();
+
+            return $this->resultCounts($sanitized->all(), 0, $provider, $aiUsed, $ruleBasedUsed, $aiFallbacks);
+        }
+
+        $generated = 0;
+        $skipped = 0;
+        $storedSuggestions = [];
+
+        foreach ($suggestions as $suggestion) {
+            $sanitized = $this->sanitizeSuggestion($suggestion, $input);
+
+            if ($sanitized === null) {
+                $skipped++;
+
+                continue;
+            }
+
+            $hash = $this->inputHash($location, $sanitized);
+            $event = $this->matchingEvent($location, $sanitized);
+            $snapshot = LocationSeoSnapshot::query()
+                ->where('tenant_id', $location->tenant_id)
+                ->where('location_id', $location->id)
+                ->latest('synced_at')
+                ->first();
+
+            LocationSeoSuggestion::query()->updateOrCreate([
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+                'suggestion_type' => $sanitized['suggestion_type'],
+                'input_hash' => $hash,
+            ], [
+                'location_seo_snapshot_id' => $snapshot?->id,
+                'location_seo_event_opportunity_id' => $event?->id,
+                'priority' => $sanitized['priority'],
+                'status' => 'suggested',
+                'title' => $sanitized['title'],
+                'summary' => $sanitized['summary'],
+                'suggested_post_title' => $sanitized['suggested_post_title'] ?? null,
+                'suggested_post_text' => $sanitized['suggested_post_text'] ?? null,
+                'suggested_post_short_text' => $sanitized['suggested_post_short_text'] ?? null,
+                'suggested_article_text' => $sanitized['suggested_article_text'] ?? null,
+                'suggested_photo_brief' => $sanitized['suggested_photo_brief'] ?? null,
+                'suggested_alt_text' => $sanitized['suggested_alt_text'] ?? null,
+                'suggested_article_outline' => $sanitized['suggested_article_outline'] ?? null,
+                'suggested_keywords' => $sanitized['suggested_keywords'] ?? null,
+                'suggested_hashtags' => $sanitized['suggested_hashtags'] ?? null,
+                'suggested_local_keywords' => $sanitized['suggested_local_keywords'] ?? null,
+                'suggested_cta' => $sanitized['suggested_cta'] ?? null,
+                'suggested_timing' => $sanitized['suggested_timing'] ?? null,
+                'suggested_posting_date' => $sanitized['suggested_posting_date'] ?? null,
+                'suggested_posting_time' => $sanitized['suggested_posting_time'] ?? null,
+                'seo_score' => $sanitized['seo_score'] ?? null,
+                'seo_notes' => $sanitized['seo_notes'] ?? null,
+                'compliance_warnings' => $sanitized['compliance_warnings'] ?? null,
+                'reason' => $sanitized['reason'] ?? null,
+                'evidence' => $sanitized['evidence'] ?? [],
+                'source_event_title' => $sanitized['source_event_title'] ?? null,
+                'source_event_date' => $sanitized['source_event_date'] ?? null,
+                'source_domain' => $sanitized['source_domain'] ?? $event?->source_domain,
+                'ai_provider' => $provider,
+                'ai_model' => $provider === 'openai' ? (string) config('services.greplio.location_seo_model') : null,
+                'prompt_version' => config('services.greplio.location_seo_expert_mode_enabled', true)
+                    ? (string) config('services.greplio.location_seo_expert_prompt_version', 'v1')
+                    : (string) config('services.greplio.location_seo_prompt_version', 'v1'),
+                'generated_at' => now(),
+                'metadata' => [
+                    'disclaimer' => self::DISCLAIMER,
+                    'safe_input_hash' => hash('sha256', json_encode($input)),
+                ],
+            ]);
+
+            $generated++;
+            $storedSuggestions[] = $sanitized;
+        }
+
+        return $this->resultCounts($storedSuggestions, $skipped, $provider, $aiUsed, $ruleBasedUsed, $aiFallbacks, $generated);
+    }
+
+    public function updateStatus(LocationSeoSuggestion $suggestion, string $status, ?User $user = null, ?string $message = null): LocationSeoSuggestion
+    {
+        $from = $suggestion->status;
+        $suggestion->update([
+            'status' => $status,
+            'completed_at' => $status === 'completed' ? now() : $suggestion->completed_at,
+            'completed_by' => $status === 'completed' ? $user?->id : $suggestion->completed_by,
+        ]);
+
+        LocationSeoSuggestionEvent::query()->create([
+            'tenant_id' => $suggestion->tenant_id,
+            'location_id' => $suggestion->location_id,
+            'location_seo_suggestion_id' => $suggestion->id,
+            'user_id' => $user?->id,
+            'event_type' => 'status_changed',
+            'from_status' => $from,
+            'to_status' => $status,
+            'message' => $message,
+            'metadata' => ['safe' => true],
+        ]);
+
+        return $suggestion->refresh();
+    }
+
+    public function safeInput(Location $location): array
+    {
+        $snapshot = LocationSeoSnapshot::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->latest('synced_at')
+            ->first();
+        $growthPlan = LocationGrowthPlan::query()->where('tenant_id', $location->tenant_id)->where('location_id', $location->id)->first();
+        $events = LocationSeoEventOpportunity::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereIn('status', ['discovered', 'suggested'])
+            ->where(function ($query): void {
+                $query->whereNull('event_date')->orWhereDate('event_date', '>=', now()->toDateString());
+            })
+            ->orderByRaw('event_date is null, event_date asc')
+            ->limit(10)
+            ->get();
+        $reviewTopics = $this->reviewTopics($location);
+
+        return [
+            'tenant_id' => $location->tenant_id,
+            'location' => [
+                'id' => $location->id,
+                'name' => $location->name,
+                'city' => $location->city,
+                'state' => $location->state,
+                'country' => $location->country,
+            ],
+            'profile' => [
+                'categories' => $snapshot?->categories ?? [],
+                'profile_completeness_score' => $snapshot?->profile_completeness_score,
+                'missing_profile_fields' => $snapshot?->missing_profile_fields ?? [],
+                'main_image_present' => $snapshot?->main_image_present,
+                'logo_present' => $snapshot?->logo_present,
+                'total_photos' => $snapshot?->total_photos,
+                'rating' => $snapshot?->rating,
+                'review_count' => $snapshot?->review_count,
+            ],
+            'post_cadence' => [
+                'posts_count' => $snapshot?->posts_count ?? 0,
+                'latest_post_at' => $snapshot?->latest_post_at?->toDateString(),
+                'days_since_latest_post' => $snapshot?->days_since_latest_post,
+            ],
+            'latest_posts' => LocationBusinessPost::query()
+                ->where('tenant_id', $location->tenant_id)
+                ->where('location_id', $location->id)
+                ->latest('post_date')
+                ->limit(5)
+                ->get()
+                ->map(fn (LocationBusinessPost $post): array => [
+                    'post_text_preview' => str((string) $post->post_text)->limit(180, '')->toString(),
+                    'post_date' => $post->post_date?->toDateString(),
+                    'post_type' => $post->post_type,
+                    'image_count' => $post->image_count,
+                ])
+                ->all(),
+            'review_topics' => $reviewTopics,
+            'growth_plan' => [
+                'planned_services' => $this->safeList($growthPlan?->planned_services),
+                'planned_products' => $this->safeList($growthPlan?->planned_products),
+                'planned_offers' => $this->safeList($growthPlan?->planned_offers),
+                'planned_events' => $this->safeList($growthPlan?->planned_events),
+                'notes' => str((string) $growthPlan?->notes)->limit(500, '')->toString(),
+            ],
+            'events' => $events->map(fn (LocationSeoEventOpportunity $event): array => [
+                'id' => $event->id,
+                'source_type' => $event->source_type,
+                'title' => $event->title,
+                'summary' => $event->summary,
+                'event_date' => $event->event_date?->toDateString(),
+                'source_url' => $event->source_url,
+                'source_domain' => $event->source_domain,
+                'relevance_score' => $event->relevance_score,
+                'confidence_score' => $event->confidence_score,
+            ])->all(),
+            'safety' => [
+                'disclaimer' => self::DISCLAIMER,
+                'no_google_auto_posting' => true,
+                'normalized_public_business_signals_only' => true,
+            ],
+        ];
+    }
+
+    /**
+     * @return array{positive_topics: array<int, string>, low_rating_issues: array<int, string>}
+     */
+    private function reviewTopics(Location $location): array
+    {
+        $analyses = ReviewAnalysisResult::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->latest('analyzed_at')
+            ->limit(50)
+            ->get();
+
+        return [
+            'positive_topics' => $analyses->where('sentiment', 'positive')->pluck('topics')->flatten()->filter()->unique()->take(5)->values()->all(),
+            'low_rating_issues' => $analyses->whereIn('sentiment', ['negative', 'mixed'])->pluck('complaint_categories')->flatten()->filter()->unique()->take(5)->values()->all(),
+        ];
+    }
+
+    /**
+     * @param  array<int, mixed>|null  $value
+     * @return array<int, string>
+     */
+    private function safeList(?array $value): array
+    {
+        return collect($value ?? [])
+            ->filter(fn (mixed $item): bool => is_string($item) && filled($item))
+            ->map(fn (string $item): string => str($item)->limit(160, '')->toString())
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $suggestion
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>|null
+     */
+    private function sanitizeSuggestion(array $suggestion, array $input): ?array
+    {
+        $type = (string) ($suggestion['type'] ?? $suggestion['suggestion_type'] ?? '');
+        $allowedTypes = ['google_post', 'photo', 'article', 'offer', 'event', 'product_service', 'profile_optimization', 'review_driven_content', 'seasonal_content', 'local_event_content'];
+
+        if (! in_array($type, $allowedTypes, true) || blank($suggestion['title'] ?? null) || blank($suggestion['summary'] ?? null)) {
+            return null;
+        }
+
+        if ($type === 'local_event_content' && ! $this->hasMatchingInputEvent($suggestion, $input, 'local_event_search')) {
+            return null;
+        }
+
+        if ($type === 'seasonal_content' && filled($suggestion['source_event_title'] ?? null) && ! $this->hasMatchingInputEvent($suggestion, $input, 'seasonal_calendar')) {
+            return null;
+        }
+
+        if (in_array($type, ['offer', 'event', 'product_service'], true) && ! $this->hasGrowthPlanSupport($type, $input)) {
+            $suggestion['suggested_post_text'] = 'If this is planned and approved, consider posting: '.(string) ($suggestion['suggested_post_text'] ?? $suggestion['summary']);
+            $suggestion['compliance_warnings'][] = 'Offer, event, product, or service was not found in the Growth Plan. Treat this as conditional until approved.';
+        }
+
+        $suggestion = $this->ensurePostPackage($suggestion, $type, $input);
+
+        $textFields = [
+            'title',
+            'summary',
+            'suggested_post_title',
+            'suggested_post_text',
+            'suggested_post_short_text',
+            'suggested_article_text',
+            'suggested_photo_brief',
+            'suggested_alt_text',
+            'suggested_cta',
+            'suggested_timing',
+            'suggested_posting_time',
+            'reason',
+        ];
+        foreach ($textFields as $field) {
+            if (isset($suggestion[$field])) {
+                $limit = $field === 'suggested_article_text' ? 6000 : 2000;
+                $suggestion[$field] = $this->sanitizeText((string) $suggestion[$field], $limit);
+            }
+        }
+
+        $sourceUrl = $suggestion['source_url'] ?? null;
+        $sourceDomain = is_string($sourceUrl) && Str::of($sourceUrl)->startsWith(['https://', 'http://'])
+            ? Str::of((string) parse_url($sourceUrl, PHP_URL_HOST))->remove('www.')->lower()->toString()
+            : ($suggestion['source_domain'] ?? null);
+
+        return [
+            'suggestion_type' => $type,
+            'priority' => in_array($suggestion['priority'] ?? 'medium', ['low', 'medium', 'high', 'critical'], true) ? $suggestion['priority'] : 'medium',
+            'title' => (string) $suggestion['title'],
+            'summary' => (string) $suggestion['summary'],
+            'suggested_post_title' => $suggestion['suggested_post_title'] ?? $suggestion['post_title'] ?? $suggestion['title'],
+            'suggested_post_text' => $suggestion['suggested_post_text'] ?? null,
+            'suggested_post_short_text' => $suggestion['suggested_post_short_text'] ?? null,
+            'suggested_article_text' => $suggestion['suggested_article_text'] ?? null,
+            'suggested_photo_brief' => $suggestion['suggested_photo_brief'] ?? null,
+            'suggested_alt_text' => $suggestion['suggested_alt_text'] ?? null,
+            'suggested_article_outline' => array_values((array) ($suggestion['suggested_article_outline'] ?? [])),
+            'suggested_keywords' => $this->safeStringList((array) ($suggestion['suggested_keywords'] ?? $suggestion['suggested_local_keywords'] ?? []), 8),
+            'suggested_hashtags' => $this->safeHashtags((array) ($suggestion['suggested_hashtags'] ?? [])),
+            'suggested_local_keywords' => $this->safeStringList((array) ($suggestion['suggested_local_keywords'] ?? $suggestion['suggested_keywords'] ?? []), 8),
+            'suggested_cta' => $suggestion['suggested_cta'] ?? null,
+            'suggested_timing' => $suggestion['suggested_timing'] ?? null,
+            'suggested_posting_date' => $this->dateOrNull($suggestion['suggested_posting_date'] ?? null),
+            'suggested_posting_time' => $suggestion['suggested_posting_time'] ?? null,
+            'seo_score' => $this->seoScore($suggestion['seo_score'] ?? null),
+            'seo_notes' => $this->safeStringList((array) ($suggestion['seo_notes'] ?? []), 8, 240),
+            'compliance_warnings' => $this->safeStringList((array) ($suggestion['compliance_warnings'] ?? []), 8, 240),
+            'reason' => $suggestion['reason'] ?? null,
+            'evidence' => $this->safeEvidence((array) ($suggestion['evidence'] ?? [])),
+            'source_event_title' => $suggestion['source_event_title'] ?? null,
+            'source_event_date' => $suggestion['source_event_date'] ?? null,
+            'source_domain' => $sourceDomain,
+        ];
+    }
+
+    private function sanitizeText(string $text, int $limit = 2000): string
+    {
+        return Str::of($text)
+            ->replace(['AI says', 'AI generated', 'raw payload', 'api key', 'secret token', 'guaranteed cure', 'guaranteed results'], ['Suggested', 'Draft', 'source data', '[redacted]', '[redacted]', 'educational information', 'expected results may vary'])
+            ->limit($limit, '')
+            ->toString();
+    }
+
+    /**
+     * @param  array<int, mixed>  $evidence
+     * @return array<int, array{source: string, detail: string}>
+     */
+    private function safeEvidence(array $evidence): array
+    {
+        return collect($evidence)
+            ->filter(fn (mixed $row): bool => is_array($row))
+            ->map(fn (array $row): array => [
+                'source' => (string) ($row['source'] ?? 'unknown'),
+                'detail' => str((string) ($row['detail'] ?? ''))->limit(500, '')->toString(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $suggestion
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function ensurePostPackage(array $suggestion, string $type, array $input): array
+    {
+        $postTypes = ['google_post', 'seasonal_content', 'local_event_content', 'review_driven_content', 'offer', 'event', 'product_service'];
+
+        if (! in_array($type, $postTypes, true)) {
+            return $suggestion;
+        }
+
+        $businessName = (string) data_get($input, 'location.name', 'the business');
+        $city = (string) (data_get($input, 'location.city') ?: 'your area');
+        $category = (string) (data_get($input, 'profile.categories.0') ?: 'local business');
+        $keywords = $this->safeStringList((array) ($suggestion['suggested_local_keywords'] ?? $suggestion['suggested_keywords'] ?? [
+            $category,
+            trim($category.' '.$city),
+            trim($city.' local business'),
+        ]), 5);
+        $title = (string) ($suggestion['suggested_post_title'] ?? $suggestion['post_title'] ?? $suggestion['title']);
+        $cta = (string) ($suggestion['suggested_cta'] ?? 'Contact us to learn more');
+        $sourceContext = filled($suggestion['source_event_title'] ?? null)
+            ? ' This uses '.($suggestion['source_event_title']).' as context only; confirm all details before publishing.'
+            : '';
+
+        $suggestion['suggested_post_title'] ??= $title;
+        $suggestion['suggested_post_text'] ??= "{$title}\n\n{$businessName} in {$city} is sharing a practical update for local customers. This post connects {$category} expertise with timely customer needs and uses grounded local terms like ".implode(', ', array_slice($keywords, 0, 3)).".\n\n{$cta}.{$sourceContext}";
+        $suggestion['suggested_post_short_text'] ??= "{$businessName} in {$city}: {$suggestion['summary']} {$cta}.";
+        $suggestion['suggested_photo_brief'] ??= "Use a real, current photo from {$businessName} that clearly matches this post: storefront, team, product/service setup, or customer-facing detail.";
+        $suggestion['suggested_alt_text'] ??= "{$businessName} {$category} in {$city} related to {$title}.";
+        $suggestion['suggested_cta'] ??= $cta;
+        $suggestion['suggested_local_keywords'] ??= $keywords;
+        $suggestion['suggested_keywords'] ??= $keywords;
+        $suggestion['suggested_hashtags'] ??= $this->hashtagsFromKeywords($keywords);
+        $suggestion['suggested_posting_date'] ??= now()->addDay()->toDateString();
+        $suggestion['suggested_posting_time'] ??= '09:00';
+        $suggestion['suggested_timing'] ??= 'Post during normal customer planning hours.';
+        $suggestion['seo_score'] ??= 80;
+        $suggestion['seo_notes'] ??= [
+            'Uses business name, city, and category naturally.',
+            'Keeps local keywords grounded and avoids keyword stuffing.',
+        ];
+        $suggestion['compliance_warnings'] ??= [
+            'Confirm all event, offer, service, and photo details before publishing manually.',
+        ];
+
+        if (in_array($type, ['article', 'review_driven_content', 'seasonal_content'], true)) {
+            $suggestion['suggested_article_text'] ??= "{$title}\n\nPeople in {$city} often look for clear, local information before choosing a {$category}. {$businessName} can use this topic to explain what customers should know, what to expect, and how the timing connects to real local needs.\n\nKeep the content factual, avoid unsupported claims, and invite readers to take the next step. {$cta}.";
+        }
+
+        return $suggestion;
+    }
+
+    /**
+     * @param  array<int, mixed>  $values
+     * @return array<int, string>
+     */
+    private function safeStringList(array $values, int $limit = 8, int $textLimit = 80): array
+    {
+        return collect($values)
+            ->filter(fn (mixed $value): bool => is_string($value) || is_numeric($value))
+            ->map(fn (mixed $value): string => str((string) $value)->squish()->limit($textLimit, '')->toString())
+            ->filter()
+            ->unique()
+            ->take($limit)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, mixed>  $hashtags
+     * @return array<int, string>
+     */
+    private function safeHashtags(array $hashtags): array
+    {
+        return collect($hashtags)
+            ->filter(fn (mixed $value): bool => is_string($value))
+            ->map(function (string $hashtag): string {
+                $clean = Str::of($hashtag)->trim()->replaceMatches('/[^A-Za-z0-9#]/', '');
+
+                return $clean->startsWith('#') ? $clean->toString() : '#'.$clean->toString();
+            })
+            ->filter(fn (string $hashtag): bool => strlen($hashtag) >= 4 && strlen($hashtag) <= 40)
+            ->unique()
+            ->take(5)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, string>  $keywords
+     * @return array<int, string>
+     */
+    private function hashtagsFromKeywords(array $keywords): array
+    {
+        return $this->safeHashtags(collect($keywords)
+            ->take(3)
+            ->map(fn (string $keyword): string => '#'.Str::of($keyword)->title()->replaceMatches('/[^A-Za-z0-9]/', '')->toString())
+            ->all());
+    }
+
+    private function dateOrNull(mixed $value): ?string
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value)->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function seoScore(mixed $value): ?int
+    {
+        if (! is_numeric($value)) {
+            return null;
+        }
+
+        return max(0, min(100, (int) $value));
+    }
+
+    /**
+     * @param  array<string, mixed>  $suggestion
+     * @param  array<string, mixed>  $input
+     */
+    private function hasMatchingInputEvent(array $suggestion, array $input, string $sourceType): bool
+    {
+        $title = (string) ($suggestion['source_event_title'] ?? '');
+
+        if (blank($title)) {
+            return false;
+        }
+
+        return collect((array) data_get($input, 'events', []))
+            ->contains(fn (array $event): bool => ($event['source_type'] ?? null) === $sourceType && ($event['title'] ?? null) === $title);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $suggestions
+     * @return array{generated: int, skipped: int, provider: string, post_drafts_created: int, photo_briefs_created: int, article_drafts_created: int, ai_used: int, rule_based_used: int, ai_fallbacks: int}
+     */
+    private function resultCounts(array $suggestions, int $skipped, string $provider, int $aiUsed, int $ruleBasedUsed, int $aiFallbacks, ?int $generated = null): array
+    {
+        return [
+            'generated' => $generated ?? count($suggestions),
+            'skipped' => $skipped,
+            'provider' => $provider,
+            'post_drafts_created' => collect($suggestions)->whereNotNull('suggested_post_text')->count(),
+            'photo_briefs_created' => collect($suggestions)->whereNotNull('suggested_photo_brief')->count(),
+            'article_drafts_created' => collect($suggestions)->whereNotNull('suggested_article_text')->count(),
+            'ai_used' => $aiUsed,
+            'rule_based_used' => $ruleBasedUsed,
+            'ai_fallbacks' => $aiFallbacks,
+        ];
+    }
+
+    private function hasGrowthPlanSupport(string $type, array $input): bool
+    {
+        return match ($type) {
+            'offer' => count((array) data_get($input, 'growth_plan.planned_offers')) > 0,
+            'event' => count((array) data_get($input, 'growth_plan.planned_events')) > 0,
+            'product_service' => count((array) data_get($input, 'growth_plan.planned_services')) > 0 || count((array) data_get($input, 'growth_plan.planned_products')) > 0,
+            default => true,
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $suggestion
+     */
+    private function inputHash(Location $location, array $suggestion): string
+    {
+        return hash('sha256', json_encode([
+            'location_id' => $location->id,
+            'type' => $suggestion['suggestion_type'],
+            'title' => $suggestion['title'],
+            'event' => $suggestion['source_event_title'] ?? null,
+        ]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $suggestion
+     */
+    private function matchingEvent(Location $location, array $suggestion): ?LocationSeoEventOpportunity
+    {
+        if (blank($suggestion['source_event_title'] ?? null)) {
+            return null;
+        }
+
+        return LocationSeoEventOpportunity::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('title', $suggestion['source_event_title'])
+            ->first();
+    }
+}
