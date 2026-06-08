@@ -26,6 +26,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Throwable;
 
 class ReviewReplyDraftService
@@ -289,6 +290,12 @@ class ReviewReplyDraftService
     public function updateDraftText(ReviewReplyDraft $draft, User $user, Tenant $tenant, string $draftText): ReviewReplyDraft
     {
         $this->authorizeDraftForTenant($draft, $user, $tenant);
+        $draft = $draft->fresh() ?? $draft;
+
+        if ($draft->publish_status === ReviewReplyPublishStatus::PUBLISHED) {
+            throw new InvalidArgumentException('Published drafts cannot be edited.');
+        }
+
         $fromStatus = $draft->status;
 
         $draft->update([
@@ -313,6 +320,12 @@ class ReviewReplyDraftService
     public function regenerate(ReviewReplyDraft $draft, User $user, Tenant $tenant): ReviewReplyDraft
     {
         $this->authorizeDraftForTenant($draft, $user, $tenant);
+        $draft = $draft->fresh() ?? $draft;
+
+        if ($draft->publish_status === ReviewReplyPublishStatus::PUBLISHED) {
+            throw new InvalidArgumentException('Published drafts cannot be regenerated.');
+        }
+
         $draft->loadMissing(['analysisResult', 'review']);
 
         if ($draft->analysisResult !== null) {
@@ -1364,7 +1377,7 @@ class ReviewReplyDraftService
             || $analysisResult->review->location_id !== $analysisResult->location_id
             || $analysisResult->location->tenant_id !== $analysisResult->tenant_id
         ) {
-            throw new \InvalidArgumentException('Review analysis result tenant/location relationship is inconsistent.');
+            throw new InvalidArgumentException('Review analysis result tenant/location relationship is inconsistent.');
         }
     }
 }

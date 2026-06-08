@@ -32,7 +32,8 @@ class ReviewReplyPublishPreparationService
         }
 
         $fromStatus = $draft->publish_status ?: ReviewReplyPublishStatus::NOT_READY;
-        $capability = $this->providerCapabilityService->capability('google');
+        $draft->loadMissing('location');
+        $capability = $this->providerCapabilityService->capability('google', $draft->location);
 
         $draft->update([
             'publish_status' => ReviewReplyPublishStatus::READY_TO_PUBLISH,

@@ -40,7 +40,7 @@ class ReviewReplyPublishPreparationTest extends FeatureTest
         $this->assertSame($user->id, $draft->approved_for_publish_by);
         $this->assertNotNull($draft->approved_for_publish_at);
         $this->assertFalse($draft->publish_metadata['external_publish_attempted']);
-        $this->assertSame('not_configured', $draft->publish_metadata['provider_capability']['reason']);
+        $this->assertSame('missing_oauth_configuration', $draft->publish_metadata['provider_capability']['reason']);
     }
 
     public function test_unapproved_draft_cannot_be_marked_ready_to_publish(): void
@@ -232,7 +232,7 @@ class ReviewReplyPublishPreparationTest extends FeatureTest
 
         $this->assertSame('google', $capability['provider']);
         $this->assertFalse($capability['can_publish']);
-        $this->assertSame('not_configured', $capability['reason']);
+        $this->assertSame('missing_oauth_configuration', $capability['reason']);
         $this->assertFalse($dataForSeoCapability['can_publish']);
         $this->assertSame('not_a_reply_publishing_provider', $dataForSeoCapability['reason']);
     }

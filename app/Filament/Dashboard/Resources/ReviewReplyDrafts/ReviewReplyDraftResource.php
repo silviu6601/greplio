@@ -31,6 +31,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Throwable;
 
@@ -84,11 +85,13 @@ class ReviewReplyDraftResource extends Resource
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
+                    ->color(fn (string $state): string => self::draftStatusColor($state))
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString()))
                     ->sortable(),
                 TextColumn::make('publish_status')
                     ->label(__('Publish Status'))
                     ->badge()
+                    ->color(fn (?string $state): string => self::publishStatusColor($state))
                     ->formatStateUsing(fn (?string $state): string => $state === null ? __('Not Ready') : __(str($state)->headline()->toString()))
                     ->sortable(),
                 TextColumn::make('updated_at')
@@ -148,6 +151,12 @@ class ReviewReplyDraftResource extends Resource
                             $skipped = 0;
 
                             foreach ($records as $record) {
+                                if ($record->tenant_id !== Filament::getTenant()->id) {
+                                    $skipped++;
+
+                                    continue;
+                                }
+
                                 try {
                                     $draft = $service->markReadyToPublish($record, auth()->user());
 
@@ -183,6 +192,12 @@ class ReviewReplyDraftResource extends Resource
                             $skipped = 0;
 
                             foreach ($records as $record) {
+                                if ($record->tenant_id !== Filament::getTenant()->id) {
+                                    $skipped++;
+
+                                    continue;
+                                }
+
                                 try {
                                     $service->markManuallyPublished($record, auth()->user());
                                     $published++;
@@ -208,6 +223,12 @@ class ReviewReplyDraftResource extends Resource
                             $skipped = 0;
 
                             foreach ($records as $record) {
+                                if ($record->tenant_id !== Filament::getTenant()->id) {
+                                    $skipped++;
+
+                                    continue;
+                                }
+
                                 try {
                                     $service->markNeedsChanges($record, auth()->user(), Filament::getTenant(), 'Bulk marked as needing changes.');
                                     $updated++;
@@ -233,6 +254,12 @@ class ReviewReplyDraftResource extends Resource
                             $skipped = 0;
 
                             foreach ($records as $record) {
+                                if ($record->tenant_id !== Filament::getTenant()->id) {
+                                    $skipped++;
+
+                                    continue;
+                                }
+
                                 try {
                                     $service->archive($record, auth()->user(), Filament::getTenant());
                                     $archived++;
@@ -249,7 +276,9 @@ class ReviewReplyDraftResource extends Resource
                         ->deselectRecordsAfterCompletion(),
                 ]),
             ])
-            ->defaultSort('updated_at', 'desc');
+            ->emptyStateHeading(__('No reply drafts yet'))
+            ->emptyStateDescription(__('AI replies are drafts only. Greplio does not post to Google. Generate drafts from reviews when you are ready to review replies.'))
+            ->defaultSort('created_at', 'desc');
     }
 
     /**
@@ -288,7 +317,7 @@ class ReviewReplyDraftResource extends Resource
                     || $record->publish_status === ReviewReplyPublishStatus::READY_TO_PUBLISH
                 ))
                 ->requiresConfirmation()
-                ->modalDescription(__('Confirm you already pasted this reply manually in Google. Greplio will only mark it as published locally.'))
+                ->modalDescription(__('Confirm you already pasted this reply manually in Google. If you edited the draft here, save it first. Greplio will only mark it as published locally.'))
                 ->action(function (ReviewReplyDraft $record, ReviewReplyManualPublishService $service): void {
                     $service->markManuallyPublished($record, auth()->user());
 
@@ -394,13 +423,7 @@ class ReviewReplyDraftResource extends Resource
 
     private static function viewFullDraftAction(): Action
     {
-        return Action::make('viewFullDraft')
-            ->label(__('View Full Draft'))
-            ->icon('heroicon-o-eye')
-            ->modalHeading(__('Manual Reply'))
-            ->modalSubmitAction(false)
-            ->extraModalFooterActions(self::manualReplyModalActions())
-            ->schema(self::manualReplySchema());
+        return self::manualReplyAction('viewFullDraft', __('View Full Draft'), 'heroicon-o-eye');
     }
 
     private static function copyDraftAction(string $name): Action
@@ -422,6 +445,47 @@ class ReviewReplyDraftResource extends Resource
             });
     }
 
+    private static function manualReplyAction(string $name, string $label, string $icon, ?string $color = null): Action
+    {
+        $action = Action::make($name)
+            ->label($label)
+            ->icon($icon)
+            ->modalHeading(__('Manual Reply'))
+            ->modalSubmitActionLabel(__('Save Draft'))
+            ->modalCancelActionLabel(__('Cancel'))
+            ->extraModalFooterActions(self::manualReplyModalActions())
+            ->schema(self::manualReplySchema())
+            ->fillForm(fn (ReviewReplyDraft $record): array => [
+                'draft_text' => self::latestDraftText($record),
+            ])
+            ->action(function (ReviewReplyDraft $record, ReviewReplyDraftService $service, array $data): void {
+                $latestDraft = self::latestDraft($record);
+
+                if (! self::canInlineEditDraft($latestDraft)) {
+                    Notification::make()
+                        ->title(__('This draft cannot be edited.'))
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
+
+                $service->updateDraftText($latestDraft, auth()->user(), Filament::getTenant(), (string) ($data['draft_text'] ?? ''));
+
+                Notification::make()
+                    ->title(__('Draft updated.'))
+                    ->success()
+                    ->send();
+            })
+            ->successRedirectUrl(fn (): string => self::getUrl('index'));
+
+        if ($color !== null) {
+            $action->color($color);
+        }
+
+        return $action;
+    }
+
     private static function openOriginalReviewAction(): Action
     {
         return Action::make('openOriginalReview')
@@ -433,9 +497,9 @@ class ReviewReplyDraftResource extends Resource
             ->visible(fn (ReviewReplyDraft $record): bool => $record->review !== null && app(ReviewOriginalUrlService::class)->hasSafeUrl($record->review));
     }
 
-    private static function editDraftAction(): Action
+    private static function editDraftAction(string $name = 'editDraft'): Action
     {
-        return Action::make('editDraft')
+        return Action::make($name)
             ->label(__('Edit Draft'))
             ->icon('heroicon-o-pencil-square')
             ->visible(fn (): bool => self::canManageReviewDrafts())
@@ -446,22 +510,40 @@ class ReviewReplyDraftResource extends Resource
                     ->maxLength(2000),
             ])
             ->fillForm(fn (ReviewReplyDraft $record): array => [
-                'draft_text' => $record->draft_text,
+                'draft_text' => self::latestDraftText($record),
             ])
             ->action(function (ReviewReplyDraft $record, ReviewReplyDraftService $service, array $data): void {
                 $service->updateDraftText($record, auth()->user(), Filament::getTenant(), $data['draft_text']);
                 $record->refresh();
 
                 Notification::make()
-                    ->title(__('Draft updated. Reopen Manual Reply to view the latest text.'))
+                    ->title(__('Draft updated. The page will refresh with the latest draft.'))
                     ->success()
                     ->send();
-            });
+            })
+            ->successRedirectUrl(fn (): string => self::getUrl('index'));
     }
 
     private static function copyDraftBrowserHandler(ReviewReplyDraft $record): string
     {
-        return 'window.greplioCopyReviewReplyDraft('.Js::from((string) $record->draft_text).')';
+        return 'window.greplioCopyReviewReplyDraft('.Js::from(self::latestDraftText($record)).')';
+    }
+
+    private static function replyDraftTextareaId(ReviewReplyDraft $record): string
+    {
+        return 'greplio-reply-draft-text-'.$record->id;
+    }
+
+    private static function latestDraft(ReviewReplyDraft $record): ReviewReplyDraft
+    {
+        return ReviewReplyDraft::query()
+            ->whereKey($record->id)
+            ->firstOrFail();
+    }
+
+    private static function latestDraftText(ReviewReplyDraft $record): string
+    {
+        return (string) self::latestDraft($record)->draft_text;
     }
 
     /**
@@ -524,27 +606,42 @@ class ReviewReplyDraftResource extends Resource
                         'rating' => $record->review === null ? '-' : "{$record->review->rating}/{$record->review->rating_max}",
                     ]),
                     (string) ($record->review?->review_text ?: __('No review text available.')),
-                    __('Status: :status', ['status' => str((string) $record->status)->headline()->toString()]),
-                    __('Publish status: :status', ['status' => str((string) ($record->publish_status ?: ReviewReplyPublishStatus::NOT_READY))->headline()->toString()]),
+                    __('Status: :status', ['status' => str((string) self::latestDraft($record)->status)->headline()->toString()]),
+                    __('Publish status: :status', ['status' => str((string) (self::latestDraft($record)->publish_status ?: ReviewReplyPublishStatus::NOT_READY))->headline()->toString()]),
                     __('Original review link: :status', [
                         'status' => $record->review !== null && app(ReviewOriginalUrlService::class)->hasSafeUrl($record->review)
                             ? __('available from the row action')
                             : __('unavailable'),
                     ]),
                 ]))),
-            Textarea::make('full_draft_text')
+            Textarea::make('draft_text')
                 ->label(__('Reply Draft'))
-                ->default(fn (ReviewReplyDraft $record): string => (string) $record->draft_text)
-                ->disabled()
+                ->required()
+                ->maxLength(2000)
+                ->readOnly(fn (ReviewReplyDraft $record): bool => ! self::canInlineEditDraft(self::latestDraft($record)))
+                ->extraInputAttributes(fn (ReviewReplyDraft $record): array => [
+                    'id' => self::replyDraftTextareaId($record),
+                    'data-greplio-reply-draft-textarea' => 'true',
+                ])
                 ->rows(10)
+                ->columnSpanFull(),
+            Placeholder::make('copy_paste_reply')
+                ->label(__('Copy/Paste Reply'))
+                ->content(fn (ReviewReplyDraft $record): HtmlString => new HtmlString(view('filament.dashboard.review-reply-drafts.manual-reply-copy-field', [
+                    'copyTextareaId' => self::replyDraftCopyTextareaId($record),
+                    'draftText' => self::latestDraftText($record),
+                    'editableTextareaId' => self::replyDraftTextareaId($record),
+                ])->render()))
                 ->columnSpanFull(),
             Placeholder::make('manual_steps')
                 ->label(__('Manual Steps'))
                 ->content(implode("\n", [
-                    __('1. Copy the approved draft.'),
-                    __('2. Open the original review in Google.'),
-                    __('3. Paste the reply manually.'),
-                    __('4. Return to Greplio and mark it manually published.'),
+                    __('1. Review or edit the reply.'),
+                    __('2. Save the draft if you made changes.'),
+                    __('3. Copy the reply from the Copy/Paste Reply field.'),
+                    __('4. Open the original review in Google.'),
+                    __('5. Paste the reply manually.'),
+                    __('6. Return to Greplio and mark it manually published.'),
                 ])),
             Placeholder::make('safety_note')
                 ->label(__('Safety Note'))
@@ -558,7 +655,6 @@ class ReviewReplyDraftResource extends Resource
     private static function manualReplyModalActions(): array
     {
         return [
-            self::copyDraftAction('copyDraftFromManualReply'),
             Action::make('openOriginalReviewFromManualReply')
                 ->label(__('Open Original Review'))
                 ->icon('heroicon-o-arrow-top-right-on-square')
@@ -566,28 +662,6 @@ class ReviewReplyDraftResource extends Resource
                 ->openUrlInNewTab()
                 ->extraAttributes(['rel' => 'noopener noreferrer'])
                 ->visible(fn (ReviewReplyDraft $record): bool => $record->review !== null && app(ReviewOriginalUrlService::class)->hasSafeUrl($record->review)),
-            Action::make('editDraftFromManualReply')
-                ->label(__('Edit Draft'))
-                ->icon('heroicon-o-pencil-square')
-                ->visible(fn (): bool => self::canManageReviewDrafts())
-                ->schema([
-                    Textarea::make('draft_text')
-                        ->label(__('Draft'))
-                        ->required()
-                        ->maxLength(2000),
-                ])
-                ->fillForm(fn (ReviewReplyDraft $record): array => [
-                    'draft_text' => $record->draft_text,
-                ])
-                ->action(function (ReviewReplyDraft $record, ReviewReplyDraftService $service, array $data): void {
-                    $service->updateDraftText($record, auth()->user(), Filament::getTenant(), $data['draft_text']);
-                    $record->refresh();
-
-                    Notification::make()
-                        ->title(__('Draft updated. Reopen Manual Reply to view the latest text.'))
-                        ->success()
-                        ->send();
-                }),
             Action::make('markManuallyPublishedFromManualReply')
                 ->label(__('Mark Manually Published'))
                 ->icon('heroicon-o-check-circle')
@@ -597,7 +671,7 @@ class ReviewReplyDraftResource extends Resource
                     || $record->publish_status === ReviewReplyPublishStatus::READY_TO_PUBLISH
                 ))
                 ->requiresConfirmation()
-                ->modalDescription(__('Confirm you already pasted this reply manually in Google. Greplio will only mark it as published locally.'))
+                ->modalDescription(__('Confirm you already pasted this reply manually in Google. If you edited the draft here, save it first. Greplio will only mark it as published locally.'))
                 ->action(function (ReviewReplyDraft $record, ReviewReplyManualPublishService $service): void {
                     $service->markManuallyPublished($record, auth()->user());
 
@@ -609,12 +683,49 @@ class ReviewReplyDraftResource extends Resource
         ];
     }
 
+    private static function replyDraftCopyTextareaId(ReviewReplyDraft $record): string
+    {
+        return 'greplio-reply-draft-copy-'.$record->id;
+    }
+
     private static function bulkNotification(string $title): void
     {
         Notification::make()
             ->title($title)
             ->success()
             ->send();
+    }
+
+    private static function canInlineEditDraft(ReviewReplyDraft $draft): bool
+    {
+        return self::canManageReviewDrafts()
+            && $draft->publish_status !== ReviewReplyPublishStatus::PUBLISHED
+            && ! in_array($draft->status, [ReviewReplyDraftStatus::REJECTED, ReviewReplyDraftStatus::ARCHIVED], true);
+    }
+
+    private static function draftStatusColor(string $status): string
+    {
+        return match ($status) {
+            ReviewReplyDraftStatus::APPROVED => 'success',
+            ReviewReplyDraftStatus::PENDING_REVIEW,
+            ReviewReplyDraftStatus::NEEDS_APPROVAL => 'warning',
+            ReviewReplyDraftStatus::NEEDS_CHANGES => 'warning',
+            ReviewReplyDraftStatus::REJECTED => 'danger',
+            ReviewReplyDraftStatus::ARCHIVED => 'gray',
+            default => 'gray',
+        };
+    }
+
+    private static function publishStatusColor(?string $status): string
+    {
+        return match ($status ?: ReviewReplyPublishStatus::NOT_READY) {
+            ReviewReplyPublishStatus::PUBLISHED => 'success',
+            ReviewReplyPublishStatus::READY_TO_PUBLISH => 'info',
+            ReviewReplyPublishStatus::NOT_READY => 'warning',
+            ReviewReplyPublishStatus::PUBLISH_BLOCKED,
+            ReviewReplyPublishStatus::FAILED => 'danger',
+            default => 'gray',
+        };
     }
 
     public static function getPages(): array
