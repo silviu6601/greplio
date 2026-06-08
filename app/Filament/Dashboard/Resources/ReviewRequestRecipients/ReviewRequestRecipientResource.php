@@ -30,6 +30,8 @@ class ReviewRequestRecipientResource extends Resource
 {
     protected static ?string $model = ReviewRequestRecipient::class;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
     protected static ?int $navigationSort = 13;

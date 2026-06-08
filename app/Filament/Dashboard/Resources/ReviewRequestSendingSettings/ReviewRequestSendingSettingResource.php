@@ -17,6 +17,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -28,6 +29,8 @@ class ReviewRequestSendingSettingResource extends Resource
 {
     protected static ?string $model = ReviewRequestSendingSetting::class;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
     protected static ?int $navigationSort = 14;
@@ -35,30 +38,53 @@ class ReviewRequestSendingSettingResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make(__('Provider Readiness'))
-                ->schema([
-                    Placeholder::make('email_help')->content(__('Email sending uses your configured mail provider. Set MAIL_* and a from address before sending.')),
-                    Placeholder::make('sms_help')->content(__('SMS sending uses Twilio. Configure TWILIO_* credentials and a from number before sending.')),
-                    Placeholder::make('compliance_help')->content(__('Only send to contacts who gave permission. Do not offer rewards, ask only happy customers, or request 5-star reviews.')),
-                ])->columnSpanFull(),
-            Section::make(__('Settings'))
+            Section::make(__('Email sending'))
                 ->schema([
                     Grid::make(2)->schema([
                         Toggle::make('email_enabled')->label(__('Email Enabled')),
-                        Toggle::make('sms_enabled')->label(__('SMS Enabled')),
-                        TextInput::make('from_name')->maxLength(255),
-                        TextInput::make('from_email')->email()->maxLength(255),
-                        TextInput::make('reply_to_email')->email()->maxLength(255),
-                        TextInput::make('sms_from_number')->tel()->maxLength(40),
-                        Toggle::make('use_tenant_twilio_credentials')->label(__('Use Tenant Twilio Credentials'))->live(),
-                        TextInput::make('twilio_account_sid_encrypted')->label(__('Twilio Account SID'))->password()->revealable(),
-                        TextInput::make('twilio_auth_token_encrypted')->label(__('Twilio Auth Token'))->password()->revealable(),
-                        TextInput::make('twilio_messaging_service_sid_encrypted')->label(__('Twilio Messaging Service SID'))->password()->revealable(),
-                        Textarea::make('default_email_footer')->rows(3)->columnSpanFull(),
-                        Textarea::make('default_sms_footer')->rows(2)->columnSpanFull(),
-                        Toggle::make('compliance_acknowledged')->label(__('I acknowledge review request compliance requirements.'))->dehydrated(false),
+                        Placeholder::make('email_status')
+                            ->label(__('Status'))
+                            ->content(fn (Get $get): string => ($get('email_enabled') && filled($get('from_email'))) ? __('Ready') : __('Not ready')),
+                        TextInput::make('from_name')
+                            ->helperText(__('Email requires mail provider configuration.'))
+                            ->maxLength(255),
+                        TextInput::make('from_email')
+                            ->email()
+                            ->maxLength(255),
+                        TextInput::make('reply_to_email')
+                            ->email()
+                            ->maxLength(255),
+                        Textarea::make('default_email_footer')
+                            ->rows(3)
+                            ->columnSpanFull(),
                     ]),
                 ])->columnSpanFull(),
+            Section::make(__('SMS sending'))
+                ->schema([
+                    Grid::make(2)->schema([
+                        Toggle::make('sms_enabled')->label(__('SMS Enabled')),
+                        Placeholder::make('sms_status')
+                            ->label(__('Status'))
+                            ->content(fn (Get $get): string => ($get('sms_enabled') && filled($get('sms_from_number') ?: config('services.twilio.from'))) ? __('Ready') : __('Not ready')),
+                        TextInput::make('sms_from_number')
+                            ->helperText(__('SMS requires Twilio configuration. Twilio credentials are configured by the app administrator.'))
+                            ->tel()
+                            ->maxLength(40),
+                        Textarea::make('default_sms_footer')
+                            ->rows(2)
+                            ->columnSpanFull(),
+                    ]),
+                ])
+                ->columnSpanFull(),
+            Section::make(__('Compliance'))
+                ->schema([
+                    Placeholder::make('compliance_help')
+                        ->content(__('Do not ask only happy customers, do not offer incentives, and do not ask for 5-star reviews.')),
+                    Toggle::make('compliance_acknowledged')
+                        ->label(__('I understand review requests must ask for honest feedback only.'))
+                        ->dehydrated(false),
+                ])
+                ->columnSpanFull(),
         ]);
     }
 

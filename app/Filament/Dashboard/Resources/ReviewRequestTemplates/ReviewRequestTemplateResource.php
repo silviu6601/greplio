@@ -31,6 +31,8 @@ class ReviewRequestTemplateResource extends Resource
 {
     protected static ?string $model = ReviewRequestTemplate::class;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
     protected static ?int $navigationSort = 11;

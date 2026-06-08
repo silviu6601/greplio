@@ -3,12 +3,21 @@
 namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\CreateReviewRequestCampaign;
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\EditReviewRequestCampaign;
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\ListReviewRequestCampaigns;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\ReviewRequestRecipients\ReviewRequestRecipientResource;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
 use App\Filament\Dashboard\Resources\ReviewRequestTemplates\ReviewRequestTemplateResource;
+use App\Models\Location;
+use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRequestTemplate;
+use App\Services\Greplio\ReviewRequestComplianceValidator;
+use App\Services\Greplio\ReviewRequestDefaultTemplateService;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
+use Livewire\Livewire;
 
 class ReviewRequestFilamentResourceTest extends FeatureTest
 {
@@ -22,6 +31,17 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $this->assertContains(ReviewRequestTemplateResource::class, $resources);
         $this->assertContains(ReviewRequestRecipientResource::class, $resources);
         $this->assertContains(ReviewRequestSendingSettingResource::class, $resources);
+    }
+
+    public function test_only_review_requests_registers_in_main_navigation(): void
+    {
+        $this->assertTrue(ReviewRequestCampaignResource::shouldRegisterNavigation());
+        $this->assertSame('Review Requests', ReviewRequestCampaignResource::getNavigationLabel());
+        $this->assertSame('Growth Assets', ReviewRequestCampaignResource::getNavigationGroup());
+
+        $this->assertFalse(ReviewRequestTemplateResource::shouldRegisterNavigation());
+        $this->assertFalse(ReviewRequestRecipientResource::shouldRegisterNavigation());
+        $this->assertFalse(ReviewRequestSendingSettingResource::shouldRegisterNavigation());
     }
 
     public function test_resources_require_review_request_permissions(): void
@@ -48,6 +68,135 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $this->assertTrue(ReviewRequestTemplateResource::canAccess());
         $this->assertTrue(ReviewRequestRecipientResource::canAccess());
         $this->assertTrue(ReviewRequestSendingSettingResource::canAccess());
+    }
+
+    public function test_review_requests_index_shows_guided_entry_points(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(ListReviewRequestCampaigns::class)
+            ->assertSee('Send review requests')
+            ->assertSee('Ask real customers for honest feedback by email or SMS.')
+            ->assertSee('1. Choose a location')
+            ->assertSee('2. Add contacts')
+            ->assertSee('3. Preview and send')
+            ->assertSee('New Campaign')
+            ->assertSee('Download Sample CSV')
+            ->assertSee('Review Sending Settings')
+            ->assertSee('Email is not ready')
+            ->assertSee('SMS is not ready')
+            ->assertSee('Compliance acknowledgement required')
+            ->assertSee('No review request campaigns yet');
+    }
+
+    public function test_new_campaign_page_shows_wizard_steps(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(CreateReviewRequestCampaign::class)
+            ->assertSee('Campaign basics')
+            ->assertSee('Message')
+            ->assertSee('Contacts')
+            ->assertSee('Preview & send')
+            ->assertSee('Review link preview')
+            ->assertSee('Advanced review link override')
+            ->assertSee('Review Sending Settings');
+    }
+
+    public function test_campaign_edit_page_surfaces_contacts_csv_preview_send_and_settings_actions(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        $campaign = ReviewRequestCampaign::factory()->create([
+            'location_id' => $location->id,
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
+            ->assertSee('Add Contact')
+            ->assertSee('Import Contacts')
+            ->assertSee('Download Sample CSV')
+            ->assertSee('Preview Messages')
+            ->assertSee('Settings');
+    }
+
+    public function test_default_templates_are_created_and_pass_compliance(): void
+    {
+        $tenant = $this->createTenant();
+
+        app(ReviewRequestDefaultTemplateService::class)->ensureForTenant($tenant);
+
+        $templates = ReviewRequestTemplate::query()
+            ->where('tenant_id', $tenant->id)
+            ->orderBy('name')
+            ->get();
+
+        $this->assertCount(6, $templates);
+        $this->assertTrue($templates->contains('name', 'Default Email Review Request'));
+        $this->assertTrue($templates->contains('name', 'Default SMS Review Request'));
+        $this->assertTrue($templates->contains('name', 'Healthcare-safe Email Review Request'));
+        $this->assertTrue($templates->contains('name', 'Healthcare-safe SMS Review Request'));
+        $this->assertTrue($templates->contains('name', 'Legal-safe Email Review Request'));
+        $this->assertTrue($templates->contains('name', 'Legal-safe SMS Review Request'));
+
+        foreach ($templates as $template) {
+            $result = app(ReviewRequestComplianceValidator::class)->validateTemplate($template->body, $template->subject, null, $template->channel);
+
+            $this->assertTrue($result['valid'], $template->name);
+        }
+    }
+
+    public function test_missing_review_link_copy_is_available_in_campaign_form(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'google_maps_url' => null,
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(CreateReviewRequestCampaign::class)
+            ->fillForm([
+                'location_id' => $location->id,
+            ])
+            ->assertSee('This location does not have a review link yet.')
+            ->assertSee('Create a QR review asset or add a Google review link before sending.');
     }
 
     public function test_tenant_admin_role_can_see_review_request_navigation_resources(): void

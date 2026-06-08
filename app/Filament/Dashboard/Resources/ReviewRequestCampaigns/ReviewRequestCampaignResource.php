@@ -14,6 +14,7 @@ use App\Models\ReviewRequestAsset;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestTemplate;
 use App\Services\Greplio\ReviewRequestCampaignService;
+use App\Services\Greplio\ReviewRequestDefaultTemplateService;
 use App\Services\Greplio\ReviewRequestRecipientImportService;
 use App\Services\Greplio\ReviewRequestReviewLinkResolver;
 use App\Services\Greplio\ReviewRequestSampleCsvService;
@@ -28,10 +29,14 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Components\Wizard;
+use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -44,57 +49,100 @@ class ReviewRequestCampaignResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPaperAirplane;
 
-    protected static ?int $navigationSort = 12;
+    protected static ?int $navigationSort = 10;
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make(__('Campaign'))
-                ->schema([
-                    Grid::make(2)->schema([
-                        TextInput::make('name')->required()->maxLength(255),
-                        Select::make('channel')->options(ReviewRequestChannel::options())->required()->default(ReviewRequestChannel::EMAIL)->live(),
-                        Select::make('location_id')
-                            ->label(__('Location'))
-                            ->options(fn () => Location::query()->where('tenant_id', Filament::getTenant()->id)->orderBy('name')->pluck('name', 'id')->toArray())
-                            ->required()
-                            ->searchable()
-                            ->live()
-                            ->afterStateUpdated(function (Set $set, ?int $state, Get $get): void {
-                                if ($state === null) {
-                                    return;
-                                }
-
-                                $location = Location::query()->where('tenant_id', Filament::getTenant()->id)->find($state);
-                                $asset = filled($get('review_request_asset_id')) ? ReviewRequestAsset::query()->find($get('review_request_asset_id')) : null;
-                                $resolved = $location === null ? null : app(ReviewRequestReviewLinkResolver::class)->resolveForLocation($location, $asset, $get('manual_review_url_override'));
-                                $set('review_url', $resolved['url'] ?? null);
-                                $set('review_url_source', $resolved['source'] ?? null);
-                            }),
-                        Select::make('review_request_asset_id')
-                            ->label(__('Review Request Asset'))
-                            ->options(fn (Get $get) => ReviewRequestAsset::query()
-                                ->where('tenant_id', Filament::getTenant()->id)
-                                ->when($get('location_id'), fn ($query, $locationId) => $query->where('location_id', $locationId))
-                                ->orderByDesc('is_default')
-                                ->pluck('review_link', 'id')
-                                ->toArray())
-                            ->searchable()
-                            ->nullable()
-                            ->live(),
+            Wizard::make([
+                Step::make(__('Campaign basics'))
+                    ->description(__('Choose the location and channel first.'))
+                    ->schema([
+                        Grid::make(2)->schema([
+                            TextInput::make('name')
+                                ->label(__('Campaign name'))
+                                ->required()
+                                ->maxLength(255),
+                            Select::make('channel')
+                                ->label(__('Channel'))
+                                ->options(ReviewRequestChannel::options())
+                                ->required()
+                                ->default(ReviewRequestChannel::EMAIL)
+                                ->live(),
+                            Select::make('location_id')
+                                ->label(__('Location'))
+                                ->helperText(__('Choose the location that served these customers. Greplio will use that location’s review link.'))
+                                ->options(fn () => Location::query()->where('tenant_id', Filament::getTenant()->id)->orderBy('name')->pluck('name', 'id')->toArray())
+                                ->required()
+                                ->searchable()
+                                ->live()
+                                ->afterStateUpdated(fn (Set $set, ?int $state, Get $get): mixed => self::resolveReviewUrlState($set, $state, $get)),
+                            Select::make('review_request_asset_id')
+                                ->label(__('Review Request Asset'))
+                                ->helperText(__('Review links are pulled from the selected location or QR review asset.'))
+                                ->options(fn (Get $get) => ReviewRequestAsset::query()
+                                    ->where('tenant_id', Filament::getTenant()->id)
+                                    ->when($get('location_id'), fn ($query, $locationId) => $query->where('location_id', $locationId))
+                                    ->orderByDesc('is_default')
+                                    ->pluck('review_link', 'id')
+                                    ->toArray())
+                                ->searchable()
+                                ->nullable()
+                                ->live()
+                                ->afterStateUpdated(fn (Set $set, mixed $state, Get $get): mixed => self::resolveReviewUrlState($set, $get('location_id'), $get)),
+                            TextInput::make('review_url')
+                                ->label(__('Review link preview'))
+                                ->helperText(__('Sending is blocked until a review link is available.'))
+                                ->disabled()
+                                ->dehydrated()
+                                ->required()
+                                ->url()
+                                ->columnSpanFull(),
+                            TextInput::make('review_url_source')
+                                ->hidden()
+                                ->dehydrated(),
+                        ]),
+                        Callout::make(__('This location does not have a review link yet.'))
+                            ->description(__('Create a QR review asset or add a Google review link before sending.'))
+                            ->warning()
+                            ->visible(fn (Get $get): bool => filled($get('location_id')) && blank($get('review_url'))),
+                        Section::make(__('Advanced review link override'))
+                            ->description(__('Use only when this campaign must use a different public review link.'))
+                            ->collapsible()
+                            ->collapsed()
+                            ->schema([
+                                TextInput::make('manual_review_url_override')
+                                    ->label(__('Advanced: override review link for this campaign.'))
+                                    ->url()
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(fn (Set $set, mixed $state, Get $get): mixed => self::resolveReviewUrlState($set, $get('location_id'), $get))
+                                    ->columnSpanFull(),
+                            ])
+                            ->columnSpanFull(),
+                    ]),
+                Step::make(__('Message'))
+                    ->description(__('Start from a safe template and review the wording.'))
+                    ->schema([
                         Select::make('review_request_template_id')
                             ->label(__('Template'))
-                            ->options(fn (Get $get) => ReviewRequestTemplate::query()
-                                ->where('tenant_id', Filament::getTenant()->id)
-                                ->where('channel', $get('channel') ?: ReviewRequestChannel::EMAIL)
-                                ->where(function ($query) use ($get): void {
-                                    $query->whereNull('location_id');
-                                    if ($get('location_id')) {
-                                        $query->orWhere('location_id', $get('location_id'));
-                                    }
-                                })
-                                ->pluck('name', 'id')
-                                ->toArray())
+                            ->helperText(__('Never offer rewards or ask only happy customers for reviews.'))
+                            ->options(function (Get $get): array {
+                                app(ReviewRequestDefaultTemplateService::class)->ensureForTenant(Filament::getTenant());
+
+                                return ReviewRequestTemplate::query()
+                                    ->where('tenant_id', Filament::getTenant()->id)
+                                    ->where('channel', $get('channel') ?: ReviewRequestChannel::EMAIL)
+                                    ->where(function ($query) use ($get): void {
+                                        $query->whereNull('location_id');
+                                        if ($get('location_id')) {
+                                            $query->orWhere('location_id', $get('location_id'));
+                                        }
+                                    })
+                                    ->orderByDesc('is_default')
+                                    ->orderBy('name')
+                                    ->pluck('name', 'id')
+                                    ->toArray();
+                            })
                             ->searchable()
                             ->nullable()
                             ->live()
@@ -106,16 +154,34 @@ class ReviewRequestCampaignResource extends Resource
                                     $set('message_body', $template->body);
                                 }
                             }),
-                        TextInput::make('subject')->visible(fn (Get $get): bool => $get('channel') === ReviewRequestChannel::EMAIL)->maxLength(255),
-                        TextInput::make('review_url')->label(__('Resolved Review Link'))->disabled()->dehydrated()->url()->columnSpanFull(),
-                        TextInput::make('manual_review_url_override')
-                            ->label(__('Advanced: override review link for this campaign.'))
-                            ->url()
-                            ->dehydrated(false)
+                        TextInput::make('subject')
+                            ->label(__('Email subject'))
+                            ->visible(fn (Get $get): bool => $get('channel') === ReviewRequestChannel::EMAIL)
+                            ->maxLength(255),
+                        Textarea::make('message_body')
+                            ->label(__('Message body'))
+                            ->helperText(__('Use {{Review Link}} and ask for honest feedback only. SMS requires opt-out language.'))
+                            ->required()
+                            ->rows(6)
                             ->columnSpanFull(),
-                        Textarea::make('message_body')->required()->rows(6)->columnSpanFull(),
+                        Callout::make(__('Compliance reminder'))
+                            ->description(__('Do not ask only happy customers, do not offer incentives, and do not ask for 5-star reviews.'))
+                            ->info(),
                     ]),
-                ])->columnSpanFull(),
+                Step::make(__('Contacts'))
+                    ->description(__('Upload a CSV or add contacts manually after saving.'))
+                    ->schema([
+                        View::make('filament.dashboard.review-request-contact-step'),
+                    ]),
+                Step::make(__('Preview & send'))
+                    ->description(__('Check readiness before sending.'))
+                    ->schema([
+                        View::make('filament.dashboard.review-request-send-step'),
+                        Callout::make(__('Sending is not ready yet'))
+                            ->description(__('Configure email or SMS settings, add eligible contacts, and confirm the review link before sending.'))
+                            ->warning(),
+                    ]),
+            ])->columnSpanFull(),
         ]);
     }
 
@@ -144,9 +210,13 @@ class ReviewRequestCampaignResource extends Resource
                     ->schema(self::recipientActionSchema())
                     ->action(fn (ReviewRequestCampaign $record, array $data) => app(ReviewRequestCampaignService::class)->addRecipient($record, $data)),
                 Action::make('importCsv')
-                    ->label(__('Import CSV'))
+                    ->label(__('Import Contacts'))
                     ->schema([
-                        Textarea::make('csv_content')->label(__('CSV Content'))->required()->rows(10),
+                        Textarea::make('csv_content')
+                            ->label(__('Paste CSV content'))
+                            ->helperText(__('Use CSV upload when you have many contacts. Only include people who gave permission to receive review requests.'))
+                            ->required()
+                            ->rows(10),
                     ])
                     ->action(function (ReviewRequestCampaign $record, array $data): void {
                         $summary = app(ReviewRequestRecipientImportService::class)->import($record->tenant, $record->location, (string) $data['csv_content']);
@@ -171,6 +241,21 @@ class ReviewRequestCampaignResource extends Resource
                     ->action(fn (ReviewRequestCampaign $record) => $record->update(['status' => ReviewRequestCampaignStatus::CANCELLED])),
                 EditAction::make(),
             ])
+            ->emptyStateActions([
+                Action::make('newCampaign')
+                    ->label(__('New Campaign'))
+                    ->url(fn (): string => static::getUrl('create'))
+                    ->button(),
+                Action::make('downloadSampleCsv')
+                    ->label(__('Download Sample CSV'))
+                    ->action(fn () => response()->streamDownload(
+                        fn () => print app(ReviewRequestSampleCsvService::class)->content(),
+                        'review-request-recipients-sample.csv',
+                        ['Content-Type' => 'text/csv'],
+                    )),
+            ])
+            ->emptyStateHeading(__('No review request campaigns yet'))
+            ->emptyStateDescription(__('Create your first campaign to ask customers for honest feedback by email or SMS.'))
             ->defaultSort('updated_at', 'desc');
     }
 
@@ -222,6 +307,35 @@ class ReviewRequestCampaignResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Review Request Campaigns');
+        return __('Review Requests');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Review Requests');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Review Request');
+    }
+
+    private static function resolveReviewUrlState(Set $set, mixed $locationId, Get $get): null
+    {
+        if (! filled($locationId)) {
+            $set('review_url', null);
+            $set('review_url_source', null);
+
+            return null;
+        }
+
+        $location = Location::query()->where('tenant_id', Filament::getTenant()->id)->find($locationId);
+        $asset = filled($get('review_request_asset_id')) ? ReviewRequestAsset::query()->find($get('review_request_asset_id')) : null;
+        $resolved = $location === null ? null : app(ReviewRequestReviewLinkResolver::class)->resolveForLocation($location, $asset, $get('manual_review_url_override'));
+
+        $set('review_url', $resolved['url'] ?? null);
+        $set('review_url_source', $resolved['source'] ?? null);
+
+        return null;
     }
 }
