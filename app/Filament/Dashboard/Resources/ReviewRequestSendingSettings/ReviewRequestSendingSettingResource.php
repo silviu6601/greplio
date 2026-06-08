@@ -77,10 +77,13 @@ class ReviewRequestSendingSettingResource extends Resource
                             ->maxLength(255),
                         TextInput::make('smtp_password_encrypted')
                             ->label(__('SMTP password'))
+                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->smtp_password_encrypted) ? '•••••••• saved' : '')
                             ->password()
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(__('Leave blank to keep the saved SMTP password.'))
+                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->smtp_password_encrypted)
+                                ? __('A credential is saved. Leave this blank unless you want to replace it.')
+                                : __('Enter the SMTP password from your email provider.'))
                             ->maxLength(255),
                         TextInput::make('from_name')
                             ->label(__('From name'))
@@ -124,10 +127,13 @@ class ReviewRequestSendingSettingResource extends Resource
                             ->maxLength(255),
                         TextInput::make('imap_password_encrypted')
                             ->label(__('IMAP password'))
+                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->imap_password_encrypted) ? '•••••••• saved' : '')
                             ->password()
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(__('Leave blank to keep the saved IMAP password.'))
+                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->imap_password_encrypted)
+                                ? __('A credential is saved. Leave this blank unless you want to replace it.')
+                                : __('Optional. Enter the IMAP password only if you want future reply or bounce tracking.'))
                             ->maxLength(255),
                     ]),
                 ])
@@ -159,18 +165,22 @@ class ReviewRequestSendingSettingResource extends Resource
                             ->columnSpanFull(),
                         TextInput::make('twilio_account_sid_encrypted')
                             ->label(__('Twilio Account SID'))
-                            ->placeholder('ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_account_sid_encrypted) ? '•••••••• saved' : 'ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
                             ->password()
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(__('Leave blank to keep the saved Account SID.')),
+                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_account_sid_encrypted)
+                                ? __('A credential is saved. Leave this blank unless you want to replace it.')
+                                : __('Enter the Account SID from your Twilio Console.')),
                         TextInput::make('twilio_auth_token_encrypted')
                             ->label(__('Twilio Auth Token'))
-                            ->placeholder(__('hidden after save'))
+                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_auth_token_encrypted) ? '•••••••• saved' : __('hidden after save'))
                             ->password()
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(__('Leave blank to keep the saved token.')),
+                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_auth_token_encrypted)
+                                ? __('A credential is saved. Leave this blank unless you want to replace it.')
+                                : __('Enter the Auth Token from your Twilio Console.')),
                         TextInput::make('twilio_from_number')
                             ->label(__('Twilio From Number'))
                             ->placeholder('+12058469990')
@@ -179,11 +189,13 @@ class ReviewRequestSendingSettingResource extends Resource
                             ->maxLength(40),
                         TextInput::make('twilio_messaging_service_sid_encrypted')
                             ->label(__('Optional Messaging Service SID'))
-                            ->placeholder('MGxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_messaging_service_sid_encrypted) ? '•••••••• saved' : 'MGxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
                             ->password()
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(__('Leave blank to keep the saved Messaging Service SID.')),
+                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_messaging_service_sid_encrypted)
+                                ? __('A credential is saved. Leave this blank unless you want to replace it.')
+                                : __('Optional. From number is enough when you are not using a Twilio Messaging Service.')),
                         Textarea::make('default_sms_footer')
                             ->rows(2)
                             ->columnSpanFull(),

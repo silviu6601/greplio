@@ -3,12 +3,27 @@
 namespace App\Services\Greplio;
 
 use App\Models\ReviewRequestCampaignRecipient;
+use App\Models\ReviewRequestRecipient;
 use App\Models\ReviewRequestSendingSetting;
 use Illuminate\Support\Facades\Http;
 
 class ReviewRequestSmsSender
 {
     public function send(ReviewRequestCampaignRecipient $campaignRecipient, ReviewRequestSendingSetting $setting): ?string
+    {
+        return $this->sendMessage(
+            setting: $setting,
+            to: (string) $campaignRecipient->destination_phone,
+            body: (string) $campaignRecipient->personalized_body,
+        );
+    }
+
+    public function sendTest(ReviewRequestSendingSetting $setting, string $recipientPhone, string $message): ?string
+    {
+        return $this->sendMessage($setting, ReviewRequestRecipient::normalizePhone($recipientPhone) ?? $recipientPhone, $message);
+    }
+
+    private function sendMessage(ReviewRequestSendingSetting $setting, string $to, string $body): ?string
     {
         $sid = filled($setting->twilio_account_sid_encrypted)
             ? $setting->twilio_account_sid_encrypted
@@ -18,8 +33,8 @@ class ReviewRequestSmsSender
             : config('services.twilio.token');
         $from = $setting->twilio_from_number ?: ($setting->sms_from_number ?: config('services.twilio.from'));
         $payload = [
-            'To' => $campaignRecipient->destination_phone,
-            'Body' => $campaignRecipient->personalized_body,
+            'To' => $to,
+            'Body' => $body,
         ];
 
         if (filled($setting->twilio_messaging_service_sid_encrypted)) {

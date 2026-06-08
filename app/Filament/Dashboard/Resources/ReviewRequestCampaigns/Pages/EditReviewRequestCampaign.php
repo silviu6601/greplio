@@ -44,7 +44,10 @@ class EditReviewRequestCampaign extends EditRecord
                 ->label(__('Send Now'))
                 ->icon('heroicon-o-paper-airplane')
                 ->requiresConfirmation()
-                ->disabled(fn (): bool => ! app(ReviewRequestCampaignService::class)->validateReadiness($this->record)['is_ready'])
+                ->disabled(fn (): bool => ! ReviewRequestCampaignResource::readiness($this->record)['is_ready'])
+                ->tooltip(fn (): ?string => ReviewRequestCampaignResource::readiness($this->record)['is_ready']
+                    ? null
+                    : (ReviewRequestCampaignResource::readiness($this->record)['errors'][0] ?? __('Sending is not ready yet')))
                 ->visible(fn (): bool => in_array($this->record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::SCHEDULED, ReviewRequestCampaignStatus::FAILED], true))
                 ->action(function (): void {
                     if ($this->record->status === ReviewRequestCampaignStatus::DRAFT) {
@@ -56,7 +59,10 @@ class EditReviewRequestCampaign extends EditRecord
             Action::make('schedule')
                 ->label(__('Schedule'))
                 ->icon('heroicon-o-calendar-days')
-                ->disabled(fn (): bool => ! app(ReviewRequestCampaignService::class)->validateReadiness($this->record)['is_ready'])
+                ->disabled(fn (): bool => ! ReviewRequestCampaignResource::readiness($this->record)['is_ready'])
+                ->tooltip(fn (): ?string => ReviewRequestCampaignResource::readiness($this->record)['is_ready']
+                    ? null
+                    : (ReviewRequestCampaignResource::readiness($this->record)['errors'][0] ?? __('Sending is not ready yet')))
                 ->visible(fn (): bool => in_array($this->record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::FAILED], true))
                 ->schema([
                     DateTimePicker::make('scheduled_at')
@@ -102,7 +108,10 @@ class EditReviewRequestCampaign extends EditRecord
                     ->label(__('Add Lead Manually'))
                     ->icon('heroicon-o-user-plus')
                     ->schema(ReviewRequestCampaignResource::recipientActionSchema())
-                    ->action(fn (array $data) => app(ReviewRequestCampaignService::class)->addRecipient($this->record, $data)),
+                    ->action(function (array $data): void {
+                        app(ReviewRequestCampaignService::class)->addRecipient($this->record, $data);
+                        $this->record->refresh();
+                    }),
                 Action::make('importCsv')
                     ->label(__('Import Leads'))
                     ->icon('heroicon-o-arrow-up-tray')
@@ -132,6 +141,7 @@ class EditReviewRequestCampaign extends EditRecord
                         $this->record->location->reviewRequestRecipients()
                             ->whereIn('id', $summary['recipient_ids'])
                             ->each(fn ($recipient) => app(ReviewRequestCampaignService::class)->attachRecipient($this->record, $recipient));
+                        $this->record->refresh();
                         Notification::make()
                             ->title(__('Imported :imported of :total leads', [
                                 'imported' => $summary['imported_rows'],

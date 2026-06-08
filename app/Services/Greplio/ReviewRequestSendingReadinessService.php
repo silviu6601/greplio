@@ -3,6 +3,7 @@
 namespace App\Services\Greplio;
 
 use App\Constants\ReviewRequestChannel;
+use App\Constants\ReviewRequestRecipientStatus;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestSendingSetting;
 use App\Models\Tenant;
@@ -10,7 +11,7 @@ use App\Models\Tenant;
 class ReviewRequestSendingReadinessService
 {
     /**
-     * @return array{is_ready: bool, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>}
+     * @return array{is_ready: bool, selected_eligible_leads_count: int, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>, checklist: array<string, array{label: string, status: string, message: string}>}
      */
     public function checkEmail(Tenant $tenant): array
     {
@@ -18,7 +19,7 @@ class ReviewRequestSendingReadinessService
     }
 
     /**
-     * @return array{is_ready: bool, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>}
+     * @return array{is_ready: bool, selected_eligible_leads_count: int, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>, checklist: array<string, array{label: string, status: string, message: string}>}
      */
     public function checkSms(Tenant $tenant): array
     {
@@ -26,7 +27,7 @@ class ReviewRequestSendingReadinessService
     }
 
     /**
-     * @return array{is_ready: bool, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>}
+     * @return array{is_ready: bool, selected_eligible_leads_count: int, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>, checklist: array<string, array{label: string, status: string, message: string}>}
      */
     public function checkEmailSetting(?ReviewRequestSendingSetting $setting): array
     {
@@ -39,7 +40,7 @@ class ReviewRequestSendingReadinessService
     }
 
     /**
-     * @return array{is_ready: bool, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>}
+     * @return array{is_ready: bool, selected_eligible_leads_count: int, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>, checklist: array<string, array{label: string, status: string, message: string}>}
      */
     public function checkSmsSetting(?ReviewRequestSendingSetting $setting): array
     {
@@ -52,7 +53,7 @@ class ReviewRequestSendingReadinessService
     }
 
     /**
-     * @return array{is_ready: bool, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>}
+     * @return array{is_ready: bool, selected_eligible_leads_count: int, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>, checklist: array<string, array{label: string, status: string, message: string}>}
      */
     public function checkComplianceOnly(Tenant $tenant): array
     {
@@ -64,13 +65,15 @@ class ReviewRequestSendingReadinessService
     }
 
     /**
-     * @return array{is_ready: bool, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>}
+     * @return array{is_ready: bool, selected_eligible_leads_count: int, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>, checklist: array<string, array{label: string, status: string, message: string}>}
      */
     public function check(Tenant $tenant, ?ReviewRequestCampaign $campaign = null): array
     {
         $errors = [];
         $warnings = [];
         $info = [];
+        $checklist = [];
+        $selectedEligibleLeadsCount = 0;
         $setting = $tenant->reviewRequestSendingSetting;
 
         if ($setting === null) {
@@ -80,24 +83,73 @@ class ReviewRequestSendingReadinessService
         $this->checkCompliance($setting, $errors);
 
         if ($campaign !== null) {
-            if (! filled($campaign->review_url)) {
-                $errors[] = 'This location does not have a review link yet. Add a Google review link or create a QR review asset before sending requests.';
-            }
+            $campaign = $campaign->fresh(['tenant.reviewRequestSendingSetting']) ?? $campaign;
+            $setting = $campaign->tenant->reviewRequestSendingSetting;
 
+            $senderErrors = [];
+            $senderWarnings = [];
             if ($campaign->channel === ReviewRequestChannel::EMAIL) {
-                $this->checkEmailSettings($setting, $errors, $warnings);
+                $this->checkEmailSettings($setting, $senderErrors, $senderWarnings);
             }
 
             if ($campaign->channel === ReviewRequestChannel::SMS) {
-                $this->checkSmsSettings($setting, $errors, $warnings);
+                $this->checkSmsSettings($setting, $senderErrors, $senderWarnings);
             }
 
-            if ($this->eligibleSelectedLeadCount($campaign) === 0) {
+            $errors = [...$errors, ...$senderErrors];
+            $warnings = [...$warnings, ...$senderWarnings];
+            $checklist['sender_configured'] = $this->checklistItem(
+                'Sender configured',
+                $senderErrors === [],
+                $senderErrors[0] ?? 'Ready',
+            );
+
+            $reviewLinkReady = filled($campaign->review_url);
+            if (! $reviewLinkReady) {
+                $errors[] = 'This location does not have a review link yet. Add a Google review link or create a QR review asset before sending requests.';
+            }
+            $checklist['review_link_available'] = $this->checklistItem(
+                'Review link available',
+                $reviewLinkReady,
+                $reviewLinkReady ? 'Ready' : 'Missing review link',
+            );
+
+            $messageResult = app(ReviewRequestComplianceValidator::class)
+                ->validateTemplate((string) $campaign->message_body, $campaign->subject, null, $campaign->channel);
+            if (! $messageResult['valid']) {
+                $errors[] = $messageResult['errors'][0] ?? 'Unsafe wording found.';
+            }
+            $checklist['message_compliant'] = $this->checklistItem(
+                'Message compliant',
+                $messageResult['valid'],
+                $messageResult['valid'] ? 'Ready' : ($messageResult['errors'][0] ?? 'Unsafe wording found'),
+            );
+
+            $complianceReady = $setting !== null && $setting->compliance_acknowledged_at !== null;
+            $checklist['compliance_acknowledged'] = $this->checklistItem(
+                'Compliance acknowledged',
+                $complianceReady,
+                $complianceReady ? 'Ready' : 'Needs acknowledgement',
+            );
+
+            $selectedEligibleLeadsCount = $this->eligibleSelectedLeadCount($campaign);
+            if ($selectedEligibleLeadsCount === 0) {
                 $errors[] = 'Add at least one eligible selected lead before sending.';
             }
+            $checklist['selected_eligible_leads'] = $this->checklistItem(
+                'Selected eligible leads',
+                $selectedEligibleLeadsCount > 0,
+                $selectedEligibleLeadsCount > 0 ? (string) $selectedEligibleLeadsCount : 'No eligible selected leads',
+            );
+
+            $checklist['scheduled_time'] = $this->checklistItem(
+                'Scheduled time',
+                true,
+                $campaign->scheduled_at?->toDayDateTimeString() ?? 'Not scheduled',
+            );
         }
 
-        return $this->result($errors, $warnings, $info);
+        return $this->result($errors, $warnings, $info, $selectedEligibleLeadsCount, $checklist);
     }
 
     /**
@@ -183,7 +235,7 @@ class ReviewRequestSendingReadinessService
     private function eligibleSelectedLeadCount(ReviewRequestCampaign $campaign): int
     {
         return $campaign->campaignRecipients()
-            ->where('status', 'pending')
+            ->where('status', ReviewRequestRecipientStatus::PENDING)
             ->where('is_selected', true)
             ->whereHas('recipient', function ($query) use ($campaign): void {
                 $query->whereNull('opted_out_at');
@@ -207,9 +259,10 @@ class ReviewRequestSendingReadinessService
      * @param  array<int, string>  $errors
      * @param  array<int, string>  $warnings
      * @param  array<int, string>  $info
-     * @return array{is_ready: bool, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>}
+     * @param  array<string, array{label: string, status: string, message: string}>  $checklist
+     * @return array{is_ready: bool, selected_eligible_leads_count: int, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>, checklist: array<string, array{label: string, status: string, message: string}>}
      */
-    private function result(array $errors, array $warnings, array $info = []): array
+    private function result(array $errors, array $warnings, array $info = [], int $selectedEligibleLeadsCount = 0, array $checklist = []): array
     {
         if ($errors === [] && $info === []) {
             $info[] = 'Review request sending is ready.';
@@ -217,9 +270,23 @@ class ReviewRequestSendingReadinessService
 
         return [
             'is_ready' => $errors === [],
+            'selected_eligible_leads_count' => $selectedEligibleLeadsCount,
             'errors' => array_values(array_unique($errors)),
             'warnings' => array_values(array_unique($warnings)),
             'info' => $info,
+            'checklist' => $checklist,
+        ];
+    }
+
+    /**
+     * @return array{label: string, status: string, message: string}
+     */
+    private function checklistItem(string $label, bool $ready, string $message): array
+    {
+        return [
+            'label' => $label,
+            'status' => $ready ? 'ready' : 'blocked',
+            'message' => $message,
         ];
     }
 }

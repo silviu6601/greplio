@@ -3,22 +3,31 @@
 namespace App\Services\Greplio;
 
 use App\Constants\ReviewRequestAssetStatus;
+use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\ReviewRequestAsset;
 
 class ReviewRequestReviewLinkResolver
 {
     /**
-     * @return array{url: ?string, source: ?string, warning: ?string, error: ?string}
+     * @return array{url: ?string, source: ?string, source_label: ?string, is_direct_review_link: bool, warning: ?string, error: ?string}
      */
     public function resolveForLocation(Location $location, ?ReviewRequestAsset $asset = null, ?string $manualOverride = null): array
+    {
+        return $this->resolveBestGoogleReviewUrl($location, $asset, $manualOverride);
+    }
+
+    /**
+     * @return array{url: ?string, source: ?string, source_label: ?string, is_direct_review_link: bool, warning: ?string, error: ?string}
+     */
+    public function resolveBestGoogleReviewUrl(Location $location, ?ReviewRequestAsset $asset = null, ?string $manualOverride = null): array
     {
         if (filled($manualOverride)) {
             if (! filter_var($manualOverride, FILTER_VALIDATE_URL)) {
                 return $this->error('Advanced review link override must be a valid URL.');
             }
 
-            return $this->success((string) $manualOverride, 'manual_override');
+            return $this->success((string) $manualOverride, 'manual_override', 'Manual review link', false);
         }
 
         if ($asset !== null) {
@@ -27,7 +36,12 @@ class ReviewRequestReviewLinkResolver
             }
 
             if (filled($asset->review_link)) {
-                return $this->success((string) $asset->review_link, 'asset');
+                return $this->success((string) $asset->review_link, 'asset', $this->labelForUrl((string) $asset->review_link), $this->isDirectReviewUrl((string) $asset->review_link));
+            }
+
+            $assetPlaceId = $this->placeId(data_get($asset->metadata, 'place_id'));
+            if ($assetPlaceId !== null) {
+                return $this->success($this->writeReviewUrl($assetPlaceId), 'asset_place_id', 'Direct Google review link', true);
             }
         }
 
@@ -39,18 +53,82 @@ class ReviewRequestReviewLinkResolver
             ->first();
 
         if ($defaultAsset !== null && filled($defaultAsset->review_link)) {
-            return $this->success((string) $defaultAsset->review_link, 'asset');
+            return $this->success((string) $defaultAsset->review_link, 'asset', $this->labelForUrl((string) $defaultAsset->review_link), $this->isDirectReviewUrl((string) $defaultAsset->review_link));
+        }
+
+        $locationPlaceId = $this->placeId($location->google_place_id ?? null);
+        if ($locationPlaceId !== null) {
+            return $this->success($this->writeReviewUrl($locationPlaceId), 'location_place_id', 'Direct Google review link', true);
+        }
+
+        $identity = $location->externalLocationIdentities()
+            ->where(function ($query): void {
+                $query->whereNotNull('place_id')
+                    ->orWhere('external_id_type', 'place_id');
+            })
+            ->latest('id')
+            ->first();
+        $identityPlaceId = $this->placeId($identity?->place_id)
+            ?? $this->placeId($identity?->external_id_type === 'place_id' ? $identity?->external_id_value : null)
+            ?? $this->placeId(data_get($identity?->metadata, 'place_id'));
+
+        if ($identityPlaceId !== null) {
+            return $this->success($this->writeReviewUrl($identityPlaceId), 'identity_place_id', 'Direct Google review link', true);
+        }
+
+        $snapshot = BusinessProfileSnapshot::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->latest('synced_at')
+            ->latest('id')
+            ->first();
+        $snapshotPlaceId = $this->placeId(data_get($snapshot?->raw_payload, 'place_id'))
+            ?? $this->placeId(data_get($snapshot?->raw_payload, 'result.place_id'))
+            ?? $this->placeId(data_get($snapshot?->raw_payload, 'items.0.place_id'));
+
+        if ($snapshotPlaceId !== null) {
+            return $this->success($this->writeReviewUrl($snapshotPlaceId), 'snapshot_place_id', 'Direct Google review link', true);
+        }
+
+        $locationCid = $this->cid($location->cid ?? null) ?? $this->cidFromUrl((string) ($location->google_maps_url ?? ''));
+        if ($locationCid !== null) {
+            return $this->success($this->mapsCidUrl($locationCid), 'location_cid', 'Google Maps listing fallback', false);
+        }
+
+        $identityWithCid = $location->externalLocationIdentities()
+            ->where(function ($query): void {
+                $query->whereNotNull('cid')
+                    ->orWhere('external_id_type', 'cid');
+            })
+            ->latest('id')
+            ->first();
+        $identityCid = $this->cid($identityWithCid?->cid)
+            ?? $this->cid($identityWithCid?->external_id_type === 'cid' ? $identityWithCid?->external_id_value : null)
+            ?? $this->cid(data_get($identityWithCid?->metadata, 'cid'));
+
+        if ($identityCid !== null) {
+            return $this->success($this->mapsCidUrl($identityCid), 'identity_cid', 'Google Maps listing fallback', false);
+        }
+
+        $snapshotCid = $this->cid(data_get($snapshot?->raw_payload, 'cid'))
+            ?? $this->cid(data_get($snapshot?->raw_payload, 'result.cid'))
+            ?? $this->cid(data_get($snapshot?->raw_payload, 'items.0.cid'));
+
+        if ($snapshotCid !== null) {
+            return $this->success($this->mapsCidUrl($snapshotCid), 'snapshot_cid', 'Google Maps listing fallback', false);
         }
 
         $locationReviewUrl = $this->locationReviewUrl($location);
 
         if (filled($locationReviewUrl)) {
-            return $this->success($locationReviewUrl, 'location');
+            return $this->success($locationReviewUrl, 'location', $this->labelForUrl($locationReviewUrl), $this->isDirectReviewUrl($locationReviewUrl));
         }
 
         return [
             'url' => null,
             'source' => null,
+            'source_label' => null,
+            'is_direct_review_link' => false,
             'warning' => 'This location does not have a review link yet. Add a Google review link or create a QR review asset before sending requests.',
             'error' => 'This location does not have a review link yet. Add a Google review link or create a QR review asset before sending requests.',
         ];
@@ -68,28 +146,75 @@ class ReviewRequestReviewLinkResolver
     }
 
     /**
-     * @return array{url: string, source: string, warning: null, error: null}
+     * @return array{url: string, source: string, source_label: string, is_direct_review_link: bool, warning: null, error: null}
      */
-    private function success(string $url, string $source): array
+    private function success(string $url, string $source, string $sourceLabel, bool $isDirectReviewLink): array
     {
         return [
             'url' => $url,
             'source' => $source,
+            'source_label' => $sourceLabel,
+            'is_direct_review_link' => $isDirectReviewLink,
             'warning' => null,
             'error' => null,
         ];
     }
 
     /**
-     * @return array{url: null, source: null, warning: string, error: string}
+     * @return array{url: null, source: null, source_label: null, is_direct_review_link: false, warning: string, error: string}
      */
     private function error(string $message): array
     {
         return [
             'url' => null,
             'source' => null,
+            'source_label' => null,
+            'is_direct_review_link' => false,
             'warning' => $message,
             'error' => $message,
         ];
+    }
+
+    private function writeReviewUrl(string $placeId): string
+    {
+        return 'https://search.google.com/local/writereview?placeid='.$placeId;
+    }
+
+    private function mapsCidUrl(string $cid): string
+    {
+        return 'https://maps.google.com/?cid='.$cid;
+    }
+
+    private function placeId(mixed $placeId): ?string
+    {
+        $placeId = trim((string) $placeId);
+
+        return $placeId === '' ? null : $placeId;
+    }
+
+    private function cid(mixed $cid): ?string
+    {
+        $cid = trim((string) $cid);
+
+        return preg_match('/^[1-9][0-9]{9,24}$/', $cid) === 1 ? $cid : null;
+    }
+
+    private function cidFromUrl(string $url): ?string
+    {
+        if (preg_match('/[?&]cid=([0-9]{10,25})(?:&|$)/', $url, $matches) === 1) {
+            return $this->cid($matches[1]);
+        }
+
+        return null;
+    }
+
+    private function labelForUrl(string $url): string
+    {
+        return $this->isDirectReviewUrl($url) ? 'Direct Google review link' : 'Google Maps listing fallback';
+    }
+
+    private function isDirectReviewUrl(string $url): bool
+    {
+        return str_contains($url, 'search.google.com/local/writereview');
     }
 }

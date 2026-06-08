@@ -318,29 +318,9 @@ class ReviewRequestCampaignService
             ->groupBy('status')
             ->pluck('aggregate', 'status');
 
-        $eligibleCount = $campaign->campaignRecipients()
-            ->where('status', ReviewRequestRecipientStatus::PENDING)
-            ->where('is_selected', true)
-            ->whereHas('recipient', function ($query) use ($campaign): void {
-                $query->whereNull('opted_out_at');
-
-                if ($campaign->channel === ReviewRequestChannel::EMAIL) {
-                    $query->whereNotNull('email')
-                        ->where('email_consent', true)
-                        ->whereNull('email_opted_out_at');
-                }
-
-                if ($campaign->channel === ReviewRequestChannel::SMS) {
-                    $query->whereNotNull('phone_normalized')
-                        ->where('sms_consent', true)
-                        ->whereNull('sms_opted_out_at');
-                }
-            })
-            ->count();
-
         $campaign->updateQuietly([
             'total_recipients' => (int) $counts->sum(),
-            'eligible_recipients_count' => $eligibleCount,
+            'eligible_recipients_count' => $this->validateReadiness($campaign)['selected_eligible_leads_count'],
             'sent_count' => (int) ($counts[ReviewRequestRecipientStatus::SENT] ?? 0),
             'skipped_count' => (int) ($counts[ReviewRequestRecipientStatus::SKIPPED] ?? 0) + (int) ($counts[ReviewRequestRecipientStatus::OPTED_OUT] ?? 0),
             'failed_count' => (int) ($counts[ReviewRequestRecipientStatus::FAILED] ?? 0),

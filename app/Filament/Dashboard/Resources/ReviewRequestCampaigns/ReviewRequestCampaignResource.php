@@ -99,6 +99,11 @@ class ReviewRequestCampaignResource extends Resource
                             ->dehydrated()
                             ->url()
                             ->columnSpanFull(),
+                        Placeholder::make('review_link_source_label')
+                            ->label(__('Review link source'))
+                            ->content(fn (Get $get): string => self::reviewLinkSourceLabel($get('review_url_source')))
+                            ->visible(fn (Get $get): bool => filled($get('review_url')))
+                            ->columnSpanFull(),
                         TextInput::make('review_url_source')
                             ->hidden()
                             ->dehydrated(),
@@ -185,8 +190,15 @@ class ReviewRequestCampaignResource extends Resource
                 ->schema([
                     View::make('filament.dashboard.review-request-send-step'),
                     Callout::make(__('Sending is not ready yet'))
-                        ->description(__('Configure email or SMS settings, add eligible contacts, and confirm the review link before sending.'))
-                        ->warning(),
+                        ->description(fn (?ReviewRequestCampaign $record): string => self::firstReadinessError($record))
+                        ->warning()
+                        ->visible(fn (?ReviewRequestCampaign $record): bool => $record !== null && ! self::readiness($record)['is_ready']),
+                    Callout::make(__('Ready to send'))
+                        ->description(fn (?ReviewRequestCampaign $record): string => __('Selected eligible leads: :count', [
+                            'count' => self::readiness($record)['selected_eligible_leads_count'] ?? 0,
+                        ]))
+                        ->success()
+                        ->visible(fn (?ReviewRequestCampaign $record): bool => $record !== null && self::readiness($record)['is_ready']),
                 ])
                 ->columnSpanFull(),
             Section::make(__('Readiness checklist'))
@@ -195,22 +207,22 @@ class ReviewRequestCampaignResource extends Resource
                     Grid::make(2)->schema([
                         Placeholder::make('sender_configured')
                             ->label(__('Sender configured'))
-                            ->content(fn (?ReviewRequestCampaign $record): string => self::readinessItem($record, 'sender')),
+                            ->content(fn (?ReviewRequestCampaign $record): string => self::readinessMessage($record, 'sender_configured')),
                         Placeholder::make('review_link_available')
                             ->label(__('Review link available'))
-                            ->content(fn (?ReviewRequestCampaign $record): string => filled($record?->review_url) ? __('Ready') : __('Needs attention')),
+                            ->content(fn (?ReviewRequestCampaign $record): string => self::readinessMessage($record, 'review_link_available')),
                         Placeholder::make('message_compliant')
                             ->label(__('Message compliant'))
-                            ->content(__('Ready')),
+                            ->content(fn (?ReviewRequestCampaign $record): string => self::readinessMessage($record, 'message_compliant')),
                         Placeholder::make('compliance_acknowledged')
                             ->label(__('Compliance acknowledged'))
-                            ->content(fn (?ReviewRequestCampaign $record): string => self::readinessItem($record, 'compliance')),
+                            ->content(fn (?ReviewRequestCampaign $record): string => self::readinessMessage($record, 'compliance_acknowledged')),
                         Placeholder::make('selected_eligible_leads')
                             ->label(__('Selected eligible leads'))
-                            ->content(fn (?ReviewRequestCampaign $record): string => $record === null ? __('Save campaign first') : (string) $record->eligible_recipients_count),
+                            ->content(fn (?ReviewRequestCampaign $record): string => self::readinessMessage($record, 'selected_eligible_leads')),
                         Placeholder::make('scheduled_time')
                             ->label(__('Scheduled time'))
-                            ->content(fn (?ReviewRequestCampaign $record): string => $record?->scheduled_at?->toDayDateTimeString() ?? __('Not scheduled')),
+                            ->content(fn (?ReviewRequestCampaign $record): string => self::readinessMessage($record, 'scheduled_time')),
                     ]),
                 ])
                 ->columnSpanFull(),
@@ -391,25 +403,50 @@ class ReviewRequestCampaignResource extends Resource
         return null;
     }
 
-    private static function readinessItem(?ReviewRequestCampaign $record, string $item): string
+    /**
+     * @return array{is_ready: bool, selected_eligible_leads_count: int, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>, checklist: array<string, array{label: string, status: string, message: string}>}
+     */
+    public static function readiness(?ReviewRequestCampaign $record): array
+    {
+        if ($record === null) {
+            return [
+                'is_ready' => false,
+                'selected_eligible_leads_count' => 0,
+                'errors' => [__('Save campaign first')],
+                'warnings' => [],
+                'info' => [],
+                'checklist' => [],
+            ];
+        }
+
+        $record = $record->fresh(['tenant']) ?? $record;
+
+        return app(ReviewRequestSendingReadinessService::class)->check($record->tenant, $record);
+    }
+
+    private static function readinessMessage(?ReviewRequestCampaign $record, string $key): string
     {
         if ($record === null) {
             return __('Save campaign first');
         }
 
-        $record->loadMissing('tenant.reviewRequestSendingSetting');
-        $readiness = app(ReviewRequestSendingReadinessService::class);
+        return self::readiness($record)['checklist'][$key]['message'] ?? __('Needs attention');
+    }
 
-        if ($item === 'sender') {
-            $result = $record->channel === ReviewRequestChannel::EMAIL
-                ? $readiness->checkEmail($record->tenant)
-                : $readiness->checkSms($record->tenant);
+    private static function firstReadinessError(?ReviewRequestCampaign $record): string
+    {
+        return self::readiness($record)['errors'][0] ?? __('Ready to send');
+    }
 
-            return $result['is_ready'] ? __('Ready') : __('Needs attention');
-        }
-
-        $result = $readiness->checkComplianceOnly($record->tenant);
-
-        return $result['is_ready'] ? __('Ready') : __('Needs attention');
+    private static function reviewLinkSourceLabel(?string $source): string
+    {
+        return match ($source) {
+            'manual_override' => __('Manual review link'),
+            'asset' => __('Review request asset link'),
+            'asset_place_id', 'location_place_id', 'identity_place_id', 'snapshot_place_id' => __('Direct Google review link'),
+            'location_cid', 'identity_cid', 'snapshot_cid' => __('Google Maps listing fallback'),
+            'location' => __('Google Maps listing fallback'),
+            default => __('Review link'),
+        };
     }
 }

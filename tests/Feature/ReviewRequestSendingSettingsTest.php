@@ -6,10 +6,15 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\ListReviewRequestCampaigns;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\Pages\CreateReviewRequestSendingSetting;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\Pages\EditReviewRequestSendingSetting;
+use App\Mail\Greplio\ReviewRequestTestMail;
+use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestSendingReadinessService;
 use Filament\Facades\Filament;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 
 class ReviewRequestSendingSettingsTest extends FeatureTest
@@ -70,6 +75,10 @@ class ReviewRequestSendingSettingsTest extends FeatureTest
             ->assertSee('Account SID')
             ->assertSee('Auth token')
             ->assertSee('Configured')
+            ->assertSee('saved')
+            ->assertSee('A credential is saved. Leave this blank unless you want to replace it.')
+            ->assertSee('Send Test Email')
+            ->assertSee('Send Test SMS')
             ->assertDontSee('smtp-secret-value')
             ->assertDontSee('imap-secret-value')
             ->assertDontSee('ACCLIENT123')
@@ -167,5 +176,153 @@ class ReviewRequestSendingSettingsTest extends FeatureTest
 
         Livewire::test(ListReviewRequestCampaigns::class)
             ->assertSee('SMS is not ready');
+    }
+
+    public function test_send_test_email_requires_valid_recipient_and_uses_tenant_smtp_settings(): void
+    {
+        Mail::fake();
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
+        ]);
+        $setting = ReviewRequestSendingSetting::factory()->readyForEmail()->create([
+            'tenant_id' => $tenant->id,
+            'smtp_host' => 'smtp.tenant.test',
+            'smtp_port' => 2525,
+            'smtp_username' => 'tenant-smtp-user',
+            'smtp_password_encrypted' => 'tenant-smtp-password',
+            'from_name' => 'Tenant Reviews',
+            'from_email' => 'reviews@tenant.test',
+            'reply_to_email' => 'support@tenant.test',
+        ]);
+        $campaignRecipientCount = ReviewRequestCampaignRecipient::query()->count();
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(EditReviewRequestSendingSetting::class, ['record' => $setting->id])
+            ->callAction('sendTestEmail', [
+                'recipient_email' => 'not-an-email',
+            ])
+            ->assertHasActionErrors(['recipient_email']);
+
+        Livewire::test(EditReviewRequestSendingSetting::class, ['record' => $setting->id])
+            ->callAction('sendTestEmail', [
+                'recipient_email' => 'owner@example.test',
+                'subject' => 'Settings test',
+                'message' => 'This is a safe test message.',
+            ])
+            ->assertHasNoActionErrors();
+
+        Mail::assertSent(ReviewRequestTestMail::class, 1);
+        $this->assertSame('smtp', config('mail.mailers.review_request_tenant_smtp_'.$tenant->id.'.transport'));
+        $this->assertSame('smtp.tenant.test', config('mail.mailers.review_request_tenant_smtp_'.$tenant->id.'.host'));
+        $this->assertSame('tenant-smtp-user', config('mail.mailers.review_request_tenant_smtp_'.$tenant->id.'.username'));
+        $this->assertSame('tenant-smtp-password', config('mail.mailers.review_request_tenant_smtp_'.$tenant->id.'.password'));
+        $this->assertSame($campaignRecipientCount, ReviewRequestCampaignRecipient::query()->count());
+    }
+
+    public function test_send_test_email_fails_cleanly_when_smtp_readiness_is_missing(): void
+    {
+        Mail::fake();
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
+        ]);
+        $setting = ReviewRequestSendingSetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'email_enabled' => true,
+            'smtp_password_encrypted' => null,
+            'from_name' => 'Tenant Reviews',
+            'from_email' => 'reviews@tenant.test',
+        ]);
+        $campaignRecipientCount = ReviewRequestCampaignRecipient::query()->count();
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(EditReviewRequestSendingSetting::class, ['record' => $setting->id])
+            ->callAction('sendTestEmail', [
+                'recipient_email' => 'owner@example.test',
+            ])
+            ->assertHasNoActionErrors()
+            ->assertDontSee('secret-password');
+
+        Mail::assertNothingSent();
+        $this->assertSame($campaignRecipientCount, ReviewRequestCampaignRecipient::query()->count());
+    }
+
+    public function test_send_test_sms_requires_valid_recipient_and_uses_tenant_twilio_settings(): void
+    {
+        Http::fake([
+            'api.twilio.com/*' => Http::response(['sid' => 'SMTEST'], 201),
+        ]);
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
+        ]);
+        $setting = ReviewRequestSendingSetting::factory()->readyForSms()->create([
+            'tenant_id' => $tenant->id,
+            'twilio_account_sid_encrypted' => 'ACTESTTENANT',
+            'twilio_auth_token_encrypted' => 'tenant-twilio-token',
+            'twilio_from_number' => '+15555550199',
+        ]);
+        $campaignRecipientCount = ReviewRequestCampaignRecipient::query()->count();
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(EditReviewRequestSendingSetting::class, ['record' => $setting->id])
+            ->callAction('sendTestSms', [
+                'recipient_phone' => 'abc',
+            ])
+            ->assertHasActionErrors(['recipient_phone']);
+
+        Livewire::test(EditReviewRequestSendingSetting::class, ['record' => $setting->id])
+            ->callAction('sendTestSms', [
+                'recipient_phone' => '+15555550123',
+                'message' => 'This is a test SMS from your Greplio review request settings. Reply STOP to opt out.',
+            ])
+            ->assertHasNoActionErrors();
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/Accounts/ACTESTTENANT/Messages.json')
+            && $request->hasHeader('Authorization', 'Basic '.base64_encode('ACTESTTENANT:tenant-twilio-token'))
+            && $request['To'] === '+15555550123');
+        $this->assertSame($campaignRecipientCount, ReviewRequestCampaignRecipient::query()->count());
+    }
+
+    public function test_send_test_sms_fails_cleanly_when_twilio_readiness_is_missing(): void
+    {
+        Http::fake();
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
+        ]);
+        $setting = ReviewRequestSendingSetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'sms_enabled' => true,
+            'twilio_account_sid_encrypted' => 'ACTESTTENANT',
+            'twilio_auth_token_encrypted' => null,
+            'twilio_from_number' => '+15555550199',
+        ]);
+        $campaignRecipientCount = ReviewRequestCampaignRecipient::query()->count();
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(EditReviewRequestSendingSetting::class, ['record' => $setting->id])
+            ->callAction('sendTestSms', [
+                'recipient_phone' => '+15555550123',
+            ])
+            ->assertHasNoActionErrors()
+            ->assertDontSee('ACTESTTENANT');
+
+        Http::assertNothingSent();
+        $this->assertSame($campaignRecipientCount, ReviewRequestCampaignRecipient::query()->count());
     }
 }

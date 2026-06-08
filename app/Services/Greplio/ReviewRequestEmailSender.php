@@ -3,6 +3,7 @@
 namespace App\Services\Greplio;
 
 use App\Mail\Greplio\ReviewRequestMail;
+use App\Mail\Greplio\ReviewRequestTestMail;
 use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRequestSendingSetting;
 use Illuminate\Support\Facades\Mail;
@@ -25,7 +26,22 @@ class ReviewRequestEmailSender
         );
     }
 
-    private function configureTenantMailer(ReviewRequestSendingSetting $setting): string
+    public function sendTest(ReviewRequestSendingSetting $setting, string $recipientEmail, string $subject, string $message): void
+    {
+        $mailer = Mail::mailer($this->configureTenantMailer($setting));
+
+        $mailer->to($recipientEmail)->send(
+            new ReviewRequestTestMail(
+                messageBody: $message,
+                subjectLine: $subject,
+                fromName: $setting->from_name,
+                fromEmail: $setting->from_email,
+                replyToEmail: $setting->reply_to_email,
+            ),
+        );
+    }
+
+    public function configureTenantMailer(ReviewRequestSendingSetting $setting): string
     {
         if (! filled($setting->smtp_host)) {
             return (string) config('mail.default');
