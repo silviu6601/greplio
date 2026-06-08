@@ -5,11 +5,16 @@ namespace App\Filament\Dashboard\Resources\BusinessProfileSyncRuns;
 use App\Constants\ReviewSyncStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\Pages\ManageBusinessProfileSyncRuns;
+use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
 use App\Models\BusinessProfileSyncRun;
 use App\Models\Location;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -17,6 +22,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 class BusinessProfileSyncRunResource extends Resource
@@ -94,6 +100,71 @@ class BusinessProfileSyncRunResource extends Resource
                         ReviewSyncStatus::COMPLETED => __('Completed'),
                         ReviewSyncStatus::FAILED => __('Failed'),
                     ]),
+            ])
+            ->emptyStateHeading(__('No Business Profile sync runs yet'))
+            ->emptyStateDescription(__('No Business Profile snapshot yet. Run Sync Business Profile Now or wait for the daily scheduled sync.'))
+            ->recordActions([
+                Action::make('retryFailed')
+                    ->label(__('Retry Failed'))
+                    ->icon('heroicon-o-arrow-path')
+                    ->visible(fn (BusinessProfileSyncRun $record): bool => $record->status === ReviewSyncStatus::FAILED)
+                    ->requiresConfirmation()
+                    ->action(function (BusinessProfileSyncRun $record): void {
+                        if ($record->tenant_id !== Filament::getTenant()->id || $record->location_id === null) {
+                            return;
+                        }
+
+                        $record->update([
+                            'status' => ReviewSyncStatus::PENDING,
+                            'error_message' => null,
+                            'finished_at' => null,
+                        ]);
+
+                        DataForSeoBusinessProfileSyncJob::dispatch($record->location_id, $record->external_location_identity_id, ['force' => true], $record->id);
+
+                        Notification::make()
+                            ->title(__('Business Profile sync retry queued.'))
+                            ->success()
+                            ->send();
+                    }),
+            ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                    BulkAction::make('retryFailedSelected')
+                        ->label(__('Retry Failed Selected'))
+                        ->icon('heroicon-o-arrow-path')
+                        ->requiresConfirmation()
+                        ->action(function (Collection $records): void {
+                            $queued = 0;
+                            $skipped = 0;
+
+                            foreach ($records as $record) {
+                                if ($record->tenant_id !== Filament::getTenant()->id || $record->status !== ReviewSyncStatus::FAILED || $record->location_id === null) {
+                                    $skipped++;
+
+                                    continue;
+                                }
+
+                                $record->update([
+                                    'status' => ReviewSyncStatus::PENDING,
+                                    'error_message' => null,
+                                    'finished_at' => null,
+                                ]);
+
+                                DataForSeoBusinessProfileSyncJob::dispatch($record->location_id, $record->external_location_identity_id, ['force' => true], $record->id);
+                                $queued++;
+                            }
+
+                            Notification::make()
+                                ->title(__('Retry queued: :queued. Skipped: :skipped.', [
+                                    'queued' => $queued,
+                                    'skipped' => $skipped,
+                                ]))
+                                ->success()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                ]),
             ])
             ->defaultSort('started_at', 'desc');
     }

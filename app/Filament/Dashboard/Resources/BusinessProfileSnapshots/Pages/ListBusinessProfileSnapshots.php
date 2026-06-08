@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Pages;
 
 use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\BusinessProfileSnapshotResource;
 use App\Models\Location;
+use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\DataForSeoLocationSyncDispatchService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -50,6 +51,13 @@ class ListBusinessProfileSnapshots extends ListRecords
 
                         return;
                     } catch (Throwable $exception) {
+                        app(DataForSeoDiagnosticsLogger::class)->warning('dataforseo.business_profile.dispatch_exception', [
+                            'tenant_id' => Filament::getTenant()?->id,
+                            'location_id' => $location->id,
+                            'exception_class' => $exception::class,
+                            'message' => $exception->getMessage(),
+                        ]);
+
                         Notification::make()
                             ->warning()
                             ->title(__('Sync not queued'))

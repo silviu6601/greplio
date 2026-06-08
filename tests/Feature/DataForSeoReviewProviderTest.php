@@ -8,6 +8,7 @@ use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\ProviderRawPayload;
 use App\Models\Review;
+use App\Models\ReviewAnalysisResult;
 use App\Models\ReviewAnalysisSource;
 use App\Models\ReviewSyncRun;
 use App\Services\Greplio\DataForSeoRawPayloadSanitizer;
@@ -346,6 +347,15 @@ class DataForSeoReviewProviderTest extends FeatureTest
         $this->assertArrayNotHasKey('profile_image_url', $analysisSource->input_json);
         $this->assertArrayNotHasKey('images', $analysisSource->input_json);
         $this->assertArrayNotHasKey('xpath', $analysisSource->input_json);
+
+        $analysisResult = ReviewAnalysisResult::query()
+            ->where('review_id', $review->id)
+            ->firstOrFail();
+
+        $this->assertSame($analysisSource->id, $analysisResult->review_analysis_source_id);
+        $this->assertSame('positive', $analysisResult->sentiment);
+        $this->assertSame('none', $analysisResult->risk_level);
+        $this->assertSame('quick service', $analysisResult->review_highlights[0]['items'][0]);
     }
 
     public function test_data_for_seo_raw_payload_sanitizer_removes_secrets_and_preserves_analysis_content(): void

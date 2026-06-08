@@ -2,10 +2,17 @@
 
 namespace App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Tables;
 
+use App\Models\BusinessProfileSnapshot;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\ViewAction;
+use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 
 class BusinessProfileSnapshotsTable
 {
@@ -56,7 +63,61 @@ class BusinessProfileSnapshotsTable
             ])
             ->recordActions([
                 ViewAction::make(),
+                Action::make('deleteSnapshot')
+                    ->label(__('Delete Snapshot'))
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalDescription(__('This deletes only the selected synced Business Profile snapshot. It does not delete the location or reviews.'))
+                    ->action(function (BusinessProfileSnapshot $record): void {
+                        if ($record->tenant_id !== Filament::getTenant()->id) {
+                            return;
+                        }
+
+                        $record->delete();
+
+                        Notification::make()
+                            ->title(__('Business Profile snapshot deleted.'))
+                            ->success()
+                            ->send();
+                    }),
             ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                    BulkAction::make('deleteSelectedSnapshots')
+                        ->label(__('Delete Selected Snapshots'))
+                        ->icon('heroicon-o-trash')
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->modalDescription(__('This deletes selected synced Business Profile snapshots only. Locations, reviews, and sync history are kept.'))
+                        ->action(function (Collection $records): void {
+                            $deleted = 0;
+                            $skipped = 0;
+
+                            foreach ($records as $record) {
+                                if ($record->tenant_id !== Filament::getTenant()->id) {
+                                    $skipped++;
+
+                                    continue;
+                                }
+
+                                $record->delete();
+                                $deleted++;
+                            }
+
+                            Notification::make()
+                                ->title(__('Deleted: :deleted. Skipped: :skipped.', [
+                                    'deleted' => $deleted,
+                                    'skipped' => $skipped,
+                                ]))
+                                ->success()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                ]),
+            ])
+            ->emptyStateHeading(__('No Business Profile snapshots yet'))
+            ->emptyStateDescription(__('No synced Business Profile data yet. Run Sync Business Profile Now to populate ratings, review counts, and categories.'))
             ->defaultSort('synced_at', 'desc');
     }
 }
