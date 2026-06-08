@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\Greplio\ReviewRequestOptOutController;
+use App\Http\Controllers\Greplio\ReviewRequestTwilioStopWebhookController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PaymentProviders\PaddleController;
@@ -15,6 +16,7 @@ use App\Services\SessionService;
 use App\Services\TenantCreationService;
 use App\Services\UserDashboardService;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +40,10 @@ Route::get('/', function () {
 
 Route::get('/review-requests/opt-out/{token}', ReviewRequestOptOutController::class)
     ->name('review-requests.opt-out');
+
+Route::post('/webhooks/twilio/review-requests/stop', ReviewRequestTwilioStopWebhookController::class)
+    ->withoutMiddleware([VerifyCsrfToken::class])
+    ->name('webhooks.twilio.review-requests.stop');
 
 Route::get('/dashboard', function (UserDashboardService $dashboardService) {
     return redirect($dashboardService->getUserDashboardUrl(Auth::user()));

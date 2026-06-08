@@ -32,7 +32,7 @@ class ReviewRequestCampaignProfessionalFlowTest extends FeatureTest
             ->assertSee('Review Requests')
             ->assertSee('Create Campaign')
             ->assertSee('Sending Settings')
-            ->assertSee('Export Leads')
+            ->assertSee('Export All Leads')
             ->assertSee('Email is not ready')
             ->assertSee('SMS is not ready');
     }

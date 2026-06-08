@@ -29,10 +29,6 @@ class ListReviewRequestCampaigns extends ListRecords
         return [
             CreateAction::make()
                 ->label(__('Create Campaign')),
-            Action::make('importLeads')
-                ->label(__('Import Leads'))
-                ->icon('heroicon-o-arrow-up-tray')
-                ->url(fn (): string => static::getResource()::getUrl('create')),
             Action::make('downloadSampleCsv')
                 ->label(__('Download Sample CSV'))
                 ->icon('heroicon-o-arrow-down-tray')
@@ -42,7 +38,7 @@ class ListReviewRequestCampaigns extends ListRecords
                     ['Content-Type' => 'text/csv'],
                 )),
             Action::make('exportLeads')
-                ->label(__('Export Leads'))
+                ->label(__('Export All Leads'))
                 ->icon('heroicon-o-document-arrow-down')
                 ->action(fn () => response()->streamDownload(
                     fn () => print app(ReviewRequestLeadExportService::class)->forTenant(Filament::getTenant()),
@@ -110,7 +106,7 @@ class ListReviewRequestCampaigns extends ListRecords
         if (! $readiness->checkEmail($tenant)['is_ready']) {
             $warnings[] = [
                 'title' => __('Email is not ready'),
-                'description' => __('Email requires tenant SMTP settings, a from address, and compliance acknowledgement.'),
+                'description' => __('Email requires tenant SMTP settings and a from address.'),
                 'action' => __('Configure Email'),
             ];
         }
@@ -118,7 +114,7 @@ class ListReviewRequestCampaigns extends ListRecords
         if (! $readiness->checkSms($tenant)['is_ready']) {
             $warnings[] = [
                 'title' => __('SMS is not ready'),
-                'description' => __('SMS requires tenant Twilio settings, a sender, and compliance acknowledgement.'),
+                'description' => __('SMS requires tenant Twilio settings and a sender.'),
                 'action' => __('Configure SMS'),
             ];
         }

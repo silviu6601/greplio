@@ -16,6 +16,7 @@ use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestTemplate;
 use App\Services\Greplio\ReviewRequestCampaignService;
 use App\Services\Greplio\ReviewRequestDefaultTemplateService;
+use App\Services\Greplio\ReviewRequestLeadExportService;
 use App\Services\Greplio\ReviewRequestReviewLinkResolver;
 use App\Services\Greplio\ReviewRequestSampleCsvService;
 use App\Services\Greplio\ReviewRequestSendingReadinessService;
@@ -23,6 +24,7 @@ use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
@@ -254,6 +256,16 @@ class ReviewRequestCampaignResource extends Resource
                         ->requiresConfirmation()
                         ->visible(fn (ReviewRequestCampaign $record): bool => in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::SCHEDULED], true))
                         ->action(fn (ReviewRequestCampaign $record) => $record->update(['status' => ReviewRequestCampaignStatus::CANCELLED])),
+                    Action::make('exportCampaignLeads')
+                        ->label(__('Export Campaign Leads'))
+                        ->action(fn (ReviewRequestCampaign $record) => response()->streamDownload(
+                            fn () => print app(ReviewRequestLeadExportService::class)->forCampaign($record),
+                            'review-request-campaign-leads.csv',
+                            ['Content-Type' => 'text/csv'],
+                        )),
+                    DeleteAction::make()
+                        ->label(__('Delete'))
+                        ->visible(fn (ReviewRequestCampaign $record): bool => in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::FAILED, ReviewRequestCampaignStatus::CANCELLED], true)),
                 ]),
             ])
             ->emptyStateActions([

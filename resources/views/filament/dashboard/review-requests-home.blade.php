@@ -11,9 +11,6 @@
                     <a href="{{ $settingsUrl }}" class="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
                         {{ __('Sending Settings') }}
                     </a>
-                    <a href="{{ $createUrl }}" class="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                        {{ __('Import Leads') }}
-                    </a>
                     <a download="review-request-leads-sample.csv" href="data:text/csv;charset=utf-8,{{ rawurlencode($sampleCsvContent) }}" class="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
                         {{ __('Download Sample CSV') }}
                     </a>

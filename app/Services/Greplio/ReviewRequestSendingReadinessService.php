@@ -33,7 +33,6 @@ class ReviewRequestSendingReadinessService
         $errors = [];
         $warnings = [];
 
-        $this->checkCompliance($setting, $errors);
         $this->checkEmailSettings($setting, $errors, $warnings);
 
         return $this->result($errors, $warnings);
@@ -47,7 +46,6 @@ class ReviewRequestSendingReadinessService
         $errors = [];
         $warnings = [];
 
-        $this->checkCompliance($setting, $errors);
         $this->checkSmsSettings($setting, $errors, $warnings);
 
         return $this->result($errors, $warnings);

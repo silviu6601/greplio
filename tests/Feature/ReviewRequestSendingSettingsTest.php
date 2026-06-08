@@ -61,11 +61,18 @@ class ReviewRequestSendingSettingsTest extends FeatureTest
         $this->assertNotNull($setting->compliance_acknowledged_at);
 
         Livewire::test(EditReviewRequestSendingSetting::class, ['record' => $setting->id])
+            ->assertSee('Sending Settings')
+            ->assertSee('Connect your email and SMS senders for review request campaigns.')
+            ->assertSee('Back to Review Requests')
             ->assertSee('SMTP is used to send review request emails from your business email address.')
             ->assertSee('Use your own Twilio account')
             ->assertSee('Twilio credentials saved')
+            ->assertSee('Account SID')
+            ->assertSee('Auth token')
+            ->assertSee('Configured')
             ->assertDontSee('smtp-secret-value')
             ->assertDontSee('imap-secret-value')
+            ->assertDontSee('ACCLIENT123')
             ->assertDontSee('twilio-secret-value');
     }
 
@@ -137,5 +144,28 @@ class ReviewRequestSendingSettingsTest extends FeatureTest
             ->assertSee('Ready')
             ->assertDontSee('Email is not ready')
             ->assertDontSee('SMS is not ready');
+    }
+
+    public function test_sms_warning_is_shown_when_twilio_token_is_missing(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
+        ]);
+        ReviewRequestSendingSetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'sms_enabled' => true,
+            'twilio_account_sid_encrypted' => 'ACTENANT123',
+            'twilio_auth_token_encrypted' => null,
+            'twilio_from_number' => '+15555550199',
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(ListReviewRequestCampaigns::class)
+            ->assertSee('SMS is not ready');
     }
 }

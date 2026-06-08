@@ -74,12 +74,14 @@ class ReviewRequestCsvUploadTest extends FeatureTest
         $summary = app(ReviewRequestRecipientImportService::class)->import($tenant, $location, implode("\n", [
             'first_name,last_name,email,phone,email_consent,sms_consent,channel_preference,consent_source,consented_at,consent_note',
             'Dupe,Example,dupe-csv@example.com,,yes,no,email,csv,,',
+            'Dupe,Again,dupe-csv@example.com,,yes,no,email,csv,,',
             'Bad,Email,not-an-email,,yes,no,email,csv,,',
         ]));
 
         $this->assertSame(2, $summary['skipped_rows']);
         $this->assertSame(1, $summary['duplicate_rows']);
         $this->assertSame(1, $summary['invalid_rows']);
+        $this->assertSame(1, $summary['imported_rows']);
         $this->assertNotEmpty($summary['row_errors']);
     }
 }

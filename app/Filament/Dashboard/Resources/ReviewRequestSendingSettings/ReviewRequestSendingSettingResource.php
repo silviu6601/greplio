@@ -144,6 +144,15 @@ class ReviewRequestSendingSettingResource extends Resource
                         Placeholder::make('twilio_saved_status')
                             ->label(__('Credentials'))
                             ->content(fn (?ReviewRequestSendingSetting $record): string => self::hasSavedTwilioCredentials($record) ? __('Twilio credentials saved') : __('Twilio credentials missing')),
+                        Placeholder::make('twilio_account_sid_status')
+                            ->label(__('Account SID'))
+                            ->content(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_account_sid_encrypted) ? __('Configured') : __('Missing')),
+                        Placeholder::make('twilio_auth_token_status')
+                            ->label(__('Auth token'))
+                            ->content(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_auth_token_encrypted) ? __('Configured') : __('Missing')),
+                        Placeholder::make('twilio_messaging_service_sid_status')
+                            ->label(__('Messaging Service SID'))
+                            ->content(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_messaging_service_sid_encrypted) ? __('Configured') : __('Optional')),
                         Placeholder::make('twilio_help')
                             ->label(__('How to find these settings'))
                             ->content(__('Find these values in your Twilio Console.'))

@@ -12,6 +12,8 @@ use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestCampaignService;
 use App\Services\Greplio\ReviewRequestLeadExportService;
 use App\Services\Greplio\ReviewRequestOptOutService;
+use App\Services\Greplio\ReviewRequestTemplateRenderer;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
 class ReviewRequestGdprOptOutTest extends FeatureTest
@@ -81,6 +83,35 @@ class ReviewRequestGdprOptOutTest extends FeatureTest
         $this->assertSame(1, $campaign->skipped_count);
     }
 
+    public function test_email_rendered_body_contains_tokenized_unsubscribe_link(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $campaign = ReviewRequestCampaign::factory()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::EMAIL,
+        ]);
+        $recipient = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email_consent' => true,
+        ]);
+        $campaignRecipient = app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $recipient);
+
+        app(ReviewRequestTemplateRenderer::class)->snapshotCampaignRecipient($campaignRecipient);
+
+        $this->assertStringContainsString(route('review-requests.opt-out', ['token' => $recipient->unsubscribe_token]), $campaignRecipient->personalized_body);
+        $this->assertStringNotContainsString('{{Opt Out Link}}', $campaignRecipient->personalized_body);
+    }
+
+    public function test_invalid_unsubscribe_token_returns_generic_safe_page(): void
+    {
+        $this->get(route('review-requests.opt-out', ['token' => 'not-a-real-token']))
+            ->assertOk()
+            ->assertSee('You have been unsubscribed from future review requests.')
+            ->assertDontSee('not-a-real-token');
+    }
+
     public function test_sms_stop_service_marks_sms_opt_out(): void
     {
         $tenant = $this->createTenant();
@@ -98,6 +129,55 @@ class ReviewRequestGdprOptOutTest extends FeatureTest
         $this->assertSame(1, $count);
         $this->assertNotNull($recipient->sms_opted_out_at);
         $this->assertSame('sms_stop', $recipient->opt_out_reason);
+    }
+
+    public function test_sms_stop_webhook_opts_out_phone_and_future_sms_send_skips_it(): void
+    {
+        Http::fake([
+            'api.twilio.com/*' => Http::response(['sid' => 'SM123'], 201),
+        ]);
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ReviewRequestSendingSetting::factory()->readyForSms()->create([
+            'tenant_id' => $tenant->id,
+            'twilio_account_sid_encrypted' => 'ACTENANT123',
+            'twilio_auth_token_encrypted' => 'tenant-token',
+            'twilio_from_number' => '+15555550199',
+        ]);
+        $campaign = ReviewRequestCampaign::factory()->sms()->ready()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::SMS,
+        ]);
+        $stopped = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'phone' => '+15555550123',
+            'sms_consent' => true,
+        ]);
+        $eligible = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'phone' => '+15555550124',
+            'sms_consent' => true,
+        ]);
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $stopped);
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $eligible);
+
+        $this->post(route('webhooks.twilio.review-requests.stop'), [
+            'From' => '+1 (555) 555-0123',
+            'To' => '+15555550199',
+            'Body' => 'STOP',
+        ])->assertOk()
+            ->assertSee('You have been unsubscribed from future review requests.');
+
+        $this->assertNotNull($stopped->refresh()->sms_opted_out_at);
+
+        $campaign = app(ReviewRequestCampaignService::class)->sendCampaign($campaign);
+
+        Http::assertSentCount(1);
+        $this->assertSame(1, $campaign->sent_count);
+        $this->assertSame(1, $campaign->skipped_count);
     }
 
     public function test_export_campaign_leads_includes_only_campaign_leads(): void

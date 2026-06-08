@@ -12,6 +12,7 @@ use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRequestRecipient;
 use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestCampaignService;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
@@ -78,6 +79,8 @@ class ReviewRequestSendingTest extends FeatureTest
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
         ReviewRequestSendingSetting::factory()->readyForSms()->create([
             'tenant_id' => $tenant->id,
+            'twilio_account_sid_encrypted' => 'ACTENANT123',
+            'twilio_auth_token_encrypted' => 'tenant-token',
             'sms_from_number' => '+15555550199',
         ]);
         $campaign = ReviewRequestCampaign::factory()->sms()->ready()->create([
@@ -91,6 +94,8 @@ class ReviewRequestSendingTest extends FeatureTest
         $campaignRecipient = $campaign->campaignRecipients()->first();
 
         Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/Accounts/ACTENANT123/Messages.json')
+            && $request->hasHeader('Authorization', 'Basic '.base64_encode('ACTENANT123:tenant-token')));
         $this->assertSame(1, $campaign->sent_count);
         $this->assertSame('SM123', $campaignRecipient->metadata['provider_message_id']);
     }

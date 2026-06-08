@@ -39,10 +39,11 @@ class ReviewRequestRecipientImportTest extends FeatureTest
         $summary = app(ReviewRequestRecipientImportService::class)->import($tenant, $location, $csv);
 
         $this->assertSame(4, $summary['total_rows']);
-        $this->assertSame(1, $summary['imported_rows']);
-        $this->assertSame(3, $summary['skipped_rows']);
+        $this->assertSame(2, $summary['imported_rows']);
+        $this->assertSame(2, $summary['skipped_rows']);
         $this->assertSame(2, $summary['invalid_rows']);
-        $this->assertSame(1, $summary['duplicate_rows']);
+        $this->assertSame(0, $summary['duplicate_rows']);
         $this->assertTrue(ReviewRequestRecipient::query()->where('email', 'ana@example.com')->exists());
+        $this->assertContains(ReviewRequestRecipient::query()->where('email', 'duplicate@example.com')->firstOrFail()->id, $summary['recipient_ids']);
     }
 }

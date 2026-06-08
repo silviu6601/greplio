@@ -5,13 +5,19 @@ namespace Tests\Feature;
 use App\Constants\ReviewRequestCampaignStatus;
 use App\Constants\ReviewRequestChannel;
 use App\Constants\ReviewRequestRecipientStatus;
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\EditReviewRequestCampaign;
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\RelationManagers\CampaignRecipientsRelationManager;
 use App\Mail\Greplio\ReviewRequestMail;
 use App\Models\Location;
 use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRequestRecipient;
 use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestCampaignService;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Mail;
+use Livewire\Livewire;
 
 class ReviewRequestLeadSelectionTest extends FeatureTest
 {
@@ -57,5 +63,36 @@ class ReviewRequestLeadSelectionTest extends FeatureTest
         $this->assertSame(0, $campaign->skipped_count);
         $this->assertSame(ReviewRequestRecipientStatus::PENDING, $excludedCampaignRecipient->refresh()->status);
         $this->assertSame(ReviewRequestCampaignStatus::COMPLETED, $campaign->status);
+    }
+
+    public function test_remove_from_campaign_does_not_delete_lead(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $campaign = ReviewRequestCampaign::factory()->create(['location_id' => $location->id]);
+        $recipient = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email' => 'remove-only@example.com',
+        ]);
+        $campaignRecipient = app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $recipient);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->callTableAction('delete', $campaignRecipient)
+            ->assertHasNoTableActionErrors();
+
+        $this->assertTrue(ReviewRequestRecipient::query()->whereKey($recipient->id)->exists());
+        $this->assertFalse(ReviewRequestCampaignRecipient::query()->whereKey($campaignRecipient->id)->exists());
     }
 }

@@ -27,12 +27,12 @@ class ReviewRequestTemplateRenderer
             '{{Review Link}}' => (string) $campaign->review_url,
             '{{Company Name}}' => (string) $campaign->tenant->name,
             '{{Opt Out Link}}' => $optOutLink ?? url('/review-requests/opt-out'),
+            '{{ Opt Out Link }}' => $optOutLink ?? url('/review-requests/opt-out'),
         ];
 
-        $body = str_replace(array_keys($tokens), array_values($tokens), $campaign->message_body);
+        $bodyTemplate = $this->appendFooterIfNeeded($campaign->message_body, $campaign->channel, $setting);
+        $body = str_replace(array_keys($tokens), array_values($tokens), $bodyTemplate);
         $subject = $campaign->subject === null ? null : str_replace(array_keys($tokens), array_values($tokens), $campaign->subject);
-
-        $body = $this->appendFooterIfNeeded($body, $campaign->channel, $setting);
 
         return [
             'subject' => $subject,

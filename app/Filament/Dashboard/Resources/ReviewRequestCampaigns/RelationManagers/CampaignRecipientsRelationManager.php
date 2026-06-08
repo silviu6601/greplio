@@ -25,6 +25,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
 class CampaignRecipientsRelationManager extends RelationManager
@@ -98,7 +99,7 @@ class CampaignRecipientsRelationManager extends RelationManager
                         ['Content-Type' => 'text/csv'],
                     )),
                 Action::make('uploadCsv')
-                    ->label(__('Upload CSV'))
+                    ->label(__('Import Leads'))
                     ->icon('heroicon-o-arrow-up-tray')
                     ->modalHeading(__('Upload Leads CSV'))
                     ->schema([
@@ -123,7 +124,7 @@ class CampaignRecipientsRelationManager extends RelationManager
                         Notification::make()->title(__('Lead added to campaign'))->success()->send();
                     }),
                 Action::make('exportLeads')
-                    ->label(__('Export Leads'))
+                    ->label(__('Export Campaign Leads'))
                     ->icon('heroicon-o-document-arrow-down')
                     ->action(fn () => response()->streamDownload(
                         fn () => print app(ReviewRequestLeadExportService::class)->forCampaign($this->ownerRecord),
@@ -163,8 +164,21 @@ class CampaignRecipientsRelationManager extends RelationManager
                         Notification::make()->title(__('Lead updated'))->success()->send();
                     }),
                 DeleteAction::make()
-                    ->label(__('Remove'))
+                    ->label(__('Remove from campaign'))
                     ->modalHeading(__('Remove lead from campaign')),
+                Action::make('deleteLead')
+                    ->label(__('Delete lead'))
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading(__('Delete lead permanently?'))
+                    ->modalDescription(__('This deletes the lead record and removes it from campaigns. This is only available when the lead has no sent review request history.'))
+                    ->visible(fn (ReviewRequestCampaignRecipient $record): bool => ! $record->recipient->campaignRecipients()->whereNotNull('sent_at')->exists())
+                    ->action(function (ReviewRequestCampaignRecipient $record): void {
+                        $record->recipient->delete();
+                        app(ReviewRequestCampaignService::class)->refreshCounts($this->ownerRecord);
+                        Notification::make()->title(__('Lead deleted'))->success()->send();
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -172,15 +186,19 @@ class CampaignRecipientsRelationManager extends RelationManager
                         ->label(__('Exclude selected from send'))
                         ->icon('heroicon-o-x-circle')
                         ->action(fn ($records) => $records->each(fn (ReviewRequestCampaignRecipient $record) => $this->setSelected($record, false))),
+                    BulkAction::make('deselectSelected')
+                        ->label(__('Deselect selected'))
+                        ->icon('heroicon-o-x-circle')
+                        ->action(fn (Collection $records) => $records->each(fn (ReviewRequestCampaignRecipient $record) => $this->setSelected($record, false))),
                     DeleteBulkAction::make()
-                        ->label(__('Remove selected leads')),
+                        ->label(__('Remove selected from campaign')),
                 ]),
             ])
             ->emptyStateHeading(__('Add leads'))
             ->emptyStateDescription(__('Upload a CSV or add leads manually. Only include people who gave permission to receive review requests.'))
             ->emptyStateActions([
                 Action::make('uploadCsvEmpty')
-                    ->label(__('Upload CSV'))
+                    ->label(__('Import Leads'))
                     ->icon('heroicon-o-arrow-up-tray')
                     ->schema([
                         FileUpload::make('csv_file')
@@ -230,7 +248,7 @@ class CampaignRecipientsRelationManager extends RelationManager
 
         $summary = app(ReviewRequestRecipientImportService::class)->import($this->ownerRecord->tenant, $this->ownerRecord->location, $csvContent);
         $this->ownerRecord->location->reviewRequestRecipients()
-            ->whereDoesntHave('campaignRecipients', fn ($query) => $query->where('campaign_id', $this->ownerRecord->id))
+            ->whereIn('id', $summary['recipient_ids'])
             ->get()
             ->each(fn ($recipient) => app(ReviewRequestCampaignService::class)->attachRecipient($this->ownerRecord, $recipient));
 

@@ -78,20 +78,19 @@ class ReviewRequestCampaignService
         $normalized = $this->validateRecipient($campaign, $data, $source);
 
         return DB::transaction(function () use ($campaign, $normalized, $source): ReviewRequestRecipient {
-            $recipient = ReviewRequestRecipient::query()->firstOrCreate([
-                'tenant_id' => $campaign->tenant_id,
-                'location_id' => $campaign->location_id,
-                'email' => $normalized['email'],
-                'phone_normalized' => $normalized['phone_normalized'],
-            ], [
-                ...$normalized,
-                'tenant_id' => $campaign->tenant_id,
-                'location_id' => $campaign->location_id,
-                'source' => $source,
-            ]);
+            $recipient = $this->findExistingRecipient($campaign, $normalized);
+
+            if ($recipient === null) {
+                $recipient = ReviewRequestRecipient::query()->create([
+                    ...$normalized,
+                    'tenant_id' => $campaign->tenant_id,
+                    'location_id' => $campaign->location_id,
+                    'source' => $source,
+                ]);
+            }
 
             if ($recipient->wasRecentlyCreated === false) {
-                $recipient->fill(array_filter($normalized, fn (mixed $value): bool => $value !== null));
+                $recipient->fill($this->mergeableRecipientData($recipient, $normalized));
                 $recipient->save();
             }
 
@@ -107,17 +106,28 @@ class ReviewRequestCampaignService
             throw new AuthorizationException('Recipient is not available for this campaign.');
         }
 
-        $campaignRecipient = ReviewRequestCampaignRecipient::query()->firstOrCreate([
+        $campaignRecipient = ReviewRequestCampaignRecipient::query()->firstOrNew([
             'campaign_id' => $campaign->id,
             'recipient_id' => $recipient->id,
-        ], [
+        ]);
+
+        $campaignRecipient->fill([
             'tenant_id' => $campaign->tenant_id,
             'location_id' => $campaign->location_id,
             'channel' => $campaign->channel,
             'is_selected' => true,
-            'status' => ReviewRequestRecipientStatus::PENDING,
+            'excluded_at' => null,
+            'excluded_reason' => null,
             'consent_snapshot' => $this->consentSnapshot($recipient),
         ]);
+
+        if (! $campaignRecipient->exists || in_array($campaignRecipient->status, [ReviewRequestRecipientStatus::PENDING, ReviewRequestRecipientStatus::SKIPPED], true)) {
+            $campaignRecipient->status = ReviewRequestRecipientStatus::PENDING;
+            $campaignRecipient->skip_reason = null;
+            $campaignRecipient->failure_reason = null;
+        }
+
+        $campaignRecipient->save();
 
         $this->refreshCounts($campaign);
 
@@ -405,6 +415,51 @@ class ReviewRequestCampaignService
         $validator->validate();
 
         return $normalized;
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     */
+    private function findExistingRecipient(ReviewRequestCampaign $campaign, array $normalized): ?ReviewRequestRecipient
+    {
+        if (filled($normalized['email'])) {
+            $recipient = ReviewRequestRecipient::query()
+                ->where('tenant_id', $campaign->tenant_id)
+                ->where('location_id', $campaign->location_id)
+                ->where('email', $normalized['email'])
+                ->first();
+
+            if ($recipient !== null) {
+                return $recipient;
+            }
+        }
+
+        if (filled($normalized['phone_normalized'])) {
+            return ReviewRequestRecipient::query()
+                ->where('tenant_id', $campaign->tenant_id)
+                ->where('location_id', $campaign->location_id)
+                ->where('phone_normalized', $normalized['phone_normalized'])
+                ->first();
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function mergeableRecipientData(ReviewRequestRecipient $recipient, array $normalized): array
+    {
+        $data = array_filter($normalized, fn (mixed $value): bool => $value !== null);
+
+        foreach (['email', 'phone', 'phone_normalized'] as $identityField) {
+            if (filled($recipient->{$identityField})) {
+                unset($data[$identityField]);
+            }
+        }
+
+        return $data;
     }
 
     /**

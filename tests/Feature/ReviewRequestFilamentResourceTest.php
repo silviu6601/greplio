@@ -95,8 +95,8 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
             ->assertSee('2. Add leads')
             ->assertSee('3. Preview and schedule')
             ->assertSee('Create Campaign')
-            ->assertSee('Import Leads')
             ->assertSee('Download Sample CSV')
+            ->assertSee('Export All Leads')
             ->assertSee('Sending Settings')
             ->assertSee('Email is not ready')
             ->assertSee('SMS is not ready')
@@ -188,8 +188,9 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
             ->assertSee('Add Lead Manually')
-            ->assertSee('Upload CSV')
+            ->assertSee('Import Leads')
             ->assertSee('Download Sample CSV')
+            ->assertSee('Export Campaign Leads')
             ->assertSee('Preview')
             ->assertSee('Send Now')
             ->assertSee('Schedule')
@@ -347,7 +348,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
             'pageClass' => EditReviewRequestCampaign::class,
         ])
             ->assertSee('Leads')
-            ->assertSee('Upload CSV')
+            ->assertSee('Import Leads')
             ->assertSee('Add Lead Manually')
             ->callTableAction('exclude', $campaignRecipient)
             ->assertHasNoTableActionErrors();
@@ -364,6 +365,31 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
 
         $this->assertTrue($campaignRecipient->refresh()->is_selected);
         $this->assertNull($campaignRecipient->excluded_at);
+    }
+
+    public function test_draft_campaign_can_be_deleted_from_campaign_table(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        $campaign = ReviewRequestCampaign::factory()->create([
+            'location_id' => $location->id,
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(ListReviewRequestCampaigns::class)
+            ->callTableAction('delete', $campaign)
+            ->assertHasNoTableActionErrors();
+
+        $this->assertFalse(ReviewRequestCampaign::query()->whereKey($campaign->id)->exists());
     }
 
     public function test_default_templates_are_created_and_pass_compliance(): void

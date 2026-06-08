@@ -104,7 +104,7 @@ class EditReviewRequestCampaign extends EditRecord
                     ->schema(ReviewRequestCampaignResource::recipientActionSchema())
                     ->action(fn (array $data) => app(ReviewRequestCampaignService::class)->addRecipient($this->record, $data)),
                 Action::make('importCsv')
-                    ->label(__('Upload CSV'))
+                    ->label(__('Import Leads'))
                     ->icon('heroicon-o-arrow-up-tray')
                     ->modalHeading(__('Upload Leads CSV'))
                     ->schema([
@@ -129,7 +129,8 @@ class EditReviewRequestCampaign extends EditRecord
                         }
 
                         $summary = app(ReviewRequestRecipientImportService::class)->import($this->record->tenant, $this->record->location, $csvContent);
-                        $this->record->location->reviewRequestRecipients()->whereDoesntHave('campaignRecipients', fn ($query) => $query->where('campaign_id', $this->record->id))->get()
+                        $this->record->location->reviewRequestRecipients()
+                            ->whereIn('id', $summary['recipient_ids'])
                             ->each(fn ($recipient) => app(ReviewRequestCampaignService::class)->attachRecipient($this->record, $recipient));
                         Notification::make()
                             ->title(__('Imported :imported of :total leads', [
@@ -153,7 +154,7 @@ class EditReviewRequestCampaign extends EditRecord
                         ['Content-Type' => 'text/csv'],
                     )),
                 Action::make('exportLeads')
-                    ->label(__('Export Leads'))
+                    ->label(__('Export Campaign Leads'))
                     ->icon('heroicon-o-document-arrow-down')
                     ->action(fn () => response()->streamDownload(
                         fn () => print app(ReviewRequestLeadExportService::class)->forCampaign($this->record),
@@ -171,7 +172,9 @@ class EditReviewRequestCampaign extends EditRecord
 
                         Notification::make()->title(__('Campaign duplicated'))->success()->send();
                     }),
-                DeleteAction::make()->visible(fn (): bool => in_array($this->record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY], true)),
+                DeleteAction::make()
+                    ->label(__('Delete Campaign'))
+                    ->visible(fn (): bool => in_array($this->record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::FAILED, ReviewRequestCampaignStatus::CANCELLED], true)),
             ])->label(__('More')),
         ];
     }

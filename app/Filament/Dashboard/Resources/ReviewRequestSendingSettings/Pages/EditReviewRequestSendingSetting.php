@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\Pages;
 
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\EditRecord;
@@ -13,12 +14,12 @@ class EditReviewRequestSendingSetting extends EditRecord
 
     public function getTitle(): string
     {
-        return __('Review Request Sending Settings');
+        return __('Sending Settings');
     }
 
     public function getSubheading(): ?string
     {
-        return __('Connect your email and SMS sender before sending review request campaigns.');
+        return __('Connect your email and SMS senders for review request campaigns.');
     }
 
     /**
@@ -27,8 +28,17 @@ class EditReviewRequestSendingSetting extends EditRecord
     public function getBreadcrumbs(): array
     {
         return [
-            ReviewRequestSendingSettingResource::getUrl() => __('Review Requests'),
+            ReviewRequestCampaignResource::getUrl() => __('Review Requests'),
             __('Sending Settings'),
+        ];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('backToReviewRequests')
+                ->label(__('Back to Review Requests'))
+                ->url(fn (): string => ReviewRequestCampaignResource::getUrl()),
         ];
     }
 

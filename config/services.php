@@ -125,6 +125,7 @@ return [
         'sid' => env('TWILIO_SID'),
         'token' => env('TWILIO_TOKEN'),
         'from' => env('TWILIO_FROM'),
+        'validate_review_request_webhook_signature' => env('TWILIO_VALIDATE_REVIEW_REQUEST_WEBHOOK_SIGNATURE', true),
     ],
 
     'dataforseo' => [

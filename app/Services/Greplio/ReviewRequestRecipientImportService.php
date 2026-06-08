@@ -30,7 +30,7 @@ class ReviewRequestRecipientImportService
     ];
 
     /**
-     * @return array{total_rows: int, imported_rows: int, skipped_rows: int, invalid_rows: int, duplicate_rows: int, row_errors: array<int, array<string, mixed>>}
+     * @return array{total_rows: int, imported_rows: int, skipped_rows: int, invalid_rows: int, duplicate_rows: int, recipient_ids: array<int, int>, row_errors: array<int, array<string, mixed>>}
      */
     public function import(Tenant $tenant, Location $location, string $csvContent, string $source = ReviewRequestRecipientSource::CSV): array
     {
@@ -46,6 +46,7 @@ class ReviewRequestRecipientImportService
             'skipped_rows' => 0,
             'invalid_rows' => 0,
             'duplicate_rows' => 0,
+            'recipient_ids' => [],
             'row_errors' => [],
         ];
 
@@ -60,6 +61,7 @@ class ReviewRequestRecipientImportService
 
         $expectedHeaders = $headers;
         $importedAt = now();
+        $seenIdentities = [];
 
         foreach ($rows as $index => $row) {
             if ($row === [null] || implode('', array_map(fn ($value): string => (string) $value, $row)) === '') {
@@ -98,26 +100,42 @@ class ReviewRequestRecipientImportService
                 continue;
             }
 
-            if ($this->duplicateExists($tenant, $location, $normalized)) {
+            $identity = $this->rowIdentity($normalized);
+
+            if ($identity !== null && in_array($identity, $seenIdentities, true)) {
                 $summary['duplicate_rows']++;
                 $summary['skipped_rows']++;
                 $summary['row_errors'][] = [
                     'row' => $rowNumber,
-                    'reason' => 'Duplicate recipient.',
+                    'reason' => 'Duplicate row in this CSV.',
                 ];
 
                 continue;
             }
 
-            ReviewRequestRecipient::query()->create([
-                ...$normalized,
-                'tenant_id' => $tenant->id,
-                'location_id' => $location->id,
-                'source' => $source,
-            ]);
+            if ($identity !== null) {
+                $seenIdentities[] = $identity;
+            }
+
+            $recipient = $this->findExistingRecipient($tenant, $location, $normalized);
+
+            if ($recipient === null) {
+                $recipient = ReviewRequestRecipient::query()->create([
+                    ...$normalized,
+                    'tenant_id' => $tenant->id,
+                    'location_id' => $location->id,
+                    'source' => $source,
+                ]);
+            } else {
+                $recipient->fill($this->mergeableRecipientData($recipient, $normalized));
+                $recipient->save();
+            }
 
             $summary['imported_rows']++;
+            $summary['recipient_ids'][] = $recipient->id;
         }
+
+        $summary['recipient_ids'] = array_values(array_unique($summary['recipient_ids']));
 
         return $summary;
     }
@@ -175,20 +193,61 @@ class ReviewRequestRecipientImportService
     /**
      * @param  array<string, mixed>  $data
      */
-    private function duplicateExists(Tenant $tenant, Location $location, array $data): bool
+    private function rowIdentity(array $data): ?string
     {
-        return ReviewRequestRecipient::query()
-            ->where('tenant_id', $tenant->id)
-            ->where('location_id', $location->id)
-            ->where(function ($query) use ($data): void {
-                if (filled($data['email'] ?? null)) {
-                    $query->orWhere('email', $data['email']);
-                }
+        if (filled($data['email'] ?? null)) {
+            return 'email:'.$data['email'];
+        }
 
-                if (filled($data['phone_normalized'] ?? null)) {
-                    $query->orWhere('phone_normalized', $data['phone_normalized']);
-                }
-            })
-            ->exists();
+        if (filled($data['phone_normalized'] ?? null)) {
+            return 'phone:'.$data['phone_normalized'];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function findExistingRecipient(Tenant $tenant, Location $location, array $data): ?ReviewRequestRecipient
+    {
+        if (filled($data['email'] ?? null)) {
+            $recipient = ReviewRequestRecipient::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('location_id', $location->id)
+                ->where('email', $data['email'])
+                ->first();
+
+            if ($recipient !== null) {
+                return $recipient;
+            }
+        }
+
+        if (filled($data['phone_normalized'] ?? null)) {
+            return ReviewRequestRecipient::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('location_id', $location->id)
+                ->where('phone_normalized', $data['phone_normalized'])
+                ->first();
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function mergeableRecipientData(ReviewRequestRecipient $recipient, array $normalized): array
+    {
+        $data = array_filter($normalized, fn (mixed $value): bool => $value !== null);
+
+        foreach (['email', 'phone', 'phone_normalized'] as $identityField) {
+            if (filled($recipient->{$identityField})) {
+                unset($data[$identityField]);
+            }
+        }
+
+        return $data;
     }
 }
