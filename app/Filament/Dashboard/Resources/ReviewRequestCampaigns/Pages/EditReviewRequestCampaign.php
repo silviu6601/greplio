@@ -12,6 +12,7 @@ use App\Services\Greplio\ReviewRequestSampleCsvService;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -24,13 +25,14 @@ class EditReviewRequestCampaign extends EditRecord
     {
         return [
             Action::make('addRecipient')
-                ->label(__('Add Contact'))
+                ->label(__('Add Contact Manually'))
                 ->icon('heroicon-o-user-plus')
                 ->schema(ReviewRequestCampaignResource::recipientActionSchema())
                 ->action(fn (array $data) => app(ReviewRequestCampaignService::class)->addRecipient($this->record, $data)),
             Action::make('importCsv')
-                ->label(__('Import Contacts'))
+                ->label(__('Upload CSV'))
                 ->icon('heroicon-o-arrow-up-tray')
+                ->modalHeading(__('Import Contacts'))
                 ->schema([
                     Textarea::make('csv_content')
                         ->label(__('Paste CSV content'))
@@ -60,12 +62,34 @@ class EditReviewRequestCampaign extends EditRecord
                     'messages' => app(ReviewRequestCampaignService::class)->preview($this->record),
                 ])),
             Action::make('send')
-                ->label(__('Send Campaign'))
+                ->label(__('Send Now'))
                 ->icon('heroicon-o-paper-airplane')
                 ->requiresConfirmation()
                 ->disabled(fn (): bool => ! app(ReviewRequestCampaignService::class)->validateReadiness($this->record)['is_ready'])
                 ->visible(fn (): bool => $this->record->status === ReviewRequestCampaignStatus::READY)
                 ->action(fn () => app(ReviewRequestCampaignService::class)->sendCampaign($this->record, auth()->user())),
+            Action::make('schedule')
+                ->label(__('Schedule'))
+                ->icon('heroicon-o-calendar-days')
+                ->disabled(fn (): bool => ! app(ReviewRequestCampaignService::class)->validateReadiness($this->record)['is_ready'])
+                ->visible(fn (): bool => $this->record->status === ReviewRequestCampaignStatus::READY)
+                ->schema([
+                    DateTimePicker::make('scheduled_at')
+                        ->label(__('Scheduled date and time'))
+                        ->helperText(__('Choose a future time to send this campaign.'))
+                        ->required()
+                        ->after(now()),
+                ])
+                ->action(function (array $data): void {
+                    $this->record->update([
+                        'scheduled_at' => $data['scheduled_at'],
+                    ]);
+
+                    Notification::make()
+                        ->title(__('Campaign scheduled'))
+                        ->success()
+                        ->send();
+                }),
             Action::make('reviewSendingSettings')
                 ->label(__('Settings'))
                 ->icon('heroicon-o-cog-6-tooth')

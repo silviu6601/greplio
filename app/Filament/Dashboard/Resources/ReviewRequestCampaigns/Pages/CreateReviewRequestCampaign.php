@@ -6,6 +6,7 @@ use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaig
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
 use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestCampaignService;
+use App\Services\Greplio\ReviewRequestSampleCsvService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\CreateRecord;
@@ -15,14 +16,30 @@ class CreateReviewRequestCampaign extends CreateRecord
 {
     protected static string $resource = ReviewRequestCampaignResource::class;
 
+    protected static bool $canCreateAnother = false;
+
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('downloadSampleCsv')
+                ->label(__('Download Sample CSV'))
+                ->icon('heroicon-o-arrow-down-tray')
+                ->action(fn () => response()->streamDownload(
+                    fn () => print app(ReviewRequestSampleCsvService::class)->content(),
+                    'review-request-recipients-sample.csv',
+                    ['Content-Type' => 'text/csv'],
+                )),
             Action::make('reviewSendingSettings')
                 ->label(__('Review Sending Settings'))
                 ->icon('heroicon-o-cog-6-tooth')
                 ->url(fn (): string => $this->settingsUrl()),
         ];
+    }
+
+    protected function getCreateFormAction(): Action
+    {
+        return parent::getCreateFormAction()
+            ->label(__('Save Draft & Add Contacts'));
     }
 
     protected function handleRecordCreation(array $data): Model

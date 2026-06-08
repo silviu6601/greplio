@@ -169,9 +169,12 @@ class ReviewRequestCampaignResource extends Resource
                             ->info(),
                     ]),
                 Step::make(__('Contacts'))
-                    ->description(__('Upload a CSV or add contacts manually after saving.'))
+                    ->description(__('Save the draft, then add contacts on the next screen.'))
                     ->schema([
-                        View::make('filament.dashboard.review-request-contact-step'),
+                        View::make('filament.dashboard.review-request-contact-step')
+                            ->viewData([
+                                'sampleCsvContent' => app(ReviewRequestSampleCsvService::class)->content(),
+                            ]),
                     ]),
                 Step::make(__('Preview & send'))
                     ->description(__('Check readiness before sending.'))
@@ -206,11 +209,12 @@ class ReviewRequestCampaignResource extends Resource
                         'messages' => app(ReviewRequestCampaignService::class)->preview($record),
                     ])),
                 Action::make('addRecipient')
-                    ->label(__('Add Recipient'))
+                    ->label(__('Add Contact Manually'))
                     ->schema(self::recipientActionSchema())
                     ->action(fn (ReviewRequestCampaign $record, array $data) => app(ReviewRequestCampaignService::class)->addRecipient($record, $data)),
                 Action::make('importCsv')
-                    ->label(__('Import Contacts'))
+                    ->label(__('Upload CSV'))
+                    ->modalHeading(__('Import Contacts'))
                     ->schema([
                         Textarea::make('csv_content')
                             ->label(__('Paste CSV content'))
@@ -232,6 +236,7 @@ class ReviewRequestCampaignResource extends Resource
                         ['Content-Type' => 'text/csv'],
                     )),
                 Action::make('send')
+                    ->label(__('Send Now'))
                     ->requiresConfirmation()
                     ->visible(fn (ReviewRequestCampaign $record): bool => $record->status === ReviewRequestCampaignStatus::READY)
                     ->action(fn (ReviewRequestCampaign $record) => app(ReviewRequestCampaignService::class)->sendCampaign($record, auth()->user())),

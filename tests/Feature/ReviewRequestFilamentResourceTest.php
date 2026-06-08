@@ -12,6 +12,8 @@ use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestS
 use App\Filament\Dashboard\Resources\ReviewRequestTemplates\ReviewRequestTemplateResource;
 use App\Models\Location;
 use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRequestCampaignRecipient;
+use App\Models\ReviewRequestRecipient;
 use App\Models\ReviewRequestTemplate;
 use App\Services\Greplio\ReviewRequestComplianceValidator;
 use App\Services\Greplio\ReviewRequestDefaultTemplateService;
@@ -118,7 +120,46 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
             ->assertSee('Preview & send')
             ->assertSee('Review link preview')
             ->assertSee('Advanced review link override')
-            ->assertSee('Review Sending Settings');
+            ->assertSee('Review Sending Settings')
+            ->assertSee('Download Sample CSV')
+            ->assertSee('Save this campaign as a draft, then upload a CSV or add contacts manually on the next screen.')
+            ->assertSee('Upload CSV after saving')
+            ->assertSee('Add Contact Manually after saving')
+            ->assertSee('Save Draft & Add Contacts')
+            ->assertDontSee('Upload a CSV or add contacts manually after saving this campaign')
+            ->assertDontSee('Create & create another');
+    }
+
+    public function test_campaign_create_redirects_to_edit_page_for_contact_actions(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'google_maps_url' => 'https://maps.google.com/?cid=123',
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        $component = Livewire::test(CreateReviewRequestCampaign::class)
+            ->fillForm([
+                'name' => 'June feedback',
+                'location_id' => $location->id,
+                'channel' => 'email',
+                'subject' => 'How was your experience?',
+                'message_body' => ReviewRequestTemplate::SAFE_DEFAULT_BODY,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $campaign = ReviewRequestCampaign::query()->where('name', 'June feedback')->firstOrFail();
+
+        $component->assertRedirect(ReviewRequestCampaignResource::getUrl('edit', ['record' => $campaign]));
     }
 
     public function test_campaign_edit_page_surfaces_contacts_csv_preview_send_and_settings_actions(): void
@@ -133,6 +174,34 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $location = Location::factory()->create([
             'tenant_id' => $tenant->id,
         ]);
+        $campaign = ReviewRequestCampaign::factory()->ready()->create([
+            'location_id' => $location->id,
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
+            ->assertSee('Add Contact Manually')
+            ->assertSee('Upload CSV')
+            ->assertSee('Download Sample CSV')
+            ->assertSee('Preview Messages')
+            ->assertSee('Send Now')
+            ->assertSee('Schedule')
+            ->assertSee('Settings');
+    }
+
+    public function test_edit_page_manual_add_contact_attaches_contact_to_campaign(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
         $campaign = ReviewRequestCampaign::factory()->create([
             'location_id' => $location->id,
         ]);
@@ -142,11 +211,67 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         Filament::setTenant($tenant);
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->assertSee('Add Contact')
-            ->assertSee('Import Contacts')
-            ->assertSee('Download Sample CSV')
-            ->assertSee('Preview Messages')
-            ->assertSee('Settings');
+            ->callAction('addRecipient', [
+                'first_name' => 'Ana',
+                'last_name' => 'Example',
+                'email' => 'ana@example.com',
+                'email_consent' => true,
+                'sms_consent' => false,
+                'channel_preference' => 'email',
+            ])
+            ->assertHasNoActionErrors();
+
+        $recipient = ReviewRequestRecipient::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->where('email', 'ana@example.com')
+            ->firstOrFail();
+
+        $this->assertDatabaseHas('review_request_campaign_recipients', [
+            'campaign_id' => $campaign->id,
+            'recipient_id' => $recipient->id,
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+        ]);
+    }
+
+    public function test_edit_page_csv_upload_action_imports_and_attaches_contacts(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        $campaign = ReviewRequestCampaign::factory()->create([
+            'location_id' => $location->id,
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
+            ->callAction('importCsv', [
+                'csv_content' => "first_name,last_name,email,phone,email_consent,sms_consent,channel_preference\nMark,Example,mark@example.com,,yes,no,email",
+            ])
+            ->assertHasNoActionErrors();
+
+        $recipient = ReviewRequestRecipient::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->where('email', 'mark@example.com')
+            ->firstOrFail();
+
+        $this->assertDatabaseHas('review_request_campaign_recipients', [
+            'campaign_id' => $campaign->id,
+            'recipient_id' => $recipient->id,
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+        ]);
+        $this->assertSame(1, ReviewRequestCampaignRecipient::query()->where('campaign_id', $campaign->id)->count());
     }
 
     public function test_default_templates_are_created_and_pass_compliance(): void
