@@ -7,6 +7,7 @@ use App\Constants\ReportPeriodType;
 use App\Models\Location;
 use App\Models\WeeklyReport;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -68,14 +69,12 @@ class WeeklyReportInfolist
                     ->columnSpanFull(),
                 Section::make(__('Locations'))
                     ->schema([
-                        TextEntry::make('best_performing_locations')
-                            ->label(__('Best Performing Locations'))
-                            ->state(fn (WeeklyReport $record): string => self::formatLocations($record->metrics['best_performing_locations'] ?? [])),
-                        TextEntry::make('weakest_riskiest_locations')
-                            ->label(__('Weakest/Riskiest Locations'))
-                            ->state(fn (WeeklyReport $record): string => self::formatLocations($record->metrics['weakest_riskiest_locations'] ?? [])),
+                        ViewEntry::make('report_tables')
+                            ->label(__('Readable Report Tables'))
+                            ->view('greplio.hq-reports.report-tables')
+                            ->viewData(fn (WeeklyReport $record): array => ['report' => $record])
+                            ->columnSpanFull(),
                     ])
-                    ->columns(2)
                     ->columnSpanFull(),
                 Section::make(__('Recommended Actions'))
                     ->schema([

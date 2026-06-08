@@ -56,6 +56,8 @@ class WeeklyReportsTable
             ->recordActions([
                 ViewAction::make(),
             ])
+            ->emptyStateHeading(__('No HQ reports yet'))
+            ->emptyStateDescription(__('Generate an HQ report to review readable tables, Business Profile snapshot values, and location rankings.'))
             ->defaultSort('generated_at', 'desc');
     }
 }
