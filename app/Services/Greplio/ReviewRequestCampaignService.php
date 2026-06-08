@@ -109,6 +109,7 @@ class ReviewRequestCampaignService
             'tenant_id' => $campaign->tenant_id,
             'location_id' => $campaign->location_id,
             'channel' => $campaign->channel,
+            'is_selected' => true,
             'status' => ReviewRequestRecipientStatus::PENDING,
         ]);
 
@@ -126,6 +127,7 @@ class ReviewRequestCampaignService
 
         return $campaign->campaignRecipients()
             ->with('recipient')
+            ->where('is_selected', true)
             ->limit($limit)
             ->get()
             ->map(function (ReviewRequestCampaignRecipient $campaignRecipient) use ($setting): array {
@@ -159,7 +161,7 @@ class ReviewRequestCampaignService
             throw new \RuntimeException('Review request sending settings have not been configured.');
         }
 
-        if (! in_array($campaign->status, [ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::FAILED], true)) {
+        if (! in_array($campaign->status, [ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::SCHEDULED, ReviewRequestCampaignStatus::FAILED], true)) {
             throw new \RuntimeException('Only ready campaigns can be sent.');
         }
 
@@ -178,6 +180,7 @@ class ReviewRequestCampaignService
         $campaign->campaignRecipients()
             ->with('recipient')
             ->where('status', ReviewRequestRecipientStatus::PENDING)
+            ->where('is_selected', true)
             ->get()
             ->each(function (ReviewRequestCampaignRecipient $campaignRecipient) use ($setting): void {
                 $this->sendCampaignRecipient($campaignRecipient, $setting);
@@ -253,6 +256,10 @@ class ReviewRequestCampaignService
         $recipient = $campaignRecipient->recipient;
         $channel = $campaignRecipient->campaign->channel;
 
+        if (! $campaignRecipient->is_selected) {
+            return 'Lead is not selected for this campaign.';
+        }
+
         if ($recipient->opted_out_at !== null) {
             return 'Recipient has opted out.';
         }
@@ -287,9 +294,27 @@ class ReviewRequestCampaignService
             ->groupBy('status')
             ->pluck('aggregate', 'status');
 
+        $eligibleCount = $campaign->campaignRecipients()
+            ->where('status', ReviewRequestRecipientStatus::PENDING)
+            ->where('is_selected', true)
+            ->whereHas('recipient', function ($query) use ($campaign): void {
+                $query->whereNull('opted_out_at');
+
+                if ($campaign->channel === ReviewRequestChannel::EMAIL) {
+                    $query->whereNotNull('email')
+                        ->where('email_consent', true);
+                }
+
+                if ($campaign->channel === ReviewRequestChannel::SMS) {
+                    $query->whereNotNull('phone_normalized')
+                        ->where('sms_consent', true);
+                }
+            })
+            ->count();
+
         $campaign->updateQuietly([
             'total_recipients' => (int) $counts->sum(),
-            'eligible_recipients_count' => (int) ($counts[ReviewRequestRecipientStatus::PENDING] ?? 0),
+            'eligible_recipients_count' => $eligibleCount,
             'sent_count' => (int) ($counts[ReviewRequestRecipientStatus::SENT] ?? 0),
             'skipped_count' => (int) ($counts[ReviewRequestRecipientStatus::SKIPPED] ?? 0) + (int) ($counts[ReviewRequestRecipientStatus::OPTED_OUT] ?? 0),
             'failed_count' => (int) ($counts[ReviewRequestRecipientStatus::FAILED] ?? 0),

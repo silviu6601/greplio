@@ -34,6 +34,7 @@ class ReviewRequestCampaign extends Model
         'failed_count',
         'last_sent_at',
         'scheduled_at',
+        'scheduled_timezone',
         'created_by_user_id',
         'sent_by_user_id',
         'metadata',

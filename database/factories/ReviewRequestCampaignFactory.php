@@ -47,4 +47,13 @@ class ReviewRequestCampaignFactory extends Factory
             'subject' => null,
         ]);
     }
+
+    public function scheduled(): static
+    {
+        return $this->state(fn (): array => [
+            'status' => ReviewRequestCampaignStatus::SCHEDULED,
+            'scheduled_at' => now()->addHour(),
+            'scheduled_timezone' => config('app.timezone'),
+        ]);
+    }
 }

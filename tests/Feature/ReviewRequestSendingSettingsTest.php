@@ -1,0 +1,68 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\Pages\CreateReviewRequestSendingSetting;
+use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\Pages\EditReviewRequestSendingSetting;
+use App\Models\ReviewRequestSendingSetting;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+
+class ReviewRequestSendingSettingsTest extends FeatureTest
+{
+    public function test_tenant_smtp_and_twilio_settings_are_encrypted_and_not_rendered(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(CreateReviewRequestSendingSetting::class)
+            ->fillForm([
+                'email_enabled' => true,
+                'smtp_host' => 'smtp.client.test',
+                'smtp_port' => 587,
+                'smtp_encryption' => 'tls',
+                'smtp_username' => 'sender@example.com',
+                'smtp_password_encrypted' => 'smtp-secret-value',
+                'from_name' => 'Client Reviews',
+                'from_email' => 'sender@example.com',
+                'reply_to_email' => 'reply@example.com',
+                'imap_host' => 'imap.client.test',
+                'imap_port' => 993,
+                'imap_encryption' => 'ssl',
+                'imap_username' => 'inbox@example.com',
+                'imap_password_encrypted' => 'imap-secret-value',
+                'sms_enabled' => true,
+                'twilio_account_sid_encrypted' => 'ACCLIENT123',
+                'twilio_auth_token_encrypted' => 'twilio-secret-value',
+                'twilio_from_number' => '+15555550199',
+                'twilio_messaging_service_sid_encrypted' => 'MGCLIENT123',
+                'compliance_acknowledged' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $setting = ReviewRequestSendingSetting::query()->where('tenant_id', $tenant->id)->firstOrFail();
+        $raw = DB::table('review_request_sending_settings')->where('id', $setting->id)->first();
+
+        $this->assertSame('smtp-secret-value', $setting->smtp_password_encrypted);
+        $this->assertSame('twilio-secret-value', $setting->twilio_auth_token_encrypted);
+        $this->assertNotSame('smtp-secret-value', $raw->smtp_password_encrypted);
+        $this->assertNotSame('twilio-secret-value', $raw->twilio_auth_token_encrypted);
+        $this->assertNotNull($setting->compliance_acknowledged_at);
+
+        Livewire::test(EditReviewRequestSendingSetting::class, ['record' => $setting->id])
+            ->assertSee('SMTP sends email. IMAP is optional')
+            ->assertSee('Use your own Twilio account')
+            ->assertDontSee('smtp-secret-value')
+            ->assertDontSee('imap-secret-value')
+            ->assertDontSee('twilio-secret-value');
+    }
+}

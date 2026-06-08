@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages;
 
+use App\Constants\ReviewRequestCampaignStatus;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
 use App\Models\ReviewRequestCampaign;
@@ -25,7 +26,11 @@ class ListReviewRequestCampaigns extends ListRecords
     {
         return [
             CreateAction::make()
-                ->label(__('New Campaign')),
+                ->label(__('Create Campaign')),
+            Action::make('importLeads')
+                ->label(__('Import Leads'))
+                ->icon('heroicon-o-arrow-up-tray')
+                ->url(fn (): string => static::getResource()::getUrl('create')),
             Action::make('downloadSampleCsv')
                 ->label(__('Download Sample CSV'))
                 ->icon('heroicon-o-arrow-down-tray')
@@ -35,7 +40,7 @@ class ListReviewRequestCampaigns extends ListRecords
                     ['Content-Type' => 'text/csv'],
                 )),
             Action::make('reviewSendingSettings')
-                ->label(__('Review Sending Settings'))
+                ->label(__('Sending Settings'))
                 ->icon('heroicon-o-cog-6-tooth')
                 ->url(fn (): string => $this->settingsUrl()),
         ];
@@ -43,7 +48,7 @@ class ListReviewRequestCampaigns extends ListRecords
 
     public function getHeading(): string
     {
-        return __('Send review requests');
+        return __('Review Requests');
     }
 
     public function getSubheading(): ?string
@@ -54,7 +59,7 @@ class ListReviewRequestCampaigns extends ListRecords
             ->latest('last_sent_at')
             ->first();
 
-        $subheading = __('Ask real customers for honest feedback by email or SMS.');
+        $subheading = __('Send honest feedback requests by email or SMS.');
 
         if ($lastSent === null) {
             return $subheading;
@@ -72,6 +77,9 @@ class ListReviewRequestCampaigns extends ListRecords
             View::make('filament.dashboard.review-requests-home')
                 ->viewData(fn (): array => [
                     'settingsUrl' => $this->settingsUrl(),
+                    'createUrl' => static::getResource()::getUrl('create'),
+                    'sampleCsvContent' => app(ReviewRequestSampleCsvService::class)->content(),
+                    'statusCards' => $this->statusCards(),
                     'warningCards' => $this->warningCards(),
                 ]),
             RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_BEFORE),
@@ -93,7 +101,7 @@ class ListReviewRequestCampaigns extends ListRecords
         if ($setting === null || ! $setting->email_enabled || blank($setting->from_email)) {
             $warnings[] = [
                 'title' => __('Email is not ready'),
-                'description' => __('Email requires mail provider configuration and a from address.'),
+                'description' => __('Email requires tenant SMTP settings and a from address.'),
                 'action' => __('Configure Email'),
             ];
         }
@@ -101,7 +109,7 @@ class ListReviewRequestCampaigns extends ListRecords
         if ($setting === null || ! $setting->sms_enabled || blank($setting->sms_from_number ?: config('services.twilio.from'))) {
             $warnings[] = [
                 'title' => __('SMS is not ready'),
-                'description' => __('SMS requires Twilio configuration and a from number.'),
+                'description' => __('SMS requires tenant Twilio settings and a from number.'),
                 'action' => __('Configure SMS'),
             ];
         }
@@ -115,6 +123,44 @@ class ListReviewRequestCampaigns extends ListRecords
         }
 
         return $warnings;
+    }
+
+    /**
+     * @return array<int, array{label: string, status: string, tone: string}>
+     */
+    public function statusCards(): array
+    {
+        $setting = ReviewRequestSendingSetting::query()
+            ->where('tenant_id', Filament::getTenant()->id)
+            ->first();
+        $lastCampaign = ReviewRequestCampaign::query()
+            ->where('tenant_id', Filament::getTenant()->id)
+            ->latest('last_sent_at')
+            ->latest('updated_at')
+            ->first();
+
+        return [
+            [
+                'label' => __('Email sender'),
+                'status' => ($setting !== null && $setting->email_enabled && filled($setting->smtp_host) && filled($setting->from_email)) ? __('Ready') : __('Not configured'),
+                'tone' => ($setting !== null && $setting->email_enabled && filled($setting->smtp_host) && filled($setting->from_email)) ? 'ready' : 'warning',
+            ],
+            [
+                'label' => __('SMS sender'),
+                'status' => ($setting !== null && $setting->sms_enabled && filled($setting->twilio_from_number ?: $setting->sms_from_number)) ? __('Ready') : __('Not configured'),
+                'tone' => ($setting !== null && $setting->sms_enabled && filled($setting->twilio_from_number ?: $setting->sms_from_number)) ? 'ready' : 'warning',
+            ],
+            [
+                'label' => __('Compliance'),
+                'status' => ($setting !== null && $setting->compliance_acknowledged_at !== null) ? __('Acknowledged') : __('Needs acknowledgement'),
+                'tone' => ($setting !== null && $setting->compliance_acknowledged_at !== null) ? 'ready' : 'warning',
+            ],
+            [
+                'label' => __('Last campaign'),
+                'status' => $lastCampaign?->last_sent_at?->toDayDateTimeString() ?? ($lastCampaign?->status ? ReviewRequestCampaignStatus::options()[$lastCampaign->status] : __('No campaigns sent yet')),
+                'tone' => 'neutral',
+            ],
+        ];
     }
 
     private function settingsUrl(): string

@@ -17,11 +17,24 @@ class ReviewRequestSendingSettingFactory extends Factory
             'tenant_id' => Tenant::factory(),
             'email_enabled' => false,
             'sms_enabled' => false,
+            'smtp_host' => 'smtp.example.test',
+            'smtp_port' => 587,
+            'smtp_encryption' => 'tls',
+            'smtp_username' => 'reviews@example.test',
+            'smtp_password_encrypted' => 'secret-password',
             'from_name' => fake()->company(),
             'from_email' => fake()->companyEmail(),
             'reply_to_email' => fake()->companyEmail(),
+            'imap_host' => null,
+            'imap_port' => null,
+            'imap_encryption' => null,
+            'imap_username' => null,
+            'imap_password_encrypted' => null,
             'sms_from_number' => '+15555550199',
+            'twilio_from_number' => '+15555550199',
             'use_tenant_twilio_credentials' => false,
+            'twilio_account_sid_encrypted' => 'AC123',
+            'twilio_auth_token_encrypted' => 'token',
             'default_email_footer' => null,
             'default_sms_footer' => null,
             'compliance_acknowledged_at' => null,
@@ -35,6 +48,11 @@ class ReviewRequestSendingSettingFactory extends Factory
     {
         return $this->state(fn (): array => [
             'email_enabled' => true,
+            'smtp_host' => 'smtp.example.test',
+            'smtp_port' => 587,
+            'smtp_encryption' => 'tls',
+            'smtp_username' => 'reviews@example.test',
+            'smtp_password_encrypted' => 'secret-password',
             'compliance_acknowledged_at' => now(),
         ]);
     }
@@ -43,6 +61,10 @@ class ReviewRequestSendingSettingFactory extends Factory
     {
         return $this->state(fn (): array => [
             'sms_enabled' => true,
+            'use_tenant_twilio_credentials' => true,
+            'twilio_account_sid_encrypted' => 'AC123',
+            'twilio_auth_token_encrypted' => 'token',
+            'twilio_from_number' => '+15555550199',
             'compliance_acknowledged_at' => now(),
         ]);
     }

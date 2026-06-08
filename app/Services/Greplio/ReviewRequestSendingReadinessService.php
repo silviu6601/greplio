@@ -40,8 +40,8 @@ class ReviewRequestSendingReadinessService
                 $this->checkSms($setting, $errors, $warnings);
             }
 
-            if ($campaign->campaignRecipients()->where('status', 'pending')->count() === 0) {
-                $errors[] = 'Add at least one eligible recipient before sending.';
+            if ($this->eligibleSelectedLeadCount($campaign) === 0) {
+                $errors[] = 'Add at least one eligible selected lead before sending.';
             }
         }
 
@@ -71,8 +71,16 @@ class ReviewRequestSendingReadinessService
             $errors[] = 'A from email is required before sending email review requests.';
         }
 
-        if (! filled(config('mail.default'))) {
-            $errors[] = 'Laravel mail is not configured.';
+        if ($setting !== null && ! filled($setting->smtp_host)) {
+            $errors[] = 'SMTP host is required before sending email review requests.';
+        }
+
+        if ($setting !== null && ! filled($setting->smtp_port)) {
+            $errors[] = 'SMTP port is required before sending email review requests.';
+        }
+
+        if ($setting !== null && ! filled($setting->smtp_password_encrypted) && ! filled($setting->smtp_username)) {
+            $errors[] = 'SMTP credentials are required before sending email review requests.';
         }
 
         if ($setting !== null && ! filled($setting->from_name)) {
@@ -91,7 +99,6 @@ class ReviewRequestSendingReadinessService
         }
 
         $hasTenantCredentials = $setting !== null
-            && $setting->use_tenant_twilio_credentials
             && filled($setting->twilio_account_sid_encrypted)
             && filled($setting->twilio_auth_token_encrypted);
 
@@ -101,12 +108,33 @@ class ReviewRequestSendingReadinessService
             $errors[] = 'Twilio credentials are not configured.';
         }
 
-        if ($setting !== null && ! filled($setting->sms_from_number) && ! filled(config('services.twilio.from'))) {
+        if ($setting !== null && ! filled($setting->twilio_from_number) && ! filled($setting->sms_from_number) && ! filled(config('services.twilio.from'))) {
             $errors[] = 'A Twilio from number is required before sending SMS review requests.';
         }
 
-        if ($setting !== null && ! $setting->use_tenant_twilio_credentials) {
+        if ($setting !== null && ! $hasTenantCredentials && $hasGlobalCredentials) {
             $warnings[] = 'SMS sending uses global Twilio credentials.';
         }
+    }
+
+    private function eligibleSelectedLeadCount(ReviewRequestCampaign $campaign): int
+    {
+        return $campaign->campaignRecipients()
+            ->where('status', 'pending')
+            ->where('is_selected', true)
+            ->whereHas('recipient', function ($query) use ($campaign): void {
+                $query->whereNull('opted_out_at');
+
+                if ($campaign->channel === ReviewRequestChannel::EMAIL) {
+                    $query->whereNotNull('email')
+                        ->where('email_consent', true);
+                }
+
+                if ($campaign->channel === ReviewRequestChannel::SMS) {
+                    $query->whereNotNull('phone_normalized')
+                        ->where('sms_consent', true);
+                }
+            })
+            ->count();
     }
 }

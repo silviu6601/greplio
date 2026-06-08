@@ -20,6 +20,7 @@ class ReviewRequestCampaignRecipientFactory extends Factory
             'recipient_id' => ReviewRequestRecipient::factory(),
             'destination_email' => fake()->safeEmail(),
             'destination_phone' => '+15555550100',
+            'is_selected' => true,
             'status' => ReviewRequestRecipientStatus::PENDING,
             'personalized_subject' => null,
             'personalized_body' => null,

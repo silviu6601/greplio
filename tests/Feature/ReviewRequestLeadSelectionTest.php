@@ -1,0 +1,61 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Constants\ReviewRequestCampaignStatus;
+use App\Constants\ReviewRequestChannel;
+use App\Constants\ReviewRequestRecipientStatus;
+use App\Mail\Greplio\ReviewRequestMail;
+use App\Models\Location;
+use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRequestRecipient;
+use App\Models\ReviewRequestSendingSetting;
+use App\Services\Greplio\ReviewRequestCampaignService;
+use Illuminate\Support\Facades\Mail;
+
+class ReviewRequestLeadSelectionTest extends FeatureTest
+{
+    public function test_deselected_leads_are_not_sent(): void
+    {
+        Mail::fake();
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ReviewRequestSendingSetting::factory()->readyForEmail()->create([
+            'tenant_id' => $tenant->id,
+            'from_email' => 'reviews@example.com',
+        ]);
+        $campaign = ReviewRequestCampaign::factory()->ready()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::EMAIL,
+        ]);
+        $selected = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email' => 'selected@example.com',
+            'email_consent' => true,
+        ]);
+        $excluded = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email' => 'excluded@example.com',
+            'email_consent' => true,
+        ]);
+
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $selected);
+        $excludedCampaignRecipient = app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $excluded);
+        $excludedCampaignRecipient->update([
+            'is_selected' => false,
+            'excluded_at' => now(),
+            'excluded_reason' => 'Excluded by user.',
+        ]);
+
+        $campaign = app(ReviewRequestCampaignService::class)->sendCampaign($campaign);
+
+        Mail::assertSent(ReviewRequestMail::class, 1);
+        $this->assertSame(1, $campaign->sent_count);
+        $this->assertSame(0, $campaign->skipped_count);
+        $this->assertSame(ReviewRequestRecipientStatus::PENDING, $excludedCampaignRecipient->refresh()->status);
+        $this->assertSame(ReviewRequestCampaignStatus::COMPLETED, $campaign->status);
+    }
+}

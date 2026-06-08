@@ -46,6 +46,10 @@ Schedule::command('greplio:check-dataforseo-review-tasks')->everyFiveMinutes();
 
 Schedule::command('greplio:check-dataforseo-business-profile-tasks')->everyFiveMinutes();
 
+Schedule::command('greplio:send-scheduled-review-request-campaigns')
+    ->everyMinute()
+    ->withoutOverlapping();
+
 Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:01');
 
 Schedule::command('app:cleanup-local-subscription-statuses')->hourly();

@@ -19,6 +19,9 @@ class ReviewRequestCampaignRecipient extends Model
         'recipient_id',
         'location_id',
         'channel',
+        'is_selected',
+        'excluded_at',
+        'excluded_reason',
         'destination_email',
         'destination_phone',
         'status',
@@ -38,6 +41,8 @@ class ReviewRequestCampaignRecipient extends Model
     {
         return [
             'sent_at' => 'datetime',
+            'is_selected' => 'boolean',
+            'excluded_at' => 'datetime',
             'metadata' => 'array',
         ];
     }

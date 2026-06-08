@@ -8,6 +8,8 @@ class ReviewRequestCampaignStatus
 
     public const READY = 'ready';
 
+    public const SCHEDULED = 'scheduled';
+
     public const SENDING = 'sending';
 
     public const COMPLETED = 'completed';
@@ -24,6 +26,7 @@ class ReviewRequestCampaignStatus
         return [
             self::DRAFT => __('Draft'),
             self::READY => __('Ready'),
+            self::SCHEDULED => __('Scheduled'),
             self::SENDING => __('Sending'),
             self::COMPLETED => __('Completed'),
             self::FAILED => __('Failed'),

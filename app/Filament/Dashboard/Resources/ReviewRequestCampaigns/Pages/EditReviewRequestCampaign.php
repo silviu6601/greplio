@@ -13,9 +13,11 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Support\Facades\Storage;
 
 class EditReviewRequestCampaign extends EditRecord
 {
@@ -25,26 +27,50 @@ class EditReviewRequestCampaign extends EditRecord
     {
         return [
             Action::make('addRecipient')
-                ->label(__('Add Contact Manually'))
+                ->label(__('Add Lead Manually'))
                 ->icon('heroicon-o-user-plus')
                 ->schema(ReviewRequestCampaignResource::recipientActionSchema())
                 ->action(fn (array $data) => app(ReviewRequestCampaignService::class)->addRecipient($this->record, $data)),
             Action::make('importCsv')
                 ->label(__('Upload CSV'))
                 ->icon('heroicon-o-arrow-up-tray')
-                ->modalHeading(__('Import Contacts'))
+                ->modalHeading(__('Upload Leads CSV'))
                 ->schema([
+                    FileUpload::make('csv_file')
+                        ->label(__('CSV file'))
+                        ->disk('local')
+                        ->directory('review-request-imports')
+                        ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel'])
+                        ->helperText(__('Upload a CSV with first_name,last_name,email,phone,email_consent,sms_consent,channel_preference.')),
                     Textarea::make('csv_content')
                         ->label(__('Paste CSV content'))
-                        ->helperText(__('Use CSV upload when you have many contacts. Only upload contacts who gave permission to receive review requests.'))
-                        ->required()
+                        ->helperText(__('Fallback for copied CSV content. The file upload above is preferred.'))
                         ->rows(10),
                 ])
                 ->action(function (array $data): void {
-                    $summary = app(ReviewRequestRecipientImportService::class)->import($this->record->tenant, $this->record->location, (string) $data['csv_content']);
+                    $csvContent = $this->csvContent($data);
+
+                    if (! filled($csvContent)) {
+                        Notification::make()->title(__('Choose a CSV file or paste CSV content.'))->danger()->send();
+
+                        return;
+                    }
+
+                    $summary = app(ReviewRequestRecipientImportService::class)->import($this->record->tenant, $this->record->location, $csvContent);
                     $this->record->location->reviewRequestRecipients()->whereDoesntHave('campaignRecipients', fn ($query) => $query->where('campaign_id', $this->record->id))->get()
                         ->each(fn ($recipient) => app(ReviewRequestCampaignService::class)->attachRecipient($this->record, $recipient));
-                    Notification::make()->title(__('Imported :count recipients', ['count' => $summary['imported_rows']]))->success()->send();
+                    Notification::make()
+                        ->title(__('Imported :imported of :total leads', [
+                            'imported' => $summary['imported_rows'],
+                            'total' => $summary['total_rows'],
+                        ]))
+                        ->body(__('Skipped: :skipped. Duplicates: :duplicates. Invalid: :invalid.', [
+                            'skipped' => $summary['skipped_rows'],
+                            'duplicates' => $summary['duplicate_rows'],
+                            'invalid' => $summary['invalid_rows'],
+                        ]))
+                        ->success()
+                        ->send();
                 }),
             Action::make('downloadSampleCsv')
                 ->label(__('Download Sample CSV'))
@@ -66,13 +92,19 @@ class EditReviewRequestCampaign extends EditRecord
                 ->icon('heroicon-o-paper-airplane')
                 ->requiresConfirmation()
                 ->disabled(fn (): bool => ! app(ReviewRequestCampaignService::class)->validateReadiness($this->record)['is_ready'])
-                ->visible(fn (): bool => $this->record->status === ReviewRequestCampaignStatus::READY)
-                ->action(fn () => app(ReviewRequestCampaignService::class)->sendCampaign($this->record, auth()->user())),
+                ->visible(fn (): bool => in_array($this->record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::SCHEDULED, ReviewRequestCampaignStatus::FAILED], true))
+                ->action(function (): void {
+                    if ($this->record->status === ReviewRequestCampaignStatus::DRAFT) {
+                        $this->record->update(['status' => ReviewRequestCampaignStatus::READY]);
+                    }
+
+                    app(ReviewRequestCampaignService::class)->sendCampaign($this->record, auth()->user());
+                }),
             Action::make('schedule')
                 ->label(__('Schedule'))
                 ->icon('heroicon-o-calendar-days')
                 ->disabled(fn (): bool => ! app(ReviewRequestCampaignService::class)->validateReadiness($this->record)['is_ready'])
-                ->visible(fn (): bool => $this->record->status === ReviewRequestCampaignStatus::READY)
+                ->visible(fn (): bool => in_array($this->record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::FAILED], true))
                 ->schema([
                     DateTimePicker::make('scheduled_at')
                         ->label(__('Scheduled date and time'))
@@ -83,6 +115,8 @@ class EditReviewRequestCampaign extends EditRecord
                 ->action(function (array $data): void {
                     $this->record->update([
                         'scheduled_at' => $data['scheduled_at'],
+                        'scheduled_timezone' => config('app.timezone'),
+                        'status' => ReviewRequestCampaignStatus::SCHEDULED,
                     ]);
 
                     Notification::make()
@@ -98,6 +132,16 @@ class EditReviewRequestCampaign extends EditRecord
         ];
     }
 
+    public function getHeading(): string
+    {
+        return __('Build Review Request Campaign');
+    }
+
+    public function getSubheading(): ?string
+    {
+        return __('Setup sender, write a compliant message, select leads, then send now or schedule.');
+    }
+
     private function settingsUrl(): string
     {
         $setting = ReviewRequestSendingSetting::query()
@@ -109,5 +153,20 @@ class EditReviewRequestCampaign extends EditRecord
         }
 
         return ReviewRequestSendingSettingResource::getUrl('edit', ['record' => $setting]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function csvContent(array $data): string
+    {
+        $file = $data['csv_file'] ?? null;
+        $path = is_array($file) ? reset($file) : $file;
+
+        if (filled($path) && Storage::disk('local')->exists((string) $path)) {
+            return Storage::disk('local')->get((string) $path);
+        }
+
+        return (string) ($data['csv_content'] ?? '');
     }
 }

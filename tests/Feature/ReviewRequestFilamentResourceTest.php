@@ -6,6 +6,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\CreateReviewRequestCampaign;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\EditReviewRequestCampaign;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\ListReviewRequestCampaigns;
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\RelationManagers\CampaignRecipientsRelationManager;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\ReviewRequestRecipients\ReviewRequestRecipientResource;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
@@ -15,10 +16,12 @@ use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRequestRecipient;
 use App\Models\ReviewRequestTemplate;
+use App\Services\Greplio\ReviewRequestCampaignService;
 use App\Services\Greplio\ReviewRequestComplianceValidator;
 use App\Services\Greplio\ReviewRequestDefaultTemplateService;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 class ReviewRequestFilamentResourceTest extends FeatureTest
@@ -86,14 +89,15 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         Filament::setTenant($tenant);
 
         Livewire::test(ListReviewRequestCampaigns::class)
-            ->assertSee('Send review requests')
-            ->assertSee('Ask real customers for honest feedback by email or SMS.')
+            ->assertSee('Review Requests')
+            ->assertSee('Send honest feedback requests by email or SMS.')
             ->assertSee('1. Choose a location')
-            ->assertSee('2. Add contacts')
-            ->assertSee('3. Preview and send')
-            ->assertSee('New Campaign')
+            ->assertSee('2. Add leads')
+            ->assertSee('3. Preview and schedule')
+            ->assertSee('Create Campaign')
+            ->assertSee('Import Leads')
             ->assertSee('Download Sample CSV')
-            ->assertSee('Review Sending Settings')
+            ->assertSee('Sending Settings')
             ->assertSee('Email is not ready')
             ->assertSee('SMS is not ready')
             ->assertSee('Compliance acknowledgement required')
@@ -114,18 +118,18 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         Filament::setTenant($tenant);
 
         Livewire::test(CreateReviewRequestCampaign::class)
-            ->assertSee('Campaign basics')
+            ->assertSee('Campaign')
             ->assertSee('Message')
-            ->assertSee('Contacts')
-            ->assertSee('Preview & send')
+            ->assertSee('Leads')
+            ->assertSee('Send or Schedule')
             ->assertSee('Review link preview')
             ->assertSee('Advanced review link override')
             ->assertSee('Review Sending Settings')
             ->assertSee('Download Sample CSV')
-            ->assertSee('Save this campaign as a draft, then upload a CSV or add contacts manually on the next screen.')
+            ->assertSee('Save this campaign as a draft, then upload a CSV or add leads manually on the builder page.')
             ->assertSee('Upload CSV after saving')
-            ->assertSee('Add Contact Manually after saving')
-            ->assertSee('Save Draft & Add Contacts')
+            ->assertSee('Add Lead Manually after saving')
+            ->assertSee('Save Draft & Add Leads')
             ->assertDontSee('Upload a CSV or add contacts manually after saving this campaign')
             ->assertDontSee('Create & create another');
     }
@@ -183,7 +187,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         Filament::setTenant($tenant);
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->assertSee('Add Contact Manually')
+            ->assertSee('Add Lead Manually')
             ->assertSee('Upload CSV')
             ->assertSee('Download Sample CSV')
             ->assertSee('Preview Messages')
@@ -272,6 +276,94 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
             'location_id' => $location->id,
         ]);
         $this->assertSame(1, ReviewRequestCampaignRecipient::query()->where('campaign_id', $campaign->id)->count());
+    }
+
+    public function test_edit_page_csv_file_upload_imports_and_attaches_leads(): void
+    {
+        Storage::fake('local');
+
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        $campaign = ReviewRequestCampaign::factory()->create([
+            'location_id' => $location->id,
+        ]);
+        Storage::disk('local')->put('review-request-imports/leads.csv', "first_name,last_name,email,phone,email_consent,sms_consent,channel_preference\nFile,Lead,filelead@example.com,,yes,no,email");
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
+            ->callAction('importCsv', [
+                'csv_file' => ['review-request-imports/leads.csv'],
+            ])
+            ->assertHasNoActionErrors();
+
+        $recipient = ReviewRequestRecipient::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->where('email', 'filelead@example.com')
+            ->firstOrFail();
+
+        $this->assertDatabaseHas('review_request_campaign_recipients', [
+            'campaign_id' => $campaign->id,
+            'recipient_id' => $recipient->id,
+            'is_selected' => true,
+        ]);
+    }
+
+    public function test_leads_can_be_selected_and_deselected_for_campaign(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        $campaign = ReviewRequestCampaign::factory()->create([
+            'location_id' => $location->id,
+        ]);
+        $recipient = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email_consent' => true,
+        ]);
+        $campaignRecipient = app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $recipient);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->assertSee('Leads')
+            ->assertSee('Upload CSV')
+            ->assertSee('Add Lead Manually')
+            ->callTableAction('exclude', $campaignRecipient)
+            ->assertHasNoTableActionErrors();
+
+        $this->assertFalse($campaignRecipient->refresh()->is_selected);
+        $this->assertNotNull($campaignRecipient->excluded_at);
+
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->callTableAction('include', $campaignRecipient)
+            ->assertHasNoTableActionErrors();
+
+        $this->assertTrue($campaignRecipient->refresh()->is_selected);
+        $this->assertNull($campaignRecipient->excluded_at);
     }
 
     public function test_default_templates_are_created_and_pass_compliance(): void

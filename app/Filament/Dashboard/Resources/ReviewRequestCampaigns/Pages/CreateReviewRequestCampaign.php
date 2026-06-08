@@ -39,7 +39,7 @@ class CreateReviewRequestCampaign extends CreateRecord
     protected function getCreateFormAction(): Action
     {
         return parent::getCreateFormAction()
-            ->label(__('Save Draft & Add Contacts'));
+            ->label(__('Save Draft & Add Leads'));
     }
 
     protected function handleRecordCreation(array $data): Model
