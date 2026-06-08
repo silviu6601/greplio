@@ -44,6 +44,7 @@ class GreplioGenerateLocationSeoSuggestionsCommand extends Command
             'fallback_reasons' => [],
             'seasonal_bootstrap_created' => 0,
             'seasonal_bootstrap_duplicates' => 0,
+            'openai_response_diagnostics' => [],
             'skipped' => 0,
             'errors' => 0,
         ];
@@ -86,6 +87,9 @@ class GreplioGenerateLocationSeoSuggestionsCommand extends Command
                     }
                     $counts['seasonal_bootstrap_created'] += (int) data_get($result, 'event_bootstrap.seasonal_created', 0);
                     $counts['seasonal_bootstrap_duplicates'] += (int) data_get($result, 'event_bootstrap.seasonal_duplicates_skipped', 0);
+                    if (! empty($result['openai_response_diagnostics'] ?? [])) {
+                        $counts['openai_response_diagnostics'] = $result['openai_response_diagnostics'];
+                    }
                     $counts['skipped'] += $result['skipped'];
                 } catch (\Throwable) {
                     $counts['errors']++;
@@ -93,7 +97,10 @@ class GreplioGenerateLocationSeoSuggestionsCommand extends Command
             }
         });
 
-        $this->line(json_encode($counts, JSON_PRETTY_PRINT));
+        $summaryCounts = $counts;
+        unset($summaryCounts['openai_response_diagnostics']);
+
+        $this->line(json_encode($summaryCounts, JSON_PRETTY_PRINT));
         $this->line(sprintf(
             'suggestions_created=%d suggestions_updated=%d provider_upgraded=%d post_drafts_created=%d photo_briefs_created=%d article_drafts_created=%d ai_used=%d rule_based_used=%d ai_fallbacks=%d',
             $counts['suggestions_created'],
@@ -115,6 +122,15 @@ class GreplioGenerateLocationSeoSuggestionsCommand extends Command
             $this->line('provider_upgraded='.$counts['provider_upgraded']);
             $this->line('seasonal_bootstrap_created='.$counts['seasonal_bootstrap_created']);
             $this->line('fallback_reasons='.json_encode($counts['fallback_reasons'], JSON_UNESCAPED_SLASHES));
+
+            foreach (['response_status', 'content_types', 'output_item_count', 'content_item_count', 'text_length', 'incomplete_reason', 'max_output_tokens_sent', 'reasoning_effort'] as $key) {
+                if (array_key_exists($key, $counts['openai_response_diagnostics'])) {
+                    $value = is_array($counts['openai_response_diagnostics'][$key])
+                        ? implode(',', $counts['openai_response_diagnostics'][$key])
+                        : (string) $counts['openai_response_diagnostics'][$key];
+                    $this->line($key.'='.$value);
+                }
+            }
         }
 
         return $counts['errors'] > 0 ? self::FAILURE : self::SUCCESS;

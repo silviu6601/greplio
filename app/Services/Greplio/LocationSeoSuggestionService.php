@@ -44,6 +44,10 @@ class LocationSeoSuggestionService
         $ruleBasedUsed = 0;
         $aiFallbacks = 0;
         $fallbackReason = null;
+        $aiFailureDiagnostics = [];
+        $aiSuggestionsReturned = 0;
+        $aiSuggestionsAccepted = 0;
+        $aiSuggestionsRejected = 0;
         $aiModel = $this->openAiGenerator->model();
 
         if ($requestedProvider === 'openai') {
@@ -55,12 +59,33 @@ class LocationSeoSuggestionService
 
                 try {
                     $suggestions = $this->openAiGenerator->generate($input);
+                    $aiSuggestionsReturned = count($suggestions);
                     $aiUsed = 1;
                     $aiSuccess = 1;
                 } catch (OpenAiLocationSeoException $exception) {
                     $fallbackReason = $exception->safeReason;
+                    $aiFailureDiagnostics = $exception->diagnostics;
                 } catch (\Throwable $exception) {
                     $fallbackReason = $this->safeFailureReason($exception->getMessage(), 'OpenAI location SEO generation failed.');
+                }
+            }
+
+            if ($fallbackReason === null && $resolvedProvider === 'openai_location_seo_v1') {
+                $acceptedCount = collect($suggestions)
+                    ->map(fn (array $suggestion): ?array => $this->sanitizeSuggestion($suggestion, $input))
+                    ->filter()
+                    ->count();
+                $aiSuggestionsAccepted = $acceptedCount;
+                $aiSuggestionsRejected = max(0, $aiSuggestionsReturned - $acceptedCount);
+
+                if ($acceptedCount === 0) {
+                    $fallbackReason = 'openai_unsafe_or_empty_suggestions';
+                    $aiSuccess = 0;
+                    $aiFailureDiagnostics = [
+                        'ai_suggestions_returned' => $aiSuggestionsReturned,
+                        'ai_suggestions_accepted' => 0,
+                        'ai_suggestions_rejected' => $aiSuggestionsReturned,
+                    ];
                 }
             }
 
@@ -75,7 +100,7 @@ class LocationSeoSuggestionService
             $ruleBasedUsed = 1;
         }
 
-        $metadata = $this->generationMetadata($input, $requestedProvider, $resolvedProvider, $aiAttempted === 1, $aiSuccess === 1, $fallbackReason, $aiModel);
+        $metadata = $this->generationMetadata($input, $requestedProvider, $resolvedProvider, $aiAttempted === 1, $aiSuccess === 1, $fallbackReason, $aiModel, $aiFailureDiagnostics, $aiSuggestionsReturned, $aiSuggestionsAccepted, $aiSuggestionsRejected);
 
         if ($options['dry_run'] ?? false) {
             $sanitized = collect($suggestions)
@@ -176,6 +201,11 @@ class LocationSeoSuggestionService
             $aiSuccess = $generated > 0 ? 1 : 0;
         }
 
+        if ($aiAttempted === 1) {
+            $metadata['ai_suggestions_accepted'] = $aiSuggestionsAccepted;
+            $metadata['ai_suggestions_rejected'] = $aiSuggestionsRejected;
+        }
+
         return $this->resultCounts($storedSuggestions, $skipped, $resolvedProvider, $aiUsed, $ruleBasedUsed, $aiFallbacks, $generated, $updated, $metadata, $requestedProvider, $aiAttempted, $aiSuccess, $created, $providerUpgraded, $unchanged, $eventBootstrap);
     }
 
@@ -252,7 +282,7 @@ class LocationSeoSuggestionService
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
      */
-    private function generationMetadata(array $input, string $requestedProvider, string $resolvedProvider, bool $aiAttempted, bool $aiSuccess, ?string $fallbackReason, string $aiModel): array
+    private function generationMetadata(array $input, string $requestedProvider, string $resolvedProvider, bool $aiAttempted, bool $aiSuccess, ?string $fallbackReason, string $aiModel, array $aiFailureDiagnostics = [], int $aiSuggestionsReturned = 0, int $aiSuggestionsAccepted = 0, int $aiSuggestionsRejected = 0): array
     {
         return [
             'disclaimer' => self::DISCLAIMER,
@@ -267,7 +297,43 @@ class LocationSeoSuggestionService
             'ai_provider' => $aiAttempted ? 'openai' : null,
             'ai_model' => $aiModel,
             'fallback_used' => $fallbackReason !== null,
+            'ai_suggestions_returned' => $aiSuggestionsReturned,
+            'ai_suggestions_accepted' => $aiSuggestionsAccepted,
+            'ai_suggestions_rejected' => $aiSuggestionsRejected,
+            'openai_response_diagnostics' => $this->safeOpenAiDiagnostics($aiFailureDiagnostics),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $diagnostics
+     * @return array<string, mixed>
+     */
+    private function safeOpenAiDiagnostics(array $diagnostics): array
+    {
+        return collect($diagnostics)
+            ->only([
+                'http_status',
+                'response_status',
+                'output_item_count',
+                'content_item_count',
+                'content_types',
+                'finish_reason',
+                'incomplete_reason',
+                'refusal_present',
+                'output_text_present',
+                'text_length',
+                'json_parse_error_code',
+                'json_parse_error_category',
+                'starts_with',
+                'ends_with',
+                'max_output_tokens_sent',
+                'reasoning_effort',
+                'request_suggestion_limit',
+                'ai_suggestions_returned',
+                'ai_suggestions_accepted',
+                'ai_suggestions_rejected',
+            ])
+            ->all();
     }
 
     /**
@@ -750,6 +816,10 @@ class LocationSeoSuggestionService
             'rule_based_used' => $ruleBasedUsed,
             'ai_fallbacks' => $aiFallbacks,
             'fallback_reasons' => filled($metadata['ai_failure_reason'] ?? null) ? [(string) $metadata['ai_failure_reason'] => 1] : [],
+            'openai_response_diagnostics' => (array) ($metadata['openai_response_diagnostics'] ?? []),
+            'ai_suggestions_returned' => (int) ($metadata['ai_suggestions_returned'] ?? 0),
+            'ai_suggestions_accepted' => (int) ($metadata['ai_suggestions_accepted'] ?? 0),
+            'ai_suggestions_rejected' => (int) ($metadata['ai_suggestions_rejected'] ?? 0),
             'event_bootstrap' => $eventBootstrap,
             'metadata' => $metadata,
         ];

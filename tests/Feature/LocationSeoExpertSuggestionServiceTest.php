@@ -66,6 +66,9 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
             $inputJson = json_encode($request->data()['input'][1]['content'] ?? '');
             $this->assertSame(2500, $request->data()['max_output_tokens']);
             $this->assertSame('low', $request->data()['reasoning']['effort']);
+            $this->assertSame('json_schema', $request->data()['text']['format']['type']);
+            $this->assertSame('location_seo_suggestions', $request->data()['text']['format']['name']);
+            $this->assertTrue($request->data()['text']['format']['strict']);
 
             return true;
         });
@@ -133,9 +136,9 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
         Http::assertSent(function ($request): bool {
             $input = json_decode($request->data()['input'][1]['content'], true);
 
-            $this->assertCount(5, $input['latest_posts']);
+            $this->assertCount(3, $input['latest_posts']);
             $this->assertLessThanOrEqual(10, count($input['events']));
-            $this->assertSame(6, $input['generation_request']['max_suggestions']);
+            $this->assertSame(5, $input['generation_request']['max_suggestions']);
             $this->assertArrayHasKey('additional_events_count', $input['input_caps']);
             $this->assertStringNotContainsString('raw_payload', json_encode($input));
             $this->assertStringNotContainsString('profile_image_url', json_encode($input));
@@ -195,5 +198,125 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
         $this->assertSame('openai_timeout', $suggestion->metadata['ai_failure_reason']);
         $this->assertStringNotContainsString('cURL', json_encode($suggestion->metadata));
         $this->assertStringNotContainsString('api.openai.test', json_encode($suggestion->metadata));
+    }
+
+    public function test_openai_extracts_from_supported_response_shapes(): void
+    {
+        foreach ([
+            'output_text' => ['output_text' => $this->validOpenAiJson('Output text post')],
+            'content_text' => ['output' => [['content' => [['type' => 'output_text', 'text' => $this->validOpenAiJson('Content text post')]]]]],
+            'content_text_value' => ['output' => [['content' => [['type' => 'output_text', 'text' => ['value' => $this->validOpenAiJson('Value text post')]]]]]],
+            'choices_message' => ['choices' => [['message' => ['content' => $this->validOpenAiJson('Choice message post')]]]],
+        ] as $shape => $payload) {
+            $tenant = $this->createTenant();
+            $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Shape '.$shape]);
+            LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45]);
+            config()->set('services.greplio.location_seo_model', 'gpt-test');
+            config()->set('services.greplio.openai_api_key', 'sk-test-safe');
+            config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
+
+            Http::preventStrayRequests();
+            Http::fake(['https://api.openai.test/v1/responses' => Http::response($payload)]);
+
+            app(LocationSeoSuggestionService::class)->generateForLocation($location, ['provider' => 'openai']);
+
+            $this->assertTrue(LocationSeoSuggestion::query()->where('location_id', $location->id)->where('ai_provider', 'openai_location_seo_v1')->exists(), $shape);
+        }
+    }
+
+    public function test_openai_incomplete_max_output_tokens_has_safe_diagnostics(): void
+    {
+        $this->assertOpenAiFailurePayload(
+            'openai_incomplete_max_output_tokens',
+            ['status' => 'incomplete', 'incomplete_details' => ['reason' => 'max_output_tokens'], 'output' => []],
+        );
+    }
+
+    public function test_openai_invalid_json_has_safe_diagnostics(): void
+    {
+        $this->assertOpenAiFailurePayload('openai_invalid_json', ['output_text' => '{not json']);
+    }
+
+    public function test_openai_empty_response_has_safe_diagnostics(): void
+    {
+        $this->assertOpenAiFailurePayload('openai_empty_response', ['output' => [['content' => [['type' => 'output_text']]]]]);
+    }
+
+    public function test_openai_refusal_maps_to_safe_reason(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45]);
+        config()->set('services.greplio.location_seo_model', 'gpt-test');
+        config()->set('services.greplio.openai_api_key', 'sk-test-safe');
+        config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response(['output' => [['content' => [['type' => 'refusal', 'refusal' => 'no']]]]]),
+        ]);
+
+        $result = app(LocationSeoSuggestionService::class)->generateForLocation($location, ['provider' => 'openai']);
+
+        $this->assertSame(['openai_refusal' => 1], $result['fallback_reasons']);
+        $suggestion = LocationSeoSuggestion::query()->where('location_id', $location->id)->firstOrFail();
+        $this->assertSame('openai_refusal', $suggestion->metadata['ai_failure_reason']);
+        $this->assertTrue($suggestion->metadata['openai_response_diagnostics']['refusal_present']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function assertOpenAiFailurePayload(string $reason, array $payload): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45]);
+        config()->set('services.greplio.location_seo_model', 'gpt-test');
+        config()->set('services.greplio.openai_api_key', 'sk-test-safe');
+        config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
+
+        Http::preventStrayRequests();
+        Http::fake(['https://api.openai.test/v1/responses' => Http::response($payload)]);
+
+        $result = app(LocationSeoSuggestionService::class)->generateForLocation($location, ['provider' => 'openai']);
+        $suggestion = LocationSeoSuggestion::query()->where('location_id', $location->id)->firstOrFail();
+
+        $this->assertSame([$reason => 1], $result['fallback_reasons']);
+        $this->assertSame($reason, $suggestion->metadata['ai_failure_reason']);
+        $this->assertArrayHasKey('openai_response_diagnostics', $suggestion->metadata);
+        $this->assertStringNotContainsString('{not json', json_encode($suggestion->metadata));
+    }
+
+    private function validOpenAiJson(string $title): string
+    {
+        return json_encode([
+            'suggestions' => [[
+                'type' => 'google_post',
+                'priority' => 'medium',
+                'title' => $title,
+                'summary' => 'Create a practical local update.',
+                'suggested_post_title' => $title,
+                'suggested_post_text' => $title.' ready-to-copy post text.',
+                'suggested_post_short_text' => $title.' short text.',
+                'suggested_article_text' => null,
+                'suggested_photo_brief' => 'Use a real business photo.',
+                'suggested_alt_text' => null,
+                'suggested_keywords' => ['local business'],
+                'suggested_hashtags' => [],
+                'suggested_cta' => 'Contact us',
+                'suggested_timing' => 'This week',
+                'suggested_posting_date' => null,
+                'suggested_posting_time' => null,
+                'reason' => 'Grounded in post cadence.',
+                'evidence' => [['source' => 'post_cadence', 'detail' => 'No recent post.']],
+                'seo_score' => 80,
+                'seo_notes' => ['Local and factual.'],
+                'compliance_warnings' => ['Confirm before publishing.'],
+                'source_event_title' => null,
+                'source_event_date' => null,
+                'source_domain' => null,
+            ]],
+        ]);
     }
 }

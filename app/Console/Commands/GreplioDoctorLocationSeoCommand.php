@@ -8,6 +8,8 @@ use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoProviderTask;
 use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
+use App\Services\Greplio\LocationSeoSuggestions\OpenAiLocationSeoException;
+use App\Services\Greplio\LocationSeoSuggestions\OpenAiLocationSeoGenerator;
 use App\Services\Greplio\LocationSeoSuggestionService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,11 +19,12 @@ class GreplioDoctorLocationSeoCommand extends Command
 {
     protected $signature = 'greplio:doctor-location-seo
         {--tenant-id= : Tenant id}
-        {--location-id= : Location id}';
+        {--location-id= : Location id}
+        {--live-ai : Send a tiny safe OpenAI structured-output check}';
 
     protected $description = 'Show safe Location SEO Growth Suggestions configuration.';
 
-    public function handle(LocationSeoSuggestionService $suggestionService): int
+    public function handle(LocationSeoSuggestionService $suggestionService, OpenAiLocationSeoGenerator $openAiGenerator): int
     {
         $diagnostics = $suggestionService->diagnostics();
         $rows = [
@@ -80,6 +83,10 @@ class GreplioDoctorLocationSeoCommand extends Command
 
         $this->table(['Check', 'Value'], $rows);
 
+        if ($this->option('live-ai')) {
+            $this->table(['Live AI Check', 'Value'], $this->liveAiRows($openAiGenerator));
+        }
+
         return self::SUCCESS;
     }
 
@@ -111,5 +118,43 @@ class GreplioDoctorLocationSeoCommand extends Command
         return $column === 'metadata->ai_failure_reason'
             ? data_get($suggestion->metadata, 'ai_failure_reason')
             : data_get($suggestion, $column);
+    }
+
+    /**
+     * @return array<int, array<int, string>>
+     */
+    private function liveAiRows(OpenAiLocationSeoGenerator $openAiGenerator): array
+    {
+        try {
+            $suggestions = $openAiGenerator->liveCheck();
+
+            return [
+                ['live_ai_check', $suggestions === [] ? 'failed' : 'ok'],
+                ['suggestions_returned', (string) count($suggestions)],
+            ];
+        } catch (OpenAiLocationSeoException $exception) {
+            return array_merge([
+                ['live_ai_check', 'failed'],
+                ['failure_reason', $exception->safeReason],
+            ], $this->diagnosticRows($exception->diagnostics));
+        } catch (\Throwable) {
+            return [
+                ['live_ai_check', 'failed'],
+                ['failure_reason', 'openai_unknown_error'],
+            ];
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $diagnostics
+     * @return array<int, array<int, string>>
+     */
+    private function diagnosticRows(array $diagnostics): array
+    {
+        return collect($diagnostics)
+            ->only(['response_status', 'content_types', 'output_item_count', 'content_item_count', 'text_length', 'incomplete_reason', 'max_output_tokens_sent', 'reasoning_effort'])
+            ->map(fn (mixed $value, string $key): array => [$key, is_array($value) ? implode(',', $value) : (string) $value])
+            ->values()
+            ->all();
     }
 }

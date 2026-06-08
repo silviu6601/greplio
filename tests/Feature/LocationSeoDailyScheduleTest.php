@@ -78,6 +78,99 @@ class LocationSeoDailyScheduleTest extends FeatureTest
             ->assertExitCode(0);
     }
 
+    public function test_doctor_live_ai_check_uses_safe_structured_output_path(): void
+    {
+        config()->set('services.greplio.location_seo_model', 'gpt-test');
+        config()->set('services.greplio.openai_api_key', 'sk-secret-test');
+        config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => json_encode([
+                    'suggestions' => [[
+                        'type' => 'google_post',
+                        'priority' => 'medium',
+                        'title' => 'Live check',
+                        'summary' => 'Safe check.',
+                        'suggested_post_title' => 'Live check',
+                        'suggested_post_text' => 'Live check post.',
+                        'suggested_post_short_text' => 'Live check short.',
+                        'suggested_article_text' => null,
+                        'suggested_photo_brief' => 'Use a real photo.',
+                        'suggested_alt_text' => null,
+                        'suggested_keywords' => ['local business'],
+                        'suggested_hashtags' => [],
+                        'suggested_cta' => 'Contact us',
+                        'suggested_timing' => 'This week',
+                        'suggested_posting_date' => null,
+                        'suggested_posting_time' => null,
+                        'reason' => 'Live check.',
+                        'evidence' => [['source' => 'post_cadence', 'detail' => 'Demo check.']],
+                        'seo_score' => 80,
+                        'seo_notes' => ['Safe.'],
+                        'compliance_warnings' => ['Confirm before publishing.'],
+                        'source_event_title' => null,
+                        'source_event_date' => null,
+                        'source_domain' => null,
+                    ]],
+                ]),
+            ]),
+        ]);
+
+        $this->artisan('greplio:doctor-location-seo --live-ai')
+            ->expectsOutputToContain('live_ai_check')
+            ->expectsOutputToContain('ok')
+            ->doesntExpectOutputToContain('sk-secret-test')
+            ->assertExitCode(0);
+    }
+
+    public function test_verbose_generate_command_prints_safe_response_diagnostics(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45]);
+        config()->set('services.greplio.location_seo_model', 'gpt-test');
+        config()->set('services.greplio.openai_api_key', 'sk-secret-test');
+        config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'status' => 'completed',
+                'output' => [['content' => [['type' => 'output_text', 'text' => '{bad json']]]],
+            ]),
+        ]);
+
+        $this->artisan('greplio:generate-location-seo-suggestions --tenant-id='.$tenant->id.' --location-id='.$location->id.' --provider=openai -v')
+            ->expectsOutputToContain('fallback_reasons={"openai_invalid_json":1}')
+            ->expectsOutputToContain('response_status=completed')
+            ->expectsOutputToContain('content_types=output_text')
+            ->expectsOutputToContain('text_length=')
+            ->doesntExpectOutputToContain('{bad json')
+            ->doesntExpectOutputToContain('sk-secret-test')
+            ->assertExitCode(0);
+    }
+
+    public function test_doctor_live_ai_check_failure_prints_safe_diagnostics(): void
+    {
+        config()->set('services.greplio.location_seo_model', 'gpt-test');
+        config()->set('services.greplio.openai_api_key', 'sk-secret-test');
+        config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response(['status' => 'incomplete', 'incomplete_details' => ['reason' => 'max_output_tokens'], 'output' => []]),
+        ]);
+
+        $this->artisan('greplio:doctor-location-seo --live-ai')
+            ->expectsOutputToContain('live_ai_check')
+            ->expectsOutputToContain('openai_incomplete_max_output_tokens')
+            ->expectsOutputToContain('max_output_tokens')
+            ->doesntExpectOutputToContain('sk-secret-test')
+            ->assertExitCode(0);
+    }
+
     public function test_seed_growth_plans_command_creates_blank_plans_for_active_locations_only(): void
     {
         $tenant = $this->createTenant();
