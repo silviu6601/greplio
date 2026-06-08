@@ -75,7 +75,7 @@ class ReviewRequestCampaignService
     public function addRecipient(ReviewRequestCampaign $campaign, array $data, string $source = ReviewRequestRecipientSource::MANUAL): ReviewRequestRecipient
     {
         $campaign->loadMissing('tenant', 'location');
-        $normalized = $this->validateRecipient($campaign, $data);
+        $normalized = $this->validateRecipient($campaign, $data, $source);
 
         return DB::transaction(function () use ($campaign, $normalized, $source): ReviewRequestRecipient {
             $recipient = ReviewRequestRecipient::query()->firstOrCreate([
@@ -89,6 +89,11 @@ class ReviewRequestCampaignService
                 'location_id' => $campaign->location_id,
                 'source' => $source,
             ]);
+
+            if ($recipient->wasRecentlyCreated === false) {
+                $recipient->fill(array_filter($normalized, fn (mixed $value): bool => $value !== null));
+                $recipient->save();
+            }
 
             $this->attachRecipient($campaign, $recipient);
 
@@ -111,6 +116,7 @@ class ReviewRequestCampaignService
             'channel' => $campaign->channel,
             'is_selected' => true,
             'status' => ReviewRequestRecipientStatus::PENDING,
+            'consent_snapshot' => $this->consentSnapshot($recipient),
         ]);
 
         $this->refreshCounts($campaign);
@@ -265,6 +271,10 @@ class ReviewRequestCampaignService
         }
 
         if ($channel === ReviewRequestChannel::EMAIL) {
+            if ($recipient->email_opted_out_at !== null) {
+                return 'Recipient has opted out of email review requests.';
+            }
+
             if (! filled($recipient->email)) {
                 return 'Recipient does not have an email address.';
             }
@@ -275,6 +285,10 @@ class ReviewRequestCampaignService
         }
 
         if ($channel === ReviewRequestChannel::SMS) {
+            if ($recipient->sms_opted_out_at !== null) {
+                return 'Recipient has opted out of SMS review requests.';
+            }
+
             if (! filled($recipient->phone_normalized)) {
                 return 'Recipient does not have a valid SMS phone number.';
             }
@@ -287,7 +301,7 @@ class ReviewRequestCampaignService
         return null;
     }
 
-    private function refreshCounts(ReviewRequestCampaign $campaign): void
+    public function refreshCounts(ReviewRequestCampaign $campaign): void
     {
         $counts = $campaign->campaignRecipients()
             ->selectRaw('status, count(*) as aggregate')
@@ -302,12 +316,14 @@ class ReviewRequestCampaignService
 
                 if ($campaign->channel === ReviewRequestChannel::EMAIL) {
                     $query->whereNotNull('email')
-                        ->where('email_consent', true);
+                        ->where('email_consent', true)
+                        ->whereNull('email_opted_out_at');
                 }
 
                 if ($campaign->channel === ReviewRequestChannel::SMS) {
                     $query->whereNotNull('phone_normalized')
-                        ->where('sms_consent', true);
+                        ->where('sms_consent', true)
+                        ->whereNull('sms_opted_out_at');
                 }
             })
             ->count();
@@ -349,7 +365,7 @@ class ReviewRequestCampaignService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function validateRecipient(ReviewRequestCampaign $campaign, array $data): array
+    private function validateRecipient(ReviewRequestCampaign $campaign, array $data, string $source): array
     {
         $normalized = [
             'first_name' => filled($data['first_name'] ?? null) ? trim((string) $data['first_name']) : null,
@@ -360,12 +376,18 @@ class ReviewRequestCampaignService
             'channel_preference' => $data['channel_preference'] ?? ReviewRequestChannelPreference::BOTH,
             'email_consent' => (bool) ($data['email_consent'] ?? false),
             'sms_consent' => (bool) ($data['sms_consent'] ?? false),
+            'consent_source' => filled($data['consent_source'] ?? null) ? trim((string) $data['consent_source']) : $source ?? ReviewRequestRecipientSource::MANUAL,
+            'consented_at' => filled($data['consented_at'] ?? null) ? $data['consented_at'] : null,
+            'consent_note' => filled($data['consent_note'] ?? null) ? trim((string) $data['consent_note']) : null,
         ];
 
         $validator = Validator::make($normalized, [
             'email' => ['nullable', 'email'],
             'phone' => ['nullable', 'string', 'max:40'],
             'channel_preference' => ['nullable', Rule::in(array_keys(ReviewRequestChannelPreference::options()))],
+            'consent_source' => ['nullable', 'string', 'max:255'],
+            'consented_at' => ['nullable', 'date'],
+            'consent_note' => ['nullable', 'string'],
         ]);
         $validator->after(function ($validator) use ($normalized, $campaign): void {
             if (! filled($normalized['email']) && ! filled($normalized['phone'])) {
@@ -383,5 +405,19 @@ class ReviewRequestCampaignService
         $validator->validate();
 
         return $normalized;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function consentSnapshot(ReviewRequestRecipient $recipient): array
+    {
+        return [
+            'email_consent' => $recipient->email_consent,
+            'sms_consent' => $recipient->sms_consent,
+            'consent_source' => $recipient->consent_source,
+            'consented_at' => $recipient->consented_at?->toISOString(),
+            'consent_note' => $recipient->consent_note,
+        ];
     }
 }

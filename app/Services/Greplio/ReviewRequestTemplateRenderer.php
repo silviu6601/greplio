@@ -12,7 +12,7 @@ class ReviewRequestTemplateRenderer
 {
     public const DEFAULT_SMS_FOOTER = 'Reply STOP to opt out.';
 
-    public const DEFAULT_EMAIL_FOOTER = 'You are receiving this because you agreed to receive feedback requests. You can opt out at {{Opt Out Link}}.';
+    public const DEFAULT_EMAIL_FOOTER = 'You are receiving this because you agreed to receive feedback requests. You can opt out of future review requests here: {{Opt Out Link}}';
 
     /**
      * @return array{subject: ?string, body: string}
@@ -26,7 +26,7 @@ class ReviewRequestTemplateRenderer
             '{{Location Name}}' => (string) $campaign->location->name,
             '{{Review Link}}' => (string) $campaign->review_url,
             '{{Company Name}}' => (string) $campaign->tenant->name,
-            '{{Opt Out Link}}' => $optOutLink ?? url('/review-request-opt-out'),
+            '{{Opt Out Link}}' => $optOutLink ?? url('/review-requests/opt-out'),
         ];
 
         $body = str_replace(array_keys($tokens), array_values($tokens), $campaign->message_body);
@@ -48,7 +48,12 @@ class ReviewRequestTemplateRenderer
     public function snapshotCampaignRecipient(ReviewRequestCampaignRecipient $campaignRecipient, ?ReviewRequestSendingSetting $setting = null): ReviewRequestCampaignRecipient
     {
         $campaignRecipient->loadMissing('campaign.location.tenant', 'recipient');
-        $rendered = $this->render($campaignRecipient->campaign, $campaignRecipient->recipient, $setting);
+        $rendered = $this->render(
+            $campaignRecipient->campaign,
+            $campaignRecipient->recipient,
+            $setting,
+            route('review-requests.opt-out', ['token' => $campaignRecipient->recipient->unsubscribe_token]),
+        );
 
         $campaignRecipient->fill([
             'destination_email' => $campaignRecipient->recipient->email,

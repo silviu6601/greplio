@@ -7,7 +7,9 @@ use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaig
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestSendingSetting;
+use App\Services\Greplio\ReviewRequestLeadExportService;
 use App\Services\Greplio\ReviewRequestSampleCsvService;
+use App\Services\Greplio\ReviewRequestSendingReadinessService;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Facades\Filament;
@@ -37,6 +39,14 @@ class ListReviewRequestCampaigns extends ListRecords
                 ->action(fn () => response()->streamDownload(
                     fn () => print app(ReviewRequestSampleCsvService::class)->content(),
                     'review-request-recipients-sample.csv',
+                    ['Content-Type' => 'text/csv'],
+                )),
+            Action::make('exportLeads')
+                ->label(__('Export Leads'))
+                ->icon('heroicon-o-document-arrow-down')
+                ->action(fn () => response()->streamDownload(
+                    fn () => print app(ReviewRequestLeadExportService::class)->forTenant(Filament::getTenant()),
+                    'review-request-leads.csv',
                     ['Content-Type' => 'text/csv'],
                 )),
             Action::make('reviewSendingSettings')
@@ -93,28 +103,27 @@ class ListReviewRequestCampaigns extends ListRecords
      */
     public function warningCards(): array
     {
-        $setting = ReviewRequestSendingSetting::query()
-            ->where('tenant_id', Filament::getTenant()->id)
-            ->first();
+        $readiness = app(ReviewRequestSendingReadinessService::class);
+        $tenant = Filament::getTenant();
         $warnings = [];
 
-        if ($setting === null || ! $setting->email_enabled || blank($setting->from_email)) {
+        if (! $readiness->checkEmail($tenant)['is_ready']) {
             $warnings[] = [
                 'title' => __('Email is not ready'),
-                'description' => __('Email requires tenant SMTP settings and a from address.'),
+                'description' => __('Email requires tenant SMTP settings, a from address, and compliance acknowledgement.'),
                 'action' => __('Configure Email'),
             ];
         }
 
-        if ($setting === null || ! $setting->sms_enabled || blank($setting->sms_from_number ?: config('services.twilio.from'))) {
+        if (! $readiness->checkSms($tenant)['is_ready']) {
             $warnings[] = [
                 'title' => __('SMS is not ready'),
-                'description' => __('SMS requires tenant Twilio settings and a from number.'),
+                'description' => __('SMS requires tenant Twilio settings, a sender, and compliance acknowledgement.'),
                 'action' => __('Configure SMS'),
             ];
         }
 
-        if ($setting === null || $setting->compliance_acknowledged_at === null) {
+        if (! $readiness->checkComplianceOnly($tenant)['is_ready']) {
             $warnings[] = [
                 'title' => __('Compliance acknowledgement required'),
                 'description' => __('Do not ask only happy customers, do not offer incentives, and do not ask for 5-star reviews.'),
@@ -130,30 +139,32 @@ class ListReviewRequestCampaigns extends ListRecords
      */
     public function statusCards(): array
     {
-        $setting = ReviewRequestSendingSetting::query()
-            ->where('tenant_id', Filament::getTenant()->id)
-            ->first();
+        $readiness = app(ReviewRequestSendingReadinessService::class);
+        $tenant = Filament::getTenant();
         $lastCampaign = ReviewRequestCampaign::query()
             ->where('tenant_id', Filament::getTenant()->id)
             ->latest('last_sent_at')
             ->latest('updated_at')
             ->first();
+        $emailReady = $readiness->checkEmail($tenant)['is_ready'];
+        $smsReady = $readiness->checkSms($tenant)['is_ready'];
+        $complianceReady = $readiness->checkComplianceOnly($tenant)['is_ready'];
 
         return [
             [
                 'label' => __('Email sender'),
-                'status' => ($setting !== null && $setting->email_enabled && filled($setting->smtp_host) && filled($setting->from_email)) ? __('Ready') : __('Not configured'),
-                'tone' => ($setting !== null && $setting->email_enabled && filled($setting->smtp_host) && filled($setting->from_email)) ? 'ready' : 'warning',
+                'status' => $emailReady ? __('Ready') : __('Not configured'),
+                'tone' => $emailReady ? 'ready' : 'warning',
             ],
             [
                 'label' => __('SMS sender'),
-                'status' => ($setting !== null && $setting->sms_enabled && filled($setting->twilio_from_number ?: $setting->sms_from_number)) ? __('Ready') : __('Not configured'),
-                'tone' => ($setting !== null && $setting->sms_enabled && filled($setting->twilio_from_number ?: $setting->sms_from_number)) ? 'ready' : 'warning',
+                'status' => $smsReady ? __('Ready') : __('Not configured'),
+                'tone' => $smsReady ? 'ready' : 'warning',
             ],
             [
                 'label' => __('Compliance'),
-                'status' => ($setting !== null && $setting->compliance_acknowledged_at !== null) ? __('Acknowledged') : __('Needs acknowledgement'),
-                'tone' => ($setting !== null && $setting->compliance_acknowledged_at !== null) ? 'ready' : 'warning',
+                'status' => $complianceReady ? __('Acknowledged') : __('Needs acknowledgement'),
+                'tone' => $complianceReady ? 'ready' : 'warning',
             ],
             [
                 'label' => __('Last campaign'),

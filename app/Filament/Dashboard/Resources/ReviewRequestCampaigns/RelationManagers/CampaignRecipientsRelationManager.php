@@ -7,9 +7,11 @@ use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaig
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestCampaignRecipient;
 use App\Services\Greplio\ReviewRequestCampaignService;
+use App\Services\Greplio\ReviewRequestLeadExportService;
 use App\Services\Greplio\ReviewRequestRecipientImportService;
 use App\Services\Greplio\ReviewRequestSampleCsvService;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -61,9 +63,7 @@ class CampaignRecipientsRelationManager extends RelationManager
                 TextColumn::make('consent')
                     ->label(__('Consent'))
                     ->badge()
-                    ->state(fn (ReviewRequestCampaignRecipient $record): string => $record->campaign->channel === ReviewRequestChannel::EMAIL
-                        ? ($record->recipient->email_consent ? __('Email consent') : __('Missing email consent'))
-                        : ($record->recipient->sms_consent ? __('SMS consent') : __('Missing SMS consent'))),
+                    ->state(fn (ReviewRequestCampaignRecipient $record): string => $this->consentLabel($record)),
                 TextColumn::make('eligibility')
                     ->label(__('Eligibility'))
                     ->badge()
@@ -81,6 +81,14 @@ class CampaignRecipientsRelationManager extends RelationManager
                     ->toggleable(),
             ])
             ->headerActions([
+                Action::make('selectAllEligible')
+                    ->label(__('Select all eligible'))
+                    ->icon('heroicon-o-check-circle')
+                    ->action(fn () => $this->selectEligibleLeads()),
+                Action::make('deselectAll')
+                    ->label(__('Deselect all'))
+                    ->icon('heroicon-o-x-circle')
+                    ->action(fn () => $this->deselectAllLeads()),
                 Action::make('downloadSampleCsv')
                     ->label(__('Download Sample CSV'))
                     ->icon('heroicon-o-arrow-down-tray')
@@ -99,9 +107,9 @@ class CampaignRecipientsRelationManager extends RelationManager
                             ->disk('local')
                             ->directory('review-request-imports')
                             ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel'])
-                            ->helperText(__('Upload a CSV with first_name,last_name,email,phone,email_consent,sms_consent,channel_preference.')),
+                            ->helperText(__('Upload a CSV with lead contact and consent fields. Download the sample CSV for the exact headers.')),
                         Textarea::make('csv_content')
-                            ->label(__('Paste CSV content'))
+                            ->label(__('Advanced: paste CSV content'))
                             ->helperText(__('Fallback for copied CSV content. The file upload above is preferred.'))
                             ->rows(8),
                     ])
@@ -114,6 +122,14 @@ class CampaignRecipientsRelationManager extends RelationManager
                         app(ReviewRequestCampaignService::class)->addRecipient($this->ownerRecord, $data);
                         Notification::make()->title(__('Lead added to campaign'))->success()->send();
                     }),
+                Action::make('exportLeads')
+                    ->label(__('Export Leads'))
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->action(fn () => response()->streamDownload(
+                        fn () => print app(ReviewRequestLeadExportService::class)->forCampaign($this->ownerRecord),
+                        'review-request-campaign-leads.csv',
+                        ['Content-Type' => 'text/csv'],
+                    )),
             ])
             ->recordActions([
                 Action::make('include')
@@ -138,6 +154,9 @@ class CampaignRecipientsRelationManager extends RelationManager
                         'email_consent' => $record->recipient->email_consent,
                         'sms_consent' => $record->recipient->sms_consent,
                         'channel_preference' => $record->recipient->channel_preference,
+                        'consent_source' => $record->recipient->consent_source,
+                        'consented_at' => $record->recipient->consented_at,
+                        'consent_note' => $record->recipient->consent_note,
                     ])
                     ->action(function (ReviewRequestCampaignRecipient $record, array $data): void {
                         $record->recipient->update($data);
@@ -149,6 +168,10 @@ class CampaignRecipientsRelationManager extends RelationManager
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    BulkAction::make('excludeSelected')
+                        ->label(__('Exclude selected from send'))
+                        ->icon('heroicon-o-x-circle')
+                        ->action(fn ($records) => $records->each(fn (ReviewRequestCampaignRecipient $record) => $this->setSelected($record, false))),
                     DeleteBulkAction::make()
                         ->label(__('Remove selected leads')),
                 ]),
@@ -166,7 +189,7 @@ class CampaignRecipientsRelationManager extends RelationManager
                             ->directory('review-request-imports')
                             ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel']),
                         Textarea::make('csv_content')
-                            ->label(__('Paste CSV content'))
+                            ->label(__('Advanced: paste CSV content'))
                             ->rows(8),
                     ])
                     ->action(fn (array $data) => $this->importLeads($data)),
@@ -248,8 +271,35 @@ class CampaignRecipientsRelationManager extends RelationManager
             'excluded_reason' => $selected ? null : 'Excluded by user.',
         ]);
 
-        app(ReviewRequestCampaignService::class)->validateReadiness($this->ownerRecord);
+        app(ReviewRequestCampaignService::class)->refreshCounts($this->ownerRecord);
         Notification::make()->title($selected ? __('Lead included') : __('Lead excluded'))->success()->send();
+    }
+
+    private function selectEligibleLeads(): void
+    {
+        $this->ownerRecord->campaignRecipients()
+            ->with('recipient')
+            ->get()
+            ->each(function (ReviewRequestCampaignRecipient $record): void {
+                if ($this->isLeadEligible($record)) {
+                    $this->setSelected($record, true);
+                }
+            });
+
+        Notification::make()->title(__('Eligible leads selected'))->success()->send();
+    }
+
+    private function deselectAllLeads(): void
+    {
+        $this->ownerRecord->campaignRecipients()
+            ->update([
+                'is_selected' => false,
+                'excluded_at' => now(),
+                'excluded_reason' => 'Excluded by user.',
+            ]);
+
+        app(ReviewRequestCampaignService::class)->refreshCounts($this->ownerRecord);
+        Notification::make()->title(__('All leads deselected'))->success()->send();
     }
 
     private function eligibilityLabel(ReviewRequestCampaignRecipient $record): string
@@ -258,18 +308,42 @@ class CampaignRecipientsRelationManager extends RelationManager
             return __('Excluded');
         }
 
+        return $this->isLeadEligible($record) ? __('Eligible') : __('Not eligible');
+    }
+
+    private function isLeadEligible(ReviewRequestCampaignRecipient $record): bool
+    {
         if ($record->recipient->opted_out_at !== null) {
-            return __('Opted out');
+            return false;
         }
 
         if ($record->campaign->channel === ReviewRequestChannel::EMAIL) {
-            return filled($record->recipient->email) && $record->recipient->email_consent
-                ? __('Eligible')
-                : __('Not eligible');
+            if ($record->recipient->email_opted_out_at !== null) {
+                return false;
+            }
+
+            return filled($record->recipient->email) && $record->recipient->email_consent;
         }
 
-        return filled($record->recipient->phone_normalized) && $record->recipient->sms_consent
-            ? __('Eligible')
-            : __('Not eligible');
+        if ($record->recipient->sms_opted_out_at !== null) {
+            return false;
+        }
+
+        return filled($record->recipient->phone_normalized) && $record->recipient->sms_consent;
+    }
+
+    private function consentLabel(ReviewRequestCampaignRecipient $record): string
+    {
+        $hasChannelConsent = $record->campaign->channel === ReviewRequestChannel::EMAIL
+            ? $record->recipient->email_consent
+            : $record->recipient->sms_consent;
+
+        if (! $hasChannelConsent) {
+            return __('Missing consent');
+        }
+
+        return $record->recipient->consented_at === null
+            ? __('Consent, date missing')
+            : __('Consent recorded');
     }
 }

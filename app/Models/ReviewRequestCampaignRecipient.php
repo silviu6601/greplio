@@ -22,6 +22,8 @@ class ReviewRequestCampaignRecipient extends Model
         'is_selected',
         'excluded_at',
         'excluded_reason',
+        'consent_snapshot',
+        'unsubscribed_at',
         'destination_email',
         'destination_phone',
         'status',
@@ -43,6 +45,8 @@ class ReviewRequestCampaignRecipient extends Model
             'sent_at' => 'datetime',
             'is_selected' => 'boolean',
             'excluded_at' => 'datetime',
+            'unsubscribed_at' => 'datetime',
+            'consent_snapshot' => 'array',
             'metadata' => 'array',
         ];
     }

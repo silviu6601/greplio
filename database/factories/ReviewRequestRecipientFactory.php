@@ -25,6 +25,8 @@ class ReviewRequestRecipientFactory extends Factory
             'email_consent' => true,
             'sms_consent' => true,
             'source' => ReviewRequestRecipientSource::MANUAL,
+            'consent_source' => ReviewRequestRecipientSource::MANUAL,
+            'consented_at' => now(),
             'metadata' => [
                 'source' => 'factory',
             ],
@@ -35,6 +37,8 @@ class ReviewRequestRecipientFactory extends Factory
     {
         return $this->state(fn (): array => [
             'opted_out_at' => now(),
+            'email_opted_out_at' => now(),
+            'sms_opted_out_at' => now(),
             'opt_out_reason' => 'Requested opt out.',
         ]);
     }

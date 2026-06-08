@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\ListReviewRequestCampaigns;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\Pages\CreateReviewRequestSendingSetting;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\Pages\EditReviewRequestSendingSetting;
 use App\Models\ReviewRequestSendingSetting;
+use App\Services\Greplio\ReviewRequestSendingReadinessService;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -59,10 +61,81 @@ class ReviewRequestSendingSettingsTest extends FeatureTest
         $this->assertNotNull($setting->compliance_acknowledged_at);
 
         Livewire::test(EditReviewRequestSendingSetting::class, ['record' => $setting->id])
-            ->assertSee('SMTP sends email. IMAP is optional')
+            ->assertSee('SMTP is used to send review request emails from your business email address.')
             ->assertSee('Use your own Twilio account')
+            ->assertSee('Twilio credentials saved')
             ->assertDontSee('smtp-secret-value')
             ->assertDontSee('imap-secret-value')
             ->assertDontSee('twilio-secret-value');
+    }
+
+    public function test_leaving_secret_fields_blank_keeps_saved_encrypted_values_and_readiness_detects_them(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
+        ]);
+        $setting = ReviewRequestSendingSetting::factory()->readyForEmail()->readyForSms()->create([
+            'tenant_id' => $tenant->id,
+            'from_name' => 'Client Reviews',
+            'from_email' => 'reviews@example.com',
+            'smtp_password_encrypted' => 'old-smtp-secret',
+            'imap_password_encrypted' => 'old-imap-secret',
+            'twilio_account_sid_encrypted' => 'ACOLDCLIENT123',
+            'twilio_auth_token_encrypted' => 'old-twilio-secret',
+            'twilio_messaging_service_sid_encrypted' => 'MGOLDCLIENT123',
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(EditReviewRequestSendingSetting::class, ['record' => $setting->id])
+            ->fillForm([
+                'from_name' => 'Updated Reviews',
+                'smtp_password_encrypted' => '',
+                'imap_password_encrypted' => '',
+                'twilio_account_sid_encrypted' => '',
+                'twilio_auth_token_encrypted' => '',
+                'twilio_messaging_service_sid_encrypted' => '',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $setting->refresh();
+
+        $this->assertSame('old-smtp-secret', $setting->smtp_password_encrypted);
+        $this->assertSame('old-imap-secret', $setting->imap_password_encrypted);
+        $this->assertSame('ACOLDCLIENT123', $setting->twilio_account_sid_encrypted);
+        $this->assertSame('old-twilio-secret', $setting->twilio_auth_token_encrypted);
+        $this->assertSame('MGOLDCLIENT123', $setting->twilio_messaging_service_sid_encrypted);
+        $this->assertTrue(app(ReviewRequestSendingReadinessService::class)->checkEmail($tenant->fresh())['is_ready']);
+        $this->assertTrue(app(ReviewRequestSendingReadinessService::class)->checkSms($tenant->fresh())['is_ready']);
+    }
+
+    public function test_readiness_cards_and_warnings_use_the_same_source_of_truth(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
+        ]);
+        ReviewRequestSendingSetting::factory()->readyForEmail()->readyForSms()->create([
+            'tenant_id' => $tenant->id,
+            'from_name' => 'Client Reviews',
+            'from_email' => 'reviews@example.com',
+            'twilio_from_number' => '+15555550199',
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(ListReviewRequestCampaigns::class)
+            ->assertSee('Email sender')
+            ->assertSee('SMS sender')
+            ->assertSee('Ready')
+            ->assertDontSee('Email is not ready')
+            ->assertDontSee('SMS is not ready');
     }
 }

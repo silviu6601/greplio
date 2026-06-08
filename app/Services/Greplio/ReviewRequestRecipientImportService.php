@@ -22,6 +22,13 @@ class ReviewRequestRecipientImportService
         'channel_preference',
     ];
 
+    private const EXTENDED_HEADERS = [
+        ...self::HEADERS,
+        'consent_source',
+        'consented_at',
+        'consent_note',
+    ];
+
     /**
      * @return array{total_rows: int, imported_rows: int, skipped_rows: int, invalid_rows: int, duplicate_rows: int, row_errors: array<int, array<string, mixed>>}
      */
@@ -42,14 +49,17 @@ class ReviewRequestRecipientImportService
             'row_errors' => [],
         ];
 
-        if ($headers !== self::HEADERS) {
+        if (! in_array($headers, [self::HEADERS, self::EXTENDED_HEADERS], true)) {
             $summary['row_errors'][] = [
                 'row' => 1,
-                'reason' => 'CSV headers must be: '.implode(',', self::HEADERS),
+                'reason' => 'CSV headers must be: '.implode(',', self::EXTENDED_HEADERS),
             ];
 
             return $summary;
         }
+
+        $expectedHeaders = $headers;
+        $importedAt = now();
 
         foreach ($rows as $index => $row) {
             if ($row === [null] || implode('', array_map(fn ($value): string => (string) $value, $row)) === '') {
@@ -58,8 +68,8 @@ class ReviewRequestRecipientImportService
 
             $summary['total_rows']++;
             $rowNumber = $index + 2;
-            $data = array_combine(self::HEADERS, array_pad($row, count(self::HEADERS), null));
-            $normalized = $this->normalizeRow($data);
+            $data = array_combine($expectedHeaders, array_pad($row, count($expectedHeaders), null));
+            $normalized = $this->normalizeRow($data, $importedAt);
             $validator = Validator::make($normalized, [
                 'first_name' => ['nullable', 'string', 'max:255'],
                 'last_name' => ['nullable', 'string', 'max:255'],
@@ -68,6 +78,9 @@ class ReviewRequestRecipientImportService
                 'email_consent' => ['boolean'],
                 'sms_consent' => ['boolean'],
                 'channel_preference' => ['nullable', Rule::in(array_keys(ReviewRequestChannelPreference::options()))],
+                'consent_source' => ['nullable', 'string', 'max:255'],
+                'consented_at' => ['nullable', 'date'],
+                'consent_note' => ['nullable', 'string'],
             ]);
 
             if (! filled($normalized['email']) && ! filled($normalized['phone'])) {
@@ -132,17 +145,25 @@ class ReviewRequestRecipientImportService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function normalizeRow(array $data): array
+    private function normalizeRow(array $data, \DateTimeInterface $importedAt): array
     {
+        $emailConsent = $this->boolean($data['email_consent'] ?? false);
+        $smsConsent = $this->boolean($data['sms_consent'] ?? false);
+
         return [
             'first_name' => filled($data['first_name'] ?? null) ? trim((string) $data['first_name']) : null,
             'last_name' => filled($data['last_name'] ?? null) ? trim((string) $data['last_name']) : null,
             'email' => filled($data['email'] ?? null) ? mb_strtolower(trim((string) $data['email'])) : null,
             'phone' => filled($data['phone'] ?? null) ? trim((string) $data['phone']) : null,
             'phone_normalized' => filled($data['phone'] ?? null) ? ReviewRequestRecipient::normalizePhone((string) $data['phone']) : null,
-            'email_consent' => $this->boolean($data['email_consent'] ?? false),
-            'sms_consent' => $this->boolean($data['sms_consent'] ?? false),
+            'email_consent' => $emailConsent,
+            'sms_consent' => $smsConsent,
             'channel_preference' => filled($data['channel_preference'] ?? null) ? mb_strtolower(trim((string) $data['channel_preference'])) : null,
+            'consent_source' => filled($data['consent_source'] ?? null) ? trim((string) $data['consent_source']) : ReviewRequestRecipientSource::CSV,
+            'consented_at' => filled($data['consented_at'] ?? null)
+                ? trim((string) $data['consented_at'])
+                : (($emailConsent || $smsConsent) ? $importedAt : null),
+            'consent_note' => filled($data['consent_note'] ?? null) ? trim((string) $data['consent_note']) : null,
         ];
     }
 

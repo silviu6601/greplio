@@ -190,7 +190,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
             ->assertSee('Add Lead Manually')
             ->assertSee('Upload CSV')
             ->assertSee('Download Sample CSV')
-            ->assertSee('Preview Messages')
+            ->assertSee('Preview')
             ->assertSee('Send Now')
             ->assertSee('Schedule')
             ->assertSee('Settings');

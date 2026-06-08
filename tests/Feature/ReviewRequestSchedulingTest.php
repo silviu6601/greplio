@@ -80,4 +80,36 @@ class ReviewRequestSchedulingTest extends FeatureTest
         $this->assertSame(ReviewRequestCampaignStatus::FAILED, $campaign->status);
         $this->assertArrayHasKey('scheduled_send_failure', $campaign->metadata);
     }
+
+    public function test_scheduled_command_does_not_duplicate_completed_sends(): void
+    {
+        Mail::fake();
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ReviewRequestSendingSetting::factory()->readyForEmail()->create([
+            'tenant_id' => $tenant->id,
+            'from_name' => 'Client Reviews',
+            'from_email' => 'reviews@example.com',
+        ]);
+        $campaign = ReviewRequestCampaign::factory()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::EMAIL,
+            'status' => ReviewRequestCampaignStatus::SCHEDULED,
+            'scheduled_at' => now()->subMinute(),
+            'scheduled_timezone' => config('app.timezone'),
+        ]);
+        $recipient = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email_consent' => true,
+        ]);
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $recipient);
+
+        $this->artisan('greplio:send-scheduled-review-request-campaigns')->assertExitCode(0);
+        $this->artisan('greplio:send-scheduled-review-request-campaigns')->assertExitCode(0);
+
+        Mail::assertSent(ReviewRequestMail::class, 1);
+        $this->assertSame(ReviewRequestCampaignStatus::COMPLETED, $campaign->refresh()->status);
+    }
 }

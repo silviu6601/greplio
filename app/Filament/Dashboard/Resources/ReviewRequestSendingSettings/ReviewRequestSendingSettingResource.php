@@ -7,6 +7,7 @@ use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\Pages\CreateRe
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\Pages\EditReviewRequestSendingSetting;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\Pages\ListReviewRequestSendingSettings;
 use App\Models\ReviewRequestSendingSetting;
+use App\Services\Greplio\ReviewRequestSendingReadinessService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -40,18 +41,25 @@ class ReviewRequestSendingSettingResource extends Resource
     {
         return $schema->components([
             Section::make(__('Email sending'))
-                ->description(__('SMTP sends email. IMAP is optional and can be used later for replies or bounce handling.'))
+                ->heading(__('Email SMTP'))
+                ->description(__('SMTP is used to send review request emails from your business email address.'))
                 ->schema([
                     Grid::make(2)->schema([
                         Toggle::make('email_enabled')->label(__('Email Enabled')),
                         Placeholder::make('email_status')
                             ->label(__('Status'))
-                            ->content(fn (Get $get): string => ($get('email_enabled') && filled($get('smtp_host')) && filled($get('smtp_port')) && filled($get('from_email'))) ? __('Ready') : __('Not ready')),
+                            ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::emailReady($get, $record) ? __('Ready') : __('Not ready')),
+                        Placeholder::make('smtp_help')
+                            ->label(__('How to find these settings'))
+                            ->content(__('Use the SMTP credentials from your email provider. For Gmail/Google Workspace, use an app password.'))
+                            ->columnSpanFull(),
                         TextInput::make('smtp_host')
                             ->label(__('SMTP host'))
+                            ->placeholder('smtp.gmail.com or smtp.mailgun.org')
                             ->maxLength(255),
                         TextInput::make('smtp_port')
                             ->label(__('SMTP port'))
+                            ->placeholder('587')
                             ->numeric()
                             ->minValue(1)
                             ->maxValue(65535),
@@ -65,81 +73,104 @@ class ReviewRequestSendingSettingResource extends Resource
                             ->default('tls'),
                         TextInput::make('smtp_username')
                             ->label(__('SMTP username'))
+                            ->placeholder('you@company.com')
                             ->maxLength(255),
                         TextInput::make('smtp_password_encrypted')
                             ->label(__('SMTP password'))
                             ->password()
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(__('Leave blank to keep the saved password. Status: configured when a password was previously saved.'))
+                            ->helperText(__('Leave blank to keep the saved SMTP password.'))
                             ->maxLength(255),
                         TextInput::make('from_name')
+                            ->label(__('From name'))
                             ->helperText(__('Email requires SMTP settings and a from address.'))
                             ->maxLength(255),
                         TextInput::make('from_email')
+                            ->label(__('From email'))
+                            ->placeholder('reviews@company.com')
                             ->email()
                             ->maxLength(255),
                         TextInput::make('reply_to_email')
+                            ->label(__('Reply-to email'))
+                            ->placeholder('support@company.com')
                             ->email()
                             ->maxLength(255),
+                    ]),
+                ])->columnSpanFull(),
+            Section::make(__('Optional: IMAP for future reply/bounce tracking'))
+                ->description(__('IMAP is not required for sending.'))
+                ->collapsible()
+                ->collapsed()
+                ->schema([
+                    Grid::make(2)->schema([
                         TextInput::make('imap_host')
-                            ->label(__('Optional IMAP host'))
-                            ->helperText(__('Optional. IMAP is used later for replies/bounces, not for sending.'))
+                            ->label(__('IMAP host'))
                             ->maxLength(255),
                         TextInput::make('imap_port')
-                            ->label(__('Optional IMAP port'))
+                            ->label(__('IMAP port'))
                             ->numeric()
                             ->minValue(1)
                             ->maxValue(65535),
                         Select::make('imap_encryption')
-                            ->label(__('Optional IMAP encryption'))
+                            ->label(__('IMAP encryption'))
                             ->options([
                                 'none' => __('None'),
                                 'tls' => __('TLS'),
                                 'ssl' => __('SSL'),
                             ]),
                         TextInput::make('imap_username')
-                            ->label(__('Optional IMAP username'))
+                            ->label(__('IMAP username'))
                             ->maxLength(255),
                         TextInput::make('imap_password_encrypted')
-                            ->label(__('Optional IMAP password'))
+                            ->label(__('IMAP password'))
                             ->password()
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
                             ->helperText(__('Leave blank to keep the saved IMAP password.'))
                             ->maxLength(255),
-                        Textarea::make('default_email_footer')
-                            ->rows(3)
-                            ->columnSpanFull(),
                     ]),
-                ])->columnSpanFull(),
+                ])
+                ->columnSpanFull(),
             Section::make(__('SMS sending'))
+                ->heading(__('SMS Twilio'))
                 ->description(__('Use your own Twilio account to send SMS review requests.'))
                 ->schema([
                     Grid::make(2)->schema([
                         Toggle::make('sms_enabled')->label(__('SMS Enabled')),
                         Placeholder::make('sms_status')
                             ->label(__('Status'))
-                            ->content(fn (Get $get): string => ($get('sms_enabled') && filled($get('twilio_account_sid_encrypted')) && filled($get('twilio_from_number') ?: $get('sms_from_number'))) ? __('Ready') : __('Not ready')),
+                            ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::smsReady($get, $record) ? __('Ready') : __('Not ready')),
+                        Placeholder::make('twilio_saved_status')
+                            ->label(__('Credentials'))
+                            ->content(fn (?ReviewRequestSendingSetting $record): string => self::hasSavedTwilioCredentials($record) ? __('Twilio credentials saved') : __('Twilio credentials missing')),
+                        Placeholder::make('twilio_help')
+                            ->label(__('How to find these settings'))
+                            ->content(__('Find these values in your Twilio Console.'))
+                            ->columnSpanFull(),
                         TextInput::make('twilio_account_sid_encrypted')
                             ->label(__('Twilio Account SID'))
+                            ->placeholder('ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
                             ->password()
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
                             ->helperText(__('Leave blank to keep the saved Account SID.')),
                         TextInput::make('twilio_auth_token_encrypted')
                             ->label(__('Twilio Auth Token'))
+                            ->placeholder(__('hidden after save'))
                             ->password()
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(__('Leave blank to keep the saved Auth Token. Status: configured when a token was previously saved.')),
+                            ->helperText(__('Leave blank to keep the saved token.')),
                         TextInput::make('twilio_from_number')
                             ->label(__('Twilio From Number'))
+                            ->placeholder('+12058469990')
                             ->helperText(__('SMS requires Twilio sender configuration.'))
                             ->tel()
                             ->maxLength(40),
                         TextInput::make('twilio_messaging_service_sid_encrypted')
                             ->label(__('Optional Messaging Service SID'))
+                            ->placeholder('MGxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
                             ->password()
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
@@ -153,10 +184,15 @@ class ReviewRequestSendingSettingResource extends Resource
             Section::make(__('Compliance'))
                 ->schema([
                     Placeholder::make('compliance_help')
-                        ->content(__('Do not ask only happy customers, do not offer incentives, and do not ask for 5-star reviews.')),
+                        ->content(__('Do not ask only happy customers, do not offer incentives, and do not ask for 5-star reviews. Consent and opt-out protections are required before sending.')),
                     Toggle::make('compliance_acknowledged')
                         ->label(__('I understand review requests must ask for honest feedback only.'))
                         ->afterStateHydrated(fn ($component, ?ReviewRequestSendingSetting $record): mixed => $component->state($record?->compliance_acknowledged_at !== null)),
+                    Placeholder::make('compliance_acknowledged_status')
+                        ->label(__('Acknowledgement'))
+                        ->content(fn (?ReviewRequestSendingSetting $record): string => $record?->compliance_acknowledged_at === null
+                            ? __('Not acknowledged yet')
+                            : __('Acknowledged :date', ['date' => $record->compliance_acknowledged_at->toDayDateTimeString()])),
                 ])
                 ->columnSpanFull(),
         ]);
@@ -204,6 +240,63 @@ class ReviewRequestSendingSettingResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Review Request Settings');
+        return __('Review Request Sending Settings');
+    }
+
+    private static function emailReady(Get $get, ?ReviewRequestSendingSetting $record): bool
+    {
+        $setting = self::settingFromFormState($get, $record);
+
+        return app(ReviewRequestSendingReadinessService::class)->checkEmailSetting($setting)['is_ready'];
+    }
+
+    private static function smsReady(Get $get, ?ReviewRequestSendingSetting $record): bool
+    {
+        $setting = self::settingFromFormState($get, $record);
+
+        return app(ReviewRequestSendingReadinessService::class)->checkSmsSetting($setting)['is_ready'];
+    }
+
+    private static function hasSavedTwilioCredentials(?ReviewRequestSendingSetting $record): bool
+    {
+        return $record !== null
+            && filled($record->twilio_account_sid_encrypted)
+            && filled($record->twilio_auth_token_encrypted);
+    }
+
+    private static function settingFromFormState(Get $get, ?ReviewRequestSendingSetting $record): ReviewRequestSendingSetting
+    {
+        $setting = $record?->replicate() ?? new ReviewRequestSendingSetting([
+            'tenant_id' => Filament::getTenant()->id,
+        ]);
+
+        foreach ([
+            'email_enabled',
+            'sms_enabled',
+            'smtp_host',
+            'smtp_port',
+            'smtp_encryption',
+            'smtp_username',
+            'from_name',
+            'from_email',
+            'reply_to_email',
+            'twilio_from_number',
+            'sms_from_number',
+        ] as $field) {
+            $setting->{$field} = $get($field);
+        }
+
+        foreach ([
+            'smtp_password_encrypted',
+            'twilio_account_sid_encrypted',
+            'twilio_auth_token_encrypted',
+            'twilio_messaging_service_sid_encrypted',
+        ] as $field) {
+            if (filled($get($field))) {
+                $setting->{$field} = $get($field);
+            }
+        }
+
+        return $setting;
     }
 }

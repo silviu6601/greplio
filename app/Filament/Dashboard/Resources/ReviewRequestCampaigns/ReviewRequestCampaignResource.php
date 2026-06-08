@@ -18,12 +18,15 @@ use App\Services\Greplio\ReviewRequestCampaignService;
 use App\Services\Greplio\ReviewRequestDefaultTemplateService;
 use App\Services\Greplio\ReviewRequestReviewLinkResolver;
 use App\Services\Greplio\ReviewRequestSampleCsvService;
+use App\Services\Greplio\ReviewRequestSendingReadinessService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -184,6 +187,31 @@ class ReviewRequestCampaignResource extends Resource
                         ->warning(),
                 ])
                 ->columnSpanFull(),
+            Section::make(__('Readiness checklist'))
+                ->description(__('Confirm each item before sending or scheduling.'))
+                ->schema([
+                    Grid::make(2)->schema([
+                        Placeholder::make('sender_configured')
+                            ->label(__('Sender configured'))
+                            ->content(fn (?ReviewRequestCampaign $record): string => self::readinessItem($record, 'sender')),
+                        Placeholder::make('review_link_available')
+                            ->label(__('Review link available'))
+                            ->content(fn (?ReviewRequestCampaign $record): string => filled($record?->review_url) ? __('Ready') : __('Needs attention')),
+                        Placeholder::make('message_compliant')
+                            ->label(__('Message compliant'))
+                            ->content(__('Ready')),
+                        Placeholder::make('compliance_acknowledged')
+                            ->label(__('Compliance acknowledged'))
+                            ->content(fn (?ReviewRequestCampaign $record): string => self::readinessItem($record, 'compliance')),
+                        Placeholder::make('selected_eligible_leads')
+                            ->label(__('Selected eligible leads'))
+                            ->content(fn (?ReviewRequestCampaign $record): string => $record === null ? __('Save campaign first') : (string) $record->eligible_recipients_count),
+                        Placeholder::make('scheduled_time')
+                            ->label(__('Scheduled time'))
+                            ->content(fn (?ReviewRequestCampaign $record): string => $record?->scheduled_at?->toDayDateTimeString() ?? __('Not scheduled')),
+                    ]),
+                ])
+                ->columnSpanFull(),
         ]);
     }
 
@@ -260,6 +288,24 @@ class ReviewRequestCampaignResource extends Resource
                 Toggle::make('email_consent')->label(__('Email Consent')),
                 Toggle::make('sms_consent')->label(__('SMS Consent')),
                 Select::make('channel_preference')->options(ReviewRequestChannelPreference::options())->default(ReviewRequestChannelPreference::BOTH),
+                Select::make('consent_source')
+                    ->label(__('Consent source'))
+                    ->options([
+                        'manual' => __('Manual'),
+                        'csv' => __('CSV'),
+                        'website' => __('Website'),
+                        'checkout' => __('Checkout'),
+                        'imported_list' => __('Imported list'),
+                        'other' => __('Other'),
+                    ])
+                    ->default('manual'),
+                DateTimePicker::make('consented_at')
+                    ->label(__('Consent date'))
+                    ->helperText(__('Strongly recommended before sending.')),
+                Textarea::make('consent_note')
+                    ->label(__('Consent note'))
+                    ->rows(3)
+                    ->columnSpanFull(),
             ]),
         ];
     }
@@ -331,5 +377,27 @@ class ReviewRequestCampaignResource extends Resource
         $set('review_url_source', $resolved['source'] ?? null);
 
         return null;
+    }
+
+    private static function readinessItem(?ReviewRequestCampaign $record, string $item): string
+    {
+        if ($record === null) {
+            return __('Save campaign first');
+        }
+
+        $record->loadMissing('tenant.reviewRequestSendingSetting');
+        $readiness = app(ReviewRequestSendingReadinessService::class);
+
+        if ($item === 'sender') {
+            $result = $record->channel === ReviewRequestChannel::EMAIL
+                ? $readiness->checkEmail($record->tenant)
+                : $readiness->checkSms($record->tenant);
+
+            return $result['is_ready'] ? __('Ready') : __('Needs attention');
+        }
+
+        $result = $readiness->checkComplianceOnly($record->tenant);
+
+        return $result['is_ready'] ? __('Ready') : __('Needs attention');
     }
 }

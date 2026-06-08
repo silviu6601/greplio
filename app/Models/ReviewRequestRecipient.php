@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class ReviewRequestRecipient extends Model
 {
@@ -26,8 +27,16 @@ class ReviewRequestRecipient extends Model
         'email_consent',
         'sms_consent',
         'opted_out_at',
+        'email_opted_out_at',
+        'sms_opted_out_at',
         'opt_out_reason',
         'source',
+        'consent_source',
+        'consented_at',
+        'consent_ip',
+        'consent_note',
+        'unsubscribe_token',
+        'gdpr_deleted_at',
         'last_sent_at',
         'metadata',
     ];
@@ -44,6 +53,10 @@ class ReviewRequestRecipient extends Model
             'email_consent' => 'boolean',
             'sms_consent' => 'boolean',
             'opted_out_at' => 'datetime',
+            'email_opted_out_at' => 'datetime',
+            'sms_opted_out_at' => 'datetime',
+            'consented_at' => 'datetime',
+            'gdpr_deleted_at' => 'datetime',
             'last_sent_at' => 'datetime',
             'metadata' => 'array',
         ];
@@ -51,6 +64,12 @@ class ReviewRequestRecipient extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (ReviewRequestRecipient $recipient): void {
+            if (! filled($recipient->unsubscribe_token)) {
+                $recipient->unsubscribe_token = Str::random(64);
+            }
+        });
+
         static::saving(function (ReviewRequestRecipient $recipient): void {
             if (filled($recipient->email)) {
                 $recipient->email = mb_strtolower(trim((string) $recipient->email));
