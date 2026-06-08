@@ -59,4 +59,12 @@ class TenancyPermissionConstants
     public const PERMISSION_MANAGE_REVIEWS = 'tenancy: manage reviews';
 
     public const PERMISSION_MANAGE_REVIEW_SYNCS = 'tenancy: manage review syncs';
+
+    public const PERMISSION_VIEW_REVIEW_REQUESTS = 'tenancy: view review requests';
+
+    public const PERMISSION_MANAGE_REVIEW_REQUESTS = 'tenancy: manage review requests';
+
+    public const PERMISSION_SEND_REVIEW_REQUESTS = 'tenancy: send review requests';
+
+    public const PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS = 'tenancy: manage review request settings';
 }

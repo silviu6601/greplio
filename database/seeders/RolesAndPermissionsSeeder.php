@@ -130,6 +130,10 @@ class RolesAndPermissionsSeeder extends Seeder
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
         ];
 
         $tenancyPermissions = [];

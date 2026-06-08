@@ -96,6 +96,26 @@ class Location extends Model
         return $this->hasMany(ReviewRequestAsset::class);
     }
 
+    public function reviewRequestTemplates(): HasMany
+    {
+        return $this->hasMany(ReviewRequestTemplate::class);
+    }
+
+    public function reviewRequestCampaigns(): HasMany
+    {
+        return $this->hasMany(ReviewRequestCampaign::class);
+    }
+
+    public function reviewRequestRecipients(): HasMany
+    {
+        return $this->hasMany(ReviewRequestRecipient::class);
+    }
+
+    public function reviewRequestCampaignRecipients(): HasMany
+    {
+        return $this->hasMany(ReviewRequestCampaignRecipient::class);
+    }
+
     public function reputationTasks(): HasMany
     {
         return $this->hasMany(ReputationTask::class);

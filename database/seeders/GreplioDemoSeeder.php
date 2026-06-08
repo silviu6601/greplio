@@ -12,6 +12,11 @@ use App\Constants\ReputationTaskType;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRequestAssetStatus;
 use App\Constants\ReviewRequestAssetType;
+use App\Constants\ReviewRequestCampaignStatus;
+use App\Constants\ReviewRequestChannel;
+use App\Constants\ReviewRequestChannelPreference;
+use App\Constants\ReviewRequestRecipientSource;
+use App\Constants\ReviewRequestTemplateStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewRiskCategory;
 use App\Constants\ReviewRiskSeverity;
@@ -25,6 +30,9 @@ use App\Models\ReputationTask;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRequestAsset;
+use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRequestRecipient;
+use App\Models\ReviewRequestTemplate;
 use App\Models\ReviewRiskAlert;
 use App\Models\ReviewSyncRun;
 use App\Models\Tenant;
@@ -95,6 +103,7 @@ class GreplioDemoSeeder extends Seeder
         $reportService->generateWeeklyReport($tenant, now());
 
         if (isset($locations[0])) {
+            $this->reviewRequestCampaignDemo($locations[0], $user);
             $reportService->generateDailyReport($tenant, now()->subDay(), [$locations[0]->id]);
         }
 
@@ -165,6 +174,10 @@ class GreplioDemoSeeder extends Seeder
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
         ];
     }
 
@@ -542,6 +555,84 @@ class GreplioDemoSeeder extends Seeder
                     'review_count' => count($reviews),
                 ],
             ]));
+        }
+    }
+
+    private function reviewRequestCampaignDemo(Location $location, User $user): void
+    {
+        $emailTemplate = ReviewRequestTemplate::query()->updateOrCreate([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::EMAIL,
+            'name' => 'Safe honest feedback email',
+        ], [
+            'subject' => 'How was your visit to {{Location Name}}?',
+            'body' => ReviewRequestTemplate::SAFE_DEFAULT_BODY,
+            'status' => ReviewRequestTemplateStatus::ACTIVE,
+            'is_default' => true,
+            'metadata' => [
+                'source' => 'greplio-demo-seeder',
+            ],
+        ]);
+
+        ReviewRequestTemplate::query()->updateOrCreate([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::SMS,
+            'name' => 'Safe honest feedback SMS',
+        ], [
+            'subject' => null,
+            'body' => ReviewRequestTemplate::SAFE_DEFAULT_BODY,
+            'status' => ReviewRequestTemplateStatus::ACTIVE,
+            'is_default' => true,
+            'metadata' => [
+                'source' => 'greplio-demo-seeder',
+            ],
+        ]);
+
+        $asset = $location->reviewRequestAssets()->where('is_default', true)->first();
+        $campaign = ReviewRequestCampaign::query()->updateOrCreate([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'name' => 'Demo review request draft',
+        ], [
+            'review_request_template_id' => $emailTemplate->id,
+            'review_request_asset_id' => $asset?->id,
+            'channel' => ReviewRequestChannel::EMAIL,
+            'status' => ReviewRequestCampaignStatus::DRAFT,
+            'subject' => $emailTemplate->subject,
+            'message_body' => $emailTemplate->body,
+            'review_url' => $asset?->review_link ?: $location->google_maps_url,
+            'review_url_source' => $asset === null ? 'location' : 'asset',
+            'created_by_user_id' => $user->id,
+            'metadata' => [
+                'source' => 'greplio-demo-seeder',
+            ],
+        ]);
+
+        foreach ([
+            ['Ana', 'Example', 'ana@example.com', '+15555550101', true, true, ReviewRequestChannelPreference::BOTH],
+            ['Mark', 'Example', 'mark@example.com', null, true, false, ReviewRequestChannelPreference::EMAIL],
+            ['Sara', 'Example', null, '+15555550102', false, true, ReviewRequestChannelPreference::SMS],
+        ] as $recipientData) {
+            ReviewRequestRecipient::query()->updateOrCreate([
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+                'email' => $recipientData[2],
+                'phone_normalized' => $recipientData[3],
+            ], [
+                'first_name' => $recipientData[0],
+                'last_name' => $recipientData[1],
+                'phone' => $recipientData[3],
+                'channel_preference' => $recipientData[6],
+                'email_consent' => $recipientData[4],
+                'sms_consent' => $recipientData[5],
+                'source' => ReviewRequestRecipientSource::DEMO,
+                'metadata' => [
+                    'source' => 'greplio-demo-seeder',
+                    'campaign_id' => $campaign->id,
+                ],
+            ]);
         }
     }
 }

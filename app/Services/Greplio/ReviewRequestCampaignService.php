@@ -1,0 +1,362 @@
+<?php
+
+namespace App\Services\Greplio;
+
+use App\Constants\ReviewRequestCampaignStatus;
+use App\Constants\ReviewRequestChannel;
+use App\Constants\ReviewRequestChannelPreference;
+use App\Constants\ReviewRequestRecipientSource;
+use App\Constants\ReviewRequestRecipientStatus;
+use App\Models\Location;
+use App\Models\ReviewRequestAsset;
+use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRequestCampaignRecipient;
+use App\Models\ReviewRequestRecipient;
+use App\Models\ReviewRequestSendingSetting;
+use App\Models\Tenant;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Throwable;
+
+class ReviewRequestCampaignService
+{
+    public function __construct(
+        private ReviewRequestReviewLinkResolver $linkResolver,
+        private ReviewRequestComplianceValidator $complianceValidator,
+        private ReviewRequestTemplateRenderer $renderer,
+        private ReviewRequestSendingReadinessService $readinessService,
+        private ReviewRequestEmailSender $emailSender,
+        private ReviewRequestSmsSender $smsSender,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function createCampaign(Tenant $tenant, User $user, array $data): ReviewRequestCampaign
+    {
+        $location = Location::query()->where('tenant_id', $tenant->id)->findOrFail($data['location_id']);
+        $asset = $this->asset($tenant, $location, $data['review_request_asset_id'] ?? null);
+        $resolved = $this->linkResolver->resolveForLocation($location, $asset, $data['manual_review_url_override'] ?? null);
+
+        if ($resolved['error'] !== null) {
+            throw new \InvalidArgumentException($resolved['error']);
+        }
+
+        $channel = (string) ($data['channel'] ?? ReviewRequestChannel::EMAIL);
+        $body = (string) ($data['message_body'] ?? $data['body'] ?? '');
+        $subject = $channel === ReviewRequestChannel::EMAIL ? (string) ($data['subject'] ?? 'How was your visit?') : null;
+        $this->validateMessage($body, $subject, $channel);
+
+        return ReviewRequestCampaign::query()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_request_template_id' => $data['review_request_template_id'] ?? null,
+            'review_request_asset_id' => $asset?->id,
+            'name' => (string) $data['name'],
+            'channel' => $channel,
+            'status' => $data['status'] ?? ReviewRequestCampaignStatus::DRAFT,
+            'subject' => $subject,
+            'message_body' => $body,
+            'review_url' => $resolved['url'],
+            'review_url_source' => $resolved['source'],
+            'created_by_user_id' => $user->id,
+            'metadata' => [
+                'created_from' => 'review_request_campaign_service',
+            ],
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function addRecipient(ReviewRequestCampaign $campaign, array $data, string $source = ReviewRequestRecipientSource::MANUAL): ReviewRequestRecipient
+    {
+        $campaign->loadMissing('tenant', 'location');
+        $normalized = $this->validateRecipient($campaign, $data);
+
+        return DB::transaction(function () use ($campaign, $normalized, $source): ReviewRequestRecipient {
+            $recipient = ReviewRequestRecipient::query()->firstOrCreate([
+                'tenant_id' => $campaign->tenant_id,
+                'location_id' => $campaign->location_id,
+                'email' => $normalized['email'],
+                'phone_normalized' => $normalized['phone_normalized'],
+            ], [
+                ...$normalized,
+                'tenant_id' => $campaign->tenant_id,
+                'location_id' => $campaign->location_id,
+                'source' => $source,
+            ]);
+
+            $this->attachRecipient($campaign, $recipient);
+
+            return $recipient;
+        });
+    }
+
+    public function attachRecipient(ReviewRequestCampaign $campaign, ReviewRequestRecipient $recipient): ReviewRequestCampaignRecipient
+    {
+        if ($campaign->tenant_id !== $recipient->tenant_id || $campaign->location_id !== $recipient->location_id) {
+            throw new AuthorizationException('Recipient is not available for this campaign.');
+        }
+
+        $campaignRecipient = ReviewRequestCampaignRecipient::query()->firstOrCreate([
+            'campaign_id' => $campaign->id,
+            'recipient_id' => $recipient->id,
+        ], [
+            'tenant_id' => $campaign->tenant_id,
+            'location_id' => $campaign->location_id,
+            'channel' => $campaign->channel,
+            'status' => ReviewRequestRecipientStatus::PENDING,
+        ]);
+
+        $this->refreshCounts($campaign);
+
+        return $campaignRecipient;
+    }
+
+    /**
+     * @return array<int, array{recipient_id: int, destination: ?string, subject: ?string, body: string}>
+     */
+    public function preview(ReviewRequestCampaign $campaign, int $limit = 5): array
+    {
+        $setting = $campaign->tenant->reviewRequestSendingSetting;
+
+        return $campaign->campaignRecipients()
+            ->with('recipient')
+            ->limit($limit)
+            ->get()
+            ->map(function (ReviewRequestCampaignRecipient $campaignRecipient) use ($setting): array {
+                $snapshot = $this->renderer->snapshotCampaignRecipient($campaignRecipient, $setting);
+
+                return [
+                    'recipient_id' => $campaignRecipient->recipient_id,
+                    'destination' => $campaignRecipient->campaign->channel === ReviewRequestChannel::EMAIL
+                        ? $snapshot->destination_email
+                        : $snapshot->destination_phone,
+                    'subject' => $snapshot->personalized_subject,
+                    'body' => (string) $snapshot->personalized_body,
+                ];
+            })
+            ->all();
+    }
+
+    public function validateReadiness(ReviewRequestCampaign $campaign): array
+    {
+        $campaign->loadMissing('tenant');
+
+        return $this->readinessService->check($campaign->tenant, $campaign);
+    }
+
+    public function sendCampaign(ReviewRequestCampaign $campaign, ?User $sentBy = null): ReviewRequestCampaign
+    {
+        $campaign->loadMissing('tenant.reviewRequestSendingSetting');
+        $setting = $campaign->tenant->reviewRequestSendingSetting;
+
+        if (! $setting instanceof ReviewRequestSendingSetting) {
+            throw new \RuntimeException('Review request sending settings have not been configured.');
+        }
+
+        if (! in_array($campaign->status, [ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::FAILED], true)) {
+            throw new \RuntimeException('Only ready campaigns can be sent.');
+        }
+
+        $this->validateMessage($campaign->message_body, $campaign->subject, $campaign->channel);
+        $readiness = $this->validateReadiness($campaign);
+
+        if (! $readiness['is_ready']) {
+            throw new \RuntimeException(implode(' ', $readiness['errors']));
+        }
+
+        $campaign->update([
+            'status' => ReviewRequestCampaignStatus::SENDING,
+            'sent_by_user_id' => $sentBy?->id,
+        ]);
+
+        $campaign->campaignRecipients()
+            ->with('recipient')
+            ->where('status', ReviewRequestRecipientStatus::PENDING)
+            ->get()
+            ->each(function (ReviewRequestCampaignRecipient $campaignRecipient) use ($setting): void {
+                $this->sendCampaignRecipient($campaignRecipient, $setting);
+            });
+
+        $this->refreshCounts($campaign);
+
+        $campaign->update([
+            'status' => $campaign->failed_count > 0 && $campaign->sent_count === 0
+                ? ReviewRequestCampaignStatus::FAILED
+                : ReviewRequestCampaignStatus::COMPLETED,
+            'last_sent_at' => now(),
+        ]);
+
+        return $campaign->refresh();
+    }
+
+    private function sendCampaignRecipient(ReviewRequestCampaignRecipient $campaignRecipient, ReviewRequestSendingSetting $setting): void
+    {
+        $campaignRecipient->loadMissing('campaign', 'recipient');
+        $skipReason = $this->skipReason($campaignRecipient);
+
+        if ($skipReason !== null) {
+            $campaignRecipient->update([
+                'status' => $skipReason === 'Recipient has opted out.' ? ReviewRequestRecipientStatus::OPTED_OUT : ReviewRequestRecipientStatus::SKIPPED,
+                'skip_reason' => $skipReason,
+            ]);
+
+            return;
+        }
+
+        $this->renderer->snapshotCampaignRecipient($campaignRecipient, $setting);
+
+        if ($this->renderer->hasUnresolvedRequiredTokens((string) $campaignRecipient->personalized_body)) {
+            $campaignRecipient->update([
+                'status' => ReviewRequestRecipientStatus::FAILED,
+                'failure_reason' => 'Rendered message contains unresolved required tokens.',
+            ]);
+
+            return;
+        }
+
+        try {
+            if ($campaignRecipient->campaign->channel === ReviewRequestChannel::EMAIL) {
+                $this->emailSender->send($campaignRecipient, $setting);
+                $metadata = $campaignRecipient->metadata ?? [];
+            } else {
+                $providerMessageId = $this->smsSender->send($campaignRecipient, $setting);
+                $metadata = [
+                    ...($campaignRecipient->metadata ?? []),
+                    'provider_message_id' => $providerMessageId,
+                ];
+            }
+
+            $campaignRecipient->update([
+                'status' => ReviewRequestRecipientStatus::SENT,
+                'sent_at' => now(),
+                'metadata' => $metadata,
+            ]);
+            $campaignRecipient->recipient->update([
+                'last_sent_at' => now(),
+            ]);
+        } catch (Throwable $throwable) {
+            $campaignRecipient->update([
+                'status' => ReviewRequestRecipientStatus::FAILED,
+                'failure_reason' => str($throwable->getMessage())->limit(240)->toString(),
+            ]);
+        }
+    }
+
+    private function skipReason(ReviewRequestCampaignRecipient $campaignRecipient): ?string
+    {
+        $recipient = $campaignRecipient->recipient;
+        $channel = $campaignRecipient->campaign->channel;
+
+        if ($recipient->opted_out_at !== null) {
+            return 'Recipient has opted out.';
+        }
+
+        if ($channel === ReviewRequestChannel::EMAIL) {
+            if (! filled($recipient->email)) {
+                return 'Recipient does not have an email address.';
+            }
+
+            if (! $recipient->email_consent) {
+                return 'Recipient does not have email consent.';
+            }
+        }
+
+        if ($channel === ReviewRequestChannel::SMS) {
+            if (! filled($recipient->phone_normalized)) {
+                return 'Recipient does not have a valid SMS phone number.';
+            }
+
+            if (! $recipient->sms_consent) {
+                return 'Recipient does not have SMS consent.';
+            }
+        }
+
+        return null;
+    }
+
+    private function refreshCounts(ReviewRequestCampaign $campaign): void
+    {
+        $counts = $campaign->campaignRecipients()
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $campaign->updateQuietly([
+            'total_recipients' => (int) $counts->sum(),
+            'eligible_recipients_count' => (int) ($counts[ReviewRequestRecipientStatus::PENDING] ?? 0),
+            'sent_count' => (int) ($counts[ReviewRequestRecipientStatus::SENT] ?? 0),
+            'skipped_count' => (int) ($counts[ReviewRequestRecipientStatus::SKIPPED] ?? 0) + (int) ($counts[ReviewRequestRecipientStatus::OPTED_OUT] ?? 0),
+            'failed_count' => (int) ($counts[ReviewRequestRecipientStatus::FAILED] ?? 0),
+        ]);
+    }
+
+    private function asset(Tenant $tenant, Location $location, mixed $assetId): ?ReviewRequestAsset
+    {
+        if (! filled($assetId)) {
+            return null;
+        }
+
+        $asset = ReviewRequestAsset::query()->findOrFail($assetId);
+
+        if ($asset->tenant_id !== $tenant->id || $asset->location_id !== $location->id) {
+            throw new AuthorizationException('The selected review request asset is not available for this location.');
+        }
+
+        return $asset;
+    }
+
+    private function validateMessage(string $body, ?string $subject, string $channel): void
+    {
+        $result = $this->complianceValidator->validateTemplate($body, $subject, null, $channel);
+
+        if (! $result['valid']) {
+            throw new \InvalidArgumentException(implode(' ', $result['errors']));
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function validateRecipient(ReviewRequestCampaign $campaign, array $data): array
+    {
+        $normalized = [
+            'first_name' => filled($data['first_name'] ?? null) ? trim((string) $data['first_name']) : null,
+            'last_name' => filled($data['last_name'] ?? null) ? trim((string) $data['last_name']) : null,
+            'email' => filled($data['email'] ?? null) ? mb_strtolower(trim((string) $data['email'])) : null,
+            'phone' => filled($data['phone'] ?? null) ? trim((string) $data['phone']) : null,
+            'phone_normalized' => filled($data['phone'] ?? null) ? ReviewRequestRecipient::normalizePhone((string) $data['phone']) : null,
+            'channel_preference' => $data['channel_preference'] ?? ReviewRequestChannelPreference::BOTH,
+            'email_consent' => (bool) ($data['email_consent'] ?? false),
+            'sms_consent' => (bool) ($data['sms_consent'] ?? false),
+        ];
+
+        $validator = Validator::make($normalized, [
+            'email' => ['nullable', 'email'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'channel_preference' => ['nullable', Rule::in(array_keys(ReviewRequestChannelPreference::options()))],
+        ]);
+        $validator->after(function ($validator) use ($normalized, $campaign): void {
+            if (! filled($normalized['email']) && ! filled($normalized['phone'])) {
+                $validator->errors()->add('contact', 'At least one contact method is required.');
+            }
+
+            if ($campaign->channel === ReviewRequestChannel::EMAIL && ! $normalized['email_consent']) {
+                $validator->errors()->add('email_consent', 'Email consent is required for email campaigns.');
+            }
+
+            if ($campaign->channel === ReviewRequestChannel::SMS && ! $normalized['sms_consent']) {
+                $validator->errors()->add('sms_consent', 'SMS consent is required for SMS campaigns.');
+            }
+        });
+        $validator->validate();
+
+        return $normalized;
+    }
+}
