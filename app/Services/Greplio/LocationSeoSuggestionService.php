@@ -11,7 +11,8 @@ use App\Models\LocationSeoSuggestion;
 use App\Models\LocationSeoSuggestionEvent;
 use App\Models\ReviewAnalysisResult;
 use App\Models\User;
-use App\Services\Greplio\LocationSeoSuggestions\LocationSeoAiGeneratorInterface;
+use App\Services\Greplio\LocationSeoSuggestions\OpenAiLocationSeoException;
+use App\Services\Greplio\LocationSeoSuggestions\OpenAiLocationSeoGenerator;
 use App\Services\Greplio\LocationSeoSuggestions\RuleBasedLocationSeoGenerator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -21,48 +22,74 @@ class LocationSeoSuggestionService
     public const DISCLAIMER = 'Suggestions only. Confirm accuracy before publishing. Greplio does not post to Google automatically.';
 
     public function __construct(
-        private LocationSeoAiGeneratorInterface $aiGenerator,
+        private OpenAiLocationSeoGenerator $openAiGenerator,
         private RuleBasedLocationSeoGenerator $ruleBasedGenerator,
+        private LocationSeoEventOpportunityService $eventOpportunityService,
     ) {}
 
     /**
      * @param  array<string, mixed>  $options
-     * @return array{generated: int, skipped: int, provider: string, post_drafts_created: int, photo_briefs_created: int, article_drafts_created: int, ai_used: int, rule_based_used: int, ai_fallbacks: int}
+     * @return array<string, mixed>
      */
     public function generateForLocation(Location $location, array $options = []): array
     {
+        $eventBootstrap = $this->ensureSeasonalOpportunities($location, $options);
         $input = $this->safeInput($location);
-        $provider = (string) ($options['provider'] ?? config('services.greplio.location_seo_provider', 'openai'));
+        $requestedProvider = $this->requestedProvider($options['provider'] ?? null);
+        $resolvedProvider = 'rule_based';
         $suggestions = [];
         $aiUsed = 0;
+        $aiAttempted = 0;
+        $aiSuccess = 0;
         $ruleBasedUsed = 0;
         $aiFallbacks = 0;
+        $fallbackReason = null;
+        $aiModel = $this->openAiGenerator->model();
 
-        if ($provider === 'openai' && config('services.greplio.location_seo_ai_enabled', true)) {
-            try {
-                $suggestions = $this->aiGenerator->generate($input);
-                $aiUsed = 1;
-            } catch (\Throwable) {
-                $provider = 'rule_based';
+        if ($requestedProvider === 'openai') {
+            $aiAttempted = 1;
+            $fallbackReason = $this->openAiUnavailableReason();
+
+            if ($fallbackReason === null) {
+                $resolvedProvider = 'openai_location_seo_v1';
+
+                try {
+                    $suggestions = $this->openAiGenerator->generate($input);
+                    $aiUsed = 1;
+                    $aiSuccess = 1;
+                } catch (OpenAiLocationSeoException $exception) {
+                    $fallbackReason = $exception->safeReason;
+                } catch (\Throwable $exception) {
+                    $fallbackReason = $this->safeFailureReason($exception->getMessage(), 'OpenAI location SEO generation failed.');
+                }
+            }
+
+            if ($fallbackReason !== null) {
+                $resolvedProvider = 'rule_based_fallback';
                 $suggestions = $this->ruleBasedGenerator->generate($input);
                 $ruleBasedUsed = 1;
                 $aiFallbacks = 1;
             }
         } else {
-            $provider = 'rule_based';
             $suggestions = $this->ruleBasedGenerator->generate($input);
             $ruleBasedUsed = 1;
         }
+
+        $metadata = $this->generationMetadata($input, $requestedProvider, $resolvedProvider, $aiAttempted === 1, $aiSuccess === 1, $fallbackReason, $aiModel);
 
         if ($options['dry_run'] ?? false) {
             $sanitized = collect($suggestions)
                 ->map(fn (array $suggestion): ?array => $this->sanitizeSuggestion($suggestion, $input))
                 ->filter();
 
-            return $this->resultCounts($sanitized->all(), 0, $provider, $aiUsed, $ruleBasedUsed, $aiFallbacks);
+            return $this->resultCounts($sanitized->all(), 0, $resolvedProvider, $aiUsed, $ruleBasedUsed, $aiFallbacks, $sanitized->count(), 0, $metadata, $requestedProvider, $aiAttempted, $aiSuccess);
         }
 
         $generated = 0;
+        $created = 0;
+        $updated = 0;
+        $providerUpgraded = 0;
+        $unchanged = 0;
         $skipped = 0;
         $storedSuggestions = [];
 
@@ -83,12 +110,15 @@ class LocationSeoSuggestionService
                 ->latest('synced_at')
                 ->first();
 
-            LocationSeoSuggestion::query()->updateOrCreate([
+            $record = $this->suggestionRecord($location, $sanitized, $hash, (bool) ($options['force'] ?? false), $requestedProvider);
+            $wasExisting = $record->exists;
+            $previousProvider = $record->ai_provider;
+
+            $record->fill([
                 'tenant_id' => $location->tenant_id,
                 'location_id' => $location->id,
                 'suggestion_type' => $sanitized['suggestion_type'],
                 'input_hash' => $hash,
-            ], [
                 'location_seo_snapshot_id' => $snapshot?->id,
                 'location_seo_event_opportunity_id' => $event?->id,
                 'priority' => $sanitized['priority'],
@@ -117,23 +147,192 @@ class LocationSeoSuggestionService
                 'source_event_title' => $sanitized['source_event_title'] ?? null,
                 'source_event_date' => $sanitized['source_event_date'] ?? null,
                 'source_domain' => $sanitized['source_domain'] ?? $event?->source_domain,
-                'ai_provider' => $provider,
-                'ai_model' => $provider === 'openai' ? (string) config('services.greplio.location_seo_model') : null,
+                'ai_provider' => $resolvedProvider,
+                'ai_model' => str_starts_with($resolvedProvider, 'openai') || $resolvedProvider === 'rule_based_fallback' ? $aiModel : null,
                 'prompt_version' => config('services.greplio.location_seo_expert_mode_enabled', true)
                     ? (string) config('services.greplio.location_seo_expert_prompt_version', 'v1')
                     : (string) config('services.greplio.location_seo_prompt_version', 'v1'),
                 'generated_at' => now(),
-                'metadata' => [
-                    'disclaimer' => self::DISCLAIMER,
-                    'safe_input_hash' => hash('sha256', json_encode($input)),
-                ],
-            ]);
+                'metadata' => $metadata,
+            ])->save();
+
+            if (! $wasExisting) {
+                $created++;
+            } elseif ($record->wasChanged()) {
+                $updated++;
+            } else {
+                $unchanged++;
+            }
+
+            if ($wasExisting && ! str_starts_with((string) $previousProvider, 'openai') && str_starts_with($resolvedProvider, 'openai')) {
+                $providerUpgraded++;
+            }
 
             $generated++;
             $storedSuggestions[] = $sanitized;
         }
 
-        return $this->resultCounts($storedSuggestions, $skipped, $provider, $aiUsed, $ruleBasedUsed, $aiFallbacks, $generated);
+        if (str_starts_with($resolvedProvider, 'openai')) {
+            $aiSuccess = $generated > 0 ? 1 : 0;
+        }
+
+        return $this->resultCounts($storedSuggestions, $skipped, $resolvedProvider, $aiUsed, $ruleBasedUsed, $aiFallbacks, $generated, $updated, $metadata, $requestedProvider, $aiAttempted, $aiSuccess, $created, $providerUpgraded, $unchanged, $eventBootstrap);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function diagnostics(?string $requestedProvider = null): array
+    {
+        $requestedProvider = $this->requestedProvider($requestedProvider);
+
+        return [
+            'requested_provider' => $requestedProvider,
+            'resolved_provider' => $requestedProvider === 'openai' && $this->openAiUnavailableReason() === null ? 'openai_location_seo_v1' : 'rule_based',
+            'ai_enabled' => (bool) config('services.greplio.location_seo_ai_enabled', true),
+            'has_openai_key' => filled($this->openAiGenerator->apiKey()),
+            'has_model' => filled($this->openAiGenerator->model()),
+            'model' => $this->openAiGenerator->model(),
+            'openai_base_url' => $this->redactedBaseUrl($this->openAiGenerator->baseUrl()),
+            'openai_timeout' => $this->openAiGenerator->timeout(),
+            'openai_connect_timeout' => $this->openAiGenerator->connectTimeout(),
+            'openai_retries' => $this->openAiGenerator->retries(),
+            'openai_max_output_tokens' => $this->openAiGenerator->maxOutputTokens(),
+            'openai_reasoning_effort' => $this->openAiGenerator->reasoningEffort(),
+        ];
+    }
+
+    private function requestedProvider(mixed $provider): string
+    {
+        $provider = (string) ($provider ?: config('services.greplio.location_seo_provider', 'openai'));
+
+        return in_array($provider, ['openai', 'rule_based'], true) ? $provider : 'rule_based';
+    }
+
+    private function openAiUnavailableReason(): ?string
+    {
+        if (! (bool) config('services.greplio.location_seo_ai_enabled', true)) {
+            return 'Location SEO AI is disabled.';
+        }
+
+        if (blank($this->openAiGenerator->apiKey())) {
+            return 'OpenAI API key is not configured.';
+        }
+
+        if (blank($this->openAiGenerator->model())) {
+            return 'OpenAI model is not configured.';
+        }
+
+        return null;
+    }
+
+    private function safeFailureReason(string $message, string $fallback): string
+    {
+        $lower = Str::of($message)->lower();
+
+        if ($lower->contains(['timed out', 'timeout', 'curl error 28'])) {
+            return 'openai_timeout';
+        }
+
+        if ($lower->contains(['could not resolve', 'connection', 'network'])) {
+            return 'openai_network_error';
+        }
+
+        return $fallback === '' ? 'openai_unknown_error' : 'openai_unknown_error';
+    }
+
+    private function redactedBaseUrl(string $url): string
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+
+        return $host === null ? '[configured]' : 'https://'.$host.'/...';
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function generationMetadata(array $input, string $requestedProvider, string $resolvedProvider, bool $aiAttempted, bool $aiSuccess, ?string $fallbackReason, string $aiModel): array
+    {
+        return [
+            'disclaimer' => self::DISCLAIMER,
+            'safe_input_hash' => hash('sha256', json_encode($input)),
+            'requested_provider' => $requestedProvider,
+            'resolved_provider' => $resolvedProvider,
+            'provider_requested' => $requestedProvider,
+            'provider_resolved' => $resolvedProvider,
+            'ai_attempted' => $aiAttempted,
+            'ai_failed' => $aiAttempted && ! $aiSuccess,
+            'ai_failure_reason' => $fallbackReason,
+            'ai_provider' => $aiAttempted ? 'openai' : null,
+            'ai_model' => $aiModel,
+            'fallback_used' => $fallbackReason !== null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    private function ensureSeasonalOpportunities(Location $location, array $options): array
+    {
+        if (! (bool) config('services.greplio.location_seo_event_intelligence_enabled', true)) {
+            return ['seasonal_created' => 0, 'seasonal_duplicates_skipped' => 0, 'triggered' => false];
+        }
+
+        $hasOpportunities = LocationSeoEventOpportunity::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->exists();
+
+        if ($hasOpportunities || ($options['dry_run'] ?? false)) {
+            return ['seasonal_created' => 0, 'seasonal_duplicates_skipped' => 0, 'triggered' => false];
+        }
+
+        $result = $this->eventOpportunityService->discoverForLocation($location, [
+            'seasonal_only' => true,
+            'lookahead_days' => (int) config('services.greplio.location_seo_event_lookahead_days', 45),
+        ]);
+
+        return [
+            'seasonal_created' => $result['seasonal_opportunities_created'] ?? 0,
+            'seasonal_duplicates_skipped' => $result['seasonal_duplicates_skipped'] ?? 0,
+            'triggered' => true,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $sanitized
+     */
+    private function suggestionRecord(Location $location, array $sanitized, string $hash, bool $force, string $requestedProvider): LocationSeoSuggestion
+    {
+        if ($force && $requestedProvider === 'openai') {
+            $query = LocationSeoSuggestion::query()
+                ->where('tenant_id', $location->tenant_id)
+                ->where('location_id', $location->id)
+                ->where('suggestion_type', $sanitized['suggestion_type']);
+
+            if (filled($sanitized['source_event_title'] ?? null)) {
+                $query->where('source_event_title', $sanitized['source_event_title']);
+            } else {
+                $query->whereNull('source_event_title');
+            }
+
+            $existing = $query->orderByRaw("case when ai_provider in ('rule_based', 'rule_based_fallback') then 0 else 1 end")
+                ->latest('generated_at')
+                ->first();
+
+            if ($existing instanceof LocationSeoSuggestion) {
+                return $existing;
+            }
+        }
+
+        return LocationSeoSuggestion::query()->firstOrNew([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'suggestion_type' => $sanitized['suggestion_type'],
+            'input_hash' => $hash,
+        ]);
     }
 
     public function updateStatus(LocationSeoSuggestion $suggestion, string $status, ?User $user = null, ?string $message = null): LocationSeoSuggestion
@@ -527,20 +726,32 @@ class LocationSeoSuggestionService
 
     /**
      * @param  array<int, array<string, mixed>>  $suggestions
-     * @return array{generated: int, skipped: int, provider: string, post_drafts_created: int, photo_briefs_created: int, article_drafts_created: int, ai_used: int, rule_based_used: int, ai_fallbacks: int}
+     * @param  array<string, mixed>  $metadata
+     * @return array<string, mixed>
      */
-    private function resultCounts(array $suggestions, int $skipped, string $provider, int $aiUsed, int $ruleBasedUsed, int $aiFallbacks, ?int $generated = null): array
+    private function resultCounts(array $suggestions, int $skipped, string $provider, int $aiUsed, int $ruleBasedUsed, int $aiFallbacks, ?int $generated = null, int $updated = 0, array $metadata = [], string $requestedProvider = 'rule_based', int $aiAttempted = 0, int $aiSuccess = 0, int $created = 0, int $providerUpgraded = 0, int $unchanged = 0, array $eventBootstrap = []): array
     {
         return [
             'generated' => $generated ?? count($suggestions),
+            'created' => $created,
+            'updated' => $updated,
+            'provider_upgraded' => $providerUpgraded,
+            'unchanged' => $unchanged,
             'skipped' => $skipped,
             'provider' => $provider,
+            'requested_provider' => $requestedProvider,
+            'resolved_provider' => $provider,
             'post_drafts_created' => collect($suggestions)->whereNotNull('suggested_post_text')->count(),
             'photo_briefs_created' => collect($suggestions)->whereNotNull('suggested_photo_brief')->count(),
             'article_drafts_created' => collect($suggestions)->whereNotNull('suggested_article_text')->count(),
             'ai_used' => $aiUsed,
+            'ai_attempted' => $aiAttempted,
+            'ai_success' => $aiSuccess,
             'rule_based_used' => $ruleBasedUsed,
             'ai_fallbacks' => $aiFallbacks,
+            'fallback_reasons' => filled($metadata['ai_failure_reason'] ?? null) ? [(string) $metadata['ai_failure_reason'] => 1] : [],
+            'event_bootstrap' => $eventBootstrap,
+            'metadata' => $metadata,
         ];
     }
 

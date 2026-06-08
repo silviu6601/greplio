@@ -8,7 +8,6 @@ use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
 use App\Models\ReviewAnalysisResult;
-use App\Services\Greplio\LocationSeoSuggestions\LocationSeoAiGeneratorInterface;
 use App\Services\Greplio\LocationSeoSuggestionService;
 use Illuminate\Support\Facades\Http;
 
@@ -105,20 +104,26 @@ class LocationSeoSuggestionServiceTest extends FeatureTest
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
         LocationSeoSnapshot::factory()->create(['location_id' => $location->id]);
+        config()->set('services.greplio.location_seo_ai_enabled', true);
+        config()->set('services.greplio.location_seo_provider', 'openai');
+        config()->set('services.greplio.location_seo_model', 'gpt-test');
+        config()->set('services.greplio.openai_api_key', 'sk-test-safe');
+        config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
 
-        $this->app->bind(LocationSeoAiGeneratorInterface::class, fn () => new class implements LocationSeoAiGeneratorInterface
-        {
-            public function generate(array $input): array
-            {
-                return [[
-                    'type' => 'offer',
-                    'priority' => 'high',
-                    'title' => 'Discount weekend',
-                    'summary' => 'Promote a 50% discount.',
-                    'suggested_post_text' => 'Get 50% off this weekend.',
-                ]];
-            }
-        });
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => json_encode([
+                    'suggestions' => [[
+                        'type' => 'offer',
+                        'priority' => 'high',
+                        'title' => 'Discount weekend',
+                        'summary' => 'Promote a 50% discount.',
+                        'suggested_post_text' => 'Get 50% off this weekend.',
+                    ]],
+                ]),
+            ]),
+        ]);
 
         app(LocationSeoSuggestionService::class)->generateForLocation($location, ['provider' => 'openai']);
 
@@ -153,6 +158,68 @@ class LocationSeoSuggestionServiceTest extends FeatureTest
 
         $this->assertTrue(LocationSeoSuggestion::query()->where('location_id', $location->id)->whereNotNull('suggested_post_text')->exists());
         Http::assertNothingSent();
+    }
+
+    public function test_force_openai_updates_existing_rule_based_matching_suggestion(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Upgrade Salon', 'city' => 'Austin']);
+        LocationSeoSnapshot::factory()->create([
+            'location_id' => $location->id,
+            'categories' => ['Hair salon'],
+            'days_since_latest_post' => 45,
+        ]);
+        $existing = LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+            'source_event_title' => null,
+            'ai_provider' => 'rule_based',
+            'title' => 'Old rule title',
+            'suggested_post_text' => 'Old rule based text.',
+        ]);
+
+        config()->set('services.greplio.location_seo_model', 'gpt-test');
+        config()->set('services.greplio.openai_api_key', 'sk-test-safe');
+        config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => json_encode([
+                    'suggestions' => [[
+                        'type' => 'google_post',
+                        'priority' => 'high',
+                        'title' => 'OpenAI salon update',
+                        'summary' => 'AI summary for Austin customers.',
+                        'suggested_post_title' => 'Fresh styles at Upgrade Salon',
+                        'suggested_post_text' => 'Upgrade Salon in Austin has a fresh local update for hair salon customers.',
+                        'suggested_post_short_text' => 'Upgrade Salon in Austin has a fresh update.',
+                        'suggested_photo_brief' => 'Use a real salon photo.',
+                    ]],
+                ]),
+            ]),
+        ]);
+
+        $result = app(LocationSeoSuggestionService::class)->generateForLocation($location, ['provider' => 'openai', 'force' => true]);
+
+        $this->assertSame(1, $result['provider_upgraded']);
+        $this->assertSame(1, $result['updated']);
+        $this->assertSame(1, LocationSeoSuggestion::query()->where('location_id', $location->id)->where('suggestion_type', 'google_post')->count());
+        $this->assertSame('openai_location_seo_v1', $existing->refresh()->ai_provider);
+        $this->assertSame('Fresh styles at Upgrade Salon', $existing->suggested_post_title);
+    }
+
+    public function test_generation_bootstraps_seasonal_opportunities_when_none_exist(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'city' => 'Austin']);
+        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45]);
+
+        $result = app(LocationSeoSuggestionService::class)->generateForLocation($location, ['provider' => 'rule_based']);
+
+        $this->assertGreaterThanOrEqual(1, $result['event_bootstrap']['seasonal_created']);
+        $this->assertTrue(LocationSeoEventOpportunity::query()->where('location_id', $location->id)->where('source_type', 'seasonal_calendar')->exists());
+        $this->assertTrue(LocationSeoSuggestion::query()->where('location_id', $location->id)->where('suggestion_type', 'seasonal_content')->exists());
     }
 
     public function test_status_updates_create_events(): void
