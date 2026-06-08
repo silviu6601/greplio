@@ -49,7 +49,10 @@ class GreplioDoctorAiReplyCommand extends Command
                 ->post($diagnostics->endpoint('/responses'), [
                     'model' => $diagnostics->model(),
                     'input' => 'Return only: ok',
-                    'max_output_tokens' => 16,
+                    'reasoning' => [
+                        'effort' => $this->reasoningEffort(),
+                    ],
+                    'max_output_tokens' => $this->liveMaxOutputTokens(),
                 ]);
 
             $payload = $response->json();
@@ -85,6 +88,22 @@ class GreplioDoctorAiReplyCommand extends Command
         $this->line('live_check: ok');
 
         return self::SUCCESS;
+    }
+
+    private function liveMaxOutputTokens(): int
+    {
+        return max(64, min(6000, (int) config('services.greplio.openai_doctor_max_output_tokens', 64)));
+    }
+
+    private function reasoningEffort(): string
+    {
+        $effort = str((string) config('services.greplio.openai_reasoning_effort', 'low'))
+            ->lower()
+            ->toString();
+
+        return in_array($effort, ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'], true)
+            ? $effort
+            : 'low';
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Services\Greplio\AiReplySettingsResolver;
 use App\Services\Greplio\ReviewReplyDraftService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use ReflectionClass;
 
@@ -321,6 +322,55 @@ class AiReplySettingsTest extends FeatureTest
             ->expectsOutputToContain('has_platform_api_key: yes')
             ->expectsOutputToContain('model: gpt-tenant')
             ->expectsOutputToContain('seo_mode: light')
+            ->doesntExpectOutputToContain('test-platform-key')
+            ->doesntExpectOutputToContain('Authorization')
+            ->assertSuccessful();
+    }
+
+    public function test_resolver_falls_back_safely_when_settings_table_is_missing(): void
+    {
+        $tenant = $this->createTenant();
+
+        Schema::shouldReceive('hasTable')
+            ->with('ai_reply_settings')
+            ->once()
+            ->andReturn(false);
+
+        $settings = app(AiReplySettingsResolver::class)->resolve($tenant);
+
+        $this->assertSame('config', $settings->source);
+        $this->assertFalse($settings->enabled);
+    }
+
+    public function test_reply_draft_generation_can_fallback_when_settings_table_is_missing(): void
+    {
+        Http::fake();
+        $result = $this->analysisResult();
+
+        Schema::shouldReceive('hasTable')
+            ->with('ai_reply_settings')
+            ->atLeast()
+            ->once()
+            ->andReturn(false);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('rule_based_v1', $draft->source);
+        Http::assertNothingSent();
+    }
+
+    public function test_doctor_command_reports_missing_settings_table_safely(): void
+    {
+        $tenant = $this->createTenant();
+
+        Schema::shouldReceive('hasTable')
+            ->with('ai_reply_settings')
+            ->atLeast()
+            ->once()
+            ->andReturn(false);
+
+        $this->artisan('greplio:doctor-ai-reply-settings', ['--tenant-id' => $tenant->id])
+            ->expectsOutputToContain('table_exists: no')
             ->doesntExpectOutputToContain('test-platform-key')
             ->doesntExpectOutputToContain('Authorization')
             ->assertSuccessful();

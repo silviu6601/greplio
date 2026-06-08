@@ -6,6 +6,8 @@ use App\Models\AiReplySetting;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\Tenant;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class AiReplySettingsResolver
 {
@@ -21,6 +23,15 @@ class AiReplySettingsResolver
 
     public function resolve(Tenant $tenant, ?Location $location = null): AiReplyResolvedSettings
     {
+        if (! $this->settingsTableExists()) {
+            Log::warning('Greplio AI reply settings table is missing; falling back to config defaults.', [
+                'tenant_id' => $tenant->id,
+                'location_id' => $location?->id,
+            ]);
+
+            return $this->fromConfig();
+        }
+
         $setting = null;
         $source = 'config';
 
@@ -99,6 +110,15 @@ class AiReplySettingsResolver
     private function globalEnabled(): bool
     {
         return (bool) config('services.greplio.ai_reply_drafts_enabled', false);
+    }
+
+    public function settingsTableExists(): bool
+    {
+        try {
+            return Schema::hasTable('ai_reply_settings');
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     /**

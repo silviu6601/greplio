@@ -144,6 +144,8 @@ class GreplioTestAiReplyDraftCommand extends Command
                 $this->line('response_status: '.($shape['status'] ?? 'unknown'));
                 $this->line('incomplete_reason: '.($shape['incomplete_reason'] ?? 'unknown'));
                 $this->line('finish_reason: '.($shape['finish_reason'] ?? 'unknown'));
+                $this->line('max_output_tokens_sent: '.($shape['max_output_tokens_sent'] ?? 'unknown'));
+                $this->line('reasoning_effort: '.($shape['reasoning_effort'] ?? 'unknown'));
             }
         }
 

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewAnalysisResult;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -294,6 +295,16 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
             ->doesntExpectOutputToContain('Return only: ok')
             ->doesntExpectOutputToContain('test-openai-key')
             ->assertSuccessful();
+
+        Http::assertSent(function (Request $request): bool {
+            $payload = $request->data();
+
+            $this->assertSame(64, $payload['max_output_tokens']);
+            $this->assertGreaterThanOrEqual(64, $payload['max_output_tokens']);
+            $this->assertSame('low', data_get($payload, 'reasoning.effort'));
+
+            return true;
+        });
     }
 
     public function test_doctor_live_failure_prints_mapped_safe_reason(): void
@@ -402,6 +413,8 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
             ->expectsOutput('content_types: none')
             ->expectsOutput('response_status: incomplete')
             ->expectsOutput('incomplete_reason: '.$incompleteReason)
+            ->expectsOutput('max_output_tokens_sent: 3000')
+            ->expectsOutput('reasoning_effort: low')
             ->doesntExpectOutputToContain('openai_empty_response')
             ->doesntExpectOutputToContain('Generate one public review reply draft')
             ->doesntExpectOutputToContain('safe_input')

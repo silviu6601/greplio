@@ -47,6 +47,7 @@ class GreplioDoctorAiReplySettingsCommand extends Command
 
         $settings = $resolver->resolve($tenant, $location);
 
+        $this->line('table_exists: '.($resolver->settingsTableExists() ? 'yes' : 'no'));
         $this->line('global_ai_enabled: '.($settings->globalEnabled ? 'yes' : 'no'));
         $this->line('setting_source: '.$settings->source);
         $this->line('enabled: '.($settings->enabled ? 'yes' : 'no'));
