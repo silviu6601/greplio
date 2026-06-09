@@ -1,5 +1,13 @@
 @php
     /** @var \App\Models\WeeklyReport $report */
+    if (auth()->check() && \Filament\Facades\Filament::getTenant() !== null) {
+        $report = app(\App\Services\Greplio\HqReportLocationScopeService::class)->reportForViewer(
+            $report->loadMissing('tenant'),
+            auth()->user(),
+            \Filament\Facades\Filament::getTenant(),
+        );
+    }
+
     $metrics = $report->metrics ?? [];
     $profileMetrics = $metrics['profile_snapshot_metrics'] ?? [];
     $bestLocations = $metrics['best_performing_locations'] ?? [];

@@ -116,6 +116,45 @@ class ReputationReportService
 
     /**
      * @param  array<int, int|string>  $locationIds
+     * @return array<string, mixed>
+     */
+    public function metricsForLocations(Tenant $tenant, DateTimeInterface|string $periodStart, DateTimeInterface|string $periodEnd, array $locationIds): array
+    {
+        $locationIds = collect($locationIds)
+            ->filter(fn (int|string|null $locationId): bool => $locationId !== null && $locationId !== '')
+            ->map(fn (int|string $locationId): int => (int) $locationId)
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        return $this->metricsForTenant(
+            $tenant,
+            $this->normalizeStart($periodStart),
+            $this->normalizeEnd($periodEnd),
+            $locationIds,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $metrics
+     * @return array<int, string>
+     */
+    public function recommendedActionsForMetrics(array $metrics): array
+    {
+        return $this->recommendedActions($metrics);
+    }
+
+    /**
+     * @param  array<string, mixed>  $metrics
+     */
+    public function summaryTextForMetrics(array $metrics, string $periodType, string $locationScope): string
+    {
+        return $this->summaryText($metrics, $periodType, $locationScope);
+    }
+
+    /**
+     * @param  array<int, int|string>  $locationIds
      * @return array{location_scope: string, location_ids: array<int, int>, stored_location_ids: ?array<int, int>, location_scope_key: string}
      */
     private function resolveLocationScope(Tenant $tenant, array $locationIds): array

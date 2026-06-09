@@ -5,8 +5,10 @@ namespace App\Filament\Dashboard\Resources\WeeklyReports\Pages;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Mail\Greplio\HqReportMail;
 use App\Models\WeeklyReport;
+use App\Services\Greplio\HqReportLocationScopeService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
@@ -85,6 +87,10 @@ class ViewWeeklyReport extends ViewRecord
         /** @var WeeklyReport $record */
         $record = $this->getRecord();
 
-        return $record->loadMissing('tenant');
+        return app(HqReportLocationScopeService::class)->reportForViewer(
+            $record->loadMissing('tenant'),
+            auth()->user(),
+            Filament::getTenant(),
+        );
     }
 }

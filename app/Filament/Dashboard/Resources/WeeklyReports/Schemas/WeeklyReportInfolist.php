@@ -6,6 +6,8 @@ use App\Constants\ReportLocationScope;
 use App\Constants\ReportPeriodType;
 use App\Models\Location;
 use App\Models\WeeklyReport;
+use App\Services\Greplio\HqReportLocationScopeService;
+use Filament\Facades\Filament;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Section;
@@ -26,6 +28,7 @@ class WeeklyReportInfolist
                         TextEntry::make('location_scope')
                             ->label(__('Location Scope'))
                             ->badge()
+                            ->state(fn (WeeklyReport $record): string => self::scopedReport($record)->location_scope)
                             ->formatStateUsing(fn (string $state): string => ReportLocationScope::options()[$state] ?? str($state)->headline()->toString()),
                         TextEntry::make('period_start')
                             ->label(__('Period Start'))
@@ -38,10 +41,11 @@ class WeeklyReportInfolist
                             ->dateTime(config('app.datetime_format')),
                         TextEntry::make('selected_locations')
                             ->label(__('Selected Locations'))
-                            ->state(fn (WeeklyReport $record): string => self::formatSelectedLocations($record))
+                            ->state(fn (WeeklyReport $record): string => self::formatSelectedLocations(self::scopedReport($record)))
                             ->columnSpanFull(),
                         TextEntry::make('summary_text')
                             ->label(__('Summary'))
+                            ->state(fn (WeeklyReport $record): string => self::scopedReport($record)->summary_text)
                             ->columnSpanFull(),
                     ])
                     ->columns(3)
@@ -49,21 +53,29 @@ class WeeklyReportInfolist
                 Section::make(__('Metrics'))
                     ->schema([
                         TextEntry::make('metrics.total_new_reviews')
-                            ->label(__('New Reviews')),
+                            ->label(__('New Reviews'))
+                            ->state(fn (WeeklyReport $record): int => self::scopedReport($record)->metrics['total_new_reviews'] ?? 0),
                         TextEntry::make('metrics.average_rating')
-                            ->label(__('Average Rating')),
+                            ->label(__('Average Rating'))
+                            ->state(fn (WeeklyReport $record): float => self::scopedReport($record)->metrics['average_rating'] ?? 0.0),
                         TextEntry::make('metrics.unanswered_reviews')
-                            ->label(__('Unanswered Reviews')),
+                            ->label(__('Unanswered Reviews'))
+                            ->state(fn (WeeklyReport $record): int => self::scopedReport($record)->metrics['unanswered_reviews'] ?? 0),
                         TextEntry::make('metrics.risky_reviews')
-                            ->label(__('Risky Reviews')),
+                            ->label(__('Risky Reviews'))
+                            ->state(fn (WeeklyReport $record): int => self::scopedReport($record)->metrics['risky_reviews'] ?? 0),
                         TextEntry::make('metrics.open_risk_alerts')
-                            ->label(__('Open Risk Alerts')),
+                            ->label(__('Open Risk Alerts'))
+                            ->state(fn (WeeklyReport $record): int => self::scopedReport($record)->metrics['open_risk_alerts'] ?? 0),
                         TextEntry::make('metrics.reply_drafts_needing_approval')
-                            ->label(__('Drafts Need Approval')),
+                            ->label(__('Drafts Need Approval'))
+                            ->state(fn (WeeklyReport $record): int => self::scopedReport($record)->metrics['reply_drafts_needing_approval'] ?? 0),
                         TextEntry::make('metrics.reputation_tasks_completed')
-                            ->label(__('Completed Tasks')),
+                            ->label(__('Completed Tasks'))
+                            ->state(fn (WeeklyReport $record): int => self::scopedReport($record)->metrics['reputation_tasks_completed'] ?? 0),
                         TextEntry::make('metrics.overdue_or_open_tasks')
-                            ->label(__('Overdue/Open Tasks')),
+                            ->label(__('Overdue/Open Tasks'))
+                            ->state(fn (WeeklyReport $record): int => self::scopedReport($record)->metrics['overdue_or_open_tasks'] ?? 0),
                     ])
                     ->columns(4)
                     ->columnSpanFull(),
@@ -72,7 +84,13 @@ class WeeklyReportInfolist
                         ViewEntry::make('report_tables')
                             ->label(__('Readable Report Tables'))
                             ->view('greplio.hq-reports.report-tables')
-                            ->viewData(fn (WeeklyReport $record): array => ['report' => $record])
+                            ->viewData(fn (WeeklyReport $record): array => [
+                                'report' => app(HqReportLocationScopeService::class)->reportForViewer(
+                                    $record->loadMissing('tenant'),
+                                    auth()->user(),
+                                    Filament::getTenant(),
+                                ),
+                            ])
                             ->columnSpanFull(),
                     ])
                     ->columnSpanFull(),
@@ -80,7 +98,7 @@ class WeeklyReportInfolist
                     ->schema([
                         TextEntry::make('recommended_actions')
                             ->label(__('Recommended Actions'))
-                            ->state(fn (WeeklyReport $record): string => implode("\n", $record->recommended_actions ?? []))
+                            ->state(fn (WeeklyReport $record): string => implode("\n", self::scopedReport($record)->recommended_actions ?? []))
                             ->columnSpanFull(),
                     ])
                     ->columnSpanFull(),
@@ -127,5 +145,14 @@ class WeeklyReportInfolist
             ->orderBy('name')
             ->pluck('name')
             ->implode(', ');
+    }
+
+    private static function scopedReport(WeeklyReport $record): WeeklyReport
+    {
+        return app(HqReportLocationScopeService::class)->reportForViewer(
+            $record->loadMissing('tenant'),
+            auth()->user(),
+            Filament::getTenant(),
+        );
     }
 }

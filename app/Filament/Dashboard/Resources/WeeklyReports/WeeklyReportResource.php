@@ -9,6 +9,7 @@ use App\Filament\Dashboard\Resources\WeeklyReports\Schemas\WeeklyReportForm;
 use App\Filament\Dashboard\Resources\WeeklyReports\Schemas\WeeklyReportInfolist;
 use App\Filament\Dashboard\Resources\WeeklyReports\Tables\WeeklyReportsTable;
 use App\Models\WeeklyReport;
+use App\Services\Greplio\HqReportLocationScopeService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -59,8 +60,18 @@ class WeeklyReportResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
+        $query = parent::getEloquentQuery()
             ->where('tenant_id', Filament::getTenant()->id);
+
+        if (auth()->user() === null) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return app(HqReportLocationScopeService::class)->scopeQueryForViewer(
+            $query,
+            auth()->user(),
+            Filament::getTenant(),
+        );
     }
 
     public static function canCreate(): bool
