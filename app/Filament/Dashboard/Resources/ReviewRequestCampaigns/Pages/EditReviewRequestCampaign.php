@@ -14,9 +14,10 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 
 class EditReviewRequestCampaign extends EditRecord
@@ -71,18 +72,27 @@ class EditReviewRequestCampaign extends EditRecord
                 ->schema([
                     DateTimePicker::make('scheduled_at')
                         ->label(__('Scheduled date and time'))
-                        ->helperText(__('Choose a future time to send this campaign.'))
+                        ->helperText(__('We’ll send this campaign at the selected date and time in this timezone.'))
                         ->required()
                         ->after(now()),
-                    TextInput::make('scheduled_timezone')
+                    Select::make('scheduled_timezone')
                         ->label(__('Timezone'))
-                        ->default(config('app.timezone'))
-                        ->required(),
+                        ->options(fn (): array => array_combine(\DateTimeZone::listIdentifiers(), \DateTimeZone::listIdentifiers()))
+                        ->searchable()
+                        ->default(fn (): string => self::defaultScheduleTimezone())
+                        ->required()
+                        ->helperText(__('We’ll send this campaign at the selected date and time in this timezone.')),
                 ])
                 ->action(function (array $data): void {
+                    if (! in_array($data['scheduled_timezone'] ?? null, \DateTimeZone::listIdentifiers(), true)) {
+                        throw ValidationException::withMessages([
+                            'scheduled_timezone' => __('Choose a valid timezone.'),
+                        ]);
+                    }
+
                     $this->record->update([
                         'scheduled_at' => $data['scheduled_at'],
-                        'scheduled_timezone' => $data['scheduled_timezone'] ?? config('app.timezone'),
+                        'scheduled_timezone' => $data['scheduled_timezone'],
                         'status' => ReviewRequestCampaignStatus::SCHEDULED,
                     ]);
 
@@ -178,5 +188,12 @@ class EditReviewRequestCampaign extends EditRecord
         }
 
         return ReviewRequestSendingSettingResource::getUrl('edit', ['record' => $setting]);
+    }
+
+    private static function defaultScheduleTimezone(): string
+    {
+        $timezone = config('app.timezone') ?: 'UTC';
+
+        return in_array($timezone, \DateTimeZone::listIdentifiers(), true) ? $timezone : 'UTC';
     }
 }

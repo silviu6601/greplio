@@ -319,7 +319,10 @@ class ReviewRequestCampaignResource extends Resource
                 TextInput::make('first_name')->maxLength(255),
                 TextInput::make('last_name')->maxLength(255),
                 TextInput::make('email')->email()->maxLength(255),
-                TextInput::make('phone')->tel()->maxLength(40),
+                TextInput::make('phone')
+                    ->tel()
+                    ->helperText(__('Use international E.164 format, for example +40712345678. Do not use local format like 0712345678.'))
+                    ->maxLength(40),
                 Toggle::make('email_consent')->label(__('Email Consent')),
                 Toggle::make('sms_consent')->label(__('SMS Consent')),
                 Select::make('channel_preference')->options(ReviewRequestChannelPreference::options())->default(ReviewRequestChannelPreference::BOTH),

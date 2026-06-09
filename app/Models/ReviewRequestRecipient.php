@@ -107,6 +107,11 @@ class ReviewRequestRecipient extends Model
         return $hasPlus ? '+'.$digits : $digits;
     }
 
+    public static function isE164Phone(?string $phone): bool
+    {
+        return is_string($phone) && preg_match('/^\+[1-9]\d{7,14}$/', $phone) === 1;
+    }
+
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);

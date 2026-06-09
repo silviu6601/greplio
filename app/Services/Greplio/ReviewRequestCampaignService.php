@@ -150,6 +150,12 @@ class ReviewRequestCampaignService
         $recipient = $campaignRecipient->recipient;
         $normalized = $this->normalizeEditableRecipientData($data);
 
+        if ($campaign->channel === ReviewRequestChannel::SMS && ! ReviewRequestRecipient::isE164Phone($normalized['phone_normalized'] ?? null)) {
+            throw ValidationException::withMessages([
+                'phone' => __('Phone must be in E.164 format, for example +40712345678'),
+            ]);
+        }
+
         $this->validateEditableRecipientIdentity($recipient, $normalized);
 
         $recipient->fill($this->editableRecipientData($recipient, $normalized));
@@ -370,6 +376,10 @@ class ReviewRequestCampaignService
                 return 'Recipient does not have a valid SMS phone number.';
             }
 
+            if (! ReviewRequestRecipient::isE164Phone($recipient->phone_normalized)) {
+                return 'Phone must be in E.164 format, for example +40712345678';
+            }
+
             if (! $recipient->sms_consent) {
                 return 'Recipient does not have SMS consent.';
             }
@@ -457,6 +467,10 @@ class ReviewRequestCampaignService
 
             if ($campaign->channel === ReviewRequestChannel::SMS && ! $normalized['sms_consent']) {
                 $validator->errors()->add('sms_consent', 'SMS consent is required for SMS campaigns.');
+            }
+
+            if ($this->requiresE164Phone($campaign, $normalized) && ! ReviewRequestRecipient::isE164Phone($normalized['phone_normalized'] ?? null)) {
+                $validator->errors()->add('phone', 'Phone must be in E.164 format, for example +40712345678');
             }
         });
         $validator->validate();
@@ -582,9 +596,32 @@ class ReviewRequestCampaignService
             'consent_source' => ['nullable', 'string', 'max:255'],
             'consented_at' => ['nullable', 'date'],
             'consent_note' => ['nullable', 'string'],
-        ])->validate();
+        ])->after(function ($validator) use ($normalized): void {
+            if ($this->editableDataRequiresE164Phone($normalized) && ! ReviewRequestRecipient::isE164Phone($normalized['phone_normalized'] ?? null)) {
+                $validator->errors()->add('phone', 'Phone must be in E.164 format, for example +40712345678');
+            }
+        })->validate();
 
         return $normalized;
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     */
+    private function requiresE164Phone(ReviewRequestCampaign $campaign, array $normalized): bool
+    {
+        return $campaign->channel === ReviewRequestChannel::SMS
+            || ($normalized['sms_consent'] ?? false)
+            || in_array($normalized['channel_preference'] ?? null, [ReviewRequestChannelPreference::SMS, ReviewRequestChannelPreference::BOTH], true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     */
+    private function editableDataRequiresE164Phone(array $normalized): bool
+    {
+        return ($normalized['sms_consent'] ?? false)
+            || in_array($normalized['channel_preference'] ?? null, [ReviewRequestChannelPreference::SMS, ReviewRequestChannelPreference::BOTH], true);
     }
 
     /**

@@ -99,4 +99,46 @@ class ReviewRequestSendingTest extends FeatureTest
         $this->assertSame(1, $campaign->sent_count);
         $this->assertSame('SM123', $campaignRecipient->metadata['provider_message_id']);
     }
+
+    public function test_sms_send_skips_non_e164_phone_with_clear_reason(): void
+    {
+        Http::fake([
+            'api.twilio.com/*' => Http::response(['sid' => 'SM123'], 201),
+        ]);
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ReviewRequestSendingSetting::factory()->readyForSms()->create([
+            'tenant_id' => $tenant->id,
+            'twilio_account_sid_encrypted' => 'ACTENANT123',
+            'twilio_auth_token_encrypted' => 'tenant-token',
+            'sms_from_number' => '+15555550199',
+        ]);
+        $campaign = ReviewRequestCampaign::factory()->sms()->ready()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::SMS,
+        ]);
+        $validRecipient = ReviewRequestRecipient::factory()->create([
+            'location_id' => $location->id,
+            'phone' => '+40712345678',
+            'phone_normalized' => '+40712345678',
+            'sms_consent' => true,
+        ]);
+        $localRecipient = ReviewRequestRecipient::factory()->create([
+            'location_id' => $location->id,
+            'phone' => '0712345678',
+            'phone_normalized' => '0712345678',
+            'sms_consent' => true,
+        ]);
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $validRecipient);
+        $localCampaignRecipient = app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $localRecipient);
+
+        $campaign = app(ReviewRequestCampaignService::class)->sendCampaign($campaign);
+
+        Http::assertSentCount(1);
+        $this->assertSame(1, $campaign->sent_count);
+        $this->assertSame(1, $campaign->skipped_count);
+        $this->assertSame(ReviewRequestRecipientStatus::SKIPPED, $localCampaignRecipient->refresh()->status);
+        $this->assertSame('Phone must be in E.164 format, for example +40712345678', $localCampaignRecipient->skip_reason);
+    }
 }

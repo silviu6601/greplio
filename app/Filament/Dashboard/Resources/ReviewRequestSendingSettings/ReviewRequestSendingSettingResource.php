@@ -48,14 +48,15 @@ class ReviewRequestSendingSettingResource extends Resource
                         Toggle::make('email_enabled')->label(__('Email Enabled')),
                         Placeholder::make('email_status')
                             ->label(__('Status'))
-                            ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::emailReady($get, $record) ? __('Ready') : __('Not ready')),
+                            ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::emailStatus($get, $record)),
                         Placeholder::make('smtp_help')
                             ->label(__('How to find these settings'))
                             ->content(__('Use the SMTP credentials from your email provider. For Gmail/Google Workspace, use an app password.'))
                             ->columnSpanFull(),
                         TextInput::make('smtp_host')
                             ->label(__('SMTP host'))
-                            ->placeholder('smtp.gmail.com or smtp.mailgun.org')
+                            ->placeholder('smtp.gmail.com')
+                            ->helperText(__('SMTP is used to send review request emails. For Gmail/Google Workspace, use an app password.'))
                             ->maxLength(255),
                         TextInput::make('smtp_port')
                             ->label(__('SMTP port'))
@@ -82,11 +83,12 @@ class ReviewRequestSendingSettingResource extends Resource
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
                             ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->smtp_password_encrypted)
-                                ? __('A credential is saved. Leave this blank unless you want to replace it.')
+                                ? __('A credential is saved. Leave this blank unless you want to replace it. Leave password/token blank to keep the saved value.')
                                 : __('Enter the SMTP password from your email provider.'))
                             ->maxLength(255),
                         TextInput::make('from_name')
                             ->label(__('From name'))
+                            ->placeholder('Your Business')
                             ->helperText(__('Email requires SMTP settings and a from address.'))
                             ->maxLength(255),
                         TextInput::make('from_email')
@@ -146,7 +148,7 @@ class ReviewRequestSendingSettingResource extends Resource
                         Toggle::make('sms_enabled')->label(__('SMS Enabled')),
                         Placeholder::make('sms_status')
                             ->label(__('Status'))
-                            ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::smsReady($get, $record) ? __('Ready') : __('Not ready')),
+                            ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::smsStatus($get, $record)),
                         Placeholder::make('twilio_saved_status')
                             ->label(__('Credentials'))
                             ->content(fn (?ReviewRequestSendingSetting $record): string => self::hasSavedTwilioCredentials($record) ? __('Twilio credentials saved') : __('Twilio credentials missing')),
@@ -170,21 +172,21 @@ class ReviewRequestSendingSettingResource extends Resource
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
                             ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_account_sid_encrypted)
-                                ? __('A credential is saved. Leave this blank unless you want to replace it.')
+                                ? __('A credential is saved. Leave this blank unless you want to replace it. Leave password/token blank to keep the saved value.')
                                 : __('Enter the Account SID from your Twilio Console.')),
                         TextInput::make('twilio_auth_token_encrypted')
                             ->label(__('Twilio Auth Token'))
-                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_auth_token_encrypted) ? '•••••••• saved' : __('hidden after save'))
+                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_auth_token_encrypted) ? '•••••••• saved' : '•••••••• saved')
                             ->password()
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
                             ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_auth_token_encrypted)
-                                ? __('A credential is saved. Leave this blank unless you want to replace it.')
+                                ? __('A credential is saved. Leave this blank unless you want to replace it. Leave password/token blank to keep the saved value.')
                                 : __('Enter the Auth Token from your Twilio Console.')),
                         TextInput::make('twilio_from_number')
                             ->label(__('Twilio From Number'))
                             ->placeholder('+12058469990')
-                            ->helperText(__('SMS requires Twilio sender configuration.'))
+                            ->helperText(__('Twilio phone numbers must be E.164, for example +40712345678.'))
                             ->tel()
                             ->maxLength(40),
                         TextInput::make('twilio_messaging_service_sid_encrypted')
@@ -194,7 +196,7 @@ class ReviewRequestSendingSettingResource extends Resource
                             ->formatStateUsing(fn (): ?string => null)
                             ->dehydrated(fn (?string $state): bool => filled($state))
                             ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->twilio_messaging_service_sid_encrypted)
-                                ? __('A credential is saved. Leave this blank unless you want to replace it.')
+                                ? __('A credential is saved. Leave this blank unless you want to replace it. Leave password/token blank to keep the saved value.')
                                 : __('Optional. From number is enough when you are not using a Twilio Messaging Service.')),
                         Textarea::make('default_sms_footer')
                             ->rows(2)
@@ -271,11 +273,29 @@ class ReviewRequestSendingSettingResource extends Resource
         return app(ReviewRequestSendingReadinessService::class)->checkEmailSetting($setting)['is_ready'];
     }
 
+    private static function emailStatus(Get $get, ?ReviewRequestSendingSetting $record): string
+    {
+        $result = app(ReviewRequestSendingReadinessService::class)->checkEmailSetting(self::settingFromFormState($get, $record));
+
+        return $result['is_ready'] ? __('Ready') : __('Missing required fields: :fields', [
+            'fields' => str_replace('Missing required email fields: ', '', rtrim($result['errors'][0] ?? __('Email is not ready'), '.')),
+        ]);
+    }
+
     private static function smsReady(Get $get, ?ReviewRequestSendingSetting $record): bool
     {
         $setting = self::settingFromFormState($get, $record);
 
         return app(ReviewRequestSendingReadinessService::class)->checkSmsSetting($setting)['is_ready'];
+    }
+
+    private static function smsStatus(Get $get, ?ReviewRequestSendingSetting $record): string
+    {
+        $result = app(ReviewRequestSendingReadinessService::class)->checkSmsSetting(self::settingFromFormState($get, $record));
+
+        return $result['is_ready'] ? __('Ready') : __('Missing required fields: :fields', [
+            'fields' => str_replace('Missing required SMS fields: ', '', rtrim($result['errors'][0] ?? __('SMS is not ready'), '.')),
+        ]);
     }
 
     private static function hasSavedTwilioCredentials(?ReviewRequestSendingSetting $record): bool

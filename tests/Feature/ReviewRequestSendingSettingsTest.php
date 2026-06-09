@@ -70,7 +70,14 @@ class ReviewRequestSendingSettingsTest extends FeatureTest
             ->assertSee('Connect your email and SMS senders for review request campaigns.')
             ->assertSee('Back to Review Requests')
             ->assertSee('SMTP is used to send review request emails from your business email address.')
+            ->assertSee('For Gmail/Google Workspace, use an app password.')
+            ->assertSee('smtp.gmail.com')
+            ->assertSee('Your Business')
+            ->assertSee('reviews@company.com')
+            ->assertSee('support@company.com')
             ->assertSee('Use your own Twilio account')
+            ->assertSee('+12058469990')
+            ->assertSee('Twilio phone numbers must be E.164, for example +40712345678.')
             ->assertSee('Twilio credentials saved')
             ->assertSee('Account SID')
             ->assertSee('Auth token')
@@ -83,6 +90,39 @@ class ReviewRequestSendingSettingsTest extends FeatureTest
             ->assertDontSee('imap-secret-value')
             ->assertDontSee('ACCLIENT123')
             ->assertDontSee('twilio-secret-value');
+    }
+
+    public function test_sender_readiness_reports_exact_missing_required_fields(): void
+    {
+        $tenant = $this->createTenant();
+        $emailSetting = ReviewRequestSendingSetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'email_enabled' => true,
+            'smtp_host' => null,
+            'smtp_port' => null,
+            'smtp_encryption' => null,
+            'smtp_username' => null,
+            'smtp_password_encrypted' => null,
+            'from_name' => null,
+            'from_email' => null,
+        ]);
+
+        $email = app(ReviewRequestSendingReadinessService::class)->checkEmailSetting($emailSetting);
+        $this->assertContains('Missing required email fields: SMTP host, SMTP port, SMTP encryption, SMTP username, SMTP password, From name, From email.', $email['errors']);
+
+        $smsTenant = $this->createTenant();
+        $smsSetting = ReviewRequestSendingSetting::factory()->create([
+            'tenant_id' => $smsTenant->id,
+            'sms_enabled' => true,
+            'twilio_account_sid_encrypted' => null,
+            'twilio_auth_token_encrypted' => null,
+            'twilio_from_number' => null,
+            'sms_from_number' => null,
+            'twilio_messaging_service_sid_encrypted' => null,
+        ]);
+
+        $sms = app(ReviewRequestSendingReadinessService::class)->checkSmsSetting($smsSetting);
+        $this->assertContains('Missing required SMS fields: Twilio Account SID, Twilio Auth Token, Twilio From Number or Messaging Service SID.', $sms['errors']);
     }
 
     public function test_leaving_secret_fields_blank_keeps_saved_encrypted_values_and_readiness_detects_them(): void

@@ -7,6 +7,7 @@ use App\Constants\ReviewRequestRecipientStatus;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestCampaignRecipient;
+use App\Models\ReviewRequestRecipient;
 use App\Services\Greplio\ReviewRequestCampaignService;
 use App\Services\Greplio\ReviewRequestLeadExportService;
 use App\Services\Greplio\ReviewRequestSampleCsvService;
@@ -397,6 +398,10 @@ class CampaignRecipientsRelationManager extends RelationManager
                 return __('Missing phone');
             }
 
+            if (! ReviewRequestRecipient::isE164Phone($record->recipient->phone_normalized)) {
+                return __('Phone must be in E.164 format, for example +40712345678');
+            }
+
             if (! $record->recipient->sms_consent) {
                 return __('Missing consent');
             }
@@ -410,7 +415,7 @@ class CampaignRecipientsRelationManager extends RelationManager
         return match ($this->eligibilityLabel($record)) {
             __('Eligible') => 'success',
             __('Already sent') => 'info',
-            __('Missing consent'), __('Missing email'), __('Missing phone'), __('Excluded') => 'warning',
+            __('Missing consent'), __('Missing email'), __('Missing phone'), __('Excluded'), __('Phone must be in E.164 format, for example +40712345678') => 'warning',
             __('Email unsubscribed'), __('SMS unsubscribed'), __('Unsubscribed') => 'danger',
             default => 'danger',
         };
@@ -434,7 +439,7 @@ class CampaignRecipientsRelationManager extends RelationManager
             return false;
         }
 
-        return filled($record->recipient->phone_normalized) && $record->recipient->sms_consent;
+        return ReviewRequestRecipient::isE164Phone($record->recipient->phone_normalized) && $record->recipient->sms_consent;
     }
 
     private function consentLabel(ReviewRequestCampaignRecipient $record): string

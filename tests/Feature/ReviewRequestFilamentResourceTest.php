@@ -598,4 +598,53 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $this->assertTrue(ReviewRequestRecipientResource::canAccess());
         $this->assertTrue(ReviewRequestSendingSettingResource::canAccess());
     }
+
+    public function test_sms_manual_add_and_edit_reject_local_phone_format(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $campaign = ReviewRequestCampaign::factory()->sms()->create([
+            'location_id' => $location->id,
+            'channel' => 'sms',
+        ]);
+        $recipient = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'phone' => '+40712345678',
+            'phone_normalized' => '+40712345678',
+            'sms_consent' => true,
+        ]);
+        $campaignRecipient = app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $recipient);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->callTableAction('addLead', null, [
+                'phone' => '0712345678',
+                'sms_consent' => true,
+                'channel_preference' => 'sms',
+            ])
+            ->callTableAction('editLead', $campaignRecipient, [
+                'phone' => '0712345678',
+                'sms_consent' => true,
+                'channel_preference' => 'sms',
+            ])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertFalse(ReviewRequestRecipient::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->where('phone', '0712345678')
+            ->exists());
+        $this->assertSame('+40712345678', $recipient->refresh()->phone_normalized);
+    }
 }

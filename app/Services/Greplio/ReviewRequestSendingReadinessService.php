@@ -6,6 +6,7 @@ use App\Constants\ReviewRequestCampaignStatus;
 use App\Constants\ReviewRequestChannel;
 use App\Constants\ReviewRequestRecipientStatus;
 use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRequestRecipient;
 use App\Models\ReviewRequestSendingSetting;
 use App\Models\Tenant;
 
@@ -181,32 +182,32 @@ class ReviewRequestSendingReadinessService
             return;
         }
 
-        if (! filled($setting->from_name)) {
-            $errors[] = 'A from name is required before sending email review requests.';
+        $missing = [];
+
+        foreach ([
+            'SMTP host' => $setting->smtp_host,
+            'SMTP port' => $setting->smtp_port,
+            'SMTP encryption' => $setting->smtp_encryption,
+            'SMTP username' => $setting->smtp_username,
+            'SMTP password' => $setting->smtp_password_encrypted,
+            'From name' => $setting->from_name,
+            'From email' => $setting->from_email,
+        ] as $label => $value) {
+            if (! filled($value)) {
+                $missing[] = $label;
+            }
         }
 
-        if ($setting !== null && ! filled($setting->from_email)) {
-            $errors[] = 'A from email is required before sending email review requests.';
-        }
-
-        if (filled($setting->from_email) && filter_var($setting->from_email, FILTER_VALIDATE_EMAIL) === false) {
-            $errors[] = 'A valid from email is required before sending email review requests.';
-        }
-
-        if (! filled($setting->smtp_host)) {
-            $errors[] = 'SMTP host is required before sending email review requests.';
-        }
-
-        if (! filled($setting->smtp_port)) {
-            $errors[] = 'SMTP port is required before sending email review requests.';
+        if ($missing !== []) {
+            $errors[] = 'Missing required email fields: '.implode(', ', $missing).'.';
         }
 
         if (! in_array($setting->smtp_encryption, ['none', 'tls', 'ssl'], true)) {
             $errors[] = 'SMTP encryption must be none, TLS, or SSL.';
         }
 
-        if (! filled($setting->smtp_password_encrypted)) {
-            $errors[] = 'SMTP password is required before sending email review requests.';
+        if (filled($setting->from_email) && filter_var($setting->from_email, FILTER_VALIDATE_EMAIL) === false) {
+            $errors[] = 'A valid from email is required before sending email review requests.';
         }
     }
 
@@ -224,16 +225,26 @@ class ReviewRequestSendingReadinessService
             return;
         }
 
-        $hasTenantCredentials = $setting !== null
-            && filled($setting->twilio_account_sid_encrypted)
-            && filled($setting->twilio_auth_token_encrypted);
+        $missing = [];
 
-        if (! $hasTenantCredentials) {
-            $errors[] = 'Twilio credentials are not configured.';
+        if (! filled($setting->twilio_account_sid_encrypted)) {
+            $missing[] = 'Twilio Account SID';
+        }
+
+        if (! filled($setting->twilio_auth_token_encrypted)) {
+            $missing[] = 'Twilio Auth Token';
         }
 
         if (! filled($setting->twilio_messaging_service_sid_encrypted) && ! filled($setting->twilio_from_number) && ! filled($setting->sms_from_number)) {
-            $errors[] = 'A Twilio from number or messaging service SID is required before sending SMS review requests.';
+            $missing[] = 'Twilio From Number or Messaging Service SID';
+        }
+
+        if ($missing !== []) {
+            $errors[] = 'Missing required SMS fields: '.implode(', ', $missing).'.';
+        }
+
+        if (filled($setting->twilio_from_number) && ! ReviewRequestRecipient::isE164Phone($setting->twilio_from_number)) {
+            $errors[] = 'Twilio phone numbers must be in E.164 format, for example +40712345678.';
         }
     }
 
@@ -253,6 +264,9 @@ class ReviewRequestSendingReadinessService
 
                 if ($campaign->channel === ReviewRequestChannel::SMS) {
                     $query->whereNotNull('phone_normalized')
+                        ->where('phone_normalized', 'like', '+%')
+                        ->where('phone_normalized', 'not like', '+0%')
+                        ->whereRaw('length(phone_normalized) between 9 and 16')
                         ->where('sms_consent', true)
                         ->whereNull('sms_opted_out_at');
                 }

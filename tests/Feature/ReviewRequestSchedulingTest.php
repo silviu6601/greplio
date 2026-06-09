@@ -4,16 +4,94 @@ namespace Tests\Feature;
 
 use App\Constants\ReviewRequestCampaignStatus;
 use App\Constants\ReviewRequestChannel;
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\EditReviewRequestCampaign;
 use App\Mail\Greplio\ReviewRequestMail;
 use App\Models\Location;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestRecipient;
 use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestCampaignService;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Mail;
+use Livewire\Livewire;
 
 class ReviewRequestSchedulingTest extends FeatureTest
 {
+    public function test_schedule_action_accepts_valid_timezone_and_rejects_invalid_timezone(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ReviewRequestSendingSetting::factory()->readyForEmail()->create(['tenant_id' => $tenant->id]);
+        $campaign = ReviewRequestCampaign::factory()->ready()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::EMAIL,
+        ]);
+        $recipient = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email_consent' => true,
+        ]);
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $recipient);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
+            ->callAction('schedule', [
+                'scheduled_at' => now()->addDay()->toDateTimeString(),
+                'scheduled_timezone' => 'Europe/Bucharest',
+            ])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame('Europe/Bucharest', $campaign->refresh()->scheduled_timezone);
+
+        $campaign->update(['status' => ReviewRequestCampaignStatus::READY]);
+
+        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
+            ->callAction('schedule', [
+                'scheduled_at' => now()->addDay()->toDateTimeString(),
+                'scheduled_timezone' => 'Not/AZone',
+            ])
+            ->assertHasActionErrors(['scheduled_timezone']);
+    }
+
+    public function test_schedule_timezone_default_uses_app_timezone_fallback(): void
+    {
+        config()->set('app.timezone', 'Europe/Bucharest');
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ReviewRequestSendingSetting::factory()->readyForEmail()->create(['tenant_id' => $tenant->id]);
+        $campaign = ReviewRequestCampaign::factory()->ready()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::EMAIL,
+        ]);
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email_consent' => true,
+        ]));
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
+            ->mountAction('schedule')
+            ->assertSchemaStateSet(['scheduled_timezone' => 'Europe/Bucharest']);
+    }
+
     public function test_scheduled_command_sends_due_campaigns_and_skips_future_campaigns(): void
     {
         Mail::fake();

@@ -147,4 +147,48 @@ class ReviewRequestLeadSelectionTest extends FeatureTest
             ->assertSee('Missing consent')
             ->assertSee('Pending');
     }
+
+    public function test_sms_lead_requires_e164_phone_for_eligibility(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $campaign = ReviewRequestCampaign::factory()->sms()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::SMS,
+        ]);
+        $valid = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'phone' => '+40712345678',
+            'phone_normalized' => '+40712345678',
+            'sms_consent' => true,
+        ]);
+        $local = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'phone' => '0712345678',
+            'phone_normalized' => '0712345678',
+            'sms_consent' => true,
+        ]);
+
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $valid);
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $local);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->assertSee('Eligible')
+            ->assertSee('Phone must be in E.164 format, for example +40712345678');
+
+        $this->assertSame(1, $campaign->refresh()->eligible_recipients_count);
+    }
 }
