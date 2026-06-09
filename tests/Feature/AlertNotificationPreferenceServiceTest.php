@@ -145,7 +145,7 @@ class AlertNotificationPreferenceServiceTest extends FeatureTest
         $this->assertSame(AlertNotificationDeliveryStatus::SENT, $delivery->status);
         $this->assertSame($alert->alert_type, $delivery->metadata['alert_type']);
         $this->assertSame($alert->title, $delivery->metadata['alert_title']);
-        $this->assertSame($alert->message, $delivery->metadata['alert_message']);
+        $this->assertArrayNotHasKey('alert_message', $delivery->metadata);
         $this->assertSame($location->id, $delivery->metadata['location_id']);
     }
 

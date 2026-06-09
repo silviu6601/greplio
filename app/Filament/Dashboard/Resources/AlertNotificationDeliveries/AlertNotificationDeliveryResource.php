@@ -2,14 +2,12 @@
 
 namespace App\Filament\Dashboard\Resources\AlertNotificationDeliveries;
 
-use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\Pages\ListAlertNotificationDeliveries;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\Pages\ViewAlertNotificationDelivery;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\Schemas\AlertNotificationDeliveryInfolist;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\Tables\AlertNotificationDeliveriesTable;
 use App\Models\AlertNotificationDelivery;
 use App\Services\Greplio\InAppNotificationService;
-use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Resources\Resource;
@@ -86,18 +84,9 @@ class AlertNotificationDeliveryResource extends Resource
 
     public static function canAccess(): bool
     {
-        if (Filament::getTenant() === null || auth()->user() === null) {
-            return false;
-        }
-
-        /** @var TenantPermissionService $tenantPermissionService */
-        $tenantPermissionService = app(TenantPermissionService::class);
-
-        return $tenantPermissionService->tenantUserHasPermissionTo(
-            Filament::getTenant(),
-            auth()->user(),
-            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
-        );
+        return Filament::getTenant() !== null
+            && auth()->user() !== null
+            && auth()->user()->canAccessTenant(Filament::getTenant());
     }
 
     public static function getNavigationBadge(): ?string
@@ -121,17 +110,17 @@ class AlertNotificationDeliveryResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Reputation Overview');
+        return __('Operations');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Notifications');
+        return __('Greplio Notifications');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Notifications');
+        return __('Greplio Notifications');
     }
 
     public static function getModelLabel(): string

@@ -150,7 +150,6 @@ class AlertNotificationDispatcherService
         return [
             'alert_type' => $alert->alert_type,
             'alert_title' => $alert->title,
-            'alert_message' => $alert->message,
             'location_id' => $alert->location_id,
             'review_id' => $alert->review_id,
         ];

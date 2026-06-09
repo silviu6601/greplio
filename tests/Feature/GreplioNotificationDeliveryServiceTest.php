@@ -63,6 +63,33 @@ class GreplioNotificationDeliveryServiceTest extends FeatureTest
             ->count());
     }
 
+    public function test_delivery_metadata_does_not_store_raw_alert_message(): void
+    {
+        Mail::fake();
+        Http::preventStrayRequests();
+
+        [$tenant, $alert] = $this->alertFixture();
+        $alert->update(['message' => 'Customer private text should not be copied.']);
+        $user = $this->createUser($tenant, attributes: ['email' => 'metadata-safe@example.test']);
+        app(AlertNotificationPreferenceService::class)->updatePreference($tenant, $user, AlertNotificationChannel::EMAIL, GreplioAlertType::CUSTOM, true);
+
+        app(GreplioNotificationDeliveryService::class)->deliverEmail(
+            $tenant,
+            $alert->refresh(),
+            $user,
+            app(AlertNotificationPreferenceService::class)->effectivePreference($tenant, $user, AlertNotificationChannel::EMAIL, GreplioAlertType::CUSTOM),
+        );
+
+        $metadata = AlertNotificationDelivery::query()
+            ->where('user_id', $user->id)
+            ->where('channel', AlertNotificationChannel::EMAIL)
+            ->firstOrFail()
+            ->metadata;
+
+        $this->assertArrayNotHasKey('alert_message', $metadata);
+        $this->assertStringNotContainsString('Customer private text', json_encode($metadata));
+    }
+
     private function alertFixture(): array
     {
         $tenant = $this->createTenant();

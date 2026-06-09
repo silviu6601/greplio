@@ -239,9 +239,9 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'Alerts',
             ],
             AlertNotificationDeliveryResource::class => [
-                'group' => 'Reputation Overview',
-                'label' => 'Notifications',
-                'plural' => 'Notifications',
+                'group' => 'Operations',
+                'label' => 'Greplio Notifications',
+                'plural' => 'Greplio Notifications',
             ],
             ReviewResource::class => [
                 'group' => 'Review Management',

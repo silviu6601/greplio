@@ -48,6 +48,35 @@ class GreplioNotificationDeliveryService
             });
     }
 
+    public function retryFailedDelivery(Tenant $tenant, AlertNotificationDelivery $delivery): AlertNotificationDelivery
+    {
+        $delivery->loadMissing('alert', 'user');
+
+        if ($delivery->tenant_id !== $tenant->id || $delivery->status !== AlertNotificationDeliveryStatus::FAILED || ! $delivery->alert instanceof GreplioAlert) {
+            return $delivery;
+        }
+
+        if ($delivery->channel === AlertNotificationChannel::EMAIL) {
+            return $this->deliverEmail(
+                $tenant,
+                $delivery->alert,
+                $delivery->user,
+                $this->preferenceService->effectivePreference($tenant, $delivery->user, AlertNotificationChannel::EMAIL, $delivery->alert->alert_type),
+            );
+        }
+
+        if ($delivery->channel === AlertNotificationChannel::SMS) {
+            return $this->deliverSms(
+                $tenant,
+                $delivery->alert,
+                $delivery->user,
+                $this->preferenceService->effectivePreference($tenant, $delivery->user, AlertNotificationChannel::SMS, $delivery->alert->alert_type),
+            );
+        }
+
+        return $delivery;
+    }
+
     public function deliverEmail(Tenant $tenant, GreplioAlert $alert, ?User $user, AlertNotificationPreference $preference): AlertNotificationDelivery
     {
         if (! $preference->enabled) {
