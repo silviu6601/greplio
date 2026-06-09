@@ -125,6 +125,21 @@ class ReputationTaskResource extends Resource
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => ReputationTaskStatus::options()[$state] ?? str($state)->headline()->toString())
                     ->sortable(),
+                TextColumn::make('escalation_status')
+                    ->label(__('Escalation'))
+                    ->badge()
+                    ->state(function (ReputationTask $record): ?string {
+                        if ((bool) ($record->metadata['escalated'] ?? false)) {
+                            return __('Escalated');
+                        }
+
+                        if (($record->metadata['last_reminded_at'] ?? null) !== null) {
+                            return __('Reminder sent');
+                        }
+
+                        return null;
+                    })
+                    ->placeholder('-'),
                 TextColumn::make('assignedToUser.name')
                     ->label(__('Assigned To'))
                     ->placeholder('-')

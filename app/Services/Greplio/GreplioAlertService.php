@@ -340,7 +340,7 @@ class GreplioAlertService
 
         return $this->createAlert($task->tenant, $task->location, GreplioAlertType::TASK_OVERDUE, 'task:overdue:'.$task->id, [
             'reputation_task_id' => $task->id,
-            'severity' => GreplioAlertSeverity::WARNING,
+            'severity' => (bool) ($task->metadata['escalated'] ?? false) ? GreplioAlertSeverity::CRITICAL : GreplioAlertSeverity::WARNING,
             'title' => 'Reputation task overdue',
             'message' => $task->title,
         ]);

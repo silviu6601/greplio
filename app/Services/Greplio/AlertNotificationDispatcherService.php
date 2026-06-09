@@ -4,17 +4,21 @@ namespace App\Services\Greplio;
 
 use App\Constants\AlertNotificationChannel;
 use App\Constants\AlertNotificationDeliveryStatus;
+use App\Constants\GreplioAlertType;
 use App\Models\AlertNotificationDelivery;
 use App\Models\GreplioAlert;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Notifications\GreplioNotificationRoutingService;
+use App\Services\Greplio\Tasks\ReputationTaskEscalationService;
+use Illuminate\Support\Collection;
 
 class AlertNotificationDispatcherService
 {
     public function __construct(
         private AlertNotificationPreferenceService $preferenceService,
         private GreplioNotificationRoutingService $routingService,
+        private ReputationTaskEscalationService $taskEscalationService,
     ) {}
 
     /**
@@ -26,9 +30,7 @@ class AlertNotificationDispatcherService
         $deliveries = [];
 
         if ($user === null && $alert->location !== null) {
-            $recipients = $this->routingService->recipientsForLocation($alert->tenant, $alert->location, $alert->alert_type, [
-                'severity' => $alert->severity,
-            ]);
+            $recipients = $this->recipientsForAlert($alert);
 
             if ($recipients->isNotEmpty()) {
                 foreach ($recipients as $recipient) {
@@ -48,6 +50,21 @@ class AlertNotificationDispatcherService
         }
 
         return $deliveries;
+    }
+
+    private function recipientsForAlert(GreplioAlert $alert): Collection
+    {
+        if ($alert->alert_type === GreplioAlertType::TASK_OVERDUE && $alert->reputation_task_id !== null) {
+            $alert->loadMissing('reputationTask');
+
+            if ($alert->reputationTask !== null) {
+                return $this->taskEscalationService->recipientsForOverdueTask($alert->reputationTask);
+            }
+        }
+
+        return $this->routingService->recipientsForLocation($alert->tenant, $alert->location, $alert->alert_type, [
+            'severity' => $alert->severity,
+        ]);
     }
 
     public function dispatchAlertToChannel(Tenant $tenant, GreplioAlert $alert, string $channel, ?User $user = null, bool $recordSkipped = false): ?AlertNotificationDelivery
