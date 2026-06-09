@@ -8,6 +8,8 @@ use App\Filament\Dashboard\Resources\Locations\Pages\CreateLocation;
 use App\Filament\Dashboard\Resources\Locations\Pages\EditLocation;
 use App\Filament\Dashboard\Resources\Locations\Pages\ListLocations;
 use App\Filament\Dashboard\Resources\Locations\RelationManagers\ExternalLocationIdentitiesRelationManager;
+use App\Filament\Dashboard\Resources\Locations\RelationManagers\TeamAssignmentsRelationManager;
+use App\Filament\Dashboard\Resources\Locations\RelationManagers\UserAssignmentsRelationManager;
 use App\Filament\Dashboard\Resources\Locations\Schemas\LocationForm;
 use App\Filament\Dashboard\Resources\Locations\Tables\LocationsTable;
 use App\Models\Location;
@@ -43,6 +45,8 @@ class LocationResource extends Resource
     public static function getRelations(): array
     {
         return [
+            UserAssignmentsRelationManager::class,
+            TeamAssignmentsRelationManager::class,
             ExternalLocationIdentitiesRelationManager::class,
         ];
     }

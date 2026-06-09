@@ -54,6 +54,10 @@ class TenancyPermissionConstants
 
     public const PERMISSION_MANAGE_LOCATION_IDENTITIES = 'tenancy: manage location identities';
 
+    public const PERMISSION_VIEW_ALL_LOCATIONS = 'tenancy: view all locations';
+
+    public const PERMISSION_MANAGE_LOCATION_ASSIGNMENTS = 'tenancy: manage location assignments';
+
     public const PERMISSION_VIEW_REVIEWS = 'tenancy: view reviews';
 
     public const PERMISSION_MANAGE_REVIEWS = 'tenancy: manage reviews';

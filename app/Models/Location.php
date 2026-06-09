@@ -7,6 +7,7 @@ use Database\Factories\LocationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -59,6 +60,48 @@ class Location extends Model
     public function externalLocationIdentities(): HasMany
     {
         return $this->hasMany(ExternalLocationIdentity::class);
+    }
+
+    public function userAssignments(): HasMany
+    {
+        return $this->hasMany(LocationUserAssignment::class);
+    }
+
+    public function assignedUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'location_user_assignments')
+            ->withPivot([
+                'id',
+                'tenant_id',
+                'assignment_role',
+                'receives_alerts',
+                'receives_tasks',
+                'receives_reports',
+                'is_primary',
+                'created_by_user_id',
+            ])
+            ->withTimestamps();
+    }
+
+    public function teamAssignments(): HasMany
+    {
+        return $this->hasMany(LocationTeamAssignment::class);
+    }
+
+    public function assignedTeams(): BelongsToMany
+    {
+        return $this->belongsToMany(Team::class, 'location_team_assignments')
+            ->withPivot([
+                'id',
+                'tenant_id',
+                'assignment_role',
+                'receives_alerts',
+                'receives_tasks',
+                'receives_reports',
+                'is_primary',
+                'created_by_user_id',
+            ])
+            ->withTimestamps();
     }
 
     public function monitoringSetting(): HasOne

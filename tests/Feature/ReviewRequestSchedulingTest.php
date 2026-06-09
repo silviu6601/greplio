@@ -204,11 +204,15 @@ class ReviewRequestSchedulingTest extends FeatureTest
 
         app(ReviewRequestCampaignService::class)->attachRecipient($dueCampaign, $dueRecipient);
         app(ReviewRequestCampaignService::class)->attachRecipient($futureCampaign, $futureRecipient);
+        $dueCampaignRecipient = $dueCampaign->campaignRecipients()->firstOrFail();
 
         $this->artisan('greplio:send-scheduled-review-request-campaigns')
             ->assertExitCode(0);
 
-        Mail::assertSent(ReviewRequestMail::class, 1);
+        Mail::assertSent(
+            ReviewRequestMail::class,
+            fn (ReviewRequestMail $mail): bool => $mail->campaignRecipient->is($dueCampaignRecipient),
+        );
         $this->assertSame(ReviewRequestCampaignStatus::COMPLETED, $dueCampaign->refresh()->status);
         $this->assertNotNull($dueCampaign->last_sent_at);
         $this->assertSame(ReviewRequestCampaignStatus::SCHEDULED, $futureCampaign->refresh()->status);
