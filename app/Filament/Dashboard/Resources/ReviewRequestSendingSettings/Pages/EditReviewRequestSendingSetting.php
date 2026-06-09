@@ -73,7 +73,7 @@ class EditReviewRequestSendingSetting extends EditRecord
                         ->rule('regex:/^\+?[0-9\s().-]{7,20}$/'),
                     Textarea::make('message')
                         ->label(__('Message'))
-                        ->default(__('This is a test SMS from your Greplio review request settings. Reply STOP to opt out.'))
+                        ->default(__('This is a test SMS from your Greplio review request settings.'))
                         ->rows(3),
                 ])
                 ->action(fn (array $data) => $this->sendTestSms($data)),
@@ -165,7 +165,7 @@ class EditReviewRequestSendingSetting extends EditRecord
             app(ReviewRequestSmsSender::class)->sendTest(
                 setting: $setting,
                 recipientPhone: (string) $data['recipient_phone'],
-                message: filled($data['message'] ?? null) ? (string) $data['message'] : 'This is a test SMS from your Greplio review request settings. Reply STOP to opt out.',
+                message: filled($data['message'] ?? null) ? (string) $data['message'] : 'This is a test SMS from your Greplio review request settings.',
             );
 
             $this->record->update([

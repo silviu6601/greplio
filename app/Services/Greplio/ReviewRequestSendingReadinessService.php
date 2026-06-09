@@ -2,6 +2,7 @@
 
 namespace App\Services\Greplio;
 
+use App\Constants\ReviewRequestCampaignStatus;
 use App\Constants\ReviewRequestChannel;
 use App\Constants\ReviewRequestRecipientStatus;
 use App\Models\ReviewRequestCampaign;
@@ -134,13 +135,17 @@ class ReviewRequestSendingReadinessService
 
             $selectedEligibleLeadsCount = $this->eligibleSelectedLeadCount($campaign);
             if ($selectedEligibleLeadsCount === 0) {
-                $errors[] = 'Add at least one eligible selected lead before sending.';
+                $errors[] = $this->selectedLeadError($campaign);
             }
             $checklist['selected_eligible_leads'] = $this->checklistItem(
                 'Selected eligible leads',
                 $selectedEligibleLeadsCount > 0,
-                $selectedEligibleLeadsCount > 0 ? (string) $selectedEligibleLeadsCount : 'No eligible selected leads',
+                $selectedEligibleLeadsCount > 0 ? (string) $selectedEligibleLeadsCount : $this->selectedLeadError($campaign),
             );
+
+            if (! in_array($campaign->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::SCHEDULED, ReviewRequestCampaignStatus::FAILED], true)) {
+                $errors[] = 'Campaign status does not allow sending.';
+            }
 
             $checklist['scheduled_time'] = $this->checklistItem(
                 'Scheduled time',
@@ -253,6 +258,28 @@ class ReviewRequestSendingReadinessService
                 }
             })
             ->count();
+    }
+
+    private function selectedLeadError(ReviewRequestCampaign $campaign): string
+    {
+        $selectedCount = $campaign->campaignRecipients()
+            ->where('is_selected', true)
+            ->count();
+
+        if ($selectedCount === 0) {
+            return 'No selected eligible leads';
+        }
+
+        $selectedPendingCount = $campaign->campaignRecipients()
+            ->where('is_selected', true)
+            ->where('status', ReviewRequestRecipientStatus::PENDING)
+            ->count();
+
+        if ($selectedPendingCount === 0) {
+            return 'All selected leads were already sent.';
+        }
+
+        return 'No selected eligible leads';
     }
 
     /**

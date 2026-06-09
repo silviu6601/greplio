@@ -11,7 +11,10 @@ class ReviewRequestDefaultTemplateService
 {
     public function ensureForTenant(Tenant $tenant): void
     {
-        if ($tenant->reviewRequestTemplates()->exists()) {
+        $existingTemplates = $tenant->reviewRequestTemplates()->get();
+        $hasCustomizedTemplates = $existingTemplates->contains(fn (ReviewRequestTemplate $template): bool => data_get($template->metadata, 'source') !== 'default_review_request_templates');
+
+        if ($hasCustomizedTemplates) {
             return;
         }
 
@@ -46,7 +49,7 @@ class ReviewRequestDefaultTemplateService
                 'name' => 'Default Email Review Request',
                 'channel' => ReviewRequestChannel::EMAIL,
                 'subject' => 'How was your experience at {{Location Name}}?',
-                'body' => 'Thank you for visiting {{Location Name}}. We’d appreciate your honest feedback: {{Review Link}}',
+                'body' => "Hi {{First Name}},\n\nThank you for visiting {{Location Name}}. We’d appreciate your honest feedback about your experience.\n\n{{Review Link}}\n\nBest regards,\n{{Location Name}} Team\n\nYou are receiving this because you agreed to receive feedback requests. You can opt out here: {{Opt Out Link}}",
                 'is_default' => true,
             ],
             [
@@ -54,7 +57,7 @@ class ReviewRequestDefaultTemplateService
                 'name' => 'Default SMS Review Request',
                 'channel' => ReviewRequestChannel::SMS,
                 'subject' => null,
-                'body' => 'Thank you for visiting {{Location Name}}. We’d appreciate your honest feedback: {{Review Link}} Reply STOP to opt out.',
+                'body' => 'Hi {{First Name}}, thank you for visiting {{Location Name}}. We’d appreciate your honest feedback: {{Review Link}} Reply STOP to opt out.',
                 'is_default' => true,
             ],
             [
@@ -62,7 +65,7 @@ class ReviewRequestDefaultTemplateService
                 'name' => 'Healthcare-safe Email Review Request',
                 'channel' => ReviewRequestChannel::EMAIL,
                 'subject' => 'Feedback for {{Location Name}}',
-                'body' => 'Thank you for visiting {{Location Name}}. We’d appreciate your honest feedback about your experience: {{Review Link}}',
+                'body' => "Hi {{First Name}},\n\nThank you for visiting {{Location Name}}. We’d appreciate your honest feedback about your experience.\n\n{{Review Link}}\n\nBest regards,\n{{Location Name}} Team\n\nYou are receiving this because you agreed to receive feedback requests. You can opt out here: {{Opt Out Link}}",
                 'is_default' => false,
             ],
             [
@@ -70,7 +73,7 @@ class ReviewRequestDefaultTemplateService
                 'name' => 'Healthcare-safe SMS Review Request',
                 'channel' => ReviewRequestChannel::SMS,
                 'subject' => null,
-                'body' => 'Thank you for visiting {{Location Name}}. We’d appreciate your honest feedback about your experience: {{Review Link}} Reply STOP to opt out.',
+                'body' => 'Hi {{First Name}}, thank you for visiting {{Location Name}}. We’d appreciate your honest feedback about your experience: {{Review Link}} Reply STOP to opt out.',
                 'is_default' => false,
             ],
             [
@@ -78,7 +81,7 @@ class ReviewRequestDefaultTemplateService
                 'name' => 'Legal-safe Email Review Request',
                 'channel' => ReviewRequestChannel::EMAIL,
                 'subject' => 'Feedback for {{Location Name}}',
-                'body' => 'Thank you for contacting {{Location Name}}. We’d appreciate your honest feedback about your experience: {{Review Link}}',
+                'body' => "Hi {{First Name}},\n\nThank you for contacting {{Location Name}}. We’d appreciate your honest feedback about your experience.\n\n{{Review Link}}\n\nBest regards,\n{{Location Name}} Team\n\nYou are receiving this because you agreed to receive feedback requests. You can opt out here: {{Opt Out Link}}",
                 'is_default' => false,
             ],
             [
@@ -86,7 +89,7 @@ class ReviewRequestDefaultTemplateService
                 'name' => 'Legal-safe SMS Review Request',
                 'channel' => ReviewRequestChannel::SMS,
                 'subject' => null,
-                'body' => 'Thank you for contacting {{Location Name}}. We’d appreciate your honest feedback about your experience: {{Review Link}} Reply STOP to opt out.',
+                'body' => 'Hi {{First Name}}, thank you for contacting {{Location Name}}. We’d appreciate your honest feedback about your experience: {{Review Link}} Reply STOP to opt out.',
                 'is_default' => false,
             ],
         ];

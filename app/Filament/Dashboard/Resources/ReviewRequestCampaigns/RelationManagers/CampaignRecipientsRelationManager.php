@@ -8,7 +8,6 @@ use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestCampaignRecipient;
 use App\Services\Greplio\ReviewRequestCampaignService;
 use App\Services\Greplio\ReviewRequestLeadExportService;
-use App\Services\Greplio\ReviewRequestRecipientImportService;
 use App\Services\Greplio\ReviewRequestSampleCsvService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -107,7 +106,10 @@ class CampaignRecipientsRelationManager extends RelationManager
                             ->label(__('CSV file'))
                             ->disk('local')
                             ->directory('review-request-imports')
-                            ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel'])
+                            ->storeFiles(false)
+                            ->maxSize(5120)
+                            ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
+                            ->rules(['file', 'mimes:csv,txt', 'mimetypes:text/csv,text/plain,application/csv,application/vnd.ms-excel'])
                             ->helperText(__('Upload a CSV with lead contact and consent fields. Download the sample CSV for the exact headers.')),
                         Textarea::make('csv_content')
                             ->label(__('Advanced: paste CSV content'))
@@ -205,7 +207,10 @@ class CampaignRecipientsRelationManager extends RelationManager
                             ->label(__('CSV file'))
                             ->disk('local')
                             ->directory('review-request-imports')
-                            ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel']),
+                            ->storeFiles(false)
+                            ->maxSize(5120)
+                            ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
+                            ->rules(['file', 'mimes:csv,txt', 'mimetypes:text/csv,text/plain,application/csv,application/vnd.ms-excel']),
                         Textarea::make('csv_content')
                             ->label(__('Advanced: paste CSV content'))
                             ->rows(8),
@@ -246,19 +251,15 @@ class CampaignRecipientsRelationManager extends RelationManager
             return;
         }
 
-        $summary = app(ReviewRequestRecipientImportService::class)->import($this->ownerRecord->tenant, $this->ownerRecord->location, $csvContent);
-        $this->ownerRecord->location->reviewRequestRecipients()
-            ->whereIn('id', $summary['recipient_ids'])
-            ->get()
-            ->each(fn ($recipient) => app(ReviewRequestCampaignService::class)->attachRecipient($this->ownerRecord, $recipient));
+        $summary = app(ReviewRequestCampaignService::class)->importRecipients($this->ownerRecord->refresh(), $csvContent);
 
         Notification::make()
-            ->title(__('Imported :imported of :total leads', [
+            ->title(__('Imported :imported leads. Skipped :skipped rows.', [
                 'imported' => $summary['imported_rows'],
-                'total' => $summary['total_rows'],
-            ]))
-            ->body(__('Skipped: :skipped. Duplicates: :duplicates. Invalid: :invalid.', [
                 'skipped' => $summary['skipped_rows'],
+            ]))
+            ->body(__('Total rows: :total. Duplicates: :duplicates. Invalid: :invalid.', [
+                'total' => $summary['total_rows'],
                 'duplicates' => $summary['duplicate_rows'],
                 'invalid' => $summary['invalid_rows'],
             ]))
@@ -273,6 +274,14 @@ class CampaignRecipientsRelationManager extends RelationManager
     {
         $file = $data['csv_file'] ?? null;
         $path = is_array($file) ? reset($file) : $file;
+
+        if (is_object($path) && method_exists($path, 'getRealPath')) {
+            $realPath = $path->getRealPath();
+
+            if (is_string($realPath) && is_file($realPath)) {
+                return (string) file_get_contents($realPath);
+            }
+        }
 
         if (filled($path) && Storage::disk('local')->exists((string) $path)) {
             return Storage::disk('local')->get((string) $path);

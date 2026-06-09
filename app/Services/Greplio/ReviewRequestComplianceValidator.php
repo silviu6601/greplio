@@ -56,6 +56,7 @@ class ReviewRequestComplianceValidator
     public function containsReviewLinkToken(string $body): bool
     {
         return str_contains(Str::lower($body), '{{review link}}')
+            || str_contains(Str::lower($body), '{{reviewlink}}')
             || str_contains(Str::lower($body), '{{review_link}}')
             || str_contains(Str::lower($body), '{review_link}');
     }

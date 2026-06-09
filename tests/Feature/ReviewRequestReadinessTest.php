@@ -42,7 +42,7 @@ class ReviewRequestReadinessTest extends FeatureTest
 
         $this->assertFalse($readiness['is_ready']);
         $this->assertSame(0, $readiness['selected_eligible_leads_count']);
-        $this->assertContains('Add at least one eligible selected lead before sending.', $readiness['errors']);
+        $this->assertContains('No selected eligible leads', $readiness['errors']);
     }
 
     public function test_opted_out_sms_lead_does_not_count(): void
@@ -159,13 +159,13 @@ class ReviewRequestReadinessTest extends FeatureTest
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
             ->assertDontSee('Sending is not ready yet')
             ->assertSee('Ready to send')
-            ->assertSee('Selected eligible leads: 1');
+            ->assertSee('Ready to send to 1 selected leads.');
 
         ReviewRequestCampaignRecipient::query()->where('campaign_id', $campaign->id)->update(['is_selected' => false]);
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
             ->assertSee('Sending is not ready yet')
-            ->assertSee('Add at least one eligible selected lead before sending.');
+            ->assertSee('No selected eligible leads');
     }
 
     public function test_readiness_updates_after_manual_lead_add(): void
@@ -182,7 +182,7 @@ class ReviewRequestReadinessTest extends FeatureTest
         Filament::setTenant($campaign->tenant);
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->assertSee('No eligible selected leads')
+            ->assertSee('No selected eligible leads')
             ->callAction('addRecipient', [
                 'first_name' => 'Sam',
                 'last_name' => 'Ready',
@@ -195,7 +195,7 @@ class ReviewRequestReadinessTest extends FeatureTest
             ])
             ->assertHasNoActionErrors()
             ->assertSee('Ready to send')
-            ->assertSee('Selected eligible leads: 1');
+            ->assertSee('Ready to send to 1 selected leads.');
     }
 
     public function test_readiness_updates_after_csv_import(): void
@@ -222,7 +222,7 @@ class ReviewRequestReadinessTest extends FeatureTest
             ])
             ->assertHasNoActionErrors()
             ->assertSee('Ready to send')
-            ->assertSee('Selected eligible leads: 1');
+            ->assertSee('Ready to send to 1 selected leads.');
     }
 
     /**

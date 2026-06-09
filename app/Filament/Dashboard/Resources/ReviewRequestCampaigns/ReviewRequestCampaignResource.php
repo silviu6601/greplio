@@ -194,7 +194,7 @@ class ReviewRequestCampaignResource extends Resource
                         ->warning()
                         ->visible(fn (?ReviewRequestCampaign $record): bool => $record !== null && ! self::readiness($record)['is_ready']),
                     Callout::make(__('Ready to send'))
-                        ->description(fn (?ReviewRequestCampaign $record): string => __('Selected eligible leads: :count', [
+                        ->description(fn (?ReviewRequestCampaign $record): string => __('Ready to send to :count selected leads.', [
                             'count' => self::readiness($record)['selected_eligible_leads_count'] ?? 0,
                         ]))
                         ->success()
@@ -442,10 +442,9 @@ class ReviewRequestCampaignResource extends Resource
     {
         return match ($source) {
             'manual_override' => __('Manual review link'),
-            'asset' => __('Review request asset link'),
-            'asset_place_id', 'location_place_id', 'identity_place_id', 'snapshot_place_id' => __('Direct Google review link'),
-            'location_cid', 'identity_cid', 'snapshot_cid' => __('Google Maps listing fallback'),
-            'location' => __('Google Maps listing fallback'),
+            'asset', 'asset_share_link', 'location' => __('Google review request link'),
+            'asset_place_id', 'location_place_id', 'identity_place_id', 'snapshot_place_id' => __('Google review link — sign-in may be required'),
+            'location_cid', 'identity_cid', 'snapshot_cid', 'location_maps_url' => __('Google Maps listing link'),
             default => __('Review link'),
         };
     }

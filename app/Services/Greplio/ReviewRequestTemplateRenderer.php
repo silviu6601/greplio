@@ -20,19 +20,30 @@ class ReviewRequestTemplateRenderer
     public function render(ReviewRequestCampaign $campaign, ReviewRequestRecipient $recipient, ?ReviewRequestSendingSetting $setting = null, ?string $optOutLink = null): array
     {
         $campaign->loadMissing('location.tenant');
+        $locationName = filled($campaign->location?->name)
+            ? (string) $campaign->location->name
+            : ((filled($campaign->tenant?->name) ? (string) $campaign->tenant->name : 'our team'));
+        $companyName = filled($campaign->tenant?->name) ? (string) $campaign->tenant->name : $locationName;
+        $optOutUrl = $optOutLink ?? url('/review-requests/opt-out');
         $tokens = [
             '{{First Name}}' => (string) ($recipient->first_name ?? ''),
+            '{{FirstName}}' => (string) ($recipient->first_name ?? ''),
             '{{Last Name}}' => (string) ($recipient->last_name ?? ''),
-            '{{Location Name}}' => (string) $campaign->location->name,
+            '{{LastName}}' => (string) ($recipient->last_name ?? ''),
+            '{{Location Name}}' => $locationName,
+            '{{LocationName}}' => $locationName,
             '{{Review Link}}' => (string) $campaign->review_url,
-            '{{Company Name}}' => (string) $campaign->tenant->name,
-            '{{Opt Out Link}}' => $optOutLink ?? url('/review-requests/opt-out'),
-            '{{ Opt Out Link }}' => $optOutLink ?? url('/review-requests/opt-out'),
+            '{{ReviewLink}}' => (string) $campaign->review_url,
+            '{{Company Name}}' => $companyName,
+            '{{CompanyName}}' => $companyName,
+            '{{Opt Out Link}}' => $optOutUrl,
+            '{{OptOutLink}}' => $optOutUrl,
+            '{{ Opt Out Link }}' => $optOutUrl,
         ];
 
         $bodyTemplate = $this->appendFooterIfNeeded($campaign->message_body, $campaign->channel, $setting);
-        $body = str_replace(array_keys($tokens), array_values($tokens), $bodyTemplate);
-        $subject = $campaign->subject === null ? null : str_replace(array_keys($tokens), array_values($tokens), $campaign->subject);
+        $body = $this->cleanRenderedText(str_replace(array_keys($tokens), array_values($tokens), $bodyTemplate), $campaign->channel);
+        $subject = $campaign->subject === null ? null : $this->cleanRenderedText(str_replace(array_keys($tokens), array_values($tokens), $campaign->subject), $campaign->channel);
 
         return [
             'subject' => $subject,
@@ -42,7 +53,7 @@ class ReviewRequestTemplateRenderer
 
     public function hasUnresolvedRequiredTokens(string $body): bool
     {
-        return preg_match('/{{\s*(Review Link|Location Name|Company Name)\s*}}/i', $body) === 1;
+        return preg_match('/{{\s*(Review\s*Link|ReviewLink|Location\s*Name|LocationName|Company\s*Name|CompanyName|Opt\s*Out\s*Link|OptOutLink)\s*}}/i', $body) === 1;
     }
 
     public function snapshotCampaignRecipient(ReviewRequestCampaignRecipient $campaignRecipient, ?ReviewRequestSendingSetting $setting = null): ReviewRequestCampaignRecipient
@@ -82,5 +93,17 @@ class ReviewRequestTemplateRenderer
         }
 
         return $body;
+    }
+
+    private function cleanRenderedText(string $text, string $channel): string
+    {
+        $text = preg_replace('/Hi\s+,/i', 'Hi,', $text) ?? $text;
+        $text = preg_replace('/Hello\s+,/i', 'Hello,', $text) ?? $text;
+
+        if ($channel === ReviewRequestChannel::SMS) {
+            $text = preg_replace('/[ \t\r\n]+/', ' ', $text) ?? $text;
+        }
+
+        return trim($text);
     }
 }

@@ -135,6 +135,27 @@ class ReviewRequestCampaignService
     }
 
     /**
+     * @return array{total_rows: int, imported_rows: int, skipped_rows: int, invalid_rows: int, duplicate_rows: int, recipient_ids: array<int, int>, row_errors: array<int, array<string, mixed>>}
+     */
+    public function importRecipients(ReviewRequestCampaign $campaign, string $csvContent): array
+    {
+        $campaign->loadMissing('tenant', 'location');
+
+        $summary = app(ReviewRequestRecipientImportService::class)->import($campaign->tenant, $campaign->location, $csvContent);
+
+        ReviewRequestRecipient::query()
+            ->where('tenant_id', $campaign->tenant_id)
+            ->where('location_id', $campaign->location_id)
+            ->whereIn('id', $summary['recipient_ids'])
+            ->get()
+            ->each(fn (ReviewRequestRecipient $recipient) => $this->attachRecipient($campaign, $recipient));
+
+        $this->refreshCounts($campaign->refresh());
+
+        return $summary;
+    }
+
+    /**
      * @return array<int, array{recipient_id: int, destination: ?string, subject: ?string, body: string}>
      */
     public function preview(ReviewRequestCampaign $campaign, int $limit = 5): array
@@ -200,6 +221,22 @@ class ReviewRequestCampaignService
             ->get()
             ->each(function (ReviewRequestCampaignRecipient $campaignRecipient) use ($setting): void {
                 $this->sendCampaignRecipient($campaignRecipient, $setting);
+            });
+
+        $campaign->campaignRecipients()
+            ->with('recipient')
+            ->where('status', ReviewRequestRecipientStatus::PENDING)
+            ->where('is_selected', true)
+            ->get()
+            ->each(function (ReviewRequestCampaignRecipient $campaignRecipient): void {
+                $skipReason = $this->skipReason($campaignRecipient);
+
+                if ($skipReason !== null) {
+                    $campaignRecipient->update([
+                        'status' => $skipReason === 'Recipient has opted out.' ? ReviewRequestRecipientStatus::OPTED_OUT : ReviewRequestRecipientStatus::SKIPPED,
+                        'skip_reason' => $skipReason,
+                    ]);
+                }
             });
 
         $this->refreshCounts($campaign);
@@ -431,12 +468,26 @@ class ReviewRequestCampaignService
      */
     private function mergeableRecipientData(ReviewRequestRecipient $recipient, array $normalized): array
     {
-        $data = array_filter($normalized, fn (mixed $value): bool => $value !== null);
+        $data = [];
 
         foreach (['email', 'phone', 'phone_normalized'] as $identityField) {
-            if (filled($recipient->{$identityField})) {
-                unset($data[$identityField]);
+            if (! filled($recipient->{$identityField}) && filled($normalized[$identityField] ?? null)) {
+                $data[$identityField] = $normalized[$identityField];
             }
+        }
+
+        foreach (['first_name', 'last_name', 'channel_preference', 'consent_source', 'consented_at', 'consent_note'] as $field) {
+            if (! filled($recipient->{$field}) && filled($normalized[$field] ?? null)) {
+                $data[$field] = $normalized[$field];
+            }
+        }
+
+        if (! $recipient->email_consent && ($normalized['email_consent'] ?? false)) {
+            $data['email_consent'] = true;
+        }
+
+        if (! $recipient->sms_consent && ($normalized['sms_consent'] ?? false)) {
+            $data['sms_consent'] = true;
         }
 
         return $data;

@@ -12,7 +12,7 @@ use App\Services\Greplio\ReviewRequestReviewLinkResolver;
 
 class ReviewRequestReviewLinkResolverTest extends FeatureTest
 {
-    public function test_place_id_generates_direct_write_review_url(): void
+    public function test_place_id_generates_sign_in_may_be_required_write_review_url(): void
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
@@ -28,8 +28,8 @@ class ReviewRequestReviewLinkResolverTest extends FeatureTest
 
         $this->assertSame('https://search.google.com/local/writereview?placeid=ChIJDirectReviewPlace', $resolved['url']);
         $this->assertSame('identity_place_id', $resolved['source']);
-        $this->assertSame('Direct Google review link', $resolved['source_label']);
-        $this->assertTrue($resolved['is_direct_review_link']);
+        $this->assertSame('Google review link — sign-in may be required', $resolved['source_label']);
+        $this->assertFalse($resolved['is_direct_review_link']);
     }
 
     public function test_cid_fallback_generates_maps_url(): void
@@ -48,7 +48,7 @@ class ReviewRequestReviewLinkResolverTest extends FeatureTest
 
         $this->assertSame('https://maps.google.com/?cid=743735424535568046', $resolved['url']);
         $this->assertSame('identity_cid', $resolved['source']);
-        $this->assertSame('Google Maps listing fallback', $resolved['source_label']);
+        $this->assertSame('Google Maps listing link', $resolved['source_label']);
         $this->assertFalse($resolved['is_direct_review_link']);
     }
 
@@ -69,7 +69,7 @@ class ReviewRequestReviewLinkResolverTest extends FeatureTest
         $this->assertSame('The selected review request asset is not available for this location.', $resolved['error']);
     }
 
-    public function test_campaign_snapshot_uses_best_direct_review_url(): void
+    public function test_official_review_url_is_preferred_for_campaign_snapshot(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
@@ -77,23 +77,55 @@ class ReviewRequestReviewLinkResolverTest extends FeatureTest
             'tenant_id' => $tenant->id,
             'google_maps_url' => 'https://maps.google.com/?cid=743735424535568046',
         ]);
+        $asset = ReviewRequestAsset::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_link' => 'https://g.page/r/CampaignOfficialReview/review',
+        ]);
         ExternalLocationIdentity::factory()->create([
             'location_id' => $location->id,
             'external_id_type' => 'place_id',
             'external_id_value' => 'ChIJCampaignDirectPlace',
             'place_id' => 'ChIJCampaignDirectPlace',
+            'cid' => null,
         ]);
 
         $campaign = app(ReviewRequestCampaignService::class)->createCampaign($tenant, $user, [
             'location_id' => $location->id,
+            'review_request_asset_id' => $asset->id,
             'name' => 'Direct URL campaign',
             'channel' => ReviewRequestChannel::EMAIL,
             'subject' => 'How was your visit?',
             'message_body' => 'Thank you for visiting {{Location Name}}. We would appreciate your honest feedback: {{Review Link}}.',
         ]);
 
-        $this->assertSame('https://search.google.com/local/writereview?placeid=ChIJCampaignDirectPlace', $campaign->review_url);
-        $this->assertSame('identity_place_id', $campaign->review_url_source);
+        $this->assertSame('https://g.page/r/CampaignOfficialReview/review', $campaign->review_url);
+        $this->assertSame('asset', $campaign->review_url_source);
+    }
+
+    public function test_cid_is_preferred_over_place_id_generated_fallback(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'external_id_type' => 'cid',
+            'external_id_value' => '743735424535568046',
+            'cid' => '743735424535568046',
+        ]);
+        ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'external_id_type' => 'place_id',
+            'external_id_value' => 'ChIJCampaignDirectPlace',
+            'place_id' => 'ChIJCampaignDirectPlace',
+            'cid' => null,
+        ]);
+
+        $resolved = app(ReviewRequestReviewLinkResolver::class)->resolveForLocation($location);
+
+        $this->assertSame('https://maps.google.com/?cid=743735424535568046', $resolved['url']);
+        $this->assertSame('identity_cid', $resolved['source']);
+        $this->assertSame('Google Maps listing link', $resolved['source_label']);
     }
 
     public function test_existing_campaign_snapshot_is_not_changed_automatically(): void

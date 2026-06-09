@@ -240,12 +240,26 @@ class ReviewRequestRecipientImportService
      */
     private function mergeableRecipientData(ReviewRequestRecipient $recipient, array $normalized): array
     {
-        $data = array_filter($normalized, fn (mixed $value): bool => $value !== null);
+        $data = [];
 
         foreach (['email', 'phone', 'phone_normalized'] as $identityField) {
-            if (filled($recipient->{$identityField})) {
-                unset($data[$identityField]);
+            if (! filled($recipient->{$identityField}) && filled($normalized[$identityField] ?? null)) {
+                $data[$identityField] = $normalized[$identityField];
             }
+        }
+
+        foreach (['first_name', 'last_name', 'channel_preference', 'consent_source', 'consented_at', 'consent_note'] as $field) {
+            if (! filled($recipient->{$field}) && filled($normalized[$field] ?? null)) {
+                $data[$field] = $normalized[$field];
+            }
+        }
+
+        if (! $recipient->email_consent && ($normalized['email_consent'] ?? false)) {
+            $data['email_consent'] = true;
+        }
+
+        if (! $recipient->sms_consent && ($normalized['sms_consent'] ?? false)) {
+            $data['sms_consent'] = true;
         }
 
         return $data;

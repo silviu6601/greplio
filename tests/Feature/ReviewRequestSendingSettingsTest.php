@@ -284,7 +284,7 @@ class ReviewRequestSendingSettingsTest extends FeatureTest
         Livewire::test(EditReviewRequestSendingSetting::class, ['record' => $setting->id])
             ->callAction('sendTestSms', [
                 'recipient_phone' => '+15555550123',
-                'message' => 'This is a test SMS from your Greplio review request settings. Reply STOP to opt out.',
+                'message' => 'This is a test SMS from your Greplio review request settings.',
             ])
             ->assertHasNoActionErrors();
 
