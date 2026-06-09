@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\Invitations\Pages;
 
 use App\Filament\Dashboard\Resources\Invitations\InvitationResource;
+use App\Services\Greplio\PendingInvitationLocationAssignmentService;
 use App\Services\TenantService;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\CreateRecord;
@@ -27,7 +28,18 @@ class CreateInvitation extends CreateRecord
             $individualData['user_id'] = auth()->id();
             $individualData['tenant_id'] = Filament::getTenant()->id;
 
-            $invitation = static::getModel()::create($individualData);
+            $invitation = static::getModel()::create(collect($individualData)->only([
+                'email',
+                'token',
+                'uuid',
+                'expires_at',
+                'user_id',
+                'tenant_id',
+                'role',
+                'team_id',
+            ])->all());
+
+            app(PendingInvitationLocationAssignmentService::class)->storeForInvitation($invitation, $data, auth()->user());
 
             /** @var TenantService $tenantService */
             $tenantService = app(TenantService::class);

@@ -12,6 +12,7 @@ use App\Models\Subscription;
 use App\Models\Team;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\PendingInvitationLocationAssignmentService;
 use Exception;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -82,6 +83,8 @@ class TenantService
                             $this->teamService->addUserToTeam($user, $team, $invitation->tenant);
                         }
                     }
+
+                    app(PendingInvitationLocationAssignmentService::class)->applyAcceptedInvitation($invitation, $user);
 
                     $invitation->update([
                         'status' => InvitationStatus::ACCEPTED,

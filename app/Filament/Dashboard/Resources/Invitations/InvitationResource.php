@@ -9,6 +9,8 @@ use App\Filament\Dashboard\Resources\Invitations\Pages\EditInvitation;
 use App\Filament\Dashboard\Resources\Invitations\Pages\ListInvitations;
 use App\Mapper\InvitationStatusMapper;
 use App\Models\Invitation;
+use App\Models\LocationUserAssignment;
+use App\Services\Greplio\PendingInvitationLocationAssignmentService;
 use App\Services\TenantPermissionService;
 use App\Services\TenantService;
 use BackedEnum;
@@ -17,9 +19,13 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -104,6 +110,54 @@ class InvitationResource extends Resource
                     ->options(function () {
                         return Filament::getTenant()->teams()->pluck('name', 'id')->toArray();
                     }),
+                Section::make(__('Greplio location access'))
+                    ->description(__('Optionally choose which locations this invited user can manage. SaaSykit roles still control what they can do.'))
+                    ->visible(fn (): bool => app(PendingInvitationLocationAssignmentService::class)->canManage(auth()->user(), Filament::getTenant()))
+                    ->schema([
+                        Checkbox::make('greplio_assign_all_locations')
+                            ->label(__('Assign all locations?'))
+                            ->helperText(__('All-location access is controlled by SaaSykit role permissions. This will not create fake per-location assignments.'))
+                            ->live(),
+                        Select::make('greplio_location_ids')
+                            ->label(__('Assigned locations'))
+                            ->options(fn (): array => Filament::getTenant()
+                                ->locations()
+                                ->orderBy('name')
+                                ->pluck('name', 'id')
+                                ->toArray())
+                            ->multiple()
+                            ->searchable()
+                            ->preload()
+                            ->visible(fn (Get $get): bool => ! (bool) $get('greplio_assign_all_locations')),
+                        Select::make('greplio_team_ids')
+                            ->label(__('Assigned teams'))
+                            ->options(fn (): array => Filament::getTenant()
+                                ->teams()
+                                ->orderBy('name')
+                                ->pluck('name', 'id')
+                                ->toArray())
+                            ->multiple()
+                            ->searchable()
+                            ->preload()
+                            ->visible(fn (Get $get): bool => config('app.teams_enabled', false) && ! (bool) $get('greplio_assign_all_locations')),
+                        Grid::make(2)
+                            ->schema([
+                                Select::make('greplio_assignment_role')
+                                    ->label(__('Assignment role'))
+                                    ->options(self::locationAssignmentRoleOptions())
+                                    ->nullable(),
+                                Checkbox::make('greplio_receives_alerts')
+                                    ->label(__('Receives alerts'))
+                                    ->default(true),
+                                Checkbox::make('greplio_receives_tasks')
+                                    ->label(__('Receives tasks'))
+                                    ->default(true),
+                                Checkbox::make('greplio_receives_reports')
+                                    ->label(__('Receives reports')),
+                                Checkbox::make('greplio_is_primary')
+                                    ->label(__('Primary contact')),
+                            ]),
+                    ]),
             ]);
     }
 
@@ -205,5 +259,12 @@ class InvitationResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->where('tenant_id', Filament::getTenant()->id)->where('expires_at', '>', now())->where('status', InvitationStatus::PENDING->value);
+    }
+
+    public static function locationAssignmentRoleOptions(): array
+    {
+        return collect(LocationUserAssignment::ASSIGNMENT_ROLES)
+            ->mapWithKeys(fn (string $role): array => [$role => Str::of($role)->replace('_', ' ')->title()->toString()])
+            ->all();
     }
 }

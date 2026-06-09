@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Invitation extends Model
 {
@@ -35,5 +36,10 @@ class Invitation extends Model
     public function team()
     {
         return $this->belongsTo(Team::class);
+    }
+
+    public function pendingLocationAssignments(): HasMany
+    {
+        return $this->hasMany(PendingInvitationLocationAssignment::class);
     }
 }
