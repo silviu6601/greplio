@@ -368,6 +368,141 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $this->assertNull($campaignRecipient->excluded_at);
     }
 
+    public function test_edit_lead_rejects_email_used_by_another_lead_without_crashing(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $campaign = ReviewRequestCampaign::factory()->create(['location_id' => $location->id]);
+        $recipient = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email' => 'edit-current@example.com',
+            'email_consent' => true,
+        ]);
+        ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email' => 'edit-other@example.com',
+        ]);
+        $campaignRecipient = app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $recipient);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->callTableAction('editLead', $campaignRecipient, [
+                'first_name' => 'Edited',
+                'email' => 'edit-other@example.com',
+                'email_consent' => true,
+                'channel_preference' => 'email',
+            ])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame('edit-current@example.com', $recipient->refresh()->email);
+    }
+
+    public function test_edit_lead_rejects_phone_used_by_another_lead_without_crashing(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $campaign = ReviewRequestCampaign::factory()->create(['location_id' => $location->id]);
+        $recipient = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'phone' => '+15555551001',
+            'phone_normalized' => '+15555551001',
+            'sms_consent' => true,
+        ]);
+        ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'phone' => '+15555551002',
+            'phone_normalized' => '+15555551002',
+        ]);
+        $campaignRecipient = app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $recipient);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->callTableAction('editLead', $campaignRecipient, [
+                'phone' => '+15555551002',
+                'sms_consent' => true,
+                'channel_preference' => 'sms',
+            ])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame('+15555551001', $recipient->refresh()->phone_normalized);
+    }
+
+    public function test_edit_lead_updates_safe_fields_and_preserves_opt_out_state(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $campaign = ReviewRequestCampaign::factory()->create(['location_id' => $location->id]);
+        $optedOutAt = now()->subDay();
+        $recipient = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'first_name' => 'Before',
+            'email' => 'safe-edit@example.com',
+            'email_consent' => false,
+            'sms_consent' => true,
+            'email_opted_out_at' => $optedOutAt,
+            'opt_out_reason' => 'Unsubscribed',
+        ]);
+        $campaignRecipient = app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $recipient);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->callTableAction('editLead', $campaignRecipient, [
+                'first_name' => 'After',
+                'email' => 'safe-edit-updated@example.com',
+                'email_consent' => true,
+                'sms_consent' => false,
+                'channel_preference' => 'email',
+                'consent_source' => 'manual',
+                'consented_at' => now()->toDateTimeString(),
+                'consent_note' => 'Updated with permission.',
+            ])
+            ->assertHasNoTableActionErrors();
+
+        $recipient->refresh();
+        $this->assertSame('After', $recipient->first_name);
+        $this->assertSame('safe-edit-updated@example.com', $recipient->email);
+        $this->assertTrue($recipient->email_consent);
+        $this->assertTrue($recipient->sms_consent);
+        $this->assertSame($optedOutAt->toDateTimeString(), $recipient->email_opted_out_at->toDateTimeString());
+        $this->assertSame('Unsubscribed', $recipient->opt_out_reason);
+        $this->assertSame(1, ReviewRequestCampaignRecipient::query()->where('campaign_id', $campaign->id)->where('recipient_id', $recipient->id)->count());
+    }
+
     public function test_draft_campaign_can_be_deleted_from_campaign_table(): void
     {
         $tenant = $this->createTenant();

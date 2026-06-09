@@ -136,6 +136,35 @@ class ReviewRequestCampaignService
     }
 
     /**
+     * @param  array<string, mixed>  $data
+     */
+    public function updateRecipientForCampaign(ReviewRequestCampaign $campaign, ReviewRequestCampaignRecipient $campaignRecipient, array $data): ReviewRequestRecipient
+    {
+        $campaign->loadMissing('tenant', 'location');
+        $campaignRecipient->loadMissing('recipient');
+
+        if ($campaignRecipient->campaign_id !== $campaign->id || $campaignRecipient->tenant_id !== $campaign->tenant_id || $campaignRecipient->location_id !== $campaign->location_id) {
+            throw new AuthorizationException('Lead is not available for this campaign.');
+        }
+
+        $recipient = $campaignRecipient->recipient;
+        $normalized = $this->normalizeEditableRecipientData($data);
+
+        $this->validateEditableRecipientIdentity($recipient, $normalized);
+
+        $recipient->fill($this->editableRecipientData($recipient, $normalized));
+        $recipient->save();
+
+        $campaignRecipient->update([
+            'consent_snapshot' => $this->consentSnapshot($recipient->refresh()),
+        ]);
+
+        $this->refreshCounts($campaign->refresh());
+
+        return $recipient;
+    }
+
+    /**
      * @return array{total_rows: int, imported_rows: int, skipped_rows: int, invalid_rows: int, duplicate_rows: int, recipient_ids: array<int, int>, row_errors: array<int, array<string, mixed>>}
      */
     public function importRecipients(ReviewRequestCampaign $campaign, string $csvContent): array
@@ -524,6 +553,113 @@ class ReviewRequestCampaignService
             ->whereKeyNot($recipient->id)
             ->where('phone_normalized', $phoneNormalized)
             ->exists();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function normalizeEditableRecipientData(array $data): array
+    {
+        $normalized = [
+            'first_name' => filled($data['first_name'] ?? null) ? trim((string) $data['first_name']) : null,
+            'last_name' => filled($data['last_name'] ?? null) ? trim((string) $data['last_name']) : null,
+            'email' => filled($data['email'] ?? null) ? mb_strtolower(trim((string) $data['email'])) : null,
+            'phone' => filled($data['phone'] ?? null) ? trim((string) $data['phone']) : null,
+            'phone_normalized' => filled($data['phone'] ?? null) ? ReviewRequestRecipient::normalizePhone((string) $data['phone']) : null,
+            'channel_preference' => $data['channel_preference'] ?? ReviewRequestChannelPreference::BOTH,
+            'email_consent' => (bool) ($data['email_consent'] ?? false),
+            'sms_consent' => (bool) ($data['sms_consent'] ?? false),
+            'consent_source' => filled($data['consent_source'] ?? null) ? trim((string) $data['consent_source']) : null,
+            'consented_at' => filled($data['consented_at'] ?? null) ? $data['consented_at'] : null,
+            'consent_note' => filled($data['consent_note'] ?? null) ? trim((string) $data['consent_note']) : null,
+        ];
+
+        Validator::make($normalized, [
+            'email' => ['nullable', 'email'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'channel_preference' => ['nullable', Rule::in(array_keys(ReviewRequestChannelPreference::options()))],
+            'consent_source' => ['nullable', 'string', 'max:255'],
+            'consented_at' => ['nullable', 'date'],
+            'consent_note' => ['nullable', 'string'],
+        ])->validate();
+
+        return $normalized;
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     */
+    private function validateEditableRecipientIdentity(ReviewRequestRecipient $recipient, array $normalized): void
+    {
+        $emailOwner = null;
+        $phoneOwner = null;
+
+        if (filled($normalized['email'] ?? null)) {
+            $emailOwner = ReviewRequestRecipient::query()
+                ->where('tenant_id', $recipient->tenant_id)
+                ->where('location_id', $recipient->location_id)
+                ->where('email', $normalized['email'])
+                ->first();
+        }
+
+        if (filled($normalized['phone_normalized'] ?? null)) {
+            $phoneOwner = ReviewRequestRecipient::query()
+                ->where('tenant_id', $recipient->tenant_id)
+                ->where('location_id', $recipient->location_id)
+                ->where('phone_normalized', $normalized['phone_normalized'])
+                ->first();
+        }
+
+        if ($emailOwner !== null && $emailOwner->isNot($recipient) && $phoneOwner !== null && $phoneOwner->isNot($recipient) && $emailOwner->is($phoneOwner)) {
+            throw ValidationException::withMessages([
+                'contact' => __('This email and phone number belong to another existing lead. Edit that lead instead or use different contact details.'),
+            ]);
+        }
+
+        if ($emailOwner !== null && $emailOwner->isNot($recipient)) {
+            throw ValidationException::withMessages([
+                'email' => __('This email belongs to another existing lead. Use a different email or edit that lead instead.'),
+            ]);
+        }
+
+        if ($phoneOwner !== null && $phoneOwner->isNot($recipient)) {
+            throw ValidationException::withMessages([
+                'phone' => __('This phone number belongs to another existing lead. Use a different phone number or edit that lead instead.'),
+            ]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function editableRecipientData(ReviewRequestRecipient $recipient, array $normalized): array
+    {
+        $data = [
+            'first_name' => $normalized['first_name'],
+            'last_name' => $normalized['last_name'],
+            'email' => $normalized['email'],
+            'phone' => $normalized['phone'],
+            'phone_normalized' => $normalized['phone_normalized'],
+            'channel_preference' => $normalized['channel_preference'],
+        ];
+
+        foreach (['consent_source', 'consented_at', 'consent_note'] as $field) {
+            if (filled($normalized[$field] ?? null)) {
+                $data[$field] = $normalized[$field];
+            }
+        }
+
+        if (! $recipient->email_consent && ($normalized['email_consent'] ?? false)) {
+            $data['email_consent'] = true;
+        }
+
+        if (! $recipient->sms_consent && ($normalized['sms_consent'] ?? false)) {
+            $data['sms_consent'] = true;
+        }
+
+        return $data;
     }
 
     /**

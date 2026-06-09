@@ -172,7 +172,17 @@ class CampaignRecipientsRelationManager extends RelationManager
                         'consent_note' => $record->recipient->consent_note,
                     ])
                     ->action(function (ReviewRequestCampaignRecipient $record, array $data): void {
-                        $record->recipient->update($data);
+                        try {
+                            app(ReviewRequestCampaignService::class)->updateRecipientForCampaign($this->ownerRecord->refresh(), $record, $data);
+                        } catch (ValidationException $exception) {
+                            Notification::make()
+                                ->title($exception->validator->errors()->first() ?: __('Lead could not be updated.'))
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
                         $this->refreshCampaignState();
                         Notification::make()->title(__('Lead updated'))->success()->send();
                     }),
@@ -470,6 +480,7 @@ class CampaignRecipientsRelationManager extends RelationManager
     {
         app(ReviewRequestCampaignService::class)->refreshCounts($this->ownerRecord->refresh());
         $this->ownerRecord->refresh();
+        $this->dispatch('review-request-campaign-updated');
         $this->dispatch('$refresh');
     }
 }

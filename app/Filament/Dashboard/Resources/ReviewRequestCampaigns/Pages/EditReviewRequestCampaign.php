@@ -17,10 +17,18 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Livewire\Attributes\On;
 
 class EditReviewRequestCampaign extends EditRecord
 {
     protected static string $resource = ReviewRequestCampaignResource::class;
+
+    #[On('review-request-campaign-updated')]
+    public function refreshCampaignBuilderState(): void
+    {
+        $this->record->refresh();
+        $this->dispatch('$refresh');
+    }
 
     protected function getHeaderActions(): array
     {
