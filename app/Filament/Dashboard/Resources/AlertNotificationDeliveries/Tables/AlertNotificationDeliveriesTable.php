@@ -6,10 +6,10 @@ use App\Constants\AlertNotificationChannel;
 use App\Constants\AlertNotificationDeliveryStatus;
 use App\Constants\GreplioAlertSeverity;
 use App\Constants\GreplioAlertType;
-use App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource;
 use App\Models\AlertNotificationDelivery;
 use App\Services\Greplio\InAppNotificationService;
 use App\Services\Greplio\Notifications\GreplioNotificationDeliveryService;
+use App\Services\Greplio\Notifications\GreplioNotificationRelatedRecordResolver;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
@@ -73,11 +73,7 @@ class AlertNotificationDeliveriesTable
                     ->toggleable(),
                 TextColumn::make('related_record')
                     ->label(__('Related'))
-                    ->state(fn (AlertNotificationDelivery $record): string => collect([
-                        $record->alert?->review_id ? 'review:'.$record->alert->review_id : null,
-                        $record->alert?->reputation_task_id ? 'task:'.$record->alert->reputation_task_id : null,
-                        $record->alert?->review_risk_alert_id ? 'risk:'.$record->alert->review_risk_alert_id : null,
-                    ])->filter()->first() ?? '-')
+                    ->state(fn (AlertNotificationDelivery $record): string => app(GreplioNotificationRelatedRecordResolver::class)->labelFor($record))
                     ->toggleable(),
                 TextColumn::make('reason')
                     ->label(__('Reason'))
@@ -152,13 +148,25 @@ class AlertNotificationDeliveriesTable
                             ->success()
                             ->send();
                     }),
-                Action::make('openAlert')
-                    ->label(__('Open Alert'))
-                    ->visible(fn (AlertNotificationDelivery $record): bool => $record->greplio_alert_id !== null)
-                    ->url(fn (AlertNotificationDelivery $record): string => GreplioAlertResource::getUrl('view', [
-                        'record' => $record->greplio_alert_id,
-                    ], true, 'dashboard', tenant: Filament::getTenant())),
+                Action::make('openRelated')
+                    ->label(__('Open related record'))
+                    ->visible(fn (AlertNotificationDelivery $record): bool => self::relatedRecordUrl($record) !== null)
+                    ->url(fn (AlertNotificationDelivery $record): string => self::relatedRecordUrl($record) ?? '#'),
             ])
             ->defaultSort('created_at', 'desc');
+    }
+
+    private static function relatedRecordUrl(AlertNotificationDelivery $record): ?string
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+        $resolver = app(GreplioNotificationRelatedRecordResolver::class);
+        $resolved = $resolver->resolve($record);
+
+        if ($tenant === null || $user === null || $resolved === null) {
+            return null;
+        }
+
+        return $resolver->urlFor($user, $tenant, $resolved);
     }
 }

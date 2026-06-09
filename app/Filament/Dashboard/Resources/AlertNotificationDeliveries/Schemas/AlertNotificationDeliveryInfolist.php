@@ -7,6 +7,7 @@ use App\Constants\AlertNotificationDeliveryStatus;
 use App\Constants\GreplioAlertSeverity;
 use App\Constants\GreplioAlertType;
 use App\Models\AlertNotificationDelivery;
+use App\Services\Greplio\Notifications\GreplioNotificationRelatedRecordResolver;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -51,11 +52,7 @@ class AlertNotificationDeliveryInfolist
                             ->placeholder(__('Tenant-wide')),
                         TextEntry::make('related_record')
                             ->label(__('Related Record'))
-                            ->state(fn (AlertNotificationDelivery $record): string => collect([
-                                $record->alert?->review_id ? 'review:'.$record->alert->review_id : null,
-                                $record->alert?->reputation_task_id ? 'task:'.$record->alert->reputation_task_id : null,
-                                $record->alert?->review_risk_alert_id ? 'risk:'.$record->alert->review_risk_alert_id : null,
-                            ])->filter()->first() ?? '-'),
+                            ->state(fn (AlertNotificationDelivery $record): string => app(GreplioNotificationRelatedRecordResolver::class)->labelFor($record)),
                         TextEntry::make('reason')
                             ->label(__('Skipped / Failed Reason'))
                             ->state(fn (AlertNotificationDelivery $record): ?string => $record->metadata['reason'] ?? $record->error_message)
