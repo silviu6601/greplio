@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\Greplio\ReviewRequestCampaignLeadImportController;
 use App\Http\Controllers\Greplio\ReviewRequestOptOutController;
 use App\Http\Controllers\Greplio\ReviewRequestTwilioStopWebhookController;
 use App\Http\Controllers\InvitationController;
@@ -48,6 +49,10 @@ Route::post('/webhooks/twilio/review-requests/stop', ReviewRequestTwilioStopWebh
 Route::get('/dashboard', function (UserDashboardService $dashboardService) {
     return redirect($dashboardService->getUserDashboardUrl(Auth::user()));
 })->name('dashboard')->middleware('auth');
+
+Route::post('/dashboard/{tenant:uuid}/review-request-campaigns/{campaign}/import-leads', ReviewRequestCampaignLeadImportController::class)
+    ->middleware('auth')
+    ->name('dashboard.review-request-campaigns.import-leads');
 
 Auth::routes();
 

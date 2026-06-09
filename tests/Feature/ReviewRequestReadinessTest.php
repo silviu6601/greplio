@@ -17,7 +17,6 @@ use App\Services\Greplio\ReviewRequestSendingReadinessService;
 use Filament\Facades\Filament;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 class ReviewRequestReadinessTest extends FeatureTest
@@ -200,25 +199,23 @@ class ReviewRequestReadinessTest extends FeatureTest
 
     public function test_readiness_updates_after_csv_import(): void
     {
-        Storage::fake('local');
         [$campaign] = $this->readySmsCampaignWithoutRecipient();
         $user = $this->createUser($campaign->tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
         ]);
-        Storage::disk('local')->put('review-request-imports/sms-leads.csv', implode("\n", [
-            'first_name,last_name,email,phone,email_consent,sms_consent,channel_preference,consent_source,consented_at,consent_note',
-            'Csv,Ready,,+15555550125,no,yes,sms,csv,2026-06-01 10:00:00,Asked at checkout',
-        ]));
 
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($campaign->tenant);
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->callAction('importCsv', [
-                'csv_file' => ['review-request-imports/sms-leads.csv'],
+            ->callAction('pasteCsv', [
+                'csv_content' => implode("\n", [
+                    'first_name,last_name,email,phone,email_consent,sms_consent,channel_preference,consent_source,consented_at,consent_note',
+                    'Csv,Ready,,+15555550125,no,yes,sms,csv,2026-06-01 10:00:00,Asked at checkout',
+                ]),
             ])
             ->assertHasNoActionErrors()
             ->assertSee('Ready to send')

@@ -21,7 +21,6 @@ use App\Services\Greplio\ReviewRequestComplianceValidator;
 use App\Services\Greplio\ReviewRequestDefaultTemplateService;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
-use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 class ReviewRequestFilamentResourceTest extends FeatureTest
@@ -127,8 +126,8 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
             ->assertSee('Review Sending Settings')
             ->assertSee('Download Sample CSV')
             ->assertSee('Save this campaign as a draft, then upload a CSV or add leads manually on the builder page.')
-            ->assertSee('Upload CSV after saving')
-            ->assertSee('Add Lead Manually after saving')
+            ->assertSee('Import Leads after saving')
+            ->assertSee('Add Lead after saving')
             ->assertSee('Save Draft & Add Leads')
             ->assertDontSee('Upload a CSV or add contacts manually after saving this campaign')
             ->assertDontSee('Create & create another');
@@ -187,7 +186,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         Filament::setTenant($tenant);
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->assertSee('Add Lead Manually')
+            ->assertSee('Add Lead')
             ->assertSee('Import Leads')
             ->assertSee('Download Sample CSV')
             ->assertSee('Export Campaign Leads')
@@ -240,7 +239,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         ]);
     }
 
-    public function test_edit_page_csv_upload_action_imports_and_attaches_contacts(): void
+    public function test_edit_page_paste_csv_action_imports_and_attaches_contacts(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
@@ -259,7 +258,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         Filament::setTenant($tenant);
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->callAction('importCsv', [
+            ->callAction('pasteCsv', [
                 'csv_content' => "first_name,last_name,email,phone,email_consent,sms_consent,channel_preference\nMark,Example,mark@example.com,,yes,no,email",
             ])
             ->assertHasNoActionErrors();
@@ -279,10 +278,8 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $this->assertSame(1, ReviewRequestCampaignRecipient::query()->where('campaign_id', $campaign->id)->count());
     }
 
-    public function test_edit_page_csv_file_upload_imports_and_attaches_leads(): void
+    public function test_edit_page_import_leads_action_navigates_to_multipart_import_page(): void
     {
-        Storage::fake('local');
-
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
@@ -294,29 +291,20 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $campaign = ReviewRequestCampaign::factory()->create([
             'location_id' => $location->id,
         ]);
-        Storage::disk('local')->put('review-request-imports/leads.csv', "first_name,last_name,email,phone,email_consent,sms_consent,channel_preference\nFile,Lead,filelead@example.com,,yes,no,email");
 
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($tenant);
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->callAction('importCsv', [
-                'csv_file' => ['review-request-imports/leads.csv'],
-            ])
+            ->callAction('importCsv')
             ->assertHasNoActionErrors();
 
-        $recipient = ReviewRequestRecipient::query()
-            ->where('tenant_id', $tenant->id)
-            ->where('location_id', $location->id)
-            ->where('email', 'filelead@example.com')
-            ->firstOrFail();
-
-        $this->assertDatabaseHas('review_request_campaign_recipients', [
-            'campaign_id' => $campaign->id,
-            'recipient_id' => $recipient->id,
-            'is_selected' => true,
-        ]);
+        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
+            ->assertActionHasUrl(
+                'importCsv',
+                ReviewRequestCampaignResource::getUrl('import-leads', ['record' => $campaign->id]),
+            );
     }
 
     public function test_leads_can_be_selected_and_deselected_for_campaign(): void
@@ -349,7 +337,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         ])
             ->assertSee('Leads')
             ->assertSee('Import Leads')
-            ->assertSee('Add Lead Manually')
+            ->assertSee('Add Lead')
             ->callTableAction('exclude', $campaignRecipient)
             ->assertHasNoTableActionErrors();
 

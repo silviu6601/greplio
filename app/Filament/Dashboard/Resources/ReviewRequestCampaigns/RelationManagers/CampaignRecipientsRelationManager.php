@@ -15,7 +15,6 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -25,7 +24,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 
 class CampaignRecipientsRelationManager extends RelationManager
 {
@@ -100,25 +98,21 @@ class CampaignRecipientsRelationManager extends RelationManager
                 Action::make('uploadCsv')
                     ->label(__('Import Leads'))
                     ->icon('heroicon-o-arrow-up-tray')
-                    ->modalHeading(__('Upload Leads CSV'))
+                    ->url(fn (): string => ReviewRequestCampaignResource::getUrl('import-leads', ['record' => $this->ownerRecord])),
+                Action::make('pasteCsv')
+                    ->label(__('Paste CSV content'))
+                    ->icon('heroicon-o-clipboard-document')
+                    ->modalHeading(__('Paste CSV Content'))
                     ->schema([
-                        FileUpload::make('csv_file')
-                            ->label(__('CSV file'))
-                            ->disk('local')
-                            ->directory('review-request-imports')
-                            ->storeFiles(false)
-                            ->maxSize(5120)
-                            ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
-                            ->rules(['file', 'mimes:csv,txt', 'mimetypes:text/csv,text/plain,application/csv,application/vnd.ms-excel'])
-                            ->helperText(__('Upload a CSV with lead contact and consent fields. Download the sample CSV for the exact headers.')),
                         Textarea::make('csv_content')
-                            ->label(__('Advanced: paste CSV content'))
-                            ->helperText(__('Fallback for copied CSV content. The file upload above is preferred.'))
+                            ->label(__('CSV content'))
+                            ->helperText(__('Paste CSV rows here if file upload is restricted. Duplicates are skipped and existing leads are reused.'))
+                            ->required()
                             ->rows(8),
                     ])
                     ->action(fn (array $data) => $this->importLeads($data)),
                 Action::make('addLead')
-                    ->label(__('Add Lead Manually'))
+                    ->label(__('Add Lead'))
                     ->icon('heroicon-o-user-plus')
                     ->schema(ReviewRequestCampaignResource::recipientActionSchema())
                     ->action(function (array $data): void {
@@ -202,22 +196,19 @@ class CampaignRecipientsRelationManager extends RelationManager
                 Action::make('uploadCsvEmpty')
                     ->label(__('Import Leads'))
                     ->icon('heroicon-o-arrow-up-tray')
+                    ->url(fn (): string => ReviewRequestCampaignResource::getUrl('import-leads', ['record' => $this->ownerRecord])),
+                Action::make('pasteCsvEmpty')
+                    ->label(__('Paste CSV content'))
+                    ->icon('heroicon-o-clipboard-document')
                     ->schema([
-                        FileUpload::make('csv_file')
-                            ->label(__('CSV file'))
-                            ->disk('local')
-                            ->directory('review-request-imports')
-                            ->storeFiles(false)
-                            ->maxSize(5120)
-                            ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
-                            ->rules(['file', 'mimes:csv,txt', 'mimetypes:text/csv,text/plain,application/csv,application/vnd.ms-excel']),
                         Textarea::make('csv_content')
-                            ->label(__('Advanced: paste CSV content'))
+                            ->label(__('CSV content'))
+                            ->required()
                             ->rows(8),
                     ])
                     ->action(fn (array $data) => $this->importLeads($data)),
                 Action::make('addLeadEmpty')
-                    ->label(__('Add Lead Manually'))
+                    ->label(__('Add Lead'))
                     ->schema(ReviewRequestCampaignResource::recipientActionSchema())
                     ->action(function (array $data): void {
                         app(ReviewRequestCampaignService::class)->addRecipient($this->ownerRecord, $data);
@@ -243,10 +234,10 @@ class CampaignRecipientsRelationManager extends RelationManager
      */
     private function importLeads(array $data): void
     {
-        $csvContent = $this->csvContent($data);
+        $csvContent = (string) ($data['csv_content'] ?? '');
 
         if (! filled($csvContent)) {
-            Notification::make()->title(__('Choose a CSV file or paste CSV content.'))->danger()->send();
+            Notification::make()->title(__('Upload a CSV file or paste CSV content.'))->danger()->send();
 
             return;
         }
@@ -265,29 +256,6 @@ class CampaignRecipientsRelationManager extends RelationManager
             ]))
             ->success()
             ->send();
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private function csvContent(array $data): string
-    {
-        $file = $data['csv_file'] ?? null;
-        $path = is_array($file) ? reset($file) : $file;
-
-        if (is_object($path) && method_exists($path, 'getRealPath')) {
-            $realPath = $path->getRealPath();
-
-            if (is_string($realPath) && is_file($realPath)) {
-                return (string) file_get_contents($realPath);
-            }
-        }
-
-        if (filled($path) && Storage::disk('local')->exists((string) $path)) {
-            return Storage::disk('local')->get((string) $path);
-        }
-
-        return (string) ($data['csv_content'] ?? '');
     }
 
     private function setSelected(ReviewRequestCampaignRecipient $record, bool $selected): void

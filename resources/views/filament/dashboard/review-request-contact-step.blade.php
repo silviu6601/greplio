@@ -24,7 +24,7 @@
             disabled
             type="button"
         >
-            {{ __('Upload CSV after saving') }}
+            {{ __('Import Leads after saving') }}
         </button>
 
         <button
@@ -32,11 +32,11 @@
             disabled
             type="button"
         >
-            {{ __('Add Lead Manually after saving') }}
+            {{ __('Add Lead after saving') }}
         </button>
     </div>
 
     <p class="text-sm text-gray-600">
-        {{ __('Click Save Draft & Add Leads to continue to the campaign builder with working Upload CSV and Add Lead Manually actions.') }}
+        {{ __('Click Save Draft & Add Leads to continue to the campaign builder with Import Leads and Add Lead actions.') }}
     </p>
 </div>

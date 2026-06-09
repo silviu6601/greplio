@@ -107,7 +107,9 @@ class ReviewRequestRecipientImportService
                 $summary['skipped_rows']++;
                 $summary['row_errors'][] = [
                     'row' => $rowNumber,
-                    'reason' => 'Duplicate row in this CSV.',
+                    'reason' => str_starts_with($identity, 'email:')
+                        ? 'Duplicate email in this CSV.'
+                        : 'Duplicate phone in this CSV.',
                 ];
 
                 continue;

@@ -8,6 +8,7 @@ use App\Constants\ReviewRequestChannelPreference;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\CreateReviewRequestCampaign;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\EditReviewRequestCampaign;
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\ImportReviewRequestCampaignLeads;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\ListReviewRequestCampaigns;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\RelationManagers\CampaignRecipientsRelationManager;
 use App\Models\Location;
@@ -345,6 +346,7 @@ class ReviewRequestCampaignResource extends Resource
             'index' => ListReviewRequestCampaigns::route('/'),
             'create' => CreateReviewRequestCampaign::route('/create'),
             'edit' => EditReviewRequestCampaign::route('/{record}/edit'),
+            'import-leads' => ImportReviewRequestCampaignLeads::route('/{record}/import-leads'),
         ];
     }
 
