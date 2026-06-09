@@ -141,4 +141,77 @@ class ReviewRequestSendingTest extends FeatureTest
         $this->assertSame(ReviewRequestRecipientStatus::SKIPPED, $localCampaignRecipient->refresh()->status);
         $this->assertSame('Phone must be in E.164 format, for example +40712345678', $localCampaignRecipient->skip_reason);
     }
+
+    public function test_sent_lead_in_one_campaign_remains_eligible_in_another_campaign(): void
+    {
+        Mail::fake();
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ReviewRequestSendingSetting::factory()->readyForEmail()->create([
+            'tenant_id' => $tenant->id,
+            'from_email' => 'reviews@example.com',
+        ]);
+        $firstCampaign = ReviewRequestCampaign::factory()->ready()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::EMAIL,
+        ]);
+        $secondCampaign = ReviewRequestCampaign::factory()->ready()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::EMAIL,
+        ]);
+        $recipient = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email' => 'reuse-sent@example.com',
+            'email_consent' => true,
+        ]);
+
+        app(ReviewRequestCampaignService::class)->attachRecipient($firstCampaign, $recipient);
+        app(ReviewRequestCampaignService::class)->attachRecipient($secondCampaign, $recipient);
+
+        app(ReviewRequestCampaignService::class)->sendCampaign($firstCampaign);
+
+        $readiness = app(ReviewRequestCampaignService::class)->validateReadiness($secondCampaign->refresh());
+        $this->assertTrue($readiness['is_ready']);
+        $this->assertSame(1, $readiness['selected_eligible_leads_count']);
+
+        app(ReviewRequestCampaignService::class)->sendCampaign($secondCampaign);
+
+        Mail::assertSent(ReviewRequestMail::class, 2);
+        $this->assertSame(1, $firstCampaign->refresh()->sent_count);
+        $this->assertSame(1, $secondCampaign->refresh()->sent_count);
+    }
+
+    public function test_already_sent_campaign_recipient_is_not_resent_in_same_campaign(): void
+    {
+        Mail::fake();
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ReviewRequestSendingSetting::factory()->readyForEmail()->create([
+            'tenant_id' => $tenant->id,
+            'from_email' => 'reviews@example.com',
+        ]);
+        $campaign = ReviewRequestCampaign::factory()->ready()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::EMAIL,
+        ]);
+        $recipient = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email_consent' => true,
+        ]);
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $recipient);
+
+        app(ReviewRequestCampaignService::class)->sendCampaign($campaign);
+        $campaign->update(['status' => ReviewRequestCampaignStatus::READY]);
+
+        $readiness = app(ReviewRequestCampaignService::class)->validateReadiness($campaign->refresh());
+        $this->assertFalse($readiness['is_ready']);
+        $this->assertSame(0, $readiness['selected_eligible_leads_count']);
+        $this->assertContains('All selected leads were already sent.', $readiness['errors']);
+
+        Mail::assertSent(ReviewRequestMail::class, 1);
+    }
 }

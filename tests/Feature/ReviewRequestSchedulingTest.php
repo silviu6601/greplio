@@ -13,6 +13,7 @@ use App\Models\ReviewRequestRecipient;
 use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestCampaignService;
 use Filament\Facades\Filament;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 
@@ -90,6 +91,80 @@ class ReviewRequestSchedulingTest extends FeatureTest
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
             ->mountAction('schedule')
             ->assertSchemaStateSet(['scheduled_timezone' => 'Europe/Bucharest']);
+    }
+
+    public function test_schedule_action_stores_selected_local_time_as_utc_instant(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-09 12:00:00', 'UTC'));
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ReviewRequestSendingSetting::factory()->readyForEmail()->create(['tenant_id' => $tenant->id]);
+        $campaign = ReviewRequestCampaign::factory()->ready()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::EMAIL,
+        ]);
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email_consent' => true,
+        ]));
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
+            ->callAction('schedule', [
+                'scheduled_at' => '2026-06-09 16:36:00',
+                'scheduled_timezone' => 'Europe/Bucharest',
+            ])
+            ->assertHasNoActionErrors();
+
+        $campaign->refresh();
+        $this->assertSame('2026-06-09 13:36:00', $campaign->scheduled_at->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-06-09 16:36:00', $campaign->scheduledAtInTimezone()->format('Y-m-d H:i:s'));
+        Carbon::setTestNow();
+    }
+
+    public function test_scheduled_command_uses_utc_instant_for_europe_bucharest_campaign(): void
+    {
+        Mail::fake();
+        Carbon::setTestNow(Carbon::parse('2026-06-09 12:35:00', 'UTC'));
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ReviewRequestSendingSetting::factory()->readyForEmail()->create([
+            'tenant_id' => $tenant->id,
+            'from_email' => 'reviews@example.com',
+        ]);
+        $campaign = ReviewRequestCampaign::factory()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::EMAIL,
+            'status' => ReviewRequestCampaignStatus::SCHEDULED,
+            'scheduled_at' => ReviewRequestCampaign::scheduledLocalTimeToUtc('2026-06-09 15:36:00', 'Europe/Bucharest'),
+            'scheduled_timezone' => 'Europe/Bucharest',
+        ]);
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email_consent' => true,
+        ]));
+
+        $this->artisan('greplio:send-scheduled-review-request-campaigns')->assertExitCode(0);
+        Mail::assertNothingSent();
+        $this->assertSame(ReviewRequestCampaignStatus::SCHEDULED, $campaign->refresh()->status);
+
+        Carbon::setTestNow(Carbon::parse('2026-06-09 12:36:00', 'UTC'));
+
+        $this->artisan('greplio:send-scheduled-review-request-campaigns')->assertExitCode(0);
+        Mail::assertSent(ReviewRequestMail::class, 1);
+        $this->assertSame(ReviewRequestCampaignStatus::COMPLETED, $campaign->refresh()->status);
+        Carbon::setTestNow();
     }
 
     public function test_scheduled_command_sends_due_campaigns_and_skips_future_campaigns(): void

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class ReviewRequestCampaign extends Model
 {
@@ -110,5 +111,30 @@ class ReviewRequestCampaign extends Model
     public function campaignRecipients(): HasMany
     {
         return $this->hasMany(ReviewRequestCampaignRecipient::class, 'campaign_id');
+    }
+
+    public static function normalizeTimezone(?string $timezone): string
+    {
+        if (is_string($timezone) && in_array($timezone, \DateTimeZone::listIdentifiers(), true)) {
+            return $timezone;
+        }
+
+        $fallback = config('app.timezone') ?: 'UTC';
+
+        return in_array($fallback, \DateTimeZone::listIdentifiers(), true) ? $fallback : 'UTC';
+    }
+
+    public static function scheduledLocalTimeToUtc(mixed $scheduledAt, string $timezone): Carbon
+    {
+        $localTime = $scheduledAt instanceof \DateTimeInterface
+            ? $scheduledAt->format('Y-m-d H:i:s')
+            : (string) $scheduledAt;
+
+        return Carbon::parse($localTime, self::normalizeTimezone($timezone))->utc();
+    }
+
+    public function scheduledAtInTimezone(): ?Carbon
+    {
+        return $this->scheduled_at?->copy()->timezone(self::normalizeTimezone($this->scheduled_timezone));
     }
 }

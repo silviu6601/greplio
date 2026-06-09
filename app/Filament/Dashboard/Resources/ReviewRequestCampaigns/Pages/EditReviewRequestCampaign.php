@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages;
 use App\Constants\ReviewRequestCampaignStatus;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
+use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestCampaignService;
 use App\Services\Greplio\ReviewRequestLeadExportService;
@@ -17,6 +18,7 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Support\Js;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 
@@ -73,15 +75,17 @@ class EditReviewRequestCampaign extends EditRecord
                     DateTimePicker::make('scheduled_at')
                         ->label(__('Scheduled date and time'))
                         ->helperText(__('We’ll send this campaign at the selected date and time in this timezone.'))
-                        ->required()
-                        ->after(now()),
+                        ->required(),
                     Select::make('scheduled_timezone')
                         ->label(__('Timezone'))
                         ->options(fn (): array => array_combine(\DateTimeZone::listIdentifiers(), \DateTimeZone::listIdentifiers()))
                         ->searchable()
                         ->default(fn (): string => self::defaultScheduleTimezone())
                         ->required()
-                        ->helperText(__('We’ll send this campaign at the selected date and time in this timezone.')),
+                        ->helperText(__('We’ll send this campaign at the selected date and time in this timezone.'))
+                        ->extraAlpineAttributes(fn (Select $component): array => [
+                            'x-init' => 'queueMicrotask(() => { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (! tz) return; const path = '.Js::from($component->getStatePath()).'; const fallback = '.Js::from(self::defaultScheduleTimezone()).'; const current = $wire.get(path); if (! current || current === fallback) $wire.set(path, tz); })',
+                        ]),
                 ])
                 ->action(function (array $data): void {
                     if (! in_array($data['scheduled_timezone'] ?? null, \DateTimeZone::listIdentifiers(), true)) {
@@ -90,8 +94,16 @@ class EditReviewRequestCampaign extends EditRecord
                         ]);
                     }
 
+                    $scheduledAtUtc = ReviewRequestCampaign::scheduledLocalTimeToUtc($data['scheduled_at'], $data['scheduled_timezone']);
+
+                    if ($scheduledAtUtc->lte(now('UTC'))) {
+                        throw ValidationException::withMessages([
+                            'scheduled_at' => __('Choose a future date and time.'),
+                        ]);
+                    }
+
                     $this->record->update([
-                        'scheduled_at' => $data['scheduled_at'],
+                        'scheduled_at' => $scheduledAtUtc,
                         'scheduled_timezone' => $data['scheduled_timezone'],
                         'status' => ReviewRequestCampaignStatus::SCHEDULED,
                     ]);
@@ -192,8 +204,6 @@ class EditReviewRequestCampaign extends EditRecord
 
     private static function defaultScheduleTimezone(): string
     {
-        $timezone = config('app.timezone') ?: 'UTC';
-
-        return in_array($timezone, \DateTimeZone::listIdentifiers(), true) ? $timezone : 'UTC';
+        return ReviewRequestCampaign::normalizeTimezone(config('app.timezone') ?: 'UTC');
     }
 }

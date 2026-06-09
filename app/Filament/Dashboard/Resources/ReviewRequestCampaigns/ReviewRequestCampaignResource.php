@@ -250,7 +250,10 @@ class ReviewRequestCampaignResource extends Resource
                     }),
                 TextColumn::make('eligible_recipients_count')->label(__('Selected leads'))->sortable(),
                 TextColumn::make('sent_count')->label(__('Sent'))->sortable(),
-                TextColumn::make('scheduled_at')->label(__('Scheduled for'))->dateTime(config('app.datetime_format'))->sortable(),
+                TextColumn::make('scheduled_at')
+                    ->label(__('Scheduled for'))
+                    ->state(fn (ReviewRequestCampaign $record): ?string => $record->scheduledAtInTimezone()?->format(config('app.datetime_format')))
+                    ->sortable(),
                 TextColumn::make('last_sent_at')->dateTime(config('app.datetime_format'))->sortable(),
             ])
             ->recordActions([

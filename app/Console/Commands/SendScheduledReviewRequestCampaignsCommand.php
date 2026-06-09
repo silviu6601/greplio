@@ -25,7 +25,7 @@ class SendScheduledReviewRequestCampaignsCommand extends Command
         ReviewRequestCampaign::query()
             ->where('status', ReviewRequestCampaignStatus::SCHEDULED)
             ->whereNotNull('scheduled_at')
-            ->where('scheduled_at', '<=', now())
+            ->where('scheduled_at', '<=', now('UTC'))
             ->orderBy('scheduled_at')
             ->with('tenant')
             ->chunkById(50, function ($campaigns) use ($campaignService, &$processed, &$failed): void {

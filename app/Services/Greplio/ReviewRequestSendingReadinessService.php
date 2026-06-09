@@ -151,7 +151,7 @@ class ReviewRequestSendingReadinessService
             $checklist['scheduled_time'] = $this->checklistItem(
                 'Scheduled time',
                 true,
-                $campaign->scheduled_at?->toDayDateTimeString() ?? 'Not scheduled',
+                $campaign->scheduledAtInTimezone()?->toDayDateTimeString() ?? 'Not scheduled',
             );
         }
 
