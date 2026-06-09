@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Constants\ReputationTaskStatus;
 use App\Constants\ReputationTaskType;
 use Database\Factories\ReputationTaskFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -71,5 +72,13 @@ class ReputationTask extends Model
     public function assignedToUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to_user_id');
+    }
+
+    protected function isOverdue(): Attribute
+    {
+        return Attribute::get(fn (): bool => $this->completed_at === null
+            && $this->due_at !== null
+            && $this->due_at->isPast()
+            && $this->status !== ReputationTaskStatus::COMPLETED);
     }
 }

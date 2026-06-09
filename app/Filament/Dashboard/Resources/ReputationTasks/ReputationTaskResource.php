@@ -10,7 +10,12 @@ use App\Filament\Dashboard\Resources\ReputationTasks\Pages\EditReputationTask;
 use App\Filament\Dashboard\Resources\ReputationTasks\Pages\ListReputationTasks;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReputationTask;
+use App\Models\User;
+use App\Services\Greplio\Access\LocationAccessService;
+use App\Services\Greplio\AlertNotificationDispatcherService;
+use App\Services\Greplio\GreplioAlertService;
 use App\Services\Greplio\ReputationTaskService;
+use App\Services\Greplio\Tasks\ReputationTaskEscalationService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -20,15 +25,18 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 class ReputationTaskResource extends Resource
 {
@@ -52,6 +60,7 @@ class ReputationTaskResource extends Resource
                                     ->label(__('Location'))
                                     ->options(fn () => LocationScopedDashboardResource::locationOptions())
                                     ->searchable()
+                                    ->live()
                                     ->required(),
                                 Select::make('task_type')
                                     ->label(__('Task Type'))
@@ -65,12 +74,19 @@ class ReputationTaskResource extends Resource
                                     ->required(),
                                 Select::make('assigned_to_user_id')
                                     ->label(__('Assigned To'))
-                                    ->options(fn () => Filament::getTenant()
-                                        ->users()
-                                        ->orderBy('name')
-                                        ->pluck('name', 'users.id')
-                                        ->toArray())
-                                    ->searchable(),
+                                    ->options(fn (Get $get) => self::assignableUserOptions($get('location_id') !== null ? (int) $get('location_id') : null))
+                                    ->searchable()
+                                    ->helperText(__('Assigned users will receive reminders based on notification settings.')),
+                                Select::make('metadata.priority')
+                                    ->label(__('Priority'))
+                                    ->options([
+                                        'low' => __('Low'),
+                                        'normal' => __('Normal'),
+                                        'high' => __('High'),
+                                        'critical' => __('Critical'),
+                                    ])
+                                    ->default('normal')
+                                    ->required(),
                                 TextInput::make('title')
                                     ->label(__('Title'))
                                     ->required()
@@ -124,21 +140,32 @@ class ReputationTaskResource extends Resource
                     ->label(__('Status'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => ReputationTaskStatus::options()[$state] ?? str($state)->headline()->toString())
+                    ->color(fn (string $state): string => self::statusColor($state))
                     ->sortable(),
-                TextColumn::make('escalation_status')
+                TextColumn::make('metadata.priority')
+                    ->label(__('Priority'))
+                    ->badge()
+                    ->state(fn (ReputationTask $record): string => (string) ($record->metadata['priority'] ?? 'normal'))
+                    ->formatStateUsing(fn (string $state): string => str($state)->headline()->toString())
+                    ->color(fn (string $state): string => self::priorityColor($state))
+                    ->sortable(false),
+                TextColumn::make('overdue_state')
+                    ->label(__('Overdue'))
+                    ->badge()
+                    ->state(fn (ReputationTask $record): ?string => $record->is_overdue ? __('Overdue') : null)
+                    ->color('danger')
+                    ->placeholder('-'),
+                TextColumn::make('escalation_level')
                     ->label(__('Escalation'))
                     ->badge()
                     ->state(function (ReputationTask $record): ?string {
                         if ((bool) ($record->metadata['escalated'] ?? false)) {
-                            return __('Escalated');
-                        }
-
-                        if (($record->metadata['last_reminded_at'] ?? null) !== null) {
-                            return __('Reminder sent');
+                            return __('Level :level', ['level' => (int) ($record->metadata['escalation_level'] ?? 1)]);
                         }
 
                         return null;
                     })
+                    ->color(fn (?string $state): string => $state === null ? 'gray' : 'warning')
                     ->placeholder('-'),
                 TextColumn::make('assignedToUser.name')
                     ->label(__('Assigned To'))
@@ -148,6 +175,16 @@ class ReputationTaskResource extends Resource
                     ->label(__('Due At'))
                     ->dateTime(config('app.datetime_format'))
                     ->sortable(),
+                TextColumn::make('last_reminded_at')
+                    ->label(__('Last Reminded'))
+                    ->state(fn (ReputationTask $record): ?string => $record->metadata['last_reminded_at'] ?? null)
+                    ->formatStateUsing(fn (?string $state): string => $state ? Carbon::parse($state)->format(config('app.datetime_format')) : '-')
+                    ->placeholder('-'),
+                TextColumn::make('completed_at')
+                    ->label(__('Completed At'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->placeholder('-')
+                    ->toggleable(),
                 TextColumn::make('source')
                     ->label(__('Source'))
                     ->badge()
@@ -166,6 +203,14 @@ class ReputationTaskResource extends Resource
                     ->options(ReputationTaskStatus::options()),
             ])
             ->recordActions([
+                Action::make('assign_to_me')
+                    ->label(__('Assign to me'))
+                    ->visible(fn (ReputationTask $record): bool => $record->assigned_to_user_id !== auth()->id() && self::canManageTasks())
+                    ->action(function (ReputationTask $record, ReputationTaskService $service): void {
+                        $service->updateTask(Filament::getTenant(), $record, [
+                            'assigned_to_user_id' => auth()->id(),
+                        ], auth()->user());
+                    }),
                 Action::make('complete')
                     ->label(__('Mark Complete'))
                     ->visible(fn (ReputationTask $record): bool => $record->status !== ReputationTaskStatus::COMPLETED && self::canManageTasks())
@@ -175,6 +220,28 @@ class ReputationTaskResource extends Resource
                             ->maxLength(255),
                     ])
                     ->action(fn (ReputationTask $record, ReputationTaskService $service, array $data) => $service->markComplete(Filament::getTenant(), $record, $data['proof_upload_path'] ?? null)),
+                Action::make('reopen')
+                    ->label(__('Reopen'))
+                    ->visible(fn (ReputationTask $record): bool => $record->status === ReputationTaskStatus::COMPLETED && self::canManageTasks())
+                    ->action(fn (ReputationTask $record, ReputationTaskService $service) => $service->reopen(Filament::getTenant(), $record)),
+                Action::make('send_reminder')
+                    ->label(__('Send reminder now'))
+                    ->requiresConfirmation()
+                    ->visible(fn (ReputationTask $record): bool => $record->status !== ReputationTaskStatus::COMPLETED && self::canManageTasks())
+                    ->action(function (ReputationTask $record, ReputationTaskEscalationService $escalationService, GreplioAlertService $alertService, AlertNotificationDispatcherService $dispatcher): void {
+                        $alert = $alertService->generateAlertFromReputationTask($record, force: true);
+
+                        if ($alert !== null && ! $alert->wasRecentlyCreated) {
+                            $dispatcher->dispatchAlert($alert);
+                        }
+
+                        $escalationService->markReminded($record);
+
+                        Notification::make()
+                            ->title(__('Reminder sent.'))
+                            ->success()
+                            ->send();
+                    }),
                 Action::make('skip')
                     ->label(__('Skip Task'))
                     ->visible(fn (ReputationTask $record): bool => $record->status !== ReputationTaskStatus::SKIPPED && self::canManageTasks())
@@ -244,7 +311,7 @@ class ReputationTaskResource extends Resource
         }
 
         $count = ReputationTask::query()
-            ->where('tenant_id', Filament::getTenant()->id)
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             ->whereIn('status', [ReputationTaskStatus::OPEN, ReputationTaskStatus::IN_PROGRESS, ReputationTaskStatus::OVERDUE])
             ->count();
 
@@ -270,5 +337,45 @@ class ReputationTaskResource extends Resource
             auth()->user(),
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
         );
+    }
+
+    public static function assignableUserOptions(?int $locationId): array
+    {
+        $tenant = Filament::getTenant();
+        $actor = auth()->user();
+
+        if ($tenant === null || $actor === null || $locationId === null) {
+            return [];
+        }
+
+        $locationAccess = app(LocationAccessService::class);
+        $actorCanAssignAnyTenantUser = $locationAccess->canViewAllLocations($actor, $tenant);
+
+        return $tenant->users()
+            ->orderBy('name')
+            ->get(['users.id', 'users.name'])
+            ->filter(fn (User $user): bool => $actorCanAssignAnyTenantUser || $locationAccess->canAccessLocation($user, $tenant, $locationId))
+            ->pluck('name', 'id')
+            ->toArray();
+    }
+
+    private static function statusColor(string $status): string
+    {
+        return match ($status) {
+            ReputationTaskStatus::COMPLETED => 'success',
+            ReputationTaskStatus::OVERDUE => 'danger',
+            ReputationTaskStatus::IN_PROGRESS => 'info',
+            ReputationTaskStatus::SKIPPED => 'gray',
+            default => 'gray',
+        };
+    }
+
+    private static function priorityColor(string $priority): string
+    {
+        return match ($priority) {
+            'critical' => 'danger',
+            'high' => 'warning',
+            default => 'gray',
+        };
     }
 }

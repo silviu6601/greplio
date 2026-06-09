@@ -12,6 +12,7 @@ use App\Models\Review;
 use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\Access\LocationAccessService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,8 @@ use Illuminate\Support\Facades\DB;
 class ReputationTaskService
 {
     public function __construct(
-        private IndustryOnboardingPackService $industryOnboardingPackService
+        private IndustryOnboardingPackService $industryOnboardingPackService,
+        private LocationAccessService $locationAccessService,
     ) {}
 
     /**
@@ -27,10 +29,11 @@ class ReputationTaskService
      *
      * @throws AuthorizationException
      */
-    public function createForLocation(Tenant $tenant, Location $location, array $data): ReputationTask
+    public function createForLocation(Tenant $tenant, Location $location, array $data, ?User $actor = null): ReputationTask
     {
         $this->ensureLocationBelongsToTenant($tenant, $location);
-        $this->ensureAssignedUserBelongsToTenant($tenant, $data['assigned_to_user_id'] ?? null);
+        $this->ensureActorCanManageLocation($tenant, $location, $actor);
+        $this->ensureAssignedUserCanBeAssigned($tenant, $location, $data['assigned_to_user_id'] ?? null, $actor);
 
         return ReputationTask::query()->create([
             'tenant_id' => $tenant->id,
@@ -54,14 +57,15 @@ class ReputationTaskService
      *
      * @throws AuthorizationException
      */
-    public function updateTask(Tenant $tenant, ReputationTask $task, array $data): ReputationTask
+    public function updateTask(Tenant $tenant, ReputationTask $task, array $data, ?User $actor = null): ReputationTask
     {
         $this->ensureTaskBelongsToTenant($tenant, $task);
         $location = Location::query()
             ->where('tenant_id', $tenant->id)
             ->findOrFail($data['location_id'] ?? $task->location_id);
 
-        $this->ensureAssignedUserBelongsToTenant($tenant, $data['assigned_to_user_id'] ?? null);
+        $this->ensureActorCanManageLocation($tenant, $location, $actor);
+        $this->ensureAssignedUserCanBeAssigned($tenant, $location, $data['assigned_to_user_id'] ?? null, $actor);
 
         $task->update([
             'location_id' => $location->id,
@@ -93,6 +97,21 @@ class ReputationTaskService
             'status' => ReputationTaskStatus::COMPLETED,
             'completed_at' => now(),
             'proof_upload_path' => $proofUploadPath ?? $task->proof_upload_path,
+        ]);
+
+        return $task->refresh();
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    public function reopen(Tenant $tenant, ReputationTask $task): ReputationTask
+    {
+        $this->ensureTaskBelongsToTenant($tenant, $task);
+
+        $task->update([
+            'status' => ReputationTaskStatus::OPEN,
+            'completed_at' => null,
         ]);
 
         return $task->refresh();
@@ -207,7 +226,21 @@ class ReputationTaskService
     /**
      * @throws AuthorizationException
      */
-    private function ensureAssignedUserBelongsToTenant(Tenant $tenant, mixed $assignedToUserId): void
+    private function ensureActorCanManageLocation(Tenant $tenant, Location $location, ?User $actor): void
+    {
+        if ($actor === null) {
+            return;
+        }
+
+        if (! $this->locationAccessService->canAccessLocation($actor, $tenant, $location)) {
+            throw new AuthorizationException('You are not authorized to manage reputation tasks for this location.');
+        }
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    private function ensureAssignedUserCanBeAssigned(Tenant $tenant, Location $location, mixed $assignedToUserId, ?User $actor): void
     {
         if ($assignedToUserId === null) {
             return;
@@ -217,6 +250,12 @@ class ReputationTaskService
 
         if ($user === null || ! $user->canAccessTenant($tenant)) {
             throw new AuthorizationException('You are not authorized to assign this reputation task to that user.');
+        }
+
+        if ($actor !== null
+            && ! $this->locationAccessService->canViewAllLocations($actor, $tenant)
+            && ! $this->locationAccessService->canAccessLocation($user, $tenant, $location)) {
+            throw new AuthorizationException('The assigned user cannot access this task location.');
         }
     }
 

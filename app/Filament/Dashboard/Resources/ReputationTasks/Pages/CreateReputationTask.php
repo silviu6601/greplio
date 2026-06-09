@@ -17,6 +17,6 @@ class CreateReputationTask extends CreateRecord
     {
         $location = LocationScopedDashboardResource::locations()->findOrFail($data['location_id']);
 
-        return app(ReputationTaskService::class)->createForLocation(Filament::getTenant(), $location, $data);
+        return app(ReputationTaskService::class)->createForLocation(Filament::getTenant(), $location, $data, auth()->user());
     }
 }

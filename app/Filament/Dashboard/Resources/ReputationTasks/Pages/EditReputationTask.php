@@ -22,6 +22,6 @@ class EditReputationTask extends EditRecord
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        return app(ReputationTaskService::class)->updateTask(Filament::getTenant(), $record, $data);
+        return app(ReputationTaskService::class)->updateTask(Filament::getTenant(), $record, $data, auth()->user());
     }
 }

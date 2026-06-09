@@ -330,9 +330,11 @@ class GreplioAlertService
         return false;
     }
 
-    public function generateAlertFromReputationTask(ReputationTask $task): ?GreplioAlert
+    public function generateAlertFromReputationTask(ReputationTask $task, bool $force = false): ?GreplioAlert
     {
-        if ($task->status !== ReputationTaskStatus::OVERDUE && ($task->due_at === null || $task->due_at->isFuture())) {
+        $isOverdue = $task->status === ReputationTaskStatus::OVERDUE || ($task->due_at !== null && $task->due_at->isPast());
+
+        if (! $force && ! $isOverdue) {
             return null;
         }
 
@@ -341,7 +343,7 @@ class GreplioAlertService
         return $this->createAlert($task->tenant, $task->location, GreplioAlertType::TASK_OVERDUE, 'task:overdue:'.$task->id, [
             'reputation_task_id' => $task->id,
             'severity' => (bool) ($task->metadata['escalated'] ?? false) ? GreplioAlertSeverity::CRITICAL : GreplioAlertSeverity::WARNING,
-            'title' => 'Reputation task overdue',
+            'title' => $isOverdue ? 'Reputation task overdue' : 'Reputation task reminder',
             'message' => $task->title,
         ]);
     }
