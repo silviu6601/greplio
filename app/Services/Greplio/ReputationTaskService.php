@@ -45,6 +45,8 @@ class ReputationTaskService
             'due_at' => $data['due_at'] ?? null,
             'assigned_to_user_id' => $data['assigned_to_user_id'] ?? null,
             'proof_upload_path' => $data['proof_upload_path'] ?? null,
+            'completion_note' => $data['completion_note'] ?? null,
+            'reopen_note' => $data['reopen_note'] ?? null,
             'recurrence' => $data['recurrence'] ?? null,
             'source' => $data['source'] ?? 'manual',
             'source_key' => $data['source_key'] ?? null,
@@ -77,6 +79,8 @@ class ReputationTaskService
             'completed_at' => $data['completed_at'] ?? $task->completed_at,
             'assigned_to_user_id' => $data['assigned_to_user_id'] ?? null,
             'proof_upload_path' => $data['proof_upload_path'] ?? $task->proof_upload_path,
+            'completion_note' => $data['completion_note'] ?? $task->completion_note,
+            'reopen_note' => $data['reopen_note'] ?? $task->reopen_note,
             'recurrence' => $data['recurrence'] ?? $task->recurrence,
             'source' => $data['source'] ?? $task->source,
             'source_key' => $data['source_key'] ?? $task->source_key,
@@ -89,14 +93,17 @@ class ReputationTaskService
     /**
      * @throws AuthorizationException
      */
-    public function markComplete(Tenant $tenant, ReputationTask $task, ?string $proofUploadPath = null): ReputationTask
+    public function markComplete(Tenant $tenant, ReputationTask $task, ?string $proofUploadPath = null, ?User $actor = null, ?string $completionNote = null): ReputationTask
     {
         $this->ensureTaskBelongsToTenant($tenant, $task);
+        $this->ensureActorCanManageLocation($tenant, $task->location, $actor);
 
         $task->update([
             'status' => ReputationTaskStatus::COMPLETED,
             'completed_at' => now(),
+            'completed_by_user_id' => $actor?->id,
             'proof_upload_path' => $proofUploadPath ?? $task->proof_upload_path,
+            'completion_note' => $completionNote ?? $task->completion_note,
         ]);
 
         return $task->refresh();
@@ -105,13 +112,18 @@ class ReputationTaskService
     /**
      * @throws AuthorizationException
      */
-    public function reopen(Tenant $tenant, ReputationTask $task): ReputationTask
+    public function reopen(Tenant $tenant, ReputationTask $task, ?User $actor = null, ?string $reopenNote = null): ReputationTask
     {
         $this->ensureTaskBelongsToTenant($tenant, $task);
+        $this->ensureActorCanManageLocation($tenant, $task->location, $actor);
 
         $task->update([
             'status' => ReputationTaskStatus::OPEN,
             'completed_at' => null,
+            'completed_by_user_id' => null,
+            'reopened_at' => now(),
+            'reopened_by_user_id' => $actor?->id,
+            'reopen_note' => $reopenNote ?? $task->reopen_note,
         ]);
 
         return $task->refresh();

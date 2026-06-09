@@ -103,6 +103,14 @@ class ReputationTaskResource extends Resource
                                 TextInput::make('proof_upload_path')
                                     ->label(__('Completion Note / Proof Path'))
                                     ->maxLength(255),
+                                Textarea::make('completion_note')
+                                    ->label(__('Completion Note'))
+                                    ->rows(2)
+                                    ->columnSpanFull(),
+                                Textarea::make('reopen_note')
+                                    ->label(__('Reopen Note'))
+                                    ->rows(2)
+                                    ->columnSpanFull(),
                                 TextInput::make('recurrence')
                                     ->label(__('Recurrence'))
                                     ->maxLength(255),
@@ -185,6 +193,19 @@ class ReputationTaskResource extends Resource
                     ->dateTime(config('app.datetime_format'))
                     ->placeholder('-')
                     ->toggleable(),
+                TextColumn::make('completedBy.name')
+                    ->label(__('Completed By'))
+                    ->placeholder('-')
+                    ->toggleable(),
+                TextColumn::make('reopened_at')
+                    ->label(__('Reopened At'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->placeholder('-')
+                    ->toggleable(),
+                TextColumn::make('reopenedBy.name')
+                    ->label(__('Reopened By'))
+                    ->placeholder('-')
+                    ->toggleable(),
                 TextColumn::make('source')
                     ->label(__('Source'))
                     ->badge()
@@ -218,12 +239,20 @@ class ReputationTaskResource extends Resource
                         TextInput::make('proof_upload_path')
                             ->label(__('Completion Note / Proof Path'))
                             ->maxLength(255),
+                        Textarea::make('completion_note')
+                            ->label(__('Completion Note'))
+                            ->rows(2),
                     ])
-                    ->action(fn (ReputationTask $record, ReputationTaskService $service, array $data) => $service->markComplete(Filament::getTenant(), $record, $data['proof_upload_path'] ?? null)),
+                    ->action(fn (ReputationTask $record, ReputationTaskService $service, array $data) => $service->markComplete(Filament::getTenant(), $record, $data['proof_upload_path'] ?? null, auth()->user(), $data['completion_note'] ?? null)),
                 Action::make('reopen')
                     ->label(__('Reopen'))
                     ->visible(fn (ReputationTask $record): bool => $record->status === ReputationTaskStatus::COMPLETED && self::canManageTasks())
-                    ->action(fn (ReputationTask $record, ReputationTaskService $service) => $service->reopen(Filament::getTenant(), $record)),
+                    ->schema([
+                        Textarea::make('reopen_note')
+                            ->label(__('Reopen Note'))
+                            ->rows(2),
+                    ])
+                    ->action(fn (ReputationTask $record, ReputationTaskService $service, array $data) => $service->reopen(Filament::getTenant(), $record, auth()->user(), $data['reopen_note'] ?? null)),
                 Action::make('send_reminder')
                     ->label(__('Send reminder now'))
                     ->requiresConfirmation()
@@ -264,7 +293,7 @@ class ReputationTaskResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['location', 'assignedToUser'])
+            ->with(['location', 'assignedToUser', 'completedBy', 'reopenedBy'])
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 

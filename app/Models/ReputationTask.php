@@ -24,8 +24,13 @@ class ReputationTask extends Model
         'description',
         'due_at',
         'completed_at',
+        'completed_by_user_id',
+        'reopened_by_user_id',
+        'reopened_at',
         'assigned_to_user_id',
         'proof_upload_path',
+        'completion_note',
+        'reopen_note',
         'recurrence',
         'source',
         'source_key',
@@ -42,6 +47,7 @@ class ReputationTask extends Model
         return [
             'due_at' => 'datetime',
             'completed_at' => 'datetime',
+            'reopened_at' => 'datetime',
             'metadata' => 'array',
         ];
     }
@@ -72,6 +78,16 @@ class ReputationTask extends Model
     public function assignedToUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to_user_id');
+    }
+
+    public function completedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'completed_by_user_id');
+    }
+
+    public function reopenedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reopened_by_user_id');
     }
 
     protected function isOverdue(): Attribute

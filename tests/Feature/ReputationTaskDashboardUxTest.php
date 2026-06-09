@@ -85,6 +85,7 @@ class ReputationTaskDashboardUxTest extends FeatureTest
     {
         [$tenant, $location] = $this->tenantLocations();
         $manager = $this->managerForLocation($tenant, $location);
+        $completedBy = $this->managerForLocation($tenant, $location, 'Completion Owner');
         ReputationTask::factory()->create([
             'location_id' => $location->id,
             'title' => 'Escalated overdue task',
@@ -97,6 +98,13 @@ class ReputationTaskDashboardUxTest extends FeatureTest
                 'last_reminded_at' => now()->subHour()->toISOString(),
             ],
         ]);
+        ReputationTask::factory()->create([
+            'location_id' => $location->id,
+            'title' => 'Completed audit task',
+            'status' => ReputationTaskStatus::COMPLETED,
+            'completed_at' => now(),
+            'completed_by_user_id' => $completedBy->id,
+        ]);
 
         $this->actingAsDashboardUser($manager, $tenant);
 
@@ -105,7 +113,9 @@ class ReputationTaskDashboardUxTest extends FeatureTest
             ->assertSee('Overdue')
             ->assertSee('Critical')
             ->assertSee('Level 2')
-            ->assertSee('Last Reminded');
+            ->assertSee('Last Reminded')
+            ->assertSee('Completed By')
+            ->assertSee('Completion Owner');
     }
 
     public function test_task_actions_assign_complete_reopen_and_send_reminder(): void
@@ -126,8 +136,12 @@ class ReputationTaskDashboardUxTest extends FeatureTest
 
         Livewire::test(ListReputationTasks::class)
             ->callTableAction('assign_to_me', $task)
-            ->callTableAction('complete', $task)
-            ->callTableAction('reopen', $task)
+            ->callTableAction('complete', $task, [
+                'completion_note' => 'Customer replied.',
+            ])
+            ->callTableAction('reopen', $task, [
+                'reopen_note' => 'Needs another pass.',
+            ])
             ->callTableAction('send_reminder', $task);
 
         $task->refresh();
@@ -135,11 +149,53 @@ class ReputationTaskDashboardUxTest extends FeatureTest
         $this->assertSame($manager->id, $task->assigned_to_user_id);
         $this->assertSame(ReputationTaskStatus::OPEN, $task->status);
         $this->assertNull($task->completed_at);
+        $this->assertNull($task->completed_by_user_id);
+        $this->assertSame($manager->id, $task->reopened_by_user_id);
+        $this->assertNotNull($task->reopened_at);
+        $this->assertSame('Customer replied.', $task->completion_note);
+        $this->assertSame('Needs another pass.', $task->reopen_note);
         $this->assertNotNull($task->metadata['last_reminded_at'] ?? null);
         $this->assertGreaterThan(0, AlertNotificationDelivery::query()
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $manager->id)
             ->count());
+    }
+
+    public function test_mark_complete_records_completed_by_relation(): void
+    {
+        [$tenant, $location] = $this->tenantLocations();
+        $manager = $this->managerForLocation($tenant, $location);
+        $task = ReputationTask::factory()->create(['location_id' => $location->id]);
+
+        $task = app(ReputationTaskService::class)->markComplete($tenant, $task, actor: $manager, completionNote: 'Done.');
+
+        $this->assertSame($manager->id, $task->completed_by_user_id);
+        $this->assertSame('Done.', $task->completion_note);
+        $this->assertSame($manager->id, $task->completedBy->id);
+    }
+
+    public function test_restricted_user_cannot_complete_task_outside_assigned_location(): void
+    {
+        [$tenant, $location, $otherLocation] = $this->tenantLocations();
+        $manager = $this->managerForLocation($tenant, $location);
+        $task = ReputationTask::factory()->create(['location_id' => $otherLocation->id]);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(ReputationTaskService::class)->markComplete($tenant, $task, actor: $manager);
+    }
+
+    public function test_hq_admin_can_complete_tenant_task(): void
+    {
+        [$tenant, $location] = $this->tenantLocations();
+        $admin = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $admin, TenancyPermissionConstants::ROLE_ADMIN);
+        $task = ReputationTask::factory()->create(['location_id' => $location->id]);
+
+        $task = app(ReputationTaskService::class)->markComplete($tenant, $task, actor: $admin);
+
+        $this->assertSame(ReputationTaskStatus::COMPLETED, $task->status);
+        $this->assertSame($admin->id, $task->completed_by_user_id);
     }
 
     public function test_completed_tasks_are_not_treated_as_overdue(): void
