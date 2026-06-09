@@ -7,6 +7,7 @@ use App\Constants\ReviewRequestChannel;
 use App\Constants\ReviewRequestRecipientStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\EditReviewRequestCampaign;
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\RelationManagers\CampaignRecipientsRelationManager;
 use App\Models\Location;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestCampaignRecipient;
@@ -181,8 +182,13 @@ class ReviewRequestReadinessTest extends FeatureTest
         Filament::setTenant($campaign->tenant);
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->assertSee('No selected eligible leads')
-            ->callAction('addRecipient', [
+            ->assertSee('No selected eligible leads');
+
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->callTableAction('addLead', null, [
                 'first_name' => 'Sam',
                 'last_name' => 'Ready',
                 'phone' => '+15555550124',
@@ -192,7 +198,9 @@ class ReviewRequestReadinessTest extends FeatureTest
                 'consent_source' => 'manual',
                 'consented_at' => now()->toDateTimeString(),
             ])
-            ->assertHasNoActionErrors()
+            ->assertHasNoTableActionErrors();
+
+        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
             ->assertSee('Ready to send')
             ->assertSee('Ready to send to 1 selected leads.');
     }
@@ -210,14 +218,19 @@ class ReviewRequestReadinessTest extends FeatureTest
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($campaign->tenant);
 
-        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->callAction('pasteCsv', [
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->callTableAction('pasteCsv', null, [
                 'csv_content' => implode("\n", [
                     'first_name,last_name,email,phone,email_consent,sms_consent,channel_preference,consent_source,consented_at,consent_note',
                     'Csv,Ready,,+15555550125,no,yes,sms,csv,2026-06-01 10:00:00,Asked at checkout',
                 ]),
             ])
-            ->assertHasNoActionErrors()
+            ->assertHasNoTableActionErrors();
+
+        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
             ->assertSee('Ready to send')
             ->assertSee('Ready to send to 1 selected leads.');
     }

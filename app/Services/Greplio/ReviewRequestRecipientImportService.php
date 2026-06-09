@@ -119,7 +119,17 @@ class ReviewRequestRecipientImportService
                 $seenIdentities[] = $identity;
             }
 
-            $recipient = $this->findExistingRecipient($tenant, $location, $normalized);
+            [$recipient, $identityConflict] = $this->findExistingRecipient($tenant, $location, $normalized);
+
+            if ($identityConflict) {
+                $summary['skipped_rows']++;
+                $summary['row_errors'][] = [
+                    'row' => $rowNumber,
+                    'reason' => 'This email and phone number belong to different existing leads. Please choose one existing lead or use a different email/phone.',
+                ];
+
+                continue;
+            }
 
             if ($recipient === null) {
                 $recipient = ReviewRequestRecipient::query()->create([
@@ -210,30 +220,34 @@ class ReviewRequestRecipientImportService
 
     /**
      * @param  array<string, mixed>  $data
+     * @return array{0: ReviewRequestRecipient|null, 1: bool}
      */
-    private function findExistingRecipient(Tenant $tenant, Location $location, array $data): ?ReviewRequestRecipient
+    private function findExistingRecipient(Tenant $tenant, Location $location, array $data): array
     {
+        $existingByEmail = null;
+        $existingByPhone = null;
+
         if (filled($data['email'] ?? null)) {
-            $recipient = ReviewRequestRecipient::query()
+            $existingByEmail = ReviewRequestRecipient::query()
                 ->where('tenant_id', $tenant->id)
                 ->where('location_id', $location->id)
                 ->where('email', $data['email'])
                 ->first();
-
-            if ($recipient !== null) {
-                return $recipient;
-            }
         }
 
         if (filled($data['phone_normalized'] ?? null)) {
-            return ReviewRequestRecipient::query()
+            $existingByPhone = ReviewRequestRecipient::query()
                 ->where('tenant_id', $tenant->id)
                 ->where('location_id', $location->id)
                 ->where('phone_normalized', $data['phone_normalized'])
                 ->first();
         }
 
-        return null;
+        if ($existingByEmail !== null && $existingByPhone !== null && $existingByEmail->isNot($existingByPhone)) {
+            return [null, true];
+        }
+
+        return [$existingByEmail ?? $existingByPhone, false];
     }
 
     /**
@@ -244,10 +258,17 @@ class ReviewRequestRecipientImportService
     {
         $data = [];
 
-        foreach (['email', 'phone', 'phone_normalized'] as $identityField) {
-            if (! filled($recipient->{$identityField}) && filled($normalized[$identityField] ?? null)) {
-                $data[$identityField] = $normalized[$identityField];
-            }
+        if (! filled($recipient->email) && filled($normalized['email'] ?? null) && ! $this->emailBelongsToAnotherRecipient($recipient, (string) $normalized['email'])) {
+            $data['email'] = $normalized['email'];
+        }
+
+        if (
+            ! filled($recipient->phone_normalized)
+            && filled($normalized['phone_normalized'] ?? null)
+            && ! $this->phoneBelongsToAnotherRecipient($recipient, (string) $normalized['phone_normalized'])
+        ) {
+            $data['phone'] = $normalized['phone'];
+            $data['phone_normalized'] = $normalized['phone_normalized'];
         }
 
         foreach (['first_name', 'last_name', 'channel_preference', 'consent_source', 'consented_at', 'consent_note'] as $field) {
@@ -265,5 +286,25 @@ class ReviewRequestRecipientImportService
         }
 
         return $data;
+    }
+
+    private function emailBelongsToAnotherRecipient(ReviewRequestRecipient $recipient, string $email): bool
+    {
+        return ReviewRequestRecipient::query()
+            ->where('tenant_id', $recipient->tenant_id)
+            ->where('location_id', $recipient->location_id)
+            ->whereKeyNot($recipient->id)
+            ->where('email', $email)
+            ->exists();
+    }
+
+    private function phoneBelongsToAnotherRecipient(ReviewRequestRecipient $recipient, string $phoneNormalized): bool
+    {
+        return ReviewRequestRecipient::query()
+            ->where('tenant_id', $recipient->tenant_id)
+            ->where('location_id', $recipient->location_id)
+            ->whereKeyNot($recipient->id)
+            ->where('phone_normalized', $phoneNormalized)
+            ->exists();
     }
 }

@@ -8,9 +8,89 @@ use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRequestRecipient;
 use App\Services\Greplio\ReviewRequestCampaignService;
 use App\Services\Greplio\ReviewRequestRecipientImportService;
+use Illuminate\Validation\ValidationException;
 
 class ReviewRequestDuplicateLeadTest extends FeatureTest
 {
+    public function test_manual_add_with_email_from_one_lead_and_phone_from_another_returns_friendly_validation(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $campaign = ReviewRequestCampaign::factory()->create(['location_id' => $location->id]);
+        $emailLead = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email' => 'email-owner@example.com',
+            'phone' => null,
+            'phone_normalized' => null,
+        ]);
+        $phoneLead = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email' => 'phone-owner@example.com',
+            'phone' => '+15555550199',
+            'phone_normalized' => '+15555550199',
+        ]);
+
+        try {
+            app(ReviewRequestCampaignService::class)->addRecipient($campaign, [
+                'email' => 'email-owner@example.com',
+                'phone' => '+15555550199',
+                'email_consent' => true,
+                'sms_consent' => true,
+                'channel_preference' => 'both',
+            ]);
+
+            $this->fail('Expected a friendly validation exception for conflicting lead identity.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(
+                'This email and phone number belong to different existing leads. Please choose one existing lead or use a different email/phone.',
+                $exception->validator->errors()->first('contact'),
+            );
+        }
+
+        $this->assertSame(2, ReviewRequestRecipient::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('location_id', $location->id)
+            ->count());
+        $this->assertNull($emailLead->refresh()->phone_normalized);
+        $this->assertSame('+15555550199', $phoneLead->refresh()->phone_normalized);
+        $this->assertSame(0, ReviewRequestCampaignRecipient::query()->where('campaign_id', $campaign->id)->count());
+    }
+
+    public function test_csv_row_with_email_from_one_lead_and_phone_from_another_is_skipped(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email' => 'csv-email-owner@example.com',
+            'phone' => null,
+            'phone_normalized' => null,
+        ]);
+        ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email' => 'csv-phone-owner@example.com',
+            'phone' => '+15555550198',
+            'phone_normalized' => '+15555550198',
+        ]);
+
+        $summary = app(ReviewRequestRecipientImportService::class)->import($tenant, $location, implode("\n", [
+            'first_name,last_name,email,phone,email_consent,sms_consent,channel_preference',
+            'Conflict,Lead,csv-email-owner@example.com,+15555550198,yes,yes,both',
+            'Valid,Lead,valid-conflict-import@example.com,,yes,no,email',
+        ]));
+
+        $this->assertSame(2, $summary['total_rows']);
+        $this->assertSame(1, $summary['imported_rows']);
+        $this->assertSame(1, $summary['skipped_rows']);
+        $this->assertSame('This email and phone number belong to different existing leads. Please choose one existing lead or use a different email/phone.', $summary['row_errors'][0]['reason']);
+        $this->assertTrue(ReviewRequestRecipient::query()->where('email', 'valid-conflict-import@example.com')->exists());
+        $this->assertFalse(in_array(null, $summary['recipient_ids'], true));
+    }
+
     public function test_existing_email_lead_can_be_attached_to_same_campaign_without_crashing_or_duplicating(): void
     {
         $tenant = $this->createTenant();

@@ -19,6 +19,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class ReviewRequestCampaignService
@@ -439,27 +440,32 @@ class ReviewRequestCampaignService
      */
     private function findExistingRecipient(ReviewRequestCampaign $campaign, array $normalized): ?ReviewRequestRecipient
     {
+        $existingByEmail = null;
+        $existingByPhone = null;
+
         if (filled($normalized['email'])) {
-            $recipient = ReviewRequestRecipient::query()
+            $existingByEmail = ReviewRequestRecipient::query()
                 ->where('tenant_id', $campaign->tenant_id)
                 ->where('location_id', $campaign->location_id)
                 ->where('email', $normalized['email'])
                 ->first();
-
-            if ($recipient !== null) {
-                return $recipient;
-            }
         }
 
         if (filled($normalized['phone_normalized'])) {
-            return ReviewRequestRecipient::query()
+            $existingByPhone = ReviewRequestRecipient::query()
                 ->where('tenant_id', $campaign->tenant_id)
                 ->where('location_id', $campaign->location_id)
                 ->where('phone_normalized', $normalized['phone_normalized'])
                 ->first();
         }
 
-        return null;
+        if ($existingByEmail !== null && $existingByPhone !== null && $existingByEmail->isNot($existingByPhone)) {
+            throw ValidationException::withMessages([
+                'contact' => __('This email and phone number belong to different existing leads. Please choose one existing lead or use a different email/phone.'),
+            ]);
+        }
+
+        return $existingByEmail ?? $existingByPhone;
     }
 
     /**
@@ -470,10 +476,17 @@ class ReviewRequestCampaignService
     {
         $data = [];
 
-        foreach (['email', 'phone', 'phone_normalized'] as $identityField) {
-            if (! filled($recipient->{$identityField}) && filled($normalized[$identityField] ?? null)) {
-                $data[$identityField] = $normalized[$identityField];
-            }
+        if (! filled($recipient->email) && filled($normalized['email'] ?? null) && ! $this->emailBelongsToAnotherRecipient($recipient, (string) $normalized['email'])) {
+            $data['email'] = $normalized['email'];
+        }
+
+        if (
+            ! filled($recipient->phone_normalized)
+            && filled($normalized['phone_normalized'] ?? null)
+            && ! $this->phoneBelongsToAnotherRecipient($recipient, (string) $normalized['phone_normalized'])
+        ) {
+            $data['phone'] = $normalized['phone'];
+            $data['phone_normalized'] = $normalized['phone_normalized'];
         }
 
         foreach (['first_name', 'last_name', 'channel_preference', 'consent_source', 'consented_at', 'consent_note'] as $field) {
@@ -491,6 +504,26 @@ class ReviewRequestCampaignService
         }
 
         return $data;
+    }
+
+    private function emailBelongsToAnotherRecipient(ReviewRequestRecipient $recipient, string $email): bool
+    {
+        return ReviewRequestRecipient::query()
+            ->where('tenant_id', $recipient->tenant_id)
+            ->where('location_id', $recipient->location_id)
+            ->whereKeyNot($recipient->id)
+            ->where('email', $email)
+            ->exists();
+    }
+
+    private function phoneBelongsToAnotherRecipient(ReviewRequestRecipient $recipient, string $phoneNormalized): bool
+    {
+        return ReviewRequestRecipient::query()
+            ->where('tenant_id', $recipient->tenant_id)
+            ->where('location_id', $recipient->location_id)
+            ->whereKeyNot($recipient->id)
+            ->where('phone_normalized', $phoneNormalized)
+            ->exists();
     }
 
     /**

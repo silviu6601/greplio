@@ -117,10 +117,10 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         Filament::setTenant($tenant);
 
         Livewire::test(CreateReviewRequestCampaign::class)
-            ->assertSee('Campaign')
-            ->assertSee('Message')
-            ->assertSee('Leads')
-            ->assertSee('Send or Schedule')
+            ->assertSee('Step 1: Campaign')
+            ->assertSee('Step 2: Message')
+            ->assertSee('Step 3: Leads')
+            ->assertSee('Step 4: Send or schedule')
             ->assertSee('Review link preview')
             ->assertSee('Advanced review link override')
             ->assertSee('Review Sending Settings')
@@ -186,14 +186,22 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         Filament::setTenant($tenant);
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->assertSee('Add Lead')
-            ->assertSee('Import Leads')
             ->assertSee('Download Sample CSV')
             ->assertSee('Export Campaign Leads')
             ->assertSee('Preview')
             ->assertSee('Send Now')
             ->assertSee('Schedule')
             ->assertSee('Settings');
+
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->assertSee('Leads')
+            ->assertSee('Upload a CSV or add leads manually. Only selected eligible leads receive this campaign.')
+            ->assertSee('Import Leads')
+            ->assertSee('Add Lead')
+            ->assertSee('Actions');
     }
 
     public function test_edit_page_manual_add_contact_attaches_contact_to_campaign(): void
@@ -214,8 +222,11 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($tenant);
 
-        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->callAction('addRecipient', [
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->callTableAction('addLead', null, [
                 'first_name' => 'Ana',
                 'last_name' => 'Example',
                 'email' => 'ana@example.com',
@@ -223,7 +234,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
                 'sms_consent' => false,
                 'channel_preference' => 'email',
             ])
-            ->assertHasNoActionErrors();
+            ->assertHasNoTableActionErrors();
 
         $recipient = ReviewRequestRecipient::query()
             ->where('tenant_id', $tenant->id)
@@ -257,11 +268,14 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($tenant);
 
-        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->callAction('pasteCsv', [
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->callTableAction('pasteCsv', null, [
                 'csv_content' => "first_name,last_name,email,phone,email_consent,sms_consent,channel_preference\nMark,Example,mark@example.com,,yes,no,email",
             ])
-            ->assertHasNoActionErrors();
+            ->assertHasNoTableActionErrors();
 
         $recipient = ReviewRequestRecipient::query()
             ->where('tenant_id', $tenant->id)
@@ -296,13 +310,12 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($tenant);
 
-        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->callAction('importCsv')
-            ->assertHasNoActionErrors();
-
-        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->assertActionHasUrl(
-                'importCsv',
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->assertTableActionHasUrl(
+                'uploadCsv',
                 ReviewRequestCampaignResource::getUrl('import-leads', ['record' => $campaign->id]),
             );
     }

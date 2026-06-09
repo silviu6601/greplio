@@ -14,7 +14,6 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -101,54 +100,6 @@ class EditReviewRequestCampaign extends EditRecord
                 ->icon('heroicon-o-cog-6-tooth')
                 ->url(fn (): string => $this->settingsUrl()),
             ActionGroup::make([
-                Action::make('addRecipient')
-                    ->label(__('Add Lead'))
-                    ->icon('heroicon-o-user-plus')
-                    ->schema(ReviewRequestCampaignResource::recipientActionSchema())
-                    ->action(function (array $data): void {
-                        app(ReviewRequestCampaignService::class)->addRecipient($this->record, $data);
-                        $this->record->refresh();
-                    }),
-                Action::make('importCsv')
-                    ->label(__('Import Leads'))
-                    ->icon('heroicon-o-arrow-up-tray')
-                    ->url(fn (): string => ReviewRequestCampaignResource::getUrl('import-leads', ['record' => $this->record])),
-                Action::make('pasteCsv')
-                    ->label(__('Paste CSV content'))
-                    ->icon('heroicon-o-clipboard-document')
-                    ->modalHeading(__('Paste CSV Content'))
-                    ->schema([
-                        Textarea::make('csv_content')
-                            ->label(__('CSV content'))
-                            ->helperText(__('Paste CSV rows here if file upload is restricted. Duplicates are skipped and existing leads are reused.'))
-                            ->required()
-                            ->rows(10),
-                    ])
-                    ->action(function (array $data): void {
-                        $csvContent = (string) ($data['csv_content'] ?? '');
-
-                        if (! filled($csvContent)) {
-                            Notification::make()->title(__('Upload a CSV file or paste CSV content.'))->danger()->send();
-
-                            return;
-                        }
-
-                        $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
-                        $summary = app(ReviewRequestCampaignService::class)->importRecipients($this->record->refresh(), $csvContent);
-                        $this->record->refresh();
-                        Notification::make()
-                            ->title(__('Imported :imported leads. Skipped :skipped rows.', [
-                                'imported' => $summary['imported_rows'],
-                                'skipped' => $summary['skipped_rows'],
-                            ]))
-                            ->body(__('Total rows: :total. Duplicates: :duplicates. Invalid: :invalid.', [
-                                'total' => $summary['total_rows'],
-                                'duplicates' => $summary['duplicate_rows'],
-                                'invalid' => $summary['invalid_rows'],
-                            ]))
-                            ->success()
-                            ->send();
-                    }),
                 Action::make('downloadSampleCsv')
                     ->label(__('Download Sample CSV'))
                     ->icon('heroicon-o-arrow-down-tray')

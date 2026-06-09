@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\EditReviewRequestCampaign;
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\RelationManagers\CampaignRecipientsRelationManager;
 use App\Models\Location;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestRecipient;
@@ -28,14 +29,17 @@ class ReviewRequestCsvUploadTest extends FeatureTest
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($tenant);
 
-        Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
-            ->callAction('pasteCsv', [
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->callTableAction('pasteCsv', null, [
                 'csv_content' => implode("\n", [
                     'first_name,last_name,email,phone,email_consent,sms_consent,channel_preference,consent_source,consented_at,consent_note',
                     'Ana,Example,ana-upload@example.com,,yes,no,email,csv,2026-06-01 10:00:00,Asked at checkout',
                 ]),
             ])
-            ->assertHasNoActionErrors();
+            ->assertHasNoTableActionErrors();
 
         $recipient = ReviewRequestRecipient::query()->where('email', 'ana-upload@example.com')->firstOrFail();
 

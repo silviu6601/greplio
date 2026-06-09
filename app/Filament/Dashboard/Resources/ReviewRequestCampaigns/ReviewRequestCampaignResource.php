@@ -58,8 +58,8 @@ class ReviewRequestCampaignResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make(__('Campaign'))
-                ->description(__('Choose the location and channel. Greplio pulls the review link from that location or its review asset.'))
+            Section::make(__('Step 1: Campaign'))
+                ->description(__('Choose the location, channel, and review link for this request.'))
                 ->schema([
                     Grid::make(2)->schema([
                         TextInput::make('name')
@@ -128,8 +128,8 @@ class ReviewRequestCampaignResource extends Resource
                         ->columnSpanFull(),
                 ])
                 ->columnSpanFull(),
-            Section::make(__('Message'))
-                ->description(__('Start from a safe template and review the wording.'))
+            Section::make(__('Step 2: Message'))
+                ->description(__('Start from a safe template, then review the wording before sending.'))
                 ->schema([
                     Select::make('review_request_template_id')
                         ->label(__('Template'))
@@ -177,8 +177,8 @@ class ReviewRequestCampaignResource extends Resource
                         ->info(),
                 ])
                 ->columnSpanFull(),
-            Section::make(__('Leads'))
-                ->description(__('Upload a CSV or add leads manually after saving this campaign. Leads appear in a selectable table on the builder page.'))
+            Section::make(__('Step 3: Leads'))
+                ->description(__('Upload a CSV or add leads manually. Only selected eligible leads receive this campaign.'))
                 ->schema([
                     View::make('filament.dashboard.review-request-contact-step')
                         ->viewData([
@@ -186,8 +186,8 @@ class ReviewRequestCampaignResource extends Resource
                         ]),
                 ])
                 ->columnSpanFull(),
-            Section::make(__('Send or Schedule'))
-                ->description(__('Check readiness, then send now or schedule from the builder page.'))
+            Section::make(__('Step 4: Send or schedule'))
+                ->description(__('Check readiness, then send now or schedule when every item is ready.'))
                 ->schema([
                     View::make('filament.dashboard.review-request-send-step'),
                     Callout::make(__('Sending is not ready yet'))
@@ -237,7 +237,17 @@ class ReviewRequestCampaignResource extends Resource
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('location.name')->label(__('Location'))->sortable(),
                 TextColumn::make('channel')->badge()->formatStateUsing(fn (string $state): string => ReviewRequestChannel::options()[$state] ?? $state),
-                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state): string => ReviewRequestCampaignStatus::options()[$state] ?? $state),
+                TextColumn::make('status')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => ReviewRequestCampaignStatus::options()[$state] ?? $state)
+                    ->color(fn (string $state): string => match ($state) {
+                        ReviewRequestCampaignStatus::DRAFT => 'gray',
+                        ReviewRequestCampaignStatus::SCHEDULED => 'info',
+                        ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::SENDING => 'warning',
+                        ReviewRequestCampaignStatus::COMPLETED => 'success',
+                        ReviewRequestCampaignStatus::FAILED, ReviewRequestCampaignStatus::CANCELLED => 'danger',
+                        default => 'gray',
+                    }),
                 TextColumn::make('eligible_recipients_count')->label(__('Selected leads'))->sortable(),
                 TextColumn::make('sent_count')->label(__('Sent'))->sortable(),
                 TextColumn::make('scheduled_at')->label(__('Scheduled for'))->dateTime(config('app.datetime_format'))->sortable(),

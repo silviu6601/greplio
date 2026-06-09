@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\ReviewRequestCampaigns\RelationManagers;
 
 use App\Constants\ReviewRequestChannel;
+use App\Constants\ReviewRequestRecipientStatus;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestCampaignRecipient;
@@ -10,6 +11,7 @@ use App\Services\Greplio\ReviewRequestCampaignService;
 use App\Services\Greplio\ReviewRequestLeadExportService;
 use App\Services\Greplio\ReviewRequestSampleCsvService;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -19,11 +21,13 @@ use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
+use Filament\Tables\Actions\HeaderActionsPosition;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class CampaignRecipientsRelationManager extends RelationManager
 {
@@ -61,73 +65,85 @@ class CampaignRecipientsRelationManager extends RelationManager
                 TextColumn::make('consent')
                     ->label(__('Consent'))
                     ->badge()
-                    ->state(fn (ReviewRequestCampaignRecipient $record): string => $this->consentLabel($record)),
+                    ->state(fn (ReviewRequestCampaignRecipient $record): string => $this->consentLabel($record))
+                    ->color(fn (ReviewRequestCampaignRecipient $record): string => match ($this->consentLabel($record)) {
+                        __('Consent recorded') => 'success',
+                        __('Consent, date missing') => 'warning',
+                        default => 'warning',
+                    }),
                 TextColumn::make('eligibility')
                     ->label(__('Eligibility'))
                     ->badge()
-                    ->state(fn (ReviewRequestCampaignRecipient $record): string => $this->eligibilityLabel($record)),
+                    ->state(fn (ReviewRequestCampaignRecipient $record): string => $this->eligibilityLabel($record))
+                    ->color(fn (ReviewRequestCampaignRecipient $record): string => $this->eligibilityColor($record)),
                 TextColumn::make('status')
-                    ->badge(),
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => $this->statusLabel($state))
+                    ->color(fn (?string $state): string => $this->statusColor($state)),
                 TextColumn::make('recipient.last_sent_at')
                     ->label(__('Last sent'))
                     ->dateTime(config('app.datetime_format'))
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('skip_reason')
                     ->label(__('Skip/failure reason'))
                     ->state(fn (ReviewRequestCampaignRecipient $record): ?string => $record->skip_reason ?: $record->failure_reason)
                     ->wrap()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->headerActions([
-                Action::make('selectAllEligible')
-                    ->label(__('Select all eligible'))
-                    ->icon('heroicon-o-check-circle')
-                    ->action(fn () => $this->selectEligibleLeads()),
-                Action::make('deselectAll')
-                    ->label(__('Deselect all'))
-                    ->icon('heroicon-o-x-circle')
-                    ->action(fn () => $this->deselectAllLeads()),
-                Action::make('downloadSampleCsv')
-                    ->label(__('Download Sample CSV'))
-                    ->icon('heroicon-o-arrow-down-tray')
-                    ->action(fn () => response()->streamDownload(
-                        fn () => print app(ReviewRequestSampleCsvService::class)->content(),
-                        'review-request-leads-sample.csv',
-                        ['Content-Type' => 'text/csv'],
-                    )),
                 Action::make('uploadCsv')
                     ->label(__('Import Leads'))
                     ->icon('heroicon-o-arrow-up-tray')
                     ->url(fn (): string => ReviewRequestCampaignResource::getUrl('import-leads', ['record' => $this->ownerRecord])),
-                Action::make('pasteCsv')
-                    ->label(__('Paste CSV content'))
-                    ->icon('heroicon-o-clipboard-document')
-                    ->modalHeading(__('Paste CSV Content'))
-                    ->schema([
-                        Textarea::make('csv_content')
-                            ->label(__('CSV content'))
-                            ->helperText(__('Paste CSV rows here if file upload is restricted. Duplicates are skipped and existing leads are reused.'))
-                            ->required()
-                            ->rows(8),
-                    ])
-                    ->action(fn (array $data) => $this->importLeads($data)),
                 Action::make('addLead')
                     ->label(__('Add Lead'))
                     ->icon('heroicon-o-user-plus')
                     ->schema(ReviewRequestCampaignResource::recipientActionSchema())
                     ->action(function (array $data): void {
-                        app(ReviewRequestCampaignService::class)->addRecipient($this->ownerRecord, $data);
-                        Notification::make()->title(__('Lead added to campaign'))->success()->send();
+                        $this->addLead($data);
                     }),
-                Action::make('exportLeads')
-                    ->label(__('Export Campaign Leads'))
-                    ->icon('heroicon-o-document-arrow-down')
-                    ->action(fn () => response()->streamDownload(
-                        fn () => print app(ReviewRequestLeadExportService::class)->forCampaign($this->ownerRecord),
-                        'review-request-campaign-leads.csv',
-                        ['Content-Type' => 'text/csv'],
-                    )),
-            ])
+                ActionGroup::make([
+                    Action::make('downloadSampleCsv')
+                        ->label(__('Download Sample CSV'))
+                        ->icon('heroicon-o-arrow-down-tray')
+                        ->action(fn () => response()->streamDownload(
+                            fn () => print app(ReviewRequestSampleCsvService::class)->content(),
+                            'review-request-leads-sample.csv',
+                            ['Content-Type' => 'text/csv'],
+                        )),
+                    Action::make('pasteCsv')
+                        ->label(__('Paste CSV Content'))
+                        ->icon('heroicon-o-clipboard-document')
+                        ->modalHeading(__('Paste CSV Content'))
+                        ->schema([
+                            Textarea::make('csv_content')
+                                ->label(__('CSV content'))
+                                ->helperText(__('Paste CSV rows here if file upload is restricted. Duplicates are skipped and existing leads are reused.'))
+                                ->required()
+                                ->rows(8),
+                        ])
+                        ->action(fn (array $data) => $this->importLeads($data)),
+                    Action::make('exportLeads')
+                        ->label(__('Export Campaign Leads'))
+                        ->icon('heroicon-o-document-arrow-down')
+                        ->action(fn () => response()->streamDownload(
+                            fn () => print app(ReviewRequestLeadExportService::class)->forCampaign($this->ownerRecord),
+                            'review-request-campaign-leads.csv',
+                            ['Content-Type' => 'text/csv'],
+                        )),
+                    Action::make('selectAllEligible')
+                        ->label(__('Select All Eligible'))
+                        ->icon('heroicon-o-check-circle')
+                        ->action(fn () => $this->selectEligibleLeads()),
+                    Action::make('deselectAll')
+                        ->label(__('Deselect All'))
+                        ->icon('heroicon-o-x-circle')
+                        ->action(fn () => $this->deselectAllLeads()),
+                ])
+                    ->label(__('Actions'))
+                    ->icon('heroicon-o-ellipsis-horizontal'),
+            ], HeaderActionsPosition::Bottom)
             ->recordActions([
                 Action::make('include')
                     ->label(__('Include'))
@@ -157,11 +173,13 @@ class CampaignRecipientsRelationManager extends RelationManager
                     ])
                     ->action(function (ReviewRequestCampaignRecipient $record, array $data): void {
                         $record->recipient->update($data);
+                        $this->refreshCampaignState();
                         Notification::make()->title(__('Lead updated'))->success()->send();
                     }),
                 DeleteAction::make()
                     ->label(__('Remove from campaign'))
-                    ->modalHeading(__('Remove lead from campaign')),
+                    ->modalHeading(__('Remove lead from campaign'))
+                    ->after(fn (): mixed => $this->refreshCampaignState()),
                 Action::make('deleteLead')
                     ->label(__('Delete lead'))
                     ->icon('heroicon-o-trash')
@@ -172,7 +190,7 @@ class CampaignRecipientsRelationManager extends RelationManager
                     ->visible(fn (ReviewRequestCampaignRecipient $record): bool => ! $record->recipient->campaignRecipients()->whereNotNull('sent_at')->exists())
                     ->action(function (ReviewRequestCampaignRecipient $record): void {
                         $record->recipient->delete();
-                        app(ReviewRequestCampaignService::class)->refreshCounts($this->ownerRecord);
+                        $this->refreshCampaignState();
                         Notification::make()->title(__('Lead deleted'))->success()->send();
                     }),
             ])
@@ -181,13 +199,14 @@ class CampaignRecipientsRelationManager extends RelationManager
                     BulkAction::make('excludeSelected')
                         ->label(__('Exclude selected from send'))
                         ->icon('heroicon-o-x-circle')
-                        ->action(fn ($records) => $records->each(fn (ReviewRequestCampaignRecipient $record) => $this->setSelected($record, false))),
+                        ->action(fn (Collection $records) => $this->setSelectedForRecords($records, false)),
                     BulkAction::make('deselectSelected')
                         ->label(__('Deselect selected'))
                         ->icon('heroicon-o-x-circle')
-                        ->action(fn (Collection $records) => $records->each(fn (ReviewRequestCampaignRecipient $record) => $this->setSelected($record, false))),
+                        ->action(fn (Collection $records) => $this->setSelectedForRecords($records, false)),
                     DeleteBulkAction::make()
-                        ->label(__('Remove selected from campaign')),
+                        ->label(__('Remove selected from campaign'))
+                        ->after(fn (): mixed => $this->refreshCampaignState()),
                 ]),
             ])
             ->emptyStateHeading(__('Add leads'))
@@ -197,22 +216,11 @@ class CampaignRecipientsRelationManager extends RelationManager
                     ->label(__('Import Leads'))
                     ->icon('heroicon-o-arrow-up-tray')
                     ->url(fn (): string => ReviewRequestCampaignResource::getUrl('import-leads', ['record' => $this->ownerRecord])),
-                Action::make('pasteCsvEmpty')
-                    ->label(__('Paste CSV content'))
-                    ->icon('heroicon-o-clipboard-document')
-                    ->schema([
-                        Textarea::make('csv_content')
-                            ->label(__('CSV content'))
-                            ->required()
-                            ->rows(8),
-                    ])
-                    ->action(fn (array $data) => $this->importLeads($data)),
                 Action::make('addLeadEmpty')
                     ->label(__('Add Lead'))
                     ->schema(ReviewRequestCampaignResource::recipientActionSchema())
                     ->action(function (array $data): void {
-                        app(ReviewRequestCampaignService::class)->addRecipient($this->ownerRecord, $data);
-                        Notification::make()->title(__('Lead added to campaign'))->success()->send();
+                        $this->addLead($data);
                     }),
                 Action::make('downloadSampleCsvEmpty')
                     ->label(__('Download Sample CSV'))
@@ -221,6 +229,16 @@ class CampaignRecipientsRelationManager extends RelationManager
                         'review-request-leads-sample.csv',
                         ['Content-Type' => 'text/csv'],
                     )),
+                Action::make('pasteCsvEmpty')
+                    ->label(__('Paste CSV Content'))
+                    ->icon('heroicon-o-clipboard-document')
+                    ->schema([
+                        Textarea::make('csv_content')
+                            ->label(__('CSV content'))
+                            ->required()
+                            ->rows(8),
+                    ])
+                    ->action(fn (array $data) => $this->importLeads($data)),
             ]);
     }
 
@@ -243,6 +261,7 @@ class CampaignRecipientsRelationManager extends RelationManager
         }
 
         $summary = app(ReviewRequestCampaignService::class)->importRecipients($this->ownerRecord->refresh(), $csvContent);
+        $this->refreshCampaignState();
 
         Notification::make()
             ->title(__('Imported :imported leads. Skipped :skipped rows.', [
@@ -258,16 +277,49 @@ class CampaignRecipientsRelationManager extends RelationManager
             ->send();
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function addLead(array $data): void
+    {
+        try {
+            app(ReviewRequestCampaignService::class)->addRecipient($this->ownerRecord->refresh(), $data);
+        } catch (ValidationException $exception) {
+            Notification::make()
+                ->title($exception->validator->errors()->first() ?: __('Lead could not be added.'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->refreshCampaignState();
+        Notification::make()->title(__('Lead added to campaign'))->success()->send();
+    }
+
     private function setSelected(ReviewRequestCampaignRecipient $record, bool $selected): void
+    {
+        $this->updateSelectedState($record, $selected);
+        $this->refreshCampaignState();
+
+        Notification::make()->title($selected ? __('Lead included') : __('Lead excluded'))->success()->send();
+    }
+
+    private function updateSelectedState(ReviewRequestCampaignRecipient $record, bool $selected): void
     {
         $record->update([
             'is_selected' => $selected,
             'excluded_at' => $selected ? null : now(),
             'excluded_reason' => $selected ? null : 'Excluded by user.',
         ]);
+    }
 
-        app(ReviewRequestCampaignService::class)->refreshCounts($this->ownerRecord);
-        Notification::make()->title($selected ? __('Lead included') : __('Lead excluded'))->success()->send();
+    private function setSelectedForRecords(Collection $records, bool $selected): void
+    {
+        $records->each(fn (ReviewRequestCampaignRecipient $record) => $this->updateSelectedState($record, $selected));
+        $this->refreshCampaignState();
+
+        Notification::make()->title($selected ? __('Leads included') : __('Leads excluded'))->success()->send();
     }
 
     private function selectEligibleLeads(): void
@@ -277,10 +329,11 @@ class CampaignRecipientsRelationManager extends RelationManager
             ->get()
             ->each(function (ReviewRequestCampaignRecipient $record): void {
                 if ($this->isLeadEligible($record)) {
-                    $this->setSelected($record, true);
+                    $this->updateSelectedState($record, true);
                 }
             });
 
+        $this->refreshCampaignState();
         Notification::make()->title(__('Eligible leads selected'))->success()->send();
     }
 
@@ -293,7 +346,7 @@ class CampaignRecipientsRelationManager extends RelationManager
                 'excluded_reason' => 'Excluded by user.',
             ]);
 
-        app(ReviewRequestCampaignService::class)->refreshCounts($this->ownerRecord);
+        $this->refreshCampaignState();
         Notification::make()->title(__('All leads deselected'))->success()->send();
     }
 
@@ -303,7 +356,54 @@ class CampaignRecipientsRelationManager extends RelationManager
             return __('Excluded');
         }
 
+        if ($record->status === ReviewRequestRecipientStatus::SENT) {
+            return __('Already sent');
+        }
+
+        if ($record->recipient->opted_out_at !== null) {
+            return __('Unsubscribed');
+        }
+
+        if ($record->campaign->channel === ReviewRequestChannel::EMAIL) {
+            if ($record->recipient->email_opted_out_at !== null) {
+                return __('Email unsubscribed');
+            }
+
+            if (! filled($record->recipient->email)) {
+                return __('Missing email');
+            }
+
+            if (! $record->recipient->email_consent) {
+                return __('Missing consent');
+            }
+        }
+
+        if ($record->campaign->channel === ReviewRequestChannel::SMS) {
+            if ($record->recipient->sms_opted_out_at !== null) {
+                return __('SMS unsubscribed');
+            }
+
+            if (! filled($record->recipient->phone_normalized)) {
+                return __('Missing phone');
+            }
+
+            if (! $record->recipient->sms_consent) {
+                return __('Missing consent');
+            }
+        }
+
         return $this->isLeadEligible($record) ? __('Eligible') : __('Not eligible');
+    }
+
+    private function eligibilityColor(ReviewRequestCampaignRecipient $record): string
+    {
+        return match ($this->eligibilityLabel($record)) {
+            __('Eligible') => 'success',
+            __('Already sent') => 'info',
+            __('Missing consent'), __('Missing email'), __('Missing phone'), __('Excluded') => 'warning',
+            __('Email unsubscribed'), __('SMS unsubscribed'), __('Unsubscribed') => 'danger',
+            default => 'danger',
+        };
     }
 
     private function isLeadEligible(ReviewRequestCampaignRecipient $record): bool
@@ -340,5 +440,36 @@ class CampaignRecipientsRelationManager extends RelationManager
         return $record->recipient->consented_at === null
             ? __('Consent, date missing')
             : __('Consent recorded');
+    }
+
+    private function statusLabel(?string $state): string
+    {
+        return match ($state) {
+            ReviewRequestRecipientStatus::PENDING => __('Pending'),
+            ReviewRequestRecipientStatus::SENT => __('Sent'),
+            ReviewRequestRecipientStatus::FAILED => __('Failed'),
+            ReviewRequestRecipientStatus::SKIPPED => __('Skipped'),
+            ReviewRequestRecipientStatus::OPTED_OUT => __('Unsubscribed'),
+            default => $state === null ? __('Pending') : str($state)->headline()->toString(),
+        };
+    }
+
+    private function statusColor(?string $state): string
+    {
+        return match ($state) {
+            ReviewRequestRecipientStatus::PENDING => 'gray',
+            ReviewRequestRecipientStatus::SENT => 'success',
+            ReviewRequestRecipientStatus::FAILED => 'danger',
+            ReviewRequestRecipientStatus::SKIPPED => 'warning',
+            ReviewRequestRecipientStatus::OPTED_OUT => 'danger',
+            default => 'gray',
+        };
+    }
+
+    private function refreshCampaignState(): void
+    {
+        app(ReviewRequestCampaignService::class)->refreshCounts($this->ownerRecord->refresh());
+        $this->ownerRecord->refresh();
+        $this->dispatch('$refresh');
     }
 }

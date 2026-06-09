@@ -95,4 +95,56 @@ class ReviewRequestLeadSelectionTest extends FeatureTest
         $this->assertTrue(ReviewRequestRecipient::query()->whereKey($recipient->id)->exists());
         $this->assertFalse(ReviewRequestCampaignRecipient::query()->whereKey($campaignRecipient->id)->exists());
     }
+
+    public function test_leads_table_shows_clear_consent_eligibility_unsubscribe_and_status_labels(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $campaign = ReviewRequestCampaign::factory()->create([
+            'location_id' => $location->id,
+            'channel' => ReviewRequestChannel::EMAIL,
+        ]);
+        $eligible = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email' => 'eligible-label@example.com',
+            'email_consent' => true,
+            'consented_at' => now(),
+        ]);
+        $unsubscribed = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email' => 'unsubscribed-label@example.com',
+            'email_consent' => true,
+            'email_opted_out_at' => now(),
+        ]);
+        $missingConsent = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'email' => 'missing-consent-label@example.com',
+            'email_consent' => false,
+        ]);
+
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $eligible);
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $unsubscribed);
+        app(ReviewRequestCampaignService::class)->attachRecipient($campaign, $missingConsent);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Livewire::test(CampaignRecipientsRelationManager::class, [
+            'ownerRecord' => $campaign,
+            'pageClass' => EditReviewRequestCampaign::class,
+        ])
+            ->assertSee('Consent recorded')
+            ->assertSee('Eligible')
+            ->assertSee('Email unsubscribed')
+            ->assertSee('Missing consent')
+            ->assertSee('Pending');
+    }
 }
