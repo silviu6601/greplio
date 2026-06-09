@@ -8,11 +8,13 @@ use App\Models\AlertNotificationDelivery;
 use App\Models\GreplioAlert;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\Notifications\GreplioNotificationRoutingService;
 
 class AlertNotificationDispatcherService
 {
     public function __construct(
         private AlertNotificationPreferenceService $preferenceService,
+        private GreplioNotificationRoutingService $routingService,
     ) {}
 
     /**
@@ -20,8 +22,22 @@ class AlertNotificationDispatcherService
      */
     public function dispatchAlert(GreplioAlert $alert, ?User $user = null, bool $recordSkipped = false): array
     {
-        $alert->loadMissing('tenant');
+        $alert->loadMissing('tenant', 'location');
         $deliveries = [];
+
+        if ($user === null && $alert->location !== null) {
+            $recipients = $this->routingService->recipientsForLocation($alert->tenant, $alert->location, $alert->alert_type, [
+                'severity' => $alert->severity,
+            ]);
+
+            if ($recipients->isNotEmpty()) {
+                foreach ($recipients as $recipient) {
+                    array_push($deliveries, ...$this->dispatchAlert($alert, $recipient, $recordSkipped));
+                }
+
+                return $deliveries;
+            }
+        }
 
         foreach (AlertNotificationChannel::CHANNELS as $channel) {
             $delivery = $this->dispatchAlertToChannel($alert->tenant, $alert, $channel, $user, $recordSkipped);
