@@ -64,10 +64,10 @@ class GreplioNotificationRoutingService
             return $this->filterRecipients($task->tenant, $recipients, GreplioAlertType::TASK_OVERDUE);
         }
 
-        $recipients = $this->recipientsForLocation($task->tenant, $task->location, 'task_assigned');
+        $recipients = $this->recipientsForLocation($task->tenant, $task->location, GreplioAlertType::TASK_ASSIGNED);
 
         if ($recipients->isEmpty()) {
-            return $this->filterRecipients($task->tenant, $this->hqUsers($task->tenant), 'task_assigned');
+            return $this->filterRecipients($task->tenant, $this->hqUsers($task->tenant), GreplioAlertType::TASK_ASSIGNED);
         }
 
         return $recipients;
@@ -197,11 +197,11 @@ class GreplioNotificationRoutingService
 
     private function assignmentFlag(string $eventType): string
     {
-        if ($eventType === 'task_assigned' || $eventType === GreplioAlertType::TASK_OVERDUE) {
+        if ($eventType === GreplioAlertType::TASK_ASSIGNED || $eventType === GreplioAlertType::TASK_OVERDUE || $eventType === GreplioAlertType::TASK_ESCALATED) {
             return 'receives_tasks';
         }
 
-        if ($eventType === 'weekly_report' || $eventType === 'hq_report') {
+        if ($eventType === GreplioAlertType::WEEKLY_REPORT || $eventType === 'hq_report') {
             return 'receives_reports';
         }
 
@@ -214,7 +214,7 @@ class GreplioNotificationRoutingService
     private function shouldIncludeHqUsers(string $eventType, array $options): bool
     {
         if (in_array($eventType, [
-            'weekly_report',
+            GreplioAlertType::WEEKLY_REPORT,
             'hq_report',
             GreplioAlertType::RISKY_REVIEW_DETECTED,
             GreplioAlertType::REVIEW_SYNC_FAILED,
@@ -234,8 +234,7 @@ class GreplioNotificationRoutingService
     private function preferenceAlertType(string $eventType): string
     {
         return match ($eventType) {
-            'task_assigned' => GreplioAlertType::TASK_OVERDUE,
-            'weekly_report', 'hq_report' => GreplioAlertType::CUSTOM,
+            'hq_report' => GreplioAlertType::WEEKLY_REPORT,
             default => $eventType,
         };
     }

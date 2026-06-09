@@ -3,7 +3,8 @@
 namespace App\Filament\Dashboard\Resources\AlertNotificationPreferences\Schemas;
 
 use App\Constants\AlertNotificationChannel;
-use App\Constants\GreplioAlertType;
+use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificationPreferenceResource;
+use App\Services\Greplio\AlertNotificationPreferenceService;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Placeholder;
@@ -12,6 +13,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class AlertNotificationPreferenceForm
@@ -21,39 +23,48 @@ class AlertNotificationPreferenceForm
         return $schema
             ->components([
                 Section::make(__('Preference'))
-                    ->description(__('External notification channels are recorded only and will not send until providers are configured. Avoid storing live secrets in placeholder destinations.'))
+                    ->description(__('Choose which Greplio notifications are delivered in-app, by email, or by SMS. Location assignment flags still control which locations route to you.'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
                                 Select::make('user_id')
-                                    ->label(__('User Override'))
-                                    ->options(fn (): array => Filament::getTenant()
-                                        ->users()
-                                        ->orderBy('name')
-                                        ->pluck('name', 'users.id')
-                                        ->toArray())
+                                    ->label(__('Team Member'))
+                                    ->options(fn (): array => AlertNotificationPreferenceResource::userOptions())
                                     ->searchable()
-                                    ->placeholder(__('Tenant default')),
+                                    ->placeholder(fn (): string => AlertNotificationPreferenceResource::canManageTeamPreferences() ? __('Tenant default') : __('My preferences'))
+                                    ->visible(fn (): bool => AlertNotificationPreferenceResource::canManageTeamPreferences()),
                                 Select::make('channel')
                                     ->label(__('Channel'))
-                                    ->options(AlertNotificationChannel::options())
+                                    ->options(AlertNotificationPreferenceResource::channelOptions())
                                     ->required(),
                                 Select::make('alert_type')
-                                    ->label(__('Alert Type'))
-                                    ->options(GreplioAlertType::options())
+                                    ->label(__('Event Type'))
+                                    ->options(AlertNotificationPreferenceResource::eventOptions())
                                     ->searchable()
                                     ->required(),
                                 Toggle::make('enabled')
                                     ->label(__('Enabled'))
                                     ->default(false),
                                 TextInput::make('destination')
-                                    ->label(__('Destination Placeholder'))
-                                    ->helperText(__('Stored for future providers. It is redacted in lists and delivery records.'))
+                                    ->label(__('Optional destination override'))
+                                    ->helperText(__('Use only a safe email address or E.164 phone number. Leave blank to use the user profile value. Secrets are never needed here.'))
                                     ->maxLength(2048)
                                     ->columnSpanFull(),
-                                Placeholder::make('external_channels_notice')
-                                    ->label(__('Delivery Status'))
-                                    ->content(__('External channels currently use null drivers and do not send real messages.'))
+                                Placeholder::make('effective_default')
+                                    ->label(__('Current effective default'))
+                                    ->content(fn (Get $get): string => self::effectiveDefault($get))
+                                    ->columnSpanFull(),
+                                Placeholder::make('readiness')
+                                    ->label(__('Delivery readiness'))
+                                    ->content(fn (Get $get): string => implode(' · ', [
+                                        AlertNotificationPreferenceResource::emailReadiness(),
+                                        AlertNotificationPreferenceResource::smsReadiness(),
+                                        AlertNotificationPreferenceResource::userPhoneReadiness($get('user_id') !== null ? (int) $get('user_id') : null),
+                                    ]))
+                                    ->columnSpanFull(),
+                                Placeholder::make('assignment_flags_notice')
+                                    ->label(__('Location routing'))
+                                    ->content(__('Location assignments also apply: receives_alerts controls review/profile alerts, receives_tasks controls task reminders, and receives_reports controls weekly reports. Manage those on each Location.'))
                                     ->columnSpanFull(),
                                 KeyValue::make('metadata')
                                     ->label(__('Metadata'))
@@ -64,5 +75,21 @@ class AlertNotificationPreferenceForm
                     ])
                     ->columnSpanFull(),
             ]);
+    }
+
+    private static function effectiveDefault(Get $get): string
+    {
+        $channel = $get('channel') ?? AlertNotificationChannel::IN_APP;
+        $alertType = $get('alert_type') ?? array_key_first(AlertNotificationPreferenceResource::eventOptions());
+        $userId = $get('user_id');
+        $user = $userId !== null
+            ? Filament::getTenant()->users()->where('users.id', $userId)->first()
+            : auth()->user();
+
+        $preference = app(AlertNotificationPreferenceService::class)->effectivePreference(Filament::getTenant(), $user, $channel, $alertType);
+
+        return $preference->exists
+            ? ($preference->enabled ? __('Enabled override') : __('Disabled override'))
+            : ($preference->enabled ? __('Enabled by default') : __('Disabled by default'));
     }
 }

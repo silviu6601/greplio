@@ -8,6 +8,7 @@ use App\Services\Greplio\AlertNotificationPreferenceService;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class CreateAlertNotificationPreference extends CreateRecord
 {
@@ -15,9 +16,7 @@ class CreateAlertNotificationPreference extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
-        $user = isset($data['user_id']) && $data['user_id'] !== null
-            ? User::query()->findOrFail($data['user_id'])
-            : null;
+        $user = $this->resolvePreferenceUser($data);
 
         return app(AlertNotificationPreferenceService::class)->updatePreference(
             Filament::getTenant(),
@@ -28,5 +27,26 @@ class CreateAlertNotificationPreference extends CreateRecord
             $data['destination'] ?? null,
             $data['metadata'] ?? null,
         );
+    }
+
+    private function resolvePreferenceUser(array $data): ?User
+    {
+        if (! AlertNotificationPreferenceResource::canManageTeamPreferences()) {
+            return auth()->user();
+        }
+
+        if (! isset($data['user_id']) || $data['user_id'] === null) {
+            return null;
+        }
+
+        $user = User::query()->findOrFail($data['user_id']);
+
+        if ($user->is_blocked || ! $user->canAccessTenant(Filament::getTenant())) {
+            throw ValidationException::withMessages([
+                'user_id' => __('The selected user cannot be edited for this workspace.'),
+            ]);
+        }
+
+        return $user;
     }
 }

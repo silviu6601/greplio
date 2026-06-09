@@ -2,6 +2,8 @@
 
 namespace App\Filament\Dashboard\Resources\AlertNotificationPreferences;
 
+use App\Constants\AlertNotificationChannel;
+use App\Constants\GreplioAlertType;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Pages\CreateAlertNotificationPreference;
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Pages\EditAlertNotificationPreference;
@@ -9,6 +11,8 @@ use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Pages\ListAler
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Schemas\AlertNotificationPreferenceForm;
 use App\Filament\Dashboard\Resources\AlertNotificationPreferences\Tables\AlertNotificationPreferencesTable;
 use App\Models\AlertNotificationPreference;
+use App\Models\ReviewRequestSendingSetting;
+use App\Models\User;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -17,6 +21,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class AlertNotificationPreferenceResource extends Resource
 {
@@ -56,10 +61,34 @@ class AlertNotificationPreferenceResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with('user')
-            ->where('tenant_id', Filament::getTenant()->id);
+            ->where('tenant_id', Filament::getTenant()->id)
+            ->when(! self::canManageTeamPreferences(), fn (Builder $query): Builder => $query->where('user_id', auth()->id()));
     }
 
     public static function canAccess(): bool
+    {
+        return Filament::getTenant() !== null
+            && auth()->user() !== null
+            && auth()->user()->canAccessTenant(Filament::getTenant());
+    }
+
+    public static function canCreate(): bool
+    {
+        return self::canAccess();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return self::canManageTeamPreferences()
+            || (int) $record->user_id === (int) auth()->id();
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return self::canEdit($record);
+    }
+
+    public static function canManageTeamPreferences(): bool
     {
         if (Filament::getTenant() === null || auth()->user() === null) {
             return false;
@@ -68,11 +97,102 @@ class AlertNotificationPreferenceResource extends Resource
         /** @var TenantPermissionService $tenantPermissionService */
         $tenantPermissionService = app(TenantPermissionService::class);
 
+        if (in_array(TenancyPermissionConstants::ROLE_ADMIN, $tenantPermissionService->getTenantUserRoles(Filament::getTenant(), auth()->user()), true)) {
+            return true;
+        }
+
         return $tenantPermissionService->tenantUserHasPermissionTo(
             Filament::getTenant(),
             auth()->user(),
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
         );
+    }
+
+    public static function userOptions(): array
+    {
+        if (! self::canManageTeamPreferences()) {
+            return [];
+        }
+
+        return Filament::getTenant()
+            ->users()
+            ->where('is_blocked', false)
+            ->orderBy('name')
+            ->pluck('name', 'users.id')
+            ->toArray();
+    }
+
+    public static function eventOptions(): array
+    {
+        return [
+            GreplioAlertType::NEW_LOW_RATING_REVIEW => __('New low-rating review'),
+            GreplioAlertType::RISKY_REVIEW => __('Risky review'),
+            GreplioAlertType::UNANSWERED_REVIEW => __('Unanswered review'),
+            GreplioAlertType::TASK_ASSIGNED => __('Task assigned'),
+            GreplioAlertType::TASK_OVERDUE => __('Task overdue'),
+            GreplioAlertType::TASK_ESCALATED => __('Task escalated'),
+            GreplioAlertType::WEEKLY_REPORT => __('Weekly report'),
+            GreplioAlertType::PROFILE_ISSUE => __('Profile issue'),
+            GreplioAlertType::NO_NEW_REVIEWS => __('No new reviews'),
+            GreplioAlertType::LOW_SCORE_DROP => __('Low score drop'),
+        ];
+    }
+
+    public static function channelOptions(): array
+    {
+        return [
+            AlertNotificationChannel::IN_APP => __('In-app'),
+            AlertNotificationChannel::EMAIL => __('Email'),
+            AlertNotificationChannel::SMS => __('SMS'),
+        ];
+    }
+
+    public static function emailReadiness(): string
+    {
+        $setting = self::sendingSetting();
+
+        return $setting?->email_enabled
+            && filled($setting->smtp_host)
+            && filled($setting->smtp_port)
+            && filled($setting->smtp_username)
+            && filled($setting->smtp_password_encrypted)
+            && filled($setting->from_email)
+                ? __('Email configured')
+                : __('Email missing');
+    }
+
+    public static function smsReadiness(): string
+    {
+        $setting = self::sendingSetting();
+
+        return $setting?->sms_enabled
+            && filled($setting->twilio_account_sid_encrypted)
+            && filled($setting->twilio_auth_token_encrypted)
+            && (filled($setting->twilio_from_number) || filled($setting->sms_from_number) || filled($setting->twilio_messaging_service_sid_encrypted))
+                ? __('SMS configured')
+                : __('SMS missing');
+    }
+
+    public static function userPhoneReadiness(?int $userId = null): string
+    {
+        $user = $userId !== null
+            ? User::query()->whereKey($userId)->whereHas('tenants', fn (Builder $query): Builder => $query->where('tenant_id', Filament::getTenant()?->id))->first()
+            : auth()->user();
+
+        if (! $user instanceof User || blank($user->phone_number)) {
+            return __('User phone missing');
+        }
+
+        return preg_match('/^\+[1-9]\d{7,14}$/', (string) $user->phone_number) === 1
+            ? __('User phone ready')
+            : __('User phone invalid');
+    }
+
+    private static function sendingSetting(): ?ReviewRequestSendingSetting
+    {
+        return ReviewRequestSendingSetting::query()
+            ->where('tenant_id', Filament::getTenant()?->id)
+            ->first();
     }
 
     public static function getNavigationGroup(): ?string

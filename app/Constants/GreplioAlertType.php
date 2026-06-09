@@ -6,9 +6,15 @@ class GreplioAlertType
 {
     public const NEW_REVIEW_DETECTED = 'new_review_detected';
 
+    public const NEW_LOW_RATING_REVIEW = 'new_low_rating_review';
+
+    public const RISKY_REVIEW = 'risky_review';
+
     public const RISKY_REVIEW_DETECTED = 'risky_review_detected';
 
     public const NEGATIVE_REVIEW_DETECTED = 'negative_review_detected';
+
+    public const UNANSWERED_REVIEW = 'unanswered_review';
 
     public const UNANSWERED_REVIEW_THRESHOLD_EXCEEDED = 'unanswered_review_threshold_exceeded';
 
@@ -38,14 +44,29 @@ class GreplioAlertType
 
     public const TASK_OVERDUE = 'task_overdue';
 
+    public const TASK_ASSIGNED = 'task_assigned';
+
+    public const TASK_ESCALATED = 'task_escalated';
+
+    public const WEEKLY_REPORT = 'weekly_report';
+
+    public const PROFILE_ISSUE = 'profile_issue';
+
     public const NO_NEW_REVIEWS_DETECTED = 'no_new_reviews_detected';
+
+    public const NO_NEW_REVIEWS = 'no_new_reviews';
+
+    public const LOW_SCORE_DROP = 'low_score_drop';
 
     public const CUSTOM = 'custom';
 
     public const TYPES = [
         self::NEW_REVIEW_DETECTED,
+        self::NEW_LOW_RATING_REVIEW,
+        self::RISKY_REVIEW,
         self::RISKY_REVIEW_DETECTED,
         self::NEGATIVE_REVIEW_DETECTED,
+        self::UNANSWERED_REVIEW,
         self::UNANSWERED_REVIEW_THRESHOLD_EXCEEDED,
         self::REPLY_DRAFT_NEEDS_APPROVAL,
         self::REVIEW_SYNC_FAILED,
@@ -60,7 +81,13 @@ class GreplioAlertType
         self::STALE_BUSINESS_PROFILE,
         self::LOCATION_SCORE_HIGH_RISK,
         self::TASK_OVERDUE,
+        self::TASK_ASSIGNED,
+        self::TASK_ESCALATED,
+        self::WEEKLY_REPORT,
+        self::PROFILE_ISSUE,
         self::NO_NEW_REVIEWS_DETECTED,
+        self::NO_NEW_REVIEWS,
+        self::LOW_SCORE_DROP,
         self::CUSTOM,
     ];
 

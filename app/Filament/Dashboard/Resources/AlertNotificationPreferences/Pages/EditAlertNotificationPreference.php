@@ -9,6 +9,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class EditAlertNotificationPreference extends EditRecord
 {
@@ -17,15 +18,14 @@ class EditAlertNotificationPreference extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            DeleteAction::make()
+                ->visible(fn (): bool => AlertNotificationPreferenceResource::canDelete($this->record)),
         ];
     }
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        $user = isset($data['user_id']) && $data['user_id'] !== null
-            ? User::query()->findOrFail($data['user_id'])
-            : null;
+        $user = $this->resolvePreferenceUser($data);
 
         return app(AlertNotificationPreferenceService::class)->updatePreference(
             Filament::getTenant(),
@@ -36,5 +36,26 @@ class EditAlertNotificationPreference extends EditRecord
             $data['destination'] ?? null,
             $data['metadata'] ?? null,
         );
+    }
+
+    private function resolvePreferenceUser(array $data): ?User
+    {
+        if (! AlertNotificationPreferenceResource::canManageTeamPreferences()) {
+            return auth()->user();
+        }
+
+        if (! isset($data['user_id']) || $data['user_id'] === null) {
+            return null;
+        }
+
+        $user = User::query()->findOrFail($data['user_id']);
+
+        if ($user->is_blocked || ! $user->canAccessTenant(Filament::getTenant())) {
+            throw ValidationException::withMessages([
+                'user_id' => __('The selected user cannot be edited for this workspace.'),
+            ]);
+        }
+
+        return $user;
     }
 }

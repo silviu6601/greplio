@@ -105,6 +105,42 @@ class GreplioNotificationRoutingServiceTest extends FeatureTest
         $this->assertTrue($recipients->isEmpty());
     }
 
+    public function test_ui_event_alias_preference_is_respected_for_existing_alert_types(): void
+    {
+        [$tenant, $location] = $this->tenantLocation();
+        $manager = $this->assignedUser($tenant, $location, receivesAlerts: true);
+
+        app(AlertNotificationPreferenceService::class)->updatePreference(
+            $tenant,
+            $manager,
+            AlertNotificationChannel::IN_APP,
+            GreplioAlertType::RISKY_REVIEW,
+            false,
+        );
+
+        $recipients = $this->service()->recipientsForLocation($tenant, $location, GreplioAlertType::RISKY_REVIEW_DETECTED);
+
+        $this->assertTrue($recipients->isEmpty());
+    }
+
+    public function test_task_assigned_preference_is_respected(): void
+    {
+        [$tenant, $location] = $this->tenantLocation();
+        $manager = $this->assignedUser($tenant, $location, receivesTasks: true);
+
+        app(AlertNotificationPreferenceService::class)->updatePreference(
+            $tenant,
+            $manager,
+            AlertNotificationChannel::IN_APP,
+            GreplioAlertType::TASK_ASSIGNED,
+            false,
+        );
+
+        $recipients = $this->service()->recipientsForLocation($tenant, $location, GreplioAlertType::TASK_ASSIGNED);
+
+        $this->assertTrue($recipients->isEmpty());
+    }
+
     public function test_report_recipients_respect_report_flags_and_hq_access(): void
     {
         [$tenant, $location] = $this->tenantLocation();

@@ -63,7 +63,8 @@ class AlertNotificationPreferenceService
                 ->where('tenant_id', $tenant->id)
                 ->where('user_id', $user->id)
                 ->where('channel', $channel)
-                ->where('alert_type', $alertType)
+                ->whereIn('alert_type', $this->preferenceKeysFor($alertType))
+                ->orderByRaw('alert_type = ? desc', [$alertType])
                 ->first();
 
             if ($userPreference !== null) {
@@ -75,7 +76,8 @@ class AlertNotificationPreferenceService
             ->where('tenant_id', $tenant->id)
             ->whereNull('user_id')
             ->where('channel', $channel)
-            ->where('alert_type', $alertType)
+            ->whereIn('alert_type', $this->preferenceKeysFor($alertType))
+            ->orderByRaw('alert_type = ? desc', [$alertType])
             ->first();
 
         if ($tenantPreference !== null) {
@@ -160,6 +162,30 @@ class AlertNotificationPreferenceService
     private function preferenceKey(string $channel, string $alertType): string
     {
         return $channel.':'.$alertType;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function preferenceKeysFor(string $alertType): array
+    {
+        return array_values(array_unique(array_merge([$alertType], match ($alertType) {
+            GreplioAlertType::NEGATIVE_REVIEW_DETECTED => [GreplioAlertType::NEW_LOW_RATING_REVIEW],
+            GreplioAlertType::RISKY_REVIEW_DETECTED => [GreplioAlertType::RISKY_REVIEW],
+            GreplioAlertType::UNANSWERED_REVIEW_THRESHOLD_EXCEEDED => [GreplioAlertType::UNANSWERED_REVIEW],
+            GreplioAlertType::PROFILE_MISSING_WEBSITE,
+            GreplioAlertType::PROFILE_MISSING_PHONE,
+            GreplioAlertType::PROFILE_MISSING_HOURS,
+            GreplioAlertType::PROFILE_LOW_PHOTO_COUNT,
+            GreplioAlertType::STALE_BUSINESS_PROFILE,
+            GreplioAlertType::BUSINESS_PROFILE_CHANGED,
+            GreplioAlertType::BUSINESS_PROFILE_SYNC_FAILED => [GreplioAlertType::PROFILE_ISSUE],
+            GreplioAlertType::NO_NEW_REVIEWS_DETECTED => [GreplioAlertType::NO_NEW_REVIEWS],
+            GreplioAlertType::RATING_DROP_DETECTED,
+            GreplioAlertType::LOW_AVERAGE_RATING,
+            GreplioAlertType::LOCATION_SCORE_HIGH_RISK => [GreplioAlertType::LOW_SCORE_DROP],
+            default => [],
+        })));
     }
 
     private function validateChannelAndType(string $channel, string $alertType): void
