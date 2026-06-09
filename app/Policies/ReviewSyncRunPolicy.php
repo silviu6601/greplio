@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Constants\TenancyPermissionConstants;
 use App\Models\ReviewSyncRun;
 use App\Models\User;
+use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
 
@@ -92,6 +93,6 @@ class ReviewSyncRunPolicy
             $reviewSyncRun->tenant,
             $user,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
-        );
+        ) && app(LocationAccessService::class)->canAccessLocation($user, $reviewSyncRun->tenant, $reviewSyncRun->location_id);
     }
 }

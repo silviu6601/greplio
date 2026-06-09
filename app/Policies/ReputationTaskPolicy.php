@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Constants\TenancyPermissionConstants;
 use App\Models\ReputationTask;
 use App\Models\User;
+use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
 
@@ -67,6 +68,6 @@ class ReputationTaskPolicy
             $reputationTask->tenant,
             $user,
             $permission,
-        );
+        ) && app(LocationAccessService::class)->canAccessLocation($user, $reputationTask->tenant, $reputationTask->location_id);
     }
 }

@@ -6,8 +6,8 @@ use App\Constants\GreplioAlertSeverity;
 use App\Constants\GreplioAlertStatus;
 use App\Constants\GreplioAlertType;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\GreplioAlert;
-use App\Models\Location;
 use App\Services\Greplio\GreplioAlertService;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -103,11 +103,7 @@ class GreplioAlertsTable
                     ->options(GreplioAlertStatus::options()),
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
-                    ->options(fn (): array => Location::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
-                        ->orderBy('name')
-                        ->pluck('name', 'id')
-                        ->toArray()),
+                    ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
                 SelectFilter::make('severity')
                     ->label(__('Severity'))
                     ->options(GreplioAlertSeverity::options()),

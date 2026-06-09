@@ -146,6 +146,7 @@ class ReputationTaskFoundationTest extends FeatureTest
         ]);
         $user = $this->createUser($tenantA, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $this->actingAs($user);

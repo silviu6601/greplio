@@ -8,7 +8,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReputationTasks\Pages\CreateReputationTask;
 use App\Filament\Dashboard\Resources\ReputationTasks\Pages\EditReputationTask;
 use App\Filament\Dashboard\Resources\ReputationTasks\Pages\ListReputationTasks;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReputationTask;
 use App\Services\Greplio\ReputationTaskService;
 use App\Services\TenantPermissionService;
@@ -50,11 +50,7 @@ class ReputationTaskResource extends Resource
                             ->schema([
                                 Select::make('location_id')
                                     ->label(__('Location'))
-                                    ->options(fn () => Location::query()
-                                        ->where('tenant_id', Filament::getTenant()->id)
-                                        ->orderBy('name')
-                                        ->pluck('name', 'id')
-                                        ->toArray())
+                                    ->options(fn () => LocationScopedDashboardResource::locationOptions())
                                     ->searchable()
                                     ->required(),
                                 Select::make('task_type')
@@ -146,11 +142,7 @@ class ReputationTaskResource extends Resource
             ->filters([
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
-                    ->options(fn () => Location::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
-                        ->orderBy('name')
-                        ->pluck('name', 'id')
-                        ->toArray()),
+                    ->options(fn () => LocationScopedDashboardResource::locationOptions()),
                 SelectFilter::make('task_type')
                     ->label(__('Type'))
                     ->options(ReputationTaskType::options()),
@@ -191,7 +183,7 @@ class ReputationTaskResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with(['location', 'assignedToUser'])
-            ->where('tenant_id', Filament::getTenant()->id);
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function canAccess(): bool

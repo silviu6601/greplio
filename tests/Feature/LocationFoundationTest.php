@@ -42,6 +42,7 @@ class LocationFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantALocation = Location::factory()->create([
@@ -59,6 +60,7 @@ class LocationFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_UPDATE_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantALocation = Location::factory()->create([
@@ -76,6 +78,7 @@ class LocationFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_DELETE_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantALocation = Location::factory()->create([
@@ -93,6 +96,7 @@ class LocationFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantALocation = Location::factory()->create([
@@ -117,6 +121,7 @@ class LocationFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantALocation = Location::factory()->create([

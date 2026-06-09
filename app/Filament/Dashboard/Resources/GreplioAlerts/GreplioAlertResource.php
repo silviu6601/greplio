@@ -9,6 +9,7 @@ use App\Filament\Dashboard\Resources\GreplioAlerts\Pages\ViewGreplioAlert;
 use App\Filament\Dashboard\Resources\GreplioAlerts\Schemas\GreplioAlertForm;
 use App\Filament\Dashboard\Resources\GreplioAlerts\Schemas\GreplioAlertInfolist;
 use App\Filament\Dashboard\Resources\GreplioAlerts\Tables\GreplioAlertsTable;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\GreplioAlert;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -62,7 +63,7 @@ class GreplioAlertResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with(['location', 'review', 'reviewRiskAlert'])
-            ->where('tenant_id', Filament::getTenant()->id);
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function canCreate(): bool
@@ -113,7 +114,7 @@ class GreplioAlertResource extends Resource
         }
 
         $count = GreplioAlert::query()
-            ->where('tenant_id', Filament::getTenant()->id)
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             ->where('status', GreplioAlertStatus::PENDING)
             ->count();
 

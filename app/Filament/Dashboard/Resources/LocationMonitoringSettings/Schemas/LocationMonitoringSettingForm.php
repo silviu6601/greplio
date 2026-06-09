@@ -4,9 +4,8 @@ namespace App\Filament\Dashboard\Resources\LocationMonitoringSettings\Schemas;
 
 use App\Constants\ProfileSyncFrequency;
 use App\Constants\ReviewSyncFrequency;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationMonitoringSetting;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -26,11 +25,7 @@ class LocationMonitoringSettingForm
                             ->schema([
                                 Select::make('location_id')
                                     ->label(__('Location'))
-                                    ->options(fn (): array => Location::query()
-                                        ->where('tenant_id', Filament::getTenant()->id)
-                                        ->orderBy('name')
-                                        ->pluck('name', 'id')
-                                        ->toArray())
+                                    ->options(fn (): array => LocationScopedDashboardResource::locationOptions())
                                     ->searchable()
                                     ->required(),
                                 Select::make('review_depth')

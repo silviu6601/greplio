@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages;
 use App\Constants\ReviewRequestCampaignStatus;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestLeadExportService;
@@ -60,7 +61,7 @@ class ListReviewRequestCampaigns extends ListRecords
     public function getSubheading(): ?string
     {
         $lastSent = ReviewRequestCampaign::query()
-            ->where('tenant_id', Filament::getTenant()->id)
+            ->tap(fn ($query) => LocationScopedDashboardResource::scope($query))
             ->whereNotNull('last_sent_at')
             ->latest('last_sent_at')
             ->first();
@@ -138,7 +139,7 @@ class ListReviewRequestCampaigns extends ListRecords
         $readiness = app(ReviewRequestSendingReadinessService::class);
         $tenant = Filament::getTenant();
         $lastCampaign = ReviewRequestCampaign::query()
-            ->where('tenant_id', Filament::getTenant()->id)
+            ->tap(fn ($query) => LocationScopedDashboardResource::scope($query))
             ->latest('last_sent_at')
             ->latest('updated_at')
             ->first();

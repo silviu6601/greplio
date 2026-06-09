@@ -64,6 +64,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
 
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
         ]);
         $this->actingAs($user);
@@ -79,6 +80,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
         ]);
@@ -108,6 +110,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
         ]);
@@ -138,6 +141,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
         ]);
         $location = Location::factory()->create([
@@ -170,6 +174,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
@@ -209,6 +214,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
         ]);
         $location = Location::factory()->create([
@@ -255,6 +261,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
         ]);
         $location = Location::factory()->create([
@@ -297,6 +304,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
         ]);
         $location = Location::factory()->create([
@@ -325,6 +333,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
         ]);
         $location = Location::factory()->create([
@@ -373,6 +382,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
         ]);
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
@@ -414,6 +424,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
         ]);
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
@@ -456,6 +467,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
         ]);
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
@@ -508,6 +520,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
         ]);
         $location = Location::factory()->create([
@@ -559,6 +572,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
         ]);
         $location = Location::factory()->create([
@@ -604,6 +618,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
         ]);
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);

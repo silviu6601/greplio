@@ -9,7 +9,7 @@ use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages\ListReviewReportabilityAnalyses;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewReportabilityAnalysis;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\Greplio\ReviewReportabilityService;
@@ -122,11 +122,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->options(ReviewReportabilityConfidence::options()),
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
-                    ->options(fn (): array => Location::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
-                        ->orderBy('name')
-                        ->pluck('name', 'id')
-                        ->toArray()),
+                    ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
                 TernaryFilter::make('manually_reported_at')
                     ->label(__('Manually Reported'))
                     ->nullable()
@@ -261,7 +257,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with(['location', 'review', 'manuallyReportedBy'])
-            ->where('tenant_id', Filament::getTenant()->id);
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function canCreate(): bool

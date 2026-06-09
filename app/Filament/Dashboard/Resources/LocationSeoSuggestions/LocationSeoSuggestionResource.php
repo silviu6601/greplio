@@ -5,7 +5,7 @@ namespace App\Filament\Dashboard\Resources\LocationSeoSuggestions;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\Pages\ListLocationSeoSuggestions;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\LocationSeoSuggestionService;
 use App\Services\TenantPermissionService;
@@ -72,7 +72,7 @@ class LocationSeoSuggestionResource extends Resource
             ->filters([
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
-                    ->options(fn (): array => Location::query()->where('tenant_id', Filament::getTenant()->id)->orderBy('name')->pluck('name', 'id')->toArray()),
+                    ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
                 SelectFilter::make('suggestion_type')->label(__('Suggestion Type'))->options(self::typeOptions()),
                 SelectFilter::make('priority')->label(__('Priority'))->options(self::priorityOptions()),
                 SelectFilter::make('status')->label(__('Status'))->options(self::statusOptions()),
@@ -153,7 +153,9 @@ class LocationSeoSuggestionResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['location', 'eventOpportunity'])->where('tenant_id', Filament::getTenant()->id);
+        return parent::getEloquentQuery()
+            ->with(['location', 'eventOpportunity'])
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function getPages(): array

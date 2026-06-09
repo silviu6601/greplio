@@ -3,7 +3,7 @@
 namespace App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages;
 
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\ReviewRequestAssetResource;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Services\Greplio\ReviewRequestAssetService;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\CreateRecord;
@@ -15,9 +15,7 @@ class CreateReviewRequestAsset extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
-        $location = Location::query()
-            ->where('tenant_id', Filament::getTenant()->id)
-            ->findOrFail($data['location_id']);
+        $location = LocationScopedDashboardResource::locations()->findOrFail($data['location_id']);
 
         return app(ReviewRequestAssetService::class)->createForLocation(Filament::getTenant(), $location, $data);
     }

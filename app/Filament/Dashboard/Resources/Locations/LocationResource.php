@@ -12,6 +12,7 @@ use App\Filament\Dashboard\Resources\Locations\RelationManagers\TeamAssignmentsR
 use App\Filament\Dashboard\Resources\Locations\RelationManagers\UserAssignmentsRelationManager;
 use App\Filament\Dashboard\Resources\Locations\Schemas\LocationForm;
 use App\Filament\Dashboard\Resources\Locations\Tables\LocationsTable;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Location;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -63,7 +64,7 @@ class LocationResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->where('tenant_id', Filament::getTenant()->id);
+        return LocationScopedDashboardResource::scope(parent::getEloquentQuery(), 'id');
     }
 
     public static function canAccess(): bool

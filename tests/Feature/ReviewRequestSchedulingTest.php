@@ -24,6 +24,7 @@ class ReviewRequestSchedulingTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
         ]);
@@ -69,6 +70,7 @@ class ReviewRequestSchedulingTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
         ]);
@@ -99,6 +101,7 @@ class ReviewRequestSchedulingTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
         ]);

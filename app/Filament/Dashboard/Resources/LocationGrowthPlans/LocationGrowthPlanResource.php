@@ -6,7 +6,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\LocationGrowthPlans\Pages\CreateLocationGrowthPlan;
 use App\Filament\Dashboard\Resources\LocationGrowthPlans\Pages\EditLocationGrowthPlan;
 use App\Filament\Dashboard\Resources\LocationGrowthPlans\Pages\ListLocationGrowthPlans;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationGrowthPlan;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -35,7 +35,7 @@ class LocationGrowthPlanResource extends Resource
         return $schema->components([
             Select::make('location_id')
                 ->label(__('Location'))
-                ->options(fn (): array => Location::query()->where('tenant_id', Filament::getTenant()->id)->orderBy('name')->pluck('name', 'id')->toArray())
+                ->options(fn (): array => LocationScopedDashboardResource::locationOptions())
                 ->required(),
             TagsInput::make('planned_services')
                 ->label(__('Planned services'))
@@ -74,7 +74,9 @@ class LocationGrowthPlanResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('location')->where('tenant_id', Filament::getTenant()->id);
+        return parent::getEloquentQuery()
+            ->with('location')
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function mutateFormDataBeforeCreate(array $data): array

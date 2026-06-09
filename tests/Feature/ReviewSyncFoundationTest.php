@@ -55,6 +55,7 @@ class ReviewSyncFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantAReview = $this->createReviewForTenant($tenantA);
@@ -68,6 +69,7 @@ class ReviewSyncFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantAReview = $this->createReviewForTenant($tenantA);
@@ -81,6 +83,7 @@ class ReviewSyncFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantAReview = $this->createReviewForTenant($tenantA);
@@ -94,6 +97,7 @@ class ReviewSyncFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantASyncRun = $this->createReviewSyncRunForTenant($tenantA);
@@ -107,6 +111,7 @@ class ReviewSyncFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantAReview = $this->createReviewForTenant($tenantA);
@@ -125,6 +130,7 @@ class ReviewSyncFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantASyncRun = $this->createReviewSyncRunForTenant($tenantA);

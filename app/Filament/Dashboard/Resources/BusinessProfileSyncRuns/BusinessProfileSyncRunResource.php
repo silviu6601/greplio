@@ -5,9 +5,9 @@ namespace App\Filament\Dashboard\Resources\BusinessProfileSyncRuns;
 use App\Constants\ReviewSyncStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\Pages\ManageBusinessProfileSyncRuns;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
 use App\Models\BusinessProfileSyncRun;
-use App\Models\Location;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -79,15 +79,11 @@ class BusinessProfileSyncRunResource extends Resource
             ->filters([
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
-                    ->options(fn () => Location::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
-                        ->orderBy('name')
-                        ->pluck('name', 'id')
-                        ->toArray()),
+                    ->options(fn () => LocationScopedDashboardResource::locationOptions()),
                 SelectFilter::make('provider_slug')
                     ->label(__('Provider'))
                     ->options(fn () => BusinessProfileSyncRun::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
+                        ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
                         ->whereNotNull('provider_slug')
                         ->distinct()
                         ->pluck('provider_slug', 'provider_slug')
@@ -180,7 +176,7 @@ class BusinessProfileSyncRunResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with(['location', 'businessProfileSnapshot'])
-            ->where('tenant_id', Filament::getTenant()->id);
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function canCreate(): bool

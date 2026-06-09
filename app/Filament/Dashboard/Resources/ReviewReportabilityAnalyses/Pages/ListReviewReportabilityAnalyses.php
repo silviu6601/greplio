@@ -5,7 +5,7 @@ namespace App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Review;
 use App\Services\Greplio\ReviewReportabilityService;
 use Filament\Actions\Action;
@@ -29,11 +29,7 @@ class ListReviewReportabilityAnalyses extends ListRecords
                 ->schema([
                     Select::make('location_id')
                         ->label(__('Location'))
-                        ->options(fn (): array => Location::query()
-                            ->where('tenant_id', Filament::getTenant()->id)
-                            ->orderBy('name')
-                            ->pluck('name', 'id')
-                            ->toArray())
+                        ->options(fn (): array => LocationScopedDashboardResource::locationOptions())
                         ->searchable()
                         ->placeholder(__('All locations')),
                     Select::make('rating_max')
@@ -57,8 +53,7 @@ class ListReviewReportabilityAnalyses extends ListRecords
                 ->action(function (array $data, ReviewReportabilityService $service): void {
                     $counts = $service->emptyCounts();
 
-                    $locations = Location::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
+                    $locations = LocationScopedDashboardResource::locations()
                         ->when(filled($data['location_id'] ?? null), fn (Builder $query): Builder => $query->whereKey($data['location_id']))
                         ->orderBy('name')
                         ->get();
@@ -92,6 +87,7 @@ class ListReviewReportabilityAnalyses extends ListRecords
                         ->label(__('Review'))
                         ->options(fn (): array => Review::query()
                             ->where('tenant_id', Filament::getTenant()->id)
+                            ->whereIn('location_id', LocationScopedDashboardResource::locationIds())
                             ->where('rating', '<=', 3)
                             ->latest('reviewed_at')
                             ->limit(100)
@@ -106,6 +102,7 @@ class ListReviewReportabilityAnalyses extends ListRecords
                 ->action(function (array $data, ReviewReportabilityService $service): void {
                     $review = Review::query()
                         ->where('tenant_id', Filament::getTenant()->id)
+                        ->whereIn('location_id', LocationScopedDashboardResource::locationIds())
                         ->where('rating', '<=', 3)
                         ->findOrFail($data['review_id']);
 

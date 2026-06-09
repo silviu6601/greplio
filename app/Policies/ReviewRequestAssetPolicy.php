@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Constants\TenancyPermissionConstants;
 use App\Models\ReviewRequestAsset;
 use App\Models\User;
+use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
 
@@ -67,6 +68,6 @@ class ReviewRequestAssetPolicy
             $reviewRequestAsset->tenant,
             $user,
             $permission,
-        );
+        ) && app(LocationAccessService::class)->canAccessLocation($user, $reviewRequestAsset->tenant, $reviewRequestAsset->location_id);
     }
 }

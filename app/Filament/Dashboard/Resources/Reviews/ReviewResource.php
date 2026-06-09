@@ -8,7 +8,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Review;
 use App\Models\ReviewAnalysisSource;
 use App\Services\Greplio\ReviewIntelligenceService;
@@ -125,11 +125,7 @@ class ReviewResource extends Resource
             ->filters([
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
-                    ->options(fn () => Location::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
-                        ->orderBy('name')
-                        ->pluck('name', 'id')
-                        ->toArray()),
+                    ->options(fn () => LocationScopedDashboardResource::locationOptions()),
                 SelectFilter::make('rating')
                     ->label(__('Rating'))
                     ->options([
@@ -324,7 +320,7 @@ class ReviewResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with(['latestAnalysisResult', 'latestReportabilityAnalysis', 'location'])
-            ->where('tenant_id', Filament::getTenant()->id);
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function canCreate(): bool
@@ -385,7 +381,7 @@ class ReviewResource extends Resource
         }
 
         $count = Review::query()
-            ->where('tenant_id', Filament::getTenant()->id)
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             ->where('is_answered', false)
             ->count();
 

@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\Locations\RelationManagers;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Models\Location;
+use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
@@ -137,6 +138,7 @@ class ExternalLocationIdentitiesRelationManager extends RelationManager
                 Filament::getTenant(),
                 auth()->user(),
                 TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES,
-            );
+            )
+            && app(LocationAccessService::class)->canAccessLocation(auth()->user(), Filament::getTenant(), $ownerRecord);
     }
 }

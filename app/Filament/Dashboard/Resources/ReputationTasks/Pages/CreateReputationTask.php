@@ -3,7 +3,7 @@
 namespace App\Filament\Dashboard\Resources\ReputationTasks\Pages;
 
 use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Services\Greplio\ReputationTaskService;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\CreateRecord;
@@ -15,9 +15,7 @@ class CreateReputationTask extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
-        $location = Location::query()
-            ->where('tenant_id', Filament::getTenant()->id)
-            ->findOrFail($data['location_id']);
+        $location = LocationScopedDashboardResource::locations()->findOrFail($data['location_id']);
 
         return app(ReputationTaskService::class)->createForLocation(Filament::getTenant(), $location, $data);
     }

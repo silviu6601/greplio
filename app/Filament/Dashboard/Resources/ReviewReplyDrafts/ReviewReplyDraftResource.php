@@ -6,6 +6,7 @@ use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\Pages\ListReviewReplyDrafts;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewReplyDraft;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\Greplio\ReviewReplyDraftService;
@@ -739,7 +740,7 @@ class ReviewReplyDraftResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with(['analysisResult', 'location', 'review', 'riskAlert', 'approvedByUser', 'rejectedByUser'])
-            ->where('tenant_id', Filament::getTenant()->id);
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function canCreate(): bool
@@ -790,7 +791,7 @@ class ReviewReplyDraftResource extends Resource
         }
 
         $count = ReviewReplyDraft::query()
-            ->where('tenant_id', Filament::getTenant()->id)
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             ->where('status', ReviewReplyDraftStatus::NEEDS_APPROVAL)
             ->count();
 

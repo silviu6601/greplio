@@ -8,7 +8,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages\CreateReviewRequestAsset;
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages\EditReviewRequestAsset;
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages\ListReviewRequestAssets;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestAsset;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -52,11 +52,7 @@ class ReviewRequestAssetResource extends Resource
                             ->schema([
                                 Select::make('location_id')
                                     ->label(__('Location'))
-                                    ->options(fn () => Location::query()
-                                        ->where('tenant_id', Filament::getTenant()->id)
-                                        ->orderBy('name')
-                                        ->pluck('name', 'id')
-                                        ->toArray())
+                                    ->options(fn () => LocationScopedDashboardResource::locationOptions())
                                     ->required()
                                     ->searchable(),
                                 Select::make('asset_type')
@@ -126,11 +122,7 @@ class ReviewRequestAssetResource extends Resource
             ->filters([
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
-                    ->options(fn () => Location::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
-                        ->orderBy('name')
-                        ->pluck('name', 'id')
-                        ->toArray()),
+                    ->options(fn () => LocationScopedDashboardResource::locationOptions()),
                 SelectFilter::make('asset_type')
                     ->label(__('Asset Type'))
                     ->options(ReviewRequestAssetType::options()),
@@ -177,7 +169,7 @@ class ReviewRequestAssetResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with('location')
-            ->where('tenant_id', Filament::getTenant()->id);
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function canAccess(): bool

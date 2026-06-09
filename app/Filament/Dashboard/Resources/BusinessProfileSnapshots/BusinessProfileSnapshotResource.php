@@ -8,6 +8,7 @@ use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Pages\ViewBusiness
 use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Schemas\BusinessProfileSnapshotForm;
 use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Schemas\BusinessProfileSnapshotInfolist;
 use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Tables\BusinessProfileSnapshotsTable;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\BusinessProfileSnapshot;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -61,10 +62,11 @@ class BusinessProfileSnapshotResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with('location')
-            ->where('tenant_id', Filament::getTenant()->id)
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             ->whereIn('id', BusinessProfileSnapshot::query()
                 ->selectRaw('MAX(id)')
                 ->where('tenant_id', Filament::getTenant()->id)
+                ->whereIn('location_id', LocationScopedDashboardResource::locationIds())
                 ->groupBy('location_id'));
     }
 

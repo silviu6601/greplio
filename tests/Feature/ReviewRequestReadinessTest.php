@@ -103,6 +103,7 @@ class ReviewRequestReadinessTest extends FeatureTest
         [$campaign] = $this->readySmsCampaignWithRecipient();
         $user = $this->createUser($campaign->tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
         ]);
@@ -124,6 +125,7 @@ class ReviewRequestReadinessTest extends FeatureTest
         [$campaign] = $this->readySmsCampaignWithRecipient();
         $user = $this->createUser($campaign->tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
         ]);
@@ -148,6 +150,7 @@ class ReviewRequestReadinessTest extends FeatureTest
         [$campaign] = $this->readySmsCampaignWithRecipient();
         $user = $this->createUser($campaign->tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
         ]);
@@ -173,6 +176,7 @@ class ReviewRequestReadinessTest extends FeatureTest
         [$campaign] = $this->readySmsCampaignWithoutRecipient();
         $user = $this->createUser($campaign->tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
         ]);
@@ -210,6 +214,7 @@ class ReviewRequestReadinessTest extends FeatureTest
         [$campaign] = $this->readySmsCampaignWithoutRecipient();
         $user = $this->createUser($campaign->tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
         ]);

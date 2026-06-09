@@ -5,8 +5,8 @@ namespace App\Filament\Dashboard\Resources\ReviewSyncRuns;
 use App\Constants\ReviewSyncStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\Pages\ListReviewSyncRuns;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Jobs\Greplio\DataForSeoReviewSyncJob;
-use App\Models\Location;
 use App\Models\ReviewSyncRun;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -85,15 +85,11 @@ class ReviewSyncRunResource extends Resource
             ->filters([
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
-                    ->options(fn () => Location::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
-                        ->orderBy('name')
-                        ->pluck('name', 'id')
-                        ->toArray()),
+                    ->options(fn () => LocationScopedDashboardResource::locationOptions()),
                 SelectFilter::make('provider_slug')
                     ->label(__('Provider'))
                     ->options(fn () => ReviewSyncRun::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
+                        ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
                         ->whereNotNull('provider_slug')
                         ->distinct()
                         ->pluck('provider_slug', 'provider_slug')
@@ -186,7 +182,7 @@ class ReviewSyncRunResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with('location')
-            ->where('tenant_id', Filament::getTenant()->id);
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function canCreate(): bool

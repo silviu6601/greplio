@@ -4,7 +4,7 @@ namespace App\Filament\Dashboard\Resources\LocationSeoEventOpportunities;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\LocationSeoEventOpportunities\Pages\ListLocationSeoEventOpportunities;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationSeoEventOpportunity;
 use App\Services\Greplio\LocationSeoSuggestionService;
 use App\Services\TenantPermissionService;
@@ -50,7 +50,7 @@ class LocationSeoEventOpportunityResource extends Resource
                 TextColumn::make('status')->label(__('Status'))->badge()->sortable(),
             ])
             ->filters([
-                SelectFilter::make('location_id')->label(__('Location'))->options(fn (): array => Location::query()->where('tenant_id', Filament::getTenant()->id)->orderBy('name')->pluck('name', 'id')->toArray()),
+                SelectFilter::make('location_id')->label(__('Location'))->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
                 SelectFilter::make('source_type')->label(__('Source Type'))->options(['local_event_search' => 'Local event search', 'seasonal_calendar' => 'Seasonal calendar', 'growth_plan' => 'Growth plan', 'manual' => 'Manual']),
                 SelectFilter::make('status')->label(__('Status'))->options(['discovered' => 'Discovered', 'suggested' => 'Suggested', 'dismissed' => 'Dismissed', 'used' => 'Used']),
                 Filter::make('date_range')->schema([
@@ -85,7 +85,9 @@ class LocationSeoEventOpportunityResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('location')->where('tenant_id', Filament::getTenant()->id);
+        return parent::getEloquentQuery()
+            ->with('location')
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function getPages(): array

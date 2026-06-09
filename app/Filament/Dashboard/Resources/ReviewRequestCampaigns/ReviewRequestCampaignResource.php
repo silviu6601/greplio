@@ -11,7 +11,7 @@ use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\EditReviewRequ
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\ImportReviewRequestCampaignLeads;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\ListReviewRequestCampaigns;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\RelationManagers\CampaignRecipientsRelationManager;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestAsset;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestTemplate;
@@ -75,7 +75,7 @@ class ReviewRequestCampaignResource extends Resource
                         Select::make('location_id')
                             ->label(__('Location'))
                             ->helperText(__('Choose the location that served these customers. Greplio will use that location’s review link.'))
-                            ->options(fn () => Location::query()->where('tenant_id', Filament::getTenant()->id)->orderBy('name')->pluck('name', 'id')->toArray())
+                            ->options(fn () => LocationScopedDashboardResource::locationOptions())
                             ->required()
                             ->searchable()
                             ->live()
@@ -353,7 +353,9 @@ class ReviewRequestCampaignResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('location')->where('tenant_id', Filament::getTenant()->id);
+        return parent::getEloquentQuery()
+            ->with('location')
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function getPages(): array
@@ -411,7 +413,7 @@ class ReviewRequestCampaignResource extends Resource
             return null;
         }
 
-        $location = Location::query()->where('tenant_id', Filament::getTenant()->id)->find($locationId);
+        $location = LocationScopedDashboardResource::locations()->find($locationId);
         $asset = filled($get('review_request_asset_id')) ? ReviewRequestAsset::query()->find($get('review_request_asset_id')) : null;
         $resolved = $location === null ? null : app(ReviewRequestReviewLinkResolver::class)->resolveForLocation($location, $asset, $get('manual_review_url_override'));
 

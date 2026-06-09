@@ -88,7 +88,10 @@ class ReviewRequestCampaignTest extends FeatureTest
         $locationB = Location::factory()->create(['tenant_id' => $tenantB->id]);
         $campaignA = ReviewRequestCampaign::factory()->create(['location_id' => $locationA->id]);
         $campaignB = ReviewRequestCampaign::factory()->create(['location_id' => $locationB->id]);
-        $user = $this->createUser($tenantA, [TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS]);
+        $user = $this->createUser($tenantA, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
 
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));

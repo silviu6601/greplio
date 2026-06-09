@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Constants\TenancyPermissionConstants;
 use App\Models\ExternalLocationIdentity;
 use App\Models\User;
+use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
 
@@ -88,6 +89,6 @@ class ExternalLocationIdentityPolicy
             $externalLocationIdentity->tenant,
             $user,
             TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES,
-        );
+        ) && app(LocationAccessService::class)->canAccessLocation($user, $externalLocationIdentity->tenant, $externalLocationIdentity->location_id);
     }
 }

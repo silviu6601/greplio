@@ -8,7 +8,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRequestRecipients\Pages\CreateReviewRequestRecipient;
 use App\Filament\Dashboard\Resources\ReviewRequestRecipients\Pages\EditReviewRequestRecipient;
 use App\Filament\Dashboard\Resources\ReviewRequestRecipients\Pages\ListReviewRequestRecipients;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestRecipient;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -42,7 +42,7 @@ class ReviewRequestRecipientResource extends Resource
             Section::make(__('Recipient'))
                 ->schema([
                     Grid::make(2)->schema([
-                        Select::make('location_id')->options(fn () => Location::query()->where('tenant_id', Filament::getTenant()->id)->orderBy('name')->pluck('name', 'id')->toArray())->required()->searchable(),
+                        Select::make('location_id')->options(fn () => LocationScopedDashboardResource::locationOptions())->required()->searchable(),
                         Select::make('channel_preference')->options(ReviewRequestChannelPreference::options())->default(ReviewRequestChannelPreference::BOTH),
                         TextInput::make('first_name')->maxLength(255),
                         TextInput::make('last_name')->maxLength(255),
@@ -74,7 +74,9 @@ class ReviewRequestRecipientResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('location')->where('tenant_id', Filament::getTenant()->id);
+        return parent::getEloquentQuery()
+            ->with('location')
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function getPages(): array

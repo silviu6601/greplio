@@ -902,6 +902,7 @@ class DataForSeoBusinessProfileSyncTest extends FeatureTest
         ]);
         $user = $this->createUser($tenantA, [
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $this->actingAs($user);

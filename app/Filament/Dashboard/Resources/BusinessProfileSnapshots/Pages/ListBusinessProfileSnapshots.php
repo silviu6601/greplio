@@ -3,7 +3,7 @@
 namespace App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Pages;
 
 use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\BusinessProfileSnapshotResource;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\DataForSeoLocationSyncDispatchService;
 use Filament\Actions\Action;
@@ -27,18 +27,12 @@ class ListBusinessProfileSnapshots extends ListRecords
                 ->schema([
                     Select::make('location_id')
                         ->label(__('Location'))
-                        ->options(fn (): array => Location::query()
-                            ->where('tenant_id', Filament::getTenant()->id)
-                            ->orderBy('name')
-                            ->pluck('name', 'id')
-                            ->toArray())
+                        ->options(fn (): array => LocationScopedDashboardResource::locationOptions())
                         ->searchable()
                         ->required(),
                 ])
                 ->action(function (array $data, DataForSeoLocationSyncDispatchService $syncDispatchService): void {
-                    $location = Location::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
-                        ->findOrFail($data['location_id']);
+                    $location = LocationScopedDashboardResource::locations()->findOrFail($data['location_id']);
 
                     try {
                         $syncDispatchService->dispatchBusinessProfileSync(Filament::getTenant(), $location);

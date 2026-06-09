@@ -267,7 +267,9 @@ class DataForSeoLiveSyncReadinessTest extends FeatureTest
     {
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $this->actingAs($user);

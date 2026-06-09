@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages;
 
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestCampaignService;
 use App\Services\Greplio\ReviewRequestSampleCsvService;
@@ -44,6 +45,8 @@ class CreateReviewRequestCampaign extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
+        LocationScopedDashboardResource::locations()->findOrFail($data['location_id']);
+
         return app(ReviewRequestCampaignService::class)->createCampaign(Filament::getTenant(), auth()->user(), $data);
     }
 

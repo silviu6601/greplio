@@ -25,6 +25,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantAReview = $this->createReviewForTenant($tenantA);
@@ -43,6 +44,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantAAlert = $this->createRiskAlertForTenant($tenantA);
@@ -61,6 +63,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
 
         $tenantADraft = $this->createReplyDraftForTenant($tenantA);
@@ -82,6 +85,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
         ]);
         $draft = $this->createReplyDraftForTenant($tenant);

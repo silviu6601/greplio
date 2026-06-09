@@ -4,11 +4,11 @@ namespace App\Filament\Dashboard\Resources\LocationGrowthPlans\Pages;
 
 use App\Constants\LocationStatus;
 use App\Filament\Dashboard\Resources\LocationGrowthPlans\LocationGrowthPlanResource;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Location;
 use App\Models\LocationGrowthPlan;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 
@@ -29,8 +29,7 @@ class ListLocationGrowthPlans extends ListRecords
                     $created = 0;
                     $skipped = 0;
 
-                    Location::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
+                    LocationScopedDashboardResource::locations()
                         ->where('status', LocationStatus::ACTIVE)
                         ->orderBy('id')
                         ->each(function (Location $location) use (&$created, &$skipped): void {

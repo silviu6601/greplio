@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\ReviewRiskAlerts;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages\ListReviewRiskAlerts;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRiskAlert;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -82,7 +83,7 @@ class ReviewRiskAlertResource extends Resource
                 SelectFilter::make('severity')
                     ->label(__('Severity'))
                     ->options(fn () => ReviewRiskAlert::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
+                        ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
                         ->distinct()
                         ->pluck('severity', 'severity')
                         ->toArray()),
@@ -201,7 +202,7 @@ class ReviewRiskAlertResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with(['location', 'review'])
-            ->where('tenant_id', Filament::getTenant()->id);
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function canCreate(): bool
@@ -252,7 +253,7 @@ class ReviewRiskAlertResource extends Resource
         }
 
         $count = ReviewRiskAlert::query()
-            ->where('tenant_id', Filament::getTenant()->id)
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             ->where('status', ReviewRiskAlertStatus::OPEN)
             ->count();
 

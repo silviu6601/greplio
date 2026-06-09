@@ -8,6 +8,7 @@ use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSync
 use App\Filament\Dashboard\Resources\LocationGrowthPlans\LocationGrowthPlanResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Location;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSnapshot;
@@ -126,8 +127,7 @@ class LocationsTable
                     ]),
                 SelectFilter::make('region')
                     ->label(__('Region'))
-                    ->options(fn () => Location::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
+                    ->options(fn () => LocationScopedDashboardResource::locations()
                         ->whereNotNull('region')
                         ->distinct()
                         ->pluck('region', 'region')

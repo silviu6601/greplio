@@ -8,6 +8,7 @@ use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Pages\EditLocati
 use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Pages\ListLocationMonitoringSettings;
 use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Schemas\LocationMonitoringSettingForm;
 use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Tables\LocationMonitoringSettingsTable;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationMonitoringSetting;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -56,7 +57,7 @@ class LocationMonitoringSettingResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with('location')
-            ->where('tenant_id', Filament::getTenant()->id);
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
     public static function canAccess(): bool

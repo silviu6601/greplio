@@ -91,6 +91,7 @@ class GreplioAlertResourceTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
         $alert = $this->createAlertForTenant($tenant);
 
@@ -112,6 +113,7 @@ class GreplioAlertResourceTest extends FeatureTest
         $tenantB = $this->createTenant();
         $user = $this->createUser($tenantA, [
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
         $tenantAAlert = $this->createAlertForTenant($tenantA);
         $tenantBAlert = $this->createAlertForTenant($tenantB);

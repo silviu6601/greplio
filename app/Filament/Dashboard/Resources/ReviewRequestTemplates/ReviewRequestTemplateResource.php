@@ -8,7 +8,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRequestTemplates\Pages\CreateReviewRequestTemplate;
 use App\Filament\Dashboard\Resources\ReviewRequestTemplates\Pages\EditReviewRequestTemplate;
 use App\Filament\Dashboard\Resources\ReviewRequestTemplates\Pages\ListReviewRequestTemplates;
-use App\Models\Location;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestTemplate;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -46,7 +46,7 @@ class ReviewRequestTemplateResource extends Resource
                         TextInput::make('name')->required()->maxLength(255),
                         Select::make('location_id')
                             ->label(__('Location'))
-                            ->options(fn () => Location::query()->where('tenant_id', Filament::getTenant()->id)->orderBy('name')->pluck('name', 'id')->toArray())
+                            ->options(fn () => LocationScopedDashboardResource::locationOptions())
                             ->searchable()
                             ->nullable(),
                         Select::make('channel')->options(ReviewRequestChannel::options())->required()->live(),
@@ -80,7 +80,13 @@ class ReviewRequestTemplateResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('location')->where('tenant_id', Filament::getTenant()->id);
+        return parent::getEloquentQuery()
+            ->with('location')
+            ->where('tenant_id', Filament::getTenant()->id)
+            ->where(function (Builder $query): void {
+                $query->whereNull('location_id')
+                    ->orWhereIn('location_id', LocationScopedDashboardResource::locationIds());
+            });
     }
 
     public static function getPages(): array

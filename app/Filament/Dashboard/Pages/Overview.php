@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Pages;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
 use App\Models\Location;
@@ -66,8 +67,7 @@ class Overview extends Page
      */
     public function locationOptions(): array
     {
-        return Location::query()
-            ->where('tenant_id', Filament::getTenant()->id)
+        return LocationScopedDashboardResource::locations()
             ->orderBy('name')
             ->pluck('name', 'id')
             ->mapWithKeys(fn (string $name, int|string $id): array => [(int) $id => $name])
@@ -85,12 +85,12 @@ class Overview extends Page
         $locationIds = $this->locationIds();
         $reviews = Review::query()
             ->where('tenant_id', $tenant->id)
-            ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds));
+            ->whereIn('location_id', $locationIds);
         $periodReviews = (clone $reviews)
             ->whereBetween('created_at', [$start, $end]);
         $latestProfileSnapshot = BusinessProfileSnapshot::query()
             ->where('tenant_id', $tenant->id)
-            ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+            ->whereIn('location_id', $locationIds)
             ->latest('synced_at')
             ->first();
 
@@ -102,56 +102,56 @@ class Overview extends Page
                 'unanswered_reviews' => (clone $reviews)->where('is_answered', false)->count(),
                 'pending_reply_drafts' => ReviewReplyDraft::query()
                     ->where('tenant_id', $tenant->id)
-                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('location_id', $locationIds)
                     ->whereIn('status', [ReviewReplyDraftStatus::PENDING_REVIEW, ReviewReplyDraftStatus::NEEDS_APPROVAL])
                     ->count(),
                 'high_critical_alerts' => ReviewRiskAlert::query()
                     ->where('tenant_id', $tenant->id)
-                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('location_id', $locationIds)
                     ->where('status', ReviewRiskAlertStatus::OPEN)
                     ->whereIn('severity', ['high', 'critical'])
                     ->count(),
                 'business_profile_rating' => $latestProfileSnapshot?->rating,
                 'business_profile_review_count' => $latestProfileSnapshot?->review_count,
                 'business_profile_source' => $latestProfileSnapshot === null ? __('No synced Business Profile data yet') : __('Business Profile synced'),
-                'last_review_sync' => ReviewSyncRun::query()->where('tenant_id', $tenant->id)->latest('started_at')->value('started_at'),
-                'last_business_profile_sync' => BusinessProfileSyncRun::query()->where('tenant_id', $tenant->id)->latest('started_at')->value('started_at'),
+                'last_review_sync' => ReviewSyncRun::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->latest('started_at')->value('started_at'),
+                'last_business_profile_sync' => BusinessProfileSyncRun::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->latest('started_at')->value('started_at'),
                 'open_seo_suggestions' => LocationSeoSuggestion::query()
                     ->where('tenant_id', $tenant->id)
-                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('location_id', $locationIds)
                     ->whereIn('status', ['suggested', 'accepted', 'planned'])
                     ->count(),
                 'upcoming_seo_opportunities' => LocationSeoEventOpportunity::query()
                     ->where('tenant_id', $tenant->id)
-                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('location_id', $locationIds)
                     ->whereIn('status', ['discovered', 'suggested'])
                     ->where(fn (Builder $query): Builder => $query->whereNull('event_date')->orWhereDate('event_date', '>=', now()->toDateString()))
                     ->count(),
                 'event_based_suggestions' => LocationSeoSuggestion::query()
                     ->where('tenant_id', $tenant->id)
-                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('location_id', $locationIds)
                     ->whereIn('suggestion_type', ['event', 'local_event_content'])
                     ->count(),
                 'seasonal_suggestions' => LocationSeoSuggestion::query()
                     ->where('tenant_id', $tenant->id)
-                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('location_id', $locationIds)
                     ->where('suggestion_type', 'seasonal_content')
                     ->count(),
                 'locations_with_no_recent_posts' => LocationSeoSnapshot::query()
                     ->where('tenant_id', $tenant->id)
-                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('location_id', $locationIds)
                     ->where(fn (Builder $query): Builder => $query->whereNull('latest_post_at')->orWhere('days_since_latest_post', '>=', 30))
                     ->distinct('location_id')
                     ->count('location_id'),
                 'locations_needing_photos' => LocationSeoSnapshot::query()
                     ->where('tenant_id', $tenant->id)
-                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('location_id', $locationIds)
                     ->where(fn (Builder $query): Builder => $query->whereNull('total_photos')->orWhere('total_photos', '<', 5)->orWhere('main_image_present', false))
                     ->distinct('location_id')
                     ->count('location_id'),
                 'high_priority_seo_suggestions' => LocationSeoSuggestion::query()
                     ->where('tenant_id', $tenant->id)
-                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('location_id', $locationIds)
                     ->whereIn('priority', ['high', 'critical'])
                     ->whereIn('status', ['suggested', 'accepted', 'planned'])
                     ->count(),
@@ -173,15 +173,17 @@ class Overview extends Page
      */
     private function locationIds(): array
     {
-        if ($this->location_id !== null) {
-            return [(int) $this->location_id];
-        }
-
-        return Location::query()
-            ->where('tenant_id', Filament::getTenant()->id)
-            ->pluck('id')
+        $accessibleLocationIds = LocationScopedDashboardResource::locationIds()
             ->map(fn (int|string $id): int => (int) $id)
             ->all();
+
+        if ($this->location_id !== null) {
+            $locationId = (int) $this->location_id;
+
+            return in_array($locationId, $accessibleLocationIds, true) ? [$locationId] : [];
+        }
+
+        return $accessibleLocationIds;
     }
 
     /**
@@ -204,7 +206,7 @@ class Overview extends Page
             ->map(function (array $bucket) use ($locationIds): array {
                 $reviews = Review::query()
                     ->where('tenant_id', Filament::getTenant()->id)
-                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('location_id', $locationIds)
                     ->whereBetween('created_at', [$bucket['start'], $bucket['end']]);
                 $count = (clone $reviews)->count();
 
@@ -228,7 +230,7 @@ class Overview extends Page
             ->map(function (array $bucket) use ($locationIds): array {
                 $reviews = Review::query()
                     ->where('tenant_id', Filament::getTenant()->id)
-                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('location_id', $locationIds)
                     ->whereBetween('created_at', [$bucket['start'], $bucket['end']]);
 
                 return [
@@ -255,20 +257,20 @@ class Overview extends Page
                     'label' => $bucket['label'],
                     'unanswered_reviews' => Review::query()
                         ->where('tenant_id', Filament::getTenant()->id)
-                        ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                        ->whereIn('location_id', $locationIds)
                         ->whereBetween('created_at', [$bucket['start'], $bucket['end']])
                         ->where('is_answered', false)
                         ->count(),
                     'high_risk_alerts' => ReviewRiskAlert::query()
                         ->where('tenant_id', Filament::getTenant()->id)
-                        ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                        ->whereIn('location_id', $locationIds)
                         ->whereBetween('created_at', [$bucket['start'], $bucket['end']])
                         ->where('status', ReviewRiskAlertStatus::OPEN)
                         ->whereIn('severity', ['high', 'critical'])
                         ->count(),
                     'pending_reply_drafts' => ReviewReplyDraft::query()
                         ->where('tenant_id', Filament::getTenant()->id)
-                        ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                        ->whereIn('location_id', $locationIds)
                         ->whereBetween('created_at', [$bucket['start'], $bucket['end']])
                         ->whereIn('status', [ReviewReplyDraftStatus::PENDING_REVIEW, ReviewReplyDraftStatus::NEEDS_APPROVAL])
                         ->count(),
@@ -355,7 +357,7 @@ class Overview extends Page
     {
         return ReviewRiskAlert::query()
             ->where('tenant_id', $tenantId)
-            ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+            ->whereIn('location_id', $locationIds)
             ->selectRaw('severity, COUNT(*) as alerts_count')
             ->groupBy('severity')
             ->pluck('alerts_count', 'severity')
@@ -371,7 +373,7 @@ class Overview extends Page
     {
         $reviews = Review::query()
             ->where('tenant_id', Filament::getTenant()->id)
-            ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+            ->whereIn('location_id', $locationIds)
             ->whereBetween('created_at', [$start, $end]);
 
         $labels = (clone $reviews)
@@ -394,7 +396,7 @@ class Overview extends Page
             'high_risk_alerts' => $labels
                 ->mapWithKeys(fn (string $day): array => [$day => ReviewRiskAlert::query()
                     ->where('tenant_id', Filament::getTenant()->id)
-                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('location_id', $locationIds)
                     ->whereDate('created_at', $day)
                     ->whereIn('severity', ['high', 'critical'])
                     ->count()])
@@ -402,7 +404,7 @@ class Overview extends Page
             'pending_reply_drafts' => $labels
                 ->mapWithKeys(fn (string $day): array => [$day => ReviewReplyDraft::query()
                     ->where('tenant_id', Filament::getTenant()->id)
-                    ->when($locationIds !== [], fn (Builder $query) => $query->whereIn('location_id', $locationIds))
+                    ->whereIn('location_id', $locationIds)
                     ->whereDate('created_at', $day)
                     ->whereIn('status', [ReviewReplyDraftStatus::PENDING_REVIEW, ReviewReplyDraftStatus::NEEDS_APPROVAL])
                     ->count()])
@@ -415,8 +417,7 @@ class Overview extends Page
      */
     private function locationRanking(CarbonImmutable $start, CarbonImmutable $end): array
     {
-        return Location::query()
-            ->where('tenant_id', Filament::getTenant()->id)
+        return LocationScopedDashboardResource::locations()
             ->when($this->location_id !== null, fn (Builder $query) => $query->whereKey($this->location_id))
             ->orderBy('name')
             ->get()
