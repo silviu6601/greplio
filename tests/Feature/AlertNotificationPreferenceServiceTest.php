@@ -13,6 +13,7 @@ use App\Services\Greplio\AlertNotificationDispatcherService;
 use App\Services\Greplio\AlertNotificationPreferenceService;
 use App\Services\Greplio\GreplioAlertService;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 
 class AlertNotificationPreferenceServiceTest extends FeatureTest
 {
@@ -26,6 +27,7 @@ class AlertNotificationPreferenceServiceTest extends FeatureTest
         Location::query()->delete();
 
         Http::preventStrayRequests();
+        Mail::fake();
     }
 
     public function test_in_app_is_enabled_by_default(): void
@@ -96,8 +98,9 @@ class AlertNotificationPreferenceServiceTest extends FeatureTest
             AlertNotificationChannel::EMAIL,
         );
 
-        $this->assertNull($delivery);
-        $this->assertSame(0, AlertNotificationDelivery::query()->where('tenant_id', $tenant->id)->count());
+        $this->assertNotNull($delivery);
+        $this->assertSame(AlertNotificationDeliveryStatus::SKIPPED, $delivery->status);
+        $this->assertSame('preference_disabled', $delivery->metadata['reason']);
     }
 
     public function test_enabled_in_app_creates_delivery_record(): void
@@ -201,9 +204,8 @@ class AlertNotificationPreferenceServiceTest extends FeatureTest
             ->first();
 
         $this->assertNotNull($delivery);
-        $this->assertSame(AlertNotificationDeliveryStatus::PENDING, $delivery->status);
-        $this->assertSame('null', $delivery->metadata['driver']);
-        $this->assertTrue($delivery->metadata['external_delivery_disabled']);
+        $this->assertSame(AlertNotificationDeliveryStatus::SENT, $delivery->status);
+        $this->assertSame('mail', $delivery->metadata['driver']);
         Http::assertNothingSent();
     }
 
@@ -240,7 +242,7 @@ class AlertNotificationPreferenceServiceTest extends FeatureTest
             ->where('tenant_id', $location->tenant_id)
             ->where('user_id', $user->id)
             ->where('channel', AlertNotificationChannel::EMAIL)
-            ->where('status', AlertNotificationDeliveryStatus::PENDING)
+            ->where('status', AlertNotificationDeliveryStatus::SENT)
             ->count());
     }
 

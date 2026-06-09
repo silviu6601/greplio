@@ -119,7 +119,7 @@ class InvitationLocationAssignmentTest extends FeatureTest
     {
         [$tenant, $inviter] = $this->tenantInviteFixture();
         $foreignLocation = Location::factory()->create();
-        $invited = $this->createUser(attributes: ['email' => 'foreign@example.test']);
+        $invited = $this->createUser(attributes: ['email' => 'foreign-invitation@example.test']);
         $invitation = $this->pendingInvitation($tenant, $inviter, $invited->email);
 
         PendingInvitationLocationAssignment::query()->create([

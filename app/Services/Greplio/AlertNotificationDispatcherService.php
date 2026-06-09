@@ -9,6 +9,7 @@ use App\Models\AlertNotificationDelivery;
 use App\Models\GreplioAlert;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\Notifications\GreplioNotificationDeliveryService;
 use App\Services\Greplio\Notifications\GreplioNotificationRoutingService;
 use App\Services\Greplio\Tasks\ReputationTaskEscalationService;
 use Illuminate\Support\Collection;
@@ -19,6 +20,7 @@ class AlertNotificationDispatcherService
         private AlertNotificationPreferenceService $preferenceService,
         private GreplioNotificationRoutingService $routingService,
         private ReputationTaskEscalationService $taskEscalationService,
+        private GreplioNotificationDeliveryService $deliveryService,
     ) {}
 
     /**
@@ -74,6 +76,14 @@ class AlertNotificationDispatcherService
         }
 
         $preference = $this->preferenceService->effectivePreference($tenant, $user, $channel, $alert->alert_type);
+
+        if ($channel === AlertNotificationChannel::EMAIL) {
+            return $this->deliveryService->deliverEmail($tenant, $alert, $user, $preference);
+        }
+
+        if ($channel === AlertNotificationChannel::SMS) {
+            return $this->deliveryService->deliverSms($tenant, $alert, $user, $preference);
+        }
 
         if (! $preference->enabled) {
             if (! $recordSkipped) {
