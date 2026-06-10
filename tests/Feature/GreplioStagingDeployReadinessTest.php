@@ -16,6 +16,7 @@ class GreplioStagingDeployReadinessTest extends FeatureTest
             'php artisan migrate --force',
             'php artisan schedule:run',
             'php artisan queue:work',
+            'greplio:staging-smoke-test',
             'greplio:send-weekly-reports',
             'greplio:send-overdue-task-reminders',
             'greplio:send-scheduled-review-request-campaigns',

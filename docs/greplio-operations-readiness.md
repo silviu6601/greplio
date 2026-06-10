@@ -7,6 +7,7 @@
 - If Horizon is enabled in the deployment, use the existing Horizon supervisor setup instead of plain `queue:work`.
 - Keep failed job storage and application logs monitored for recurring provider failures.
 - Use `docs/greplio-staging-deploy-readiness.md` for staging environment, migration, and manual smoke checks before launch.
+- After staging deploy, run `php artisan greplio:staging-smoke-test --json` and optionally `php artisan greplio:staging-smoke-test --tenant=<id-or-uuid> --json`.
 
 ## Scheduled Commands
 

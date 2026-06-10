@@ -47,6 +47,8 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 
 ## Manual Staging Smoke Test
 
+- run `php artisan greplio:staging-smoke-test --json` after deploy. A `pass` result means all checked items passed; `warn` means deploy can continue with manual follow-up; `fail` means fix the failed check before launch.
+- run `php artisan greplio:staging-smoke-test --tenant=<id-or-uuid> --json` after creating a staging tenant to include tenant-scoped Greplio counts.
 - create tenant and confirm dashboard loads.
 - add location and verify Location list/view/edit scorecards.
 - add external identity or safe fake business profile identity.
@@ -70,3 +72,4 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 - Roll back code using the normal deployment process; avoid manually dropping Greplio tables in staging unless staging data can be lost.
 - External provider outages will appear as failed jobs, delivery audit failures, or diagnostics output; there is no separate monitoring product added here.
 - Staging credentials, scheduler process supervision, queue worker process supervision, and DNS/HTTPS setup remain deployment responsibilities.
+- The smoke-test command is read-only by default and does not send Mail, Twilio, Slack, Teams, or DataForSEO requests.
