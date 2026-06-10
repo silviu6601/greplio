@@ -67,9 +67,28 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 - verify location scorecards and Overview at-risk widgets.
 - verify no secrets in UI, exports, logs, delivery metadata, readiness messages, or screenshots.
 
+## Staging Demo Data
+
+Warning: `greplio:seed-demo-data` is for staging/manual QA only. Do not run it in production and do not add it to migrations, deployment hooks, or global seeders.
+
+- Seed an existing staging tenant: `php artisan greplio:seed-demo-data --tenant=<id-or-uuid-or-domain>`.
+- Create a clearly named demo workspace when no tenant exists: `php artisan greplio:seed-demo-data --create-tenant --email=demo-owner@greplio.test`.
+- Preview without writing records: `php artisan greplio:seed-demo-data --tenant=<id-or-uuid-or-domain> --dry-run`.
+- Reset only demo-marked Greplio records for the selected tenant: `php artisan greplio:seed-demo-data --tenant=<id-or-uuid-or-domain> --reset`.
+- Use `--json` for CI/readiness logging; output is count/status oriented and must not include secrets.
+
+Recommended browser walkthrough after seeding:
+
+- Open the tenant dashboard Overview and confirm onboarding progress, location scorecards, at-risk location, tasks, notifications, review/risk/request data.
+- Visit Locations and verify Healthy location, Watch location, and At-risk location show distinct scorecard states.
+- Review Reviews, Review Reply Drafts, Review Risk Alerts, Reputation Tasks, Review Request Campaigns, QR Assets, Notification Deliveries, and Weekly Reports.
+- Confirm demo location manager, regional manager, and compliance/read-only assignment scoping.
+- Confirm notification settings show safe configured/missing states without real Slack, Teams, SMS, SMTP, DataForSEO, or OpenAI requests.
+
 ## Rollback And Residual Risk
 
 - Roll back code using the normal deployment process; avoid manually dropping Greplio tables in staging unless staging data can be lost.
 - External provider outages will appear as failed jobs, delivery audit failures, or diagnostics output; there is no separate monitoring product added here.
 - Staging credentials, scheduler process supervision, queue worker process supervision, and DNS/HTTPS setup remain deployment responsibilities.
 - The smoke-test command is read-only by default and does not send Mail, Twilio, Slack, Teams, or DataForSEO requests.
+- The demo-data command creates and resets only explicit Greplio staging demo records for the selected tenant and does not create billing or subscription records.
