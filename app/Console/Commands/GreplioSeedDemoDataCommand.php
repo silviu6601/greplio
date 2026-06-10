@@ -115,11 +115,14 @@ class GreplioSeedDemoDataCommand extends Command
             return null;
         }
 
-        return Tenant::query()
-            ->whereKey((string) $identifier)
-            ->orWhere('uuid', (string) $identifier)
+        $identifier = (string) $identifier;
+        $primaryKey = (new Tenant)->getKeyName();
+        $query = Tenant::query()
+            ->where('uuid', $identifier)
             ->orWhere('domain', (string) $identifier)
-            ->first();
+            ->when(ctype_digit($identifier), fn ($query) => $query->orWhere($primaryKey, $identifier));
+
+        return $query->first();
     }
 
     private function createDemoTenant(): Tenant
