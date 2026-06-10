@@ -1,0 +1,64 @@
+<?php
+
+namespace Tests\Feature;
+
+class GreplioStagingDeployReadinessTest extends FeatureTest
+{
+    public function test_staging_deploy_readiness_doc_exists_and_covers_required_checks(): void
+    {
+        $path = base_path('docs/greplio-staging-deploy-readiness.md');
+
+        $this->assertFileExists($path);
+
+        $doc = file_get_contents($path);
+
+        foreach ([
+            'php artisan migrate --force',
+            'php artisan schedule:run',
+            'php artisan queue:work',
+            'greplio:send-weekly-reports',
+            'greplio:send-overdue-task-reminders',
+            'greplio:send-scheduled-review-request-campaigns',
+            'greplio:monitor-daily',
+            'Mail',
+            'Twilio',
+            'Slack',
+            'Teams',
+            'DataForSEO',
+            'storage:link',
+            'Manual Staging Smoke Test',
+            'create tenant',
+            'add location',
+            'external identity',
+            'review sync',
+            'review request campaign',
+            'import leads',
+            'QR asset',
+            'restricted user scoping',
+            'weekly report',
+            'no secrets',
+        ] as $requiredText) {
+            $this->assertStringContainsString($requiredText, $doc);
+        }
+    }
+
+    public function test_staging_deploy_readiness_docs_do_not_include_known_secret_values(): void
+    {
+        $docs = collect([
+            base_path('docs/greplio-staging-deploy-readiness.md'),
+            base_path('docs/greplio-operations-readiness.md'),
+            base_path('docs/greplio-mvp-readiness.md'),
+        ])->map(fn (string $path): string => file_get_contents($path))->implode("\n");
+
+        foreach ([
+            'smtp-secret-value',
+            'twilio-secret-value',
+            'secret-password',
+            'secret-token',
+            'https://hooks.slack.com/services/T000/B000/secret',
+            'https://outlook.office.com/webhook/secret/path',
+        ] as $secret) {
+            $this->assertStringNotContainsString($secret, $docs);
+        }
+    }
+}

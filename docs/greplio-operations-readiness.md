@@ -6,6 +6,7 @@
 - Run queue workers for the default queue: `php artisan queue:work --tries=3 --backoff=60`.
 - If Horizon is enabled in the deployment, use the existing Horizon supervisor setup instead of plain `queue:work`.
 - Keep failed job storage and application logs monitored for recurring provider failures.
+- Use `docs/greplio-staging-deploy-readiness.md` for staging environment, migration, and manual smoke checks before launch.
 
 ## Scheduled Commands
 

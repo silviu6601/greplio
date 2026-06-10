@@ -1,0 +1,72 @@
+# Greplio Staging Deploy Readiness
+
+## Deploy Scope
+
+This checklist prepares Greplio for a staging deploy only. Do not place real customer, patient, client, SMTP, Twilio, Slack, Teams, DataForSEO, OpenAI, or payment secrets in docs, screenshots, logs, or issue notes.
+
+## Environment And Config
+
+- Set normal Laravel staging values: `APP_ENV=staging`, `APP_DEBUG=false`, `APP_URL`, database, cache, session, and queue settings.
+- Use a non-sync queue driver for staging background work when possible. Run `php artisan queue:work` or the existing Horizon supervisor if Horizon is enabled for the environment.
+- Configure Mail for non-production delivery. Required keys are the standard `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME` values.
+- Configure Twilio only with staging/sandbox credentials before enabling SMS review requests, SMS notifications, or SMS weekly report notices. Use `TWILIO_SID`, `TWILIO_TOKEN`, and `TWILIO_FROM`, but never paste their values into UI notes.
+- Configure Slack and Teams webhooks only through tenant notification/sending settings. Readiness screens must show configured/missing status, not URLs.
+- Configure DataForSEO and business profile sync settings before live review/profile sync checks: `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD`, `DATAFORSEO_BASE_URL`, `DATAFORSEO_PINGBACK_BASE_URL`, `GREPLIO_DAILY_REVIEW_SYNC_ENABLED`, `GREPLIO_DAILY_BUSINESS_PROFILE_SYNC_ENABLED`, and `GREPLIO_DAILY_SYNC_TIME`.
+- Configure Greplio AI and Location SEO settings only when staging should exercise those paths: `GREPLIO_AI_REPLY_DRAFTS_ENABLED`, `GREPLIO_REPLY_DRAFT_PROVIDER`, `GREPLIO_OPENAI_API_KEY`, `GREPLIO_LOCATION_SEO_ENABLED`, `GREPLIO_LOCATION_SEO_DAILY_ENABLED`, and related model/timeout keys.
+- Run `php artisan storage:link` if public QR assets, exported files, or browser-visible storage links are needed in staging.
+
+## Migration Readiness
+
+- Run `php artisan migrate --force` during deploy.
+- Greplio migrations add tenant/location-scoped tables and nullable/defaulted settings rather than destructive table rewrites.
+- Encrypted or secret-bearing settings columns are stored on tenant sending/settings records and should be displayed only as configured/missing status.
+- Idempotency constraints are present for scoped reports and delivery records, including weekly report scope uniqueness and per report/user/channel weekly delivery uniqueness.
+- Review migration order before deploy if staging has old Greplio data; do not manually edit historical migrations.
+
+## Scheduler And Commands
+
+- Run scheduler every minute: `* * * * * php artisan schedule:run`.
+- Confirm `php artisan schedule:list` includes Greplio commands.
+- Key scheduled workflows:
+  - `greplio:monitor-daily`
+  - `greplio:check-dataforseo-review-tasks`
+  - `greplio:check-dataforseo-business-profile-tasks`
+  - `greplio:send-scheduled-review-request-campaigns`
+  - `greplio:send-overdue-task-reminders`
+  - `greplio:send-weekly-reports`
+  - location SEO sync/event/suggestion commands when enabled
+- Scheduled Greplio commands use overlap protection where repeated runs could collide.
+
+## Queue And Failure Readiness
+
+- Run at least one queue worker for staging: `php artisan queue:work --tries=3 --backoff=60`.
+- Queue workers must process DataForSEO sync jobs, review request campaign sends, queued mail, and weekly report mail.
+- Failed external sends must be checked in delivery/audit pages and failed job storage.
+- Successful review request and weekly report sends are idempotent; reruns should not duplicate completed sends for the same recipient/channel/week.
+- Tests use Mail/HTTP fakes for email, SMS, Slack, Teams, and provider calls; staging smoke checks should use sandbox recipients/endpoints.
+
+## Manual Staging Smoke Test
+
+- create tenant and confirm dashboard loads.
+- add location and verify Location list/view/edit scorecards.
+- add external identity or safe fake business profile identity.
+- run or simulate review sync and verify reviews appear under the tenant/location only.
+- create review request campaign.
+- import leads with a small staging CSV.
+- configure sender settings for email, SMS, Slack, and Teams without exposing secrets.
+- create QR asset and verify download/open behavior.
+- invite user with location assignments.
+- verify restricted user scoping for locations, reviews, tasks, notifications, reports, and scorecards.
+- trigger task reminder with `greplio:send-overdue-task-reminders` in staging-safe data.
+- verify notification delivery/audit records for in-app, email, SMS, Slack, and Teams paths.
+- generate weekly report and run `greplio:send-weekly-reports --tenant=<id> --channels=email`.
+- test weekly report notices with sandbox `--channels=sms,slack,teams` only after tenant settings/preferences are enabled.
+- verify onboarding checklist completion states.
+- verify location scorecards and Overview at-risk widgets.
+- verify no secrets in UI, exports, logs, delivery metadata, readiness messages, or screenshots.
+
+## Rollback And Residual Risk
+
+- Roll back code using the normal deployment process; avoid manually dropping Greplio tables in staging unless staging data can be lost.
+- External provider outages will appear as failed jobs, delivery audit failures, or diagnostics output; there is no separate monitoring product added here.
+- Staging credentials, scheduler process supervision, queue worker process supervision, and DNS/HTTPS setup remain deployment responsibilities.
