@@ -11,6 +11,7 @@ use App\Models\GreplioAlert;
 use App\Models\ReviewRequestSendingSetting;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\AlertNotificationPreferenceService;
 use App\Services\Greplio\ReviewRequestEmailSender;
 use Illuminate\Support\Collection;
@@ -23,6 +24,7 @@ class GreplioNotificationDeliveryService
     public function __construct(
         private AlertNotificationPreferenceService $preferenceService,
         private ReviewRequestEmailSender $emailSender,
+        private LocationAccessService $locationAccessService,
     ) {}
 
     /**
@@ -42,9 +44,13 @@ class GreplioNotificationDeliveryService
             ->each(function (User $user) use ($tenant, $alert): void {
                 $emailPreference = $this->preferenceService->effectivePreference($tenant, $user, AlertNotificationChannel::EMAIL, $alert->alert_type);
                 $smsPreference = $this->preferenceService->effectivePreference($tenant, $user, AlertNotificationChannel::SMS, $alert->alert_type);
+                $slackPreference = $this->preferenceService->effectivePreference($tenant, $user, AlertNotificationChannel::SLACK, $alert->alert_type);
+                $teamsPreference = $this->preferenceService->effectivePreference($tenant, $user, AlertNotificationChannel::TEAMS, $alert->alert_type);
 
                 $this->deliverEmail($tenant, $alert, $user, $emailPreference);
                 $this->deliverSms($tenant, $alert, $user, $smsPreference);
+                $this->deliverSlack($tenant, $alert, $user, $slackPreference);
+                $this->deliverTeams($tenant, $alert, $user, $teamsPreference);
             });
     }
 
@@ -71,6 +77,24 @@ class GreplioNotificationDeliveryService
                 $delivery->alert,
                 $delivery->user,
                 $this->preferenceService->effectivePreference($tenant, $delivery->user, AlertNotificationChannel::SMS, $delivery->alert->alert_type),
+            );
+        }
+
+        if ($delivery->channel === AlertNotificationChannel::SLACK) {
+            return $this->deliverSlack(
+                $tenant,
+                $delivery->alert,
+                $delivery->user,
+                $this->preferenceService->effectivePreference($tenant, $delivery->user, AlertNotificationChannel::SLACK, $delivery->alert->alert_type),
+            );
+        }
+
+        if ($delivery->channel === AlertNotificationChannel::TEAMS) {
+            return $this->deliverTeams(
+                $tenant,
+                $delivery->alert,
+                $delivery->user,
+                $this->preferenceService->effectivePreference($tenant, $delivery->user, AlertNotificationChannel::TEAMS, $delivery->alert->alert_type),
             );
         }
 
@@ -198,6 +222,90 @@ class GreplioNotificationDeliveryService
         }
     }
 
+    public function deliverSlack(Tenant $tenant, GreplioAlert $alert, ?User $user, AlertNotificationPreference $preference): AlertNotificationDelivery
+    {
+        return $this->deliverWebhook(
+            tenant: $tenant,
+            alert: $alert,
+            user: $user,
+            preference: $preference,
+            channel: AlertNotificationChannel::SLACK,
+            enabledField: 'slack_enabled',
+            webhookField: 'slack_webhook_url_encrypted',
+            notConfiguredReason: 'slack_not_configured',
+            driver: 'slack_webhook',
+            payload: fn () => $this->slackPayload($tenant, $alert, $user),
+        );
+    }
+
+    public function deliverTeams(Tenant $tenant, GreplioAlert $alert, ?User $user, AlertNotificationPreference $preference): AlertNotificationDelivery
+    {
+        return $this->deliverWebhook(
+            tenant: $tenant,
+            alert: $alert,
+            user: $user,
+            preference: $preference,
+            channel: AlertNotificationChannel::TEAMS,
+            enabledField: 'teams_enabled',
+            webhookField: 'teams_webhook_url_encrypted',
+            notConfiguredReason: 'teams_not_configured',
+            driver: 'teams_webhook',
+            payload: fn () => $this->teamsPayload($tenant, $alert, $user),
+        );
+    }
+
+    /**
+     * @param  callable(): array<string, mixed>  $payload
+     */
+    private function deliverWebhook(Tenant $tenant, GreplioAlert $alert, ?User $user, AlertNotificationPreference $preference, string $channel, string $enabledField, string $webhookField, string $notConfiguredReason, string $driver, callable $payload): AlertNotificationDelivery
+    {
+        if (! $preference->enabled) {
+            return $this->recordDelivery($alert, $user, $channel, AlertNotificationDeliveryStatus::SKIPPED, null, [
+                'reason' => 'preference_disabled',
+            ]);
+        }
+
+        if ($user !== null && $this->blockedOrOutsideTenant($tenant, $user)) {
+            return $this->recordDelivery($alert, $user, $channel, AlertNotificationDeliveryStatus::SKIPPED, null, [
+                'reason' => 'blocked_user',
+            ]);
+        }
+
+        $setting = $this->setting($tenant);
+
+        if (! $setting?->{$enabledField}) {
+            return $this->recordDelivery($alert, $user, $channel, AlertNotificationDeliveryStatus::SKIPPED, null, [
+                'reason' => 'sender_disabled',
+            ]);
+        }
+
+        $webhookUrl = $setting->{$webhookField};
+
+        if (! filled($webhookUrl)) {
+            return $this->recordDelivery($alert, $user, $channel, AlertNotificationDeliveryStatus::SKIPPED, null, [
+                'reason' => $notConfiguredReason,
+            ]);
+        }
+
+        try {
+            Http::acceptJson()
+                ->timeout(10)
+                ->connectTimeout(5)
+                ->post((string) $webhookUrl, $payload())
+                ->throw();
+
+            return $this->recordDelivery($alert, $user, $channel, AlertNotificationDeliveryStatus::SENT, (string) $webhookUrl, [
+                'driver' => $driver,
+            ], now());
+        } catch (Throwable $exception) {
+            return $this->recordDelivery($alert, $user, $channel, AlertNotificationDeliveryStatus::FAILED, (string) $webhookUrl, [
+                'reason' => $this->safeError($exception->getMessage(), [
+                    $webhookUrl,
+                ]),
+            ]);
+        }
+    }
+
     /**
      * @param  array<string, mixed>  $metadata
      */
@@ -256,6 +364,93 @@ class GreplioNotificationDeliveryService
         $location = $alert->location?->name ? ' at '.$alert->location->name : '';
 
         return str($alert->title.$location.'. Open Greplio to review.')->limit(150, '...')->toString();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function slackPayload(Tenant $tenant, GreplioAlert $alert, ?User $user): array
+    {
+        $details = $this->safeWebhookDetails($tenant, $alert, $user);
+
+        return [
+            'text' => $details['title'],
+            'blocks' => [
+                [
+                    'type' => 'section',
+                    'text' => [
+                        'type' => 'mrkdwn',
+                        'text' => "*{$details['title']}*\n{$details['summary']}",
+                    ],
+                ],
+                [
+                    'type' => 'context',
+                    'elements' => array_map(fn (string $text): array => [
+                        'type' => 'mrkdwn',
+                        'text' => $text,
+                    ], $details['context']),
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function teamsPayload(Tenant $tenant, GreplioAlert $alert, ?User $user): array
+    {
+        $details = $this->safeWebhookDetails($tenant, $alert, $user);
+
+        return [
+            '@type' => 'MessageCard',
+            '@context' => 'https://schema.org/extensions',
+            'summary' => $details['title'],
+            'themeColor' => '2563EB',
+            'title' => $details['title'],
+            'text' => $details['summary'],
+            'sections' => [
+                [
+                    'facts' => collect($details['context'])
+                        ->map(fn (string $text): array => [
+                            'name' => str($text)->before(':')->toString(),
+                            'value' => str($text)->after(':')->trim()->toString(),
+                        ])
+                        ->all(),
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array{title: string, summary: string, context: array<int, string>}
+     */
+    private function safeWebhookDetails(Tenant $tenant, GreplioAlert $alert, ?User $user): array
+    {
+        $alert->loadMissing('tenant', 'location');
+        $context = [
+            'Event: '.str($alert->alert_type)->headline()->toString(),
+        ];
+
+        if ($alert->location !== null
+            && (int) $alert->location->tenant_id === (int) $tenant->id
+            && ($user === null || $this->locationAccessService->canAccessLocation($user, $tenant, $alert->location))) {
+            $context[] = 'Location: '.$alert->location->name;
+        }
+
+        $context[] = 'Link: '.route('filament.dashboard.resources.alert-notification-deliveries.index', ['tenant' => $tenant]);
+
+        return [
+            'title' => str('Greplio: '.$alert->title)->limit(120)->toString(),
+            'summary' => $this->safeWebhookSummary($alert),
+            'context' => $context,
+        ];
+    }
+
+    private function safeWebhookSummary(GreplioAlert $alert): string
+    {
+        return match ($alert->alert_type) {
+            default => 'Open Greplio to review this notification.',
+        };
     }
 
     /**

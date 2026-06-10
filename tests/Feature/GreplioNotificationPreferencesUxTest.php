@@ -128,6 +128,10 @@ class GreplioNotificationPreferencesUxTest extends FeatureTest
             'tenant_id' => $tenant->id,
             'email_enabled' => true,
             'sms_enabled' => true,
+            'slack_enabled' => true,
+            'slack_webhook_url_encrypted' => 'https://hooks.slack.com/services/T000/B000/secret',
+            'teams_enabled' => true,
+            'teams_webhook_url_encrypted' => 'https://example.webhook.office.com/webhookb2/secret',
             'smtp_host' => 'smtp.example.test',
             'smtp_port' => 587,
             'smtp_username' => 'smtp-user-secret',
@@ -147,11 +151,31 @@ class GreplioNotificationPreferencesUxTest extends FeatureTest
 
         $this->actingAsDashboardUser($user, $tenant);
 
-        Livewire::test(ListAlertNotificationPreferences::class)
+        Livewire::test(CreateAlertNotificationPreference::class)
             ->assertSee('SMS configured')
+            ->assertSee('Slack configured')
+            ->assertSee('Teams configured')
             ->assertSee('User phone ready')
             ->assertDontSee('smtp-password-secret')
-            ->assertDontSee('twilio-token-secret');
+            ->assertDontSee('twilio-token-secret')
+            ->assertDontSee('hooks.slack.com')
+            ->assertDontSee('webhook.office.com');
+    }
+
+    public function test_normal_user_cannot_select_disabled_webhook_channels(): void
+    {
+        [$tenant, $user] = $this->tenantUser('disabled-webhook-pref@example.test');
+
+        $this->actingAsDashboardUser($user, $tenant);
+
+        Livewire::test(CreateAlertNotificationPreference::class)
+            ->fillForm([
+                'channel' => AlertNotificationChannel::SLACK,
+                'alert_type' => GreplioAlertType::TASK_OVERDUE,
+                'enabled' => true,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['channel']);
     }
 
     public function test_invalid_phone_readiness_displays_safely(): void

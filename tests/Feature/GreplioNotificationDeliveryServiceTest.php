@@ -9,6 +9,7 @@ use App\Mail\Greplio\GreplioNotificationMail;
 use App\Models\AlertNotificationDelivery;
 use App\Models\GreplioAlert;
 use App\Models\Location;
+use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\AlertNotificationPreferenceService;
 use App\Services\Greplio\Notifications\GreplioNotificationDeliveryService;
 use Illuminate\Support\Facades\Http;
@@ -88,6 +89,32 @@ class GreplioNotificationDeliveryServiceTest extends FeatureTest
 
         $this->assertArrayNotHasKey('alert_message', $metadata);
         $this->assertStringNotContainsString('Customer private text', json_encode($metadata));
+    }
+
+    public function test_webhook_delivery_does_not_use_cross_tenant_settings(): void
+    {
+        Mail::fake();
+        Http::preventStrayRequests();
+
+        [$tenant, $alert] = $this->alertFixture();
+        $foreignTenant = $this->createTenant();
+        ReviewRequestSendingSetting::factory()->create([
+            'tenant_id' => $foreignTenant->id,
+            'slack_enabled' => true,
+            'slack_webhook_url_encrypted' => 'https://hooks.slack.com/services/foreign/secret',
+        ]);
+        $user = $this->createUser($tenant, attributes: ['email' => 'cross-tenant-webhook@example.test']);
+        $preference = app(AlertNotificationPreferenceService::class)->updatePreference($tenant, $user, AlertNotificationChannel::SLACK, GreplioAlertType::CUSTOM, true);
+
+        app(GreplioNotificationDeliveryService::class)->deliverSlack($tenant, $alert, $user, $preference);
+
+        $delivery = AlertNotificationDelivery::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('channel', AlertNotificationChannel::SLACK)
+            ->firstOrFail();
+
+        $this->assertSame(AlertNotificationDeliveryStatus::SKIPPED, $delivery->status);
+        $this->assertSame('sender_disabled', $delivery->metadata['reason']);
     }
 
     private function alertFixture(): array

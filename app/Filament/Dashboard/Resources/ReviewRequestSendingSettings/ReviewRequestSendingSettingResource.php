@@ -204,6 +204,45 @@ class ReviewRequestSendingSettingResource extends Resource
                     ]),
                 ])
                 ->columnSpanFull(),
+            Section::make(__('Webhook notifications'))
+                ->description(__('Slack and Microsoft Teams webhooks are used for safe Greplio notification summaries. Webhook URLs are never displayed after saving.'))
+                ->schema([
+                    Grid::make(2)->schema([
+                        Toggle::make('slack_enabled')->label(__('Slack Enabled')),
+                        Placeholder::make('slack_status')
+                            ->label(__('Slack Status'))
+                            ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::webhookStatus($get, $record, 'slack_enabled', 'slack_webhook_url_encrypted', __('Slack'))),
+                        Placeholder::make('slack_webhook_status')
+                            ->label(__('Slack webhook'))
+                            ->content(fn (?ReviewRequestSendingSetting $record): string => filled($record?->slack_webhook_url_encrypted) ? __('Configured') : __('Missing')),
+                        TextInput::make('slack_webhook_url_encrypted')
+                            ->label(__('Slack webhook URL'))
+                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->slack_webhook_url_encrypted) ? '•••••••• saved' : 'https://hooks.slack.com/services/...')
+                            ->password()
+                            ->formatStateUsing(fn (): ?string => null)
+                            ->dehydrated(fn (?string $state): bool => filled($state))
+                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->slack_webhook_url_encrypted)
+                                ? __('A webhook is saved. Leave this blank unless you want to replace it.')
+                                : __('Paste the incoming webhook URL from Slack.')),
+                        Toggle::make('teams_enabled')->label(__('Teams Enabled')),
+                        Placeholder::make('teams_status')
+                            ->label(__('Teams Status'))
+                            ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::webhookStatus($get, $record, 'teams_enabled', 'teams_webhook_url_encrypted', __('Teams'))),
+                        Placeholder::make('teams_webhook_status')
+                            ->label(__('Teams webhook'))
+                            ->content(fn (?ReviewRequestSendingSetting $record): string => filled($record?->teams_webhook_url_encrypted) ? __('Configured') : __('Missing')),
+                        TextInput::make('teams_webhook_url_encrypted')
+                            ->label(__('Teams webhook URL'))
+                            ->placeholder(fn (?ReviewRequestSendingSetting $record): string => filled($record?->teams_webhook_url_encrypted) ? '•••••••• saved' : 'https://...')
+                            ->password()
+                            ->formatStateUsing(fn (): ?string => null)
+                            ->dehydrated(fn (?string $state): bool => filled($state))
+                            ->helperText(fn (?ReviewRequestSendingSetting $record): string => filled($record?->teams_webhook_url_encrypted)
+                                ? __('A webhook is saved. Leave this blank unless you want to replace it.')
+                                : __('Paste the incoming webhook URL from Microsoft Teams.')),
+                    ]),
+                ])
+                ->columnSpanFull(),
             Section::make(__('Compliance'))
                 ->schema([
                     Placeholder::make('compliance_help')
@@ -226,6 +265,8 @@ class ReviewRequestSendingSettingResource extends Resource
         return $table->columns([
             IconColumn::make('email_enabled')->boolean(),
             IconColumn::make('sms_enabled')->boolean(),
+            IconColumn::make('slack_enabled')->boolean(),
+            IconColumn::make('teams_enabled')->boolean(),
             TextColumn::make('from_email'),
             TextColumn::make('sms_from_number'),
             TextColumn::make('compliance_acknowledged_at')->dateTime(config('app.datetime_format')),
@@ -314,6 +355,8 @@ class ReviewRequestSendingSettingResource extends Resource
         foreach ([
             'email_enabled',
             'sms_enabled',
+            'slack_enabled',
+            'teams_enabled',
             'smtp_host',
             'smtp_port',
             'smtp_encryption',
@@ -332,6 +375,8 @@ class ReviewRequestSendingSettingResource extends Resource
             'twilio_account_sid_encrypted',
             'twilio_auth_token_encrypted',
             'twilio_messaging_service_sid_encrypted',
+            'slack_webhook_url_encrypted',
+            'teams_webhook_url_encrypted',
         ] as $field) {
             if (filled($get($field))) {
                 $setting->{$field} = $get($field);
@@ -339,5 +384,18 @@ class ReviewRequestSendingSettingResource extends Resource
         }
 
         return $setting;
+    }
+
+    private static function webhookStatus(Get $get, ?ReviewRequestSendingSetting $record, string $enabledField, string $webhookField, string $label): string
+    {
+        $setting = self::settingFromFormState($get, $record);
+
+        if (! $setting->{$enabledField}) {
+            return __(':channel disabled', ['channel' => $label]);
+        }
+
+        return filled($setting->{$webhookField})
+            ? __(':channel configured', ['channel' => $label])
+            : __(':channel missing webhook', ['channel' => $label]);
     }
 }

@@ -17,6 +17,10 @@ class ReviewRequestSendingSettingFactory extends Factory
             'tenant_id' => Tenant::factory(),
             'email_enabled' => false,
             'sms_enabled' => false,
+            'slack_enabled' => false,
+            'slack_webhook_url_encrypted' => null,
+            'teams_enabled' => false,
+            'teams_webhook_url_encrypted' => null,
             'smtp_host' => 'smtp.example.test',
             'smtp_port' => 587,
             'smtp_encryption' => 'tls',
@@ -66,6 +70,22 @@ class ReviewRequestSendingSettingFactory extends Factory
             'twilio_auth_token_encrypted' => 'token',
             'twilio_from_number' => '+15555550199',
             'compliance_acknowledged_at' => now(),
+        ]);
+    }
+
+    public function readyForSlack(): static
+    {
+        return $this->state(fn (): array => [
+            'slack_enabled' => true,
+            'slack_webhook_url_encrypted' => 'https://hooks.slack.com/services/T000/B000/secret',
+        ]);
+    }
+
+    public function readyForTeams(): static
+    {
+        return $this->state(fn (): array => [
+            'teams_enabled' => true,
+            'teams_webhook_url_encrypted' => 'https://example.webhook.office.com/webhookb2/secret',
         ]);
     }
 }

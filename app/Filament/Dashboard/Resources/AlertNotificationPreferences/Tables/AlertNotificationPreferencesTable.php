@@ -47,6 +47,8 @@ class AlertNotificationPreferencesTable
                     ->state(fn (AlertNotificationPreference $record): string => match ($record->channel) {
                         AlertNotificationChannel::EMAIL => AlertNotificationPreferenceResource::emailReadiness(),
                         AlertNotificationChannel::SMS => AlertNotificationPreferenceResource::smsReadiness().' · '.AlertNotificationPreferenceResource::userPhoneReadiness($record->user_id),
+                        AlertNotificationChannel::SLACK => AlertNotificationPreferenceResource::slackReadiness(),
+                        AlertNotificationChannel::TEAMS => AlertNotificationPreferenceResource::teamsReadiness(),
                         default => __('In-app ready'),
                     })
                     ->badge()

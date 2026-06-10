@@ -137,7 +137,7 @@ class AlertNotificationDeliveriesTable
                 Action::make('retry')
                     ->label(__('Retry failed delivery'))
                     ->visible(fn (AlertNotificationDelivery $record, InAppNotificationService $service): bool => $record->status === AlertNotificationDeliveryStatus::FAILED
-                        && in_array($record->channel, [AlertNotificationChannel::EMAIL, AlertNotificationChannel::SMS], true)
+                        && in_array($record->channel, [AlertNotificationChannel::EMAIL, AlertNotificationChannel::SMS, AlertNotificationChannel::SLACK, AlertNotificationChannel::TEAMS], true)
                         && $service->canViewTenantAudit(Filament::getTenant(), auth()->user()))
                     ->requiresConfirmation()
                     ->action(function (AlertNotificationDelivery $record, GreplioNotificationDeliveryService $service): void {

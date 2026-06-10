@@ -122,6 +122,70 @@ class GreplioNotificationDeliveryAuditTest extends FeatureTest
             ->count());
     }
 
+    public function test_retry_failed_slack_delivery_is_admin_only_and_uses_fakes(): void
+    {
+        Http::fake(['hooks.slack.com/*' => Http::response(['ok' => true])]);
+
+        [$tenant, $location, $admin] = $this->tenantLocationUser('retry-slack-admin@example.test');
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $admin, TenancyPermissionConstants::ROLE_ADMIN);
+        $failed = $this->delivery($tenant, $location, $admin, AlertNotificationChannel::SLACK, AlertNotificationDeliveryStatus::FAILED, GreplioAlertType::TASK_OVERDUE);
+        ReviewRequestSendingSetting::query()->where('tenant_id', $tenant->id)->update([
+            'slack_enabled' => true,
+            'slack_webhook_url_encrypted' => encrypt('https://hooks.slack.com/services/T000/B000/secret'),
+        ]);
+        AlertNotificationPreference::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $admin->id,
+            'channel' => AlertNotificationChannel::SLACK,
+            'alert_type' => GreplioAlertType::TASK_OVERDUE,
+            'enabled' => true,
+        ]);
+
+        $this->actingAsDashboardUser($admin, $tenant);
+
+        Livewire::test(ListAlertNotificationDeliveries::class)
+            ->callTableAction('retry', $failed);
+
+        Http::assertSentCount(1);
+        $this->assertSame(1, AlertNotificationDelivery::query()
+            ->where('greplio_alert_id', $failed->greplio_alert_id)
+            ->where('channel', AlertNotificationChannel::SLACK)
+            ->where('status', AlertNotificationDeliveryStatus::SENT)
+            ->count());
+    }
+
+    public function test_retry_failed_teams_delivery_is_admin_only_and_uses_fakes(): void
+    {
+        Http::fake(['example.webhook.office.com/*' => Http::response(['ok' => true])]);
+
+        [$tenant, $location, $admin] = $this->tenantLocationUser('retry-teams-admin@example.test');
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $admin, TenancyPermissionConstants::ROLE_ADMIN);
+        $failed = $this->delivery($tenant, $location, $admin, AlertNotificationChannel::TEAMS, AlertNotificationDeliveryStatus::FAILED, GreplioAlertType::TASK_OVERDUE);
+        ReviewRequestSendingSetting::query()->where('tenant_id', $tenant->id)->update([
+            'teams_enabled' => true,
+            'teams_webhook_url_encrypted' => encrypt('https://example.webhook.office.com/webhookb2/secret'),
+        ]);
+        AlertNotificationPreference::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $admin->id,
+            'channel' => AlertNotificationChannel::TEAMS,
+            'alert_type' => GreplioAlertType::TASK_OVERDUE,
+            'enabled' => true,
+        ]);
+
+        $this->actingAsDashboardUser($admin, $tenant);
+
+        Livewire::test(ListAlertNotificationDeliveries::class)
+            ->callTableAction('retry', $failed);
+
+        Http::assertSentCount(1);
+        $this->assertSame(1, AlertNotificationDelivery::query()
+            ->where('greplio_alert_id', $failed->greplio_alert_id)
+            ->where('channel', AlertNotificationChannel::TEAMS)
+            ->where('status', AlertNotificationDeliveryStatus::SENT)
+            ->count());
+    }
+
     public function test_retry_failed_delivery_is_hidden_for_non_admin(): void
     {
         [$tenant, $location, $user] = $this->tenantLocationUser('retry-user@example.test', [

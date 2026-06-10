@@ -16,6 +16,10 @@ class ReviewRequestSendingSetting extends Model
         'tenant_id',
         'email_enabled',
         'sms_enabled',
+        'slack_enabled',
+        'slack_webhook_url_encrypted',
+        'teams_enabled',
+        'teams_webhook_url_encrypted',
         'smtp_host',
         'smtp_port',
         'smtp_encryption',
@@ -45,6 +49,8 @@ class ReviewRequestSendingSetting extends Model
     protected $attributes = [
         'email_enabled' => false,
         'sms_enabled' => false,
+        'slack_enabled' => false,
+        'teams_enabled' => false,
         'use_tenant_twilio_credentials' => false,
     ];
 
@@ -53,7 +59,11 @@ class ReviewRequestSendingSetting extends Model
         return [
             'email_enabled' => 'boolean',
             'sms_enabled' => 'boolean',
+            'slack_enabled' => 'boolean',
+            'teams_enabled' => 'boolean',
             'use_tenant_twilio_credentials' => 'boolean',
+            'slack_webhook_url_encrypted' => 'encrypted',
+            'teams_webhook_url_encrypted' => 'encrypted',
             'smtp_password_encrypted' => 'encrypted',
             'imap_password_encrypted' => 'encrypted',
             'twilio_account_sid_encrypted' => 'encrypted',

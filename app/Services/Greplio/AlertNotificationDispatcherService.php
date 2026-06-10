@@ -85,6 +85,14 @@ class AlertNotificationDispatcherService
             return $this->deliveryService->deliverSms($tenant, $alert, $user, $preference);
         }
 
+        if ($channel === AlertNotificationChannel::SLACK) {
+            return $this->deliveryService->deliverSlack($tenant, $alert, $user, $preference);
+        }
+
+        if ($channel === AlertNotificationChannel::TEAMS) {
+            return $this->deliveryService->deliverTeams($tenant, $alert, $user, $preference);
+        }
+
         if (! $preference->enabled) {
             if (! $recordSkipped) {
                 return null;

@@ -16,6 +16,7 @@ class CreateAlertNotificationPreference extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
+        $this->validateSelectableChannel($data['channel']);
         $user = $this->resolvePreferenceUser($data);
 
         return app(AlertNotificationPreferenceService::class)->updatePreference(
@@ -27,6 +28,15 @@ class CreateAlertNotificationPreference extends CreateRecord
             $data['destination'] ?? null,
             $data['metadata'] ?? null,
         );
+    }
+
+    private function validateSelectableChannel(string $channel): void
+    {
+        if (! AlertNotificationPreferenceResource::canSelectChannel($channel)) {
+            throw ValidationException::withMessages([
+                'channel' => __('This notification channel is not enabled for this workspace.'),
+            ]);
+        }
     }
 
     private function resolvePreferenceUser(array $data): ?User

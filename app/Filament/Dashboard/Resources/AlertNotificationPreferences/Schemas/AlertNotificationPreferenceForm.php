@@ -23,7 +23,7 @@ class AlertNotificationPreferenceForm
         return $schema
             ->components([
                 Section::make(__('Preference'))
-                    ->description(__('Choose which Greplio notifications are delivered in-app, by email, or by SMS. Location assignment flags still control which locations route to you.'))
+                    ->description(__('Choose which Greplio notifications are delivered in-app, by email, SMS, Slack, or Teams. Location assignment flags still control which locations route to you.'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
@@ -35,7 +35,7 @@ class AlertNotificationPreferenceForm
                                     ->visible(fn (): bool => AlertNotificationPreferenceResource::canManageTeamPreferences()),
                                 Select::make('channel')
                                     ->label(__('Channel'))
-                                    ->options(AlertNotificationPreferenceResource::channelOptions())
+                                    ->options(AlertNotificationPreferenceResource::selectableChannelOptions())
                                     ->required(),
                                 Select::make('alert_type')
                                     ->label(__('Event Type'))
@@ -59,6 +59,8 @@ class AlertNotificationPreferenceForm
                                     ->content(fn (Get $get): string => implode(' · ', [
                                         AlertNotificationPreferenceResource::emailReadiness(),
                                         AlertNotificationPreferenceResource::smsReadiness(),
+                                        AlertNotificationPreferenceResource::slackReadiness(),
+                                        AlertNotificationPreferenceResource::teamsReadiness(),
                                         AlertNotificationPreferenceResource::userPhoneReadiness($get('user_id') !== null ? (int) $get('user_id') : null),
                                     ]))
                                     ->columnSpanFull(),

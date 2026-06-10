@@ -20,7 +20,9 @@ class AlertNotificationChannel
 
     public const SLACK = 'slack';
 
-    public const MICROSOFT_TEAMS = 'microsoft_teams';
+    public const TEAMS = 'teams';
+
+    public const MICROSOFT_TEAMS = self::TEAMS;
 
     public const DISCORD = 'discord';
 
@@ -35,7 +37,7 @@ class AlertNotificationChannel
         self::WHATSAPP,
         self::SMS,
         self::SLACK,
-        self::MICROSOFT_TEAMS,
+        self::TEAMS,
         self::DISCORD,
         self::CUSTOM_WEBHOOK,
     ];
@@ -48,7 +50,7 @@ class AlertNotificationChannel
         self::WHATSAPP,
         self::SMS,
         self::SLACK,
-        self::MICROSOFT_TEAMS,
+        self::TEAMS,
         self::DISCORD,
         self::CUSTOM_WEBHOOK,
     ];

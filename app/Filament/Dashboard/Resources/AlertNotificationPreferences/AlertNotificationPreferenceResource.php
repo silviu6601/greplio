@@ -144,7 +144,29 @@ class AlertNotificationPreferenceResource extends Resource
             AlertNotificationChannel::IN_APP => __('In-app'),
             AlertNotificationChannel::EMAIL => __('Email'),
             AlertNotificationChannel::SMS => __('SMS'),
+            AlertNotificationChannel::SLACK => __('Slack'),
+            AlertNotificationChannel::TEAMS => __('Teams'),
         ];
+    }
+
+    public static function selectableChannelOptions(): array
+    {
+        if (self::canManageTeamPreferences()) {
+            return self::channelOptions();
+        }
+
+        return collect(self::channelOptions())
+            ->filter(fn (string $label, string $channel): bool => match ($channel) {
+                AlertNotificationChannel::SLACK => self::slackReady(),
+                AlertNotificationChannel::TEAMS => self::teamsReady(),
+                default => true,
+            })
+            ->all();
+    }
+
+    public static function canSelectChannel(string $channel): bool
+    {
+        return array_key_exists($channel, self::selectableChannelOptions());
     }
 
     public static function emailReadiness(): string
@@ -173,6 +195,16 @@ class AlertNotificationPreferenceResource extends Resource
                 : __('SMS missing');
     }
 
+    public static function slackReadiness(): string
+    {
+        return self::slackReady() ? __('Slack configured') : __('Slack missing');
+    }
+
+    public static function teamsReadiness(): string
+    {
+        return self::teamsReady() ? __('Teams configured') : __('Teams missing');
+    }
+
     public static function userPhoneReadiness(?int $userId = null): string
     {
         $user = $userId !== null
@@ -193,6 +225,22 @@ class AlertNotificationPreferenceResource extends Resource
         return ReviewRequestSendingSetting::query()
             ->where('tenant_id', Filament::getTenant()?->id)
             ->first();
+    }
+
+    private static function slackReady(): bool
+    {
+        $setting = self::sendingSetting();
+
+        return (bool) $setting?->slack_enabled
+            && filled($setting->slack_webhook_url_encrypted);
+    }
+
+    private static function teamsReady(): bool
+    {
+        $setting = self::sendingSetting();
+
+        return (bool) $setting?->teams_enabled
+            && filled($setting->teams_webhook_url_encrypted);
     }
 
     public static function getNavigationGroup(): ?string
