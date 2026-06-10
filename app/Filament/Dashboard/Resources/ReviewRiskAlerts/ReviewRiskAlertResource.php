@@ -5,6 +5,8 @@ namespace App\Filament\Dashboard\Resources\ReviewRiskAlerts;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages\ListReviewRiskAlerts;
+use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages\ViewReviewRiskAlert;
+use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Schemas\ReviewRiskAlertInfolist;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRiskAlert;
 use App\Services\TenantPermissionService;
@@ -12,6 +14,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -36,6 +39,11 @@ class ReviewRiskAlertResource extends Resource
     {
         return $schema
             ->components([]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return ReviewRiskAlertInfolist::configure($schema);
     }
 
     public static function table(Table $table): Table
@@ -91,6 +99,7 @@ class ReviewRiskAlertResource extends Resource
             ->emptyStateHeading(__('No risk alerts yet'))
             ->emptyStateDescription(__('High and critical risk alerts appear here after reviews are analyzed.'))
             ->recordActions([
+                ViewAction::make(),
                 Action::make('resolve')
                     ->label(__('Resolve'))
                     ->icon('heroicon-o-check-circle')
@@ -195,6 +204,7 @@ class ReviewRiskAlertResource extends Resource
     {
         return [
             'index' => ListReviewRiskAlerts::route('/'),
+            'view' => ViewReviewRiskAlert::route('/{record}'),
         ];
     }
 

@@ -8,6 +8,8 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
+use App\Filament\Dashboard\Resources\Reviews\Pages\ViewReview;
+use App\Filament\Dashboard\Resources\Reviews\Schemas\ReviewInfolist;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Review;
 use App\Models\ReviewAnalysisSource;
@@ -20,6 +22,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -49,6 +52,11 @@ class ReviewResource extends Resource
     {
         return $schema
             ->components([]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return ReviewInfolist::configure($schema);
     }
 
     public static function table(Table $table): Table
@@ -169,6 +177,7 @@ class ReviewResource extends Resource
                         ->whereDoesntHave('latestReportabilityAnalysis')),
             ])
             ->recordActions([
+                ViewAction::make(),
                 Action::make('checkReportability')
                     ->label(__('Check reportability'))
                     ->icon('heroicon-o-flag')
@@ -313,6 +322,7 @@ class ReviewResource extends Resource
     {
         return [
             'index' => ListReviews::route('/'),
+            'view' => ViewReview::route('/{record}'),
         ];
     }
 

@@ -13,7 +13,9 @@ use App\Models\Location;
 use App\Models\LocationUserAssignment;
 use App\Models\ReputationTask;
 use App\Models\Review;
+use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRiskAlert;
 use App\Models\WeeklyReport;
 use App\Services\Greplio\Notifications\GreplioNotificationRelatedRecordResolver;
 use App\Services\TenantPermissionService;
@@ -139,7 +141,102 @@ class GreplioNotificationRelatedRecordResolverTest extends FeatureTest
         $resolved = app(GreplioNotificationRelatedRecordResolver::class)->resolve($delivery);
 
         $this->assertSame('review', $resolved['type']);
-        $this->assertNotNull(app(GreplioNotificationRelatedRecordResolver::class)->urlFor($user, $tenant, $resolved));
+        $url = app(GreplioNotificationRelatedRecordResolver::class)->urlFor($user, $tenant, $resolved);
+
+        $this->assertNotNull($url);
+        $this->assertStringContainsString('/reviews/'.$review->id, $url);
+    }
+
+    public function test_reply_draft_related_record_returns_exact_detail_url_when_accessible(): void
+    {
+        [$tenant, $location, $user] = $this->tenantLocationUser([
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+        ]);
+        $this->assignLocation($tenant, $location, $user);
+        $review = Review::factory()->create(['location_id' => $location->id]);
+        $draft = ReviewReplyDraft::factory()->create(['review_id' => $review->id]);
+        $delivery = $this->deliveryForAlert(GreplioAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_reply_draft_id' => $draft->id,
+        ]), $user);
+
+        $this->actingAsDashboardUser($user, $tenant);
+        $resolved = app(GreplioNotificationRelatedRecordResolver::class)->resolve($delivery);
+        $url = app(GreplioNotificationRelatedRecordResolver::class)->urlFor($user, $tenant, $resolved);
+
+        $this->assertSame('review_reply_draft', $resolved['type']);
+        $this->assertNotNull($url);
+        $this->assertStringContainsString('/review-reply-drafts/'.$draft->id, $url);
+    }
+
+    public function test_risk_alert_related_record_returns_exact_detail_url_when_accessible(): void
+    {
+        [$tenant, $location, $user] = $this->tenantLocationUser([
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+        ]);
+        $this->assignLocation($tenant, $location, $user);
+        $review = Review::factory()->create(['location_id' => $location->id]);
+        $riskAlert = ReviewRiskAlert::factory()->create(['review_id' => $review->id]);
+        $delivery = $this->deliveryForAlert(GreplioAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_risk_alert_id' => $riskAlert->id,
+        ]), $user);
+
+        $this->actingAsDashboardUser($user, $tenant);
+        $resolved = app(GreplioNotificationRelatedRecordResolver::class)->resolve($delivery);
+        $url = app(GreplioNotificationRelatedRecordResolver::class)->urlFor($user, $tenant, $resolved);
+
+        $this->assertSame('risk_alert', $resolved['type']);
+        $this->assertNotNull($url);
+        $this->assertStringContainsString('/review-risk-alerts/'.$riskAlert->id, $url);
+    }
+
+    public function test_review_related_record_url_is_hidden_when_inaccessible(): void
+    {
+        [$tenant, $location, $user] = $this->tenantLocationUser([
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+        ]);
+        $otherLocation = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->assignLocation($tenant, $location, $user);
+        $review = Review::factory()->create(['location_id' => $otherLocation->id]);
+        $delivery = $this->deliveryForAlert(GreplioAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $otherLocation->id,
+            'review_id' => $review->id,
+        ]), $user);
+
+        $this->actingAsDashboardUser($user, $tenant);
+        $resolved = app(GreplioNotificationRelatedRecordResolver::class)->resolve($delivery);
+
+        $this->assertSame('review', $resolved['type']);
+        $this->assertNull(app(GreplioNotificationRelatedRecordResolver::class)->urlFor($user, $tenant, $resolved));
+    }
+
+    public function test_deleted_related_record_hides_action(): void
+    {
+        [$tenant, $location, $user] = $this->tenantLocationUser([
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+        ]);
+        $this->assignLocation($tenant, $location, $user);
+        $review = Review::factory()->create(['location_id' => $location->id]);
+        $reviewId = $review->id;
+        $delivery = $this->deliveryForAlert(GreplioAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'metadata' => [
+                'related_type' => 'review',
+                'related_id' => $reviewId,
+            ],
+        ]), $user);
+        $review->delete();
+
+        $this->actingAsDashboardUser($user, $tenant);
+
+        Livewire::test(ListAlertNotificationDeliveries::class)
+            ->assertTableActionHidden('openRelated', $delivery)
+            ->assertSee('Unavailable');
     }
 
     public function test_campaign_related_record_respects_location_access(): void

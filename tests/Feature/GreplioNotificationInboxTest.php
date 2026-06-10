@@ -10,6 +10,7 @@ use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\Pages\ListAlert
 use App\Models\AlertNotificationDelivery;
 use App\Models\GreplioAlert;
 use App\Models\Location;
+use App\Models\Review;
 use App\Services\Greplio\InAppNotificationService;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
@@ -71,6 +72,25 @@ class GreplioNotificationInboxTest extends FeatureTest
             ->assertSee('Reputation task reminder')
             ->assertSee('In App')
             ->assertSee('Sent');
+    }
+
+    public function test_deleted_related_record_shows_unavailable_and_no_open_action(): void
+    {
+        [$tenant, $location, $user] = $this->tenantLocationUser('deleted-related-inbox@example.test');
+        $review = Review::factory()->create(['location_id' => $location->id]);
+        $delivery = $this->delivery($tenant, $location, $user, AlertNotificationChannel::IN_APP, [
+            'metadata' => [
+                'related_type' => 'review',
+                'related_id' => $review->id,
+            ],
+        ]);
+        $review->delete();
+
+        $this->actingAsDashboardUser($user, $tenant);
+
+        Livewire::test(ListAlertNotificationDeliveries::class)
+            ->assertSee('Unavailable')
+            ->assertTableActionHidden('openRelated', $delivery);
     }
 
     private function tenantLocationUser(string $email): array

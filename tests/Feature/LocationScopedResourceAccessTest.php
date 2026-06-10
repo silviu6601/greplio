@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
+use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\ReviewRequestAssetResource;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
@@ -15,6 +16,7 @@ use App\Models\LocationTeamAssignment;
 use App\Models\LocationUserAssignment;
 use App\Models\ReputationTask;
 use App\Models\Review;
+use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRequestAsset;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRiskAlert;
@@ -100,6 +102,31 @@ class LocationScopedResourceAccessTest extends FeatureTest
         $this->assertTrue(LocationResource::getEloquentQuery()->pluck('id')->isEmpty());
         $this->assertTrue(ReviewResource::getEloquentQuery()->pluck('id')->isEmpty());
         $this->assertTrue(ReviewRequestCampaignResource::getEloquentQuery()->pluck('id')->isEmpty());
+    }
+
+    public function test_detail_page_queries_are_location_scoped(): void
+    {
+        [$tenant, $locationA, $locationB] = $this->tenantLocations();
+        $user = $this->createUser($tenant, $this->resourcePermissions());
+        $records = $this->createLocationRecords($locationA, $locationB);
+        LocationUserAssignment::query()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locationA->id,
+            'user_id' => $user->id,
+            'assignment_role' => LocationUserAssignment::ROLE_LOCATION_MANAGER,
+        ]);
+        $visibleDraft = ReviewReplyDraft::factory()->create(['review_id' => $records['reviews'][0]]);
+        $hiddenDraft = ReviewReplyDraft::factory()->create(['review_id' => $records['reviews'][1]]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $this->assertTrue(ReviewResource::getEloquentQuery()->whereKey($records['reviews'][0])->exists());
+        $this->assertFalse(ReviewResource::getEloquentQuery()->whereKey($records['reviews'][1])->exists());
+        $this->assertTrue(ReviewRiskAlertResource::getEloquentQuery()->whereKey($records['alerts'][0])->exists());
+        $this->assertFalse(ReviewRiskAlertResource::getEloquentQuery()->whereKey($records['alerts'][1])->exists());
+        $this->assertTrue(ReviewReplyDraftResource::getEloquentQuery()->whereKey($visibleDraft->id)->exists());
+        $this->assertFalse(ReviewReplyDraftResource::getEloquentQuery()->whereKey($hiddenDraft->id)->exists());
     }
 
     private function tenantLocations(): array

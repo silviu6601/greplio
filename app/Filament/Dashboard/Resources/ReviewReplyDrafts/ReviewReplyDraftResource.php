@@ -6,6 +6,8 @@ use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\Pages\ListReviewReplyDrafts;
+use App\Filament\Dashboard\Resources\ReviewReplyDrafts\Pages\ViewReviewReplyDraft;
+use App\Filament\Dashboard\Resources\ReviewReplyDrafts\Schemas\ReviewReplyDraftInfolist;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewReplyDraft;
 use App\Services\Greplio\ReviewOriginalUrlService;
@@ -18,6 +20,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Textarea;
@@ -48,6 +51,11 @@ class ReviewReplyDraftResource extends Resource
     {
         return $schema
             ->components([]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return ReviewReplyDraftInfolist::configure($schema);
     }
 
     public static function table(Table $table): Table
@@ -288,6 +296,7 @@ class ReviewReplyDraftResource extends Resource
     private static function primaryRowActions(): array
     {
         return [
+            ViewAction::make(),
             self::viewFullDraftAction(),
             self::copyDraftAction('copyDraft'),
             self::openOriginalReviewAction(),
@@ -733,6 +742,7 @@ class ReviewReplyDraftResource extends Resource
     {
         return [
             'index' => ListReviewReplyDrafts::route('/'),
+            'view' => ViewReviewReplyDraft::route('/{record}'),
         ];
     }
 
