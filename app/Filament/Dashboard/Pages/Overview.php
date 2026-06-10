@@ -16,6 +16,7 @@ use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRiskAlert;
 use App\Models\ReviewSyncRun;
+use App\Services\Greplio\Onboarding\GreplioOnboardingChecklistService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -165,6 +166,37 @@ class Overview extends Page
             'risk_distribution' => $this->riskDistribution($tenant->id, $locationIds),
             'combined_series' => $this->combinedSeries($start, $end, $locationIds),
             'locations' => $this->locationRanking($start, $end),
+        ];
+    }
+
+    /**
+     * @return array{items: array<int, array<string, mixed>>, completed: int, total: int, percent: int, next: array<int, array<string, mixed>>}|null
+     */
+    public function onboardingChecklist(): ?array
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        if ($tenant === null || $user === null) {
+            return null;
+        }
+
+        $service = app(GreplioOnboardingChecklistService::class);
+
+        if (! $service->canViewChecklist($tenant, $user)) {
+            return null;
+        }
+
+        $items = $service->checklistForTenant($tenant, $user);
+        $total = count($items);
+        $completed = collect($items)->where('completed', true)->count();
+
+        return [
+            'items' => $items,
+            'completed' => $completed,
+            'total' => $total,
+            'percent' => $total === 0 ? 0 : (int) round(($completed / $total) * 100),
+            'next' => collect($items)->where('completed', false)->take(3)->values()->all(),
         ];
     }
 

@@ -1,6 +1,7 @@
 <x-filament-panels::page>
     @php
         $data = $this->overviewData();
+        $onboarding = $this->onboardingChecklist();
         $stats = $data['stats'];
         $averageRatingOverTime = $data['average_rating_over_time'];
         $starRatingsOverTime = $data['star_ratings_over_time'];
@@ -67,6 +68,44 @@
 </div>
 
     <div class="space-y-6">
+        @if ($onboarding !== null)
+            <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-greplio-onboarding-checklist>
+                <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                    <div class="min-w-0">
+                        <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Greplio setup') }}</h2>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                            {{ __(':completed of :total complete', ['completed' => $onboarding['completed'], 'total' => $onboarding['total']]) }}
+                            <span class="text-gray-400">/</span>
+                            {{ $onboarding['percent'] }}%
+                        </p>
+                    </div>
+                    <div class="h-2 w-full rounded-full bg-gray-100 dark:bg-gray-800 md:max-w-xs">
+                        <div class="h-2 rounded-full bg-emerald-600" style="width: {{ $onboarding['percent'] }}%"></div>
+                    </div>
+                </div>
+
+                @if ($onboarding['completed'] === $onboarding['total'])
+                    <p class="mt-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-700/10 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20">
+                        {{ __('Setup complete. Greplio is ready for daily reputation operations.') }}
+                    </p>
+                @else
+                    <div class="mt-4 grid gap-3 lg:grid-cols-3">
+                        @foreach ($onboarding['next'] as $item)
+                            <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
+                                <div class="text-sm font-medium text-gray-950 dark:text-white">{{ $item['title'] }}</div>
+                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $item['description'] }}</p>
+                                @if ($item['action_url'] !== null)
+                                    <a href="{{ $item['action_url'] }}" class="mt-3 inline-flex items-center rounded-md bg-gray-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
+                                        {{ $item['action_label'] }}
+                                    </a>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+        @endif
+
         <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <div class="grid gap-3 md:grid-cols-4">
                 <x-filament::input.wrapper>
