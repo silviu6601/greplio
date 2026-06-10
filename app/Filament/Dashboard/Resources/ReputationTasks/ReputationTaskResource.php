@@ -273,6 +273,7 @@ class ReputationTaskResource extends Resource
                     }),
                 Action::make('skip')
                     ->label(__('Skip Task'))
+                    ->requiresConfirmation()
                     ->visible(fn (ReputationTask $record): bool => $record->status !== ReputationTaskStatus::SKIPPED && self::canManageTasks())
                     ->action(fn (ReputationTask $record, ReputationTaskService $service) => $service->markSkipped(Filament::getTenant(), $record)),
                 EditAction::make()

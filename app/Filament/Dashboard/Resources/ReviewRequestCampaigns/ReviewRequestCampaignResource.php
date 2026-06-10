@@ -259,7 +259,8 @@ class ReviewRequestCampaignResource extends Resource
             ->recordActions([
                 ActionGroup::make([
                     EditAction::make()
-                        ->label(__('Build')),
+                        ->label(__('Build'))
+                        ->visible(fn (ReviewRequestCampaign $record): bool => auth()->user()?->can('update', $record) ?? false),
                     Action::make('preview')
                         ->label(__('Preview'))
                         ->modalHeading(__('Preview Messages'))
@@ -269,7 +270,7 @@ class ReviewRequestCampaignResource extends Resource
                     Action::make('send')
                         ->label(__('Send Now'))
                         ->requiresConfirmation()
-                        ->visible(fn (ReviewRequestCampaign $record): bool => in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::SCHEDULED, ReviewRequestCampaignStatus::FAILED], true))
+                        ->visible(fn (ReviewRequestCampaign $record): bool => (auth()->user()?->can('send', $record) ?? false) && in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::SCHEDULED, ReviewRequestCampaignStatus::FAILED], true))
                         ->disabled(fn (ReviewRequestCampaign $record): bool => ! app(ReviewRequestCampaignService::class)->validateReadiness($record)['is_ready'])
                         ->action(function (ReviewRequestCampaign $record): void {
                             if ($record->status === ReviewRequestCampaignStatus::DRAFT) {
@@ -280,7 +281,7 @@ class ReviewRequestCampaignResource extends Resource
                         }),
                     Action::make('cancel')
                         ->requiresConfirmation()
-                        ->visible(fn (ReviewRequestCampaign $record): bool => in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::SCHEDULED], true))
+                        ->visible(fn (ReviewRequestCampaign $record): bool => (auth()->user()?->can('update', $record) ?? false) && in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::SCHEDULED], true))
                         ->action(fn (ReviewRequestCampaign $record) => $record->update(['status' => ReviewRequestCampaignStatus::CANCELLED])),
                     Action::make('exportCampaignLeads')
                         ->label(__('Export Campaign Leads'))
@@ -291,13 +292,14 @@ class ReviewRequestCampaignResource extends Resource
                         )),
                     DeleteAction::make()
                         ->label(__('Delete'))
-                        ->visible(fn (ReviewRequestCampaign $record): bool => in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::FAILED, ReviewRequestCampaignStatus::CANCELLED], true)),
+                        ->visible(fn (ReviewRequestCampaign $record): bool => (auth()->user()?->can('delete', $record) ?? false) && in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::FAILED, ReviewRequestCampaignStatus::CANCELLED], true)),
                 ]),
             ])
             ->emptyStateActions([
                 Action::make('newCampaign')
                     ->label(__('New Campaign'))
                     ->url(fn (): string => static::getUrl('create'))
+                    ->visible(fn (): bool => static::canCreate())
                     ->button(),
                 Action::make('downloadSampleCsv')
                     ->label(__('Download Sample CSV'))
