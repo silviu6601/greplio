@@ -91,6 +91,31 @@ class GreplioNotificationDeliveryServiceTest extends FeatureTest
         $this->assertStringNotContainsString('Customer private text', json_encode($metadata));
     }
 
+    public function test_delivery_retry_returns_existing_sent_delivery_without_duplicate_send(): void
+    {
+        Mail::fake();
+        Http::preventStrayRequests();
+
+        [$tenant, $alert] = $this->alertFixture();
+        $user = $this->createUser($tenant, attributes: ['email' => 'retry-safe@example.test']);
+        $preference = app(AlertNotificationPreferenceService::class)
+            ->updatePreference($tenant, $user, AlertNotificationChannel::EMAIL, GreplioAlertType::CUSTOM, true);
+
+        $service = app(GreplioNotificationDeliveryService::class);
+        $firstDelivery = $service->deliverEmail($tenant, $alert, $user, $preference);
+        $secondDelivery = $service->deliverEmail($tenant, $alert, $user, $preference);
+
+        Mail::assertSent(GreplioNotificationMail::class, 1);
+        $this->assertTrue($firstDelivery->is($secondDelivery));
+        $this->assertSame(1, AlertNotificationDelivery::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $user->id)
+            ->where('greplio_alert_id', $alert->id)
+            ->where('channel', AlertNotificationChannel::EMAIL)
+            ->where('status', AlertNotificationDeliveryStatus::SENT)
+            ->count());
+    }
+
     public function test_webhook_delivery_does_not_use_cross_tenant_settings(): void
     {
         Mail::fake();

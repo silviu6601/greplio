@@ -20,7 +20,12 @@ class SendReviewRequestCampaignJob implements ShouldQueue
     public function handle(ReviewRequestCampaignService $campaignService): void
     {
         $campaign = ReviewRequestCampaign::query()->findOrFail($this->campaignId);
-        $sentBy = $this->sentByUserId === null ? null : User::query()->find($this->sentByUserId);
+        $sentBy = $this->sentByUserId === null
+            ? null
+            : User::query()
+                ->whereKey($this->sentByUserId)
+                ->whereHas('tenants', fn ($query) => $query->where('tenant_id', $campaign->tenant_id))
+                ->first();
 
         $campaignService->sendCampaign($campaign, $sentBy);
     }

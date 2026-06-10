@@ -42,12 +42,20 @@ if (config('services.greplio.location_seo_daily_enabled', true)) {
         ->withoutOverlapping();
 }
 
-Schedule::command('greplio:check-dataforseo-review-tasks')->everyFiveMinutes();
+Schedule::command('greplio:check-dataforseo-review-tasks')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
 
-Schedule::command('greplio:check-dataforseo-business-profile-tasks')->everyFiveMinutes();
+Schedule::command('greplio:check-dataforseo-business-profile-tasks')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
 
 Schedule::command('greplio:send-scheduled-review-request-campaigns')
     ->everyMinute()
+    ->withoutOverlapping();
+
+Schedule::command('greplio:send-overdue-task-reminders')
+    ->hourly()
     ->withoutOverlapping();
 
 Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:01');

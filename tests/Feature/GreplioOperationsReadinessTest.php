@@ -1,0 +1,26 @@
+<?php
+
+namespace Tests\Feature;
+
+class GreplioOperationsReadinessTest extends FeatureTest
+{
+    public function test_operations_readiness_docs_list_scheduler_queue_and_external_services(): void
+    {
+        $path = base_path('docs/greplio-operations-readiness.md');
+
+        $this->assertFileExists($path);
+
+        $docs = file_get_contents($path);
+
+        $this->assertStringContainsString('php artisan schedule:run', $docs);
+        $this->assertStringContainsString('queue:work', $docs);
+        $this->assertStringContainsString('greplio:monitor-daily', $docs);
+        $this->assertStringContainsString('greplio:send-scheduled-review-request-campaigns', $docs);
+        $this->assertStringContainsString('greplio:send-overdue-task-reminders', $docs);
+        $this->assertStringContainsString('Mail', $docs);
+        $this->assertStringContainsString('Twilio', $docs);
+        $this->assertStringContainsString('Slack', $docs);
+        $this->assertStringContainsString('Teams', $docs);
+        $this->assertStringContainsString('DataForSEO', $docs);
+    }
+}

@@ -103,6 +103,10 @@ class GreplioNotificationDeliveryService
 
     public function deliverEmail(Tenant $tenant, GreplioAlert $alert, ?User $user, AlertNotificationPreference $preference): AlertNotificationDelivery
     {
+        if ($sentDelivery = $this->sentDelivery($alert, $user, AlertNotificationChannel::EMAIL)) {
+            return $sentDelivery;
+        }
+
         if (! $preference->enabled) {
             return $this->recordDelivery($alert, $user, AlertNotificationChannel::EMAIL, AlertNotificationDeliveryStatus::SKIPPED, $preference->destination, [
                 'reason' => 'preference_disabled',
@@ -150,6 +154,10 @@ class GreplioNotificationDeliveryService
 
     public function deliverSms(Tenant $tenant, GreplioAlert $alert, ?User $user, AlertNotificationPreference $preference): AlertNotificationDelivery
     {
+        if ($sentDelivery = $this->sentDelivery($alert, $user, AlertNotificationChannel::SMS)) {
+            return $sentDelivery;
+        }
+
         if (! $preference->enabled) {
             return $this->recordDelivery($alert, $user, AlertNotificationChannel::SMS, AlertNotificationDeliveryStatus::SKIPPED, $preference->destination, [
                 'reason' => 'preference_disabled',
@@ -259,6 +267,10 @@ class GreplioNotificationDeliveryService
      */
     private function deliverWebhook(Tenant $tenant, GreplioAlert $alert, ?User $user, AlertNotificationPreference $preference, string $channel, string $enabledField, string $webhookField, string $notConfiguredReason, string $driver, callable $payload): AlertNotificationDelivery
     {
+        if ($sentDelivery = $this->sentDelivery($alert, $user, $channel)) {
+            return $sentDelivery;
+        }
+
         if (! $preference->enabled) {
             return $this->recordDelivery($alert, $user, $channel, AlertNotificationDeliveryStatus::SKIPPED, null, [
                 'reason' => 'preference_disabled',
@@ -328,6 +340,18 @@ class GreplioNotificationDeliveryService
     {
         return ReviewRequestSendingSetting::query()
             ->where('tenant_id', $tenant->id)
+            ->first();
+    }
+
+    private function sentDelivery(GreplioAlert $alert, ?User $user, string $channel): ?AlertNotificationDelivery
+    {
+        return AlertNotificationDelivery::query()
+            ->where('tenant_id', $alert->tenant_id)
+            ->where('greplio_alert_id', $alert->id)
+            ->where('user_id', $user?->id)
+            ->where('channel', $channel)
+            ->where('status', AlertNotificationDeliveryStatus::SENT)
+            ->latest('id')
             ->first();
     }
 
