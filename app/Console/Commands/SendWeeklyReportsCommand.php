@@ -7,8 +7,8 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('greplio:send-weekly-reports {--tenant= : Restrict to one tenant id} {--dry-run : Generate reports and recipient decisions without sending email}')]
-#[Description('Generate and email scheduled Greplio Weekly/HQ reports to eligible recipients.')]
+#[Signature('greplio:send-weekly-reports {--tenant= : Restrict to one tenant id} {--channels=email : Comma-separated channels: email,sms,slack,teams} {--dry-run : Generate reports and recipient decisions without sending delivery}')]
+#[Description('Generate scheduled Greplio Weekly/HQ reports and deliver selected channel notices.')]
 class SendWeeklyReportsCommand extends Command
 {
     /**
@@ -19,6 +19,7 @@ class SendWeeklyReportsCommand extends Command
         $counts = $deliveryService->sendScheduledWeeklyReports(
             tenantId: filled($this->option('tenant')) ? (int) $this->option('tenant') : null,
             dryRun: (bool) $this->option('dry-run'),
+            channels: $this->option('channels'),
         );
 
         $this->info(sprintf(

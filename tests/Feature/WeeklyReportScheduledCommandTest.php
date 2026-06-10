@@ -112,7 +112,9 @@ class WeeklyReportScheduledCommandTest extends FeatureTest
             ->assertSuccessful();
 
         Mail::assertNothingQueued();
-        $this->assertSame(0, WeeklyReportDelivery::query()->where('user_id', $manager->id)->count());
+        $delivery = WeeklyReportDelivery::query()->where('user_id', $manager->id)->firstOrFail();
+        $this->assertSame('skipped', $delivery->status);
+        $this->assertSame('preference_disabled', $delivery->metadata['reason']);
     }
 
     public function test_duplicate_command_run_does_not_duplicate_successful_send(): void

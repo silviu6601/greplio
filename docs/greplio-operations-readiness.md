@@ -14,7 +14,7 @@
 - `greplio:check-dataforseo-business-profile-tasks` polls ready DataForSEO profile tasks.
 - `greplio:send-scheduled-review-request-campaigns` sends due review request campaigns.
 - `greplio:send-overdue-task-reminders` sends overdue task reminders and escalations.
-- `greplio:send-weekly-reports` generates Weekly/HQ report snapshots and emails eligible recipients once per report period.
+- `greplio:send-weekly-reports` generates Weekly/HQ report snapshots and delivers selected channels once per report period. Email remains the full PDF delivery channel; SMS, Slack, and Teams send safe summary notices only when explicitly requested with `--channels=email,sms,slack,teams` and enabled by tenant settings/preferences.
 - Location SEO sync, event discovery, and suggestion generation run from the configured Location SEO schedule.
 
 ## Queued Jobs
@@ -42,7 +42,7 @@ Jobs store tenant or location identifiers through their target records, re-query
 - Confirm failed notification records show sanitized reasons and no provider secrets.
 - Confirm scheduled campaigns do not resend recipients after completion.
 - Confirm overdue task reminders skip completed tasks and respect cooldown.
-- Confirm weekly reports are sent once per tenant/user/week and assigned managers receive only assigned-location data.
+- Confirm weekly reports are sent once per tenant/user/week/channel and assigned managers receive only assigned-location data. Use `--channels=email` for the canonical PDF path and sandbox/fake endpoints for SMS, Slack, and Teams notices.
 
 ## Known Limitations
 

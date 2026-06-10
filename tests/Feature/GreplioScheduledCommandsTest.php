@@ -28,7 +28,7 @@ class GreplioScheduledCommandsTest extends FeatureTest
             file_get_contents(app_path('Console/Commands/SendOverdueTaskRemindersCommand.php')),
         );
         $this->assertStringContainsString(
-            "Description('Generate and email scheduled Greplio Weekly/HQ reports to eligible recipients.')",
+            "Description('Generate scheduled Greplio Weekly/HQ reports and deliver selected channel notices.')",
             file_get_contents(app_path('Console/Commands/SendWeeklyReportsCommand.php')),
         );
     }
