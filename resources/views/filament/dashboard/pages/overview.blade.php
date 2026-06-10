@@ -2,6 +2,7 @@
     @php
         $data = $this->overviewData();
         $onboarding = $this->onboardingChecklist();
+        $atRiskScorecards = $this->atRiskLocationScorecards();
         $stats = $data['stats'];
         $averageRatingOverTime = $data['average_rating_over_time'];
         $starRatingsOverTime = $data['star_ratings_over_time'];
@@ -105,6 +106,68 @@
                 @endif
             </section>
         @endif
+
+        <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-location-scorecards-overview>
+            <div class="flex flex-col gap-1">
+                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Location scorecards') }}</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Top accessible locations needing attention.') }}</p>
+            </div>
+
+            @if ($atRiskScorecards === [])
+                <p class="mt-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-700/10 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20">
+                    {{ __('No at-risk locations in your accessible locations.') }}
+                </p>
+            @else
+                <div class="mt-4 grid gap-3 lg:grid-cols-3">
+                    @foreach ($atRiskScorecards as $scorecard)
+                        @php
+                            $badgeClass = match ($scorecard['health_label']) {
+                                'At Risk' => 'bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-500/10 dark:text-red-200 dark:ring-red-400/20',
+                                'Watch' => 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20',
+                                default => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20',
+                            };
+                            $metrics = $scorecard['metrics'];
+                        @endphp
+                        <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="truncate text-sm font-medium text-gray-950 dark:text-white">{{ $scorecard['location_name'] }}</div>
+                                    <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Score :score', ['score' => $scorecard['score']]) }}</div>
+                                </div>
+                                <span class="shrink-0 rounded-full px-2 py-1 text-xs font-medium ring-1 {{ $badgeClass }}">
+                                    {{ __($scorecard['health_label']) }}
+                                </span>
+                            </div>
+
+                            <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
+                                <div>
+                                    <dt class="text-gray-500 dark:text-gray-400">{{ __('Rating') }}</dt>
+                                    <dd class="font-medium text-gray-950 dark:text-white">{{ number_format((float) $metrics['average_rating'], 2) }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-gray-500 dark:text-gray-400">{{ __('Reviews') }}</dt>
+                                    <dd class="font-medium text-gray-950 dark:text-white">{{ $metrics['review_count'] }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-gray-500 dark:text-gray-400">{{ __('Open risk') }}</dt>
+                                    <dd class="font-medium text-gray-950 dark:text-white">{{ $metrics['risky_reviews_open'] }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-gray-500 dark:text-gray-400">{{ __('Overdue tasks') }}</dt>
+                                    <dd class="font-medium text-gray-950 dark:text-white">{{ $metrics['overdue_tasks'] }}</dd>
+                                </div>
+                            </dl>
+
+                            @if ($scorecard['action_url'] !== null)
+                                <a href="{{ $scorecard['action_url'] }}" class="mt-3 inline-flex items-center rounded-md bg-gray-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
+                                    {{ __('Open location') }}
+                                </a>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </section>
 
         <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <div class="grid gap-3 md:grid-cols-4">

@@ -17,6 +17,7 @@ use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRiskAlert;
 use App\Models\ReviewSyncRun;
 use App\Services\Greplio\Onboarding\GreplioOnboardingChecklistService;
+use App\Services\Greplio\Reporting\LocationScorecardService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -198,6 +199,27 @@ class Overview extends Page
             'percent' => $total === 0 ? 0 : (int) round(($completed / $total) * 100),
             'next' => collect($items)->where('completed', false)->take(3)->values()->all(),
         ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function atRiskLocationScorecards(): array
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        if ($tenant === null || $user === null) {
+            return [];
+        }
+
+        return app(LocationScorecardService::class)
+            ->scorecardsForAccessibleLocations($tenant, $user)
+            ->filter(fn (array $scorecard): bool => $scorecard['health_label'] !== 'Healthy')
+            ->sortBy('score')
+            ->take(3)
+            ->values()
+            ->all();
     }
 
     /**
