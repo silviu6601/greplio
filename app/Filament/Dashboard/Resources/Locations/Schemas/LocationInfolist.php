@@ -1,0 +1,177 @@
+<?php
+
+namespace App\Filament\Dashboard\Resources\Locations\Schemas;
+
+use App\Models\Location;
+use App\Services\Greplio\Reporting\LocationScorecardService;
+use Filament\Facades\Filament;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Illuminate\Auth\Access\AuthorizationException;
+
+class LocationInfolist
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make(__('Location scorecard'))
+                    ->description(__('Based on current tenant data.'))
+                    ->visible(fn (?Location $record): bool => self::scorecard($record) !== null)
+                    ->schema([
+                        TextEntry::make('scorecard_score')
+                            ->label(__('Score'))
+                            ->state(fn (?Location $record): string => (string) (self::scorecard($record)['score'] ?? 0))
+                            ->badge(),
+                        TextEntry::make('scorecard_health_label')
+                            ->label(__('Health'))
+                            ->state(fn (?Location $record): string => (string) (self::scorecard($record)['health_label'] ?? __('Watch')))
+                            ->badge(),
+                        TextEntry::make('scorecard_average_rating')
+                            ->label(__('Average rating'))
+                            ->state(fn (?Location $record): string => number_format((float) (self::metrics($record)['average_rating'] ?? 0), 2)),
+                        TextEntry::make('scorecard_review_count')
+                            ->label(__('Reviews'))
+                            ->state(fn (?Location $record): string => (string) (self::metrics($record)['review_count'] ?? 0)),
+                        TextEntry::make('scorecard_new_reviews_30d')
+                            ->label(__('New reviews 30d'))
+                            ->state(fn (?Location $record): string => (string) (self::metrics($record)['new_reviews_30d'] ?? 0)),
+                        TextEntry::make('scorecard_low_rating_reviews_30d')
+                            ->label(__('Low ratings 30d'))
+                            ->state(fn (?Location $record): string => (string) (self::metrics($record)['low_rating_reviews_30d'] ?? 0)),
+                        TextEntry::make('scorecard_unanswered_reviews')
+                            ->label(__('Unanswered reviews'))
+                            ->state(fn (?Location $record): string => (string) (self::metrics($record)['unanswered_reviews'] ?? 0)),
+                        TextEntry::make('scorecard_risky_reviews_open')
+                            ->label(__('Open risk alerts'))
+                            ->state(fn (?Location $record): string => (string) (self::metrics($record)['risky_reviews_open'] ?? 0)),
+                        TextEntry::make('scorecard_reply_drafts_pending_approval')
+                            ->label(__('Pending reply drafts'))
+                            ->state(fn (?Location $record): string => (string) (self::metrics($record)['reply_drafts_pending_approval'] ?? 0)),
+                        TextEntry::make('scorecard_open_tasks')
+                            ->label(__('Open tasks'))
+                            ->state(fn (?Location $record): string => (string) (self::metrics($record)['open_tasks'] ?? 0)),
+                        TextEntry::make('scorecard_overdue_tasks')
+                            ->label(__('Overdue tasks'))
+                            ->state(fn (?Location $record): string => (string) (self::metrics($record)['overdue_tasks'] ?? 0)),
+                        TextEntry::make('scorecard_escalated_tasks')
+                            ->label(__('Escalated tasks'))
+                            ->state(fn (?Location $record): string => (string) (self::metrics($record)['escalated_tasks'] ?? 0)),
+                        TextEntry::make('scorecard_notification_failures_30d')
+                            ->label(__('Notification failures 30d'))
+                            ->state(fn (?Location $record): string => (string) (self::metrics($record)['notification_delivery_failures_30d'] ?? 0)),
+                        TextEntry::make('scorecard_profile_sync')
+                            ->label(__('Profile sync'))
+                            ->state(fn (?Location $record): string => self::profileSyncText($record)),
+                    ])
+                    ->columns(4)
+                    ->columnSpanFull(),
+                Section::make(__('Location details'))
+                    ->schema([
+                        TextEntry::make('name')
+                            ->label(__('Name')),
+                        TextEntry::make('status')
+                            ->label(__('Status'))
+                            ->badge()
+                            ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
+                        TextEntry::make('phone')
+                            ->label(__('Phone'))
+                            ->placeholder('-'),
+                        TextEntry::make('website_url')
+                            ->label(__('Website'))
+                            ->placeholder('-'),
+                        TextEntry::make('formatted_address')
+                            ->label(__('Address'))
+                            ->placeholder('-')
+                            ->columnSpanFull(),
+                        TextEntry::make('city')
+                            ->label(__('City'))
+                            ->placeholder('-'),
+                        TextEntry::make('state')
+                            ->label(__('State'))
+                            ->placeholder('-'),
+                        TextEntry::make('country')
+                            ->label(__('Country'))
+                            ->placeholder('-'),
+                        TextEntry::make('external_identity_summary')
+                            ->label(__('External identity'))
+                            ->state(fn (Location $record): string => self::externalIdentitySummary($record))
+                            ->placeholder('-'),
+                        TextEntry::make('created_at')
+                            ->label(__('Created At'))
+                            ->dateTime(config('app.datetime_format')),
+                        TextEntry::make('updated_at')
+                            ->label(__('Updated At'))
+                            ->dateTime(config('app.datetime_format')),
+                    ])
+                    ->columns(3)
+                    ->columnSpanFull(),
+            ]);
+    }
+
+    /**
+     * @var array<string, array<string, mixed>|null>
+     */
+    private static array $scorecards = [];
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private static function scorecard(?Location $record): ?array
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        if ($record === null || $tenant === null || $user === null) {
+            return null;
+        }
+
+        $key = $tenant->id.':'.$user->id.':'.$record->id;
+
+        if (array_key_exists($key, self::$scorecards)) {
+            return self::$scorecards[$key];
+        }
+
+        try {
+            return self::$scorecards[$key] = app(LocationScorecardService::class)->scorecardForLocation($tenant, $record, $user);
+        } catch (AuthorizationException) {
+            return self::$scorecards[$key] = null;
+        }
+    }
+
+    /**
+     * @return array<string, int|float|bool|string|null>
+     */
+    private static function metrics(?Location $record): array
+    {
+        return self::scorecard($record)['metrics'] ?? [];
+    }
+
+    private static function profileSyncText(?Location $record): string
+    {
+        $metrics = self::metrics($record);
+        $status = $metrics['profile_sync_status'] ?? null;
+        $lastSyncedAt = $metrics['profile_last_synced_at'] ?? null;
+
+        if ($status === null && $lastSyncedAt === null) {
+            return __('Not synced');
+        }
+
+        return trim(($status === null ? __('Synced') : str((string) $status)->headline()->toString()).($lastSyncedAt === null ? '' : ' - '.$lastSyncedAt));
+    }
+
+    private static function externalIdentitySummary(Location $record): string
+    {
+        $identity = $record->externalLocationIdentities()
+            ->where('tenant_id', $record->tenant_id)
+            ->latest('updated_at')
+            ->first();
+
+        if ($identity === null) {
+            return __('Not connected');
+        }
+
+        return str($identity->provider_slug)->headline()->toString().' - '.$identity->external_id_type;
+    }
+}

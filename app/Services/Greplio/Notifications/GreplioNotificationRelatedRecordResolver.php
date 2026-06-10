@@ -113,7 +113,7 @@ class GreplioNotificationRelatedRecordResolver
             $record instanceof ReputationTask => ReputationTaskResource::getUrl('edit', ['record' => $record], true, 'dashboard', tenant: $tenant),
             $record instanceof ReviewRequestCampaign => ReviewRequestCampaignResource::getUrl('edit', ['record' => $record], true, 'dashboard', tenant: $tenant),
             $record instanceof WeeklyReport => WeeklyReportResource::getUrl('view', ['record' => $record], true, 'dashboard', tenant: $tenant),
-            $record instanceof Location => LocationResource::getUrl('edit', ['record' => $record], true, 'dashboard', tenant: $tenant),
+            $record instanceof Location => LocationResource::getUrl('view', ['record' => $record], true, 'dashboard', tenant: $tenant),
             $record instanceof BusinessProfileSnapshot => BusinessProfileSnapshotResource::getUrl('view', ['record' => $record], true, 'dashboard', tenant: $tenant),
             $record instanceof GreplioAlert => GreplioAlertResource::getUrl('view', ['record' => $record], true, 'dashboard', tenant: $tenant),
             $record instanceof Review => ReviewResource::getUrl('view', ['record' => $record], true, 'dashboard', tenant: $tenant),

@@ -164,7 +164,6 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
                     'original_language',
                     'owner_answer_presence',
                     'review_url_presence',
-                    'location_name',
                     'analysis_topics',
                     'analysis_categories',
                 ],
@@ -179,7 +178,6 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             $review->review_text,
             $review->original_review_text,
             $review->original_language,
-            $review->location?->name,
             implode(' ', (array) $review->latestAnalysisResult?->topics),
             implode(' ', (array) $review->latestAnalysisResult?->complaint_categories),
         ];

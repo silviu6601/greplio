@@ -21,6 +21,7 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
@@ -174,7 +175,9 @@ class LocationsTable
                     ->label(__('Growth Plan'))
                     ->icon('heroicon-o-rocket-launch')
                     ->url(fn (): string => LocationGrowthPlanResource::getUrl('index')),
-                EditAction::make(),
+                ViewAction::make(),
+                EditAction::make()
+                    ->visible(fn (Location $record): bool => auth()->user()?->can('update', $record) ?? false),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
