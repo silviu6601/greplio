@@ -17,6 +17,7 @@ class GreplioOperationsReadinessTest extends FeatureTest
         $this->assertStringContainsString('greplio:monitor-daily', $docs);
         $this->assertStringContainsString('greplio:send-scheduled-review-request-campaigns', $docs);
         $this->assertStringContainsString('greplio:send-overdue-task-reminders', $docs);
+        $this->assertStringContainsString('greplio:send-weekly-reports', $docs);
         $this->assertStringContainsString('Mail', $docs);
         $this->assertStringContainsString('Twilio', $docs);
         $this->assertStringContainsString('Slack', $docs);

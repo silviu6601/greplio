@@ -58,6 +58,10 @@ Schedule::command('greplio:send-overdue-task-reminders')
     ->hourly()
     ->withoutOverlapping();
 
+Schedule::command('greplio:send-weekly-reports')
+    ->weeklyOn(1, '08:00')
+    ->withoutOverlapping();
+
 Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:01');
 
 Schedule::command('app:cleanup-local-subscription-statuses')->hourly();

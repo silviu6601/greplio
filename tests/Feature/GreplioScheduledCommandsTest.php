@@ -10,6 +10,7 @@ class GreplioScheduledCommandsTest extends FeatureTest
             ->expectsOutputToContain('greplio:monitor-daily')
             ->expectsOutputToContain('greplio:send-scheduled-review-request-campaigns')
             ->expectsOutputToContain('greplio:send-overdue-task-reminders')
+            ->expectsOutputToContain('greplio:send-weekly-reports')
             ->expectsOutputToContain('greplio:check-dataforseo-review-tasks')
             ->expectsOutputToContain('greplio:check-dataforseo-business-profile-tasks')
             ->assertSuccessful();
@@ -26,6 +27,10 @@ class GreplioScheduledCommandsTest extends FeatureTest
             "Description('Send Greplio overdue reputation task reminders using location assignment routing.')",
             file_get_contents(app_path('Console/Commands/SendOverdueTaskRemindersCommand.php')),
         );
+        $this->assertStringContainsString(
+            "Description('Generate and email scheduled Greplio Weekly/HQ reports to eligible recipients.')",
+            file_get_contents(app_path('Console/Commands/SendWeeklyReportsCommand.php')),
+        );
     }
 
     public function test_key_greplio_workflows_are_scheduled_with_overlap_protection(): void
@@ -37,6 +42,8 @@ class GreplioScheduledCommandsTest extends FeatureTest
         $this->assertStringContainsString("Schedule::command('greplio:check-dataforseo-business-profile-tasks')", $scheduleSource);
         $this->assertStringContainsString("Schedule::command('greplio:send-scheduled-review-request-campaigns')", $scheduleSource);
         $this->assertStringContainsString("Schedule::command('greplio:send-overdue-task-reminders')", $scheduleSource);
-        $this->assertGreaterThanOrEqual(5, substr_count($scheduleSource, 'withoutOverlapping()'));
+        $this->assertStringContainsString("Schedule::command('greplio:send-weekly-reports')", $scheduleSource);
+        $this->assertStringContainsString('weeklyOn(1, \'08:00\')', $scheduleSource);
+        $this->assertGreaterThanOrEqual(6, substr_count($scheduleSource, 'withoutOverlapping()'));
     }
 }
