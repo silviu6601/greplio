@@ -153,7 +153,9 @@ class AlertNotificationDeliveriesTable
                     ->visible(fn (AlertNotificationDelivery $record): bool => self::relatedRecordUrl($record) !== null)
                     ->url(fn (AlertNotificationDelivery $record): string => self::relatedRecordUrl($record) ?? '#'),
             ])
-            ->defaultSort('created_at', 'desc');
+            ->defaultSort('created_at', 'desc')
+            ->emptyStateHeading(__('No notifications yet'))
+            ->emptyStateDescription(__('Greplio alert deliveries and inbox notifications will appear here.'));
     }
 
     private static function relatedRecordUrl(AlertNotificationDelivery $record): ?string

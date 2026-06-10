@@ -153,7 +153,9 @@ class ReviewRequestAssetResource extends Resource
                     }),
                 EditAction::make(),
             ])
-            ->defaultSort('updated_at', 'desc');
+            ->defaultSort('updated_at', 'desc')
+            ->emptyStateHeading(__('No QR review assets yet'))
+            ->emptyStateDescription(__('Create a QR asset after a location has a safe review link.'));
     }
 
     public static function getPages(): array

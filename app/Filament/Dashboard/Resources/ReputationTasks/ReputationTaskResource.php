@@ -278,7 +278,9 @@ class ReputationTaskResource extends Resource
                 EditAction::make()
                     ->visible(fn (): bool => self::canManageTasks()),
             ])
-            ->defaultSort('due_at');
+            ->defaultSort('due_at')
+            ->emptyStateHeading(__('No staff tasks yet'))
+            ->emptyStateDescription(__('Tasks from reviews, risk alerts, and manual follow-up will appear here.'));
     }
 
     public static function getPages(): array

@@ -1,0 +1,100 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\Overview;
+use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\AlertNotificationDeliveryResource;
+use App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
+use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
+use App\Filament\Dashboard\Resources\ReviewRequestAssets\ReviewRequestAssetResource;
+use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
+use App\Filament\Dashboard\Resources\ReviewRequestRecipients\ReviewRequestRecipientResource;
+use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
+use App\Filament\Dashboard\Resources\ReviewRequestTemplates\ReviewRequestTemplateResource;
+use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
+use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\TenantPermissionService;
+use Filament\Facades\Filament;
+
+class GreplioNavigationSmokeTest extends FeatureTest
+{
+    public function test_hq_admin_can_access_core_greplio_entry_points(): void
+    {
+        $tenant = $this->createTenant();
+        $admin = $this->admin($tenant);
+        $this->actingAsDashboardUser($admin, $tenant);
+
+        foreach ($this->coreIndexUrls($tenant) as $url) {
+            $this->get($url)->assertSuccessful();
+        }
+
+        $this->get(Overview::getUrl([], true, 'dashboard', tenant: $tenant))->assertSuccessful();
+    }
+
+    public function test_review_request_navigation_stays_simplified(): void
+    {
+        $this->assertFalse($this->shouldRegisterNavigation(ReviewRequestRecipientResource::class));
+        $this->assertFalse($this->shouldRegisterNavigation(ReviewRequestTemplateResource::class));
+        $this->assertFalse($this->shouldRegisterNavigation(ReviewRequestSendingSettingResource::class));
+        $this->assertSame('Review Requests', ReviewRequestCampaignResource::getNavigationLabel());
+        $this->assertSame('QR Review Assets', ReviewRequestAssetResource::getNavigationLabel());
+    }
+
+    private function admin(Tenant $tenant): User
+    {
+        $admin = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
+        ]);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $admin, TenancyPermissionConstants::ROLE_ADMIN);
+
+        return $admin;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function coreIndexUrls(Tenant $tenant): array
+    {
+        return [
+            LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            ReviewReplyDraftResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            ReviewRiskAlertResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            GreplioAlertResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            ReviewRequestCampaignResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            ReviewRequestAssetResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            ReputationTaskResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            AlertNotificationDeliveryResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            WeeklyReportResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+        ];
+    }
+
+    private function shouldRegisterNavigation(string $resource): bool
+    {
+        $property = new \ReflectionProperty($resource, 'shouldRegisterNavigation');
+        $property->setAccessible(true);
+
+        return (bool) $property->getValue();
+    }
+
+    private function actingAsDashboardUser(User $user, Tenant $tenant): void
+    {
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+    }
+}
