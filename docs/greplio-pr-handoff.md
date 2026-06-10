@@ -1,0 +1,104 @@
+# Greplio PR Handoff
+
+## Branch Status
+
+- Branch: `greplio/fix-review-request-non-livewire-csv-upload`
+- Latest verified pre-handoff commit: `95f0f84`
+- Before opening or merging the PR, confirm the current tip with `git rev-parse --short HEAD`.
+- Remote: `origin/greplio/fix-review-request-non-livewire-csv-upload`
+- Full suite at release-candidate handoff: `1228 passed`.
+
+## Feature Summary
+
+- Tenant-scoped Greplio locations, external profile identities, business profile snapshots, reviews, review sync runs, reply drafts, risk alerts, reportability analysis, review request templates/campaigns/recipients, QR assets, reputation tasks, notifications, weekly reports, scorecards, onboarding, location assignments, and staging demo data.
+- Staging commands available: `greplio:staging-smoke-test` and `greplio:seed-demo-data`.
+
+## Access And Permissions Summary
+
+- HQ/admin can inspect and manage all tenant Greplio data, settings, assignments, requests, reports, tasks, notifications, and diagnostics.
+- Regional/location managers are scoped to assigned locations unless granted broader tenant permissions.
+- Staff users can work allowed tasks and location records.
+- Read-only/compliance users can inspect allowed records and audit trails without operational mutation.
+- Unassigned tenant users should not see location-scoped records without view-all permissions or explicit assignments.
+
+## Notification Channels
+
+- In-app inbox and delivery audit rows are supported.
+- Email, SMS, Slack, and Teams are controlled by tenant settings/preferences.
+- Readiness and UI surfaces must show configured/missing or sanitized status, not provider secrets.
+- Tests use fakes; staging QA should use sandbox recipients/endpoints only.
+
+## Background Jobs And Scheduler
+
+- Queue workers process DataForSEO review/profile sync jobs, scheduled review request campaign jobs, mail, notifications, and weekly reports.
+- Scheduler must run every minute and include Greplio monitor, DataForSEO task polling, scheduled campaign sending, overdue task reminders, weekly reports, and optional Location SEO commands.
+- Horizon can be used where already enabled by the deployment.
+
+## Staging Deploy Command Flow
+
+1. `php artisan migrate --force`
+2. `php artisan storage:link` if QR/public storage assets are needed.
+3. `php artisan greplio:staging-smoke-test --json`
+4. Confirm queue worker or Horizon supervisor is running.
+5. Confirm `php artisan schedule:list` contains Greplio scheduled commands.
+6. After selecting a tenant, run `php artisan greplio:staging-smoke-test --tenant=<id-or-uuid-or-domain> --json`.
+
+## Demo Data Command Flow
+
+1. Preview: `php artisan greplio:seed-demo-data --create-tenant --dry-run`
+2. Seed: `php artisan greplio:seed-demo-data --create-tenant --email=demo-owner@greplio.test`
+3. Seed existing tenant: `php artisan greplio:seed-demo-data --tenant=<id-or-uuid-or-domain>`
+4. Reset selected demo tenant data only: `php artisan greplio:seed-demo-data --tenant=<id-or-uuid-or-domain> --reset`
+
+## Known Limitations
+
+- Staging credentials, DNS, HTTPS, scheduler supervision, queue/Horizon supervision, failed-job monitoring, and log retention remain environment-owned.
+- Weekly report PDFs are email-only; SMS, Slack, and Teams weekly reports are summary notices.
+- Demo data is staging/manual QA only and creates no billing or subscription records.
+- Provider outage alerting is limited to failed jobs, delivery audit records, diagnostics output, and logs.
+- Review-request support resources remain intentionally hidden from primary navigation and are reached through campaign/settings flows.
+- Manual browser verification is still recommended for Filament table action menus, modal copy, and responsive layouts.
+
+## Manual QA Checklist
+
+- Log in as HQ/admin and inspect Overview, onboarding progress, scorecards, locations, reviews, drafts, alerts, tasks, notifications, reports, and request flows.
+- Inspect Healthy, Watch, and At-risk demo locations.
+- Create or review a safe review request campaign with sandbox/fake recipients only.
+- Inspect QR assets and public storage behavior if storage is linked.
+- Complete, reopen, and escalate a reputation task.
+- Inspect notification inbox and delivery audit sanitized sent/skipped/failed rows.
+- Test regional/location manager assignment scoping.
+- Test read-only/compliance visibility and confirm mutation actions are hidden.
+- Run a selected-tenant weekly report check; use email for PDF validation and sandbox summary channels for SMS/Slack/Teams.
+- Confirm no secrets appear in UI, docs, logs, screenshots, exports, readiness output, notification metadata, or delivery errors.
+
+## Rollback And Safety Notes
+
+- Keep `.env` and all provider secrets out of git.
+- Do not commit generated PDFs, screenshots, build artifacts, `node_modules`, or `vendor` changes.
+- Reset staging demo data with `greplio:seed-demo-data --tenant=<id-or-uuid-or-domain> --reset`.
+- Use `greplio:staging-smoke-test` for read-only readiness before enabling provider workflows.
+- Avoid real provider sends during QA unless explicitly using sandbox credentials and staging-safe endpoints.
+
+## Recommended PR Title
+
+Greplio MVP release candidate readiness
+
+## Recommended PR Body
+
+Summary:
+- Adds Greplio MVP/staging readiness documentation and PR handoff notes.
+- Adds safe staging smoke and demo data command coverage.
+- Confirms tenant-scoped Greplio workflows, notification/readiness surfaces, scorecards, onboarding, weekly reports, and role-scoped browser QA paths.
+
+Verification:
+- Focused Greplio readiness tests passed.
+- `vendor/bin/pint --dirty --format agent`
+- `git diff --check`
+- Full suite passed at release-candidate handoff.
+
+Safety:
+- No `.env` changes.
+- No provider secrets committed.
+- Demo data is staging/manual QA only.
+- No billing/subscription demo records are created.
