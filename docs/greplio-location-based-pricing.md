@@ -1,0 +1,59 @@
+# Greplio Location-Based Pricing
+
+Billing is based on monitored locations, not users. Users/team members do not increase subscription price, and SaaSykit seat-based billing is intentionally not used for Greplio location limits.
+
+## MVP Tiers
+
+- Starter: up to 5 locations, $1,500/month
+- Growth: up to 15 locations, $2,500/month
+- Scale: up to 30 locations, $4,000/month
+- Enterprise: 30+ locations, custom
+
+Future optional model: $750 base + $75-$100 per location/month.
+
+## Current Billing Design
+
+- Use normal SaaSykit flat-rate subscription products/plans.
+- Store Greplio entitlement metadata on the subscription product:
+  - `max_locations=5`
+  - `max_locations=15`
+  - `max_locations=30`
+  - `max_locations=unlimited` or `enterprise=true`
+- Enforce limits in Greplio application code through `LocationEntitlementService`.
+- Lemon Squeezy/payment-provider configuration remains managed through SaaSykit admin resources.
+- SaaSykit roles, users, teams, invitations, and permissions remain access controls only.
+
+## Admin Setup Runbook
+
+1. Create subscription product: `Greplio Reputation Operations`.
+2. Create plans:
+   - Starter
+   - Growth
+   - Scale
+   - Enterprise/custom if supported by the current sales flow
+3. Add monthly prices:
+   - Starter: $1,500/month
+   - Growth: $2,500/month
+   - Scale: $4,000/month
+   - Enterprise: custom/manual
+4. Add yearly prices later if desired.
+5. Add plan features visible on pricing/checkout pages.
+6. Add product metadata:
+   - Starter product: `max_locations=5`
+   - Growth product: `max_locations=15`
+   - Scale product: `max_locations=30`
+   - Enterprise product: `max_locations=unlimited` or `enterprise=true`
+7. Configure Lemon Squeezy variants/provider ids through SaaSykit provider data.
+8. Keep tenancy settings:
+   - multiple active subscriptions off unless intentionally needed
+   - tenant-specific roles off unless intentionally needed
+   - teams/invitations on if needed
+9. Test checkout in provider sandbox/test mode.
+10. Verify webhook subscription activation.
+11. Verify the tenant can add only the allowed number of monitored active locations.
+
+## Notes
+
+- Existing locations above a limit are not deleted.
+- Over-limit tenants can continue viewing existing locations.
+- Adding new active monitored locations is blocked until the plan is upgraded or sales/admin resolves the account.

@@ -7,6 +7,7 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 ## Environment And Config
 
 - Set normal Laravel staging values: `APP_ENV=staging`, `APP_DEBUG=false`, `APP_URL`, database, cache, session, and queue settings.
+- Configure Greplio subscription product metadata before location-limit QA: `max_locations=5`, `max_locations=15`, `max_locations=30`, or `max_locations=unlimited` for custom enterprise. Greplio billing is monitored-location based, not user-seat based.
 - Use a non-sync queue driver for staging background work when possible. Run the existing Horizon supervisor for queued work.
 - Process ownership is documented in `docs/greplio-process-management.md`.
 - If Horizon is enabled, `/horizon` is admin-only for authenticated SaaSykit admin users. Run Horizon through `systemd` or Supervisor as `php artisan horizon`, check it with `php artisan horizon:status`, and use `HORIZON_MEMORY_LIMIT=256` for staging unless the host requires a different value. Horizon uses the `web` guard/session stack and the admin-only gate; Greplio removes Horizon's Sentinel middleware so `dev.greplio.com` is not denied before session auth. If `Gate::forUser($admin)->allows('viewHorizon')` is true but the browser shows 401, check web middleware, session domain, APP_URL, secure cookies, browser cookies, and the runtime `horizon` middleware group.

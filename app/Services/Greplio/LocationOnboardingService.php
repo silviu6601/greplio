@@ -6,6 +6,7 @@ use App\Constants\LocationStatus;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\Tenant;
+use App\Services\Greplio\Billing\LocationEntitlementService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,7 @@ class LocationOnboardingService
 {
     public function __construct(
         private GoogleMapsCidService $googleMapsCidService,
+        private LocationEntitlementService $locationEntitlementService,
     ) {}
 
     /**
@@ -64,6 +66,10 @@ class LocationOnboardingService
             }
 
             $location = $existingIdentity->location;
+        }
+
+        if ($location === null) {
+            $this->locationEntitlementService->ensureCanAddMonitoredLocation($tenant, auth()->user());
         }
 
         return DB::transaction(function () use ($tenant, $normalizedPlace, $placePayload, $location): Location {

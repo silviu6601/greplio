@@ -2,7 +2,9 @@
 
 namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
+use App\Constants\LocationStatus;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Services\Greplio\Billing\LocationEntitlementService;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Str;
@@ -13,6 +15,15 @@ class CreateLocation extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        $status = $data['status'] ?? LocationStatus::ACTIVE;
+
+        if ($status === LocationStatus::ACTIVE) {
+            app(LocationEntitlementService::class)->ensureCanAddMonitoredLocation(
+                Filament::getTenant(),
+                auth()->user(),
+            );
+        }
+
         $data['uuid'] = (string) Str::uuid();
         $data['tenant_id'] = Filament::getTenant()->id;
 

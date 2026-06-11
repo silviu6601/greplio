@@ -8,6 +8,7 @@
 - Horizon is not started by the Laravel scheduler.
 - If Horizon is enabled in the deployment, use the existing Horizon supervisor setup instead of plain `queue:work`. Check it with `php artisan horizon:status`.
 - DataForSEO and Location SEO scheduled commands are lightweight selectors; long-running provider work runs in Horizon jobs. See `docs/greplio-dataforseo-queue-readiness.md`.
+- Location-based billing setup and limits are documented in `docs/greplio-location-based-pricing.md`; audit details are in `docs/greplio-location-based-billing-audit.md`.
 - Use `php artisan greplio:failed-jobs-audit --json` for sanitized DataForSEO/SEO failed-job and provider-task diagnostics.
 - Use `php artisan greplio:failed-jobs-audit --include-seo-data` for a deeper DataForSEO/SEO queue and provider-task summary.
 - `/horizon is admin-only`; only authenticated SaaSykit admin users should access queue/job details.

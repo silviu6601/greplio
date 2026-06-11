@@ -189,6 +189,7 @@ return [
         'location_seo_seasonal_calendar_enabled' => env('GREPLIO_LOCATION_SEO_SEASONAL_CALENDAR_ENABLED', true),
         'location_seo_local_event_refresh_days' => env('GREPLIO_LOCATION_SEO_LOCAL_EVENT_REFRESH_DAYS', 7),
         'location_seo_event_raw_retention_days' => env('GREPLIO_LOCATION_SEO_EVENT_RAW_RETENTION_DAYS', 90),
+        'location_billing_default_max_locations' => env('GREPLIO_LOCATION_BILLING_DEFAULT_MAX_LOCATIONS', 0),
     ],
 
 ];

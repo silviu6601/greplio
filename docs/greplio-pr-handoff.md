@@ -12,6 +12,7 @@
 
 - Tenant-scoped Greplio locations, external profile identities, business profile snapshots, reviews, review sync runs, reply drafts, risk alerts, reportability analysis, review request templates/campaigns/recipients, QR assets, reputation tasks, notifications, weekly reports, scorecards, onboarding, location assignments, and staging demo data.
 - Staging commands available: `greplio:staging-smoke-test` and `greplio:seed-demo-data`.
+- Billing docs: `docs/greplio-location-based-billing-audit.md` and `docs/greplio-location-based-pricing.md`.
 
 ## Access And Permissions Summary
 
@@ -57,6 +58,7 @@
 ## Known Limitations
 
 - Staging credentials, DNS, HTTPS, scheduler supervision, queue/Horizon supervision, failed-job monitoring, and log retention remain environment-owned.
+- Greplio billing limits are monitored-location based through product metadata `max_locations`; SaaSykit user-seat billing is not used for Greplio location limits.
 - Weekly report PDFs are email-only; SMS, Slack, and Teams weekly reports are summary notices.
 - Demo data is staging/manual QA only and creates no billing or subscription records.
 - Provider outage alerting is limited to failed jobs, delivery audit records, diagnostics output, and logs.
