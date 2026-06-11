@@ -13,6 +13,7 @@
 - Tenant-scoped Greplio locations, external profile identities, business profile snapshots, reviews, review sync runs, reply drafts, risk alerts, reportability analysis, review request templates/campaigns/recipients, QR assets, reputation tasks, notifications, weekly reports, scorecards, onboarding, location assignments, and staging demo data.
 - Staging commands available: `greplio:staging-smoke-test` and `greplio:seed-demo-data`.
 - Billing docs: `docs/greplio-location-based-billing-audit.md` and `docs/greplio-location-based-pricing.md`.
+- Billing readiness command: `php artisan greplio:billing-readiness` and `php artisan greplio:billing-readiness --tenant=TENANT`.
 
 ## Access And Permissions Summary
 

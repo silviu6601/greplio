@@ -52,6 +52,22 @@ Future optional model: $750 base + $75-$100 per location/month.
 10. Verify webhook subscription activation.
 11. Verify the tenant can add only the allowed number of monitored active locations.
 
+## Readiness Checks
+
+After creating products, plans, prices, and Lemon Squeezy provider data, run:
+
+```bash
+php artisan greplio:billing-readiness
+```
+
+After checkout/webhook activation, verify a tenant entitlement:
+
+```bash
+php artisan greplio:billing-readiness --tenant=TENANT
+```
+
+Use `--json` for CI or staging logs. The command reports provider setup as yes/no only and does not call Lemon Squeezy APIs.
+
 ## Notes
 
 - Existing locations above a limit are not deleted.
