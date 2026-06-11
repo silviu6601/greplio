@@ -10,6 +10,16 @@ class TenancyPermissionConstants
 
     public const ROLE_USER = 'user';
 
+    public const ROLE_REGIONAL_MANAGER = 'regional manager';
+
+    public const ROLE_LOCATION_MANAGER = 'location manager';
+
+    public const ROLE_STAFF_USER = 'staff user';
+
+    public const ROLE_READ_ONLY_EXECUTIVE = 'read-only executive';
+
+    public const ROLE_COMPLIANCE_REVIEWER = 'compliance reviewer';
+
     public const TENANT_CREATOR_ROLE = self::ROLE_ADMIN;
 
     public const PERMISSION_CREATE_SUBSCRIPTIONS = 'tenancy: create subscriptions';
@@ -71,4 +81,110 @@ class TenancyPermissionConstants
     public const PERMISSION_SEND_REVIEW_REQUESTS = 'tenancy: send review requests';
 
     public const PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS = 'tenancy: manage review request settings';
+
+    /**
+     * @return array<int, string>
+     */
+    public static function allTenantPermissions(): array
+    {
+        return [
+            self::PERMISSION_CREATE_SUBSCRIPTIONS,
+            self::PERMISSION_UPDATE_SUBSCRIPTIONS,
+            self::PERMISSION_DELETE_SUBSCRIPTIONS,
+            self::PERMISSION_VIEW_SUBSCRIPTIONS,
+            self::PERMISSION_CREATE_ORDERS,
+            self::PERMISSION_UPDATE_ORDERS,
+            self::PERMISSION_DELETE_ORDERS,
+            self::PERMISSION_VIEW_ORDERS,
+            self::PERMISSION_VIEW_TRANSACTIONS,
+            self::PERMISSION_INVITE_MEMBERS,
+            self::PERMISSION_MANAGE_TEAM,
+            self::PERMISSION_UPDATE_TENANT_SETTINGS,
+            self::PERMISSION_VIEW_ROLES,
+            self::PERMISSION_CREATE_ROLES,
+            self::PERMISSION_UPDATE_ROLES,
+            self::PERMISSION_DELETE_ROLES,
+            self::PERMISSION_VIEW_LOCATIONS,
+            self::PERMISSION_CREATE_LOCATIONS,
+            self::PERMISSION_UPDATE_LOCATIONS,
+            self::PERMISSION_DELETE_LOCATIONS,
+            self::PERMISSION_MANAGE_LOCATION_IDENTITIES,
+            self::PERMISSION_VIEW_ALL_LOCATIONS,
+            self::PERMISSION_MANAGE_LOCATION_ASSIGNMENTS,
+            self::PERMISSION_VIEW_REVIEWS,
+            self::PERMISSION_MANAGE_REVIEWS,
+            self::PERMISSION_MANAGE_REVIEW_SYNCS,
+            self::PERMISSION_VIEW_REVIEW_REQUESTS,
+            self::PERMISSION_MANAGE_REVIEW_REQUESTS,
+            self::PERMISSION_SEND_REVIEW_REQUESTS,
+            self::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function ownerPermissions(): array
+    {
+        return self::allTenantPermissions();
+    }
+
+    /**
+     * @return array<string, array<int, string>>
+     */
+    public static function defaultTenantRolePermissions(): array
+    {
+        return [
+            self::ROLE_ADMIN => self::ownerPermissions(),
+            self::ROLE_REGIONAL_MANAGER => [
+                self::PERMISSION_VIEW_LOCATIONS,
+                self::PERMISSION_VIEW_REVIEWS,
+                self::PERMISSION_MANAGE_REVIEWS,
+                self::PERMISSION_VIEW_REVIEW_REQUESTS,
+                self::PERMISSION_MANAGE_REVIEW_REQUESTS,
+                self::PERMISSION_SEND_REVIEW_REQUESTS,
+            ],
+            self::ROLE_LOCATION_MANAGER => [
+                self::PERMISSION_VIEW_LOCATIONS,
+                self::PERMISSION_UPDATE_LOCATIONS,
+                self::PERMISSION_VIEW_REVIEWS,
+                self::PERMISSION_MANAGE_REVIEWS,
+                self::PERMISSION_VIEW_REVIEW_REQUESTS,
+                self::PERMISSION_MANAGE_REVIEW_REQUESTS,
+                self::PERMISSION_SEND_REVIEW_REQUESTS,
+            ],
+            self::ROLE_STAFF_USER => [
+                self::PERMISSION_VIEW_LOCATIONS,
+                self::PERMISSION_VIEW_REVIEWS,
+                self::PERMISSION_VIEW_REVIEW_REQUESTS,
+                self::PERMISSION_SEND_REVIEW_REQUESTS,
+            ],
+            self::ROLE_READ_ONLY_EXECUTIVE => [
+                self::PERMISSION_VIEW_LOCATIONS,
+                self::PERMISSION_VIEW_ALL_LOCATIONS,
+                self::PERMISSION_VIEW_REVIEWS,
+                self::PERMISSION_VIEW_REVIEW_REQUESTS,
+                self::PERMISSION_VIEW_SUBSCRIPTIONS,
+                self::PERMISSION_VIEW_ORDERS,
+                self::PERMISSION_VIEW_TRANSACTIONS,
+            ],
+            self::ROLE_COMPLIANCE_REVIEWER => [
+                self::PERMISSION_VIEW_LOCATIONS,
+                self::PERMISSION_VIEW_REVIEWS,
+                self::PERMISSION_MANAGE_REVIEWS,
+                self::PERMISSION_VIEW_REVIEW_REQUESTS,
+            ],
+            self::ROLE_USER => [],
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function ownerRoleNames(): array
+    {
+        return [
+            self::ROLE_ADMIN,
+        ];
+    }
 }

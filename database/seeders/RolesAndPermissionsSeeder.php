@@ -105,60 +105,19 @@ class RolesAndPermissionsSeeder extends Seeder
 
     private function multiTenancyRolesAndPermissions()
     {
-        $permissions = [
-            TenancyPermissionConstants::PERMISSION_CREATE_SUBSCRIPTIONS,
-            TenancyPermissionConstants::PERMISSION_UPDATE_SUBSCRIPTIONS,
-            TenancyPermissionConstants::PERMISSION_DELETE_SUBSCRIPTIONS,
-            TenancyPermissionConstants::PERMISSION_VIEW_SUBSCRIPTIONS,
-            TenancyPermissionConstants::PERMISSION_CREATE_ORDERS,
-            TenancyPermissionConstants::PERMISSION_UPDATE_ORDERS,
-            TenancyPermissionConstants::PERMISSION_DELETE_ORDERS,
-            TenancyPermissionConstants::PERMISSION_VIEW_ORDERS,
-            TenancyPermissionConstants::PERMISSION_VIEW_TRANSACTIONS,
-            TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS,
-            TenancyPermissionConstants::PERMISSION_MANAGE_TEAM,
-            TenancyPermissionConstants::PERMISSION_UPDATE_TENANT_SETTINGS,
-            TenancyPermissionConstants::PERMISSION_VIEW_ROLES,
-            TenancyPermissionConstants::PERMISSION_CREATE_ROLES,
-            TenancyPermissionConstants::PERMISSION_UPDATE_ROLES,
-            TenancyPermissionConstants::PERMISSION_DELETE_ROLES,
-            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
-            TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS,
-            TenancyPermissionConstants::PERMISSION_UPDATE_LOCATIONS,
-            TenancyPermissionConstants::PERMISSION_DELETE_LOCATIONS,
-            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES,
-            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
-            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_ASSIGNMENTS,
-            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
-            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
-            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
-            TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
-            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
-            TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS,
-            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,
-        ];
-
-        $tenancyPermissions = [];
-
-        foreach ($permissions as $permission) {
-            $tenancyPermissions[] = Permission::findOrCreate($permission);
+        foreach (TenancyPermissionConstants::allTenantPermissions() as $permission) {
+            Permission::findOrCreate($permission);
         }
 
-        $adminRole = Role::query()->firstOrCreate([
-            'name' => TenancyPermissionConstants::ROLE_ADMIN,
-            'is_tenant_role' => true,
-        ], [
-            'guard_name' => 'web',
-        ]);
-        $adminRole->givePermissionTo($tenancyPermissions);
+        foreach (TenancyPermissionConstants::defaultTenantRolePermissions() as $roleName => $permissions) {
+            $role = Role::query()->firstOrCreate([
+                'name' => $roleName,
+                'is_tenant_role' => true,
+            ], [
+                'guard_name' => 'web',
+            ]);
 
-        $userRole = Role::query()->firstOrCreate([
-            'name' => TenancyPermissionConstants::ROLE_USER,
-            'is_tenant_role' => true,
-        ], [
-            'guard_name' => 'web',
-        ]);
-
-        // assign any permissions that the user role should have here
+            $role->givePermissionTo($permissions);
+        }
     }
 }

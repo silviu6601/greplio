@@ -14,10 +14,15 @@
 - Staging commands available: `greplio:staging-smoke-test` and `greplio:seed-demo-data`.
 - Billing docs: `docs/greplio-location-based-billing-audit.md` and `docs/greplio-location-based-pricing.md`.
 - Billing readiness command: `php artisan greplio:billing-readiness` and `php artisan greplio:billing-readiness --tenant=TENANT`.
+- Tenant role/access docs: `docs/greplio-tenant-roles-and-access.md`.
+- Tenant owner access diagnostics: `php artisan greplio:tenant-access-audit --email=<customer> --tenant=<tenant> --json`.
+- Tenant owner access repair: preview `php artisan greplio:repair-tenant-owner-access --email=<customer>`, apply `php artisan greplio:repair-tenant-owner-access --email=<customer> --execute`.
 
 ## Access And Permissions Summary
 
 - HQ/admin can inspect and manage all tenant Greplio data, settings, assignments, requests, reports, tasks, notifications, and diagnostics.
+- SaaSykit app admin roles are separate from tenant/customer roles. A paid Greplio tenant owner should not need app admin access for tenant dashboard modules.
+- The SaaSykit tenant `admin` role is Greplio's Owner / HQ Admin role and should expose the MVP tenant modules after checkout, including empty-state Locations before any location assignment exists.
 - Regional/location managers are scoped to assigned locations unless granted broader tenant permissions.
 - Staff users can work allowed tasks and location records.
 - Read-only/compliance users can inspect allowed records and audit trails without operational mutation.

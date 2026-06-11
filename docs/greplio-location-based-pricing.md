@@ -22,6 +22,7 @@ Future optional model: $750 base + $75-$100 per location/month.
 - Enforce limits in Greplio application code through `LocationEntitlementService`.
 - Lemon Squeezy/payment-provider configuration remains managed through SaaSykit admin resources.
 - SaaSykit roles, users, teams, invitations, and permissions remain access controls only.
+- Tenant owner dashboard visibility is role/permission based, not seat-count based. A paid owner should keep Greplio MVP navigation even when there are zero locations and no explicit location assignments.
 
 ## Admin Setup Runbook
 

@@ -9,6 +9,7 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 - Set normal Laravel staging values: `APP_ENV=staging`, `APP_DEBUG=false`, `APP_URL`, database, cache, session, and queue settings.
 - Configure Greplio subscription product metadata before location-limit QA: `max_locations=5`, `max_locations=15`, `max_locations=30`, or `max_locations=unlimited` for custom enterprise. Greplio billing is monitored-location based, not user-seat based.
 - After creating SaaSykit products/plans/prices/provider data, run `php artisan greplio:billing-readiness`. After checkout/webhook activation, run `php artisan greplio:billing-readiness --tenant=TENANT`.
+- After checkout, verify tenant owner access with `php artisan greplio:tenant-access-audit --email=<customer> --tenant=<tenant> --json`. If the paid owner sees too few Greplio menu items, preview `php artisan greplio:repair-tenant-owner-access --email=<customer>` and apply with `--execute` only after confirming the planned tenant.
 - Use a non-sync queue driver for staging background work when possible. Run the existing Horizon supervisor for queued work.
 - Process ownership is documented in `docs/greplio-process-management.md`.
 - If Horizon is enabled, `/horizon` is admin-only for authenticated SaaSykit admin users. Run Horizon through `systemd` or Supervisor as `php artisan horizon`, check it with `php artisan horizon:status`, and use `HORIZON_MEMORY_LIMIT=256` for staging unless the host requires a different value. Horizon uses the `web` guard/session stack and the admin-only gate; Greplio removes Horizon's Sentinel middleware so `dev.greplio.com` is not denied before session auth. If `Gate::forUser($admin)->allows('viewHorizon')` is true but the browser shows 401, check web middleware, session domain, APP_URL, secure cookies, browser cookies, and the runtime `horizon` middleware group.
@@ -64,6 +65,7 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 - run `php artisan greplio:staging-smoke-test --json` after deploy. A `pass` result means all checked items passed; `warn` means deploy can continue with manual follow-up; `fail` means fix the failed check before launch.
 - verify `php artisan horizon:status`, `php artisan schedule:list`, and admin browser access to `/horizon`.
 - run `php artisan greplio:staging-smoke-test --tenant=<id-or-uuid> --json` after creating a staging tenant to include tenant-scoped Greplio counts.
+- run `php artisan greplio:tenant-access-audit --email=<owner-email> --tenant=<id-or-uuid> --json` and confirm Locations, Reviews, AI replies, Risky alerts, QR assets, Brand Voice, Staff Tasks, Local SEO, and HQ Reports are visible for the tenant owner.
 - create tenant and confirm dashboard loads.
 - add location and verify Location list/view/edit scorecards.
 - add external identity or safe fake business profile identity.

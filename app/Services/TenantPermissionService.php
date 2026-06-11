@@ -13,6 +13,11 @@ class TenantPermissionService
 {
     private static $permissionCache = [];
 
+    public static function flushCache(): void
+    {
+        self::$permissionCache = [];
+    }
+
     public function tenantUserHasPermissionTo(?Tenant $tenant, User $user, string $permission): bool
     {
         if ($tenant === null) {
@@ -116,11 +121,13 @@ class TenantPermissionService
 
         $this->removeAllTenantUserRoles($tenant, $user);
         $user->tenants()->where('tenant_id', $tenant->id)->first()->pivot->assignRole($roleObject);
+        self::flushCache();
     }
 
     public function removeAllTenantUserRoles(Tenant $tenant, User $user): void
     {
         $user->tenants()->where('tenant_id', $tenant->id)->first()->pivot->syncRoles([]);
+        self::flushCache();
     }
 
     public function findTenantRole(Tenant $tenant, string $name): ?Role
