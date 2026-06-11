@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\Greplio\SyncLocationSeoDataJob;
 use App\Models\Location;
 use App\Models\Tenant;
-use App\Services\Greplio\LocationSeoSnapshotService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -19,7 +19,7 @@ class GreplioSyncLocationSeoDataCommand extends Command
 
     protected $description = 'Sync safe location SEO data from public Business Profile sources.';
 
-    public function handle(LocationSeoSnapshotService $service): int
+    public function handle(): int
     {
         if (! $this->hasValidScope()) {
             $this->error('Provide --tenant-id or --all-tenants.');
@@ -27,20 +27,26 @@ class GreplioSyncLocationSeoDataCommand extends Command
             return self::FAILURE;
         }
 
-        $counts = ['locations_checked' => 0, 'posts_synced' => 0, 'snapshots_created' => 0, 'skipped' => 0, 'errors' => 0];
+        $counts = ['locations_checked' => 0, 'jobs_dispatched' => 0, 'skipped' => 0, 'errors' => 0];
 
-        $this->locations()->chunkById(50, function ($locations) use (&$counts, $service): void {
+        $this->locations()->chunkById(50, function ($locations) use (&$counts): void {
             foreach ($locations as $location) {
                 $counts['locations_checked']++;
 
-                try {
-                    $result = $service->sync($location, ['dry_run' => (bool) $this->option('dry-run')]);
-                    $counts['posts_synced'] += $result['posts_synced'];
-                    $counts['snapshots_created'] += $result['snapshot'] === null ? 0 : 1;
-                    $counts['skipped'] += $result['skipped'] ? 1 : 0;
-                } catch (\Throwable) {
-                    $counts['errors']++;
+                if ((bool) $this->option('dry-run')) {
+                    continue;
                 }
+
+                SyncLocationSeoDataJob::dispatch(
+                    (int) $location->tenant_id,
+                    (int) $location->id,
+                    [
+                        'force' => (bool) $this->option('force'),
+                        'trigger' => 'scheduled_location_seo_snapshot',
+                    ],
+                )->onQueue('seo');
+
+                $counts['jobs_dispatched']++;
             }
         });
 

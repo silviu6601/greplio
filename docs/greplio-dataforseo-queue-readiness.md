@@ -1,0 +1,61 @@
+# Greplio DataForSEO Queue Readiness
+
+## Scheduled Commands Found
+
+- `greplio:monitor-daily`: lightweight daily selector that dispatches review and business profile monitoring jobs.
+- `greplio:check-dataforseo-review-tasks`: lightweight DataForSEO `tasks_ready` poller that dispatches review sync jobs for ready task ids.
+- `greplio:check-dataforseo-business-profile-tasks`: lightweight DataForSEO `tasks_ready` poller that dispatches business profile sync jobs for ready task ids.
+- `greplio:sync-location-seo-data`: lightweight selector that dispatches per-location SEO snapshot jobs.
+- `greplio:discover-location-seo-events`: lightweight selector that dispatches per-location event discovery jobs.
+- `greplio:generate-location-seo-suggestions`: lightweight selector that dispatches per-location suggestion jobs.
+
+## Queued Jobs Found
+
+- `App\Jobs\Greplio\DataForSeoReviewSyncJob` on queue `dataforseo`.
+- `App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob` on queue `dataforseo`.
+- `App\Jobs\Greplio\SyncLocationSeoDataJob` on queue `seo`.
+- `App\Jobs\Greplio\DiscoverLocationSeoEventsJob` on queue `seo`.
+- `App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob` on queue `seo`.
+
+## External Provider Calls Found
+
+- DataForSEO Google Reviews task post/get and tasks-ready polling.
+- DataForSEO Google My Business Info task post/get and tasks-ready polling.
+- DataForSEO Google My Business Updates task post/get for Location SEO post cadence snapshots.
+- DataForSEO Google Organic SERP task post/get for local event discovery.
+- OpenAI Responses API for Location SEO suggestions when the OpenAI provider is enabled.
+
+## Queue Status
+
+- Review sync and business profile sync provider work already runs in queued jobs.
+- Location SEO snapshots, event discovery, and suggestions now dispatch queued jobs instead of running long provider work inside scheduled commands.
+- The only direct scheduled DataForSEO calls left are `tasks_ready` polling calls. They are intentionally lightweight and only decide which existing provider tasks should be resumed by queued jobs.
+
+## Queues Used
+
+- `default`: existing application queue.
+- `dataforseo`: DataForSEO review and business profile sync jobs.
+- `seo`: Location SEO snapshots, local event discovery, and suggestion generation.
+
+Horizon processes `default`, `dataforseo`, and `seo` queues through the existing supervisor.
+
+## Overlap And Idempotency
+
+- Scheduler entries use `withoutOverlapping()` so selectors do not pile up.
+- DataForSEO sync jobs carry tenant, location, identity, and sync run ids.
+- Location SEO jobs carry tenant and location ids and re-check that both still exist before work.
+- Pending DataForSEO Location SEO provider tasks are reused by task id, preventing duplicate task submissions on retry.
+- Review/business profile jobs reuse `raw_task_id` from sync runs where available.
+- Provider errors are stored or logged in sanitized form; credentials and raw secret-bearing payloads must not be printed.
+
+## Production Process Model
+
+- cron/systemd runs `php artisan schedule:run` every minute.
+- The Laravel scheduler triggers lightweight selector commands.
+- Horizon runs as a supervised process and processes `default`, `dataforseo`, and `seo`.
+- Do not schedule Horizon from Laravel scheduler.
+- No direct long-running provider work should live in cron.
+
+## Diagnostics
+
+- Run `php artisan greplio:failed-jobs-audit --json` for a sanitized summary of failed jobs, DataForSEO/SEO failed job counts, pending/completed Location SEO provider tasks, and recent sanitized provider errors.

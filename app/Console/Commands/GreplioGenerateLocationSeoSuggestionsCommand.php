@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob;
 use App\Models\Location;
 use App\Services\Greplio\LocationSeoSuggestionService;
 use Illuminate\Console\Command;
@@ -29,6 +30,7 @@ class GreplioGenerateLocationSeoSuggestionsCommand extends Command
 
         $counts = [
             'locations_checked' => 0,
+            'jobs_dispatched' => 0,
             'suggestions_created' => 0,
             'suggestions_updated' => 0,
             'suggestions_unchanged' => 0,
@@ -60,40 +62,25 @@ class GreplioGenerateLocationSeoSuggestionsCommand extends Command
             $this->line('openai_base_url='.$diagnostics['openai_base_url']);
         }
 
-        $this->locations()->chunkById(50, function ($locations) use (&$counts, $service): void {
+        $this->locations()->chunkById(50, function ($locations) use (&$counts): void {
             foreach ($locations as $location) {
                 $counts['locations_checked']++;
 
-                try {
-                    $result = $service->generateForLocation($location, [
-                        'provider' => $this->option('provider') ?: null,
-                        'dry_run' => (bool) $this->option('dry-run'),
-                        'force' => (bool) $this->option('force'),
-                    ]);
-                    $counts['suggestions_created'] += (int) ($result['created'] ?? $result['generated']);
-                    $counts['suggestions_updated'] += (int) ($result['updated'] ?? 0);
-                    $counts['suggestions_unchanged'] += (int) ($result['unchanged'] ?? 0);
-                    $counts['provider_upgraded'] += (int) ($result['provider_upgraded'] ?? 0);
-                    $counts['post_drafts_created'] += $result['post_drafts_created'];
-                    $counts['photo_briefs_created'] += $result['photo_briefs_created'];
-                    $counts['article_drafts_created'] += $result['article_drafts_created'];
-                    $counts['ai_attempted'] += (int) ($result['ai_attempted'] ?? 0);
-                    $counts['ai_success'] += (int) ($result['ai_success'] ?? 0);
-                    $counts['ai_used'] += $result['ai_used'];
-                    $counts['rule_based_used'] += $result['rule_based_used'];
-                    $counts['ai_fallbacks'] += $result['ai_fallbacks'];
-                    foreach (($result['fallback_reasons'] ?? []) as $reason => $count) {
-                        $counts['fallback_reasons'][$reason] = ($counts['fallback_reasons'][$reason] ?? 0) + $count;
-                    }
-                    $counts['seasonal_bootstrap_created'] += (int) data_get($result, 'event_bootstrap.seasonal_created', 0);
-                    $counts['seasonal_bootstrap_duplicates'] += (int) data_get($result, 'event_bootstrap.seasonal_duplicates_skipped', 0);
-                    if (! empty($result['openai_response_diagnostics'] ?? [])) {
-                        $counts['openai_response_diagnostics'] = $result['openai_response_diagnostics'];
-                    }
-                    $counts['skipped'] += $result['skipped'];
-                } catch (\Throwable) {
-                    $counts['errors']++;
+                if ((bool) $this->option('dry-run')) {
+                    continue;
                 }
+
+                GenerateLocationSeoSuggestionsJob::dispatch(
+                    (int) $location->tenant_id,
+                    (int) $location->id,
+                    [
+                        'provider' => $this->option('provider') ?: null,
+                        'force' => (bool) $this->option('force'),
+                        'trigger' => 'scheduled_location_seo_suggestions',
+                    ],
+                )->onQueue('seo');
+
+                $counts['jobs_dispatched'] = ($counts['jobs_dispatched'] ?? 0) + 1;
             }
         });
 
@@ -102,7 +89,8 @@ class GreplioGenerateLocationSeoSuggestionsCommand extends Command
 
         $this->line(json_encode($summaryCounts, JSON_PRETTY_PRINT));
         $this->line(sprintf(
-            'suggestions_created=%d suggestions_updated=%d provider_upgraded=%d post_drafts_created=%d photo_briefs_created=%d article_drafts_created=%d ai_used=%d rule_based_used=%d ai_fallbacks=%d',
+            'jobs_dispatched=%d suggestions_created=%d suggestions_updated=%d provider_upgraded=%d post_drafts_created=%d photo_briefs_created=%d article_drafts_created=%d ai_used=%d rule_based_used=%d ai_fallbacks=%d',
+            (int) ($counts['jobs_dispatched'] ?? 0),
             $counts['suggestions_created'],
             $counts['suggestions_updated'],
             $counts['provider_upgraded'],

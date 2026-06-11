@@ -4,7 +4,9 @@
 
 - Run Laravel scheduler every minute: `* * * * * php artisan schedule:run`.
 - Run queue workers for the default queue: `php artisan queue:work --tries=3 --backoff=60`.
-- If Horizon is enabled in the deployment, use the existing Horizon supervisor setup instead of plain `queue:work`. Start it with `php artisan horizon` and check it with `php artisan horizon:status`.
+- If Horizon is enabled in the deployment, use the existing Horizon supervisor setup instead of plain `queue:work`. Start it with `php artisan horizon` and check it with `php artisan horizon:status`. Horizon processes the `default`, `dataforseo`, and `seo` queues.
+- DataForSEO and Location SEO scheduled commands are lightweight selectors; long-running provider work runs in Horizon jobs. See `docs/greplio-dataforseo-queue-readiness.md`.
+- Use `php artisan greplio:failed-jobs-audit --json` for sanitized DataForSEO/SEO failed-job and provider-task diagnostics.
 - `/horizon is admin-only`; only authenticated SaaSykit admin users should access queue/job details.
 - Horizon uses the `web` guard/session stack and then the admin-only Horizon gate; Greplio removes Horizon's Sentinel middleware because `dev.greplio.com` can run with `APP_ENV=local` and otherwise receive a pre-gate 401.
 - If `Gate::forUser($admin)->allows('viewHorizon')` is true but the browser shows 401, check web middleware, session domain, APP_URL, secure cookies, browser cookies, and the runtime `horizon` middleware group.

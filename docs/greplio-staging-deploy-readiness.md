@@ -41,7 +41,7 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 ## Queue And Failure Readiness
 
 - Run at least one queue worker for staging: `php artisan queue:work --tries=3 --backoff=60`.
-- Queue workers must process DataForSEO sync jobs, review request campaign sends, queued mail, and weekly report mail.
+- Queue workers must process DataForSEO sync jobs, Location SEO jobs, review request campaign sends, queued mail, and weekly report mail. Horizon should watch `default`, `dataforseo`, and `seo`.
 - Failed external sends must be checked in delivery/audit pages and failed job storage.
 - Mail diagnostics: run `php artisan greplio:mail-diagnostics`, then `php artisan greplio:mail-diagnostics --send-test-to=you@example.com`, and use `php artisan greplio:mail-diagnostics --send-test-to=you@example.com --sync` when you need to isolate SMTP handoff from queue processing.
 - From address must not be `hello@example.com` or any `example.com` sender in staging.

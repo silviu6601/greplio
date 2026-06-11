@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob;
 use App\Models\Location;
 use App\Models\LocationGrowthPlan;
 use App\Models\LocationSeoEventOpportunity;
@@ -9,6 +10,7 @@ use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
 use App\Models\ReviewAnalysisResult;
 use App\Services\Greplio\LocationSeoSuggestionService;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 
 class LocationSeoSuggestionServiceTest extends FeatureTest
@@ -137,6 +139,7 @@ class LocationSeoSuggestionServiceTest extends FeatureTest
 
     public function test_generate_command_outputs_post_package_counts_and_makes_no_google_publishing_calls(): void
     {
+        Bus::fake();
         Http::preventStrayRequests();
 
         $tenant = $this->createTenant();
@@ -156,7 +159,9 @@ class LocationSeoSuggestionServiceTest extends FeatureTest
         $this->assertStringContainsString('photo_briefs_created', $commandSource);
         $this->assertStringContainsString('article_drafts_created', $commandSource);
 
-        $this->assertTrue(LocationSeoSuggestion::query()->where('location_id', $location->id)->whereNotNull('suggested_post_text')->exists());
+        Bus::assertDispatched(GenerateLocationSeoSuggestionsJob::class, fn (GenerateLocationSeoSuggestionsJob $job): bool => $job->tenantId === $tenant->id
+            && $job->locationId === $location->id
+            && $job->options['provider'] === 'rule_based');
         Http::assertNothingSent();
     }
 

@@ -16,6 +16,10 @@ class DataForSeoBusinessProfileSyncJob implements ShouldQueue
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    public int $timeout = 180;
+
     /**
      * @param  array<string, mixed>  $options
      */
@@ -24,7 +28,9 @@ class DataForSeoBusinessProfileSyncJob implements ShouldQueue
         public ?int $externalLocationIdentityId = null,
         public array $options = [],
         public ?int $businessProfileSyncRunId = null,
-    ) {}
+    ) {
+        $this->onQueue('dataforseo');
+    }
 
     /**
      * @return array<int, int>
@@ -37,7 +43,11 @@ class DataForSeoBusinessProfileSyncJob implements ShouldQueue
     public function handle(BusinessProfileSyncService $syncService, DataForSeoBusinessProfileProvider $provider, ?DataForSeoDiagnosticsLogger $diagnosticsLogger = null): void
     {
         $diagnosticsLogger ??= app(DataForSeoDiagnosticsLogger::class);
-        $location = Location::query()->findOrFail($this->locationId);
+        $location = Location::query()->whereKey($this->locationId)->whereHas('tenant')->first();
+
+        if ($location === null) {
+            return;
+        }
         $identity = $this->externalLocationIdentity($location);
         $options = $this->options;
 
@@ -100,6 +110,10 @@ class DataForSeoBusinessProfileSyncJob implements ShouldQueue
     private function externalLocationIdentity(Location $location): ?ExternalLocationIdentity
     {
         if ($this->externalLocationIdentityId === null) {
+            return null;
+        }
+
+        if (! ExternalLocationIdentity::query()->whereKey($this->externalLocationIdentityId)->exists()) {
             return null;
         }
 
