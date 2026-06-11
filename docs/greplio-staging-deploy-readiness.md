@@ -8,7 +8,7 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 
 - Set normal Laravel staging values: `APP_ENV=staging`, `APP_DEBUG=false`, `APP_URL`, database, cache, session, and queue settings.
 - Use a non-sync queue driver for staging background work when possible. Run `php artisan queue:work` or the existing Horizon supervisor if Horizon is enabled for the environment.
-- If Horizon is enabled, `/horizon` is admin-only for authenticated SaaSykit admin users. Start Horizon with `php artisan horizon`, check it with `php artisan horizon:status`, and use `HORIZON_MEMORY_LIMIT=256` for staging unless the host requires a different value.
+- If Horizon is enabled, `/horizon` is admin-only for authenticated SaaSykit admin users. Start Horizon with `php artisan horizon`, check it with `php artisan horizon:status`, and use `HORIZON_MEMORY_LIMIT=256` for staging unless the host requires a different value. If `Gate::forUser($admin)->allows('viewHorizon')` is true but the browser shows 401, check web middleware, session domain, APP_URL, secure cookies, and browser cookies.
 - Configure Mail for non-production delivery. Required keys are the standard `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME` values.
 - Configure Twilio only with staging/sandbox credentials before enabling SMS review requests, SMS notifications, or SMS weekly report notices. Use `TWILIO_SID`, `TWILIO_TOKEN`, and `TWILIO_FROM`, but never paste their values into UI notes.
 - Configure Slack and Teams webhooks only through tenant notification/sending settings. Readiness screens must show configured/missing status, not URLs.
@@ -44,7 +44,8 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 - Queue workers must process DataForSEO sync jobs, review request campaign sends, queued mail, and weekly report mail.
 - Failed external sends must be checked in delivery/audit pages and failed job storage.
 - Mail diagnostics: run `php artisan greplio:mail-diagnostics`, then `php artisan greplio:mail-diagnostics --send-test-to=you@example.com`, and use `php artisan greplio:mail-diagnostics --send-test-to=you@example.com --sync` when you need to isolate SMTP handoff from queue processing.
-- If Horizon shows the mail job as DONE but no email arrives, check spam, SMTP provider logs, SPF/DKIM/DMARC, and from address/domain alignment.
+- From address must not be `hello@example.com` or any `example.com` sender in staging.
+- If Horizon shows the mail job as DONE but no email arrives, check SMTP provider logs, spam/junk, allowed sender/from address, SPF, DKIM, DMARC, port/encryption, and sender-domain alignment.
 - Successful review request and weekly report sends are idempotent; reruns should not duplicate completed sends for the same recipient/channel/week.
 - Tests use Mail/HTTP fakes for email, SMS, Slack, Teams, and provider calls; staging smoke checks should use sandbox recipients/endpoints.
 

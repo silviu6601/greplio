@@ -32,7 +32,7 @@
 
 - Queue workers process DataForSEO review/profile sync jobs, scheduled review request campaign jobs, mail, notifications, and weekly reports.
 - Scheduler must run every minute and include Greplio monitor, DataForSEO task polling, scheduled campaign sending, overdue task reminders, weekly reports, and optional Location SEO commands.
-- Horizon can be used where already enabled by the deployment. `/horizon` is admin-only, start it with `php artisan horizon`, check it with `php artisan horizon:status`, and prefer `HORIZON_MEMORY_LIMIT=256` for staging.
+- Horizon can be used where already enabled by the deployment. `/horizon` is admin-only, start it with `php artisan horizon`, check it with `php artisan horizon:status`, and prefer `HORIZON_MEMORY_LIMIT=256` for staging. If the Horizon gate passes in Tinker but the browser returns 401, check web middleware, session domain, APP_URL, secure cookies, and browser cookies.
 - Mail delivery diagnostics are available with `php artisan greplio:mail-diagnostics`, `php artisan greplio:mail-diagnostics --send-test-to=you@example.com`, and `php artisan greplio:mail-diagnostics --send-test-to=you@example.com --sync`.
 
 ## Staging Deploy Command Flow
@@ -57,7 +57,7 @@
 - Weekly report PDFs are email-only; SMS, Slack, and Teams weekly reports are summary notices.
 - Demo data is staging/manual QA only and creates no billing or subscription records.
 - Provider outage alerting is limited to failed jobs, delivery audit records, diagnostics output, and logs.
-- If a mail job is DONE but not received, check spam, SMTP provider logs, SPF/DKIM/DMARC, and from address/domain alignment.
+- From address must not be `hello@example.com` in staging. If a mail job is DONE but not received, check SMTP provider logs, spam/junk, allowed sender/from address, SPF/DKIM/DMARC, port/encryption, and sender-domain alignment.
 - Review-request support resources remain intentionally hidden from primary navigation and are reached through campaign/settings flows.
 - Manual browser verification is still recommended for Filament table action menus, modal copy, and responsive layouts.
 

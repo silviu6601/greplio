@@ -90,6 +90,18 @@ class ConfigServiceTest extends FeatureTest
         $this->assertEquals('Alice', $configService->get('mail.from.name'));
     }
 
+    public function test_export_all_configs_updates_runtime_config(): void
+    {
+        config()->set('app.admin_settings.enabled', true);
+        config()->set('mail.from.address', 'hello@example.com');
+
+        ConfigModel::set('mail.from.address', 'ops@greplio.test');
+
+        (new ConfigService)->exportAllConfigs();
+
+        $this->assertSame('ops@greplio.test', config('mail.from.address'));
+    }
+
     public function test_get_encrypted_config()
     {
         $configService = new ConfigService;

@@ -29,8 +29,11 @@ class GreplioMailDiagnosticsCommand extends Command
             'host' => $this->mailerConfig('host'),
             'port' => $this->mailerConfig('port'),
             'from_address' => config('mail.from.address'),
+            'from_domain' => $this->domainFromEmail(config('mail.from.address')),
             'username_configured' => filled($this->mailerConfig('username')),
+            'username_domain' => $this->domainFromEmail($this->mailerConfig('username')),
             'password_configured' => filled($this->mailerConfig('password')),
+            'readiness' => $this->readinessChecks(),
             'status' => 'not_sent',
             'message' => 'Mail configuration inspected. No test email requested.',
         ];
@@ -85,6 +88,56 @@ class GreplioMailDiagnosticsCommand extends Command
         return config("mail.mailers.{$mailer}.{$key}");
     }
 
+    /**
+     * @return array<int, array{status:string, check:string, message:string}>
+     */
+    private function readinessChecks(): array
+    {
+        $checks = [];
+        $fromAddress = config('mail.from.address');
+        $fromDomain = $this->domainFromEmail($fromAddress);
+        $usernameDomain = $this->domainFromEmail($this->mailerConfig('username'));
+        $port = (int) $this->mailerConfig('port');
+        $encryption = $this->mailerConfig('encryption');
+
+        $checks[] = filled($fromAddress) && $fromDomain !== 'example.com'
+            ? $this->check('pass', 'from_address', 'From address is configured and is not example.com.')
+            : $this->check('warn', 'from_address', 'From address must not be hello@example.com or any example.com address in staging.');
+
+        if (filled($fromDomain) && filled($usernameDomain) && $fromDomain !== $usernameDomain) {
+            $checks[] = $this->check('warn', 'sender_alignment', 'From address domain differs from SMTP username domain; verify the provider allows this sender.');
+        } else {
+            $checks[] = $this->check('pass', 'sender_alignment', 'From address and SMTP sender domain appear aligned or no username domain is available.');
+        }
+
+        if ($port === 465 && $encryption !== 'ssl') {
+            $checks[] = $this->check('warn', 'port_encryption', 'SMTP port 465 usually requires SSL encryption.');
+        } elseif ($port === 587 && $encryption !== 'tls') {
+            $checks[] = $this->check('warn', 'port_encryption', 'SMTP port 587 usually requires STARTTLS/TLS encryption.');
+        } else {
+            $checks[] = $this->check('pass', 'port_encryption', 'SMTP port/encryption pairing has no common warning.');
+        }
+
+        return $checks;
+    }
+
+    /**
+     * @return array{status:string, check:string, message:string}
+     */
+    private function check(string $status, string $check, string $message): array
+    {
+        return compact('status', 'check', 'message');
+    }
+
+    private function domainFromEmail(mixed $value): ?string
+    {
+        if (! is_string($value) || ! str_contains($value, '@')) {
+            return null;
+        }
+
+        return strtolower((string) str($value)->afterLast('@'));
+    }
+
     private function sanitize(string $message): string
     {
         foreach ($this->secretValues() as $secret) {
@@ -135,13 +188,20 @@ class GreplioMailDiagnosticsCommand extends Command
             ['SMTP port', (string) ($this->result['port'] ?? 'not configured')],
             ['From address', (string) ($this->result['from_address'] ?? 'not configured')],
             ['Username configured', $this->result['username_configured'] ? 'yes' : 'no'],
+            ['Username domain', (string) ($this->result['username_domain'] ?? 'not available')],
             ['Password configured', $this->result['password_configured'] ? 'yes' : 'no'],
             ['Status', (string) $this->result['status']],
             ['Message', (string) $this->result['message']],
         ]);
 
+        foreach ($this->result['readiness'] as $check) {
+            $check['status'] === 'warn'
+                ? $this->warn($check['message'])
+                : $this->info($check['message']);
+        }
+
         if ($this->result['status'] === 'queued') {
-            $this->warn('If Horizon marks the job DONE but the email is missing, check SMTP provider logs, spam, DNS, and SPF/DKIM/DMARC alignment.');
+            $this->warn('If Horizon marks the job DONE but the email is missing, check SMTP provider logs, spam, DNS, SPF/DKIM/DMARC, and sender-domain alignment.');
         }
 
         return $exitCode;

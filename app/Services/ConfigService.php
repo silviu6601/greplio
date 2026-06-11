@@ -54,6 +54,8 @@ class ConfigService
         foreach ($configs as $key => $value) {
             cache()->forever($key, $value);
         }
+
+        config($this->toKeyValueArray($configs));
     }
 
     /**

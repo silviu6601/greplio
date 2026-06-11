@@ -29,7 +29,7 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
     protected function gate(): void
     {
         Gate::define('viewHorizon', function (User $user): bool {
-            // Keep Horizon aligned with the Filament admin panel: only SaaSykit admins may inspect queue data.
+            // Staging/admin-only: Horizon uses the same web session user as the SaaSykit admin panel.
             return $user->isAdmin();
         });
     }

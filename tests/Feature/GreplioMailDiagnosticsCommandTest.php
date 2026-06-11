@@ -32,6 +32,21 @@ class GreplioMailDiagnosticsCommandTest extends FeatureTest
         Mail::assertNothingQueued();
     }
 
+    public function test_command_warns_when_from_address_is_example_dot_com(): void
+    {
+        config()->set('mail.from.address', 'hello@example.com');
+
+        $exitCode = Artisan::call('greplio:mail-diagnostics', [
+            '--json' => true,
+        ]);
+
+        $payload = json_decode(Artisan::output(), true);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame('warn', collect($payload['readiness'])->firstWhere('check', 'from_address')['status']);
+        $this->assertStringContainsString('must not be hello@example.com', collect($payload['readiness'])->firstWhere('check', 'from_address')['message']);
+    }
+
     public function test_output_does_not_reveal_configured_secrets(): void
     {
         config()->set('mail.default', 'smtp');
@@ -79,5 +94,22 @@ class GreplioMailDiagnosticsCommandTest extends FeatureTest
         $this->assertStringNotContainsString('smtp-password-secret', $output);
         $this->assertStringNotContainsString('abc123', $output);
         $this->assertStringNotContainsString('smtp-user-secret:secret-pass', $output);
+    }
+
+    public function test_json_output_includes_readiness_checks_without_username_value(): void
+    {
+        config()->set('mail.default', 'smtp');
+        config()->set('mail.mailers.smtp.username', 'sender@greplio.test');
+
+        Artisan::call('greplio:mail-diagnostics', [
+            '--json' => true,
+        ]);
+
+        $payload = json_decode(Artisan::output(), true);
+
+        $this->assertArrayHasKey('readiness', $payload);
+        $this->assertArrayNotHasKey('username', $payload);
+        $this->assertSame('greplio.test', $payload['username_domain']);
+        $this->assertStringNotContainsString('sender@greplio.test', Artisan::output());
     }
 }

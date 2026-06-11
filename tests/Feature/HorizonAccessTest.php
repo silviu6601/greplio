@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Gate;
 
 class HorizonAccessTest extends FeatureTest
@@ -35,7 +36,18 @@ class HorizonAccessTest extends FeatureTest
 
         $this->withExceptionHandling()
             ->get('/horizon')
-            ->assertForbidden();
+            ->assertRedirect();
+    }
+
+    public function test_horizon_middleware_includes_web_session_and_auth_support(): void
+    {
+        $this->assertContains(StartSession::class, config('horizon.middleware'));
+        $this->assertContains('auth:web', config('horizon.middleware'));
+    }
+
+    public function test_horizon_gate_does_not_allow_all_users(): void
+    {
+        $this->assertFalse(Gate::forUser($this->createUser())->allows('viewHorizon'));
     }
 
     public function test_horizon_memory_limit_defaults_to_env_controlled_256(): void

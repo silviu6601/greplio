@@ -6,6 +6,7 @@
 - Run queue workers for the default queue: `php artisan queue:work --tries=3 --backoff=60`.
 - If Horizon is enabled in the deployment, use the existing Horizon supervisor setup instead of plain `queue:work`. Start it with `php artisan horizon` and check it with `php artisan horizon:status`.
 - `/horizon is admin-only`; only authenticated SaaSykit admin users should access queue/job details.
+- If `Gate::forUser($admin)->allows('viewHorizon')` is true but the browser shows 401, check web middleware, session domain, APP_URL, secure cookies, and browser cookies.
 - Recommended staging Horizon master memory: `HORIZON_MEMORY_LIMIT=256`.
 - Keep failed job storage and application logs monitored for recurring provider failures.
 - Use `docs/greplio-staging-deploy-readiness.md` for staging environment, migration, and manual smoke checks before launch.
@@ -36,7 +37,8 @@ Jobs store tenant or location identifiers through their target records, re-query
 - Inspect mail configuration without sending: `php artisan greplio:mail-diagnostics`.
 - Queue a safe diagnostic email: `php artisan greplio:mail-diagnostics --send-test-to=you@example.com`.
 - Hand a diagnostic email directly to the mailer: `php artisan greplio:mail-diagnostics --send-test-to=you@example.com --sync`.
-- If a queued mail job is DONE but the inbox never receives it, check spam, SMTP provider logs, SPF/DKIM/DMARC, and from address/domain alignment.
+- From address must not be `hello@example.com` or any `example.com` sender in staging.
+- If a queued mail job is DONE but the inbox never receives it, check SMTP provider logs, spam/junk, allowed sender/from address, SPF, DKIM, DMARC, port/encryption, and sender-domain alignment.
 - Twilio must be configured before SMS review requests or SMS notifications are enabled.
 - Slack and Teams webhook URLs must be configured only in tenant settings and are never displayed in readiness UI.
 - DataForSEO or Google profile sync credentials must be configured before live review/profile syncs are enabled.
