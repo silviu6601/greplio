@@ -6,7 +6,8 @@
 - Run queue workers for the default queue: `php artisan queue:work --tries=3 --backoff=60`.
 - If Horizon is enabled in the deployment, use the existing Horizon supervisor setup instead of plain `queue:work`. Start it with `php artisan horizon` and check it with `php artisan horizon:status`.
 - `/horizon is admin-only`; only authenticated SaaSykit admin users should access queue/job details.
-- If `Gate::forUser($admin)->allows('viewHorizon')` is true but the browser shows 401, check web middleware, session domain, APP_URL, secure cookies, and browser cookies.
+- Horizon uses the `web` guard/session stack and then the admin-only Horizon gate; Greplio removes Horizon's Sentinel middleware because `dev.greplio.com` can run with `APP_ENV=local` and otherwise receive a pre-gate 401.
+- If `Gate::forUser($admin)->allows('viewHorizon')` is true but the browser shows 401, check web middleware, session domain, APP_URL, secure cookies, browser cookies, and the runtime `horizon` middleware group.
 - Recommended staging Horizon master memory: `HORIZON_MEMORY_LIMIT=256`.
 - Keep failed job storage and application logs monitored for recurring provider failures.
 - Use `docs/greplio-staging-deploy-readiness.md` for staging environment, migration, and manual smoke checks before launch.

@@ -15,7 +15,7 @@ class GreplioOperationsReadinessTest extends FeatureTest
         $this->assertStringContainsString('php artisan schedule:run', $docs);
         $this->assertStringContainsString('queue:work', $docs);
         $this->assertStringContainsString('/horizon is admin-only', $docs);
-        $this->assertStringContainsString('check web middleware, session domain, APP_URL, secure cookies, and browser cookies', $docs);
+        $this->assertStringContainsString('check web middleware, session domain, APP_URL, secure cookies, browser cookies, and the runtime `horizon` middleware group', $docs);
         $this->assertStringContainsString('HORIZON_MEMORY_LIMIT=256', $docs);
         $this->assertStringContainsString('greplio:mail-diagnostics', $docs);
         $this->assertStringContainsString('SMTP provider logs', $docs);

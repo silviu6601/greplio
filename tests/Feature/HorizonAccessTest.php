@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Laravel\Sentinel\Http\Middleware\SentinelMiddleware;
 
 class HorizonAccessTest extends FeatureTest
 {
@@ -43,6 +45,15 @@ class HorizonAccessTest extends FeatureTest
     {
         $this->assertContains(StartSession::class, config('horizon.middleware'));
         $this->assertContains('auth:web', config('horizon.middleware'));
+    }
+
+    public function test_runtime_horizon_middleware_uses_configured_admin_session_stack(): void
+    {
+        $middleware = Route::getMiddlewareGroups()['horizon'] ?? [];
+
+        $this->assertContains(StartSession::class, $middleware);
+        $this->assertContains('auth:web', $middleware);
+        $this->assertNotContains(SentinelMiddleware::class.':horizon', $middleware);
     }
 
     public function test_horizon_gate_does_not_allow_all_users(): void
