@@ -14,6 +14,11 @@ class GreplioOperationsReadinessTest extends FeatureTest
 
         $this->assertStringContainsString('php artisan schedule:run', $docs);
         $this->assertStringContainsString('queue:work', $docs);
+        $this->assertStringContainsString('/horizon is admin-only', $docs);
+        $this->assertStringContainsString('HORIZON_MEMORY_LIMIT=256', $docs);
+        $this->assertStringContainsString('greplio:mail-diagnostics', $docs);
+        $this->assertStringContainsString('SMTP provider logs', $docs);
+        $this->assertStringContainsString('SPF/DKIM/DMARC', $docs);
         $this->assertStringContainsString('greplio:monitor-daily', $docs);
         $this->assertStringContainsString('greplio:send-scheduled-review-request-campaigns', $docs);
         $this->assertStringContainsString('greplio:send-overdue-task-reminders', $docs);
