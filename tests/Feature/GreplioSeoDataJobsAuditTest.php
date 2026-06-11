@@ -8,8 +8,10 @@ use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoProviderTask;
+use App\Models\ReviewSyncRun;
 use App\Services\Greplio\LocationSeoEventOpportunityService;
 use App\Services\Greplio\LocationSeoSnapshotService;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Mockery;
@@ -101,5 +103,37 @@ class GreplioSeoDataJobsAuditTest extends FeatureTest
             fn (array $context): bool => ($context['message'] ?? null) === 'Location SEO snapshot job failed.'
                 && ! str_contains(json_encode($context), 'secret-password')
         ));
+    }
+
+    public function test_failed_jobs_audit_can_include_seo_data_summary(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ReviewSyncRun::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'provider_slug' => 'dataforseo',
+            'status' => 'failed',
+            'error_message' => 'Provider failed safely.',
+        ]);
+        LocationSeoProviderTask::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'provider' => 'dataforseo',
+            'status' => 'pending',
+            'updated_at' => now()->subHour(),
+        ]);
+
+        $exitCode = Artisan::call('greplio:failed-jobs-audit', [
+            '--include-seo-data' => true,
+            '--json' => true,
+        ]);
+        $payload = json_decode(Artisan::output(), true);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertArrayHasKey('seo_data', $payload);
+        $this->assertGreaterThanOrEqual(1, $payload['seo_data']['stale_pending_tasks']);
+        $this->assertGreaterThanOrEqual(1, $payload['seo_data']['failed_provider_calls']);
+        $this->assertArrayHasKey('tables_affected_counts', $payload['seo_data']);
     }
 }

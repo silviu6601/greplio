@@ -58,4 +58,6 @@ Horizon processes `default`, `dataforseo`, and `seo` queues through the existing
 
 ## Diagnostics
 
-- Run `php artisan greplio:failed-jobs-audit --json` for a sanitized summary of failed jobs, DataForSEO/SEO failed job counts, pending/completed Location SEO provider tasks, and recent sanitized provider errors.
+- Run `php artisan greplio:failed-jobs-audit --json` for the base sanitized failed-job and provider-task summary.
+- Run `php artisan greplio:failed-jobs-audit --include-seo-data --json` for DataForSEO/SEO failed job counts, pending/completed/stale Location SEO provider tasks, latest provider runs, and recent sanitized provider errors.
+- Run `php artisan greplio:dataforseo-live-check --tenant=TENANT --operation=all` for a no-HTTP dry run, then add `--execute --confirm-live-provider` in staging only when real DataForSEO verification is intended. See `docs/greplio-dataforseo-inventory.md` and `docs/greplio-dataforseo-live-test-runbook.md`.

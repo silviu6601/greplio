@@ -8,11 +8,13 @@ use App\Models\ReviewSyncRun;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-#[Signature('greplio:failed-jobs-audit {--json : Emit machine-readable JSON}')]
+#[Signature('greplio:failed-jobs-audit {--json : Emit machine-readable JSON} {--include-seo-data : Include DataForSEO/SEO persistence status counts}')]
 #[Description('Print a sanitized Greplio failed job and DataForSEO/SEO task summary.')]
 class GreplioFailedJobsAuditCommand extends Command
 {
@@ -27,6 +29,10 @@ class GreplioFailedJobsAuditCommand extends Command
             'latest_provider_errors' => $this->latestProviderErrors(),
         ];
 
+        if ((bool) $this->option('include-seo-data')) {
+            $payload['seo_data'] = $this->seoDataSummary();
+        }
+
         if ((bool) $this->option('json')) {
             $this->line(json_encode($payload, JSON_PRETTY_PRINT));
 
@@ -40,6 +46,15 @@ class GreplioFailedJobsAuditCommand extends Command
             ['provider_tasks_failed', $payload['dataforseo_provider_tasks']['failed']],
             ['provider_tasks_completed', $payload['dataforseo_provider_tasks']['completed']],
         ]);
+
+        if (isset($payload['seo_data'])) {
+            $this->table(['SEO/DataForSEO metric', 'Value'], [
+                ['review_sync_latest_status', $payload['seo_data']['latest_runs']['review_sync']['status'] ?? 'none'],
+                ['business_profile_latest_status', $payload['seo_data']['latest_runs']['business_profile']['status'] ?? 'none'],
+                ['stale_pending_tasks', $payload['seo_data']['stale_pending_tasks']],
+                ['failed_provider_calls', $payload['seo_data']['failed_provider_calls']],
+            ]);
+        }
 
         return self::SUCCESS;
     }
@@ -113,6 +128,64 @@ class GreplioFailedJobsAuditCommand extends Command
                 ])
                 ->all(),
         ])->values()->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function seoDataSummary(): array
+    {
+        return [
+            'live_check_recent_status' => [
+                'review_sync_runs' => ReviewSyncRun::query()->where('provider_slug', 'dataforseo')->where('metadata->options->trigger', 'greplio_dataforseo_live_check')->latest('updated_at')->limit(5)->pluck('status')->all(),
+                'business_profile_sync_runs' => BusinessProfileSyncRun::query()->where('provider_slug', 'dataforseo')->where('metadata->options->trigger', 'greplio_dataforseo_live_check')->latest('updated_at')->limit(5)->pluck('status')->all(),
+            ],
+            'latest_runs' => [
+                'review_sync' => $this->latestRun(ReviewSyncRun::query()->where('provider_slug', 'dataforseo')),
+                'business_profile' => $this->latestRun(BusinessProfileSyncRun::query()->where('provider_slug', 'dataforseo')),
+            ],
+            'stale_pending_tasks' => LocationSeoProviderTask::query()
+                ->where('provider', 'dataforseo')
+                ->where('status', 'pending')
+                ->where('updated_at', '<', now()->subMinutes(30))
+                ->count(),
+            'failed_provider_calls' => ReviewSyncRun::query()->where('provider_slug', 'dataforseo')->where('status', 'failed')->count()
+                + BusinessProfileSyncRun::query()->where('provider_slug', 'dataforseo')->where('status', 'failed')->count()
+                + LocationSeoProviderTask::query()->where('provider', 'dataforseo')->where('status', 'failed')->count(),
+            'latest_provider_errors' => $this->latestProviderErrors(),
+            'tables_affected_counts' => [
+                'review_sync_runs' => ReviewSyncRun::query()->where('provider_slug', 'dataforseo')->count(),
+                'business_profile_sync_runs' => BusinessProfileSyncRun::query()->where('provider_slug', 'dataforseo')->count(),
+                'location_seo_provider_tasks' => LocationSeoProviderTask::query()->where('provider', 'dataforseo')->count(),
+            ],
+        ];
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     * @return array{id:int|null, tenant_id:int|null, location_id:int|null, status:string|null, error_message:string|null}
+     */
+    private function latestRun($query): array
+    {
+        $run = $query->latest('updated_at')->first();
+
+        if ($run === null) {
+            return [
+                'id' => null,
+                'tenant_id' => null,
+                'location_id' => null,
+                'status' => null,
+                'error_message' => null,
+            ];
+        }
+
+        return [
+            'id' => $run->id,
+            'tenant_id' => $run->tenant_id,
+            'location_id' => $run->location_id,
+            'status' => $run->status,
+            'error_message' => $run->error_message === null ? null : $this->sanitize((string) $run->error_message),
+        ];
     }
 
     private function sanitize(string $message): string
