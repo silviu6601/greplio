@@ -7,8 +7,9 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 ## Environment And Config
 
 - Set normal Laravel staging values: `APP_ENV=staging`, `APP_DEBUG=false`, `APP_URL`, database, cache, session, and queue settings.
-- Use a non-sync queue driver for staging background work when possible. Run `php artisan queue:work` or the existing Horizon supervisor if Horizon is enabled for the environment.
-- If Horizon is enabled, `/horizon` is admin-only for authenticated SaaSykit admin users. Start Horizon with `php artisan horizon`, check it with `php artisan horizon:status`, and use `HORIZON_MEMORY_LIMIT=256` for staging unless the host requires a different value. Horizon uses the `web` guard/session stack and the admin-only gate; Greplio removes Horizon's Sentinel middleware so `dev.greplio.com` is not denied before session auth. If `Gate::forUser($admin)->allows('viewHorizon')` is true but the browser shows 401, check web middleware, session domain, APP_URL, secure cookies, browser cookies, and the runtime `horizon` middleware group.
+- Use a non-sync queue driver for staging background work when possible. Run the existing Horizon supervisor for queued work.
+- Process ownership is documented in `docs/greplio-process-management.md`.
+- If Horizon is enabled, `/horizon` is admin-only for authenticated SaaSykit admin users. Run Horizon through `systemd` or Supervisor as `php artisan horizon`, check it with `php artisan horizon:status`, and use `HORIZON_MEMORY_LIMIT=256` for staging unless the host requires a different value. Horizon uses the `web` guard/session stack and the admin-only gate; Greplio removes Horizon's Sentinel middleware so `dev.greplio.com` is not denied before session auth. If `Gate::forUser($admin)->allows('viewHorizon')` is true but the browser shows 401, check web middleware, session domain, APP_URL, secure cookies, browser cookies, and the runtime `horizon` middleware group.
 - Configure Mail for non-production delivery. Required keys are the standard `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME` values.
 - Configure Twilio only with staging/sandbox credentials before enabling SMS review requests, SMS notifications, or SMS weekly report notices. Use `TWILIO_SID`, `TWILIO_TOKEN`, and `TWILIO_FROM`, but never paste their values into UI notes.
 - Configure Slack and Teams webhooks only through tenant notification/sending settings. Readiness screens must show configured/missing status, not URLs.
@@ -26,7 +27,10 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 
 ## Scheduler And Commands
 
-- Run scheduler every minute: `* * * * * php artisan schedule:run`.
+- Run scheduler every minute through cron or a systemd timer: `php artisan schedule:run`.
+- Cron example: `* * * * * cd /root/project/greplio && /usr/bin/php artisan schedule:run >> /dev/null 2>&1`.
+- Do not run both cron and a systemd scheduler timer at the same time.
+- Do not start Horizon from the Laravel scheduler.
 - Confirm `php artisan schedule:list` includes Greplio commands.
 - Key scheduled workflows:
   - `greplio:monitor-daily`
@@ -40,9 +44,13 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 
 ## Queue And Failure Readiness
 
-- Run at least one queue worker for staging: `php artisan queue:work --tries=3 --backoff=60`.
+- Horizon should be owned by `systemd` or Supervisor, not by an SSH session.
+- Do not run `php artisan queue:work` as the main worker path when Horizon owns Redis queues; use it only for local/single-job diagnostics.
+- Service commands: `sudo systemctl daemon-reload`, `sudo systemctl enable greplio-horizon`, `sudo systemctl start greplio-horizon`, `sudo systemctl status greplio-horizon --no-pager`, `journalctl -u greplio-horizon -f`.
 - Queue workers must process DataForSEO sync jobs, Location SEO jobs, review request campaign sends, queued mail, and weekly report mail. Horizon should watch `default`, `dataforseo`, and `seo`.
+- Deploy should run `php artisan horizon:terminate`; the process manager restarts Horizon with fresh code.
 - Failed external sends must be checked in delivery/audit pages and failed job storage.
+- Run `php artisan greplio:failed-jobs-audit --include-seo-data` and `php artisan queue:failed` during staging checks.
 - Mail diagnostics: run `php artisan greplio:mail-diagnostics`, then `php artisan greplio:mail-diagnostics --send-test-to=you@example.com`, and use `php artisan greplio:mail-diagnostics --send-test-to=you@example.com --sync` when you need to isolate SMTP handoff from queue processing.
 - From address must not be `hello@example.com` or any `example.com` sender in staging.
 - If Horizon shows the mail job as DONE but no email arrives, check SMTP provider logs, spam/junk, allowed sender/from address, SPF, DKIM, DMARC, port/encryption, and sender-domain alignment.
@@ -52,6 +60,7 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 ## Manual Staging Smoke Test
 
 - run `php artisan greplio:staging-smoke-test --json` after deploy. A `pass` result means all checked items passed; `warn` means deploy can continue with manual follow-up; `fail` means fix the failed check before launch.
+- verify `php artisan horizon:status`, `php artisan schedule:list`, and admin browser access to `/horizon`.
 - run `php artisan greplio:staging-smoke-test --tenant=<id-or-uuid> --json` after creating a staging tenant to include tenant-scoped Greplio counts.
 - create tenant and confirm dashboard loads.
 - add location and verify Location list/view/edit scorecards.

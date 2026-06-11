@@ -14,8 +14,12 @@ class GreplioOperationsReadinessTest extends FeatureTest
 
         $this->assertStringContainsString('php artisan schedule:run', $docs);
         $this->assertStringContainsString('queue:work', $docs);
+        $this->assertStringContainsString('docs/greplio-process-management.md', $docs);
+        $this->assertStringContainsString('systemd` or Supervisor', $docs);
+        $this->assertStringContainsString('Horizon is not started by the Laravel scheduler', $docs);
         $this->assertStringContainsString('default`, `dataforseo`, and `seo` queues', $docs);
         $this->assertStringContainsString('long-running provider work runs in Horizon jobs', $docs);
+        $this->assertStringContainsString('greplio:failed-jobs-audit --include-seo-data', $docs);
         $this->assertStringContainsString('/horizon is admin-only', $docs);
         $this->assertStringContainsString('check web middleware, session domain, APP_URL, secure cookies, browser cookies, and the runtime `horizon` middleware group', $docs);
         $this->assertStringContainsString('HORIZON_MEMORY_LIMIT=256', $docs);

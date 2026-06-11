@@ -31,8 +31,11 @@
 ## Background Jobs And Scheduler
 
 - Queue workers process DataForSEO review/profile sync jobs, scheduled review request campaign jobs, mail, notifications, and weekly reports.
-- Scheduler must run every minute and include Greplio monitor, DataForSEO task polling, scheduled campaign sending, overdue task reminders, weekly reports, and optional Location SEO commands.
-- Horizon can be used where already enabled by the deployment. `/horizon` is admin-only, start it with `php artisan horizon`, check it with `php artisan horizon:status`, and prefer `HORIZON_MEMORY_LIMIT=256` for staging. If the Horizon gate passes in Tinker but the browser returns 401, check web middleware, session domain, APP_URL, secure cookies, and browser cookies.
+- Process management details are in `docs/greplio-process-management.md`.
+- Horizon should run as a separate `systemd` or Supervisor-owned process and process `default`, `dataforseo`, and `seo`.
+- Scheduler must run every minute through cron or a systemd timer and include Greplio monitor, DataForSEO task polling, scheduled campaign sending, overdue task reminders, weekly reports, and optional Location SEO commands.
+- Horizon is not started by the scheduler. Run `php artisan horizon:terminate` after deploy so the process manager restarts it with fresh code.
+- Horizon can be used where already enabled by the deployment. `/horizon` is admin-only, check it with `php artisan horizon:status`, and prefer `HORIZON_MEMORY_LIMIT=256` for staging. If the Horizon gate passes in Tinker but the browser returns 401, check web middleware, session domain, APP_URL, secure cookies, and browser cookies.
 - Mail delivery diagnostics are available with `php artisan greplio:mail-diagnostics`, `php artisan greplio:mail-diagnostics --send-test-to=you@example.com`, and `php artisan greplio:mail-diagnostics --send-test-to=you@example.com --sync`.
 
 ## Staging Deploy Command Flow

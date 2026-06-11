@@ -2,11 +2,14 @@
 
 ## Production Requirements
 
-- Run Laravel scheduler every minute: `* * * * * php artisan schedule:run`.
-- Run queue workers for the default queue: `php artisan queue:work --tries=3 --backoff=60`.
-- If Horizon is enabled in the deployment, use the existing Horizon supervisor setup instead of plain `queue:work`. Start it with `php artisan horizon` and check it with `php artisan horizon:status`. Horizon processes the `default`, `dataforseo`, and `seo` queues.
+- Process ownership is documented in `docs/greplio-process-management.md`.
+- Run Laravel scheduler every minute through cron or a systemd timer: `php artisan schedule:run`.
+- Run Horizon as a separate long-running process owned by `systemd` or Supervisor. Horizon processes the `default`, `dataforseo`, and `seo` queues.
+- Horizon is not started by the Laravel scheduler.
+- If Horizon is enabled in the deployment, use the existing Horizon supervisor setup instead of plain `queue:work`. Check it with `php artisan horizon:status`.
 - DataForSEO and Location SEO scheduled commands are lightweight selectors; long-running provider work runs in Horizon jobs. See `docs/greplio-dataforseo-queue-readiness.md`.
 - Use `php artisan greplio:failed-jobs-audit --json` for sanitized DataForSEO/SEO failed-job and provider-task diagnostics.
+- Use `php artisan greplio:failed-jobs-audit --include-seo-data` for a deeper DataForSEO/SEO queue and provider-task summary.
 - `/horizon is admin-only`; only authenticated SaaSykit admin users should access queue/job details.
 - Horizon uses the `web` guard/session stack and then the admin-only Horizon gate; Greplio removes Horizon's Sentinel middleware because `dev.greplio.com` can run with `APP_ENV=local` and otherwise receive a pre-gate 401.
 - If `Gate::forUser($admin)->allows('viewHorizon')` is true but the browser shows 401, check web middleware, session domain, APP_URL, secure cookies, browser cookies, and the runtime `horizon` middleware group.
@@ -48,6 +51,8 @@ Jobs store tenant or location identifiers through their target records, re-query
 
 ## Manual Smoke Test
 
+- Confirm `sudo systemctl status greplio-horizon --no-pager` is active when systemd owns Horizon.
+- Confirm `php artisan horizon:status`.
 - Run `php artisan schedule:list` and confirm Greplio commands are present.
 - Run `php artisan queue:work --once` in a staging environment with fake or sandbox provider settings.
 - Send a test email review request with `Mail::fake()` or a non-production mailbox.
