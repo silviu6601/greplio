@@ -67,6 +67,7 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 - run `php artisan greplio:staging-smoke-test --tenant=<id-or-uuid> --json` after creating a staging tenant to include tenant-scoped Greplio counts.
 - run `php artisan greplio:tenant-access-audit --email=<owner-email> --tenant=<id-or-uuid> --json` and confirm Locations, Reviews, AI replies, Risky alerts, QR assets, Brand Voice, Staff Tasks, Local SEO, and HQ Reports are visible for the tenant owner.
 - for a new paid tenant such as `tomtoe6600@gmail.com`, confirm `Start Here` > `Setup Greplio` is visible above Team Management, the dashboard shows a compact `Finish setting up Greplio` summary with working progress and minimize behavior, the first action is `Connect Google Business Profile`, manual add is secondary under More actions, and no provider secrets appear in setup copy.
+- on `Connect Google Business Profile`, search by public business/location name, select a Google suggestion, save, and confirm the user returns to Locations. Test `Save and add another location` with a second safe/fake location and confirm the form resets.
 - confirm page subtitles explain the main navigation pages, QR assets are presented as optional/easy first growth, review requests are optional/safe to skip, SEO suggestions are advisory and not auto-posted, and AI replies are drafts requiring human review.
 - create tenant and confirm dashboard loads.
 - add location and verify Location list/view/edit scorecards.

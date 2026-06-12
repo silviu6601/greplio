@@ -209,6 +209,8 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('Manual location add is secondary under More actions.', $doc);
         $this->assertStringContainsString('Required, recommended, and optional setup are labeled separately.', $doc);
         $this->assertStringContainsString('Page subtitles are short, one-sentence explanations of what the page does and what to expect.', $doc);
+        $this->assertStringContainsString('Primary save redirects back to the Locations list', $doc);
+        $this->assertStringContainsString('Save and add another location', $doc);
         $this->assertStringContainsString('Completion is calculated from existing tenant-scoped records.', $doc);
         $this->assertStringContainsString('Role-Aware Behavior', $doc);
         $this->assertStringContainsString('tomtoe6600@gmail.com', $doc);

@@ -3,15 +3,18 @@
         <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <div class="space-y-2">
                 <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Setup Greplio > Connect Google Business Profile') }}</p>
-                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Search your Google Business Profile') }}</h2>
+                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Connect Google Business Profile') }}</h2>
                 <p class="text-sm text-gray-600 dark:text-gray-300">
-                    {{ __('Start typing your public business name, then choose the Google suggestion that matches your location. Greplio uses this to confirm the location and prepare review/profile monitoring.') }}
+                    {{ __('Start typing your public business name, then choose the Google suggestion that matches this location.') }}
                 </p>
             </div>
 
             @if (blank($this->googleMapsBrowserKey()))
                 <div class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
-                    {{ __('Add GOOGLE_MAPS_BROWSER_KEY to enable Google business suggestions.') }}
+                    <p>{{ __('Google search is not available right now. You can try again later or add the location manually from More actions.') }}</p>
+                    @if ($this->canSeeGoogleAdminNote())
+                        <p class="mt-2 font-medium">{{ __('Admin note: check Maps JavaScript API and Places API browser key.') }}</p>
+                    @endif
                 </div>
             @else
                 <div
@@ -21,40 +24,47 @@
             @endif
 
             <form wire:submit.prevent="save" class="mt-6 space-y-6">
-                <div class="space-y-2">
-                    <label for="place-search" class="block text-sm font-medium text-gray-900 dark:text-gray-100">
-                        {{ __('Google location search') }}
-                    </label>
-                    <input
-                        id="place-search"
-                        type="text"
-                        autocomplete="off"
-                        wire:model.live="google_place_search"
-                        placeholder="{{ __('Example: Greplio Dental Bucharest') }}"
-                        title="{{ __('Search by the name customers see on Google Maps.') }}"
-                        class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white"
-                    >
-                    <p class="text-sm text-gray-500 dark:text-gray-400">
-                        {{ __('Choose a Google suggestion. Manual setup is only for cases where Google data is not available yet.') }}
-                    </p>
-                </div>
-
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <section class="space-y-3">
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('1. Search for your business') }}</h3>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Use the business name customers see on Google, for example: Greplio Dental Bucharest.') }}</p>
+                    </div>
                     <div class="space-y-2">
-                        <label for="google_place_id" class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('Place ID') }}</label>
-                        <input id="google_place_id" type="text" wire:model.live="place_id" readonly class="block w-full rounded-lg border-gray-300 bg-gray-50 shadow-sm dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+                        <label for="place-search" class="block text-sm font-medium text-gray-900 dark:text-gray-100">
+                            {{ __('Google location search') }}
+                        </label>
+                        <input
+                            id="place-search"
+                            type="text"
+                            autocomplete="off"
+                            wire:model.live="google_place_search"
+                            placeholder="{{ __('Start typing your business name or address') }}"
+                            title="{{ __('Greplio uses this Google result to confirm the location and prepare review/profile monitoring.') }}"
+                            class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white"
+                        >
+                        <p class="text-sm text-gray-500 dark:text-gray-400">
+                            {{ __('Choose a Google suggestion. Manual setup is only for cases where Google data is not available yet.') }}
+                        </p>
                         @error('place_id')
                             <p class="text-sm text-danger-600 dark:text-danger-400">{{ $message }}</p>
                         @enderror
                     </div>
+                </section>
 
+                <section class="space-y-3">
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('2. Confirm the details') }}</h3>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('After you choose a Google result, Greplio fills these fields so you can confirm they are correct. You can edit missing details after saving.') }}</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div class="space-y-2">
                         <label for="business-name" class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('Business Name') }}</label>
-                        <input id="business-name" type="text" wire:model.live="name" placeholder="{{ __('Filled from Google') }}" title="{{ __('This should match the public name customers recognize.') }}" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+                        <input id="business-name" type="text" wire:model.live="name" placeholder="{{ __('Filled from Google after you choose a result') }}" title="{{ __('This should match the public name customers recognize.') }}" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
                     </div>
 
                     <div class="space-y-2 md:col-span-2">
-                        <label for="formatted_address" class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('Formatted Address') }}</label>
+                        <label for="formatted_address" class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('Address') }}</label>
                         <input id="formatted_address" type="text" wire:model.live="formatted_address" placeholder="{{ __('Filled from Google') }}" title="{{ __('Confirm the address before saving.') }}" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
                     </div>
 
@@ -70,19 +80,29 @@
 
                     <div class="space-y-2 md:col-span-2">
                         <label for="google_maps_url" class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('Google Maps URL') }}</label>
-                        <input id="google_maps_url" type="url" wire:model.live="google_maps_url" placeholder="{{ __('Filled from Google') }}" title="{{ __('Greplio uses this listing link to help resolve review/profile data.') }}" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+                        <input id="google_maps_url" type="url" wire:model.live="google_maps_url" placeholder="{{ __('Filled from Google') }}" title="{{ __('This is the listing link Greplio uses for profile matching and review monitoring.') }}" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+                        <p class="text-sm text-gray-500 dark:text-gray-400" title="{{ __('This is the link customers use to leave honest feedback.') }}">{{ __('Review link uses the public Google listing when a separate review link is not available yet.') }}</p>
+                    </div>
                     </div>
 
-                    <div class="space-y-2">
-                        <label for="lat" class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('Latitude') }}</label>
-                        <input id="lat" type="number" step="any" wire:model.live="latitude" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
-                    </div>
-
-                    <div class="space-y-2">
-                        <label for="lng" class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('Longitude') }}</label>
-                        <input id="lng" type="number" step="any" wire:model.live="longitude" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
-                    </div>
-                </div>
+                    <details class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
+                        <summary class="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-200">{{ __('Advanced details') }}</summary>
+                        <div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+                            <div class="space-y-2">
+                                <label for="google_place_id" class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('Place ID') }}</label>
+                                <input id="google_place_id" type="text" wire:model.live="place_id" readonly placeholder="{{ __('Filled from Google') }}" class="block w-full rounded-lg border-gray-300 bg-gray-50 shadow-sm dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+                            </div>
+                            <div class="space-y-2">
+                                <label for="lat" class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('Latitude') }}</label>
+                                <input id="lat" type="number" step="any" wire:model.live="latitude" placeholder="{{ __('Filled from Google') }}" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+                            </div>
+                            <div class="space-y-2">
+                                <label for="lng" class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('Longitude') }}</label>
+                                <input id="lng" type="number" step="any" wire:model.live="longitude" placeholder="{{ __('Filled from Google') }}" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+                            </div>
+                        </div>
+                    </details>
+                </section>
 
                 <textarea id="address_components_json" wire:model.live="address_components_json" class="hidden"></textarea>
                 <textarea id="raw_place_payload_json" wire:model.live="raw_place_payload_json" class="hidden"></textarea>
@@ -92,16 +112,29 @@
                     <span>{{ __('Update an existing location if this Google profile is already in Greplio') }}</span>
                 </label>
 
-                <div class="flex items-center justify-end gap-3">
+                <section class="rounded-md border border-gray-200 p-4 dark:border-gray-800">
+                    <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('3. Save this monitored location') }}</h3>
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Saving creates or updates the location in Greplio and returns you to the Locations list.') }}</p>
+                </section>
+
+                <div class="flex flex-wrap items-center justify-end gap-3">
                     <a href="{{ \App\Filament\Dashboard\Resources\Locations\LocationResource::getUrl('index') }}" class="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">
                         {{ __('Cancel') }}
                     </a>
+                    <button
+                        type="button"
+                        wire:click="saveAndAddAnother"
+                        wire:loading.attr="disabled"
+                        class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-70 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                    >
+                        {{ __('Save and add another location') }}
+                    </button>
                     <button
                         type="submit"
                         wire:loading.attr="disabled"
                         class="inline-flex items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-70 dark:focus:ring-offset-gray-900"
                     >
-                        {{ __('Save Google Business Profile') }}
+                        {{ __('Save location') }}
                     </button>
                 </div>
             </form>
@@ -159,7 +192,7 @@
                     }
 
                     if (!window.google?.maps?.places?.Autocomplete) {
-                        status(@js(__('Google Places is unavailable. Check that the browser key allows Maps JavaScript API and Places API.')));
+                        status(@js(__('Google search is not available right now. You can try again later or add the location manually from More actions.')));
                         log('Places library unavailable.');
                         return;
                     }
@@ -233,7 +266,7 @@
                     script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&callback=${callbackName}`;
                     script.async = true;
                     script.defer = true;
-                    script.onerror = () => status(@js(__('Google Maps JavaScript could not be loaded. Check the browser key and allowed referrers.')));
+                    script.onerror = () => status(@js(__('Google search is not available right now. You can try again later or add the location manually from More actions.')));
                     document.head.appendChild(script);
                     log('Google script requested.');
                 }

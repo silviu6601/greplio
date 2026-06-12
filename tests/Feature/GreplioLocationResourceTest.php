@@ -2,11 +2,21 @@
 
 namespace Tests\Feature;
 
+use App\Constants\SubscriptionStatus;
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\Locations\Pages\AddLocationFromGoogle;
 use App\Filament\Dashboard\Resources\Locations\Pages\CreateLocation;
 use App\Filament\Dashboard\Resources\Locations\Pages\ListLocations;
 use App\Filament\Dashboard\Resources\Locations\Schemas\LocationForm;
 use App\Filament\Dashboard\Resources\Locations\Tables\LocationsTable;
+use App\Models\Location;
+use App\Models\Plan;
+use App\Models\Product;
+use App\Models\Subscription;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use ReflectionClass;
 
 class GreplioLocationResourceTest extends FeatureTest
@@ -21,7 +31,8 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString("->label(__('Add manually'))", $listSource);
         $this->assertStringContainsString("->label(__('Check DataForSEO connection'))", $listSource);
         $this->assertStringContainsString('canUseDebugActions', $listSource);
-        $this->assertStringContainsString('Add location from Google. Search or connect your Google Business Profile', $tableSource);
+        $this->assertStringContainsString('Add your first monitored location', $tableSource);
+        $this->assertStringContainsString('Start by connecting a Google Business Profile', $tableSource);
         $this->assertStringContainsString('ActionGroup::make', $tableSource);
         $this->assertStringContainsString("Action::make('addManually')", $tableSource);
     }
@@ -35,8 +46,12 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('Your plan controls how many active monitored locations you can add.', file_get_contents((new ReflectionClass(LocationsTable::class))->getFileName()));
         $this->assertStringContainsString('Example: Greplio Dental Downtown', $formSource);
         $this->assertStringContainsString('Setup Greplio > Connect Google Business Profile', $googlePage);
-        $this->assertStringContainsString('Example: Greplio Dental Bucharest', $googlePage);
+        $this->assertStringContainsString('Start typing your business name or address', $googlePage);
+        $this->assertStringContainsString('Filled from Google after you choose a result', $googlePage);
+        $this->assertStringContainsString('Advanced details', $googlePage);
         $this->assertStringContainsString('Manual setup is only for cases where Google data is not available yet.', $googlePage);
+        $this->assertStringContainsString('Google search is not available right now.', $googlePage);
+        $this->assertStringContainsString('Save and add another location', $googlePage);
     }
 
     public function test_location_breadcrumb_sources_include_google_first_path(): void
@@ -48,5 +63,126 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('Business Profiles', $googlePageSource);
         $this->assertStringContainsString('Connect Google Business Profile', $manualPageSource);
         $this->assertStringContainsString('Add manually', $manualPageSource);
+    }
+
+    public function test_google_location_primary_save_redirects_to_locations_list(): void
+    {
+        [$tenant, $user] = $this->tenantUserWithSubscription(3);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        Livewire::test(AddLocationFromGoogle::class)
+            ->set('google_place_search', 'Greplio Coffee Downtown')
+            ->set('place_id', 'ChIJGreplioPlace456')
+            ->set('name', 'Greplio Coffee Downtown')
+            ->set('formatted_address', '100 Main St, Austin, TX 78701, USA')
+            ->set('phone', '+1 512-555-0100')
+            ->set('website', 'https://www.greplio.example/downtown')
+            ->set('latitude', 30.2672)
+            ->set('longitude', -97.7431)
+            ->set('google_maps_url', 'https://maps.google.com/?cid=4567890')
+            ->set('address_components_json', json_encode($this->googlePlacePayload()['address_components']))
+            ->set('raw_place_payload_json', json_encode($this->googlePlacePayload([
+                'place_id' => 'ChIJGreplioPlace456',
+                'url' => 'https://maps.google.com/?cid=4567890',
+            ])))
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect(LocationResource::getUrl('index'));
+
+        $this->assertTrue(Location::query()->where('tenant_id', $tenant->id)->where('name', 'Greplio Coffee Downtown')->exists());
+        Http::assertNothingSent();
+    }
+
+    public function test_google_location_save_and_add_another_resets_form_without_redirect(): void
+    {
+        [$tenant, $user] = $this->tenantUserWithSubscription(3);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        Livewire::test(AddLocationFromGoogle::class)
+            ->set('google_place_search', 'Greplio Coffee Downtown')
+            ->set('place_id', 'ChIJGreplioPlace123')
+            ->set('name', 'Greplio Coffee Downtown')
+            ->set('formatted_address', '100 Main St, Austin, TX 78701, USA')
+            ->set('phone', '+1 512-555-0100')
+            ->set('website', 'https://www.greplio.example/downtown')
+            ->set('latitude', 30.2672)
+            ->set('longitude', -97.7431)
+            ->set('google_maps_url', 'https://maps.google.com/?cid=1234567890')
+            ->set('address_components_json', json_encode($this->googlePlacePayload()['address_components']))
+            ->set('raw_place_payload_json', json_encode($this->googlePlacePayload()))
+            ->call('saveAndAddAnother')
+            ->assertHasNoErrors()
+            ->assertSet('google_place_search', null)
+            ->assertSet('place_id', null)
+            ->assertSet('name', null);
+
+        $this->assertSame(1, Location::query()->where('tenant_id', $tenant->id)->count());
+        Http::assertNothingSent();
+    }
+
+    public function test_google_location_source_mentions_success_notification_and_debug_gate(): void
+    {
+        $source = file_get_contents((new ReflectionClass(AddLocationFromGoogle::class))->getFileName());
+
+        $this->assertStringContainsString('Location saved.', $source);
+        $this->assertStringContainsString('Greplio can now prepare profile and review monitoring.', $source);
+        $this->assertStringContainsString('Location updated from Google profile data.', $source);
+        $this->assertStringContainsString('canUseDebugActions', $source);
+        $this->assertStringContainsString('Check DataForSEO connection', $source);
+    }
+
+    private function actingAsDashboardUser($user, $tenant): void
+    {
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+    }
+
+    private function tenantUserWithSubscription(int $maxLocations): array
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS,
+        ]);
+        $product = Product::factory()->create(['metadata' => ['max_locations' => $maxLocations]]);
+        $plan = Plan::factory()->create(['product_id' => $product->id]);
+        Subscription::factory()->create([
+            'tenant_id' => $tenant->id,
+            'plan_id' => $plan->id,
+            'status' => SubscriptionStatus::ACTIVE->value,
+            'ends_at' => now()->addMonth(),
+        ]);
+
+        return [$tenant, $user];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function googlePlacePayload(array $overrides = []): array
+    {
+        return array_replace_recursive([
+            'place_id' => 'ChIJGreplioPlace123',
+            'name' => 'Greplio Coffee Downtown',
+            'formatted_address' => '100 Main St, Austin, TX 78701, USA',
+            'formatted_phone_number' => '+1 512-555-0100',
+            'website' => 'https://www.greplio.example/downtown',
+            'geometry' => [
+                'location' => [
+                    'lat' => 30.2672,
+                    'lng' => -97.7431,
+                ],
+            ],
+            'url' => 'https://maps.google.com/?cid=1234567890',
+            'address_components' => [
+                ['long_name' => '100', 'short_name' => '100', 'types' => ['street_number']],
+                ['long_name' => 'Main St', 'short_name' => 'Main St', 'types' => ['route']],
+                ['long_name' => 'Austin', 'short_name' => 'Austin', 'types' => ['locality']],
+                ['long_name' => 'Texas', 'short_name' => 'TX', 'types' => ['administrative_area_level_1']],
+                ['long_name' => '78701', 'short_name' => '78701', 'types' => ['postal_code']],
+                ['long_name' => 'United States', 'short_name' => 'US', 'types' => ['country']],
+            ],
+        ], $overrides);
     }
 }

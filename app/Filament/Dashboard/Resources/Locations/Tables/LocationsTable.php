@@ -190,8 +190,8 @@ class LocationsTable
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->emptyStateHeading(__('No locations yet'))
-            ->emptyStateDescription(__('Add location from Google. Search or connect your Google Business Profile so Greplio can start monitoring reviews and profile health. A location is one business, office, clinic, property, or branch Greplio monitors. Your plan controls how many active monitored locations you can add.'))
+            ->emptyStateHeading(__('Add your first monitored location'))
+            ->emptyStateDescription(__('Start by connecting a Google Business Profile. Greplio uses it to confirm the location, import profile details, sync reviews, create QR assets, and build your dashboard. A monitored location is one office, clinic, store, property, or branch Greplio watches. Your plan controls how many active monitored locations you can add.'))
             ->emptyStateActions([
                 Action::make('connectGoogleLocation')
                     ->label(__('Add location from Google'))

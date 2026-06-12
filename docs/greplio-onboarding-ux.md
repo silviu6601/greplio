@@ -10,6 +10,10 @@ The first action is always: `Connect Google Business Profile`.
 
 Greplio explains that Google profile connection is the normal path. It creates or confirms the location, imports profile and review data, starts monitoring, and builds scorecards, tasks, reply drafts, and reports. Manual location add is secondary under More actions.
 
+`Connect Google Business Profile` is a guided search page. The customer starts typing the public business/location name or address, chooses the Google suggestion, confirms the filled details, then saves the monitored location.
+
+Primary save redirects back to the Locations list with confirmation that Greplio can prepare profile and review monitoring. `Save and add another location` saves the current location, clears the Google form, and keeps the customer on the Google search page for multi-location setup.
+
 ## Setup Steps And Completion
 
 - Step 1: Connect Google Business Profile. Required. Complete when a location exists and has external profile identity, review sync, or synced review data. The card shows the current monitored-location plan limit.
@@ -46,6 +50,7 @@ Important first-use empty states point back to connecting a Google Business Prof
 - Breadcrumbs use plain paths such as `Start Here > Setup Greplio` and `Setup Greplio > Connect Google Business Profile`.
 - Tooltips/placeholders should explain Google search, location fields, review links, sender settings, compliance, CSV upload, selected leads, due dates, and task proof.
 - DataForSEO/debug checks should be hidden from normal customer setup or kept secondary under More actions.
+- Google search unavailable messages are friendly for normal users. Admin/API key details are shown only to app admins or debug users.
 - SEO suggestions are advisory and are not posted to Google automatically.
 - AI replies are drafts and require human review before publishing.
 

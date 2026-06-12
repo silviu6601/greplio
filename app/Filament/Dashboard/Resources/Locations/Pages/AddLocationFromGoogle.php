@@ -4,9 +4,13 @@ namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Models\ExternalLocationIdentity;
+use App\Models\Location;
+use App\Services\Greplio\DataForSeoConnectionCheckService;
 use App\Services\Greplio\LocationOnboardingService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
@@ -73,10 +77,49 @@ class AddLocationFromGoogle extends Page
                 ->label(__('Locations'))
                 ->color('gray')
                 ->url(LocationResource::getUrl('index')),
+            ActionGroup::make([
+                Action::make('addManually')
+                    ->label(__('Add manually'))
+                    ->tooltip(__('Use manual setup only when the location cannot be found from Google yet.'))
+                    ->url(LocationResource::getUrl('create')),
+                Action::make('checkDataForSeoConnection')
+                    ->label(__('Check DataForSEO connection'))
+                    ->icon('heroicon-o-signal')
+                    ->tooltip(__('Checks provider readiness. Hidden from normal tenant users.'))
+                    ->visible(fn (): bool => self::canUseDebugActions())
+                    ->action(function (DataForSeoConnectionCheckService $connectionCheckService): void {
+                        $result = $connectionCheckService->check();
+                        $notification = Notification::make();
+
+                        ($result['ok'] ? $notification->success() : $notification->warning())
+                            ->title($result['title'])
+                            ->body($result['message'])
+                            ->send();
+                    }),
+            ])
+                ->label(__('More actions'))
+                ->icon('heroicon-o-ellipsis-vertical')
+                ->iconButton(),
         ];
     }
 
-    public function save(LocationOnboardingService $locationOnboardingService): void
+    public function save(LocationOnboardingService $locationOnboardingService): mixed
+    {
+        if ($this->persistLocation($locationOnboardingService) === null) {
+            return null;
+        }
+
+        return redirect()->to(LocationResource::getUrl('index'));
+    }
+
+    public function saveAndAddAnother(LocationOnboardingService $locationOnboardingService): void
+    {
+        if ($this->persistLocation($locationOnboardingService) !== null) {
+            $this->resetGoogleForm();
+        }
+    }
+
+    private function persistLocation(LocationOnboardingService $locationOnboardingService): ?Location
     {
         $this->resetErrorBag();
 
@@ -84,8 +127,10 @@ class AddLocationFromGoogle extends Page
             $this->addError('place_id', __('Choose a Google suggestion so Greplio can save the real Place ID.'));
             $this->warn(__('Google location not saved'), __('Choose a Google suggestion so Greplio can save the real Place ID.'));
 
-            return;
+            return null;
         }
+
+        $wasExisting = $this->hasExistingGoogleIdentity();
 
         try {
             $location = $locationOnboardingService->createOrUpdateFromGooglePlace(
@@ -105,18 +150,20 @@ class AddLocationFromGoogle extends Page
                 collect($exception->errors())->flatten()->first() ?: __('Choose a Google suggestion so Greplio can save the real Place ID.'),
             );
 
-            return;
+            return null;
         } catch (AuthorizationException) {
             $this->warn(__('Google location not saved'), __('This location does not belong to the current workspace.'));
 
-            return;
+            return null;
         }
 
         Notification::make()
             ->success()
-            ->title(__('Google location saved'))
-            ->body($location->name)
+            ->title($wasExisting ? __('Location updated from Google profile data.') : __('Location saved.'))
+            ->body(__('Greplio can now prepare profile and review monitoring.'))
             ->send();
+
+        return $location;
     }
 
     public function googleMapsBrowserKey(): string
@@ -127,6 +174,11 @@ class AddLocationFromGoogle extends Page
     public function debugGooglePlaces(): bool
     {
         return (bool) config('app.debug');
+    }
+
+    public function canSeeGoogleAdminNote(): bool
+    {
+        return self::canUseDebugActions();
     }
 
     public static function canAccess(array $parameters = []): bool
@@ -196,5 +248,38 @@ class AddLocationFromGoogle extends Page
             ->title($title)
             ->body($message)
             ->send();
+    }
+
+    private function hasExistingGoogleIdentity(): bool
+    {
+        return filled($this->place_id)
+            && ExternalLocationIdentity::query()
+                ->where('tenant_id', Filament::getTenant()?->id)
+                ->where('provider_slug', 'google')
+                ->where('external_id_type', 'place_id')
+                ->where('external_id_value', $this->place_id)
+                ->exists();
+    }
+
+    private static function canUseDebugActions(): bool
+    {
+        return (auth()->user()?->isAdmin() ?? false)
+            || filter_var(config('services.dataforseo.debug', false), FILTER_VALIDATE_BOOL);
+    }
+
+    private function resetGoogleForm(): void
+    {
+        $this->google_place_search = null;
+        $this->place_id = null;
+        $this->name = null;
+        $this->formatted_address = null;
+        $this->phone = null;
+        $this->website = null;
+        $this->latitude = null;
+        $this->longitude = null;
+        $this->google_maps_url = null;
+        $this->address_components_json = null;
+        $this->raw_place_payload_json = null;
+        $this->update_existing = false;
     }
 }

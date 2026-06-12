@@ -49,6 +49,8 @@ Tenant owners and HQ admins see `Start Here` > `Setup Greplio` with the full fir
 
 The setup guide separates required steps from recommended and optional steps. Required: connect/sync Google Business Profile and confirm location details. Recommended: industry setup and brand voice. Optional/safe to skip: QR assets, review requests, team invites, SEO suggestions review, and growth plans. SEO suggestions are advisory and AI replies are drafts requiring human review.
 
+The Google connection page saves a selected Google suggestion as a tenant-scoped monitored location. Primary save redirects to Locations. `Save and add another location` keeps the owner on the Google search page with a fresh form. Manual setup and provider/debug checks remain secondary under More actions, with debug checks hidden from normal tenant users.
+
 Location managers see assigned-location and task guidance only. Staff users see task/review-request helper guidance. Read-only users see dashboard/report guidance only. These users should not see owner-only setup actions such as adding the first location, choosing industry setup, configuring brand voice, or configuring tenant sender settings unless their tenant permissions explicitly allow those actions.
 
 ## Location Scoping
