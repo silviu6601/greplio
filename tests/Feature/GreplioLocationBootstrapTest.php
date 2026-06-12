@@ -54,8 +54,10 @@ class GreplioLocationBootstrapTest extends FeatureTest
         $this->assertTrue($result['provider_ready']);
         Bus::assertDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->locationId === $location->id
             && $job->options['depth'] === 10
+            && $job->reviewSyncRunId !== null
             && $job->queue === 'dataforseo');
         Bus::assertDispatched(DataForSeoBusinessProfileSyncJob::class, fn (DataForSeoBusinessProfileSyncJob $job): bool => $job->locationId === $location->id
+            && $job->businessProfileSyncRunId !== null
             && $job->queue === 'dataforseo');
         Bus::assertDispatched(SyncLocationSeoDataJob::class, fn (SyncLocationSeoDataJob $job): bool => $job->locationId === $location->id
             && $job->queue === 'seo');
@@ -64,9 +66,24 @@ class GreplioLocationBootstrapTest extends FeatureTest
         Bus::assertDispatched(GenerateLocationSeoSuggestionsJob::class, fn (GenerateLocationSeoSuggestionsJob $job): bool => $job->locationId === $location->id
             && $job->queue === 'seo');
         $this->assertTrue(LocationGrowthPlan::query()->where('location_id', $location->id)->exists());
+        $this->assertSame(1, ReviewSyncRun::query()->where('location_id', $location->id)->where('status', ReviewSyncStatus::RUNNING)->count());
+        $this->assertSame(1, BusinessProfileSyncRun::query()->where('location_id', $location->id)->where('status', ReviewSyncStatus::RUNNING)->count());
         $this->assertGreaterThan(0, AlertNotificationPreference::query()->where('tenant_id', $location->tenant_id)->count());
         $this->assertGreaterThan(0, ReviewRequestTemplate::query()->where('tenant_id', $location->tenant_id)->count());
         Http::assertNothingSent();
+    }
+
+    public function test_bootstrap_retry_does_not_duplicate_active_review_or_profile_work(): void
+    {
+        $location = $this->activeGoogleLocation();
+
+        app(LocationBootstrapService::class)->bootstrap($location->tenant_id, $location->id);
+        app(LocationBootstrapService::class)->bootstrap($location->tenant_id, $location->id);
+
+        Bus::assertDispatchedTimes(DataForSeoReviewSyncJob::class, 1);
+        Bus::assertDispatchedTimes(DataForSeoBusinessProfileSyncJob::class, 1);
+        $this->assertSame(1, ReviewSyncRun::query()->where('location_id', $location->id)->where('provider_slug', 'dataforseo')->count());
+        $this->assertSame(1, BusinessProfileSyncRun::query()->where('location_id', $location->id)->where('provider_slug', 'dataforseo')->count());
     }
 
     public function test_bootstrap_is_idempotent_for_active_syncs_and_pending_provider_tasks(): void

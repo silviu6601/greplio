@@ -16,7 +16,7 @@ Greplio explains that Google profile connection is the normal path. It creates o
 
 Primary save redirects back to the Locations list with confirmation that Greplio is starting review, profile, and SEO monitoring. `Save and add another location` saves the current location, clears the Google form, and keeps the customer on the Google search page for multi-location setup.
 
-After a Google location is saved, `LocationBootstrapService` queues the initial review sync, business profile sync, SEO snapshot, local event discovery, and SEO suggestion jobs when provider settings are ready. If provider settings are missing, location creation still succeeds and the customer sees that monitoring will start once provider settings are ready.
+After a Google location is saved, `BootstrapLocationMonitoringJob` runs `LocationBootstrapService` to queue the initial review sync, business profile sync, SEO snapshot, local event discovery, and SEO suggestion jobs when provider settings are ready. If provider settings are missing, location creation still succeeds and the customer sees that monitoring will start once provider settings are ready.
 
 ## Setup Steps And Completion
 

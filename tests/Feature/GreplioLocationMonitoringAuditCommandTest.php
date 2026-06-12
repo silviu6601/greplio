@@ -104,6 +104,7 @@ class GreplioLocationMonitoringAuditCommandTest extends FeatureTest
         $this->assertStringContainsString('"external_identity_present": true', $output);
         $this->assertStringContainsString('"latest_review_sync_status": "completed"', $output);
         $this->assertStringContainsString('"latest_business_profile_sync_status": "running"', $output);
+        $this->assertStringContainsString('"report_count": 1', $output);
         $this->assertStringContainsString('"daily_monitoring_eligible": true', $output);
         $this->assertStringNotContainsString('secret-login', $output);
         $this->assertStringNotContainsString('secret-password', $output);

@@ -15,7 +15,7 @@
 - The main dashboard shows a compact `Getting started` card next to the welcome card. It links to `Setup Greplio` and `Documentation` > `How Greplio Works`.
 - Orders, Subscriptions, and Payments live under the `Billing` navigation group below `Settings`.
 - Tenant-facing product help lives under `Documentation` > `How Greplio Works`. Keep it current when modules, setup order, safety copy, or navigation labels change.
-- Connecting a Google location automatically bootstraps monitoring through `LocationBootstrapService`: latest 10 reviews, business profile sync, SEO snapshot, local event discovery, SEO suggestions, notification defaults, review request templates, growth plan state, and recommended task generation where existing data supports it.
+- Connecting a Google location dispatches `BootstrapLocationMonitoringJob`, which bootstraps monitoring through `LocationBootstrapService`: latest 10 reviews, business profile sync, SEO snapshot, local event discovery, SEO suggestions, notification defaults, review request templates, growth plan state, and recommended task generation where existing data supports it.
 - Monitoring settings are advanced and hidden from normal tenant navigation. Greplio monitors active connected locations daily by default.
 - Staging commands available: `greplio:staging-smoke-test` and `greplio:seed-demo-data`.
 - Billing docs: `docs/greplio-location-based-billing-audit.md` and `docs/greplio-location-based-pricing.md`.

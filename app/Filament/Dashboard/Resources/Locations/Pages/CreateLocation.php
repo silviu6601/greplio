@@ -4,8 +4,8 @@ namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
 use App\Constants\LocationStatus;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Jobs\Greplio\BootstrapLocationMonitoringJob;
 use App\Services\Greplio\Billing\LocationEntitlementService;
-use App\Services\Greplio\LocationBootstrapService;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Str;
@@ -45,6 +45,6 @@ class CreateLocation extends CreateRecord
 
     protected function afterCreate(): void
     {
-        app(LocationBootstrapService::class)->bootstrap($this->record->tenant_id, $this->record->id);
+        BootstrapLocationMonitoringJob::dispatch($this->record->tenant_id, $this->record->id);
     }
 }

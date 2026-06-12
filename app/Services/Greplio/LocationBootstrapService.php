@@ -116,10 +116,12 @@ class LocationBootstrapService
             return false;
         }
 
+        $syncRun = $this->createReviewSyncRun($location, $identity);
+
         DataForSeoReviewSyncJob::dispatch($location->id, $identity->id, [
             'depth' => 10,
             'trigger' => 'location_bootstrap',
-        ]);
+        ], $syncRun->id);
 
         return true;
     }
@@ -130,11 +132,49 @@ class LocationBootstrapService
             return false;
         }
 
+        $syncRun = $this->createBusinessProfileSyncRun($location, $identity);
+
         DataForSeoBusinessProfileSyncJob::dispatch($location->id, $identity->id, [
             'trigger' => 'location_bootstrap',
-        ]);
+        ], $syncRun->id);
 
         return true;
+    }
+
+    private function createReviewSyncRun(Location $location, ExternalLocationIdentity $identity): ReviewSyncRun
+    {
+        return ReviewSyncRun::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'started_at' => now(),
+            'requested_depth' => 10,
+            'metadata' => [
+                'options' => [
+                    'depth' => 10,
+                    'trigger' => 'location_bootstrap',
+                ],
+            ],
+        ]);
+    }
+
+    private function createBusinessProfileSyncRun(Location $location, ExternalLocationIdentity $identity): BusinessProfileSyncRun
+    {
+        return BusinessProfileSyncRun::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'started_at' => now(),
+            'metadata' => [
+                'options' => [
+                    'trigger' => 'location_bootstrap',
+                ],
+            ],
+        ]);
     }
 
     private function dispatchSeoSnapshot(Location $location): bool

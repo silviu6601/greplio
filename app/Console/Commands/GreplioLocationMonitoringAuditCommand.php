@@ -55,6 +55,7 @@ class GreplioLocationMonitoringAuditCommand extends Command
                 ['pending_reply_drafts_count', (string) $location['pending_reply_drafts_count']],
                 ['open_staff_tasks_count', (string) $location['open_staff_tasks_count']],
                 ['latest_report_status', $location['latest_report_status']],
+                ['report_count', (string) $location['report_count']],
                 ['daily_monitoring_eligible', $location['daily_monitoring_eligible'] ? 'yes' : 'no'],
                 ['next_expected_action', $location['next_expected_action']],
             ]);
@@ -94,6 +95,7 @@ class GreplioLocationMonitoringAuditCommand extends Command
             'pending_reply_drafts_count' => ReviewReplyDraft::query()->where('tenant_id', $location->tenant_id)->where('location_id', $location->id)->whereIn('status', [ReviewReplyDraftStatus::DRAFT, ReviewReplyDraftStatus::PENDING_REVIEW, ReviewReplyDraftStatus::NEEDS_APPROVAL])->count(),
             'open_staff_tasks_count' => ReputationTask::query()->where('tenant_id', $location->tenant_id)->where('location_id', $location->id)->whereIn('status', ['open', 'in_progress', 'overdue'])->count(),
             'latest_report_status' => $this->latestReportStatus($location->tenant),
+            'report_count' => $this->reportCount($location->tenant),
             'daily_monitoring_eligible' => $activeMonitored && $externalIdentityPresent,
             'provider_credentials_configured' => $this->providerReady(),
             'next_expected_action' => $this->nextExpectedAction($activeMonitored, $externalIdentityPresent),
@@ -157,6 +159,17 @@ class GreplioLocationMonitoringAuditCommand extends Command
         }
 
         return $report->generated_at === null ? 'draft' : 'generated';
+    }
+
+    private function reportCount(?Tenant $tenant): int
+    {
+        if ($tenant === null) {
+            return 0;
+        }
+
+        return WeeklyReport::query()
+            ->where('tenant_id', $tenant->id)
+            ->count();
     }
 
     private function nextExpectedAction(bool $activeMonitored, bool $externalIdentityPresent): string

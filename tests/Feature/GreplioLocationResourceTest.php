@@ -10,6 +10,7 @@ use App\Filament\Dashboard\Resources\Locations\Pages\CreateLocation;
 use App\Filament\Dashboard\Resources\Locations\Pages\ListLocations;
 use App\Filament\Dashboard\Resources\Locations\Schemas\LocationForm;
 use App\Filament\Dashboard\Resources\Locations\Tables\LocationsTable;
+use App\Jobs\Greplio\BootstrapLocationMonitoringJob;
 use App\Models\Location;
 use App\Models\Plan;
 use App\Models\Product;
@@ -92,6 +93,7 @@ class GreplioLocationResourceTest extends FeatureTest
             ->assertRedirect(LocationResource::getUrl('index'));
 
         $this->assertTrue(Location::query()->where('tenant_id', $tenant->id)->where('name', 'Greplio Coffee Downtown')->exists());
+        Bus::assertDispatched(BootstrapLocationMonitoringJob::class, fn (BootstrapLocationMonitoringJob $job): bool => $job->tenantId === $tenant->id);
         Http::assertNothingSent();
     }
 
@@ -120,6 +122,34 @@ class GreplioLocationResourceTest extends FeatureTest
             ->assertSet('name', null);
 
         $this->assertSame(1, Location::query()->where('tenant_id', $tenant->id)->count());
+        Bus::assertDispatched(BootstrapLocationMonitoringJob::class, fn (BootstrapLocationMonitoringJob $job): bool => $job->tenantId === $tenant->id);
+        Http::assertNothingSent();
+    }
+
+    public function test_google_location_save_succeeds_when_provider_credentials_are_missing(): void
+    {
+        config()->set('services.dataforseo.login', null);
+        config()->set('services.dataforseo.password', null);
+        [$tenant, $user] = $this->tenantUserWithSubscription(3);
+        $this->actingAsDashboardUser($user, $tenant);
+        Bus::fake();
+
+        Livewire::test(AddLocationFromGoogle::class)
+            ->set('google_place_search', 'Greplio Coffee Downtown')
+            ->set('place_id', 'ChIJGreplioPlace789')
+            ->set('name', 'Greplio Coffee Downtown')
+            ->set('formatted_address', '100 Main St, Austin, TX 78701, USA')
+            ->set('google_maps_url', 'https://maps.google.com/?cid=7894561230')
+            ->set('raw_place_payload_json', json_encode($this->googlePlacePayload([
+                'place_id' => 'ChIJGreplioPlace789',
+                'url' => 'https://maps.google.com/?cid=7894561230',
+            ])))
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect(LocationResource::getUrl('index'));
+
+        $this->assertTrue(Location::query()->where('tenant_id', $tenant->id)->where('name', 'Greplio Coffee Downtown')->exists());
+        Bus::assertDispatched(BootstrapLocationMonitoringJob::class);
         Http::assertNothingSent();
     }
 

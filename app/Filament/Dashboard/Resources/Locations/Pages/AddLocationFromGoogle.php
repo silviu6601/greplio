@@ -4,10 +4,10 @@ namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Jobs\Greplio\BootstrapLocationMonitoringJob;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Services\Greplio\DataForSeoConnectionCheckService;
-use App\Services\Greplio\LocationBootstrapService;
 use App\Services\Greplio\LocationOnboardingService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
@@ -104,23 +104,23 @@ class AddLocationFromGoogle extends Page
         ];
     }
 
-    public function save(LocationOnboardingService $locationOnboardingService, LocationBootstrapService $locationBootstrapService): mixed
+    public function save(LocationOnboardingService $locationOnboardingService): mixed
     {
-        if ($this->persistLocation($locationOnboardingService, $locationBootstrapService) === null) {
+        if ($this->persistLocation($locationOnboardingService) === null) {
             return null;
         }
 
         return redirect()->to(LocationResource::getUrl('index'));
     }
 
-    public function saveAndAddAnother(LocationOnboardingService $locationOnboardingService, LocationBootstrapService $locationBootstrapService): void
+    public function saveAndAddAnother(LocationOnboardingService $locationOnboardingService): void
     {
-        if ($this->persistLocation($locationOnboardingService, $locationBootstrapService) !== null) {
+        if ($this->persistLocation($locationOnboardingService) !== null) {
             $this->resetGoogleForm();
         }
     }
 
-    private function persistLocation(LocationOnboardingService $locationOnboardingService, LocationBootstrapService $locationBootstrapService): ?Location
+    private function persistLocation(LocationOnboardingService $locationOnboardingService): ?Location
     {
         $this->resetErrorBag();
 
@@ -158,12 +158,12 @@ class AddLocationFromGoogle extends Page
             return null;
         }
 
-        $bootstrap = $locationBootstrapService->bootstrap($location->tenant_id, $location->id);
+        BootstrapLocationMonitoringJob::dispatch($location->tenant_id, $location->id);
 
         Notification::make()
             ->success()
             ->title($wasExisting ? __('Location updated from Google profile data.') : __('Location saved.'))
-            ->body($bootstrap['provider_ready']
+            ->body($this->providerReady()
                 ? __('Greplio is starting review, profile, and SEO monitoring.')
                 : __('Monitoring will start once provider settings are ready.'))
             ->send();
@@ -270,6 +270,11 @@ class AddLocationFromGoogle extends Page
     {
         return (auth()->user()?->isAdmin() ?? false)
             || filter_var(config('services.dataforseo.debug', false), FILTER_VALIDATE_BOOL);
+    }
+
+    private function providerReady(): bool
+    {
+        return filled(config('services.dataforseo.login')) && filled(config('services.dataforseo.password'));
     }
 
     private function resetGoogleForm(): void

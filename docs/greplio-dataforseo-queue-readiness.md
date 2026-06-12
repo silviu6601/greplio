@@ -49,7 +49,7 @@ Horizon processes `default`, `dataforseo`, and `seo` queues through the existing
 - Location SEO jobs carry tenant and location ids and re-check that both still exist before work.
 - Pending DataForSEO Location SEO provider tasks are reused by task id, preventing duplicate task submissions on retry.
 - Review/business profile jobs reuse `raw_task_id` from sync runs where available.
-- Bootstrap skips recent/running review/profile sync runs and pending SEO provider tasks so retries do not create duplicate active provider tasks.
+- Bootstrap creates pending review/profile sync-run records before dispatch and then skips recent/running review/profile sync runs plus pending SEO provider tasks so retries do not create duplicate active provider tasks.
 - Provider errors are stored or logged in sanitized form; credentials and raw secret-bearing payloads must not be printed.
 
 ## Production Process Model
@@ -64,5 +64,5 @@ Horizon processes `default`, `dataforseo`, and `seo` queues through the existing
 
 - Run `php artisan greplio:failed-jobs-audit --json` for the base sanitized failed-job and provider-task summary.
 - Run `php artisan greplio:failed-jobs-audit --include-seo-data --json` for DataForSEO/SEO failed job counts, pending/completed/stale Location SEO provider tasks, latest provider runs, and recent sanitized provider errors.
-- Run `php artisan greplio:location-monitoring-audit --tenant=TENANT --location=LOCATION --json` for safe location monitoring readiness, latest statuses, daily eligibility, and next action.
+- Run `php artisan greplio:location-monitoring-audit --tenant=TENANT --location=LOCATION --json` for safe location monitoring readiness, latest statuses, report count, daily eligibility, and next action.
 - Run `php artisan greplio:dataforseo-live-check --tenant=TENANT --operation=all` for a no-HTTP dry run, then add `--execute --confirm-live-provider` in staging only when real DataForSEO verification is intended. See `docs/greplio-dataforseo-inventory.md` and `docs/greplio-dataforseo-live-test-runbook.md`.
