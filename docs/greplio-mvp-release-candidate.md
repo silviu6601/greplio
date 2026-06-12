@@ -7,6 +7,7 @@ Greplio is ready for staging release-candidate validation on top of SaaSykit Ten
 ## Current MVP Feature Map
 
 - Locations: tenant-scoped location records, profile identity links, location view/edit pages, and location assignment scoping.
+- Location bootstrap: once a Google location is connected, Greplio automatically queues initial review, profile, SEO, suggestion, notification, template, growth-plan, and task-readiness work.
 - Reviews/sync: Google/DataForSEO-oriented review sync runs, tenant/location scoped reviews, provider-safe diagnostics, and raw payload sanitization paths.
 - Reply drafts: deterministic/local and configured AI reply draft flows, approval states, publish preparation, and manual-published marking without posting externally.
 - Risk alerts: review risk classification, risk alert records, Greplio alerts, notification routing, and resolved/open status handling.
@@ -42,6 +43,7 @@ Greplio is ready for staging release-candidate validation on top of SaaSykit Ten
 - Twilio: configure sandbox/staging SMS credentials only before SMS paths are enabled.
 - Slack/Teams webhooks: configure only through tenant settings and show configured/missing status, not URLs.
 - DataForSEO/business profile sync: configure provider categories only when staging should exercise live review/profile sync.
+- Missing provider settings should not block location creation; the UI should say monitoring starts once provider settings are ready.
 
 ## Staging Command Flow
 
@@ -60,6 +62,7 @@ Greplio is ready for staging release-candidate validation on top of SaaSykit Ten
 - Run through onboarding checklist actions and confirm completed/pending states.
 - Inspect Overview for onboarding progress, location scorecards, at-risk location, tasks, notifications, review/risk/request data.
 - Inspect Location view/edit scorecards for Healthy location, Watch location, and At-risk location.
+- Connect a Google location and run `php artisan greplio:location-monitoring-audit --tenant=<id> --location=<id> --json` to confirm automatic monitoring status without secrets.
 - Check Reviews, Reply Drafts, Risk Alerts, and Reportability surfaces.
 - Create a review request campaign using staging-safe recipients; send only through sandbox/fake channels.
 - Inspect QR assets and browser-visible/download behavior if storage is linked.

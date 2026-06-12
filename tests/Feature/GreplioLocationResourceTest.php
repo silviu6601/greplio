@@ -15,6 +15,7 @@ use App\Models\Plan;
 use App\Models\Product;
 use App\Models\Subscription;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use ReflectionClass;
@@ -69,6 +70,7 @@ class GreplioLocationResourceTest extends FeatureTest
     {
         [$tenant, $user] = $this->tenantUserWithSubscription(3);
         $this->actingAsDashboardUser($user, $tenant);
+        Bus::fake();
 
         Livewire::test(AddLocationFromGoogle::class)
             ->set('google_place_search', 'Greplio Coffee Downtown')
@@ -97,6 +99,7 @@ class GreplioLocationResourceTest extends FeatureTest
     {
         [$tenant, $user] = $this->tenantUserWithSubscription(3);
         $this->actingAsDashboardUser($user, $tenant);
+        Bus::fake();
 
         Livewire::test(AddLocationFromGoogle::class)
             ->set('google_place_search', 'Greplio Coffee Downtown')
@@ -125,7 +128,8 @@ class GreplioLocationResourceTest extends FeatureTest
         $source = file_get_contents((new ReflectionClass(AddLocationFromGoogle::class))->getFileName());
 
         $this->assertStringContainsString('Location saved.', $source);
-        $this->assertStringContainsString('Greplio can now prepare profile and review monitoring.', $source);
+        $this->assertStringContainsString('Greplio is starting review, profile, and SEO monitoring.', $source);
+        $this->assertStringContainsString('Monitoring will start once provider settings are ready.', $source);
         $this->assertStringContainsString('Location updated from Google profile data.', $source);
         $this->assertStringContainsString('canUseDebugActions', $source);
         $this->assertStringContainsString('Check DataForSEO connection', $source);

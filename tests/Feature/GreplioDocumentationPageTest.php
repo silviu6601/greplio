@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\GreplioDocumentation;
+use App\Filament\Dashboard\Resources\LocationMonitoringSettings\LocationMonitoringSettingResource;
 use App\Filament\Dashboard\Resources\Orders\OrderResource;
 use App\Filament\Dashboard\Resources\Subscriptions\SubscriptionResource;
 use App\Filament\Dashboard\Resources\Transactions\TransactionResource;
@@ -20,10 +21,13 @@ class GreplioDocumentationPageTest extends FeatureTest
 
         Livewire::test(GreplioDocumentation::class)
             ->assertSee('What Greplio does')
+            ->assertSee('Once a location is connected, Greplio starts monitoring automatically.')
+            ->assertSee('Greplio pulls recent reviews and profile data first.')
             ->assertSee('Connect your Google Business Profile.')
             ->assertSee('QR assets are the easiest first growth tool.')
             ->assertSee('Email/SMS review requests are optional.')
             ->assertSee('Greplio does not post changes to Google automatically.')
+            ->assertSee('Active locations refresh daily by default. Monitoring settings are advanced and usually not needed.')
             ->assertSee('AI replies are drafts. A person should review before publishing.')
             ->assertSee('Plans are based on monitored locations.')
             ->assertSee('Users do not increase the location limit.')
@@ -61,11 +65,22 @@ class GreplioDocumentationPageTest extends FeatureTest
             app_path('Filament/Dashboard/Resources/BrandVoiceSettings/BrandVoiceSettingResource.php') => 'Friendly, calm, professional, premium...',
             app_path('Filament/Dashboard/Resources/IndustryOnboardingSettings/IndustryOnboardingSettingResource.php') => 'Industry changes risk words, reply examples, tasks, and review request language.',
             app_path('Filament/Dashboard/Resources/ReviewRequestAssets/ReviewRequestAssetResource.php') => 'Creates printable signs or cards for honest feedback.',
+            app_path('Filament/Dashboard/Resources/LocationMonitoringSettings/Schemas/LocationMonitoringSettingForm.php') => 'Greplio monitors active locations daily by default.',
         ];
 
         foreach ($expectations as $path => $copy) {
             $this->assertStringContainsString($copy, file_get_contents($path));
         }
+    }
+
+    public function test_monitoring_settings_are_advanced_and_hidden_from_normal_navigation(): void
+    {
+        config()->set('services.dataforseo.debug', false);
+        [$tenant, $user] = $this->tenantUser();
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $this->assertSame('Advanced Monitoring Settings', LocationMonitoringSettingResource::getNavigationLabel());
+        $this->assertFalse(LocationMonitoringSettingResource::shouldRegisterNavigation());
     }
 
     public function test_no_real_provider_calls_are_made(): void

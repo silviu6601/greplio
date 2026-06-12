@@ -8,10 +8,14 @@ use App\Constants\ReviewSyncFrequency;
 use App\Constants\ReviewSyncStatus;
 use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
 use App\Jobs\Greplio\DataForSeoReviewSyncJob;
+use App\Jobs\Greplio\DiscoverLocationSeoEventsJob;
+use App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob;
+use App\Jobs\Greplio\SyncLocationSeoDataJob;
 use App\Models\BusinessProfileSyncRun;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\LocationMonitoringSetting;
+use App\Models\LocationSeoProviderTask;
 use App\Models\ReviewSyncRun;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -31,7 +35,10 @@ class GreplioDailyMonitoringService
      *     profile_jobs_skipped_disabled: int,
      *     review_jobs_skipped_recent: int,
      *     profile_jobs_skipped_recent: int,
-     *     recommended_task_locations: int
+     *     recommended_task_locations: int,
+     *     seo_snapshot_jobs_dispatched: int,
+     *     seo_event_jobs_dispatched: int,
+     *     seo_suggestion_jobs_dispatched: int
      * }
      */
     public function dispatchDailyMonitoring(int $recentWindowMinutes = 1380): array
@@ -45,6 +52,9 @@ class GreplioDailyMonitoringService
             'review_jobs_skipped_recent' => 0,
             'profile_jobs_skipped_recent' => 0,
             'recommended_task_locations' => 0,
+            'seo_snapshot_jobs_dispatched' => 0,
+            'seo_event_jobs_dispatched' => 0,
+            'seo_suggestion_jobs_dispatched' => 0,
         ];
 
         $recentCutoff = now()->subMinutes($recentWindowMinutes);
@@ -84,6 +94,18 @@ class GreplioDailyMonitoringService
 
                     $this->reputationTaskService->createRecommendedTasksForLocation($location->tenant, $location);
                     $counts['recommended_task_locations']++;
+
+                    if ($this->dispatchSeoSnapshot($location)) {
+                        $counts['seo_snapshot_jobs_dispatched']++;
+                    }
+
+                    if ($this->dispatchSeoEvents($location)) {
+                        $counts['seo_event_jobs_dispatched']++;
+                    }
+
+                    if ($this->dispatchSeoSuggestions($location)) {
+                        $counts['seo_suggestion_jobs_dispatched']++;
+                    }
                 }
             });
 
@@ -170,6 +192,60 @@ class GreplioDailyMonitoringService
                 $query->where('status', ReviewSyncStatus::RUNNING)
                     ->orWhere('started_at', '>=', $recentCutoff);
             })
+            ->exists();
+    }
+
+    private function dispatchSeoSnapshot(Location $location): bool
+    {
+        if ($this->hasPendingSeoProviderTask($location, 'business_updates')) {
+            return false;
+        }
+
+        SyncLocationSeoDataJob::dispatch($location->tenant_id, $location->id, [
+            'trigger' => 'daily_monitoring',
+        ])->onQueue('seo');
+
+        return true;
+    }
+
+    private function dispatchSeoEvents(Location $location): bool
+    {
+        if (! (bool) config('services.greplio.location_seo_event_intelligence_enabled', true)) {
+            return false;
+        }
+
+        if ($this->hasPendingSeoProviderTask($location, 'local_event_search')) {
+            return false;
+        }
+
+        DiscoverLocationSeoEventsJob::dispatch($location->tenant_id, $location->id, [
+            'trigger' => 'daily_monitoring',
+        ])->onQueue('seo');
+
+        return true;
+    }
+
+    private function dispatchSeoSuggestions(Location $location): bool
+    {
+        if (! (bool) config('services.greplio.location_seo_enabled', true)) {
+            return false;
+        }
+
+        GenerateLocationSeoSuggestionsJob::dispatch($location->tenant_id, $location->id, [
+            'trigger' => 'daily_monitoring',
+        ])->onQueue('seo');
+
+        return true;
+    }
+
+    private function hasPendingSeoProviderTask(Location $location, string $sourceType): bool
+    {
+        return LocationSeoProviderTask::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('provider', 'dataforseo')
+            ->where('source_type', $sourceType)
+            ->where('status', 'pending')
             ->exists();
     }
 }

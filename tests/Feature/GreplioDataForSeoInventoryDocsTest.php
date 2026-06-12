@@ -16,6 +16,7 @@ class GreplioDataForSeoInventoryDocsTest extends FeatureTest
             'greplio:check-dataforseo-review-tasks',
             'greplio:check-dataforseo-business-profile-tasks',
             'greplio:sync-location-seo-data',
+            'LocationBootstrapService',
             'DataForSeoReviewSyncJob',
             'DataForSeoBusinessProfileSyncJob',
             'SyncLocationSeoDataJob',

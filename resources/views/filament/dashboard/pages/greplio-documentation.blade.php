@@ -3,7 +3,7 @@
         <section class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('What Greplio does') }}</h2>
             <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                {{ __('Greplio helps you monitor reviews, spot risks, create safe reply drafts, generate QR review assets, request honest feedback, track tasks, and report performance across locations.') }}
+                {{ __('Greplio helps you monitor reviews, spot risks, create safe reply drafts, generate QR review assets, request honest feedback, track tasks, and report performance across locations. Once a location is connected, Greplio starts monitoring automatically.') }}
             </p>
             <div class="mt-4 flex flex-wrap gap-3">
                 <a href="{{ \App\Filament\Dashboard\Pages\SetupGreplio::getUrl() }}" class="inline-flex items-center rounded-md bg-gray-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
@@ -19,6 +19,7 @@
             @foreach ([
                 __('First steps') => [
                     __('Connect your Google Business Profile.'),
+                    __('Greplio pulls recent reviews and profile data first.'),
                     __('Confirm location details.'),
                     __('Choose your industry.'),
                     __('Set brand voice.'),
@@ -41,6 +42,7 @@
                     __('Suggestions are advisory.'),
                     __('Confirm accuracy before publishing.'),
                     __('Greplio does not post changes to Google automatically.'),
+                    __('Active locations refresh daily by default. Monitoring settings are advanced and usually not needed.'),
                 ],
                 __('Staff tasks') => [
                     __('Tasks help locations remember what to do.'),

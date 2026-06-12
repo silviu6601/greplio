@@ -8,9 +8,11 @@
 - Horizon is not started by the Laravel scheduler.
 - If Horizon is enabled in the deployment, use the existing Horizon supervisor setup instead of plain `queue:work`. Check it with `php artisan horizon:status`.
 - DataForSEO and Location SEO scheduled commands are lightweight selectors; long-running provider work runs in Horizon jobs. See `docs/greplio-dataforseo-queue-readiness.md`.
+- When a customer connects a Google location, Greplio automatically bootstraps monitoring by queuing review sync, profile sync, SEO snapshot, local event discovery, and SEO suggestion jobs. Location creation still succeeds if provider settings are missing.
 - Location-based billing setup and limits are documented in `docs/greplio-location-based-pricing.md`; audit details are in `docs/greplio-location-based-billing-audit.md`.
 - Use `php artisan greplio:failed-jobs-audit --json` for sanitized DataForSEO/SEO failed-job and provider-task diagnostics.
 - Use `php artisan greplio:failed-jobs-audit --include-seo-data` for a deeper DataForSEO/SEO queue and provider-task summary.
+- Use `php artisan greplio:location-monitoring-audit --tenant=<id> --location=<id> --json` for safe per-location bootstrap/daily monitoring readiness.
 - `/horizon is admin-only`; only authenticated SaaSykit admin users should access queue/job details.
 - Horizon uses the `web` guard/session stack and then the admin-only Horizon gate; Greplio removes Horizon's Sentinel middleware because `dev.greplio.com` can run with `APP_ENV=local` and otherwise receive a pre-gate 401.
 - If `Gate::forUser($admin)->allows('viewHorizon')` is true but the browser shows 401, check web middleware, session domain, APP_URL, secure cookies, browser cookies, and the runtime `horizon` middleware group.
@@ -21,7 +23,7 @@
 
 ## Scheduled Commands
 
-- `greplio:monitor-daily` dispatches daily review and business profile sync jobs when enabled by config.
+- `greplio:monitor-daily` dispatches daily review sync, business profile sync, SEO snapshot, local event discovery, SEO suggestions, and recommended task generation for active connected locations.
 - `greplio:check-dataforseo-review-tasks` polls ready DataForSEO review tasks.
 - `greplio:check-dataforseo-business-profile-tasks` polls ready DataForSEO profile tasks.
 - `greplio:send-scheduled-review-request-campaigns` sends due review request campaigns.
@@ -33,6 +35,10 @@
 
 - `App\Jobs\Greplio\DataForSeoReviewSyncJob`
 - `App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob`
+- `App\Jobs\Greplio\BootstrapLocationMonitoringJob`
+- `App\Jobs\Greplio\SyncLocationSeoDataJob`
+- `App\Jobs\Greplio\DiscoverLocationSeoEventsJob`
+- `App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob`
 - `App\Jobs\Greplio\SendReviewRequestCampaignJob`
 - `App\Mail\Greplio\HqReportMail`
 

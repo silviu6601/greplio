@@ -20,6 +20,7 @@ class LocationMonitoringSettingForm
         return $schema
             ->components([
                 Section::make(__('Monitoring'))
+                    ->description(__('Greplio monitors active locations daily by default. Change these only if you need custom behavior.'))
                     ->schema([
                         Grid::make(2)
                             ->schema([

@@ -27,6 +27,7 @@ class GreplioStagingDeployReadinessTest extends FeatureTest
             'Do not run both cron and a systemd scheduler timer',
             'Do not start Horizon from the Laravel scheduler',
             'greplio:failed-jobs-audit --include-seo-data',
+            'greplio:location-monitoring-audit',
             'HORIZON_MEMORY_LIMIT=256',
             'greplio:staging-smoke-test',
             'greplio:mail-diagnostics',
@@ -55,6 +56,7 @@ class GreplioStagingDeployReadinessTest extends FeatureTest
             'restricted user scoping',
             'weekly report',
             'no secrets',
+            'Advanced Monitoring Settings',
         ] as $requiredText) {
             $this->assertStringContainsString($requiredText, $doc);
         }

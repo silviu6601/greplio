@@ -11,7 +11,7 @@
                 <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Getting started') }}</p>
                 <h2 class="mt-1 text-base font-semibold text-gray-950 dark:text-white">{{ __('Build your reputation dashboard') }}</h2>
                 <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                    {{ __('Connect your first Google Business Profile, confirm your location, and Greplio will start building your reputation dashboard.') }}
+                    {{ __('Connect your first Google Business Profile. Greplio starts monitoring automatically and uses synced data to build your dashboard, alerts, tasks, replies, and reports.') }}
                 </p>
             </div>
 

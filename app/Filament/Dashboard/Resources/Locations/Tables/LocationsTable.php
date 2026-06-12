@@ -220,7 +220,7 @@ class LocationsTable
             Notification::make()
                 ->success()
                 ->title($successTitle)
-                ->body(__('DataForSEO sync has been queued.'))
+                ->body(__('Greplio sync has been queued.'))
                 ->send();
         } catch (InvalidArgumentException $exception) {
             Notification::make()

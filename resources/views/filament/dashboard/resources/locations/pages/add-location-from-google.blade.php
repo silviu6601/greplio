@@ -5,7 +5,7 @@
                 <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Setup Greplio > Connect Google Business Profile') }}</p>
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Connect Google Business Profile') }}</h2>
                 <p class="text-sm text-gray-600 dark:text-gray-300">
-                    {{ __('Start typing your public business name, then choose the Google suggestion that matches this location.') }}
+                    {{ __('Start typing your public business name, then choose the Google suggestion that matches this location. After you save, Greplio starts review, profile, and SEO monitoring automatically.') }}
                 </p>
             </div>
 
@@ -27,7 +27,7 @@
                 <section class="space-y-3">
                     <div>
                         <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('1. Search for your business') }}</h3>
-                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Use the business name customers see on Google, for example: Greplio Dental Bucharest.') }}</p>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Use the business name customers see on Google, for example: Greplio Dental Bucharest. Greplio will sync profile data and recent reviews after saving.') }}</p>
                     </div>
                     <div class="space-y-2">
                         <label for="place-search" class="block text-sm font-medium text-gray-900 dark:text-gray-100">
@@ -114,7 +114,13 @@
 
                 <section class="rounded-md border border-gray-200 p-4 dark:border-gray-800">
                     <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('3. Save this monitored location') }}</h3>
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Saving creates or updates the location in Greplio and returns you to the Locations list.') }}</p>
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Saving creates or updates the location in Greplio, starts monitoring, and returns you to the Locations list.') }}</p>
+                    <dl class="mt-3 grid gap-2 text-xs text-gray-500 dark:text-gray-400 sm:grid-cols-2">
+                        <div>{{ __('Profile sync: waiting, running, or complete') }}</div>
+                        <div>{{ __('Review sync: waiting, running, or complete') }}</div>
+                        <div>{{ __('SEO snapshot: waiting, running, or complete') }}</div>
+                        <div>{{ __('Suggestions: waiting for data, running, or complete') }}</div>
+                    </dl>
                 </section>
 
                 <div class="flex flex-wrap items-center justify-end gap-3">

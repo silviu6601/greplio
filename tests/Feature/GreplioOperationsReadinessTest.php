@@ -20,6 +20,7 @@ class GreplioOperationsReadinessTest extends FeatureTest
         $this->assertStringContainsString('default`, `dataforseo`, and `seo` queues', $docs);
         $this->assertStringContainsString('long-running provider work runs in Horizon jobs', $docs);
         $this->assertStringContainsString('greplio:failed-jobs-audit --include-seo-data', $docs);
+        $this->assertStringContainsString('greplio:location-monitoring-audit', $docs);
         $this->assertStringContainsString('/horizon is admin-only', $docs);
         $this->assertStringContainsString('check web middleware, session domain, APP_URL, secure cookies, browser cookies, and the runtime `horizon` middleware group', $docs);
         $this->assertStringContainsString('HORIZON_MEMORY_LIMIT=256', $docs);

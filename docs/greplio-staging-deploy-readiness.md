@@ -54,6 +54,7 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 - Deploy should run `php artisan horizon:terminate`; the process manager restarts Horizon with fresh code.
 - Failed external sends must be checked in delivery/audit pages and failed job storage.
 - Run `php artisan greplio:failed-jobs-audit --include-seo-data` and `php artisan queue:failed` during staging checks.
+- Run `php artisan greplio:location-monitoring-audit --tenant=<id> --location=<id> --json` after connecting a location to confirm active/monitored status, Google identity presence, latest sync statuses, daily eligibility, and next expected action without exposing provider IDs or secrets.
 - Mail diagnostics: run `php artisan greplio:mail-diagnostics`, then `php artisan greplio:mail-diagnostics --send-test-to=you@example.com`, and use `php artisan greplio:mail-diagnostics --send-test-to=you@example.com --sync` when you need to isolate SMTP handoff from queue processing.
 - From address must not be `hello@example.com` or any `example.com` sender in staging.
 - If Horizon shows the mail job as DONE but no email arrives, check SMTP provider logs, spam/junk, allowed sender/from address, SPF, DKIM, DMARC, port/encryption, and sender-domain alignment.
@@ -71,6 +72,9 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 - confirm `Documentation` > `How Greplio Works` explains the product in plain business language and stays aligned with current modules, setup order, safety copy, and navigation labels.
 - for a new paid tenant such as `tomtoe6600@gmail.com`, confirm `Start Here` > `Setup Greplio` is visible above Team Management, the dashboard shows a compact `Finish setting up Greplio` summary with working progress and minimize behavior, the first action is `Connect Google Business Profile`, manual add is secondary under More actions, and no provider secrets appear in setup copy.
 - on `Connect Google Business Profile`, search by public business/location name, select a Google suggestion, save, and confirm the user returns to Locations. Test `Save and add another location` with a second safe/fake location and confirm the form resets.
+- after saving a Google location, confirm the success copy says Greplio is starting review, profile, and SEO monitoring. If provider settings are missing, confirm the copy says monitoring will start once provider settings are ready.
+- run `greplio:location-monitoring-audit` for the saved location and confirm review/profile sync, SEO snapshot, SEO suggestions, risk/task/report status, provider-ready yes/no, and daily-monitoring eligibility are status-only with no secrets.
+- confirm `Advanced Monitoring Settings` is hidden from normal tenant navigation; app admins/debug users can still inspect it if diagnostics require it.
 - confirm page subtitles explain the main navigation pages, QR assets are presented as optional/easy first growth, review requests are optional/safe to skip, SEO suggestions are advisory and not auto-posted, and AI replies are drafts requiring human review.
 - create tenant and confirm dashboard loads.
 - add location and verify Location list/view/edit scorecards.

@@ -2,7 +2,8 @@
 
 ## Scheduled Commands Found
 
-- `greplio:monitor-daily`: lightweight daily selector that dispatches review and business profile monitoring jobs.
+- Location bootstrap: after a Google location is connected, `LocationBootstrapService` queues initial monitoring jobs without making provider calls in the request.
+- `greplio:monitor-daily`: lightweight daily selector that dispatches review, business profile, SEO snapshot, SEO event, and SEO suggestion monitoring jobs.
 - `greplio:check-dataforseo-review-tasks`: lightweight DataForSEO `tasks_ready` poller that dispatches review sync jobs for ready task ids.
 - `greplio:check-dataforseo-business-profile-tasks`: lightweight DataForSEO `tasks_ready` poller that dispatches business profile sync jobs for ready task ids.
 - `greplio:sync-location-seo-data`: lightweight selector that dispatches per-location SEO snapshot jobs.
@@ -13,6 +14,7 @@
 
 - `App\Jobs\Greplio\DataForSeoReviewSyncJob` on queue `dataforseo`.
 - `App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob` on queue `dataforseo`.
+- `App\Jobs\Greplio\BootstrapLocationMonitoringJob` on queue `default`.
 - `App\Jobs\Greplio\SyncLocationSeoDataJob` on queue `seo`.
 - `App\Jobs\Greplio\DiscoverLocationSeoEventsJob` on queue `seo`.
 - `App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob` on queue `seo`.
@@ -29,6 +31,7 @@
 
 - Review sync and business profile sync provider work already runs in queued jobs.
 - Location SEO snapshots, event discovery, and suggestions now dispatch queued jobs instead of running long provider work inside scheduled commands.
+- Bootstrap and daily defaults request the latest 10 reviews unless a location-level advanced monitoring setting overrides review depth.
 - The only direct scheduled DataForSEO calls left are `tasks_ready` polling calls. They are intentionally lightweight and only decide which existing provider tasks should be resumed by queued jobs.
 
 ## Queues Used
@@ -46,6 +49,7 @@ Horizon processes `default`, `dataforseo`, and `seo` queues through the existing
 - Location SEO jobs carry tenant and location ids and re-check that both still exist before work.
 - Pending DataForSEO Location SEO provider tasks are reused by task id, preventing duplicate task submissions on retry.
 - Review/business profile jobs reuse `raw_task_id` from sync runs where available.
+- Bootstrap skips recent/running review/profile sync runs and pending SEO provider tasks so retries do not create duplicate active provider tasks.
 - Provider errors are stored or logged in sanitized form; credentials and raw secret-bearing payloads must not be printed.
 
 ## Production Process Model
@@ -60,4 +64,5 @@ Horizon processes `default`, `dataforseo`, and `seo` queues through the existing
 
 - Run `php artisan greplio:failed-jobs-audit --json` for the base sanitized failed-job and provider-task summary.
 - Run `php artisan greplio:failed-jobs-audit --include-seo-data --json` for DataForSEO/SEO failed job counts, pending/completed/stale Location SEO provider tasks, latest provider runs, and recent sanitized provider errors.
+- Run `php artisan greplio:location-monitoring-audit --tenant=TENANT --location=LOCATION --json` for safe location monitoring readiness, latest statuses, daily eligibility, and next action.
 - Run `php artisan greplio:dataforseo-live-check --tenant=TENANT --operation=all` for a no-HTTP dry run, then add `--execute --confirm-live-provider` in staging only when real DataForSEO verification is intended. See `docs/greplio-dataforseo-inventory.md` and `docs/greplio-dataforseo-live-test-runbook.md`.

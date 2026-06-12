@@ -6,7 +6,8 @@ Greplio keeps cron/systemd lightweight: cron or a systemd timer runs `php artisa
 
 | Trigger | Command | Queue | Overlap/idempotency |
 | --- | --- | --- | --- |
-| Daily monitoring | `greplio:monitor-daily` | dispatches `dataforseo` jobs | Tenant/location selectors only; jobs re-check records. |
+| Location bootstrap | `LocationBootstrapService`, `BootstrapLocationMonitoringJob` | dispatches `dataforseo` and `seo` jobs | Runs after location connect/create; skips stale/inactive/manual locations and recent/running provider work. |
+| Daily monitoring | `greplio:monitor-daily` | dispatches `dataforseo` and `seo` jobs | Tenant/location selectors only; jobs re-check records and pending SEO provider tasks. |
 | Review task polling | `greplio:check-dataforseo-review-tasks` | dispatches `App\Jobs\Greplio\DataForSeoReviewSyncJob` on `dataforseo` | `withoutOverlapping`; resumes existing `review_sync_runs.raw_task_id`. |
 | Business profile task polling | `greplio:check-dataforseo-business-profile-tasks` | dispatches `App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob` on `dataforseo` | `withoutOverlapping`; resumes existing `business_profile_sync_runs.raw_task_id`. |
 | Location SEO snapshot | `greplio:sync-location-seo-data --all-tenants` | dispatches `App\Jobs\Greplio\SyncLocationSeoDataJob` on `seo` | `withoutOverlapping`; pending `location_seo_provider_tasks.task_id` is reused. |
@@ -27,6 +28,7 @@ Greplio keeps cron/systemd lightweight: cron or a systemd timer runs `php artisa
 ## Services And Clients
 
 - `App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoClient`: authenticated DataForSEO HTTP client; throws sanitized `DataForSeoException`.
+- `LocationBootstrapService`: customer-facing bootstrap after a location is connected. It queues latest 10 review sync, business profile sync, SEO snapshot, local event discovery, and SEO suggestions when provider settings are ready.
 - `DataForSeoReviewProvider`: submits and fetches Google review tasks.
 - `DataForSeoBusinessProfileProvider`: submits and fetches Google Business Profile info tasks.
 - `DataForSeoBusinessUpdatesProvider`: submits and fetches Business Profile update/post tasks for SEO snapshots.
@@ -54,6 +56,8 @@ Greplio keeps cron/systemd lightweight: cron or a systemd timer runs `php artisa
 
 ## Known Limitations
 
+- Missing provider credentials do not block location creation. Bootstrap records a sanitized warning and the UI says monitoring starts once provider settings are ready.
+- Bootstrap and daily monitoring use existing idempotency: recent/running review/profile sync runs, pending SEO provider tasks, and SEO suggestion input hashes.
 - DataForSEO review/profile task submission is asynchronous; a live check may only create a task and a running sync run until DataForSEO marks it ready or pingback resumes it.
 - SEO suggestions may use OpenAI if configured; otherwise they fall back to rule-based generation.
 - The live checker reports counts and stored statuses, not raw provider payload bodies.

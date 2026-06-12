@@ -279,9 +279,9 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'Profile Syncs',
             ],
             LocationMonitoringSettingResource::class => [
-                'group' => 'Business Profiles',
-                'label' => 'Monitoring Settings',
-                'plural' => 'Monitoring Settings',
+                'group' => 'Settings',
+                'label' => 'Advanced Monitoring Settings',
+                'plural' => 'Advanced Monitoring Settings',
             ],
             ReviewRequestAssetResource::class => [
                 'group' => 'Growth Assets',

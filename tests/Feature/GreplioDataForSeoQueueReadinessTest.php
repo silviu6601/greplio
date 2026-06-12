@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\Greplio\BootstrapLocationMonitoringJob;
 use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
 use App\Jobs\Greplio\DataForSeoReviewSyncJob;
 use App\Jobs\Greplio\DiscoverLocationSeoEventsJob;
@@ -54,6 +55,7 @@ class GreplioDataForSeoQueueReadinessTest extends FeatureTest
         $this->assertContains('seo', $queues);
         $this->assertSame('dataforseo', (new DataForSeoReviewSyncJob(1))->queue);
         $this->assertSame('dataforseo', (new DataForSeoBusinessProfileSyncJob(1))->queue);
+        $this->assertSame('default', (new BootstrapLocationMonitoringJob(1, 1))->queue);
         $this->assertSame('seo', (new SyncLocationSeoDataJob(1, 1))->queue);
     }
 
@@ -65,5 +67,6 @@ class GreplioDataForSeoQueueReadinessTest extends FeatureTest
         $this->assertStringContainsString('Horizon processes `default`, `dataforseo`, and `seo` queues', $doc);
         $this->assertStringContainsString('No direct long-running provider work should live in cron', $doc);
         $this->assertStringContainsString('greplio:failed-jobs-audit --json', $doc);
+        $this->assertStringContainsString('greplio:location-monitoring-audit --tenant=TENANT --location=LOCATION --json', $doc);
     }
 }

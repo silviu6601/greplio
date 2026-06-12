@@ -7,6 +7,7 @@ use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Services\Greplio\DataForSeoConnectionCheckService;
+use App\Services\Greplio\LocationBootstrapService;
 use App\Services\Greplio\LocationOnboardingService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
@@ -103,23 +104,23 @@ class AddLocationFromGoogle extends Page
         ];
     }
 
-    public function save(LocationOnboardingService $locationOnboardingService): mixed
+    public function save(LocationOnboardingService $locationOnboardingService, LocationBootstrapService $locationBootstrapService): mixed
     {
-        if ($this->persistLocation($locationOnboardingService) === null) {
+        if ($this->persistLocation($locationOnboardingService, $locationBootstrapService) === null) {
             return null;
         }
 
         return redirect()->to(LocationResource::getUrl('index'));
     }
 
-    public function saveAndAddAnother(LocationOnboardingService $locationOnboardingService): void
+    public function saveAndAddAnother(LocationOnboardingService $locationOnboardingService, LocationBootstrapService $locationBootstrapService): void
     {
-        if ($this->persistLocation($locationOnboardingService) !== null) {
+        if ($this->persistLocation($locationOnboardingService, $locationBootstrapService) !== null) {
             $this->resetGoogleForm();
         }
     }
 
-    private function persistLocation(LocationOnboardingService $locationOnboardingService): ?Location
+    private function persistLocation(LocationOnboardingService $locationOnboardingService, LocationBootstrapService $locationBootstrapService): ?Location
     {
         $this->resetErrorBag();
 
@@ -157,10 +158,14 @@ class AddLocationFromGoogle extends Page
             return null;
         }
 
+        $bootstrap = $locationBootstrapService->bootstrap($location->tenant_id, $location->id);
+
         Notification::make()
             ->success()
             ->title($wasExisting ? __('Location updated from Google profile data.') : __('Location saved.'))
-            ->body(__('Greplio can now prepare profile and review monitoring.'))
+            ->body($bootstrap['provider_ready']
+                ? __('Greplio is starting review, profile, and SEO monitoring.')
+                : __('Monitoring will start once provider settings are ready.'))
             ->send();
 
         return $location;

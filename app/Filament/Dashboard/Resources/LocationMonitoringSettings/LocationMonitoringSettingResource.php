@@ -78,21 +78,27 @@ class LocationMonitoringSettingResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Business Profiles');
+        return __('Settings');
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return (auth()->user()?->isAdmin() ?? false)
+            || filter_var(config('services.dataforseo.debug', false), FILTER_VALIDATE_BOOL);
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Monitoring Settings');
+        return __('Advanced Monitoring Settings');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Monitoring Settings');
+        return __('Advanced Monitoring Settings');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Monitoring Setting');
+        return __('Advanced Monitoring Setting');
     }
 }

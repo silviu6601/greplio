@@ -15,11 +15,14 @@
 - The main dashboard shows a compact `Getting started` card next to the welcome card. It links to `Setup Greplio` and `Documentation` > `How Greplio Works`.
 - Orders, Subscriptions, and Payments live under the `Billing` navigation group below `Settings`.
 - Tenant-facing product help lives under `Documentation` > `How Greplio Works`. Keep it current when modules, setup order, safety copy, or navigation labels change.
+- Connecting a Google location automatically bootstraps monitoring through `LocationBootstrapService`: latest 10 reviews, business profile sync, SEO snapshot, local event discovery, SEO suggestions, notification defaults, review request templates, growth plan state, and recommended task generation where existing data supports it.
+- Monitoring settings are advanced and hidden from normal tenant navigation. Greplio monitors active connected locations daily by default.
 - Staging commands available: `greplio:staging-smoke-test` and `greplio:seed-demo-data`.
 - Billing docs: `docs/greplio-location-based-billing-audit.md` and `docs/greplio-location-based-pricing.md`.
 - Billing readiness command: `php artisan greplio:billing-readiness` and `php artisan greplio:billing-readiness --tenant=TENANT`.
 - Tenant role/access docs: `docs/greplio-tenant-roles-and-access.md`.
 - Tenant owner access diagnostics: `php artisan greplio:tenant-access-audit --email=<customer> --tenant=<tenant> --json`.
+- Location monitoring diagnostics: `php artisan greplio:location-monitoring-audit --tenant=<tenant> --location=<location> --json`.
 - Tenant owner access repair: preview `php artisan greplio:repair-tenant-owner-access --email=<customer>`, apply `php artisan greplio:repair-tenant-owner-access --email=<customer> --execute`.
 
 ## Access And Permissions Summary
@@ -41,7 +44,7 @@
 
 ## Background Jobs And Scheduler
 
-- Queue workers process DataForSEO review/profile sync jobs, scheduled review request campaign jobs, mail, notifications, and weekly reports.
+- Queue workers process DataForSEO review/profile sync jobs, location bootstrap follow-up jobs, SEO jobs, scheduled review request campaign jobs, mail, notifications, and weekly reports.
 - Process management details are in `docs/greplio-process-management.md`.
 - Horizon should run as a separate `systemd` or Supervisor-owned process and process `default`, `dataforseo`, and `seo`.
 - Scheduler must run every minute through cron or a systemd timer and include Greplio monitor, DataForSEO task polling, scheduled campaign sending, overdue task reminders, weekly reports, and optional Location SEO commands.
@@ -84,6 +87,8 @@
 - Confirm `Documentation` > `How Greplio Works` explains Greplio in plain customer language, including first steps, QR assets, optional review requests, advisory SEO suggestions, draft AI replies, staff tasks, reports, alerts, and monitored-location billing.
 - With no locations, confirm the dashboard shows one compact `Finish setting up Greplio` summary with progress, `Open setup guide`, and minimize behavior. The first setup action is `Connect Google Business Profile`, manual add is secondary, and the plan location limit is shown on the setup guide.
 - On `Connect Google Business Profile`, confirm the search field tells the customer to start typing the public business/location name or address. Saving redirects to Locations. `Save and add another location` saves and clears the form for the next location.
+- After saving a connected location, confirm the success message says Greplio is starting review, profile, and SEO monitoring. Run `greplio:location-monitoring-audit` and confirm statuses are sanitized and daily monitoring is eligible.
+- Confirm `Advanced Monitoring Settings` is not visible to a normal tenant owner and is available only for intended app-admin/debug diagnostics.
 - Confirm `Setup Greplio` labels required, recommended, optional, and safe-to-skip steps. QR assets are optional/easy first growth, review requests are optional/safe to skip, SEO suggestions are advisory, and AI replies are drafts requiring human review.
 - Log in as HQ/admin and inspect Overview, onboarding progress, scorecards, locations, reviews, drafts, alerts, tasks, notifications, reports, and request flows.
 - Inspect Healthy, Watch, and At-risk demo locations.

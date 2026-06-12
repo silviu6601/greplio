@@ -19,7 +19,7 @@
                         </p>
                         @if ($setup['owner_setup'])
                             <p class="mt-2 text-sm font-medium text-gray-950 dark:text-white">
-                                {{ __('Start by connecting your Google Business Profile. Greplio uses it to confirm your location, import reviews, monitor risks, and build your dashboard.') }}
+                                {{ __('Start by connecting your Google Business Profile. Greplio uses it to confirm your location, import reviews, monitor risks, and build your dashboard automatically.') }}
                             </p>
                         @endif
                     </div>
@@ -71,11 +71,12 @@
                 <ol class="mt-4 grid gap-3 lg:grid-cols-2">
                     @foreach ([
                         __('Connect your Google Business Profile.'),
-                        __('Greplio imports location, profile, and review data.'),
+                        __('Greplio imports location, profile, and recent review data first.'),
                         __('Greplio monitors risky reviews, unanswered reviews, and review trends.'),
                         __('Greplio helps draft safe replies and creates follow-up tasks.'),
                         __('You can use QR review assets first, then configure email/SMS review requests later.'),
                         __('Greplio suggests profile and local SEO improvements, but does not post to Google automatically.'),
+                        __('Active locations refresh daily by default. Advanced monitoring settings are usually not needed.'),
                         __('HQ tracks locations through dashboards, scorecards, alerts, and reports.'),
                     ] as $index => $step)
                         <li class="flex gap-3 rounded-md border border-gray-200 p-3 text-sm text-gray-700 dark:border-gray-800 dark:text-gray-300">
