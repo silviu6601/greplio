@@ -9,6 +9,11 @@ class ListTransactions extends ListRecords
 {
     protected static string $resource = TransactionResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('View payment history and billing records.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

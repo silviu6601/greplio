@@ -9,6 +9,11 @@ class ListReviews extends ListRecords
 {
     protected static string $resource = ReviewResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('Monitor customer reviews imported from your connected business profiles.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [];

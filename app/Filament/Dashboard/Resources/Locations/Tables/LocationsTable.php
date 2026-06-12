@@ -175,6 +175,7 @@ class LocationsTable
                 Action::make('seoSuggestions')
                     ->label(__('SEO Suggestions'))
                     ->icon('heroicon-o-sparkles')
+                    ->tooltip(__('Suggestions only. Confirm accuracy before publishing. Greplio does not post to Google automatically.'))
                     ->url(fn (): string => LocationSeoSuggestionResource::getUrl('index')),
                 Action::make('growthPlan')
                     ->label(__('Growth Plan'))

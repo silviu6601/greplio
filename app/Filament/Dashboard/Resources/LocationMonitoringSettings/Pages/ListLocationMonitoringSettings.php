@@ -10,6 +10,11 @@ class ListLocationMonitoringSettings extends ListRecords
 {
     protected static string $resource = LocationMonitoringSettingResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('Control how Greplio monitors reviews, risks, and profile health for locations.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

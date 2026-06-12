@@ -61,6 +61,8 @@
             ['label' => __('Locations needing photos'), 'value' => $stats['locations_needing_photos'], 'tooltip' => __('Locations with low or missing safe photo signals.')],
             ['label' => __('High priority SEO suggestions'), 'value' => $stats['high_priority_seo_suggestions'], 'tooltip' => __('High and critical SEO suggestions still open.')],
         ];
+        $onboardingProgressPercent = $onboarding === null ? 0 : max(0, min(100, (int) $onboarding['percent']));
+        $nextSetupItem = $onboarding['next'][0] ?? null;
 @endphp
 
 <div class="mb-6 rounded-lg bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-sky-700/20 dark:bg-sky-500/10 dark:text-sky-100 dark:ring-sky-400/30">
@@ -71,75 +73,55 @@
     <div class="space-y-6">
         @if ($onboarding !== null)
             @if ($onboarding['completed'] < $onboarding['total'])
-                <section class="rounded-lg border border-teal-200 bg-teal-50 p-5 shadow-sm dark:border-teal-900/60 dark:bg-teal-950/40" data-greplio-dashboard-start-here>
-                    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                        <div class="max-w-3xl">
-                            <p class="text-sm font-medium text-teal-800 dark:text-teal-200">{{ __('Start Here') }}</p>
-                            <h2 class="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{{ __('Start here: set up Greplio') }}</h2>
-                            <p class="mt-2 text-sm text-teal-900 dark:text-teal-100">
-                                {{ __('Connect your first Google Business Profile so Greplio can import reviews, monitor risks, create tasks, and build your location dashboard.') }}
+                <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-greplio-dashboard-start-here x-data="{ minimized: localStorage.getItem('greplioSetupGuideMinimized') === '1' }">
+                    <div x-show="! minimized" class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                        <div class="min-w-0 max-w-3xl">
+                            <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Start Here') }}</p>
+                            <h2 class="mt-1 text-base font-semibold text-gray-950 dark:text-white">{{ __('Finish setting up Greplio') }}</h2>
+                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                                {{ __('Connect Google, confirm your location, and choose your industry so Greplio can start building your reputation dashboard.') }}
                             </p>
-                            <p class="mt-2 text-sm text-teal-800 dark:text-teal-200">
-                                {{ __('Setup usually starts with connecting a Google Business Profile. You can add a location manually later if needed.') }}
+                            <p class="mt-2 text-sm font-medium text-gray-950 dark:text-white">
+                                @if (($nextSetupItem['key'] ?? null) === 'google_profile')
+                                    {{ __('Next: Connect or sync your Google Business Profile') }}
+                                @elseif ($nextSetupItem !== null)
+                                    {{ __('Next: :step', ['step' => $nextSetupItem['title']]) }}
+                                @else
+                                    {{ __('Next: Open the setup guide') }}
+                                @endif
+                            </p>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                {{ __('Required: Google profile and location. Recommended: industry and brand voice. Optional: QR assets, review requests, team invites, SEO suggestions, and growth plans.') }}
                             </p>
                         </div>
-                        <a href="{{ \App\Filament\Dashboard\Pages\SetupGreplio::getUrl() }}" class="inline-flex shrink-0 items-center justify-center rounded-md bg-gray-950 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
-                            {{ __('Go to Setup Greplio') }}
+                        <div class="w-full shrink-0 lg:max-w-xs">
+                            <div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-300">
+                                <span>{{ __('Setup progress') }}</span>
+                                <span>{{ __(':completed of :total complete', ['completed' => $onboarding['completed'], 'total' => $onboarding['total']]) }} / {{ $onboardingProgressPercent }}%</span>
+                            </div>
+                            <div class="mt-2 h-2 rounded-full bg-gray-100 dark:bg-gray-800" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $onboardingProgressPercent }}" data-dashboard-setup-progress="{{ $onboardingProgressPercent }}">
+                                <div class="h-2 rounded-full bg-teal-600 transition-all" style="width: {{ $onboardingProgressPercent }}%; min-width: {{ $onboardingProgressPercent > 0 && $onboardingProgressPercent < 100 ? '0.5rem' : '0' }}"></div>
+                            </div>
+                            <div class="mt-3 flex flex-wrap items-center gap-3">
+                                <a href="{{ \App\Filament\Dashboard\Pages\SetupGreplio::getUrl() }}" class="inline-flex items-center rounded-md bg-gray-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
+                                    {{ __('Open setup guide') }}
+                                </a>
+                                <button type="button" class="text-sm font-medium text-gray-500 underline hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" x-on:click="minimized = true; localStorage.setItem('greplioSetupGuideMinimized', '1')">
+                                    {{ __('Minimize') }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div x-show="minimized" class="flex flex-wrap items-center justify-between gap-3">
+                        <a href="{{ \App\Filament\Dashboard\Pages\SetupGreplio::getUrl() }}" class="text-sm font-medium text-teal-700 underline dark:text-teal-300">
+                            {{ __('Setup guide') }}
                         </a>
+                        <button type="button" class="text-sm text-gray-500 underline dark:text-gray-400" x-on:click="minimized = false; localStorage.removeItem('greplioSetupGuideMinimized')">
+                            {{ __('Show setup summary') }}
+                        </button>
                     </div>
                 </section>
             @endif
-
-            <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-greplio-onboarding-checklist>
-                <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                    <div class="min-w-0">
-                        <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Start Here') }}</p>
-                        <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Set up Greplio') }}</h2>
-                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                            {{ __(':completed of :total complete', ['completed' => $onboarding['completed'], 'total' => $onboarding['total']]) }}
-                            <span class="text-gray-400">/</span>
-                            {{ $onboarding['percent'] }}%
-                        </p>
-                    </div>
-                    <div class="w-full md:max-w-xs">
-                        <div class="h-2 rounded-full bg-gray-100 dark:bg-gray-800">
-                            <div class="h-2 rounded-full bg-emerald-600" style="width: {{ $onboarding['percent'] }}%"></div>
-                        </div>
-                        <a href="{{ \App\Filament\Dashboard\Pages\SetupGreplio::getUrl() }}" class="mt-3 inline-flex text-sm font-medium text-teal-700 underline dark:text-teal-300">
-                            {{ __('Open full setup guide') }}
-                        </a>
-                    </div>
-                </div>
-
-                @if ($onboarding['completed'] === $onboarding['total'])
-                    <p class="mt-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-700/10 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20">
-                        {{ __('Setup complete. Greplio is ready for daily reputation operations.') }}
-                    </p>
-                @else
-                    @if (($onboarding['next'][0]['key'] ?? null) === 'google_profile')
-                        <p class="mt-4 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-900 ring-1 ring-sky-700/10 dark:bg-sky-500/10 dark:text-sky-100 dark:ring-sky-400/20">
-                            {{ __('Start by connecting your Google Business Profile. Greplio uses it to confirm the location, import reviews, monitor risks, and build scorecards.') }}
-                        </p>
-                    @endif
-                    <div class="mt-4 grid gap-3 lg:grid-cols-3">
-                        @foreach ($onboarding['next'] as $item)
-                            <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
-                                <div class="text-sm font-medium text-gray-950 dark:text-white">{{ $item['title'] }}</div>
-                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $item['description'] }}</p>
-                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $item['expectation'] }}</p>
-                                @if (($item['meta']['plan_limit'] ?? null) !== null)
-                                    <p class="mt-2 text-sm text-sky-700 dark:text-sky-300">{{ $item['meta']['plan_limit'] }}</p>
-                                @endif
-                                @if ($item['action_url'] !== null)
-                                    <a href="{{ $item['action_url'] }}" class="mt-3 inline-flex items-center rounded-md bg-gray-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
-                                        {{ $item['action_label'] }}
-                                    </a>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </section>
         @endif
 
         <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-location-scorecards-overview>

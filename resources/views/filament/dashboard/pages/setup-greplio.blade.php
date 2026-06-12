@@ -4,6 +4,10 @@
     @endphp
 
     @if ($setup !== null)
+        @php
+            $progressPercent = max(0, min(100, (int) $setup['percent']));
+        @endphp
+
         <div class="space-y-6">
             <section class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                 <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -11,21 +15,21 @@
                         <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Welcome / Start Here') }}</p>
                         <h2 class="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{{ __('Set up Greplio') }}</h2>
                         <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                            {{ __('Greplio helps you monitor reviews, spot reputation risks, create safe reply drafts, request honest feedback, and turn follow-up into team tasks.') }}
+                            {{ __('Greplio helps you monitor reviews, catch reputation risks, create safe reply drafts, generate QR review assets, suggest Google profile improvements, and turn follow-up into team tasks.') }}
                         </p>
                         @if ($setup['owner_setup'])
                             <p class="mt-2 text-sm font-medium text-gray-950 dark:text-white">
-                                {{ __('Start by connecting your Google Business Profile. Greplio uses that profile to confirm your location, import reviews, monitor risks, and build your dashboard.') }}
+                                {{ __('Start by connecting your Google Business Profile. Greplio uses it to confirm your location, import reviews, monitor risks, and build your dashboard.') }}
                             </p>
                         @endif
                     </div>
                     <div class="w-full lg:max-w-xs">
                         <div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-300">
                             <span>{{ __('Setup progress') }}</span>
-                            <span>{{ __(':completed of :total complete', ['completed' => $setup['completed'], 'total' => $setup['total']]) }}</span>
+                            <span>{{ __(':completed of :total complete', ['completed' => $setup['completed'], 'total' => $setup['total']]) }} / {{ $progressPercent }}%</span>
                         </div>
-                        <div class="mt-2 h-2 rounded-full bg-gray-100 dark:bg-gray-800">
-                            <div class="h-2 rounded-full bg-teal-600" style="width: {{ $setup['percent'] }}%"></div>
+                        <div class="mt-2 h-2 rounded-full bg-gray-100 dark:bg-gray-800" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressPercent }}" data-setup-progress="{{ $progressPercent }}">
+                            <div class="h-2 rounded-full bg-teal-600 transition-all" style="width: {{ $progressPercent }}%; min-width: {{ $progressPercent > 0 && $progressPercent < 100 ? '0.5rem' : '0' }}"></div>
                         </div>
                     </div>
                 </div>
@@ -37,16 +41,37 @@
                 @endif
             </section>
 
+            @if ($setup['owner_setup'])
+                <section class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                    <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('What you need first') }}</h2>
+                    <div class="mt-4 grid gap-3 lg:grid-cols-3">
+                        <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
+                            <p class="text-sm font-medium text-gray-950 dark:text-white">{{ __('Required') }}</p>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Connect or sync Google Business Profile. Confirm location details.') }}</p>
+                        </div>
+                        <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
+                            <p class="text-sm font-medium text-gray-950 dark:text-white">{{ __('Recommended') }}</p>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Choose industry. Set brand voice.') }}</p>
+                        </div>
+                        <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
+                            <p class="text-sm font-medium text-gray-950 dark:text-white">{{ __('Optional / safe to skip for now') }}</p>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('QR Review Assets, email/SMS review requests, team invites, SEO suggestions review, and growth plans.') }}</p>
+                        </div>
+                    </div>
+                </section>
+            @endif
+
             <section class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('How Greplio works') }}</h2>
                 <ol class="mt-4 grid gap-3 lg:grid-cols-2">
                     @foreach ([
                         __('Connect your Google Business Profile.'),
                         __('Greplio imports location, profile, and review data.'),
-                        __('Greplio monitors risky reviews and unanswered reviews.'),
-                        __('Greplio helps generate safe reply drafts and review request workflows.'),
-                        __('Your team completes weekly reputation and Google profile tasks.'),
-                        __('HQ tracks every location through dashboards, scorecards, and reports.'),
+                        __('Greplio monitors risky reviews, unanswered reviews, and review trends.'),
+                        __('Greplio helps draft safe replies and creates follow-up tasks.'),
+                        __('You can use QR review assets first, then configure email/SMS review requests later.'),
+                        __('Greplio suggests profile and local SEO improvements, but does not post to Google automatically.'),
+                        __('HQ tracks locations through dashboards, scorecards, alerts, and reports.'),
                     ] as $index => $step)
                         <li class="flex gap-3 rounded-md border border-gray-200 p-3 text-sm text-gray-700 dark:border-gray-800 dark:text-gray-300">
                             <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-50 text-xs font-semibold text-teal-700 ring-1 ring-teal-600/20 dark:bg-teal-500/10 dark:text-teal-200 dark:ring-teal-400/20">{{ $index + 1 }}</span>
@@ -63,6 +88,7 @@
                     <span class="rounded-full bg-gray-50 px-2 py-1 text-gray-700 ring-1 ring-gray-500/20 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700">{{ __('Needs setup = action required') }}</span>
                     <span class="rounded-full bg-sky-50 px-2 py-1 text-sky-700 ring-1 ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-200 dark:ring-sky-400/20">{{ __('Waiting for sync = data is being imported') }}</span>
                     <span class="rounded-full bg-amber-50 px-2 py-1 text-amber-700 ring-1 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20">{{ __('Not configured = settings missing') }}</span>
+                    <span class="rounded-full bg-purple-50 px-2 py-1 text-purple-700 ring-1 ring-purple-600/20 dark:bg-purple-500/10 dark:text-purple-200 dark:ring-purple-400/20">{{ __('Safe to skip = optional for now') }}</span>
                 </div>
             </section>
 
@@ -91,6 +117,9 @@
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <h3 class="text-base font-semibold text-gray-950 dark:text-white">{{ $item['title'] }}</h3>
+                                @if (($item['meta']['requirement_label'] ?? null) !== null)
+                                    <p class="mt-1 text-xs font-medium uppercase tracking-wide text-teal-700 dark:text-teal-300">{{ $item['meta']['requirement_label'] }}</p>
+                                @endif
                                 <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $item['description'] }}</p>
                             </div>
                             <span class="shrink-0 rounded-full px-2 py-1 text-xs font-medium ring-1 {{ $item['completed'] ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20' : 'bg-gray-50 text-gray-600 ring-gray-500/20 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700' }}">

@@ -13,6 +13,11 @@ class ListReviewReplyDrafts extends ListRecords
 {
     protected static string $resource = ReviewReplyDraftResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('Review AI-assisted public reply drafts before publishing them manually.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

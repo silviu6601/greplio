@@ -16,6 +16,11 @@ class ListLocationGrowthPlans extends ListRecords
 {
     protected static string $resource = LocationGrowthPlanResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('Turn review, profile, and SEO opportunities into a simple action plan.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

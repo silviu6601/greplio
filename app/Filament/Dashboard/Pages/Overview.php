@@ -51,6 +51,22 @@ class Overview extends Page
         $this->date_until ??= now()->endOfMonth()->toDateString();
     }
 
+    public function getSubheading(): ?string
+    {
+        return __('Track ratings, review trends, risks, tasks, and performance across locations.');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getBreadcrumbs(): array
+    {
+        return [
+            self::getUrl() => __('Dashboard'),
+            __('Overview'),
+        ];
+    }
+
     public function updatedPeriod(): void
     {
         if ($this->period === 'weekly') {

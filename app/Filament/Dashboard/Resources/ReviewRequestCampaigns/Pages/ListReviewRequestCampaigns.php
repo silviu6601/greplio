@@ -66,7 +66,7 @@ class ListReviewRequestCampaigns extends ListRecords
             ->latest('last_sent_at')
             ->first();
 
-        $subheading = __('Send honest feedback requests by email or SMS.');
+        $subheading = __('Send compliant email or SMS feedback requests when your sender settings are ready. Optional and safe to skip while you use QR assets first.');
 
         if ($lastSent === null) {
             return $subheading;

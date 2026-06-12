@@ -21,6 +21,6 @@ class ListReviewRequestSendingSettings extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Email and SMS sending are disabled until settings are configured and compliance is acknowledged.');
+        return __('Configure email or SMS senders only when you are ready to send compliant review requests.');
     }
 }

@@ -13,6 +13,11 @@ class ListRoles extends ListRecords
 
     protected static string $resource = RoleResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('Manage custom workspace roles and permissions.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

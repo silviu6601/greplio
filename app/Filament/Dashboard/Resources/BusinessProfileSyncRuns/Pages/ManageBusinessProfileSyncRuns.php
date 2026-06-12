@@ -9,6 +9,11 @@ class ManageBusinessProfileSyncRuns extends ManageRecords
 {
     protected static string $resource = BusinessProfileSyncRunResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('Track business profile import and sync activity.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [];

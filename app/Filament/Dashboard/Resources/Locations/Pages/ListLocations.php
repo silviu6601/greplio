@@ -17,6 +17,11 @@ class ListLocations extends ListRecords
 {
     protected static string $resource = LocationResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('Manage the offices, clinics, stores, properties, or branches Greplio monitors.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

@@ -4,7 +4,7 @@
 
 After checkout, a paid tenant owner should open the tenant dashboard and see `Setup Greplio` under `Start Here`. The `Start Here` navigation group appears above Team Management.
 
-The dashboard also shows a visible `Start here: set up Greplio` card while setup is incomplete.
+The dashboard shows one compact setup summary while setup is incomplete. It includes progress, the next recommended action, `Open setup guide`, and a minimize option. The full explanation belongs on `Setup Greplio`, not inline on the dashboard.
 
 The first action is always: `Connect Google Business Profile`.
 
@@ -12,15 +12,18 @@ Greplio explains that Google profile connection is the normal path. It creates o
 
 ## Setup Steps And Completion
 
-- Step 1: Connect your Google Business Profile. Complete when a location exists and has external profile identity, review sync, or synced review data. The card shows the current monitored-location plan limit.
-- Step 2: Confirm your location. Complete when the tenant has at least one location.
-- Step 3: Choose your industry. Complete when the tenant has an industry onboarding setting.
-- Step 4: Set your brand voice. Complete when the tenant has a brand voice setting.
-- Step 5: Configure review requests. Complete when email or SMS sender readiness is satisfied and compliance is acknowledged.
-- Step 6: Invite your team. Complete when the tenant has more than one user or an invitation. This is safe to skip for a single-owner workspace.
-- Step 7: View your dashboard. Complete when the first location exists; dashboard data fills in after sync.
+- Step 1: Connect Google Business Profile. Required. Complete when a location exists and has external profile identity, review sync, or synced review data. The card shows the current monitored-location plan limit.
+- Step 2: Confirm location details. Required. Complete when the tenant has at least one location.
+- Step 3: Choose your industry. Recommended. Complete when the tenant has an industry onboarding setting.
+- Step 4: Set brand voice. Recommended. Complete when the tenant has a brand voice setting.
+- Step 5: QR Review Assets. Optional, easy first growth tool. Complete when the tenant has a QR review asset.
+- Step 6: Configure review requests. Optional and safe to skip for now. Complete when email or SMS sender readiness is satisfied and compliance is acknowledged.
+- Step 7: Invite your team. Optional for single-owner workspaces. Complete when the tenant has more than one user or an invitation.
+- Step 8: View your dashboard. Available after setup starts. Complete when the first location exists; dashboard data fills in after sync.
 
 Completion is calculated from existing tenant-scoped records. The setup page does not duplicate onboarding state.
+
+Required, recommended, and optional setup are labeled separately. QR Review Assets are a simpler first growth tool. Review Requests are optional until sender settings and compliance are ready.
 
 ## Empty-State Strategy
 
@@ -36,12 +39,15 @@ Important first-use empty states point back to connecting a Google Business Prof
 ## UI Cues
 
 - Numbered setup tiles explain what each step does and what happens next.
+- Page subtitles are short, one-sentence explanations of what the page does and what to expect.
 - Setup Greplio includes `How Greplio works`.
 - Setup Greplio includes subtitles for Reputation Overview, Review Management, Business Profiles, Growth Assets, Operations, and Settings.
-- Status legends explain `Complete`, `Needs setup`, `Waiting for sync`, and `Not configured`.
+- Status legends explain `Complete`, `Needs setup`, `Waiting for sync`, `Not configured`, and `Safe to skip`.
 - Breadcrumbs use plain paths such as `Start Here > Setup Greplio` and `Setup Greplio > Connect Google Business Profile`.
 - Tooltips/placeholders should explain Google search, location fields, review links, sender settings, compliance, CSV upload, selected leads, due dates, and task proof.
 - DataForSEO/debug checks should be hidden from normal customer setup or kept secondary under More actions.
+- SEO suggestions are advisory and are not posted to Google automatically.
+- AI replies are drafts and require human review before publishing.
 
 ## Role-Aware Behavior
 

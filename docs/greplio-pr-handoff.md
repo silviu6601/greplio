@@ -76,7 +76,8 @@
 ## Manual QA Checklist
 
 - Log in as the paid tenant owner for `tomtoe6600@gmail.com` and confirm `Start Here` > `Setup Greplio` is visible.
-- With no locations, confirm the dashboard shows `Start here: set up Greplio`, the first setup action is `Connect Google Business Profile`, manual add is secondary, and the plan location limit is shown.
+- With no locations, confirm the dashboard shows one compact `Finish setting up Greplio` summary with progress, `Open setup guide`, and minimize behavior. The first setup action is `Connect Google Business Profile`, manual add is secondary, and the plan location limit is shown on the setup guide.
+- Confirm `Setup Greplio` labels required, recommended, optional, and safe-to-skip steps. QR assets are optional/easy first growth, review requests are optional/safe to skip, SEO suggestions are advisory, and AI replies are drafts requiring human review.
 - Log in as HQ/admin and inspect Overview, onboarding progress, scorecards, locations, reviews, drafts, alerts, tasks, notifications, reports, and request flows.
 - Inspect Healthy, Watch, and At-risk demo locations.
 - Create or review a safe review request campaign with sandbox/fake recipients only.

@@ -10,6 +10,11 @@ class ListInvitations extends ListRecords
 {
     protected static string $resource = InvitationResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('Invite teammates and choose their workspace role.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

@@ -22,6 +22,11 @@ class ListWeeklyReports extends ListRecords
 {
     protected static string $resource = WeeklyReportResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('Create and review leadership reports for location performance and reputation health.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

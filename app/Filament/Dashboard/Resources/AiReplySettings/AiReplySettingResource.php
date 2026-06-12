@@ -55,6 +55,7 @@ class AiReplySettingResource extends Resource
                                     ->placeholder(__('Tenant default')),
                                 Toggle::make('enabled')
                                     ->label(__('Enable AI Drafts'))
+                                    ->helperText(__('Creates drafts only. A person still reviews and publishes replies manually.'))
                                     ->default(false),
                                 Select::make('provider')
                                     ->label(__('Provider'))
@@ -99,6 +100,8 @@ class AiReplySettingResource extends Resource
                                     ->required(),
                                 TextInput::make('tone')
                                     ->label(__('Tone'))
+                                    ->helperText(__('Short style note, such as warm, calm, professional.'))
+                                    ->placeholder(__('Warm, calm, professional'))
                                     ->maxLength(80),
                                 Select::make('approval_mode')
                                     ->label(__('Approval Mode'))
@@ -119,9 +122,11 @@ class AiReplySettingResource extends Resource
                                     ->default(false),
                                 TagsInput::make('forbidden_phrases')
                                     ->label(__('Forbidden Phrases'))
+                                    ->helperText(__('Words or claims Greplio should avoid in reply drafts.'))
                                     ->columnSpanFull(),
                                 TagsInput::make('approved_phrases')
                                     ->label(__('Approved Phrases'))
+                                    ->helperText(__('Phrases your team is comfortable using in public replies.'))
                                     ->columnSpanFull(),
                                 Placeholder::make('platform_key_notice')
                                     ->label(__('Platform Secret'))

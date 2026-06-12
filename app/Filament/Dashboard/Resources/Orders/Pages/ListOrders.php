@@ -12,6 +12,11 @@ class ListOrders extends ListRecords
 {
     protected static string $resource = OrderResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('View purchases and billing orders for this workspace.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

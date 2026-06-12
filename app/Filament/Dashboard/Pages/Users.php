@@ -25,6 +25,11 @@ class Users extends Page
         return __('Users');
     }
 
+    public function getSubheading(): ?string
+    {
+        return __('Manage people who can access this workspace.');
+    }
+
     public static function canAccess(): bool
     {
         $tenantPermissionService = app(TenantPermissionService::class); // a bit ugly, but this is the Filament way :/

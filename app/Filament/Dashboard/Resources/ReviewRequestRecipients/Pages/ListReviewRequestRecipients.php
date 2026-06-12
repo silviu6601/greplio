@@ -10,6 +10,11 @@ class ListReviewRequestRecipients extends ListRecords
 {
     protected static string $resource = ReviewRequestRecipientResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('Manage eligible customers who can receive honest feedback requests.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [CreateAction::make()];

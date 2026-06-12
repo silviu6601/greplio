@@ -19,6 +19,11 @@ class ListBusinessProfileSnapshots extends ListRecords
 {
     protected static string $resource = BusinessProfileSnapshotResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('View Google profile data connected to each monitored location.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

@@ -20,6 +20,11 @@ class ListReviewReportabilityAnalyses extends ListRecords
 {
     protected static string $resource = ReviewReportabilityAnalysisResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('Review items that may need reporting, escalation, or special handling.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

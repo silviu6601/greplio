@@ -35,6 +35,9 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertSee('Set up Greplio')
             ->assertSee('Start by connecting your Google Business Profile')
             ->assertSee('Connect Google Business Profile')
+            ->assertSee('What you need first')
+            ->assertSee('Required')
+            ->assertSee('Optional / safe to skip for now')
             ->assertSee('Your plan includes 3 monitored locations. You have used 0.');
     }
 
@@ -67,15 +70,31 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertTrue($items['review_request_readiness']['completed']);
     }
 
-    public function test_dashboard_with_incomplete_setup_shows_start_here_card(): void
+    public function test_progress_bar_renders_visible_partial_progress_and_agrees_with_text(): void
+    {
+        [$tenant, $user] = $this->ownerWithSubscription(2);
+        Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        Livewire::test(SetupGreplio::class)
+            ->assertSee('2 of 8 complete')
+            ->assertSee('25%')
+            ->assertSee('data-setup-progress="25"', false)
+            ->assertSee('width: 25%; min-width: 0.5rem', false);
+    }
+
+    public function test_dashboard_with_incomplete_setup_shows_compact_start_here_card(): void
     {
         [$tenant, $user] = $this->ownerWithSubscription(1);
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('Start here: set up Greplio')
-            ->assertSee('Connect your first Google Business Profile so Greplio can import reviews, monitor risks, create tasks, and build your location dashboard.')
-            ->assertSee('Go to Setup Greplio');
+            ->assertSee('Finish setting up Greplio')
+            ->assertSee('Next: Connect or sync your Google Business Profile')
+            ->assertSee('Open setup guide')
+            ->assertSee('Minimize')
+            ->assertSee('Setup guide')
+            ->assertDontSee('How Greplio works');
     }
 
     public function test_setup_page_includes_how_it_works_numbered_steps_legend_and_subtitles(): void
@@ -87,12 +106,39 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertSee('How Greplio works')
             ->assertSee('Connect your Google Business Profile.')
             ->assertSee('Greplio imports location, profile, and review data.')
-            ->assertSee('Step 1: Connect your Google Business Profile')
-            ->assertSee('Step 7: View your dashboard')
+            ->assertSee('You can use QR review assets first, then configure email/SMS review requests later.')
+            ->assertSee('Greplio suggests profile and local SEO improvements, but does not post to Google automatically.')
+            ->assertSee('Step 1: Connect Google Business Profile')
+            ->assertSee('Step 5: QR Review Assets')
+            ->assertSee('Step 8: View your dashboard')
+            ->assertSee('Optional - easy first growth tool')
+            ->assertSee('Optional - safe to skip for now')
+            ->assertSee('AI replies are drafts and still require human review before publishing.')
             ->assertSee('Complete = ready')
             ->assertSee('Needs setup = action required')
+            ->assertSee('Safe to skip = optional for now')
             ->assertSee('Where each area fits')
             ->assertSee('See ratings, risks, tasks, and performance across locations.');
+    }
+
+    public function test_page_sources_include_navigation_subtitles_and_guidance_copy(): void
+    {
+        $expectations = [
+            app_path('Filament/Dashboard/Pages/Overview.php') => 'Track ratings, review trends, risks, tasks, and performance across locations.',
+            app_path('Filament/Dashboard/Pages/SetupGreplio.php') => 'Follow the required and optional steps to start monitoring your first location.',
+            app_path('Filament/Dashboard/Resources/Locations/Pages/ListLocations.php') => 'Manage the offices, clinics, stores, properties, or branches Greplio monitors.',
+            app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Pages/ListBusinessProfileSnapshots.php') => 'View Google profile data connected to each monitored location.',
+            app_path('Filament/Dashboard/Resources/ReviewRequestAssets/Pages/ListReviewRequestAssets.php') => 'Create QR signs and cards that ask customers for honest feedback.',
+            app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/Pages/ListReviewRequestCampaigns.php') => 'Optional and safe to skip while you use QR assets first.',
+            app_path('Filament/Dashboard/Resources/ReputationTasks/Pages/ListReputationTasks.php') => 'Assign and track reputation, review, and Google profile tasks for your team.',
+            app_path('Filament/Dashboard/Resources/BrandVoiceSettings/Pages/ListBrandVoiceSettings.php') => 'Set the tone, approved phrases, and words Greplio should avoid in reply drafts.',
+            app_path('Filament/Dashboard/Resources/IndustryOnboardingSettings/Pages/ListIndustryOnboardingSettings.php') => 'Choose your business type so templates, risks, tasks, and wording fit your industry.',
+            app_path('Filament/Dashboard/Resources/AiReplySettings/Pages/ListAiReplySettings.php') => 'Configure how Greplio drafts safe, brand-aware review responses.',
+        ];
+
+        foreach ($expectations as $path => $copy) {
+            $this->assertStringContainsString($copy, file_get_contents($path));
+        }
     }
 
     public function test_empty_states_explain_next_steps(): void
@@ -161,6 +207,8 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         $this->assertStringContainsString('The first action is always: `Connect Google Business Profile`.', $doc);
         $this->assertStringContainsString('Manual location add is secondary under More actions.', $doc);
+        $this->assertStringContainsString('Required, recommended, and optional setup are labeled separately.', $doc);
+        $this->assertStringContainsString('Page subtitles are short, one-sentence explanations of what the page does and what to expect.', $doc);
         $this->assertStringContainsString('Completion is calculated from existing tenant-scoped records.', $doc);
         $this->assertStringContainsString('Role-Aware Behavior', $doc);
         $this->assertStringContainsString('tomtoe6600@gmail.com', $doc);

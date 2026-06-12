@@ -10,6 +10,11 @@ class ListReviewRequestTemplates extends ListRecords
 {
     protected static string $resource = ReviewRequestTemplateResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('Create safe review request wording that asks for honest feedback only.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [CreateAction::make()];

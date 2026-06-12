@@ -29,6 +29,11 @@ class SetupGreplio extends Page
         return __('Setup Greplio');
     }
 
+    public function getSubheading(): ?string
+    {
+        return __('Follow the required and optional steps to start monitoring your first location.');
+    }
+
     /**
      * @return array<string, string>
      */

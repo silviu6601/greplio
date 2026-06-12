@@ -10,6 +10,11 @@ class ListAiReplySettings extends ListRecords
 {
     protected static string $resource = AiReplySettingResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('Configure how Greplio drafts safe, brand-aware review responses.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

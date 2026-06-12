@@ -8,4 +8,9 @@ use Filament\Resources\Pages\ListRecords;
 class ListLocationSeoSuggestions extends ListRecords
 {
     protected static string $resource = LocationSeoSuggestionResource::class;
+
+    public function getSubheading(): ?string
+    {
+        return __('Review suggested Google profile improvements. Confirm accuracy before publishing.');
+    }
 }

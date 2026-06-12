@@ -19,9 +19,9 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('Set up Greplio')
-            ->assertSee('0 of 7 complete')
-            ->assertSee('Connect Google Business Profile');
+            ->assertSee('Finish setting up Greplio')
+            ->assertSee('0 of 8 complete')
+            ->assertSee('Next: Connect or sync your Google Business Profile');
     }
 
     public function test_dashboard_widget_updates_progress(): void
@@ -33,8 +33,9 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('Set up Greplio')
-            ->assertSee('2 of 7 complete');
+            ->assertSee('Finish setting up Greplio')
+            ->assertSee('2 of 8 complete')
+            ->assertSee('25%');
     }
 
     public function test_dashboard_widget_is_hidden_for_restricted_user(): void

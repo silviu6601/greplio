@@ -22,10 +22,13 @@ class GreplioOnboardingChecklistServiceTest extends FeatureTest
 
         $items = $this->items($tenant, $user);
 
-        $this->assertCount(7, $items);
+        $this->assertCount(8, $items);
         $this->assertFalse($items['google_profile']['completed']);
         $this->assertFalse($items['confirm_location']['completed']);
         $this->assertSame('Connect Google Business Profile', $items['google_profile']['action_label']);
+        $this->assertSame('Required', $items['google_profile']['meta']['requirement_label']);
+        $this->assertSame('Optional - easy first growth tool', $items['qr_review_assets']['meta']['requirement_label']);
+        $this->assertSame('Optional - safe to skip for now', $items['review_request_readiness']['meta']['requirement_label']);
     }
 
     public function test_location_identity_or_review_sync_complete_profile_item(): void
