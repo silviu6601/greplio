@@ -40,7 +40,7 @@ class GreplioLocationMonitoringAuditCommandTest extends FeatureTest
             'place_id' => 'ChIJAuditSecretPlace',
             'cid' => '33333333333333333',
         ]);
-        ReviewSyncRun::factory()->create([
+        $completedReviewRun = ReviewSyncRun::factory()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
             'external_location_identity_id' => $identity->id,
@@ -48,12 +48,35 @@ class GreplioLocationMonitoringAuditCommandTest extends FeatureTest
             'status' => ReviewSyncStatus::COMPLETED,
             'raw_task_id' => 'task-secret-review',
         ]);
+        ReviewSyncRun::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::FAILED,
+            'raw_task_id' => 'task-secret-review-old-failed',
+        ]);
+        ReviewSyncRun::factory()->count(2)->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'task-secret-review-active-duplicate',
+        ]);
         BusinessProfileSyncRun::factory()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
             'external_location_identity_id' => $identity->id,
             'status' => ReviewSyncStatus::RUNNING,
             'raw_task_id' => 'task-secret-profile',
+        ]);
+        BusinessProfileSyncRun::factory()->count(2)->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'task-secret-profile-active-duplicate',
         ]);
         LocationSeoProviderTask::factory()->create([
             'tenant_id' => $tenant->id,
@@ -91,6 +114,7 @@ class GreplioLocationMonitoringAuditCommandTest extends FeatureTest
             'recommended_actions' => [],
             'generated_at' => now(),
         ]);
+        $completedReviewRun->touch();
 
         $exitCode = Artisan::call('greplio:location-monitoring-audit', [
             '--tenant' => $tenant->id,
@@ -103,7 +127,15 @@ class GreplioLocationMonitoringAuditCommandTest extends FeatureTest
         $this->assertStringContainsString('"provider_credentials_configured": true', $output);
         $this->assertStringContainsString('"external_identity_present": true', $output);
         $this->assertStringContainsString('"latest_review_sync_status": "completed"', $output);
+        $this->assertStringContainsString('"latest_review_completed_at":', $output);
+        $this->assertStringContainsString('"latest_review_failed_at":', $output);
+        $this->assertStringContainsString('"active_review_sync_runs_count": 2', $output);
+        $this->assertStringContainsString('"duplicate_active_review_sync_runs_count": 1', $output);
+        $this->assertStringContainsString('"latest_review_task_processed":', $output);
         $this->assertStringContainsString('"latest_business_profile_sync_status": "running"', $output);
+        $this->assertStringContainsString('"active_business_profile_sync_runs_count": 3', $output);
+        $this->assertStringContainsString('"duplicate_active_business_profile_sync_runs_count": 1', $output);
+        $this->assertStringContainsString('"pending_seo_provider_tasks_count": 1', $output);
         $this->assertStringContainsString('"report_count": 1', $output);
         $this->assertStringContainsString('"daily_monitoring_eligible": true', $output);
         $this->assertStringNotContainsString('secret-login', $output);

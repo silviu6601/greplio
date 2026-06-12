@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Constants\LocationStatus;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRiskAlertStatus;
+use App\Constants\ReviewSyncStatus;
 use App\Models\BusinessProfileSyncRun;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
@@ -48,8 +49,19 @@ class GreplioLocationMonitoringAuditCommand extends Command
                 ['active_monitored', $location['active_monitored'] ? 'yes' : 'no'],
                 ['external_identity_present', $location['external_identity_present'] ? 'yes' : 'no'],
                 ['latest_review_sync_status', $location['latest_review_sync_status']],
+                ['latest_review_completed_at', $location['latest_review_completed_at']],
+                ['latest_review_failed_at', $location['latest_review_failed_at']],
+                ['active_review_sync_runs_count', (string) $location['active_review_sync_runs_count']],
+                ['duplicate_active_review_sync_runs_count', (string) $location['duplicate_active_review_sync_runs_count']],
+                ['latest_review_task_processed', $location['latest_review_task_processed'] ? 'yes' : 'no'],
                 ['latest_business_profile_sync_status', $location['latest_business_profile_sync_status']],
+                ['latest_business_profile_completed_at', $location['latest_business_profile_completed_at']],
+                ['latest_business_profile_failed_at', $location['latest_business_profile_failed_at']],
+                ['active_business_profile_sync_runs_count', (string) $location['active_business_profile_sync_runs_count']],
+                ['duplicate_active_business_profile_sync_runs_count', (string) $location['duplicate_active_business_profile_sync_runs_count']],
+                ['latest_business_profile_task_processed', $location['latest_business_profile_task_processed'] ? 'yes' : 'no'],
                 ['latest_seo_provider_task_status', $location['latest_seo_provider_task_status']],
+                ['pending_seo_provider_tasks_count', (string) $location['pending_seo_provider_tasks_count']],
                 ['seo_suggestion_count', (string) $location['seo_suggestion_count']],
                 ['open_risk_alerts_count', (string) $location['open_risk_alerts_count']],
                 ['pending_reply_drafts_count', (string) $location['pending_reply_drafts_count']],
@@ -88,8 +100,19 @@ class GreplioLocationMonitoringAuditCommand extends Command
             'active_monitored' => $activeMonitored,
             'external_identity_present' => $externalIdentityPresent,
             'latest_review_sync_status' => $this->latestReviewSyncStatus($location),
+            'latest_review_completed_at' => $this->latestSyncRunTimestamp(ReviewSyncRun::class, $location, ReviewSyncStatus::COMPLETED),
+            'latest_review_failed_at' => $this->latestSyncRunTimestamp(ReviewSyncRun::class, $location, ReviewSyncStatus::FAILED),
+            'active_review_sync_runs_count' => $this->activeSyncRunsCount(ReviewSyncRun::class, $location),
+            'duplicate_active_review_sync_runs_count' => $this->duplicateActiveSyncRunsCount(ReviewSyncRun::class, $location),
+            'latest_review_task_processed' => $this->latestTaskProcessed(ReviewSyncRun::class, $location),
             'latest_business_profile_sync_status' => $this->latestBusinessProfileSyncStatus($location),
+            'latest_business_profile_completed_at' => $this->latestSyncRunTimestamp(BusinessProfileSyncRun::class, $location, ReviewSyncStatus::COMPLETED),
+            'latest_business_profile_failed_at' => $this->latestSyncRunTimestamp(BusinessProfileSyncRun::class, $location, ReviewSyncStatus::FAILED),
+            'active_business_profile_sync_runs_count' => $this->activeSyncRunsCount(BusinessProfileSyncRun::class, $location),
+            'duplicate_active_business_profile_sync_runs_count' => $this->duplicateActiveSyncRunsCount(BusinessProfileSyncRun::class, $location),
+            'latest_business_profile_task_processed' => $this->latestTaskProcessed(BusinessProfileSyncRun::class, $location),
             'latest_seo_provider_task_status' => $this->latestSeoProviderTaskStatus($location),
+            'pending_seo_provider_tasks_count' => $this->pendingSeoProviderTasksCount($location),
             'seo_suggestion_count' => LocationSeoSuggestion::query()->where('tenant_id', $location->tenant_id)->where('location_id', $location->id)->count(),
             'open_risk_alerts_count' => ReviewRiskAlert::query()->where('tenant_id', $location->tenant_id)->where('location_id', $location->id)->where('status', ReviewRiskAlertStatus::OPEN)->count(),
             'pending_reply_drafts_count' => ReviewReplyDraft::query()->where('tenant_id', $location->tenant_id)->where('location_id', $location->id)->whereIn('status', [ReviewReplyDraftStatus::DRAFT, ReviewReplyDraftStatus::PENDING_REVIEW, ReviewReplyDraftStatus::NEEDS_APPROVAL])->count(),
@@ -140,6 +163,74 @@ class GreplioLocationMonitoringAuditCommand extends Command
             ->where('location_id', $location->id)
             ->latest('updated_at')
             ->value('status') ?? 'none');
+    }
+
+    /**
+     * @param  class-string<ReviewSyncRun|BusinessProfileSyncRun>  $model
+     */
+    private function latestSyncRunTimestamp(string $model, Location $location, string $status): string
+    {
+        $run = $model::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('status', $status)
+            ->latest('updated_at')
+            ->first();
+
+        return $run?->updated_at?->toISOString() ?? 'none';
+    }
+
+    /**
+     * @param  class-string<ReviewSyncRun|BusinessProfileSyncRun>  $model
+     */
+    private function activeSyncRunsCount(string $model, Location $location): int
+    {
+        return $model::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereIn('status', [ReviewSyncStatus::PENDING, ReviewSyncStatus::RUNNING])
+            ->count();
+    }
+
+    /**
+     * @param  class-string<ReviewSyncRun|BusinessProfileSyncRun>  $model
+     */
+    private function duplicateActiveSyncRunsCount(string $model, Location $location): int
+    {
+        return $model::query()
+            ->selectRaw('raw_task_id, count(*) as duplicate_count')
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereIn('status', [ReviewSyncStatus::PENDING, ReviewSyncStatus::RUNNING])
+            ->whereNotNull('raw_task_id')
+            ->groupBy('raw_task_id')
+            ->havingRaw('count(*) > 1')
+            ->get()
+            ->sum(fn (object $row): int => max(0, (int) $row->duplicate_count - 1));
+    }
+
+    /**
+     * @param  class-string<ReviewSyncRun|BusinessProfileSyncRun>  $model
+     */
+    private function latestTaskProcessed(string $model, Location $location): bool
+    {
+        $run = $model::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereNotNull('raw_task_id')
+            ->latest('updated_at')
+            ->first();
+
+        return $run !== null && in_array($run->status, [ReviewSyncStatus::COMPLETED, ReviewSyncStatus::FAILED], true);
+    }
+
+    private function pendingSeoProviderTasksCount(Location $location): int
+    {
+        return LocationSeoProviderTask::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereIn('status', ['pending', 'running'])
+            ->count();
     }
 
     private function latestReportStatus(?Tenant $tenant): string

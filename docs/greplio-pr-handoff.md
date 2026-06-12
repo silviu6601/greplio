@@ -17,6 +17,7 @@
 - Tenant-facing product help lives under `Documentation` > `How Greplio Works`. Keep it current when modules, setup order, safety copy, or navigation labels change.
 - Connecting a Google location dispatches `BootstrapLocationMonitoringJob`, which bootstraps monitoring through `LocationBootstrapService`: latest 10 reviews, business profile sync, SEO snapshot, local event discovery, SEO suggestions, notification defaults, review request templates, growth plan state, and recommended task generation where existing data supports it.
 - Monitoring settings are advanced and hidden from normal tenant navigation. Greplio monitors active connected locations daily by default.
+- DataForSEO review/profile processing is safe when pingbacks and `tasks_ready` polling overlap: jobs lock per task/run, skip completed runs, skip non-forced failed runs, and avoid duplicate automatic reply drafts for the same review.
 - Staging commands available: `greplio:staging-smoke-test` and `greplio:seed-demo-data`.
 - Billing docs: `docs/greplio-location-based-billing-audit.md` and `docs/greplio-location-based-pricing.md`.
 - Billing readiness command: `php artisan greplio:billing-readiness` and `php artisan greplio:billing-readiness --tenant=TENANT`.
@@ -88,6 +89,7 @@
 - With no locations, confirm the dashboard shows one compact `Finish setting up Greplio` summary with progress, `Open setup guide`, and minimize behavior. The first setup action is `Connect Google Business Profile`, manual add is secondary, and the plan location limit is shown on the setup guide.
 - On `Connect Google Business Profile`, confirm the search field tells the customer to start typing the public business/location name or address. Saving redirects to Locations. `Save and add another location` saves and clears the form for the next location.
 - After saving a connected location, confirm the success message says Greplio is starting review, profile, and SEO monitoring. Run `greplio:location-monitoring-audit` and confirm statuses are sanitized and daily monitoring is eligible.
+- After DataForSEO pingbacks arrive, run `greplio:location-monitoring-audit --tenant=<id> --location=<id> --json` and confirm duplicate active review/profile sync counts are zero. Older failed runs are usually safe to leave alone when a newer completed run exists.
 - Confirm `Advanced Monitoring Settings` is not visible to a normal tenant owner and is available only for intended app-admin/debug diagnostics.
 - Confirm `Setup Greplio` labels required, recommended, optional, and safe-to-skip steps. QR assets are optional/easy first growth, review requests are optional/safe to skip, SEO suggestions are advisory, and AI replies are drafts requiring human review.
 - Log in as HQ/admin and inspect Overview, onboarding progress, scorecards, locations, reviews, drafts, alerts, tasks, notifications, reports, and request flows.

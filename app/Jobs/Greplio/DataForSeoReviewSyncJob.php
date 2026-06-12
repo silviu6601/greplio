@@ -11,6 +11,7 @@ use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoReviewProvider;
 use App\Services\Greplio\ReviewSyncService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
 
 class DataForSeoReviewSyncJob implements ShouldQueue
 {
@@ -55,6 +56,7 @@ class DataForSeoReviewSyncJob implements ShouldQueue
         }
         $identity = $this->externalLocationIdentity($location);
         $options = $this->options;
+        $syncRun = null;
 
         if ($this->reviewSyncRunId !== null) {
             $syncRun = ReviewSyncRun::query()
@@ -71,7 +73,29 @@ class DataForSeoReviewSyncJob implements ShouldQueue
             }
         }
 
-        $syncRun = $reviewSyncService->sync($location, $provider, $identity, $options);
+        $lock = Cache::lock($this->lockKey($location, $identity, $syncRun), 300);
+
+        if (! $lock->get()) {
+            $this->logSkip($diagnosticsLogger, 'lock_contended', $location, $syncRun);
+
+            return;
+        }
+
+        try {
+            if ($syncRun !== null) {
+                $syncRun->refresh();
+
+                if ($this->shouldSkipTerminalRun($syncRun)) {
+                    $this->logSkip($diagnosticsLogger, 'terminal_status_'.$syncRun->status, $location, $syncRun);
+
+                    return;
+                }
+            }
+
+            $syncRun = $reviewSyncService->sync($location, $provider, $identity, $options);
+        } finally {
+            $lock->release();
+        }
 
         if ($syncRun->status === ReviewSyncStatus::RUNNING && filled($syncRun->raw_task_id)) {
             if ($this->shouldFailMissingTask($syncRun)) {
@@ -146,5 +170,45 @@ class DataForSeoReviewSyncJob implements ShouldQueue
         $startedAt = $syncRun->started_at ?? $syncRun->created_at;
 
         return $startedAt !== null && $startedAt->lte(now()->subMinutes(30));
+    }
+
+    private function shouldSkipTerminalRun(ReviewSyncRun $syncRun): bool
+    {
+        if ($syncRun->status === ReviewSyncStatus::COMPLETED) {
+            return true;
+        }
+
+        return $syncRun->status === ReviewSyncStatus::FAILED
+            && ! (bool) ($this->options['force'] ?? false);
+    }
+
+    private function lockKey(Location $location, ?ExternalLocationIdentity $identity, ?ReviewSyncRun $syncRun): string
+    {
+        if ($syncRun !== null && filled($syncRun->raw_task_id)) {
+            return 'greplio:dataforseo:reviews:task:'.hash('sha256', (string) $syncRun->raw_task_id);
+        }
+
+        if ($syncRun !== null) {
+            return 'greplio:dataforseo:reviews:sync-run:'.$syncRun->id;
+        }
+
+        return sprintf(
+            'greplio:dataforseo:reviews:location:%d:identity:%s',
+            $location->id,
+            $identity?->id ?? 'none',
+        );
+    }
+
+    private function logSkip(DataForSeoDiagnosticsLogger $diagnosticsLogger, string $decision, Location $location, ?ReviewSyncRun $syncRun): void
+    {
+        $diagnosticsLogger->debug('dataforseo.reviews.sync_job.skipped', [
+            'decision' => $decision,
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'sync_run_id' => $syncRun?->id,
+            'status' => $syncRun?->status,
+            'has_task_id' => filled($syncRun?->raw_task_id),
+            'task_fingerprint' => filled($syncRun?->raw_task_id) ? substr(hash('sha256', (string) $syncRun->raw_task_id), 0, 12) : null,
+        ]);
     }
 }

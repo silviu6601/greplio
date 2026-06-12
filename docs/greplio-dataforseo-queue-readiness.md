@@ -50,6 +50,8 @@ Horizon processes `default`, `dataforseo`, and `seo` queues through the existing
 - Pending DataForSEO Location SEO provider tasks are reused by task id, preventing duplicate task submissions on retry.
 - Review/business profile jobs reuse `raw_task_id` from sync runs where available.
 - Bootstrap creates pending review/profile sync-run records before dispatch and then skips recent/running review/profile sync runs plus pending SEO provider tasks so retries do not create duplicate active provider tasks.
+- DataForSEO pingbacks and `tasks_ready` polling can both dispatch the same review/profile sync run. The queued jobs now take a short lock per provider task or sync run, reload the run, skip completed runs, and skip failed runs unless an explicit force/retry path is used.
+- Automatic review reply draft generation uses a per-review lock and reuses an existing draft for the same review unless an intentional regeneration action is used.
 - Provider errors are stored or logged in sanitized form; credentials and raw secret-bearing payloads must not be printed.
 
 ## Production Process Model
@@ -64,5 +66,12 @@ Horizon processes `default`, `dataforseo`, and `seo` queues through the existing
 
 - Run `php artisan greplio:failed-jobs-audit --json` for the base sanitized failed-job and provider-task summary.
 - Run `php artisan greplio:failed-jobs-audit --include-seo-data --json` for DataForSEO/SEO failed job counts, pending/completed/stale Location SEO provider tasks, latest provider runs, and recent sanitized provider errors.
-- Run `php artisan greplio:location-monitoring-audit --tenant=TENANT --location=LOCATION --json` for safe location monitoring readiness, latest statuses, report count, daily eligibility, and next action.
+- Run `php artisan greplio:location-monitoring-audit --tenant=TENANT --location=LOCATION --json` for safe location monitoring readiness, duplicate active sync-run counts, latest completed/failed sync timestamps, report count, daily eligibility, and next action.
 - Run `php artisan greplio:dataforseo-live-check --tenant=TENANT --operation=all` for a no-HTTP dry run, then add `--execute --confirm-live-provider` in staging only when real DataForSEO verification is intended. See `docs/greplio-dataforseo-inventory.md` and `docs/greplio-dataforseo-live-test-runbook.md`.
+
+## Stale Failed Runs
+
+- Do not delete old failed review/profile sync runs automatically. They are useful audit records.
+- If a newer completed run exists for the same location, an older failed run is usually safe to ignore.
+- Retry a failed run only through an explicit retry/force action after checking provider readiness and location identity.
+- Use `greplio:location-monitoring-audit` after adding a location or after a pingback/poller race to confirm there are no duplicate active runs and that the latest task is already processed.

@@ -12,7 +12,7 @@
 - Location-based billing setup and limits are documented in `docs/greplio-location-based-pricing.md`; audit details are in `docs/greplio-location-based-billing-audit.md`.
 - Use `php artisan greplio:failed-jobs-audit --json` for sanitized DataForSEO/SEO failed-job and provider-task diagnostics.
 - Use `php artisan greplio:failed-jobs-audit --include-seo-data` for a deeper DataForSEO/SEO queue and provider-task summary.
-- Use `php artisan greplio:location-monitoring-audit --tenant=<id> --location=<id> --json` for safe per-location bootstrap/daily monitoring readiness.
+- Use `php artisan greplio:location-monitoring-audit --tenant=<id> --location=<id> --json` for safe per-location bootstrap/daily monitoring readiness, duplicate active sync-run counts, and latest completed/failed sync timestamps.
 - `/horizon is admin-only`; only authenticated SaaSykit admin users should access queue/job details.
 - Horizon uses the `web` guard/session stack and then the admin-only Horizon gate; Greplio removes Horizon's Sentinel middleware because `dev.greplio.com` can run with `APP_ENV=local` and otherwise receive a pre-gate 401.
 - If `Gate::forUser($admin)->allows('viewHorizon')` is true but the browser shows 401, check web middleware, session domain, APP_URL, secure cookies, browser cookies, and the runtime `horizon` middleware group.
@@ -43,6 +43,7 @@
 - `App\Mail\Greplio\HqReportMail`
 
 Jobs store tenant or location identifiers through their target records, re-query tenant-scoped records before work, and should be retried by the queue worker rather than manually re-run with edited payloads.
+DataForSEO review/profile jobs are idempotent across pingback and `tasks_ready` poller overlap: they lock per task/run, skip completed runs, and skip failed runs unless a deliberate force/retry path is used.
 
 ## External Services
 
@@ -68,6 +69,7 @@ Jobs store tenant or location identifiers through their target records, re-query
 - Confirm scheduled campaigns do not resend recipients after completion.
 - Confirm overdue task reminders skip completed tasks and respect cooldown.
 - Confirm weekly reports are sent once per tenant/user/week/channel and assigned managers receive only assigned-location data. Use `--channels=email` for the canonical PDF path and sandbox/fake endpoints for SMS, Slack, and Teams notices.
+- After a DataForSEO pingback or poller retry, run `php artisan greplio:location-monitoring-audit --tenant=<id> --location=<id> --json` and confirm duplicate active review/profile sync counts are zero. Older failed runs can remain if a newer completed run exists.
 
 ## Known Limitations
 

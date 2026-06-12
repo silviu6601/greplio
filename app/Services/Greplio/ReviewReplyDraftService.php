@@ -24,6 +24,7 @@ use App\Services\Greplio\ReviewReplies\ReviewReplyGeneratorResolver;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -387,66 +388,85 @@ class ReviewReplyDraftService
         $strategy = $this->replyStrategy($review, $analysisResult);
         $requiresApproval = $this->requiresApproval($review, $analysisResult, $aiReplySettings);
         $status = $this->draftStatus($review, $analysisResult, $aiReplySettings);
-        $generation = $this->generateDraft($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $options, $aiReplySettings);
-        $generationResult = $generation['result'];
+        $lock = Cache::lock('greplio:review-reply-drafts:review:'.$review->id, 60);
 
-        $draft = ReviewReplyDraft::query()
+        if (! $lock->get()) {
+            return $this->existingDraftForReview($review);
+        }
+
+        try {
+            $draft = $this->existingDraftForReview($review);
+
+            if ($draft !== null && $draft->status === ReviewReplyDraftStatus::APPROVED && ! $force) {
+                return $draft;
+            }
+
+            if ($draft !== null && $analysisResult !== null && $draft->review_analysis_result_id === $analysisResult->id && ! $force) {
+                return $draft;
+            }
+
+            if ($draft !== null && $analysisResult === null && ! $force) {
+                return $draft;
+            }
+
+            $generation = $this->generateDraft($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $options, $aiReplySettings);
+            $generationResult = $generation['result'];
+
+            $attributes = [
+                'tenant_id' => $review->tenant_id,
+                'location_id' => $review->location_id,
+                'review_id' => $review->id,
+                'review_analysis_result_id' => $analysisResult?->id,
+                'review_risk_alert_id' => $riskAlert?->id,
+                'status' => $status,
+                'draft_text' => $generation['draft_text'],
+                'generator_slug' => $generationResult->provider,
+                'source' => $generationResult->provider,
+                'tone' => $brandVoice?->tone,
+                'language' => $analysisResult?->detected_language ?? $review->original_language,
+                'risk_level' => $analysisResult?->risk_level,
+                'sentiment' => $analysisResult?->sentiment ?? $review->sentiment,
+                'reply_strategy' => $strategy,
+                'requires_approval' => $requiresApproval,
+                'approved_by_user_id' => null,
+                'approved_at' => null,
+                'rejected_by_user_id' => null,
+                'rejected_at' => null,
+                'rejection_reason' => null,
+                'publish_status' => ReviewReplyPublishStatus::NOT_READY,
+                'approved_for_publish_at' => null,
+                'approved_for_publish_by' => null,
+                'publish_blocked_reason' => null,
+                'published_at' => null,
+                'published_by' => null,
+                'external_publish_reference' => null,
+                'publish_metadata' => null,
+                'metadata' => $this->metadata($review, $analysisResult, $brandVoice, $riskAlert, $generationResult, $generation['metadata'], $aiReplySettings),
+            ];
+
+            if ($draft === null) {
+                $draft = ReviewReplyDraft::query()->create($attributes);
+                $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_CREATED, null, $draft->status, 'Draft created.');
+            } else {
+                $fromStatus = $draft->status;
+                $draft->update($attributes);
+                $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_REGENERATED, $fromStatus, $draft->status, 'Draft regenerated.');
+            }
+
+            $this->createOrUpdateTask($draft->refresh(), $analysisResult);
+
+            return $draft->refresh();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function existingDraftForReview(Review $review): ?ReviewReplyDraft
+    {
+        return ReviewReplyDraft::query()
             ->where('tenant_id', $review->tenant_id)
             ->where('review_id', $review->id)
             ->first();
-
-        if ($draft !== null && $draft->status === ReviewReplyDraftStatus::APPROVED && ! $force) {
-            return $draft;
-        }
-
-        if ($draft !== null && $analysisResult !== null && $draft->review_analysis_result_id === $analysisResult->id && ! $force) {
-            return $draft;
-        }
-
-        $attributes = [
-            'tenant_id' => $review->tenant_id,
-            'location_id' => $review->location_id,
-            'review_id' => $review->id,
-            'review_analysis_result_id' => $analysisResult?->id,
-            'review_risk_alert_id' => $riskAlert?->id,
-            'status' => $status,
-            'draft_text' => $generation['draft_text'],
-            'generator_slug' => $generationResult->provider,
-            'source' => $generationResult->provider,
-            'tone' => $brandVoice?->tone,
-            'language' => $analysisResult?->detected_language ?? $review->original_language,
-            'risk_level' => $analysisResult?->risk_level,
-            'sentiment' => $analysisResult?->sentiment ?? $review->sentiment,
-            'reply_strategy' => $strategy,
-            'requires_approval' => $requiresApproval,
-            'approved_by_user_id' => null,
-            'approved_at' => null,
-            'rejected_by_user_id' => null,
-            'rejected_at' => null,
-            'rejection_reason' => null,
-            'publish_status' => ReviewReplyPublishStatus::NOT_READY,
-            'approved_for_publish_at' => null,
-            'approved_for_publish_by' => null,
-            'publish_blocked_reason' => null,
-            'published_at' => null,
-            'published_by' => null,
-            'external_publish_reference' => null,
-            'publish_metadata' => null,
-            'metadata' => $this->metadata($review, $analysisResult, $brandVoice, $riskAlert, $generationResult, $generation['metadata'], $aiReplySettings),
-        ];
-
-        if ($draft === null) {
-            $draft = ReviewReplyDraft::query()->create($attributes);
-            $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_CREATED, null, $draft->status, 'Draft created.');
-        } else {
-            $fromStatus = $draft->status;
-            $draft->update($attributes);
-            $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_REGENERATED, $fromStatus, $draft->status, 'Draft regenerated.');
-        }
-
-        $this->createOrUpdateTask($draft->refresh(), $analysisResult);
-
-        return $draft->refresh();
     }
 
     /**
