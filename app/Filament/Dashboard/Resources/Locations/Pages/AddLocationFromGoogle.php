@@ -46,12 +46,24 @@ class AddLocationFromGoogle extends Page
 
     public function getTitle(): string|Htmlable
     {
-        return __('Add Location from Google');
+        return __('Connect Google Business Profile');
     }
 
     public function getHeading(): string|Htmlable
     {
-        return __('Add Location from Google');
+        return __('Connect Google Business Profile');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getBreadcrumbs(): array
+    {
+        return [
+            LocationResource::getUrl('index') => __('Business Profiles'),
+            self::getUrl() => __('Setup Greplio'),
+            __('Connect Google Business Profile'),
+        ];
     }
 
     protected function getHeaderActions(): array

@@ -45,7 +45,7 @@ The SaaSykit Filament Onboarding plugin is not currently registered as a mandato
 
 Incomplete Greplio onboarding should show setup paths or empty states. It should not hide all MVP modules from the tenant owner.
 
-Tenant owners and HQ admins see `Start Here` > `Setup Greplio` with the full first-use checklist. The first action is `Add your first location`.
+Tenant owners and HQ admins see `Start Here` > `Setup Greplio` with the full first-use checklist. `Start Here` appears above Team Management. The first action is `Connect Google Business Profile`; manual location add is a secondary More actions fallback.
 
 Location managers see assigned-location and task guidance only. Staff users see task/review-request helper guidance. Read-only users see dashboard/report guidance only. These users should not see owner-only setup actions such as adding the first location, choosing industry setup, configuring brand voice, or configuring tenant sender settings unless their tenant permissions explicitly allow those actions.
 

@@ -30,6 +30,17 @@ class SetupGreplio extends Page
     }
 
     /**
+     * @return array<string, string>
+     */
+    public function getBreadcrumbs(): array
+    {
+        return [
+            self::getUrl() => __('Start Here'),
+            __('Setup Greplio'),
+        ];
+    }
+
+    /**
      * @return array{items: array<int, array<string, mixed>>, completed: int, total: int, percent: int, next: array<string, mixed>|null, owner_setup: bool}|null
      */
     public function setupData(): ?array

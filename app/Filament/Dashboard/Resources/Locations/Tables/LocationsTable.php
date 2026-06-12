@@ -19,6 +19,7 @@ use App\Services\Greplio\DataForSeoLocationSyncDispatchService;
 use App\Services\Greplio\Reporting\LocationScorecardService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -189,18 +190,22 @@ class LocationsTable
                 ]),
             ])
             ->emptyStateHeading(__('No locations yet'))
-            ->emptyStateDescription(__('Start by adding your first location. Locations are the businesses, properties, or offices Greplio monitors. After one is added, Greplio can connect profile data, sync reviews, build scorecards, and create tasks.'))
+            ->emptyStateDescription(__('Add location from Google. Search or connect your Google Business Profile so Greplio can start monitoring reviews and profile health. A location is one business, office, clinic, property, or branch Greplio monitors. Your plan controls how many active monitored locations you can add.'))
             ->emptyStateActions([
-                Action::make('addFirstLocation')
-                    ->label(__('Add your first location'))
-                    ->url(fn (): string => LocationResource::getUrl('create'))
-                    ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS))
-                    ->button(),
                 Action::make('connectGoogleLocation')
-                    ->label(__('Search Google profile'))
+                    ->label(__('Add location from Google'))
                     ->url(fn (): string => LocationResource::getUrl('add-from-google'))
                     ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS))
-                    ->color('gray'),
+                    ->button(),
+                ActionGroup::make([
+                    Action::make('addManually')
+                        ->label(__('Add manually'))
+                        ->url(fn (): string => LocationResource::getUrl('create'))
+                        ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS)),
+                ])
+                    ->label(__('More actions'))
+                    ->icon('heroicon-o-ellipsis-vertical')
+                    ->iconButton(),
             ]);
     }
 

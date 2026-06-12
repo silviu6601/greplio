@@ -23,9 +23,9 @@ class GreplioOnboardingChecklistServiceTest extends FeatureTest
         $items = $this->items($tenant, $user);
 
         $this->assertCount(7, $items);
-        $this->assertFalse($items['first_location']['completed']);
-        $this->assertFalse($items['business_profile_identity']['completed']);
-        $this->assertSame('Add your first location', $items['first_location']['action_label']);
+        $this->assertFalse($items['google_profile']['completed']);
+        $this->assertFalse($items['confirm_location']['completed']);
+        $this->assertSame('Connect Google Business Profile', $items['google_profile']['action_label']);
     }
 
     public function test_location_identity_or_review_sync_complete_profile_item(): void
@@ -37,8 +37,8 @@ class GreplioOnboardingChecklistServiceTest extends FeatureTest
 
         $items = $this->items($tenant, $user);
 
-        $this->assertTrue($items['first_location']['completed']);
-        $this->assertTrue($items['business_profile_identity']['completed']);
+        $this->assertTrue($items['google_profile']['completed']);
+        $this->assertTrue($items['confirm_location']['completed']);
     }
 
     public function test_industry_brand_voice_and_review_request_readiness_complete_setup_items(): void
@@ -79,7 +79,7 @@ class GreplioOnboardingChecklistServiceTest extends FeatureTest
 
         $items = $this->items($tenant, $user);
 
-        $this->assertNull($items['first_location']['action_url']);
+        $this->assertNull($items['google_profile']['action_url']);
         $this->assertNull($items['review_request_readiness']['action_url']);
     }
 
@@ -93,7 +93,7 @@ class GreplioOnboardingChecklistServiceTest extends FeatureTest
 
         $items = $this->items($tenant, $user);
 
-        $this->assertFalse($items['business_profile_identity']['completed']);
+        $this->assertFalse($items['google_profile']['completed']);
         $this->assertFalse($items['review_request_readiness']['completed']);
     }
 

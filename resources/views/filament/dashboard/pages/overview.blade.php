@@ -70,6 +70,26 @@
 
     <div class="space-y-6">
         @if ($onboarding !== null)
+            @if ($onboarding['completed'] < $onboarding['total'])
+                <section class="rounded-lg border border-teal-200 bg-teal-50 p-5 shadow-sm dark:border-teal-900/60 dark:bg-teal-950/40" data-greplio-dashboard-start-here>
+                    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                        <div class="max-w-3xl">
+                            <p class="text-sm font-medium text-teal-800 dark:text-teal-200">{{ __('Start Here') }}</p>
+                            <h2 class="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{{ __('Start here: set up Greplio') }}</h2>
+                            <p class="mt-2 text-sm text-teal-900 dark:text-teal-100">
+                                {{ __('Connect your first Google Business Profile so Greplio can import reviews, monitor risks, create tasks, and build your location dashboard.') }}
+                            </p>
+                            <p class="mt-2 text-sm text-teal-800 dark:text-teal-200">
+                                {{ __('Setup usually starts with connecting a Google Business Profile. You can add a location manually later if needed.') }}
+                            </p>
+                        </div>
+                        <a href="{{ \App\Filament\Dashboard\Pages\SetupGreplio::getUrl() }}" class="inline-flex shrink-0 items-center justify-center rounded-md bg-gray-950 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
+                            {{ __('Go to Setup Greplio') }}
+                        </a>
+                    </div>
+                </section>
+            @endif
+
             <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-greplio-onboarding-checklist>
                 <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                     <div class="min-w-0">
@@ -96,9 +116,9 @@
                         {{ __('Setup complete. Greplio is ready for daily reputation operations.') }}
                     </p>
                 @else
-                    @if (($onboarding['next'][0]['key'] ?? null) === 'first_location')
+                    @if (($onboarding['next'][0]['key'] ?? null) === 'google_profile')
                         <p class="mt-4 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-900 ring-1 ring-sky-700/10 dark:bg-sky-500/10 dark:text-sky-100 dark:ring-sky-400/20">
-                            {{ __('Start by adding your first location. Greplio needs at least one location before it can monitor reviews, build scorecards, and create tasks.') }}
+                            {{ __('Start by connecting your Google Business Profile. Greplio uses it to confirm the location, import reviews, monitor risks, and build scorecards.') }}
                         </p>
                     @endif
                     <div class="mt-4 grid gap-3 lg:grid-cols-3">

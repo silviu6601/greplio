@@ -73,6 +73,7 @@ class ReviewRequestAssetResource extends Resource
                                 TextInput::make('review_link')
                                     ->label(__('Review Link'))
                                     ->helperText(__('Paste the public review link customers should open after scanning the QR code.'))
+                                    ->placeholder(__('https://g.page/r/.../review'))
                                     ->url()
                                     ->required()
                                     ->maxLength(2048)

@@ -53,13 +53,14 @@
                         class="mt-2 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm file:mr-4 file:rounded-md file:border-0 file:bg-primary-600 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white"
                         id="csv_file"
                         name="csv_file"
+                        title="{{ __('Upload customers who gave permission to receive review requests.') }}"
                         type="file"
                     >
                     @error('csv_file')
                         <p class="mt-2 text-sm text-danger-600 dark:text-danger-400">{{ $message }}</p>
                     @enderror
                     <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                        {{ __('Accepted: CSV or TXT, up to 5 MB.') }}
+                        {{ __('Accepted: CSV or TXT, up to 5 MB. Only include customers who gave permission to receive review requests.') }}
                     </p>
                 </div>
 

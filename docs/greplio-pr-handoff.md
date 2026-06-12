@@ -11,7 +11,7 @@
 ## Feature Summary
 
 - Tenant-scoped Greplio locations, external profile identities, business profile snapshots, reviews, review sync runs, reply drafts, risk alerts, reportability analysis, review request templates/campaigns/recipients, QR assets, reputation tasks, notifications, weekly reports, scorecards, onboarding, location assignments, and staging demo data.
-- First-use onboarding lives in the tenant dashboard at `Start Here` > `Setup Greplio`. It uses existing tenant data for completion and makes `Add your first location` the first action.
+- First-use onboarding lives in the tenant dashboard at `Start Here` > `Setup Greplio`. It uses existing tenant data for completion, shows `Start Here` above Team Management, and makes `Connect Google Business Profile` the first action. Manual location add and DataForSEO/debug checks stay secondary under More actions.
 - Staging commands available: `greplio:staging-smoke-test` and `greplio:seed-demo-data`.
 - Billing docs: `docs/greplio-location-based-billing-audit.md` and `docs/greplio-location-based-pricing.md`.
 - Billing readiness command: `php artisan greplio:billing-readiness` and `php artisan greplio:billing-readiness --tenant=TENANT`.
@@ -76,7 +76,7 @@
 ## Manual QA Checklist
 
 - Log in as the paid tenant owner for `tomtoe6600@gmail.com` and confirm `Start Here` > `Setup Greplio` is visible.
-- With no locations, confirm the first setup action is `Add your first location` and the plan location limit is shown.
+- With no locations, confirm the dashboard shows `Start here: set up Greplio`, the first setup action is `Connect Google Business Profile`, manual add is secondary, and the plan location limit is shown.
 - Log in as HQ/admin and inspect Overview, onboarding progress, scorecards, locations, reviews, drafts, alerts, tasks, notifications, reports, and request flows.
 - Inspect Healthy, Watch, and At-risk demo locations.
 - Create or review a safe review request campaign with sandbox/fake recipients only.

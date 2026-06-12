@@ -52,7 +52,7 @@ class GreplioLocationBillingLimitTest extends FeatureTest
 
         $items = collect(app(GreplioOnboardingChecklistService::class)->checklistForTenant($tenant, $user))->keyBy('key');
 
-        $this->assertSame('Your plan includes 2 monitored locations. You have used 1.', $items['first_location']['meta']['plan_limit']);
+        $this->assertSame('Your plan includes 2 monitored locations. You have used 1.', $items['google_profile']['meta']['plan_limit']);
     }
 
     public function test_tenant_at_limit_cannot_add_monitored_location(): void

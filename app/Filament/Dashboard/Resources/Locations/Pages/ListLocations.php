@@ -7,6 +7,7 @@ use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Services\Greplio\DataForSeoConnectionCheckService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -19,25 +20,35 @@ class ListLocations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('checkDataForSeoConnection')
-                ->label(__('Check DataForSEO Connection'))
-                ->icon('heroicon-o-signal')
-                ->visible(fn (): bool => self::canManageReviewSyncs())
-                ->action(function (DataForSeoConnectionCheckService $connectionCheckService): void {
-                    $result = $connectionCheckService->check();
-                    $notification = Notification::make();
-
-                    ($result['ok'] ? $notification->success() : $notification->warning())
-                        ->title($result['title'])
-                        ->body($result['message'])
-                        ->send();
-                }),
             Action::make('addLocationFromGoogle')
-                ->label(__('Add Location from Google'))
+                ->label(__('Add location from Google'))
                 ->icon('heroicon-o-map-pin')
+                ->tooltip(__('Search or connect your Google Business Profile so Greplio can confirm the location and start monitoring.'))
                 ->url(LocationResource::getUrl('add-from-google'))
                 ->visible(fn (): bool => LocationResource::canCreate()),
-            CreateAction::make(),
+            ActionGroup::make([
+                CreateAction::make()
+                    ->label(__('Add manually'))
+                    ->tooltip(__('Use manual setup only when Google data is not available yet.')),
+                Action::make('checkDataForSeoConnection')
+                    ->label(__('Check DataForSEO connection'))
+                    ->icon('heroicon-o-signal')
+                    ->tooltip(__('Admin/debug check for provider readiness. Normal setup starts with Google profile search.'))
+                    ->visible(fn (): bool => self::canManageReviewSyncs() && self::canUseDebugActions())
+                    ->action(function (DataForSeoConnectionCheckService $connectionCheckService): void {
+                        $result = $connectionCheckService->check();
+                        $notification = Notification::make();
+
+                        ($result['ok'] ? $notification->success() : $notification->warning())
+                            ->title($result['title'])
+                            ->body($result['message'])
+                            ->send();
+                    }),
+            ])
+                ->label(__('More actions'))
+                ->icon('heroicon-o-ellipsis-vertical')
+                ->iconButton()
+                ->visible(fn (): bool => LocationResource::canCreate() || (self::canManageReviewSyncs() && self::canUseDebugActions())),
         ];
     }
 
@@ -52,5 +63,11 @@ class ListLocations extends ListRecords
             auth()->user(),
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
         );
+    }
+
+    private static function canUseDebugActions(): bool
+    {
+        return (auth()->user()?->isAdmin() ?? false)
+            || filter_var(config('services.dataforseo.debug', false), FILTER_VALIDATE_BOOL);
     }
 }

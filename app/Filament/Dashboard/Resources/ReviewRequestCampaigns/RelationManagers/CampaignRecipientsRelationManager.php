@@ -138,6 +138,7 @@ class CampaignRecipientsRelationManager extends RelationManager
                     Action::make('selectAllEligible')
                         ->label(__('Select All Eligible'))
                         ->icon('heroicon-o-check-circle')
+                        ->tooltip(__('Select leads that have consent, a usable contact method, and have not opted out.'))
                         ->action(fn () => $this->selectEligibleLeads()),
                     Action::make('deselectAll')
                         ->label(__('Deselect All'))

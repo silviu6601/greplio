@@ -73,7 +73,7 @@ class GreplioBrowserWalkthroughReadinessTest extends FeatureTest
             ->assertTableActionHidden('delete', $campaign);
     }
 
-    public function test_review_sync_manager_can_see_connection_check_action(): void
+    public function test_review_sync_manager_does_not_see_debug_connection_check_as_primary_action(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
@@ -85,7 +85,7 @@ class GreplioBrowserWalkthroughReadinessTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(ListLocations::class)
-            ->assertActionVisible('checkDataForSeoConnection');
+            ->assertActionHidden('checkDataForSeoConnection');
     }
 
     public function test_empty_tenant_walkthrough_pages_render(): void

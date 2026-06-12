@@ -15,7 +15,7 @@
                         </p>
                         @if ($setup['owner_setup'])
                             <p class="mt-2 text-sm font-medium text-gray-950 dark:text-white">
-                                {{ __('Start by adding your first location. Greplio needs at least one location before it can monitor reviews, build scorecards, and create tasks.') }}
+                                {{ __('Start by connecting your Google Business Profile. Greplio uses that profile to confirm your location, import reviews, monitor risks, and build your dashboard.') }}
                             </p>
                         @endif
                     </div>
@@ -35,6 +35,54 @@
                         {{ $setup['next']['action_label'] }}
                     </a>
                 @endif
+            </section>
+
+            <section class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('How Greplio works') }}</h2>
+                <ol class="mt-4 grid gap-3 lg:grid-cols-2">
+                    @foreach ([
+                        __('Connect your Google Business Profile.'),
+                        __('Greplio imports location, profile, and review data.'),
+                        __('Greplio monitors risky reviews and unanswered reviews.'),
+                        __('Greplio helps generate safe reply drafts and review request workflows.'),
+                        __('Your team completes weekly reputation and Google profile tasks.'),
+                        __('HQ tracks every location through dashboards, scorecards, and reports.'),
+                    ] as $index => $step)
+                        <li class="flex gap-3 rounded-md border border-gray-200 p-3 text-sm text-gray-700 dark:border-gray-800 dark:text-gray-300">
+                            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-50 text-xs font-semibold text-teal-700 ring-1 ring-teal-600/20 dark:bg-teal-500/10 dark:text-teal-200 dark:ring-teal-400/20">{{ $index + 1 }}</span>
+                            <span>{{ $step }}</span>
+                        </li>
+                    @endforeach
+                </ol>
+            </section>
+
+            <section class="rounded-lg border border-gray-200 bg-white p-4 text-sm shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Status legend') }}</h2>
+                <div class="mt-3 flex flex-wrap gap-2 text-gray-600 dark:text-gray-300">
+                    <span class="rounded-full bg-emerald-50 px-2 py-1 text-emerald-700 ring-1 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20">{{ __('Complete = ready') }}</span>
+                    <span class="rounded-full bg-gray-50 px-2 py-1 text-gray-700 ring-1 ring-gray-500/20 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700">{{ __('Needs setup = action required') }}</span>
+                    <span class="rounded-full bg-sky-50 px-2 py-1 text-sky-700 ring-1 ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-200 dark:ring-sky-400/20">{{ __('Waiting for sync = data is being imported') }}</span>
+                    <span class="rounded-full bg-amber-50 px-2 py-1 text-amber-700 ring-1 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20">{{ __('Not configured = settings missing') }}</span>
+                </div>
+            </section>
+
+            <section class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Where each area fits') }}</h2>
+                <dl class="mt-4 grid gap-3 lg:grid-cols-2">
+                    @foreach ([
+                        __('Reputation Overview') => __('See ratings, risks, tasks, and performance across locations.'),
+                        __('Review Management') => __('Monitor reviews, risks, reply drafts, and review sync health.'),
+                        __('Business Profiles') => __('Manage the Google profile data Greplio uses for each location.'),
+                        __('Growth Assets') => __('Create QR assets, review requests, SEO suggestions, and location growth plans.'),
+                        __('Operations') => __('Track staff tasks, alerts, and notifications.'),
+                        __('Settings') => __('Set brand voice, AI reply rules, industry defaults, and notification preferences.'),
+                    ] as $area => $subtitle)
+                        <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
+                            <dt class="text-sm font-medium text-gray-950 dark:text-white">{{ $area }}</dt>
+                            <dd class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $subtitle }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
             </section>
 
             <section class="grid gap-4 lg:grid-cols-2">
@@ -63,6 +111,18 @@
                                 <a href="{{ $item['action_url'] }}" class="inline-flex items-center rounded-md bg-gray-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
                                     {{ $item['action_label'] }}
                                 </a>
+                            @endif
+                            @if (($item['meta']['secondary_action_url'] ?? null) !== null && ! $item['completed'])
+                                <details class="relative">
+                                    <summary class="inline-flex cursor-pointer list-none items-center rounded-md border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800" title="{{ __('More setup actions') }}">
+                                        {{ __('More actions') }}
+                                    </summary>
+                                    <div class="absolute z-10 mt-2 w-44 rounded-md border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-800 dark:bg-gray-900">
+                                        <a href="{{ $item['meta']['secondary_action_url'] }}" class="block rounded px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-800">
+                                            {{ $item['meta']['secondary_action_label'] }}
+                                        </a>
+                                    </div>
+                                </details>
                             @endif
                             @if ($item['skippable'] && ! $item['completed'])
                                 <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('Safe to skip for now') }}</span>

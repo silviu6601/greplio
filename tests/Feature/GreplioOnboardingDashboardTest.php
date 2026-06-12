@@ -21,7 +21,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         Livewire::test(Overview::class)
             ->assertSee('Set up Greplio')
             ->assertSee('0 of 7 complete')
-            ->assertSee('Add your first location');
+            ->assertSee('Connect Google Business Profile');
     }
 
     public function test_dashboard_widget_updates_progress(): void
@@ -47,7 +47,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
 
         Livewire::test(Overview::class)
             ->assertSee('View reports and trends')
-            ->assertDontSee('Add your first location');
+            ->assertDontSee('Connect Google Business Profile');
     }
 
     private function actingAsDashboardUser($user, $tenant): void

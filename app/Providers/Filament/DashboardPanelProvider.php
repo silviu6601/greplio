@@ -115,11 +115,10 @@ class DashboardPanelProvider extends PanelProvider
                 NavigationGroup::make()
                     ->label(__('Operations')),
                 NavigationGroup::make()
-                    ->label(__('Settings'))
+                    ->label(__('Team Management'))
                     ->collapsed(),
                 NavigationGroup::make()
-                    ->label(__('Team'))
-                    ->icon('heroicon-s-users')
+                    ->label(__('Settings'))
                     ->collapsed(),
             ])
             ->renderHook(

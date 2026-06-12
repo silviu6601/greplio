@@ -13,6 +13,18 @@ class CreateLocation extends CreateRecord
 {
     protected static string $resource = LocationResource::class;
 
+    /**
+     * @return array<string, string>
+     */
+    public function getBreadcrumbs(): array
+    {
+        return [
+            LocationResource::getUrl('index') => __('Business Profiles'),
+            LocationResource::getUrl('add-from-google') => __('Connect Google Business Profile'),
+            __('Add manually'),
+        ];
+    }
+
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $status = $data['status'] ?? LocationStatus::ACTIVE;

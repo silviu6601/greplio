@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Constants\SubscriptionStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Pages\SetupGreplio;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
@@ -32,20 +33,21 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         Livewire::test(SetupGreplio::class)
             ->assertSee('Set up Greplio')
-            ->assertSee('Start by adding your first location')
-            ->assertSee('Add your first location')
+            ->assertSee('Start by connecting your Google Business Profile')
+            ->assertSee('Connect Google Business Profile')
             ->assertSee('Your plan includes 3 monitored locations. You have used 0.');
     }
 
-    public function test_setup_checklist_uses_add_first_location_as_first_action(): void
+    public function test_setup_checklist_uses_google_profile_as_first_action(): void
     {
         [$tenant, $user] = $this->ownerWithSubscription(2);
         $this->actingAsDashboardUser($user, $tenant);
 
         $items = app(GreplioOnboardingChecklistService::class)->checklistForTenant($tenant, $user);
 
-        $this->assertSame('first_location', $items[0]['key']);
-        $this->assertSame('Add your first location', $items[0]['action_label']);
+        $this->assertSame('google_profile', $items[0]['key']);
+        $this->assertSame('Connect Google Business Profile', $items[0]['action_label']);
+        $this->assertSame('Add manually', $items[0]['meta']['secondary_action_label']);
     }
 
     public function test_completion_is_detected_from_existing_tenant_data(): void
@@ -59,16 +61,44 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         $items = collect(app(GreplioOnboardingChecklistService::class)->checklistForTenant($tenant, $user))->keyBy('key');
 
-        $this->assertTrue($items['first_location']['completed']);
+        $this->assertTrue($items['confirm_location']['completed']);
         $this->assertTrue($items['industry_setup']['completed']);
         $this->assertTrue($items['brand_voice']['completed']);
         $this->assertTrue($items['review_request_readiness']['completed']);
     }
 
+    public function test_dashboard_with_incomplete_setup_shows_start_here_card(): void
+    {
+        [$tenant, $user] = $this->ownerWithSubscription(1);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        Livewire::test(Overview::class)
+            ->assertSee('Start here: set up Greplio')
+            ->assertSee('Connect your first Google Business Profile so Greplio can import reviews, monitor risks, create tasks, and build your location dashboard.')
+            ->assertSee('Go to Setup Greplio');
+    }
+
+    public function test_setup_page_includes_how_it_works_numbered_steps_legend_and_subtitles(): void
+    {
+        [$tenant, $user] = $this->ownerWithSubscription(1);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        Livewire::test(SetupGreplio::class)
+            ->assertSee('How Greplio works')
+            ->assertSee('Connect your Google Business Profile.')
+            ->assertSee('Greplio imports location, profile, and review data.')
+            ->assertSee('Step 1: Connect your Google Business Profile')
+            ->assertSee('Step 7: View your dashboard')
+            ->assertSee('Complete = ready')
+            ->assertSee('Needs setup = action required')
+            ->assertSee('Where each area fits')
+            ->assertSee('See ratings, risks, tasks, and performance across locations.');
+    }
+
     public function test_empty_states_explain_next_steps(): void
     {
         $expectations = [
-            app_path('Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php') => 'Start by adding your first location',
+            app_path('Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php') => 'Add location from Google',
             (new ReflectionClass(ReviewResource::class))->getFileName() => 'Reviews appear after you add a location',
             (new ReflectionClass(ReviewRequestCampaignResource::class))->getFileName() => 'Configure sender settings and compliance first',
             app_path('Filament/Dashboard/Resources/ReputationTasks/ReputationTaskResource.php') => 'Staff tasks turn reviews, risk alerts, and follow-up work into clear assignments',
@@ -96,7 +126,7 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         Livewire::test(SetupGreplio::class)
             ->assertSee('Send approved review requests')
-            ->assertDontSee('Add your first location')
+            ->assertDontSee('Connect Google Business Profile')
             ->assertDontSee('Choose industry setup');
     }
 
@@ -129,10 +159,32 @@ class GreplioOnboardingUxTest extends FeatureTest
     {
         $doc = file_get_contents(base_path('docs/greplio-onboarding-ux.md'));
 
-        $this->assertStringContainsString('The first action is always: `Add your first location`.', $doc);
+        $this->assertStringContainsString('The first action is always: `Connect Google Business Profile`.', $doc);
+        $this->assertStringContainsString('Manual location add is secondary under More actions.', $doc);
         $this->assertStringContainsString('Completion is calculated from existing tenant-scoped records.', $doc);
         $this->assertStringContainsString('Role-Aware Behavior', $doc);
         $this->assertStringContainsString('tomtoe6600@gmail.com', $doc);
+    }
+
+    public function test_start_here_navigation_precedes_team_management(): void
+    {
+        $source = file_get_contents(app_path('Providers/Filament/DashboardPanelProvider.php'));
+
+        $this->assertLessThan(
+            strpos($source, "->label(__('Team Management'))"),
+            strpos($source, "->label(__('Start Here'))"),
+        );
+    }
+
+    public function test_setup_breadcrumbs_include_start_here(): void
+    {
+        [$tenant, $user] = $this->ownerWithSubscription(1);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $breadcrumbs = (new SetupGreplio)->getBreadcrumbs();
+
+        $this->assertContains('Start Here', $breadcrumbs);
+        $this->assertContains('Setup Greplio', $breadcrumbs);
     }
 
     private function ownerWithSubscription(int $maxLocations): array

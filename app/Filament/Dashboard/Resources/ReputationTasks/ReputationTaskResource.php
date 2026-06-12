@@ -99,11 +99,14 @@ class ReputationTaskResource extends Resource
                                     ->rows(3)
                                     ->columnSpanFull(),
                                 DateTimePicker::make('due_at')
-                                    ->label(__('Due At')),
+                                    ->label(__('Due At'))
+                                    ->helperText(__('Choose when this follow-up should be finished.')),
                                 DateTimePicker::make('completed_at')
                                     ->label(__('Completed At')),
                                 TextInput::make('proof_upload_path')
                                     ->label(__('Completion Note / Proof Path'))
+                                    ->helperText(__('Paste a short proof note or link after the task is complete.'))
+                                    ->placeholder(__('Example: replied in Google Business Profile'))
                                     ->maxLength(255),
                                 Textarea::make('completion_note')
                                     ->label(__('Completion Note'))
@@ -242,6 +245,8 @@ class ReputationTaskResource extends Resource
                     ->schema([
                         TextInput::make('proof_upload_path')
                             ->label(__('Completion Note / Proof Path'))
+                            ->helperText(__('Paste a short proof note or link after the task is complete.'))
+                            ->placeholder(__('Example: replied in Google Business Profile'))
                             ->maxLength(255),
                         Textarea::make('completion_note')
                             ->label(__('Completion Note'))

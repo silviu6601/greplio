@@ -75,13 +75,14 @@ class LocationForm
                     ])
                     ->columnSpanFull(),
                 Section::make(__('Location Details'))
-                    ->description(__('Add the business, property, or office Greplio should monitor first.'))
+                    ->description(__('Manual setup is an advanced fallback. Usually, start by connecting a Google Business Profile so Greplio can fill these details for you.'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
                                 TextInput::make('name')
                                     ->label(__('Name'))
                                     ->helperText(__('Use the public business or location name customers recognize.'))
+                                    ->placeholder(__('Example: Greplio Dental Downtown'))
                                     ->required()
                                     ->maxLength(255)
                                     ->live(onBlur: true)
@@ -89,6 +90,7 @@ class LocationForm
                                 TextInput::make('slug')
                                     ->label(__('Slug'))
                                     ->helperText(__('A simple internal URL name. Greplio fills this from the location name.'))
+                                    ->placeholder(__('greplio-dental-downtown'))
                                     ->required()
                                     ->maxLength(255)
                                     ->rules(['alpha_dash'])
@@ -111,11 +113,13 @@ class LocationForm
                                     ->maxLength(255),
                                 TextInput::make('phone')
                                     ->label(__('Phone'))
+                                    ->placeholder(__('+12055550199'))
                                     ->tel()
                                     ->maxLength(255),
                                 TextInput::make('website_url')
                                     ->label(__('Website URL'))
                                     ->helperText(__('Optional. Helps reports and profile checks point to the right business site.'))
+                                    ->placeholder(__('https://yourbusiness.com'))
                                     ->url()
                                     ->maxLength(255),
                                 TextInput::make('timezone')
@@ -161,6 +165,7 @@ class LocationForm
                                 TextInput::make('google_maps_url')
                                     ->label(__('Google Maps URL'))
                                     ->helperText(__('Optional. Paste the Google Maps listing link to make review/profile matching easier.'))
+                                    ->placeholder(__('https://maps.google.com/...'))
                                     ->url()
                                     ->columnSpanFull(),
                             ]),
