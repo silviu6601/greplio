@@ -52,6 +52,7 @@ class ReviewRiskAlertResource extends Resource
             ->columns([
                 TextColumn::make('location.name')
                     ->label(__('Location'))
+                    ->tooltip(__('The monitored location this item belongs to.'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('review.review_text')
@@ -65,6 +66,7 @@ class ReviewRiskAlertResource extends Resource
                     ->sortable(),
                 TextColumn::make('severity')
                     ->label(__('Severity'))
+                    ->tooltip(__('How urgently this item may need attention.'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString()))
                     ->sortable(),
@@ -73,6 +75,7 @@ class ReviewRiskAlertResource extends Resource
                     ->searchable(),
                 TextColumn::make('status')
                     ->label(__('Status'))
+                    ->tooltip(__('Shows whether this item is ready, waiting, complete, or needs attention.'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString()))
                     ->sortable(),

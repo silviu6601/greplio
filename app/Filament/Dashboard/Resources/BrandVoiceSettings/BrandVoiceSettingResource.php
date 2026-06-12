@@ -45,6 +45,7 @@ class BrandVoiceSettingResource extends Resource
                                 Select::make('tone')
                                     ->label(__('Tone'))
                                     ->helperText(__('Choose the overall style for review reply drafts.'))
+                                    ->placeholder(__('Friendly, calm, professional, premium...'))
                                     ->options(BrandVoiceTone::options())
                                     ->required(),
                                 Select::make('response_length_preference')
@@ -55,9 +56,11 @@ class BrandVoiceSettingResource extends Resource
                             ]),
                         TagsInput::make('approved_phrases')
                             ->label(__('Approved Phrases'))
+                            ->placeholder(__('Thank you for visiting us; We appreciate your feedback...'))
                             ->helperText(__('Phrases your team is comfortable using, such as Thank you for visiting.')),
                         TagsInput::make('forbidden_phrases')
                             ->label(__('Forbidden Phrases'))
+                            ->placeholder(__('Do not mention private details, incentives, or guarantees...'))
                             ->helperText(__('Words or claims Greplio should avoid in draft replies.')),
                         Textarea::make('compliance_notes')
                             ->label(__('Compliance Notes'))

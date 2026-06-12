@@ -51,6 +51,12 @@ The setup guide separates required steps from recommended and optional steps. Re
 
 The Google connection page saves a selected Google suggestion as a tenant-scoped monitored location. Primary save redirects to Locations. `Save and add another location` keeps the owner on the Google search page with a fresh form. Manual setup and provider/debug checks remain secondary under More actions, with debug checks hidden from normal tenant users.
 
+The main dashboard also shows a compact `Getting started` card next to the welcome card. It links to `Setup Greplio` and `Documentation` > `How Greplio Works` without embedding the full setup guide.
+
+`Documentation` is visible to tenant users who can access the workspace. It is plain customer guidance and does not expose provider credentials, debug checks, or app-admin-only actions.
+
+Billing pages for Orders, Subscriptions, and Payments live under the `Billing` navigation group below `Settings`. Existing SaaSykit billing policies still decide who can open or mutate billing records.
+
 Location managers see assigned-location and task guidance only. Staff users see task/review-request helper guidance. Read-only users see dashboard/report guidance only. These users should not see owner-only setup actions such as adding the first location, choosing industry setup, configuring brand voice, or configuring tenant sender settings unless their tenant permissions explicitly allow those actions.
 
 ## Location Scoping

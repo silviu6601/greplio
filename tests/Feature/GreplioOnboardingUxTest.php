@@ -97,6 +97,21 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertDontSee('How Greplio works');
     }
 
+    public function test_dashboard_registers_welcome_and_getting_started_cards(): void
+    {
+        $provider = file_get_contents(app_path('Providers/Filament/DashboardPanelProvider.php'));
+        $widget = file_get_contents(app_path('Filament/Dashboard/Widgets/GreplioGettingStartedWidget.php'));
+        $view = file_get_contents(resource_path('views/filament/dashboard/widgets/greplio-getting-started-widget.blade.php'));
+
+        $this->assertStringContainsString('AccountWidget::class', $provider);
+        $this->assertStringContainsString('GreplioGettingStartedWidget::class', $provider);
+        $this->assertStringContainsString('data-greplio-getting-started-card', $view);
+        $this->assertStringContainsString('Open setup guide', $view);
+        $this->assertStringContainsString('Learn how Greplio works', $view);
+        $this->assertStringContainsString('SetupGreplio::getUrl()', $widget);
+        $this->assertStringContainsString('GreplioDocumentation::getUrl()', $widget);
+    }
+
     public function test_setup_page_includes_how_it_works_numbered_steps_legend_and_subtitles(): void
     {
         [$tenant, $user] = $this->ownerWithSubscription(1);
@@ -211,6 +226,9 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('Page subtitles are short, one-sentence explanations of what the page does and what to expect.', $doc);
         $this->assertStringContainsString('Primary save redirects back to the Locations list', $doc);
         $this->assertStringContainsString('Save and add another location', $doc);
+        $this->assertStringContainsString('The dashboard shows the normal welcome card plus a compact `Getting started` card.', $doc);
+        $this->assertStringContainsString('Billing pages live under `Billing` below `Settings`.', $doc);
+        $this->assertStringContainsString('Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.', $doc);
         $this->assertStringContainsString('Completion is calculated from existing tenant-scoped records.', $doc);
         $this->assertStringContainsString('Role-Aware Behavior', $doc);
         $this->assertStringContainsString('tomtoe6600@gmail.com', $doc);
@@ -223,6 +241,14 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertLessThan(
             strpos($source, "->label(__('Team Management'))"),
             strpos($source, "->label(__('Start Here'))"),
+        );
+        $this->assertLessThan(
+            strpos($source, "->label(__('Billing'))"),
+            strpos($source, "->label(__('Settings'))"),
+        );
+        $this->assertLessThan(
+            strpos($source, "->label(__('Documentation'))"),
+            strpos($source, "->label(__('Billing'))"),
         );
     }
 

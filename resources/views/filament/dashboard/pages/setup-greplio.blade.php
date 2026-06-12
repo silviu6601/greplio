@@ -35,9 +35,14 @@
                 </div>
 
                 @if ($setup['next'] !== null && $setup['next']['action_url'] !== null)
-                    <a href="{{ $setup['next']['action_url'] }}" class="mt-5 inline-flex items-center rounded-md bg-gray-950 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
-                        {{ $setup['next']['action_label'] }}
-                    </a>
+                    <div class="mt-5 flex flex-wrap gap-3">
+                        <a href="{{ $setup['next']['action_url'] }}" class="inline-flex items-center rounded-md bg-gray-950 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
+                            {{ $setup['next']['action_label'] }}
+                        </a>
+                        <a href="{{ \App\Filament\Dashboard\Pages\GreplioDocumentation::getUrl() }}" class="inline-flex items-center rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
+                            {{ __('Learn how Greplio works') }}
+                        </a>
+                    </div>
                 @endif
             </section>
 

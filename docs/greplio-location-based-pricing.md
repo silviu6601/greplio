@@ -2,6 +2,8 @@
 
 Billing is based on monitored locations, not users. Users/team members do not increase subscription price, and SaaSykit seat-based billing is intentionally not used for Greplio location limits.
 
+In the tenant dashboard, Orders, Subscriptions, and Payments are grouped under `Billing` below `Settings`. The group is for customer billing records and plan management; it does not change Greplio's monitored-location entitlement model.
+
 ## MVP Tiers
 
 - Starter: up to 5 locations, $1,500/month
@@ -23,6 +25,7 @@ Future optional model: $750 base + $75-$100 per location/month.
 - Lemon Squeezy/payment-provider configuration remains managed through SaaSykit admin resources.
 - SaaSykit roles, users, teams, invitations, and permissions remain access controls only.
 - Tenant owner dashboard visibility is role/permission based, not seat-count based. A paid owner should keep Greplio MVP navigation even when there are zero locations and no explicit location assignments.
+- Customer-facing documentation should continue to explain that plans are based on monitored locations, not users, whenever pricing or navigation changes.
 
 ## Admin Setup Runbook
 

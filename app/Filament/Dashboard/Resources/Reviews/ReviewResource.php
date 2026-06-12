@@ -65,6 +65,7 @@ class ReviewResource extends Resource
             ->columns([
                 TextColumn::make('location.name')
                     ->label(__('Location'))
+                    ->tooltip(__('The monitored location this item belongs to.'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('provider_slug')

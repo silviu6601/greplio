@@ -223,6 +223,16 @@ class OrderResource extends Resource
         return __('Orders');
     }
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Billing');
+    }
+
+    public static function getNavigationSort(): ?int
+    {
+        return 1;
+    }
+
     public static function getPluralModelLabel(): string
     {
         return __('Orders');

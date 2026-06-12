@@ -138,6 +138,7 @@ class ReputationTaskResource extends Resource
             ->columns([
                 TextColumn::make('location.name')
                     ->label(__('Location'))
+                    ->tooltip(__('The monitored location this item belongs to.'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('task_type')
@@ -151,6 +152,7 @@ class ReputationTaskResource extends Resource
                     ->limit(60),
                 TextColumn::make('status')
                     ->label(__('Status'))
+                    ->tooltip(__('Shows whether this task is ready, waiting, complete, or needs attention.'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => ReputationTaskStatus::options()[$state] ?? str($state)->headline()->toString())
                     ->color(fn (string $state): string => self::statusColor($state))
@@ -186,6 +188,7 @@ class ReputationTaskResource extends Resource
                     ->sortable(),
                 TextColumn::make('due_at')
                     ->label(__('Due At'))
+                    ->tooltip(__('When the task should be completed.'))
                     ->dateTime(config('app.datetime_format'))
                     ->sortable(),
                 TextColumn::make('last_reminded_at')

@@ -58,7 +58,7 @@ class ReviewRequestAssetResource extends Resource
                                     ->searchable(),
                                 Select::make('asset_type')
                                     ->label(__('Asset Type'))
-                                    ->helperText(__('Choose where this QR code will be used, such as front desk or printed card.'))
+                                    ->helperText(__('Creates printable signs or cards for honest feedback. No email or SMS setup required.'))
                                     ->options(ReviewRequestAssetType::options())
                                     ->default(ReviewRequestAssetType::FRONT_DESK_SIGN)
                                     ->required(),

@@ -4,7 +4,9 @@
 
 After checkout, a paid tenant owner should open the tenant dashboard and see `Setup Greplio` under `Start Here`. The `Start Here` navigation group appears above Team Management.
 
-The dashboard shows one compact setup summary while setup is incomplete. It includes progress, the next recommended action, `Open setup guide`, and a minimize option. The full explanation belongs on `Setup Greplio`, not inline on the dashboard.
+The dashboard shows the normal welcome card plus a compact `Getting started` card. The card includes progress, the next recommended action, `Open setup guide`, and `Learn how Greplio works`. It should feel like a dashboard helper, not a full onboarding guide.
+
+While setup is incomplete, dashboard setup guidance stays compact and dismissible/minimizable. The full explanation belongs on `Setup Greplio` and `Documentation` > `How Greplio Works`, not inline on the dashboard.
 
 The first action is always: `Connect Google Business Profile`.
 
@@ -53,6 +55,14 @@ Important first-use empty states point back to connecting a Google Business Prof
 - Google search unavailable messages are friendly for normal users. Admin/API key details are shown only to app admins or debug users.
 - SEO suggestions are advisory and are not posted to Google automatically.
 - AI replies are drafts and require human review before publishing.
+- The tenant navigation keeps business work first. Billing pages live under `Billing` below `Settings`. Customer help lives under `Documentation`.
+- Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.
+
+## Documentation Page
+
+`Documentation` > `How Greplio Works` is tenant-facing help content, not technical docs. It explains what Greplio does, first steps, reviews and reply drafts, QR assets and review requests, SEO suggestions, staff tasks, reports, alerts, billing, location limits, and what empty pages mean.
+
+The page should use plain business language, avoid provider names and secrets, link back to `Setup Greplio` and `Locations`, and stay current with the visible product modules.
 
 ## Role-Aware Behavior
 

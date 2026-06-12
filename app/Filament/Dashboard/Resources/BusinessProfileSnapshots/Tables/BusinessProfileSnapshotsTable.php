@@ -22,6 +22,7 @@ class BusinessProfileSnapshotsTable
             ->columns([
                 TextColumn::make('location.name')
                     ->label(__('Location'))
+                    ->tooltip(__('The monitored location this item belongs to.'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('business_name')
@@ -55,6 +56,7 @@ class BusinessProfileSnapshotsTable
                     ->boolean(),
                 TextColumn::make('synced_at')
                     ->label(__('Synced At'))
+                    ->tooltip(__('When Greplio last imported data for this item.'))
                     ->dateTime(config('app.datetime_format'))
                     ->sortable(),
             ])

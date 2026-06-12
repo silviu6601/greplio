@@ -69,6 +69,7 @@ class ReviewReplyDraftResource extends Resource
                     ->alignCenter(),
                 TextColumn::make('location.name')
                     ->label(__('Location'))
+                    ->tooltip(__('The monitored location this item belongs to.'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('review.review_text')
@@ -93,6 +94,7 @@ class ReviewReplyDraftResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')
                     ->label(__('Status'))
+                    ->tooltip(__('Drafts require human review before publishing.'))
                     ->badge()
                     ->color(fn (string $state): string => self::draftStatusColor($state))
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString()))

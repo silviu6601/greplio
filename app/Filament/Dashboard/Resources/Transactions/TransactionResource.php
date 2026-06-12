@@ -152,6 +152,21 @@ class TransactionResource extends Resource
         return __('Payments');
     }
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Payments');
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Billing');
+    }
+
+    public static function getNavigationSort(): ?int
+    {
+        return 3;
+    }
+
     public static function getPluralModelLabel(): string
     {
         return __('Payments');

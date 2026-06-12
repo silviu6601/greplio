@@ -317,6 +317,16 @@ class SubscriptionResource extends Resource
         return __('Subscriptions');
     }
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Billing');
+    }
+
+    public static function getNavigationSort(): ?int
+    {
+        return 2;
+    }
+
     public static function getPluralModelLabel(): string
     {
         return __('Subscriptions');

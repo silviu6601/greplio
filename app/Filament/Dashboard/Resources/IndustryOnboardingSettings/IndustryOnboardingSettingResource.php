@@ -43,7 +43,7 @@ class IndustryOnboardingSettingResource extends Resource
                             ->schema([
                                 Select::make('industry')
                                     ->label(__('Industry / Business Type'))
-                                    ->helperText(__('Pick the closest match. Use Other when none of the options fit.'))
+                                    ->helperText(__('Industry changes risk words, reply examples, tasks, and review request language. Pick the closest match.'))
                                     ->options(IndustryBusinessType::options())
                                     ->searchable()
                                     ->required(),

@@ -53,6 +53,7 @@ class LocationsTable
                     ->sortable(),
                 TextColumn::make('status')
                     ->label(__('Status'))
+                    ->tooltip(__('Shows whether this location is ready, waiting, complete, or needs attention.'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
                 TextColumn::make('scorecard_score')
@@ -62,6 +63,7 @@ class LocationsTable
                     ->sortable(false),
                 TextColumn::make('scorecard_risk_level')
                     ->label(__('Risk Level'))
+                    ->tooltip(__('How urgently this location may need attention.'))
                     ->state(fn (Location $record, LocationScorecardService $service): string => $service->scorecardForLocation(Filament::getTenant(), $record, auth()->user())['health_label'])
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => __($state))

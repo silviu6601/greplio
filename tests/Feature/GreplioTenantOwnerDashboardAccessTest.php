@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Constants\SubscriptionStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\GreplioDocumentation;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Pages\SetupGreplio;
 use App\Filament\Dashboard\Resources\AiReplySettings\AiReplySettingResource;
@@ -83,6 +84,7 @@ class GreplioTenantOwnerDashboardAccessTest extends FeatureTest
     {
         return [
             Overview::class,
+            GreplioDocumentation::class,
             SetupGreplio::class,
             LocationResource::class,
             ReviewResource::class,

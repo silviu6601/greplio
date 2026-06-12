@@ -12,6 +12,9 @@
 
 - Tenant-scoped Greplio locations, external profile identities, business profile snapshots, reviews, review sync runs, reply drafts, risk alerts, reportability analysis, review request templates/campaigns/recipients, QR assets, reputation tasks, notifications, weekly reports, scorecards, onboarding, location assignments, and staging demo data.
 - First-use onboarding lives in the tenant dashboard at `Start Here` > `Setup Greplio`. It uses existing tenant data for completion, shows `Start Here` above Team Management, and makes `Connect Google Business Profile` the first action. Manual location add and DataForSEO/debug checks stay secondary under More actions.
+- The main dashboard shows a compact `Getting started` card next to the welcome card. It links to `Setup Greplio` and `Documentation` > `How Greplio Works`.
+- Orders, Subscriptions, and Payments live under the `Billing` navigation group below `Settings`.
+- Tenant-facing product help lives under `Documentation` > `How Greplio Works`. Keep it current when modules, setup order, safety copy, or navigation labels change.
 - Staging commands available: `greplio:staging-smoke-test` and `greplio:seed-demo-data`.
 - Billing docs: `docs/greplio-location-based-billing-audit.md` and `docs/greplio-location-based-pricing.md`.
 - Billing readiness command: `php artisan greplio:billing-readiness` and `php artisan greplio:billing-readiness --tenant=TENANT`.
@@ -76,6 +79,9 @@
 ## Manual QA Checklist
 
 - Log in as the paid tenant owner for `tomtoe6600@gmail.com` and confirm `Start Here` > `Setup Greplio` is visible.
+- Confirm the main Dashboard shows both the welcome card and compact `Getting started` card, with links to `Setup Greplio` and `How Greplio Works`.
+- Confirm Orders, Subscriptions, and Payments appear under `Billing` below `Settings`.
+- Confirm `Documentation` > `How Greplio Works` explains Greplio in plain customer language, including first steps, QR assets, optional review requests, advisory SEO suggestions, draft AI replies, staff tasks, reports, alerts, and monitored-location billing.
 - With no locations, confirm the dashboard shows one compact `Finish setting up Greplio` summary with progress, `Open setup guide`, and minimize behavior. The first setup action is `Connect Google Business Profile`, manual add is secondary, and the plan location limit is shown on the setup guide.
 - On `Connect Google Business Profile`, confirm the search field tells the customer to start typing the public business/location name or address. Saving redirects to Locations. `Save and add another location` saves and clears the form for the next location.
 - Confirm `Setup Greplio` labels required, recommended, optional, and safe-to-skip steps. QR assets are optional/easy first growth, review requests are optional/safe to skip, SEO suggestions are advisory, and AI replies are drafts requiring human review.

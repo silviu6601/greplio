@@ -236,9 +236,10 @@ class ReviewRequestCampaignResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('location.name')->label(__('Location'))->sortable(),
+                TextColumn::make('location.name')->label(__('Location'))->tooltip(__('The monitored location this item belongs to.'))->sortable(),
                 TextColumn::make('channel')->badge()->formatStateUsing(fn (string $state): string => ReviewRequestChannel::options()[$state] ?? $state),
                 TextColumn::make('status')
+                    ->tooltip(__('Shows whether this campaign is ready, waiting, complete, or needs attention.'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => ReviewRequestCampaignStatus::options()[$state] ?? $state)
                     ->color(fn (string $state): string => match ($state) {
@@ -249,10 +250,11 @@ class ReviewRequestCampaignResource extends Resource
                         ReviewRequestCampaignStatus::FAILED, ReviewRequestCampaignStatus::CANCELLED => 'danger',
                         default => 'gray',
                     }),
-                TextColumn::make('eligible_recipients_count')->label(__('Selected leads'))->sortable(),
-                TextColumn::make('sent_count')->label(__('Sent'))->sortable(),
+                TextColumn::make('eligible_recipients_count')->label(__('Selected leads'))->tooltip(__('Customers selected for this request.'))->sortable(),
+                TextColumn::make('sent_count')->label(__('Sent'))->tooltip(__('How many requests have been sent.'))->sortable(),
                 TextColumn::make('scheduled_at')
                     ->label(__('Scheduled for'))
+                    ->tooltip(__('When this campaign is planned to send.'))
                     ->state(fn (ReviewRequestCampaign $record): ?string => $record->scheduledAtInTimezone()?->format(config('app.datetime_format')))
                     ->sortable(),
                 TextColumn::make('last_sent_at')->dateTime(config('app.datetime_format'))->sortable(),

@@ -7,6 +7,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\CreateWorkspace;
 use App\Filament\Dashboard\Pages\TenantSettings;
 use App\Filament\Dashboard\Pages\TwoFactorAuth\TwoFactorAuth;
+use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Http\Middleware\UpdateUserLastSeenAt;
 use App\Livewire\AddressForm;
 use App\Models\Tenant;
@@ -85,6 +86,7 @@ class DashboardPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Dashboard/Widgets'), for: 'App\\Filament\\Dashboard\\Widgets')
             ->widgets([
                 AccountWidget::class,
+                GreplioGettingStartedWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,
@@ -119,6 +121,12 @@ class DashboardPanelProvider extends PanelProvider
                     ->collapsed(),
                 NavigationGroup::make()
                     ->label(__('Settings'))
+                    ->collapsed(),
+                NavigationGroup::make()
+                    ->label(__('Billing'))
+                    ->collapsed(),
+                NavigationGroup::make()
+                    ->label(__('Documentation'))
                     ->collapsed(),
             ])
             ->renderHook(

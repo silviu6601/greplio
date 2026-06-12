@@ -47,6 +47,7 @@ class BusinessProfileSyncRunResource extends Resource
             ->columns([
                 TextColumn::make('location.name')
                     ->label(__('Location'))
+                    ->tooltip(__('The monitored location this item belongs to.'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('provider_slug')
@@ -56,6 +57,7 @@ class BusinessProfileSyncRunResource extends Resource
                     ->sortable(),
                 TextColumn::make('status')
                     ->label(__('Status'))
+                    ->tooltip(__('Latest provider sync or task state.'))
                     ->badge()
                     ->sortable()
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
