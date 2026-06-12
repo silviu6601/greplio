@@ -10,6 +10,7 @@ use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestSendingReadinessService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
@@ -42,10 +43,12 @@ class ReviewRequestSendingSettingResource extends Resource
         return $schema->components([
             Section::make(__('Email sending'))
                 ->heading(__('Email SMTP'))
-                ->description(__('SMTP is used to send review request emails from your business email address.'))
+                ->description(__('Configure email when you want Greplio to send review requests from your business address.'))
                 ->schema([
                     Grid::make(2)->schema([
-                        Toggle::make('email_enabled')->label(__('Email Enabled')),
+                        Toggle::make('email_enabled')
+                            ->label(__('Email Enabled'))
+                            ->helperText(__('Turn this on after the required SMTP fields are filled.')),
                         Placeholder::make('email_status')
                             ->label(__('Status'))
                             ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::emailStatus($get, $record)),
@@ -142,10 +145,12 @@ class ReviewRequestSendingSettingResource extends Resource
                 ->columnSpanFull(),
             Section::make(__('SMS sending'))
                 ->heading(__('SMS Twilio'))
-                ->description(__('Use your own Twilio account to send SMS review requests.'))
+                ->description(__('Configure SMS only if customers gave permission to receive text messages.'))
                 ->schema([
                     Grid::make(2)->schema([
-                        Toggle::make('sms_enabled')->label(__('SMS Enabled')),
+                        Toggle::make('sms_enabled')
+                            ->label(__('SMS Enabled'))
+                            ->helperText(__('Turn this on only after Twilio credentials and a sending number are ready.')),
                         Placeholder::make('sms_status')
                             ->label(__('Status'))
                             ->content(fn (Get $get, ?ReviewRequestSendingSetting $record): string => self::smsStatus($get, $record)),
@@ -199,6 +204,8 @@ class ReviewRequestSendingSettingResource extends Resource
                                 ? __('A credential is saved. Leave this blank unless you want to replace it. Leave password/token blank to keep the saved value.')
                                 : __('Optional. From number is enough when you are not using a Twilio Messaging Service.')),
                         Textarea::make('default_sms_footer')
+                            ->label(__('Default SMS footer'))
+                            ->helperText(__('Include opt-out wording such as Reply STOP to opt out.'))
                             ->rows(2)
                             ->columnSpanFull(),
                     ]),
@@ -244,11 +251,13 @@ class ReviewRequestSendingSettingResource extends Resource
                 ])
                 ->columnSpanFull(),
             Section::make(__('Compliance'))
+                ->description(__('Acknowledge these rules before sending review requests.'))
                 ->schema([
                     Placeholder::make('compliance_help')
                         ->content(__('Do not ask only happy customers, do not offer incentives, and do not ask for 5-star reviews. Consent and opt-out protections are required before sending.')),
                     Toggle::make('compliance_acknowledged')
                         ->label(__('I understand review requests must ask for honest feedback only.'))
+                        ->helperText(__('Do not offer rewards, filter unhappy customers, or ask only for 5-star reviews.'))
                         ->afterStateHydrated(fn ($component, ?ReviewRequestSendingSetting $record): mixed => $component->state($record?->compliance_acknowledged_at !== null)),
                     Placeholder::make('compliance_acknowledged_status')
                         ->label(__('Acknowledgement'))
@@ -271,7 +280,21 @@ class ReviewRequestSendingSettingResource extends Resource
             TextColumn::make('sms_from_number'),
             TextColumn::make('compliance_acknowledged_at')->dateTime(config('app.datetime_format')),
             TextColumn::make('updated_at')->dateTime(config('app.datetime_format')),
-        ]);
+        ])
+            ->emptyStateHeading(__('Review request sending is not configured yet'))
+            ->emptyStateDescription(__('Configure email, SMS, or both before sending review requests. Greplio also requires compliance acknowledgement so requests ask for honest feedback and include consent/opt-out protections.'))
+            ->emptyStateActions([
+                Action::make('configureEmail')
+                    ->label(__('Configure Email'))
+                    ->url(fn (): string => static::getUrl('create'))
+                    ->visible(fn (): bool => static::canCreate())
+                    ->button(),
+                Action::make('configureSms')
+                    ->label(__('Configure SMS'))
+                    ->url(fn (): string => static::getUrl('create'))
+                    ->visible(fn (): bool => static::canCreate())
+                    ->color('gray'),
+            ]);
     }
 
     public static function getEloquentQuery(): Builder

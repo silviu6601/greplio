@@ -12,6 +12,7 @@ use App\Models\Plan;
 use App\Models\Product;
 use App\Models\Subscription;
 use App\Services\Greplio\LocationOnboardingService;
+use App\Services\Greplio\Onboarding\GreplioOnboardingChecklistService;
 use Filament\Facades\Filament;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -39,6 +40,19 @@ class GreplioLocationBillingLimitTest extends FeatureTest
             'tenant_id' => $tenant->id,
             'slug' => 'second-location',
         ]);
+    }
+
+    public function test_onboarding_shows_plan_location_limit(): void
+    {
+        [$tenant, $user] = $this->tenantUserWithSubscription(2);
+        Location::factory()->create(['tenant_id' => $tenant->id, 'status' => LocationStatus::ACTIVE]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $items = collect(app(GreplioOnboardingChecklistService::class)->checklistForTenant($tenant, $user))->keyBy('key');
+
+        $this->assertSame('Your plan includes 2 monitored locations. You have used 1.', $items['first_location']['meta']['plan_limit']);
     }
 
     public function test_tenant_at_limit_cannot_add_monitored_location(): void
@@ -119,6 +133,7 @@ class GreplioLocationBillingLimitTest extends FeatureTest
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS,
         ], $userAttributes);
         $product = Product::factory()->create(['metadata' => ['max_locations' => $maxLocations]]);

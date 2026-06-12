@@ -108,6 +108,7 @@ class CampaignRecipientsRelationManager extends RelationManager
                     Action::make('downloadSampleCsv')
                         ->label(__('Download Sample CSV'))
                         ->icon('heroicon-o-arrow-down-tray')
+                        ->tooltip(__('Download the CSV format Greplio expects for review request leads.'))
                         ->action(fn () => response()->streamDownload(
                             fn () => print app(ReviewRequestSampleCsvService::class)->content(),
                             'review-request-leads-sample.csv',
@@ -128,6 +129,7 @@ class CampaignRecipientsRelationManager extends RelationManager
                     Action::make('exportLeads')
                         ->label(__('Export Campaign Leads'))
                         ->icon('heroicon-o-document-arrow-down')
+                        ->tooltip(__('Download this campaign’s leads, eligibility, consent, and send status.'))
                         ->action(fn () => response()->streamDownload(
                             fn () => print app(ReviewRequestLeadExportService::class)->forCampaign($this->ownerRecord),
                             'review-request-campaign-leads.csv',

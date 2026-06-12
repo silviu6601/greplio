@@ -37,11 +37,13 @@ class IndustryOnboardingSettingResource extends Resource
         return $schema
             ->components([
                 Section::make(__('Industry Setup'))
+                    ->description(__('Choose the business type so Greplio can start with better risk keywords, templates, tone, and task ideas.'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
                                 Select::make('industry')
                                     ->label(__('Industry / Business Type'))
+                                    ->helperText(__('Pick the closest match. Use Other when none of the options fit.'))
                                     ->options(IndustryBusinessType::options())
                                     ->searchable()
                                     ->required(),
@@ -51,9 +53,11 @@ class IndustryOnboardingSettingResource extends Resource
                                     ->helperText(__('Existing brand voice settings are preserved unless overwrite is enabled.')),
                                 Toggle::make('overwrite_brand_voice')
                                     ->label(__('Overwrite Existing Brand Voice'))
+                                    ->helperText(__('Leave this off if your team already customized brand voice.'))
                                     ->default(false),
                                 Textarea::make('compliance_notes')
                                     ->label(__('Compliance Notes'))
+                                    ->helperText(__('Greplio fills this from the selected industry pack.'))
                                     ->rows(3)
                                     ->disabled()
                                     ->dehydrated(false),
@@ -82,7 +86,9 @@ class IndustryOnboardingSettingResource extends Resource
                     ->label(__('Applied At'))
                     ->dateTime(config('app.datetime_format'))
                     ->sortable(),
-            ]);
+            ])
+            ->emptyStateHeading(__('No industry setup chosen yet'))
+            ->emptyStateDescription(__('Industry setup helps Greplio choose safer defaults for risk alerts, reply tone, templates, QR wording, and task ideas. Choose the closest business type now; you can adjust brand voice afterward.'));
     }
 
     public static function getPages(): array

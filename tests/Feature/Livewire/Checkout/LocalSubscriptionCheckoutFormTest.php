@@ -26,6 +26,7 @@ use App\Validator\LoginValidator;
 use App\Validator\RegisterValidator;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Mockery;
 use Spatie\OneTimePasswords\Actions\ConsumeOneTimePasswordAction;
@@ -408,7 +409,7 @@ class LocalSubscriptionCheckoutFormTest extends FeatureTest
         config(['app.otp_login_enabled' => true, 'app.trial_without_payment.enabled' => true]);
 
         $planSlug = 'plan-slug-'.rand(1, 1000000);
-        $email = 'existing'.rand(1, 10000).'@example.com';
+        $email = 'existing-'.Str::uuid().'@example.com';
 
         $sessionDto = new SubscriptionCheckoutDto;
         $sessionDto->planSlug = $planSlug;

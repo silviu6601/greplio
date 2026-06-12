@@ -117,7 +117,7 @@ class BusinessProfileSnapshotsTable
                 ]),
             ])
             ->emptyStateHeading(__('No Business Profile snapshots yet'))
-            ->emptyStateDescription(__('No synced Business Profile data yet. Run Sync Business Profile Now to populate ratings, review counts, and categories.'))
+            ->emptyStateDescription(__('Business Profile data appears after a location is connected and profile sync has run. Greplio uses this to show ratings, review counts, categories, photos, and profile health. Start by adding a location or connecting its Google profile.'))
             ->defaultSort('synced_at', 'desc');
     }
 }

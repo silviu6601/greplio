@@ -97,7 +97,7 @@ class ReviewRiskAlertResource extends Resource
                         ->toArray()),
             ])
             ->emptyStateHeading(__('No risk alerts yet'))
-            ->emptyStateDescription(__('High and critical risk alerts appear here after reviews are analyzed.'))
+            ->emptyStateDescription(__('Risk alerts appear after reviews are synced and analyzed for urgent language, low ratings, or sensitive issues. Add a location and sync reviews first; Greplio will then show alerts that need attention.'))
             ->recordActions([
                 ViewAction::make(),
                 Action::make('resolve')

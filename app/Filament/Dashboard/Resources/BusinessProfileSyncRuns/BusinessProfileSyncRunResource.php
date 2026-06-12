@@ -98,7 +98,7 @@ class BusinessProfileSyncRunResource extends Resource
                     ]),
             ])
             ->emptyStateHeading(__('No Business Profile sync runs yet'))
-            ->emptyStateDescription(__('No Business Profile snapshot yet. Run Sync Business Profile Now or wait for the daily scheduled sync.'))
+            ->emptyStateDescription(__('Sync runs show when Greplio checks public Business Profile details for a connected location. Add a location first; then profile sync can queue and this page will show what happened.'))
             ->recordActions([
                 Action::make('retryFailed')
                     ->label(__('Retry Failed'))

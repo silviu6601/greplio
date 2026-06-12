@@ -148,7 +148,7 @@ class LocationSeoSuggestionResource extends Resource
             ])
             ->defaultSort('generated_at', 'desc')
             ->emptyStateHeading(__('No Location SEO Suggestions yet'))
-            ->emptyStateDescription(__('Suggestions only. Confirm accuracy before publishing. Greplio does not post to Google automatically.'));
+            ->emptyStateDescription(__('SEO suggestions appear after a location has profile data and Greplio checks for missing posts, photos, categories, and local content ideas. Add or sync a location first. Suggestions are guidance only and are never posted automatically.'));
     }
 
     public static function getEloquentQuery(): Builder

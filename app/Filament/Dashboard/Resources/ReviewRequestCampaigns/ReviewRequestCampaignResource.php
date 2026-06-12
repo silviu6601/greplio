@@ -64,6 +64,7 @@ class ReviewRequestCampaignResource extends Resource
                     Grid::make(2)->schema([
                         TextInput::make('name')
                             ->label(__('Campaign name'))
+                            ->helperText(__('Use a clear internal name, such as June dental follow-up.'))
                             ->required()
                             ->maxLength(255),
                         Select::make('channel')
@@ -260,6 +261,7 @@ class ReviewRequestCampaignResource extends Resource
                 ActionGroup::make([
                     EditAction::make()
                         ->label(__('Build'))
+                        ->tooltip(__('Open the campaign steps: location, message, leads, readiness, and sending.'))
                         ->visible(fn (ReviewRequestCampaign $record): bool => auth()->user()?->can('update', $record) ?? false),
                     Action::make('preview')
                         ->label(__('Preview'))
@@ -269,6 +271,7 @@ class ReviewRequestCampaignResource extends Resource
                         ])),
                     Action::make('send')
                         ->label(__('Send Now'))
+                        ->tooltip(__('Send only when sender, consent, compliance, review link, and selected leads are ready.'))
                         ->requiresConfirmation()
                         ->visible(fn (ReviewRequestCampaign $record): bool => (auth()->user()?->can('send', $record) ?? false) && in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::SCHEDULED, ReviewRequestCampaignStatus::FAILED], true))
                         ->disabled(fn (ReviewRequestCampaign $record): bool => ! app(ReviewRequestCampaignService::class)->validateReadiness($record)['is_ready'])
@@ -285,6 +288,7 @@ class ReviewRequestCampaignResource extends Resource
                         ->action(fn (ReviewRequestCampaign $record) => $record->update(['status' => ReviewRequestCampaignStatus::CANCELLED])),
                     Action::make('exportCampaignLeads')
                         ->label(__('Export Campaign Leads'))
+                        ->tooltip(__('Download the selected leads and send status for this campaign.'))
                         ->action(fn (ReviewRequestCampaign $record) => response()->streamDownload(
                             fn () => print app(ReviewRequestLeadExportService::class)->forCampaign($record),
                             'review-request-campaign-leads.csv',
@@ -303,6 +307,7 @@ class ReviewRequestCampaignResource extends Resource
                     ->button(),
                 Action::make('downloadSampleCsv')
                     ->label(__('Download Sample CSV'))
+                    ->tooltip(__('Download the lead import format with the required columns.'))
                     ->action(fn () => response()->streamDownload(
                         fn () => print app(ReviewRequestSampleCsvService::class)->content(),
                         'review-request-recipients-sample.csv',
@@ -310,7 +315,7 @@ class ReviewRequestCampaignResource extends Resource
                     )),
             ])
             ->emptyStateHeading(__('No review request campaigns yet'))
-            ->emptyStateDescription(__('Create your first campaign to ask customers for honest feedback by email or SMS.'))
+            ->emptyStateDescription(__('Review requests help you ask eligible customers for honest feedback by email or SMS. Configure sender settings and compliance first, then create a campaign, add consented leads, preview the message, and send when ready.'))
             ->defaultSort('updated_at', 'desc');
     }
 

@@ -75,17 +75,20 @@ class LocationForm
                     ])
                     ->columnSpanFull(),
                 Section::make(__('Location Details'))
+                    ->description(__('Add the business, property, or office Greplio should monitor first.'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
                                 TextInput::make('name')
                                     ->label(__('Name'))
+                                    ->helperText(__('Use the public business or location name customers recognize.'))
                                     ->required()
                                     ->maxLength(255)
                                     ->live(onBlur: true)
                                     ->afterStateUpdated(fn (Set $set, ?string $state) => $set('slug', Str::slug($state ?? ''))),
                                 TextInput::make('slug')
                                     ->label(__('Slug'))
+                                    ->helperText(__('A simple internal URL name. Greplio fills this from the location name.'))
                                     ->required()
                                     ->maxLength(255)
                                     ->rules(['alpha_dash'])
@@ -94,6 +97,7 @@ class LocationForm
                                     }),
                                 Select::make('status')
                                     ->label(__('Status'))
+                                    ->helperText(__('Active locations count toward your plan limit and are monitored.'))
                                     ->options([
                                         LocationStatus::ACTIVE => __('Active'),
                                         LocationStatus::INACTIVE => __('Inactive'),
@@ -103,6 +107,7 @@ class LocationForm
                                     ->required(),
                                 TextInput::make('region')
                                     ->label(__('Region'))
+                                    ->helperText(__('Optional. Use this for areas like Northeast, Bucharest, or Downtown.'))
                                     ->maxLength(255),
                                 TextInput::make('phone')
                                     ->label(__('Phone'))
@@ -110,6 +115,7 @@ class LocationForm
                                     ->maxLength(255),
                                 TextInput::make('website_url')
                                     ->label(__('Website URL'))
+                                    ->helperText(__('Optional. Helps reports and profile checks point to the right business site.'))
                                     ->url()
                                     ->maxLength(255),
                                 TextInput::make('timezone')
@@ -119,6 +125,7 @@ class LocationForm
                     ])
                     ->columnSpanFull(),
                 Section::make(__('Address'))
+                    ->description(__('Add enough address details to match this location with its public profile.'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
@@ -130,6 +137,7 @@ class LocationForm
                                     ->maxLength(255),
                                 TextInput::make('formatted_address')
                                     ->label(__('Formatted Address'))
+                                    ->helperText(__('Paste the full address if you have it. Greplio can use this to match profile data.'))
                                     ->maxLength(255)
                                     ->columnSpanFull(),
                                 TextInput::make('city')
@@ -152,6 +160,7 @@ class LocationForm
                                     ->numeric(),
                                 TextInput::make('google_maps_url')
                                     ->label(__('Google Maps URL'))
+                                    ->helperText(__('Optional. Paste the Google Maps listing link to make review/profile matching easier.'))
                                     ->url()
                                     ->columnSpanFull(),
                             ]),

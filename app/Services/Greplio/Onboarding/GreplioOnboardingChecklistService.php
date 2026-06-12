@@ -4,17 +4,19 @@ namespace App\Services\Greplio\Onboarding;
 
 use App\Constants\ReputationTaskStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Pages\Users;
-use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificationPreferenceResource;
+use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
+use App\Filament\Dashboard\Resources\IndustryOnboardingSettings\IndustryOnboardingSettingResource;
 use App\Filament\Dashboard\Resources\Invitations\InvitationResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
-use App\Filament\Dashboard\Resources\ReviewRequestAssets\ReviewRequestAssetResource;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
-use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
 use App\Models\AlertNotificationPreference;
+use App\Models\BrandVoiceSetting;
 use App\Models\ExternalLocationIdentity;
+use App\Models\IndustryOnboardingSetting;
 use App\Models\Invitation;
 use App\Models\Location;
 use App\Models\LocationTeamAssignment;
@@ -28,6 +30,7 @@ use App\Models\ReviewRequestTemplate;
 use App\Models\ReviewSyncRun;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\Billing\LocationEntitlementService;
 use App\Services\Greplio\ReviewRequestSendingReadinessService;
 use App\Services\TenantPermissionService;
 
@@ -36,29 +39,35 @@ class GreplioOnboardingChecklistService
     public function __construct(
         private TenantPermissionService $tenantPermissionService,
         private ReviewRequestSendingReadinessService $readinessService,
+        private LocationEntitlementService $locationEntitlementService,
     ) {}
 
     /**
-     * @return array<int, array{key: string, title: string, description: string, completed: bool, action_label: string, action_url: ?string, category: string}>
+     * @return array<int, array{key: string, title: string, description: string, expectation: string, completed: bool, status: string, action_label: string, action_url: ?string, category: string, skippable: bool, meta: array<string, mixed>}>
      */
     public function checklistForTenant(Tenant $tenant, User $user): array
     {
+        if (! $this->isOwnerSetupUser($tenant, $user)) {
+            return $this->roleAwareChecklist($tenant, $user);
+        }
+
         return [
-            $this->item($tenant, $user, 'first_location', __('Add first location'), __('Create the first business location Greplio should manage.'), $this->hasLocation($tenant), __('Add location'), LocationResource::getUrl('create', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS, 'foundation'),
-            $this->item($tenant, $user, 'business_profile_identity', __('Connect Google/business profile identity'), __('Link at least one external business profile identity to a location.'), $this->hasExternalIdentity($tenant), __('Connect profile'), LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES, 'foundation'),
-            $this->item($tenant, $user, 'first_review_sync', __('Run first review sync'), __('Sync reviews or create the first review sync run.'), $this->hasReviewSync($tenant), __('Review syncs'), ReviewSyncRunResource::getUrl('index', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS, 'reviews'),
-            $this->item($tenant, $user, 'review_request_sender', __('Configure review request sender settings'), __('Set up a safe email or SMS sender for review requests.'), $this->hasReviewRequestSender($tenant), __('Sender settings'), ReviewRequestSendingSettingResource::getUrl('index', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS, 'growth'),
-            $this->item($tenant, $user, 'review_request_campaign', __('Create first review request template/campaign'), __('Create a safe review request template or campaign.'), $this->hasReviewRequestTemplateOrCampaign($tenant), __('Create campaign'), ReviewRequestCampaignResource::getUrl('create', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS, 'growth'),
-            $this->item($tenant, $user, 'qr_review_asset', __('Create/download QR review asset'), __('Create a QR review asset customers can scan.'), $this->hasQrAsset($tenant), __('Create QR asset'), ReviewRequestAssetResource::getUrl('create', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS, 'growth'),
-            $this->item($tenant, $user, 'notification_channels', __('Configure notification channels'), __('Enable at least one safe notification delivery channel.'), $this->hasNotificationChannel($tenant), __('Notification settings'), ReviewRequestSendingSettingResource::getUrl('index', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS, 'notifications'),
-            $this->item($tenant, $user, 'notification_preferences', __('Set notification preferences'), __('Choose which Greplio events should notify the team.'), $this->hasNotificationPreference($tenant), __('Notification preferences'), AlertNotificationPreferenceResource::getUrl('index', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS, 'notifications'),
-            $this->item($tenant, $user, 'invite_team_member', __('Invite team member'), __('Add or invite another workspace user.'), $this->hasTeamMemberOrInvitation($tenant), __('Invite user'), $this->teamUrl($tenant, $user), TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS, 'team'),
-            $this->item($tenant, $user, 'assign_locations', __('Assign users/teams to locations'), __('Give users or teams access to the locations they manage.'), $this->hasLocationAssignment($tenant), __('Manage locations'), LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_ASSIGNMENTS, 'team'),
-            $this->item($tenant, $user, 'first_completed_task', __('Complete first reputation task'), __('Finish a staff task to confirm the operations workflow.'), $this->hasCompletedTask($tenant), __('Staff tasks'), ReputationTaskResource::getUrl('index', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS, 'operations'),
+            $this->item($tenant, $user, 'first_location', __('Add your first location'), __('Locations are the businesses, properties, or offices Greplio monitors.'), __('After you add one, Greplio can connect profile data, sync reviews, build scorecards, and create tasks.'), $this->hasLocation($tenant), __('Add your first location'), LocationResource::getUrl('create', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS, 'foundation', false, ['plan_limit' => $this->planLimitText($tenant)]),
+            $this->item($tenant, $user, 'business_profile_identity', __('Connect or sync Google profile data'), __('Connect a Business Profile so Greplio knows which public reviews and profile details belong to this location.'), __('If sync is not ready yet, Greplio will start monitoring once the location is connected and platform sync is available.'), $this->hasExternalIdentity($tenant) || $this->hasReviewSync($tenant), __('Connect profile'), LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES, 'foundation'),
+            $this->item($tenant, $user, 'industry_setup', __('Choose industry setup'), __('Industry helps Greplio choose risk keywords, reply guidance, templates, and task ideas.'), __('You can change this later if the business type is not an exact match.'), $this->hasIndustrySetup($tenant), __('Choose industry'), IndustryOnboardingSettingResource::getUrl('create', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS, 'settings'),
+            $this->item($tenant, $user, 'brand_voice', __('Configure brand voice'), __('Set the tone, approved phrases, forbidden phrases, and safe reply style for review responses.'), __('AI reply drafts will use this guidance, but replies still require human review before publishing.'), $this->hasBrandVoice($tenant), __('Save brand voice'), BrandVoiceSettingResource::getUrl('create', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS, 'settings'),
+            $this->item($tenant, $user, 'review_request_readiness', __('Configure review requests'), __('Set up email or SMS sending and acknowledge the rules for honest feedback requests.'), __('Requests ask every eligible customer for honest feedback. They do not ask only for 5-star reviews.'), $this->hasReviewRequestReadiness($tenant), __('Configure review requests'), ReviewRequestSendingSettingResource::getUrl('index', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS, 'growth'),
+            $this->item($tenant, $user, 'invite_team_member', __('Invite team'), __('Add managers or staff when other people will handle reviews, requests, or tasks.'), __('You can skip this while setting up a single-owner workspace.'), $this->hasTeamMemberOrInvitation($tenant), __('Invite team member'), $this->teamUrl($tenant, $user), TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS, 'team', true),
+            $this->item($tenant, $user, 'view_dashboard', __('View reputation dashboard'), __('Use the dashboard to watch reviews, alerts, reply drafts, SEO suggestions, and reports.'), __('New charts fill in after a location is added and review/profile data has synced.'), $this->hasLocation($tenant), __('View dashboard'), Overview::getUrl([], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS, 'finish', true),
         ];
     }
 
     public function canViewChecklist(Tenant $tenant, User $user): bool
+    {
+        return $user->canAccessTenant($tenant);
+    }
+
+    public function isOwnerSetupUser(Tenant $tenant, User $user): bool
     {
         if (! $user->canAccessTenant($tenant)) {
             return false;
@@ -71,16 +80,44 @@ class GreplioOnboardingChecklistService
         return $this->tenantPermissionService->tenantUserHasPermissionTo($tenant, $user, TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS);
     }
 
-    private function item(Tenant $tenant, User $user, string $key, string $title, string $description, bool $completed, string $actionLabel, ?string $actionUrl, string $permission, string $category): array
+    private function item(Tenant $tenant, User $user, string $key, string $title, string $description, string $expectation, bool $completed, string $actionLabel, ?string $actionUrl, ?string $permission, string $category, bool $skippable = false, array $meta = []): array
     {
         return [
             'key' => $key,
             'title' => $title,
             'description' => $description,
+            'expectation' => $expectation,
             'completed' => $completed,
+            'status' => $completed ? __('Complete') : __('Not started'),
             'action_label' => $actionLabel,
-            'action_url' => $this->canUseAction($tenant, $user, $permission) ? $actionUrl : null,
+            'action_url' => $permission === null || $this->canUseAction($tenant, $user, $permission) ? $actionUrl : null,
             'category' => $category,
+            'skippable' => $skippable,
+            'meta' => $meta,
+        ];
+    }
+
+    /**
+     * @return array<int, array{key: string, title: string, description: string, expectation: string, completed: bool, status: string, action_label: string, action_url: ?string, category: string, skippable: bool, meta: array<string, mixed>}>
+     */
+    private function roleAwareChecklist(Tenant $tenant, User $user): array
+    {
+        if ($this->tenantPermissionService->tenantUserHasPermissionTo($tenant, $user, TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS)) {
+            return [
+                $this->item($tenant, $user, 'assigned_locations', __('Check assigned locations'), __('Start with the locations you manage.'), __('If a location is missing, ask the workspace owner to assign it.'), $this->hasLocation($tenant), __('View locations'), LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS, 'location'),
+                $this->item($tenant, $user, 'staff_tasks', __('Work staff tasks'), __('Tasks turn reviews, alerts, and follow-ups into clear work for the team.'), __('New tasks appear after reviews are synced or managers create manual tasks.'), $this->hasCompletedTask($tenant), __('View tasks'), ReputationTaskResource::getUrl('index', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS, 'operations'),
+            ];
+        }
+
+        if ($this->tenantPermissionService->tenantUserHasPermissionTo($tenant, $user, TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS)) {
+            return [
+                $this->item($tenant, $user, 'review_request_help', __('Send approved review requests'), __('Use approved campaigns and eligible customers only.'), __('A manager must configure sending settings and compliance before requests can go out.'), false, __('View review requests'), ReviewRequestCampaignResource::getUrl('index', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS, 'growth'),
+                $this->item($tenant, $user, 'staff_tasks', __('Complete assigned tasks'), __('Tasks show the next review or follow-up work assigned to you.'), __('Mark tasks complete when the work is done.'), $this->hasCompletedTask($tenant), __('View tasks'), ReputationTaskResource::getUrl('index', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS, 'operations'),
+            ];
+        }
+
+        return [
+            $this->item($tenant, $user, 'read_only_dashboard', __('View reports and trends'), __('Use dashboards and HQ reports to understand reviews, alerts, and location performance.'), __('Setup actions are hidden for read-only users.'), $this->hasLocation($tenant), __('View dashboard'), Overview::getUrl([], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS, 'reports'),
         ];
     }
 
@@ -112,6 +149,23 @@ class GreplioOnboardingChecklistService
 
         return $this->readinessService->checkEmailSetting($setting)['is_ready']
             || $this->readinessService->checkSmsSetting($setting)['is_ready'];
+    }
+
+    private function hasReviewRequestReadiness(Tenant $tenant): bool
+    {
+        $setting = ReviewRequestSendingSetting::query()->where('tenant_id', $tenant->id)->first();
+
+        return $this->hasReviewRequestSender($tenant) && $setting?->compliance_acknowledged_at !== null;
+    }
+
+    private function hasIndustrySetup(Tenant $tenant): bool
+    {
+        return IndustryOnboardingSetting::query()->where('tenant_id', $tenant->id)->exists();
+    }
+
+    private function hasBrandVoice(Tenant $tenant): bool
+    {
+        return BrandVoiceSetting::query()->where('tenant_id', $tenant->id)->exists();
     }
 
     private function hasReviewRequestTemplateOrCampaign(Tenant $tenant): bool
@@ -173,5 +227,19 @@ class GreplioOnboardingChecklistService
         }
 
         return null;
+    }
+
+    private function planLimitText(Tenant $tenant): string
+    {
+        $summary = $this->locationEntitlementService->summary($tenant);
+
+        if ($summary['is_unlimited_or_enterprise']) {
+            return __('Your plan includes unlimited monitored locations.');
+        }
+
+        return __('Your plan includes :max monitored locations. You have used :current.', [
+            'max' => $summary['max_locations'],
+            'current' => $summary['current_location_count'],
+        ]);
     }
 }

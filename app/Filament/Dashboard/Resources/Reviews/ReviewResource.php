@@ -181,6 +181,7 @@ class ReviewResource extends Resource
                 Action::make('checkReportability')
                     ->label(__('Check reportability'))
                     ->icon('heroicon-o-flag')
+                    ->tooltip(__('Check whether this low-rating review may have a policy issue. This does not contact Google or post anything.'))
                     ->requiresConfirmation()
                     ->visible(fn (Review $record): bool => (int) $record->rating <= 3)
                     ->action(function (Review $record, ReviewReportabilityService $service): void {
@@ -221,7 +222,7 @@ class ReviewResource extends Resource
                     ->visible(fn (Review $record): bool => $record->replyDrafts()->exists()),
             ])
             ->emptyStateHeading(__('No reviews synced yet'))
-            ->emptyStateDescription(__('Run Sync Reviews Now to import reviews for this workspace.'))
+            ->emptyStateDescription(__('Reviews appear after you add a location and sync its review data. Start with Locations, connect the profile, then run Sync Reviews Now or wait for monitoring. Greplio will analyze reviews and prepare safe next steps after sync.'))
             ->bulkActions([
                 BulkActionGroup::make([
                     BulkAction::make('analyzeSelectedReviews')
@@ -258,6 +259,7 @@ class ReviewResource extends Resource
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('generateReplyDrafts')
                         ->label(__('Generate Reply Drafts'))
+                        ->tooltip(__('Create draft replies for selected reviews. Drafts are not posted publicly.'))
                         ->icon('heroicon-o-chat-bubble-left-right')
                         ->requiresConfirmation()
                         ->action(function (Collection $records, ReviewReplyDraftService $reviewReplyDraftService): void {

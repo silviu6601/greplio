@@ -286,7 +286,7 @@ class ReviewReplyDraftResource extends Resource
                 ]),
             ])
             ->emptyStateHeading(__('No reply drafts yet'))
-            ->emptyStateDescription(__('AI replies are drafts only. Greplio does not post to Google. Generate drafts from reviews when you are ready to review replies.'))
+            ->emptyStateDescription(__('Reply drafts appear after reviews are synced and you generate drafts. Drafts are safe to review first: Greplio does not post to Google automatically, and a person must approve any reply before it is used.'))
             ->defaultSort('created_at', 'desc');
     }
 

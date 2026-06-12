@@ -71,8 +71,8 @@ class OverviewPageTest extends FeatureTest
         $this->assertStringContainsString('High or critical review intelligence alerts.', $viewSource);
         $this->assertStringContainsString('Counts of 1-5 star reviews by date bucket.', $viewSource);
         $this->assertStringContainsString('Operational workload over time.', $viewSource);
-        $this->assertStringContainsString('No reviews synced yet. Run Sync Reviews Now.', $viewSource);
-        $this->assertStringContainsString('No Business Profile snapshot yet. Run Sync Business Profile Now.', $viewSource);
+        $this->assertStringContainsString('No reviews synced yet. Add a location, connect the profile, then run Sync Reviews Now or wait for monitoring.', $viewSource);
+        $this->assertStringContainsString('No Business Profile snapshot yet. Add or connect a location first, then run Sync Business Profile Now or wait for monitoring.', $viewSource);
         $this->assertStringContainsString('No reviews in this period.', $viewSource);
         $this->assertStringContainsString('No risk alerts in this period.', $viewSource);
         $this->assertStringContainsString('No reply drafts pending.', $viewSource);

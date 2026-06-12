@@ -73,15 +73,21 @@
             <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-greplio-onboarding-checklist>
                 <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                     <div class="min-w-0">
-                        <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Greplio setup') }}</h2>
+                        <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Start Here') }}</p>
+                        <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Set up Greplio') }}</h2>
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                             {{ __(':completed of :total complete', ['completed' => $onboarding['completed'], 'total' => $onboarding['total']]) }}
                             <span class="text-gray-400">/</span>
                             {{ $onboarding['percent'] }}%
                         </p>
                     </div>
-                    <div class="h-2 w-full rounded-full bg-gray-100 dark:bg-gray-800 md:max-w-xs">
-                        <div class="h-2 rounded-full bg-emerald-600" style="width: {{ $onboarding['percent'] }}%"></div>
+                    <div class="w-full md:max-w-xs">
+                        <div class="h-2 rounded-full bg-gray-100 dark:bg-gray-800">
+                            <div class="h-2 rounded-full bg-emerald-600" style="width: {{ $onboarding['percent'] }}%"></div>
+                        </div>
+                        <a href="{{ \App\Filament\Dashboard\Pages\SetupGreplio::getUrl() }}" class="mt-3 inline-flex text-sm font-medium text-teal-700 underline dark:text-teal-300">
+                            {{ __('Open full setup guide') }}
+                        </a>
                     </div>
                 </div>
 
@@ -90,11 +96,20 @@
                         {{ __('Setup complete. Greplio is ready for daily reputation operations.') }}
                     </p>
                 @else
+                    @if (($onboarding['next'][0]['key'] ?? null) === 'first_location')
+                        <p class="mt-4 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-900 ring-1 ring-sky-700/10 dark:bg-sky-500/10 dark:text-sky-100 dark:ring-sky-400/20">
+                            {{ __('Start by adding your first location. Greplio needs at least one location before it can monitor reviews, build scorecards, and create tasks.') }}
+                        </p>
+                    @endif
                     <div class="mt-4 grid gap-3 lg:grid-cols-3">
                         @foreach ($onboarding['next'] as $item)
                             <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
                                 <div class="text-sm font-medium text-gray-950 dark:text-white">{{ $item['title'] }}</div>
                                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $item['description'] }}</p>
+                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $item['expectation'] }}</p>
+                                @if (($item['meta']['plan_limit'] ?? null) !== null)
+                                    <p class="mt-2 text-sm text-sky-700 dark:text-sky-300">{{ $item['meta']['plan_limit'] }}</p>
+                                @endif
                                 @if ($item['action_url'] !== null)
                                     <a href="{{ $item['action_url'] }}" class="mt-3 inline-flex items-center rounded-md bg-gray-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
                                         {{ $item['action_label'] }}
@@ -245,7 +260,7 @@
         <section class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-100">
             <p>{{ __('Business Profile rating comes from the latest synced snapshot when available. AI replies are drafts only. Greplio does not post to Google.') }}</p>
             @if (($stats['business_profile_rating'] ?? null) === null)
-                <p class="mt-1">{{ __('No Business Profile snapshot yet. Run Sync Business Profile Now.') }}</p>
+                <p class="mt-1">{{ __('No Business Profile snapshot yet. Add or connect a location first, then run Sync Business Profile Now or wait for monitoring.') }}</p>
             @endif
             @if ((int) $stats['pending_reply_drafts'] === 0)
                 <p class="mt-1">{{ __('No reply drafts pending.') }}</p>
@@ -445,7 +460,7 @@
                                 <td class="py-2 pr-3" x-show="columns.source">{{ $location['source'] }}</td>
                             </tr>
                         @empty
-                            <tr><td class="py-3 text-gray-500" colspan="12">{{ __('No reviews synced yet. Run Sync Reviews Now.') }}</td></tr>
+                            <tr><td class="py-3 text-gray-500" colspan="12">{{ __('No reviews synced yet. Add a location, connect the profile, then run Sync Reviews Now or wait for monitoring.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

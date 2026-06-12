@@ -6,6 +6,7 @@ use App\Constants\LocationStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
 use App\Filament\Dashboard\Resources\LocationGrowthPlans\LocationGrowthPlanResource;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
@@ -138,6 +139,7 @@ class LocationsTable
                 Action::make('syncReviewsNow')
                     ->label(__('Sync Reviews Now'))
                     ->icon('heroicon-o-arrow-path')
+                    ->tooltip(__('Queue a safe review import for this location. Nothing is posted publicly.'))
                     ->visible(fn (): bool => self::canManageSyncs())
                     ->action(fn (Location $record, DataForSeoLocationSyncDispatchService $syncDispatchService): mixed => self::dispatchSafely(
                         fn () => $syncDispatchService->dispatchReviewSync(Filament::getTenant(), $record),
@@ -146,6 +148,7 @@ class LocationsTable
                 Action::make('syncBusinessProfileNow')
                     ->label(__('Sync Business Profile Now'))
                     ->icon('heroicon-o-building-storefront')
+                    ->tooltip(__('Queue a Business Profile refresh so ratings, review counts, categories, and profile details can appear.'))
                     ->visible(fn (): bool => self::canManageSyncs())
                     ->action(fn (Location $record, DataForSeoLocationSyncDispatchService $syncDispatchService): mixed => self::dispatchSafely(
                         fn () => $syncDispatchService->dispatchBusinessProfileSync(Filament::getTenant(), $record),
@@ -154,6 +157,7 @@ class LocationsTable
                 Action::make('syncAllNow')
                     ->label(__('Sync All Now'))
                     ->icon('heroicon-o-bolt')
+                    ->tooltip(__('Queue review and Business Profile syncs for this location.'))
                     ->visible(fn (): bool => self::canManageSyncs())
                     ->action(fn (Location $record, DataForSeoLocationSyncDispatchService $syncDispatchService): mixed => self::dispatchSafely(
                         fn () => $syncDispatchService->dispatchAllSyncs(Filament::getTenant(), $record),
@@ -185,7 +189,19 @@ class LocationsTable
                 ]),
             ])
             ->emptyStateHeading(__('No locations yet'))
-            ->emptyStateDescription(__('Add a location or connect a Business Profile before syncing reviews and scorecards.'));
+            ->emptyStateDescription(__('Start by adding your first location. Locations are the businesses, properties, or offices Greplio monitors. After one is added, Greplio can connect profile data, sync reviews, build scorecards, and create tasks.'))
+            ->emptyStateActions([
+                Action::make('addFirstLocation')
+                    ->label(__('Add your first location'))
+                    ->url(fn (): string => LocationResource::getUrl('create'))
+                    ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS))
+                    ->button(),
+                Action::make('connectGoogleLocation')
+                    ->label(__('Search Google profile'))
+                    ->url(fn (): string => LocationResource::getUrl('add-from-google'))
+                    ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS))
+                    ->color('gray'),
+            ]);
     }
 
     private static function dispatchSafely(callable $callback, string $successTitle): null
@@ -223,6 +239,11 @@ class LocationsTable
 
     private static function canManageSyncs(): bool
     {
+        return self::canUseAction(TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS);
+    }
+
+    private static function canUseAction(string $permission): bool
+    {
         if (Filament::getTenant() === null || auth()->user() === null) {
             return false;
         }
@@ -233,7 +254,7 @@ class LocationsTable
         return $tenantPermissionService->tenantUserHasPermissionTo(
             Filament::getTenant(),
             auth()->user(),
-            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+            $permission,
         );
     }
 

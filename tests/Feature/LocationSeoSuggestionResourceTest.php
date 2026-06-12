@@ -51,7 +51,7 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
         $overview = file_get_contents(resource_path('views/filament/dashboard/pages/overview.blade.php'));
 
         $this->assertStringContainsString('Location SEO Opportunities', $opportunities);
-        $this->assertStringContainsString('Run php artisan greplio:discover-location-seo-events', $opportunities);
+        $this->assertStringContainsString('Local event and seasonal opportunities appear after Greplio has a location to watch.', $opportunities);
         $this->assertStringContainsString('generateSuggestionFromEvent', $opportunities);
         $this->assertStringContainsString('openSourceUrl', $opportunities);
         $this->assertStringContainsString('Planned services', $growthPlans);

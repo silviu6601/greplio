@@ -126,11 +126,13 @@ class GreplioTenantAccessAuditCommand extends Command
         $identifier = $this->option('tenant');
 
         if (filled($identifier)) {
+            $identifier = (string) $identifier;
+
             return Tenant::query()
-                ->whereKey((string) $identifier)
-                ->orWhere('uuid', (string) $identifier)
-                ->orWhere('domain', (string) $identifier)
-                ->orWhere('name', (string) $identifier)
+                ->when(is_numeric($identifier), fn ($query) => $query->whereKey($identifier))
+                ->orWhere('uuid', $identifier)
+                ->orWhere('domain', $identifier)
+                ->orWhere('name', $identifier)
                 ->first();
         }
 

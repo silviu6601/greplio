@@ -19,9 +19,9 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('Greplio setup')
-            ->assertSee('0 of 11 complete')
-            ->assertSee('Add first location');
+            ->assertSee('Set up Greplio')
+            ->assertSee('0 of 7 complete')
+            ->assertSee('Add your first location');
     }
 
     public function test_dashboard_widget_updates_progress(): void
@@ -33,8 +33,8 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('Greplio setup')
-            ->assertSee('1 of 11 complete');
+            ->assertSee('Set up Greplio')
+            ->assertSee('2 of 7 complete');
     }
 
     public function test_dashboard_widget_is_hidden_for_restricted_user(): void
@@ -46,7 +46,8 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertDontSee('Greplio setup');
+            ->assertSee('View reports and trends')
+            ->assertDontSee('Add your first location');
     }
 
     private function actingAsDashboardUser($user, $tenant): void

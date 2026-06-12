@@ -89,11 +89,13 @@ class ReputationTaskResource extends Resource
                                     ->required(),
                                 TextInput::make('title')
                                     ->label(__('Title'))
+                                    ->helperText(__('Name the task in plain language, such as Reply to the recent 2-star review.'))
                                     ->required()
                                     ->maxLength(255)
                                     ->columnSpanFull(),
                                 Textarea::make('description')
                                     ->label(__('Description'))
+                                    ->helperText(__('Explain what should be done and what proof is needed.'))
                                     ->rows(3)
                                     ->columnSpanFull(),
                                 DateTimePicker::make('due_at')
@@ -226,6 +228,7 @@ class ReputationTaskResource extends Resource
             ->recordActions([
                 Action::make('assign_to_me')
                     ->label(__('Assign to me'))
+                    ->tooltip(__('Take ownership of this task so reminders and accountability point to you.'))
                     ->visible(fn (ReputationTask $record): bool => $record->assigned_to_user_id !== auth()->id() && self::canManageTasks())
                     ->action(function (ReputationTask $record, ReputationTaskService $service): void {
                         $service->updateTask(Filament::getTenant(), $record, [
@@ -234,6 +237,7 @@ class ReputationTaskResource extends Resource
                     }),
                 Action::make('complete')
                     ->label(__('Mark Complete'))
+                    ->tooltip(__('Use this after the follow-up is done. Add a short note for the team.'))
                     ->visible(fn (ReputationTask $record): bool => $record->status !== ReputationTaskStatus::COMPLETED && self::canManageTasks())
                     ->schema([
                         TextInput::make('proof_upload_path')
@@ -281,7 +285,7 @@ class ReputationTaskResource extends Resource
             ])
             ->defaultSort('due_at')
             ->emptyStateHeading(__('No staff tasks yet'))
-            ->emptyStateDescription(__('Tasks from reviews, risk alerts, and manual follow-up will appear here.'));
+            ->emptyStateDescription(__('Staff tasks turn reviews, risk alerts, and follow-up work into clear assignments. After reviews are synced or a manager creates a task, assigned users can claim work, complete it, and leave proof or notes here.'));
     }
 
     public static function getPages(): array

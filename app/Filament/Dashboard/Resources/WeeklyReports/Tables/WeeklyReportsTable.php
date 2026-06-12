@@ -59,7 +59,7 @@ class WeeklyReportsTable
                 ViewAction::make(),
             ])
             ->emptyStateHeading(__('No HQ reports yet'))
-            ->emptyStateDescription(__('Generate an HQ report to review readable tables, Business Profile snapshot values, and location rankings.'))
+            ->emptyStateDescription(__('HQ reports summarize review volume, ratings, open alerts, reply drafts, tasks, and location rankings. They are most useful after you add at least one location and sync review/profile data. Generate a report when you want a leadership summary.'))
             ->defaultSort('generated_at', 'desc');
     }
 

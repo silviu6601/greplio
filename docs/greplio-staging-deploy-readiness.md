@@ -66,6 +66,7 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 - verify `php artisan horizon:status`, `php artisan schedule:list`, and admin browser access to `/horizon`.
 - run `php artisan greplio:staging-smoke-test --tenant=<id-or-uuid> --json` after creating a staging tenant to include tenant-scoped Greplio counts.
 - run `php artisan greplio:tenant-access-audit --email=<owner-email> --tenant=<id-or-uuid> --json` and confirm Locations, Reviews, AI replies, Risky alerts, QR assets, Brand Voice, Staff Tasks, Local SEO, and HQ Reports are visible for the tenant owner.
+- for a new paid tenant such as `tomtoe6600@gmail.com`, confirm `Start Here` > `Setup Greplio` is visible, the first action is `Add your first location`, and no provider secrets appear in setup copy.
 - create tenant and confirm dashboard loads.
 - add location and verify Location list/view/edit scorecards.
 - add external identity or safe fake business profile identity.

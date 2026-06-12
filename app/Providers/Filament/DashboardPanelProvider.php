@@ -103,6 +103,8 @@ class DashboardPanelProvider extends PanelProvider
             })
             ->navigationGroups([
                 NavigationGroup::make()
+                    ->label(__('Start Here')),
+                NavigationGroup::make()
                     ->label(__('Reputation Overview')),
                 NavigationGroup::make()
                     ->label(__('Review Management')),

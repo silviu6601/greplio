@@ -104,7 +104,7 @@ class ReviewSyncRunResource extends Resource
                     ]),
             ])
             ->emptyStateHeading(__('No review sync runs yet'))
-            ->emptyStateDescription(__('No reviews synced yet. Run Sync Reviews Now or wait for the daily scheduled sync.'))
+            ->emptyStateDescription(__('Review sync runs show when Greplio imports reviews for a connected location. Add a location and connect its profile first; then run Sync Reviews Now or wait for monitoring to queue a sync.'))
             ->recordActions([
                 Action::make('retryFailed')
                     ->label(__('Retry Failed'))

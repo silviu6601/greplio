@@ -80,7 +80,7 @@ class LocationSeoEventOpportunityResource extends Resource
             ])
             ->defaultSort('event_date', 'asc')
             ->emptyStateHeading(__('No Location SEO Opportunities yet'))
-            ->emptyStateDescription(__('Run php artisan greplio:discover-location-seo-events --tenant-id=YOUR_TENANT_ID to create seasonal opportunities and discover local event candidates.'));
+            ->emptyStateDescription(__('Local event and seasonal opportunities appear after Greplio has a location to watch. Add your first location, then Greplio can suggest timely content ideas for that business area.'));
     }
 
     public static function getEloquentQuery(): Builder

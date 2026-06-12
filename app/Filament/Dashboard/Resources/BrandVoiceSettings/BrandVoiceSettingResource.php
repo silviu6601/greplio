@@ -38,27 +38,34 @@ class BrandVoiceSettingResource extends Resource
         return $schema
             ->components([
                 Section::make(__('Brand Voice'))
+                    ->description(__('Tell Greplio how replies should sound and which phrases are safe or off-limits.'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
                                 Select::make('tone')
                                     ->label(__('Tone'))
+                                    ->helperText(__('Choose the overall style for review reply drafts.'))
                                     ->options(BrandVoiceTone::options())
                                     ->required(),
                                 Select::make('response_length_preference')
                                     ->label(__('Response Length'))
+                                    ->helperText(__('Choose how short or detailed reply drafts should usually be.'))
                                     ->options(BrandVoiceResponseLength::options())
                                     ->required(),
                             ]),
                         TagsInput::make('approved_phrases')
-                            ->label(__('Approved Phrases')),
+                            ->label(__('Approved Phrases'))
+                            ->helperText(__('Phrases your team is comfortable using, such as Thank you for visiting.')),
                         TagsInput::make('forbidden_phrases')
-                            ->label(__('Forbidden Phrases')),
+                            ->label(__('Forbidden Phrases'))
+                            ->helperText(__('Words or claims Greplio should avoid in draft replies.')),
                         Textarea::make('compliance_notes')
                             ->label(__('Compliance Notes'))
+                            ->helperText(__('Rules for sensitive topics, privacy, refunds, medical/legal claims, or escalation.'))
                             ->rows(4),
                         Textarea::make('default_apology_style')
                             ->label(__('Default Apology Style'))
+                            ->helperText(__('Example: acknowledge the concern without admitting fault, then invite the customer to contact the team.'))
                             ->rows(3),
                     ])
                     ->columnSpanFull(),
@@ -89,7 +96,9 @@ class BrandVoiceSettingResource extends Resource
                     ->label(__('Updated At'))
                     ->dateTime(config('app.datetime_format'))
                     ->sortable(),
-            ]);
+            ])
+            ->emptyStateHeading(__('No brand voice saved yet'))
+            ->emptyStateDescription(__('Brand voice tells Greplio how reply drafts should sound, which phrases are approved, and what language to avoid. Save this before generating many AI reply drafts so the team starts from safer wording.'));
     }
 
     public static function getPages(): array

@@ -52,11 +52,13 @@ class ReviewRequestAssetResource extends Resource
                             ->schema([
                                 Select::make('location_id')
                                     ->label(__('Location'))
+                                    ->helperText(__('Choose the location customers should review.'))
                                     ->options(fn () => LocationScopedDashboardResource::locationOptions())
                                     ->required()
                                     ->searchable(),
                                 Select::make('asset_type')
                                     ->label(__('Asset Type'))
+                                    ->helperText(__('Choose where this QR code will be used, such as front desk or printed card.'))
                                     ->options(ReviewRequestAssetType::options())
                                     ->default(ReviewRequestAssetType::FRONT_DESK_SIGN)
                                     ->required(),
@@ -66,15 +68,18 @@ class ReviewRequestAssetResource extends Resource
                                     ->default(ReviewRequestAssetStatus::ACTIVE)
                                     ->required(),
                                 Toggle::make('is_default')
-                                    ->label(__('Default Asset')),
+                                    ->label(__('Default Asset'))
+                                    ->helperText(__('Use this as the main review link for the selected location.')),
                                 TextInput::make('review_link')
                                     ->label(__('Review Link'))
+                                    ->helperText(__('Paste the public review link customers should open after scanning the QR code.'))
                                     ->url()
                                     ->required()
                                     ->maxLength(2048)
                                     ->columnSpanFull(),
                                 Textarea::make('custom_message')
                                     ->label(__('Message'))
+                                    ->helperText(__('Ask for honest feedback. Do not ask only for 5-star reviews or offer rewards.'))
                                     ->default(ReviewRequestAsset::SAFE_DEFAULT_MESSAGE)
                                     ->rows(3)
                                     ->maxLength(500)
@@ -155,7 +160,7 @@ class ReviewRequestAssetResource extends Resource
             ])
             ->defaultSort('updated_at', 'desc')
             ->emptyStateHeading(__('No QR review assets yet'))
-            ->emptyStateDescription(__('Create a QR asset after a location has a safe review link.'));
+            ->emptyStateDescription(__('QR assets give customers a simple scan-to-review link for one location. Add a location and safe review link first, then create a front-desk sign, card, or similar asset to download.'));
     }
 
     public static function getPages(): array
