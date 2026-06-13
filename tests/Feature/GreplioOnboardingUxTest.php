@@ -92,8 +92,7 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertSee('Finish setting up Greplio')
             ->assertSee('Next: Connect or sync your Google Business Profile')
             ->assertSee('Open setup guide')
-            ->assertSee('Minimize')
-            ->assertSee('Setup guide')
+            ->assertSee('What needs attention')
             ->assertDontSee('How Greplio works');
     }
 
@@ -105,6 +104,8 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         $this->assertStringContainsString('AccountWidget::class', $provider);
         $this->assertStringContainsString('GreplioGettingStartedWidget::class', $provider);
+        $this->assertStringContainsString('GreplioAttentionWidget::class', $provider);
+        $this->assertStringContainsString('ReviewOperationsOverviewWidget::class', $provider);
         $this->assertStringContainsString('data-greplio-getting-started-card', $view);
         $this->assertStringContainsString('Open setup guide', $view);
         $this->assertStringContainsString('Learn how Greplio works', $view);
@@ -228,6 +229,9 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('Primary save redirects back to the Locations list', $doc);
         $this->assertStringContainsString('Save and add another location', $doc);
         $this->assertStringContainsString('The dashboard shows the normal welcome card plus a compact `Getting started` card.', $doc);
+        $this->assertStringContainsString('The dashboard also shows a compact `What needs attention` summary', $doc);
+        $this->assertStringContainsString('Official Google rating and total Google reviews must come from the latest Business Profile snapshot.', $doc);
+        $this->assertStringContainsString('do not show a fake `0.00` rating', $doc);
         $this->assertStringContainsString('Billing pages live under `Billing` below `Settings`.', $doc);
         $this->assertStringContainsString('Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.', $doc);
         $this->assertStringContainsString('Completion is calculated from existing tenant-scoped records.', $doc);

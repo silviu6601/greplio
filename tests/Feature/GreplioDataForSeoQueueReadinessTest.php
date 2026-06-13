@@ -68,5 +68,8 @@ class GreplioDataForSeoQueueReadinessTest extends FeatureTest
         $this->assertStringContainsString('No direct long-running provider work should live in cron', $doc);
         $this->assertStringContainsString('greplio:failed-jobs-audit --json', $doc);
         $this->assertStringContainsString('greplio:location-monitoring-audit --tenant=TENANT --location=LOCATION --json', $doc);
+        $this->assertStringContainsString('Dashboard metrics do not add provider calls.', $doc);
+        $this->assertStringContainsString('existing Business Profile snapshots for official Google rating/review count', $doc);
+        $this->assertStringContainsString('Waiting for Business Profile sync', $doc);
     }
 }

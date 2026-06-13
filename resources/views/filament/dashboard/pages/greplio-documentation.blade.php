@@ -29,12 +29,16 @@
                 ],
                 __('Reviews and reply drafts') => [
                     __('Reviews are imported from connected profiles.'),
+                    __('Dashboard Google rating and total reviews come from the latest Business Profile sync.'),
+                    __('Recent review rows show what Greplio imported recently and may be only a sample.'),
+                    __('Ratings may show waiting for sync until profile data finishes importing.'),
                     __('AI replies are drafts. A person should review before publishing.'),
                     __('Risky reviews should be handled carefully.'),
                 ],
                 __('Review requests and QR assets') => [
                     __('QR assets are the easiest first growth tool.'),
                     __('Email/SMS review requests are optional.'),
+                    __('Review requests and QR assets do not change your rating directly; they help ask customers for honest feedback.'),
                     __('Ask for honest feedback. Do not ask only happy customers.'),
                     __('Do not offer incentives for reviews.'),
                 ],

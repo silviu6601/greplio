@@ -68,6 +68,10 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 - run `php artisan greplio:staging-smoke-test --tenant=<id-or-uuid> --json` after creating a staging tenant to include tenant-scoped Greplio counts.
 - run `php artisan greplio:tenant-access-audit --email=<owner-email> --tenant=<id-or-uuid> --json` and confirm Locations, Reviews, AI replies, Risky alerts, QR assets, Brand Voice, Staff Tasks, Local SEO, and HQ Reports are visible for the tenant owner.
 - confirm the main Dashboard shows the welcome card plus a compact `Getting started` card with links to `Setup Greplio` and `Documentation` > `How Greplio Works`.
+- confirm the main Dashboard shows `What needs attention`, recent activity, canonical Google rating, Google total reviews, new reviews, unanswered reviews, open risk alerts, pending reply drafts, open staff tasks, and profile sync status.
+- confirm Google rating and Google total reviews come from the latest Business Profile snapshot. If no snapshot exists, confirm the UI says `Waiting for Business Profile sync` or `No synced Business Profile data yet` and does not show `0.00`.
+- confirm synced reviews are used for recent reviews, new review activity, unanswered reviews, risks, reply drafts, and tables/lists only.
+- confirm Reputation Overview uses KPI cards for current values, a line chart for review trends when enough data exists, a horizontal bar chart for location performance, simple part-to-whole distributions only when data exists, and clear empty states when data is missing.
 - confirm Orders, Subscriptions, and Payments are grouped under `Billing` below `Settings` and remain governed by existing billing access.
 - confirm `Documentation` > `How Greplio Works` explains the product in plain business language and stays aligned with current modules, setup order, safety copy, and navigation labels.
 - for a new paid tenant such as `tomtoe6600@gmail.com`, confirm `Start Here` > `Setup Greplio` is visible above Team Management, the dashboard shows a compact `Finish setting up Greplio` summary with working progress and minimize behavior, the first action is `Connect Google Business Profile`, manual add is secondary under More actions, and no provider secrets appear in setup copy.
@@ -92,6 +96,7 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 - test weekly report notices with sandbox `--channels=sms,slack,teams` only after tenant settings/preferences are enabled.
 - verify onboarding checklist completion states.
 - verify location scorecards and Overview at-risk widgets.
+- verify Overview data-source legend, SEO advisory copy, and AI draft/human review copy.
 - verify no secrets in UI, exports, logs, delivery metadata, readiness messages, or screenshots.
 
 ## Staging Demo Data

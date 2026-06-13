@@ -9,13 +9,11 @@ use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
 use App\Models\Location;
-use App\Models\LocationSeoEventOpportunity;
-use App\Models\LocationSeoSnapshot;
-use App\Models\LocationSeoSuggestion;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRiskAlert;
 use App\Models\ReviewSyncRun;
+use App\Services\Greplio\GreplioDashboardMetricsService;
 use App\Services\Greplio\Onboarding\GreplioOnboardingChecklistService;
 use App\Services\Greplio\Reporting\LocationScorecardService;
 use App\Services\TenantPermissionService;
@@ -100,90 +98,12 @@ class Overview extends Page
         $tenant = Filament::getTenant();
         $start = CarbonImmutable::parse($this->date_from ?: now()->startOfMonth())->startOfDay();
         $end = CarbonImmutable::parse($this->date_until ?: now()->endOfMonth())->endOfDay();
-        $locationIds = $this->locationIds();
-        $reviews = Review::query()
-            ->where('tenant_id', $tenant->id)
-            ->whereIn('location_id', $locationIds);
-        $periodReviews = (clone $reviews)
-            ->whereBetween('created_at', [$start, $end]);
-        $latestProfileSnapshot = BusinessProfileSnapshot::query()
-            ->where('tenant_id', $tenant->id)
-            ->whereIn('location_id', $locationIds)
-            ->latest('synced_at')
-            ->first();
+        $accessibleLocationIds = LocationScopedDashboardResource::locationIds()
+            ->map(fn (int|string $id): int => (int) $id)
+            ->all();
 
-        return [
-            'stats' => [
-                'average_rating' => round((float) (clone $periodReviews)->avg('rating'), 2),
-                'total_reviews' => (clone $reviews)->count(),
-                'new_reviews' => (clone $periodReviews)->count(),
-                'unanswered_reviews' => (clone $reviews)->where('is_answered', false)->count(),
-                'pending_reply_drafts' => ReviewReplyDraft::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->whereIn('location_id', $locationIds)
-                    ->whereIn('status', [ReviewReplyDraftStatus::PENDING_REVIEW, ReviewReplyDraftStatus::NEEDS_APPROVAL])
-                    ->count(),
-                'high_critical_alerts' => ReviewRiskAlert::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->whereIn('location_id', $locationIds)
-                    ->where('status', ReviewRiskAlertStatus::OPEN)
-                    ->whereIn('severity', ['high', 'critical'])
-                    ->count(),
-                'business_profile_rating' => $latestProfileSnapshot?->rating,
-                'business_profile_review_count' => $latestProfileSnapshot?->review_count,
-                'business_profile_source' => $latestProfileSnapshot === null ? __('No synced Business Profile data yet') : __('Business Profile synced'),
-                'last_review_sync' => ReviewSyncRun::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->latest('started_at')->value('started_at'),
-                'last_business_profile_sync' => BusinessProfileSyncRun::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->latest('started_at')->value('started_at'),
-                'open_seo_suggestions' => LocationSeoSuggestion::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->whereIn('location_id', $locationIds)
-                    ->whereIn('status', ['suggested', 'accepted', 'planned'])
-                    ->count(),
-                'upcoming_seo_opportunities' => LocationSeoEventOpportunity::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->whereIn('location_id', $locationIds)
-                    ->whereIn('status', ['discovered', 'suggested'])
-                    ->where(fn (Builder $query): Builder => $query->whereNull('event_date')->orWhereDate('event_date', '>=', now()->toDateString()))
-                    ->count(),
-                'event_based_suggestions' => LocationSeoSuggestion::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->whereIn('location_id', $locationIds)
-                    ->whereIn('suggestion_type', ['event', 'local_event_content'])
-                    ->count(),
-                'seasonal_suggestions' => LocationSeoSuggestion::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->whereIn('location_id', $locationIds)
-                    ->where('suggestion_type', 'seasonal_content')
-                    ->count(),
-                'locations_with_no_recent_posts' => LocationSeoSnapshot::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->whereIn('location_id', $locationIds)
-                    ->where(fn (Builder $query): Builder => $query->whereNull('latest_post_at')->orWhere('days_since_latest_post', '>=', 30))
-                    ->distinct('location_id')
-                    ->count('location_id'),
-                'locations_needing_photos' => LocationSeoSnapshot::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->whereIn('location_id', $locationIds)
-                    ->where(fn (Builder $query): Builder => $query->whereNull('total_photos')->orWhere('total_photos', '<', 5)->orWhere('main_image_present', false))
-                    ->distinct('location_id')
-                    ->count('location_id'),
-                'high_priority_seo_suggestions' => LocationSeoSuggestion::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->whereIn('location_id', $locationIds)
-                    ->whereIn('priority', ['high', 'critical'])
-                    ->whereIn('status', ['suggested', 'accepted', 'planned'])
-                    ->count(),
-            ],
-            'star_distribution' => $this->starDistribution($reviews),
-            'average_rating_over_time' => $this->averageRatingOverTime($start, $end, $locationIds),
-            'star_ratings_over_time' => $this->starRatingsOverTime($start, $end, $locationIds),
-            'operations_trend' => $this->operationsTrend($start, $end, $locationIds),
-            'rating_trend' => $this->ratingTrend($periodReviews),
-            'volume_trend' => $this->volumeTrend($periodReviews),
-            'risk_distribution' => $this->riskDistribution($tenant->id, $locationIds),
-            'combined_series' => $this->combinedSeries($start, $end, $locationIds),
-            'locations' => $this->locationRanking($start, $end),
-        ];
+        return app(GreplioDashboardMetricsService::class)
+            ->metricsForTenant($tenant, $accessibleLocationIds, $this->location_id, $start, $end);
     }
 
     /**

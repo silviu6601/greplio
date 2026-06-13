@@ -33,6 +33,11 @@ class GreplioDataForSeoInventoryDocsTest extends FeatureTest
             'task_get',
             'tenant_id',
             'location_id',
+            'Dashboard rating source rule',
+            'business_profile_snapshots` is canonical',
+            'sum(rating * review_count) / sum(review_count)',
+            'Synced `reviews` rows may represent only the latest review sample',
+            'KPI cards for current values',
         ] as $expected) {
             $this->assertStringContainsString($expected, $contents);
         }

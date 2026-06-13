@@ -57,6 +57,10 @@ class GreplioStagingDeployReadinessTest extends FeatureTest
             'weekly report',
             'no secrets',
             'Advanced Monitoring Settings',
+            'Google rating and Google total reviews come from the latest Business Profile snapshot',
+            'synced reviews are used for recent reviews',
+            'KPI cards for current values',
+            'horizontal bar chart for location performance',
         ] as $requiredText) {
             $this->assertStringContainsString($requiredText, $doc);
         }

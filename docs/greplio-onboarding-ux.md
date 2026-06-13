@@ -6,6 +6,8 @@ After checkout, a paid tenant owner should open the tenant dashboard and see `Se
 
 The dashboard shows the normal welcome card plus a compact `Getting started` card. The card includes progress, the next recommended action, `Open setup guide`, and `Learn how Greplio works`. It should feel like a dashboard helper, not a full onboarding guide.
 
+The dashboard also shows a compact `What needs attention` summary, canonical Google rating/review KPI cards, and recent monitoring activity. Official Google rating and total Google reviews must come from the latest Business Profile snapshot. Synced review rows are used for recent reviews, new reviews, unanswered reviews, risks, reply drafts, themes, and activity, but not for the official aggregate rating/count unless the UI clearly labels them as a synced sample.
+
 While setup is incomplete, dashboard setup guidance stays compact and dismissible/minimizable. The full explanation belongs on `Setup Greplio` and `Documentation` > `How Greplio Works`, not inline on the dashboard.
 
 The first action is always: `Connect Google Business Profile`.
@@ -59,6 +61,8 @@ Important first-use empty states point back to connecting a Google Business Prof
 - Google search unavailable messages are friendly for normal users. Admin/API key details are shown only to app admins or debug users.
 - SEO suggestions are advisory and are not posted to Google automatically.
 - AI replies are drafts and require human review before publishing.
+- Rating and total review count may show `Waiting for sync` until the Business Profile snapshot exists; do not show a fake `0.00` rating.
+- Review requests and QR assets do not affect rating directly; they help ask customers for honest feedback.
 - The tenant navigation keeps business work first. Billing pages live under `Billing` below `Settings`. Customer help lives under `Documentation`.
 - Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.
 

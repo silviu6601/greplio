@@ -43,7 +43,7 @@ class LocationScopedDashboardTest extends FeatureTest
         $data = $overview->overviewData();
 
         $this->assertSame([$locationA->id => 'Downtown'], $overview->locationOptions());
-        $this->assertSame(1, $data['stats']['total_reviews']);
+        $this->assertSame(0, $data['stats']['canonical_total_reviews']);
         $this->assertSame(1, $data['stats']['unanswered_reviews']);
         $this->assertSame(1, $data['stats']['pending_reply_drafts']);
         $this->assertSame(1, $data['stats']['high_critical_alerts']);
@@ -69,7 +69,7 @@ class LocationScopedDashboardTest extends FeatureTest
         $data = $overview->overviewData();
 
         $this->assertSame([], $overview->locationOptions());
-        $this->assertSame(0, $data['stats']['total_reviews']);
+        $this->assertSame(0, $data['stats']['canonical_total_reviews']);
         $this->assertCount(0, $data['locations']);
     }
 }

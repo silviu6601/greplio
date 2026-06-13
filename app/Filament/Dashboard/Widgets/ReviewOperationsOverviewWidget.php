@@ -3,7 +3,8 @@
 namespace App\Filament\Dashboard\Widgets;
 
 use App\Constants\TenancyPermissionConstants;
-use App\Services\Greplio\ReviewOperationsMetricsService;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
+use App\Services\Greplio\GreplioDashboardMetricsService;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
@@ -15,27 +16,39 @@ class ReviewOperationsOverviewWidget extends BaseWidget
 
     protected function getStats(): array
     {
-        $metrics = app(ReviewOperationsMetricsService::class)->metricsForTenant(Filament::getTenant());
+        $metrics = app(GreplioDashboardMetricsService::class)->metricsForTenant(
+            Filament::getTenant(),
+            LocationScopedDashboardResource::locationIds()->map(fn (int|string $id): int => (int) $id)->all(),
+        );
+        $stats = $metrics['stats'];
+        $googleRating = $stats['canonical_average_rating'] === null
+            ? __('Waiting for Business Profile sync')
+            : number_format((float) $stats['canonical_average_rating'], 2);
+        $googleReviews = $metrics['metadata']['data_source'] === 'no_data'
+            ? __('Waiting for sync')
+            : number_format((int) $stats['canonical_total_reviews']);
 
         return [
-            Stat::make(__('Total Reviews'), $metrics['total_reviews'])
-                ->description(__('All reviews for this workspace')),
-            Stat::make(__('New This Week'), $metrics['new_reviews_this_week'])
+            Stat::make(__('Google rating'), $googleRating)
+                ->description(__('From latest Business Profile sync')),
+            Stat::make(__('Google total reviews'), $googleReviews)
+                ->description(__('From latest Business Profile sync')),
+            Stat::make(__('New This Week'), $stats['new_reviews_in_period'])
                 ->description(__('Reviews synced this week')),
-            Stat::make(__('Unanswered'), $metrics['unanswered_reviews'])
+            Stat::make(__('Unanswered'), $stats['unanswered_reviews'])
                 ->description(__('Reviews without an owner reply'))
-                ->color($metrics['unanswered_reviews'] > 0 ? 'warning' : 'success'),
-            Stat::make(__('Open Risk Alerts'), $metrics['open_risk_alerts'])
+                ->color($stats['unanswered_reviews'] > 0 ? 'warning' : 'success'),
+            Stat::make(__('Open Risk Alerts'), $stats['open_risk_alerts'])
                 ->description(__('Risk alerts still open'))
-                ->color($metrics['open_risk_alerts'] > 0 ? 'danger' : 'success'),
-            Stat::make(__('Needs Approval'), $metrics['reply_drafts_needing_approval'])
-                ->description(__('Reply drafts awaiting review'))
-                ->color($metrics['reply_drafts_needing_approval'] > 0 ? 'warning' : 'success'),
-            Stat::make(__('Average Rating'), number_format($metrics['average_rating'], 2))
-                ->description(__('Average review rating')),
-            Stat::make(__('Risky Reviews'), $metrics['risky_reviews'])
-                ->description(__('Reviews currently flagged as risky'))
-                ->color($metrics['risky_reviews'] > 0 ? 'danger' : 'success'),
+                ->color($stats['open_risk_alerts'] > 0 ? 'danger' : 'success'),
+            Stat::make(__('Pending Reply Drafts'), $stats['pending_reply_drafts'])
+                ->description(__('AI-assisted drafts waiting for human review'))
+                ->color($stats['pending_reply_drafts'] > 0 ? 'warning' : 'success'),
+            Stat::make(__('Open Staff Tasks'), $stats['open_staff_tasks'])
+                ->description(__('Follow-up work that is still open'))
+                ->color($stats['open_staff_tasks'] > 0 ? 'warning' : 'success'),
+            Stat::make(__('Profile Sync Status'), str($stats['profile_sync_status'])->headline()->toString())
+                ->description(__('Official profile data import status')),
         ];
     }
 
