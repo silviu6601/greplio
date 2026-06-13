@@ -11,7 +11,7 @@
                 <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Getting started') }}</p>
                 <h2 class="mt-1 text-base font-semibold text-gray-950 dark:text-white">{{ __('Build your reputation dashboard') }}</h2>
                 <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                    {{ __('Connect your first Google Business Profile. Greplio starts monitoring automatically and uses synced data to build your dashboard, alerts, tasks, replies, and reports.') }}
+                    {{ __('Connect Google, confirm your location, and Greplio will keep ratings, reviews, alerts, tasks, and reports up to date.') }}
                 </p>
             </div>
 
@@ -30,7 +30,7 @@
                     @if ($next !== null)
                         {{ __('Next: :step', ['step' => $next['title']]) }}
                     @else
-                        {{ __('Setup complete. Review your dashboard, tasks, and reports.') }}
+                        {{ __('Setup complete. Greplio is monitoring your locations.') }}
                     @endif
                 </p>
             @endif
@@ -40,7 +40,7 @@
                     {{ __('Open setup guide') }}
                 </a>
                 <a href="{{ $this->documentationUrl() }}" class="inline-flex items-center rounded-md border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
-                    {{ __('Learn how Greplio works') }}
+                    {{ __('How Greplio works') }}
                 </a>
             </div>
         </div>

@@ -16,7 +16,7 @@ class GreplioEmptyStatesTest extends FeatureTest
             app_path('Filament/Dashboard/Resources/WeeklyReports/Tables/WeeklyReportsTable.php') => 'No HQ reports yet',
             app_path('Filament/Dashboard/Resources/ReviewReplyDrafts/ReviewReplyDraftResource.php') => 'No reply drafts yet',
             app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/ReviewRiskAlertResource.php') => 'No risk alerts yet',
-            resource_path('views/filament/dashboard/pages/overview.blade.php') => 'No at-risk locations in your accessible locations.',
+            resource_path('views/filament/dashboard/pages/overview.blade.php') => 'Location comparisons appear after profile sync completes.',
         ];
 
         foreach ($sources as $path => $expectedText) {

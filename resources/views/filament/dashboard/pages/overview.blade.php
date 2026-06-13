@@ -1,8 +1,6 @@
 <x-filament-panels::page>
     @php
         $data = $this->overviewData();
-        $onboarding = $this->onboardingChecklist();
-        $atRiskScorecards = $this->atRiskLocationScorecards();
         $stats = $data['stats'];
         $metadata = $data['metadata'];
         $activity = $data['review_activity_over_time'];
@@ -23,6 +21,9 @@
         $activityPoints = collect($activity)
             ->map(fn (array $row, int $index): string => round($xFor($index, count($activity)), 2).','.round($yFor((int) $row['review_count'], max(1, $activityMax)), 2))
             ->implode(' ');
+        $activityAreaPoints = $metadata['enough_trend_data'] && $activityMax > 0
+            ? $plotLeft.','.($chartHeight - $plotBottom).' '.$activityPoints.' '.($chartWidth - $plotRight).','.($chartHeight - $plotBottom)
+            : '';
         $profileStatusLabel = match ($stats['profile_sync_status']) {
             'synced' => __('Synced'),
             'needs_attention' => __('Needs attention'),
@@ -67,8 +68,6 @@
         $ratingDistributionColors = [1 => '#dc2626', 2 => '#f97316', 3 => '#eab308', 4 => '#14b8a6', 5 => '#0f766e'];
         $riskDistributionColors = ['low' => '#14b8a6', 'medium' => '#eab308', 'high' => '#f97316', 'critical' => '#dc2626'];
         $donutCircumference = 263.89;
-        $onboardingProgressPercent = $onboarding === null ? 0 : max(0, min(100, (int) $onboarding['percent']));
-        $nextSetupItem = $onboarding['next'][0] ?? null;
     @endphp
 
     <div class="space-y-6">
@@ -78,111 +77,21 @@
             <a href="#sources-profile" class="rounded-md bg-gray-50 px-3 py-1.5 font-medium text-gray-700 ring-1 ring-gray-200 dark:bg-gray-900 dark:text-gray-200 dark:ring-gray-800">{{ __('Sources / Profile') }}</a>
         </nav>
 
-        <section class="grid gap-4 xl:grid-cols-3">
-            <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Welcome') }}</p>
-                <h2 class="mt-1 text-lg font-semibold text-gray-950 dark:text-white">{{ __('What needs attention today?') }}</h2>
-                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                    {{ __('Greplio monitors your accessible locations, surfaces review risks, prepares draft replies, and keeps profile growth work visible.') }}
-                </p>
+        <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-overview-intro>
+            <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                    <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Performance') }}</p>
+                    <h2 class="mt-1 text-base font-semibold text-gray-950 dark:text-white">{{ __('What needs attention today?') }}</h2>
+                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                        {{ __('Greplio monitors your accessible locations, surfaces review risks, prepares draft replies, and keeps profile growth work visible.') }}
+                    </p>
+                </div>
                 @if ($metadata['data_source'] === 'no_data')
-                    <p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-700/10 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20">
+                    <p class="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-700/10 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20">
                         {{ __('Connect or sync a Google Business Profile to show rating and total review count.') }}
                     </p>
                 @endif
             </div>
-
-            <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-greplio-dashboard-start-here>
-                <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Getting started') }}</p>
-                <h2 class="mt-1 text-base font-semibold text-gray-950 dark:text-white">{{ __('Finish setting up Greplio') }}</h2>
-                @if ($onboarding !== null)
-                    <div class="mt-3 flex items-center justify-between text-sm text-gray-600 dark:text-gray-300">
-                        <span>{{ __('Setup progress') }}</span>
-                        <span>{{ __(':completed of :total complete', ['completed' => $onboarding['completed'], 'total' => $onboarding['total']]) }} / {{ $onboardingProgressPercent }}%</span>
-                    </div>
-                    <div class="mt-2 h-2 rounded-full bg-gray-100 dark:bg-gray-800" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $onboardingProgressPercent }}" data-dashboard-setup-progress="{{ $onboardingProgressPercent }}">
-                        <div class="h-2 rounded-full bg-teal-600" style="width: {{ $onboardingProgressPercent }}%; min-width: {{ $onboardingProgressPercent > 0 && $onboardingProgressPercent < 100 ? '0.5rem' : '0' }}"></div>
-                    </div>
-                    <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">
-                        @if (($nextSetupItem['key'] ?? null) === 'google_profile')
-                            {{ __('Next: Connect or sync your Google Business Profile') }}
-                        @elseif ($nextSetupItem !== null)
-                            {{ __('Next: :step', ['step' => $nextSetupItem['title']]) }}
-                        @else
-                            {{ __('Setup complete. Review your dashboard, tasks, and reports.') }}
-                        @endif
-                    </p>
-                @else
-                    <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">{{ __('Greplio is starting monitoring after locations are connected.') }}</p>
-                @endif
-                <a href="{{ \App\Filament\Dashboard\Pages\SetupGreplio::getUrl() }}" class="mt-4 inline-flex items-center rounded-md bg-gray-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
-                    {{ __('Open setup guide') }}
-                </a>
-            </div>
-
-            <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-what-needs-attention>
-                <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('What needs attention') }}</p>
-                <h2 class="mt-1 text-base font-semibold text-gray-950 dark:text-white">{{ __('Action queue') }}</h2>
-                <div class="mt-3 space-y-2">
-                    @forelse ($data['what_needs_attention'] as $item)
-                        <div class="flex items-center justify-between gap-3 rounded-md border border-gray-200 px-3 py-2 dark:border-gray-800">
-                            <div class="min-w-0">
-                                <p class="truncate text-sm font-medium text-gray-950 dark:text-white">{{ $item['label'] }}</p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $item['source'] }}</p>
-                            </div>
-                            <span class="text-lg font-semibold text-gray-950 dark:text-white">{{ $item['value'] }}</span>
-                        </div>
-                    @empty
-                        <p class="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-700/10 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20">
-                            {{ __('No open risk alerts. Greplio will flag reviews that may need attention.') }}
-                        </p>
-                    @endforelse
-                </div>
-            </div>
-        </section>
-
-        <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-location-scorecards-overview>
-            <div class="flex flex-col gap-1">
-                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Location scorecards') }}</h2>
-                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Top accessible locations needing attention.') }}</p>
-            </div>
-
-            @if ($atRiskScorecards === [])
-                <p class="mt-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-700/10 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20">
-                    {{ __('No at-risk locations in your accessible locations.') }}
-                </p>
-            @else
-                <div class="mt-4 grid gap-3 lg:grid-cols-3">
-                    @foreach ($atRiskScorecards as $scorecard)
-                        <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
-                            <div class="flex items-start justify-between gap-3">
-                                <div class="min-w-0">
-                                    <div class="truncate text-sm font-medium text-gray-950 dark:text-white">{{ $scorecard['location_name'] }}</div>
-                                    <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Score :score', ['score' => $scorecard['score']]) }}</div>
-                                </div>
-                                <span class="shrink-0 rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700 ring-1 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20">
-                                    {{ __($scorecard['health_label']) }}
-                                </span>
-                            </div>
-                            <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
-                                <div>
-                                    <dt class="text-gray-500 dark:text-gray-400">{{ __('Open risk') }}</dt>
-                                    <dd class="font-medium text-gray-950 dark:text-white">{{ $scorecard['metrics']['risky_reviews_open'] }}</dd>
-                                </div>
-                                <div>
-                                    <dt class="text-gray-500 dark:text-gray-400">{{ __('Overdue tasks') }}</dt>
-                                    <dd class="font-medium text-gray-950 dark:text-white">{{ $scorecard['metrics']['overdue_tasks'] }}</dd>
-                                </div>
-                            </dl>
-                            @if ($scorecard['action_url'] !== null)
-                                <a href="{{ $scorecard['action_url'] }}" class="mt-3 inline-flex items-center rounded-md bg-gray-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
-                                    {{ __('Open location') }}
-                                </a>
-                            @endif
-                        </div>
-                    @endforeach
-                </div>
-            @endif
         </section>
 
         <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
@@ -229,14 +138,16 @@
             <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-overview-chart="review-trend-line" data-chart-type="line">
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Reviews over time') }}</h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Line chart from synced review rows in the selected period.') }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Source: From synced review activity') }}</p>
                 @if ($metadata['enough_trend_data'] && $activityMax > 0)
-                    <div class="mt-4 overflow-x-auto">
-                        <svg class="min-w-[720px] rounded-md border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-950" viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" role="img" aria-label="{{ __('Reviews over time') }}">
+                    <div class="mt-4" data-chart-scroll="none">
+                        <svg class="h-auto w-full rounded-md border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-950" viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" role="img" aria-label="{{ __('Reviews over time') }}" preserveAspectRatio="xMidYMid meet">
                             @foreach ([0, $activityMax] as $tick)
                                 @php $tickY = $yFor((int) $tick, max(1, $activityMax)); @endphp
                                 <line x1="{{ $plotLeft }}" y1="{{ $tickY }}" x2="{{ $chartWidth - $plotRight }}" y2="{{ $tickY }}" stroke="currentColor" class="text-gray-200 dark:text-gray-800" stroke-width="1" />
                                 <text x="12" y="{{ $tickY + 4 }}" font-size="11" fill="currentColor" class="text-gray-500">{{ $tick }}</text>
                             @endforeach
+                            <polygon fill="#0f766e" fill-opacity="0.12" points="{{ $activityAreaPoints }}" />
                             <polyline fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="{{ $activityPoints }}" />
                             @foreach ($activity as $index => $row)
                                 <circle cx="{{ $xFor($index, count($activity)) }}" cy="{{ $yFor((int) $row['review_count'], max(1, $activityMax)) }}" r="3" fill="#0f766e">
@@ -247,7 +158,7 @@
                     </div>
                 @else
                     <p class="mt-4 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800">
-                        {{ __('Trends appear after Greplio has multiple days of data.') }}
+                        {{ __('Trends appear after Greplio has multiple days of synced reviews.') }}
                     </p>
                 @endif
             </div>
@@ -255,9 +166,10 @@
             <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-overview-chart="location-performance-bar" data-chart-type="bar">
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Location performance') }}</h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Horizontal bar comparison of Google total reviews by location from Business Profile snapshots.') }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Source: From latest Business Profile sync') }}</p>
                 @if ($locationChartRows->isNotEmpty() && $largestProfileReviews > 0)
-                    <div class="mt-4 overflow-x-auto">
-                        <svg class="min-w-[720px] rounded-md border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-950" viewBox="0 0 {{ $locationChartWidth }} {{ $locationChartHeight }}" role="img" aria-label="{{ __('Location performance') }}">
+                    <div class="mt-4" data-chart-scroll="none">
+                        <svg class="h-auto w-full rounded-md border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-950" viewBox="0 0 {{ $locationChartWidth }} {{ $locationChartHeight }}" role="img" aria-label="{{ __('Location performance') }}" preserveAspectRatio="xMidYMid meet">
                             @foreach ([0, $largestProfileReviews] as $tick)
                                 @php $tickX = $locationPlotLeft + (($tick / max(1, $largestProfileReviews)) * $locationPlotWidth); @endphp
                                 <line x1="{{ $tickX }}" y1="{{ $locationPlotTop }}" x2="{{ $tickX }}" y2="{{ $locationChartHeight - 24 }}" stroke="currentColor" class="text-gray-200 dark:text-gray-800" stroke-width="1" />
@@ -289,9 +201,10 @@
             <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-overview-chart="rating-distribution-donut" data-chart-type="donut">
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Google rating distribution') }}</h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Simple part-to-whole distribution from Business Profile snapshot data when available.') }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Source: Business Profile snapshot distribution') }}</p>
                 @if ($metadata['enough_distribution_data'])
                     <div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
-                        <svg class="h-32 w-32 shrink-0" viewBox="0 0 120 120" role="img" aria-label="{{ __('Google rating distribution') }}">
+                        <svg class="h-28 w-28 shrink-0" viewBox="0 0 120 120" role="img" aria-label="{{ __('Google rating distribution') }}">
                             <circle cx="60" cy="60" r="42" fill="none" stroke="currentColor" class="text-gray-100 dark:text-gray-800" stroke-width="18" />
                             @php $ratingOffset = 0; @endphp
                             @foreach ($ratingDistributionRows as $stars => $count)
@@ -323,9 +236,10 @@
             <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-overview-chart="alert-severity-distribution" data-chart-type="donut">
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Alert severity split') }}</h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Simple distribution of open risk alert severity.') }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Source: Synced review analysis') }}</p>
                 @if ($riskDistributionTotal > 0)
                     <div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
-                        <svg class="h-32 w-32 shrink-0" viewBox="0 0 120 120" role="img" aria-label="{{ __('Alert severity split') }}">
+                        <svg class="h-28 w-28 shrink-0" viewBox="0 0 120 120" role="img" aria-label="{{ __('Alert severity split') }}">
                             <circle cx="60" cy="60" r="42" fill="none" stroke="currentColor" class="text-gray-100 dark:text-gray-800" stroke-width="18" />
                             @php $riskOffset = 0; @endphp
                             @foreach ($riskDistributionRows as $severity => $count)

@@ -99,7 +99,8 @@ class GreplioMvpReadinessTest extends FeatureTest
             $this->actingAsDashboardUser($user, $tenant);
             $this->get(Overview::getUrl([], true, 'dashboard', tenant: $tenant))
                 ->assertSuccessful()
-                ->assertSee('Location scorecards');
+                ->assertSee('Location performance')
+                ->assertSee('Sources / Profile');
         }
     }
 

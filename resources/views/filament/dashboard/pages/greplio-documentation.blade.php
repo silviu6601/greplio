@@ -29,10 +29,12 @@
                 ],
                 __('Reviews and reply drafts') => [
                     __('Reviews are imported from connected profiles.'),
-                    __('The dashboard is a command center: KPI cards show current reputation status, charts show review momentum and location volume, and action lists show what needs attention today.'),
+                    __('The dashboard is a command center: it shows score, change, attention, and the next action at a glance.'),
+                    __('Reputation Overview is the deeper analytics page for performance, reviews, sources/profile, and the data-source legend.'),
                     __('Dashboard Google rating and total reviews come from the latest Business Profile sync.'),
                     __('Recent review rows show what Greplio imported recently and may be only a sample.'),
                     __('Greplio does not calculate your official rating or total review count from the latest synced review rows.'),
+                    __('Greplio shows Google first and does not show unsupported review sources as sample data.'),
                     __('Ratings may show waiting for sync until profile data finishes importing.'),
                     __('AI replies are drafts. A person should review before publishing.'),
                     __('Risky reviews should be handled carefully.'),

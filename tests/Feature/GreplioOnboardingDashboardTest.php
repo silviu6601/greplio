@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Overview;
+use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Models\Location;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
@@ -18,10 +19,10 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
         $this->actingAsDashboardUser($user, $tenant);
 
-        Livewire::test(Overview::class)
-            ->assertSee('Finish setting up Greplio')
+        Livewire::test(GreplioGettingStartedWidget::class)
+            ->assertSee('Build your reputation dashboard')
             ->assertSee('0 of 8 complete')
-            ->assertSee('Next: Connect or sync your Google Business Profile');
+            ->assertSee('Next:');
     }
 
     public function test_dashboard_widget_updates_progress(): void
@@ -32,8 +33,8 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         Location::factory()->create(['tenant_id' => $tenant->id]);
         $this->actingAsDashboardUser($user, $tenant);
 
-        Livewire::test(Overview::class)
-            ->assertSee('Finish setting up Greplio')
+        Livewire::test(GreplioGettingStartedWidget::class)
+            ->assertSee('Build your reputation dashboard')
             ->assertSee('2 of 8 complete')
             ->assertSee('25%');
     }
@@ -47,7 +48,8 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('View reports and trends')
+            ->assertSee('Track ratings, review trends, risks, tasks, and performance across locations.')
+            ->assertSee('Sources / Profile')
             ->assertDontSee('Connect Google Business Profile');
     }
 
