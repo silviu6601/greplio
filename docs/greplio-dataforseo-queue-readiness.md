@@ -34,6 +34,7 @@
 - Bootstrap and daily defaults request the latest 10 reviews unless a location-level advanced monitoring setting overrides review depth.
 - The only direct scheduled DataForSEO calls left are `tasks_ready` polling calls. They are intentionally lightweight and only decide which existing provider tasks should be resumed by queued jobs.
 - Dashboard metrics do not add provider calls. The dashboard reads existing Business Profile snapshots for official Google rating/review count and existing synced review rows for recent review activity, risks, drafts, and action lists.
+- The main Dashboard visual snapshot uses existing stored data only: a line/area review activity chart from synced review rows and a horizontal bar location comparison from latest Business Profile snapshot review counts.
 - If the latest Business Profile snapshot is missing, dashboards should say `Waiting for Business Profile sync` or `No synced Business Profile data yet`, not `0.00`.
 
 ## Queues Used

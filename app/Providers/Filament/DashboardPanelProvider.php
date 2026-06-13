@@ -7,6 +7,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\CreateWorkspace;
 use App\Filament\Dashboard\Pages\TenantSettings;
 use App\Filament\Dashboard\Pages\TwoFactorAuth\TwoFactorAuth;
+use App\Filament\Dashboard\Widgets\GreplioAttentionSummaryWidget;
 use App\Filament\Dashboard\Widgets\GreplioAttentionWidget;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Filament\Dashboard\Widgets\ReviewOperationsOverviewWidget;
@@ -89,8 +90,9 @@ class DashboardPanelProvider extends PanelProvider
             ->widgets([
                 AccountWidget::class,
                 GreplioGettingStartedWidget::class,
-                GreplioAttentionWidget::class,
+                GreplioAttentionSummaryWidget::class,
                 ReviewOperationsOverviewWidget::class,
+                GreplioAttentionWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,
