@@ -52,32 +52,13 @@
             ['label' => __('Profile sync status'), 'value' => $profileStatusLabel, 'subtitle' => __('Official profile data'), 'source' => __('Business Profile snapshot'), 'tooltip' => __('Shows whether profile data was imported successfully.')],
         ];
         $largestProfileReviews = max(collect($locationRows)->pluck('profile_review_count')->filter()->all() ?: [0]);
-        $locationChartRows = collect($locationRows)->filter(fn (array $location): bool => $location['profile_review_count'] !== null && (int) $location['profile_review_count'] > 0)->take(10)->values();
-        $locationChartWidth = 720;
-        $locationRowHeight = 34;
-        $locationChartHeight = max(120, ($locationChartRows->count() * $locationRowHeight) + 42);
-        $locationPlotLeft = 190;
-        $locationPlotRight = 54;
-        $locationPlotTop = 18;
-        $locationPlotWidth = $locationChartWidth - $locationPlotLeft - $locationPlotRight;
         $ratingDistributionTotal = array_sum($ratingDistribution);
         $riskDistributionTotal = array_sum($riskDistribution);
-        $ratingDistributionRows = collect($ratingDistribution)->filter(fn (int $count): bool => $count > 0);
-        $riskDistributionRows = collect($riskDistribution)->filter(fn (int $count): bool => $count > 0);
-        $ratingDistributionColors = [1 => '#dc2626', 2 => '#f97316', 3 => '#eab308', 4 => '#14b8a6', 5 => '#0f766e'];
-        $riskDistributionColors = ['low' => '#14b8a6', 'medium' => '#eab308', 'high' => '#f97316', 'critical' => '#dc2626'];
-        $donutCircumference = 263.89;
         $onboardingProgressPercent = $onboarding === null ? 0 : max(0, min(100, (int) $onboarding['percent']));
         $nextSetupItem = $onboarding['next'][0] ?? null;
     @endphp
 
     <div class="space-y-6">
-        <nav class="flex flex-wrap gap-2 text-sm" aria-label="{{ __('Overview sections') }}" data-overview-sections>
-            <a href="#performance" class="rounded-md bg-teal-50 px-3 py-1.5 font-medium text-teal-700 ring-1 ring-teal-600/20 dark:bg-teal-500/10 dark:text-teal-200 dark:ring-teal-400/20">{{ __('Performance') }}</a>
-            <a href="#reviews" class="rounded-md bg-gray-50 px-3 py-1.5 font-medium text-gray-700 ring-1 ring-gray-200 dark:bg-gray-900 dark:text-gray-200 dark:ring-gray-800">{{ __('Reviews') }}</a>
-            <a href="#sources-profile" class="rounded-md bg-gray-50 px-3 py-1.5 font-medium text-gray-700 ring-1 ring-gray-200 dark:bg-gray-900 dark:text-gray-200 dark:ring-gray-800">{{ __('Sources / Profile') }}</a>
-        </nav>
-
         <section class="grid gap-4 xl:grid-cols-3">
             <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                 <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Welcome') }}</p>
@@ -214,7 +195,7 @@
             </p>
         </section>
 
-        <section id="performance" class="grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-overview-kpi-cards>
+        <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-overview-kpi-cards>
             @foreach ($kpiCards as $card)
                 <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" title="{{ $card['tooltip'] }}">
                     <div class="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">{{ $card['label'] }}</div>
@@ -255,33 +236,21 @@
             <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-overview-chart="location-performance-bar" data-chart-type="bar">
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Location performance') }}</h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Horizontal bar comparison of Google total reviews by location from Business Profile snapshots.') }}</p>
-                @if ($locationChartRows->isNotEmpty() && $largestProfileReviews > 0)
-                    <div class="mt-4 overflow-x-auto">
-                        <svg class="min-w-[720px] rounded-md border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-950" viewBox="0 0 {{ $locationChartWidth }} {{ $locationChartHeight }}" role="img" aria-label="{{ __('Location performance') }}">
-                            @foreach ([0, $largestProfileReviews] as $tick)
-                                @php $tickX = $locationPlotLeft + (($tick / max(1, $largestProfileReviews)) * $locationPlotWidth); @endphp
-                                <line x1="{{ $tickX }}" y1="{{ $locationPlotTop }}" x2="{{ $tickX }}" y2="{{ $locationChartHeight - 24 }}" stroke="currentColor" class="text-gray-200 dark:text-gray-800" stroke-width="1" />
-                                <text x="{{ $tickX }}" y="{{ $locationChartHeight - 8 }}" text-anchor="{{ $tick === 0 ? 'start' : 'end' }}" font-size="11" fill="currentColor" class="text-gray-500">{{ $tick }}</text>
-                            @endforeach
-                            @foreach ($locationChartRows as $location)
-                                @php
-                                    $value = (int) $location['profile_review_count'];
-                                    $barY = $locationPlotTop + ($loop->index * $locationRowHeight);
-                                    $barWidth = max(8, ($value / max(1, $largestProfileReviews)) * $locationPlotWidth);
-                                @endphp
-                                <text x="12" y="{{ $barY + 17 }}" font-size="12" fill="currentColor" class="text-gray-700 dark:text-gray-200">{{ str($location['location'])->limit(28) }}</text>
-                                <rect x="{{ $locationPlotLeft }}" y="{{ $barY + 5 }}" width="{{ $barWidth }}" height="16" rx="3" fill="#0f766e">
-                                    <title>{{ $location['location'] }}: {{ $value }} {{ __('Google reviews') }}</title>
-                                </rect>
-                                <text x="{{ min($locationChartWidth - 12, $locationPlotLeft + $barWidth + 8) }}" y="{{ $barY + 18 }}" font-size="12" fill="currentColor" class="text-gray-600 dark:text-gray-300">{{ $value }}</text>
-                            @endforeach
-                        </svg>
-                    </div>
-                @else
-                    <p class="mt-4 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800">
-                        {{ __('Location comparisons appear after profile sync completes.') }}
-                    </p>
-                @endif
+                <div class="mt-4 space-y-3">
+                    @forelse ($locationRows as $location)
+                        <div>
+                            <div class="mb-1 flex justify-between gap-3 text-sm">
+                                <span class="truncate text-gray-700 dark:text-gray-200">{{ $location['location'] }}</span>
+                                <span class="shrink-0 text-gray-500 dark:text-gray-400">{{ $location['profile_review_count'] ?? __('Waiting for sync') }}</span>
+                            </div>
+                            <div class="h-2 rounded-full bg-gray-100 dark:bg-gray-800">
+                                <div class="h-2 rounded-full bg-teal-600" style="width: {{ $largestProfileReviews > 0 && $location['profile_review_count'] !== null ? max(4, ((int) $location['profile_review_count'] / $largestProfileReviews) * 100) : 0 }}%"></div>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-sm text-gray-500">{{ __('Connect a location to compare performance.') }}</p>
+                    @endforelse
+                </div>
             </div>
         </section>
 
@@ -290,28 +259,18 @@
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Google rating distribution') }}</h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Simple part-to-whole distribution from Business Profile snapshot data when available.') }}</p>
                 @if ($metadata['enough_distribution_data'])
-                    <div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
-                        <svg class="h-32 w-32 shrink-0" viewBox="0 0 120 120" role="img" aria-label="{{ __('Google rating distribution') }}">
-                            <circle cx="60" cy="60" r="42" fill="none" stroke="currentColor" class="text-gray-100 dark:text-gray-800" stroke-width="18" />
-                            @php $ratingOffset = 0; @endphp
-                            @foreach ($ratingDistributionRows as $stars => $count)
-                                @php
-                                    $dash = ($count / max(1, $ratingDistributionTotal)) * $donutCircumference;
-                                    $color = $ratingDistributionColors[(int) $stars] ?? '#0f766e';
-                                @endphp
-                                <circle cx="60" cy="60" r="42" fill="none" stroke="{{ $color }}" stroke-width="18" stroke-dasharray="{{ $dash }} {{ $donutCircumference - $dash }}" stroke-dashoffset="-{{ $ratingOffset }}" stroke-linecap="butt" transform="rotate(-90 60 60)" />
-                                @php $ratingOffset += $dash; @endphp
-                            @endforeach
-                            <text x="60" y="64" text-anchor="middle" font-size="16" font-weight="600" fill="currentColor" class="text-gray-950 dark:text-white">{{ $ratingDistributionTotal }}</text>
-                        </svg>
-                        <div class="grid flex-1 gap-2 text-sm">
-                            @foreach ($ratingDistributionRows as $stars => $count)
-                                <div class="flex items-center justify-between gap-3">
-                                    <span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style="background-color: {{ $ratingDistributionColors[(int) $stars] ?? '#0f766e' }}"></span>{{ $stars }} {{ __('star') }}</span>
-                                    <span class="font-medium text-gray-950 dark:text-white">{{ $count }}</span>
+                    <div class="mt-4 space-y-3">
+                        @foreach ($ratingDistribution as $stars => $count)
+                            <div>
+                                <div class="mb-1 flex justify-between text-sm">
+                                    <span>{{ $stars }} {{ __('star') }}</span>
+                                    <span>{{ $count }}</span>
                                 </div>
-                            @endforeach
-                        </div>
+                                <div class="h-2 rounded-full bg-gray-100 dark:bg-gray-800">
+                                    <div class="h-2 rounded-full bg-yellow-500" style="width: {{ $ratingDistributionTotal > 0 ? max(4, ($count / $ratingDistributionTotal) * 100) : 0 }}%"></div>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
                 @else
                     <p class="mt-4 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800">
@@ -324,28 +283,18 @@
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Alert severity split') }}</h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Simple distribution of open risk alert severity.') }}</p>
                 @if ($riskDistributionTotal > 0)
-                    <div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
-                        <svg class="h-32 w-32 shrink-0" viewBox="0 0 120 120" role="img" aria-label="{{ __('Alert severity split') }}">
-                            <circle cx="60" cy="60" r="42" fill="none" stroke="currentColor" class="text-gray-100 dark:text-gray-800" stroke-width="18" />
-                            @php $riskOffset = 0; @endphp
-                            @foreach ($riskDistributionRows as $severity => $count)
-                                @php
-                                    $dash = ($count / max(1, $riskDistributionTotal)) * $donutCircumference;
-                                    $color = $riskDistributionColors[$severity] ?? '#64748b';
-                                @endphp
-                                <circle cx="60" cy="60" r="42" fill="none" stroke="{{ $color }}" stroke-width="18" stroke-dasharray="{{ $dash }} {{ $donutCircumference - $dash }}" stroke-dashoffset="-{{ $riskOffset }}" stroke-linecap="butt" transform="rotate(-90 60 60)" />
-                                @php $riskOffset += $dash; @endphp
-                            @endforeach
-                            <text x="60" y="64" text-anchor="middle" font-size="16" font-weight="600" fill="currentColor" class="text-gray-950 dark:text-white">{{ $riskDistributionTotal }}</text>
-                        </svg>
-                        <div class="grid flex-1 gap-2 text-sm">
-                            @foreach ($riskDistributionRows as $severity => $count)
-                                <div class="flex items-center justify-between gap-3">
-                                    <span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style="background-color: {{ $riskDistributionColors[$severity] ?? '#64748b' }}"></span>{{ str($severity)->headline() }}</span>
-                                    <span class="font-medium text-gray-950 dark:text-white">{{ $count }}</span>
+                    <div class="mt-4 space-y-3">
+                        @foreach ($riskDistribution as $severity => $count)
+                            <div>
+                                <div class="mb-1 flex justify-between text-sm">
+                                    <span>{{ str($severity)->headline() }}</span>
+                                    <span>{{ $count }}</span>
                                 </div>
-                            @endforeach
-                        </div>
+                                <div class="h-2 rounded-full bg-gray-100 dark:bg-gray-800">
+                                    <div class="h-2 rounded-full bg-red-500" style="width: {{ max(4, ($count / $riskDistributionTotal) * 100) }}%"></div>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
                 @else
                     <p class="mt-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-700/10 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20">
@@ -374,7 +323,7 @@
             </dl>
         </section>
 
-        <section id="reviews" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-recent-reviews-table>
+        <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-recent-reviews-table>
             <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Recent synced reviews') }}</h2>
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Rows come from synced reviews, not the official profile-level aggregate rating.') }}</p>
             <div class="mt-4 overflow-x-auto">
@@ -409,7 +358,7 @@
             </div>
         </section>
 
-        <section id="sources-profile" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-location-profile-status-table>
+        <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-location-profile-status-table>
             <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Sources / Profile') }}</h2>
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Google only. Profile rating and total reviews come from the latest Business Profile snapshot.') }}</p>
             <div class="mt-4 overflow-x-auto">
