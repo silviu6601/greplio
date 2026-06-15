@@ -34,10 +34,9 @@
 - Bootstrap and daily defaults request the latest 10 reviews unless a location-level advanced monitoring setting overrides review depth.
 - The only direct scheduled DataForSEO calls left are `tasks_ready` polling calls. They are intentionally lightweight and only decide which existing provider tasks should be resumed by queued jobs.
 - Dashboard metrics do not add provider calls. The dashboard reads existing Business Profile snapshots for official Google rating/review count and existing synced review rows for recent review activity, risks, drafts, and action lists.
-- The main Dashboard is the Reputation Command Center and uses existing stored data only: KPI cards, a line/area review growth chart from synced review rows, Business Profile star distribution only when snapshots include distribution data, a location performance table, a review request/QR funnel with availability flags, Google profile health, and generated recommended actions.
+- The main Dashboard visual snapshot uses existing stored data only: a line/area review activity chart from synced review rows and a horizontal bar location comparison from latest Business Profile snapshot review counts.
 - Reputation Overview is the deeper analytics page and uses the same stored data sources for performance charts, reviews, sources/profile, and the data-source legend. It should not show unsupported review sources or derive official rating distribution from the latest review sample.
 - If the latest Business Profile snapshot is missing, dashboards should say `Waiting for Business Profile sync` or `No synced Business Profile data yet`, not `0.00`.
-- QR scan/link-click funnel stages are empty until real tracking exists. DataForSEO/provider/debug details remain hidden from normal tenant users.
 
 ## Queues Used
 

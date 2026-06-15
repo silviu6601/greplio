@@ -12,8 +12,8 @@
 
 - Tenant-scoped Greplio locations, external profile identities, business profile snapshots, reviews, review sync runs, reply drafts, risk alerts, reportability analysis, review request templates/campaigns/recipients, QR assets, reputation tasks, notifications, weekly reports, scorecards, onboarding, location assignments, and staging demo data.
 - First-use onboarding lives in the tenant dashboard at `Start Here` > `Setup Greplio`. It uses existing tenant data for completion, shows `Start Here` above Team Management, and makes `Connect Google Business Profile` the first action. Manual location add and DataForSEO/debug checks stay secondary under More actions.
-- The main dashboard is the Reputation Command Center. It shows compact filters, last synced state, reputation score, Google rating/count, review growth, star breakdown when real distribution exists, urgent alerts, location performance, review request/QR funnel availability, Google profile health, and recommended actions.
-- Google rating, Google total reviews, and multi-location weighted rating are sourced from the latest Business Profile snapshots, not from the latest synced review rows. Latest 10 reviews are not official rating data.
+- The main dashboard shows a compact `Getting started` card next to the welcome card. It links to `Setup Greplio` and `Documentation` > `How Greplio Works`.
+- The main dashboard is a first-glance command center for score, change, attention, and next action. It shows `What needs attention today`, recent activity, KPI cards, and a two-chart visual snapshot. Google rating, Google total reviews, and Google reviews by location are sourced from the latest Business Profile snapshots, not from the latest synced review rows.
 - Reputation Overview is the deeper analytics page. It uses Performance, Reviews, and Sources/Profile anchors; KPI cards for current values; a line/area chart for review trends when enough history exists; a horizontal bar comparison for location performance; simple part-to-whole distributions only when data exists; and tables/lists for action items.
 - Orders, Subscriptions, and Payments live under the `Billing` navigation group below `Settings`.
 - Tenant-facing product help lives under `Documentation` > `How Greplio Works`. Keep it current when modules, setup order, safety copy, or navigation labels change.
@@ -86,10 +86,10 @@
 ## Manual QA Checklist
 
 - Log in as the paid tenant owner for `tomtoe6600@gmail.com` and confirm `Start Here` > `Setup Greplio` is visible.
-- Confirm the main Dashboard title is `Reputation Command Center`, with compact location/date filters and last synced or waiting state.
-- Confirm the main Dashboard shows reputation score, Google rating, Google total reviews, new reviews, risk alerts, unanswered reviews, QR/review link scan empty state when tracking is unavailable, open staff tasks, urgent alerts, location performance, Google profile health, and recommended actions.
+- Confirm the main Dashboard shows both the welcome card and compact `Getting started` card, with links to `Setup Greplio` and `How Greplio Works`.
+- Confirm the main Dashboard shows `What needs attention`, recent activity, Google rating, Google total reviews, new reviews, unanswered reviews, open risk alerts, pending reply drafts, open staff tasks, and profile sync status.
 - Confirm Google rating and total reviews use the latest Business Profile snapshot. If no snapshot exists, confirm the UI says `Waiting for Business Profile sync` or `No synced Business Profile data yet`, not `0.00`.
-- Confirm the main Dashboard shows KPI cards before charts, uses a line/area chart for review growth, uses a donut only for real Business Profile star distribution, uses a table for location performance, and uses funnel bars only for available review request/QR stages.
+- Confirm the main Dashboard shows KPI cards before visual charts, renders no more than two charts, uses a line/area chart for synced review activity, uses a horizontal bar chart for Business Profile review counts by location, and does not force horizontal chart scrollbars.
 - Confirm Reputation Overview labels `Business Profile snapshot`, `Synced reviews`, `Advisory`, and `Draft`; trends use a line chart with an area fill, location comparisons use a horizontal bar chart, and missing/insufficient data shows empty-state copy instead of a misleading chart.
 - Confirm Dashboard and Overview are Google-first and do not show unsupported sources such as Trustpilot or Tripadvisor.
 - Confirm Orders, Subscriptions, and Payments appear under `Billing` below `Settings`.

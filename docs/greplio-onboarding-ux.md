@@ -6,13 +6,11 @@ After checkout, a paid tenant owner should open the tenant dashboard and see `Se
 
 The dashboard shows the normal welcome card plus a compact `Getting started` card. The card includes progress, the next recommended action, `Open setup guide`, and `Learn how Greplio works`. It should feel like a dashboard helper, not a full onboarding guide.
 
-The main Dashboard is the `Reputation Command Center`: a first-glance HQ view for reputation score, change, review growth, weak locations, urgent risks, profile health, growth funnel availability, staff tasks, and recommended actions. Reputation Overview is the deeper analytics page for performance, reviews, sources/profile, and the data-source legend. Official Google rating and total Google reviews must come from the latest Business Profile snapshot. Multi-location rating uses `sum(location_rating * location_review_count) / sum(location_review_count)`. Synced review rows are used for recent reviews, new reviews, unanswered reviews, risks, reply drafts, themes, and activity, but not for the official aggregate rating/count unless the UI clearly labels them as a synced sample.
+The main Dashboard is the first-glance command center: score, change, attention, and next action. It shows a compact `What needs attention today` summary, canonical Google rating/review KPI cards, a two-chart visual snapshot, a concise action queue, and recent monitoring activity. Reputation Overview is the deeper analytics page for performance, reviews, sources/profile, and the data-source legend. Official Google rating and total Google reviews must come from the latest Business Profile snapshot. Synced review rows are used for recent reviews, new reviews, unanswered reviews, risks, reply drafts, themes, and activity, but not for the official aggregate rating/count unless the UI clearly labels them as a synced sample.
 
 The dashboard also shows a compact `What needs attention` summary for urgent review and reply work.
 
-Dashboard chart rules are intentionally simple: KPI cards for single values; a line/area chart for review growth over time from synced review rows; a donut only for true Business Profile star distribution; a table for exact location performance; and a funnel-style bar view for review request/QR stages only when real stages exist. Do not use pie charts for trends, line charts for rankings, fake sample charts, progress bars as trend charts, or unsupported sources. Do not force horizontal chart scrollbars, and show helpful empty states when profile snapshots, distribution, QR scan tracking, or multiple review-time buckets are missing.
-
-Reputation Score is transparent and conservative: rating quality 35%, review growth 20%, response/unanswered health 15%, risk alerts 15%, staff task completion 10%, and profile health 5%. If no Business Profile snapshot exists, show `Waiting for enough data`.
+Dashboard chart rules are intentionally simple: use a real line/area chart for review activity over time from synced review rows, and a real horizontal bar chart for Google review totals by location from Business Profile snapshots. Do not show more than two charts on the main dashboard, do not use progress bars as charts, do not force horizontal chart scrollbars, and show helpful empty states when profile snapshots or multiple review-time buckets are missing.
 
 Greplio is Google-first for the MVP. Do not show Trustpilot, Tripadvisor, or other review sources unless they are actually implemented and connected to tenant-scoped data.
 
@@ -70,7 +68,6 @@ Important first-use empty states point back to connecting a Google Business Prof
 - SEO suggestions are advisory and are not posted to Google automatically.
 - AI replies are drafts and require human review before publishing.
 - Rating and total review count may show `Waiting for sync` until the Business Profile snapshot exists; do not show a fake `0.00` rating.
-- The latest 10 reviews are a synced review sample and are not official rating/count data.
 - Review requests and QR assets do not affect rating directly; they help ask customers for honest feedback.
 - The tenant navigation keeps business work first. Billing pages live under `Billing` below `Settings`. Customer help lives under `Documentation`.
 - Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.

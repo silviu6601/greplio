@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Constants\SubscriptionStatus;
 use App\Constants\TenancyPermissionConstants;
-use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\GreplioDocumentation;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Pages\SetupGreplio;
@@ -84,7 +83,6 @@ class GreplioTenantOwnerDashboardAccessTest extends FeatureTest
     private function coreResources(): array
     {
         return [
-            Dashboard::class,
             Overview::class,
             GreplioDocumentation::class,
             SetupGreplio::class,

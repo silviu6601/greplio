@@ -2,102 +2,65 @@
 
 namespace Tests\Feature;
 
+use App\Providers\Filament\DashboardPanelProvider;
+use ReflectionClass;
+
 class GreplioDashboardUxTest extends FeatureTest
 {
     public function test_dashboard_orders_header_cards_then_kpis_before_charts(): void
     {
-        $viewSource = file_get_contents(resource_path('views/filament/dashboard/pages/dashboard.blade.php'));
+        $providerSource = file_get_contents((new ReflectionClass(DashboardPanelProvider::class))->getFileName());
+        $widgetSource = strstr($providerSource, '->widgets([');
 
         $positions = [
-            'header' => strpos($viewSource, 'data-dashboard-header-filters'),
-            'kpis' => strpos($viewSource, 'data-dashboard-kpi-cards'),
-            'growth_chart' => strpos($viewSource, 'data-main-dashboard-chart="review-growth-line"'),
-            'star_alerts' => strpos($viewSource, 'data-dashboard-star-breakdown'),
-            'locations' => strpos($viewSource, 'data-location-performance-table'),
-            'funnel' => strpos($viewSource, 'data-review-growth-funnel'),
-            'profile' => strpos($viewSource, 'data-google-profile-health'),
-            'actions' => strpos($viewSource, 'data-recommended-actions'),
+            'welcome' => strpos($widgetSource, 'AccountWidget::class'),
+            'getting_started' => strpos($widgetSource, 'GreplioGettingStartedWidget::class'),
+            'attention_summary' => strpos($widgetSource, 'GreplioAttentionSummaryWidget::class'),
+            'kpis' => strpos($widgetSource, 'ReviewOperationsOverviewWidget::class'),
+            'charts' => strpos($widgetSource, 'GreplioAttentionWidget::class'),
         ];
 
         foreach ($positions as $position) {
             $this->assertIsInt($position);
         }
 
-        $this->assertLessThan($positions['kpis'], $positions['header']);
-        $this->assertLessThan($positions['growth_chart'], $positions['kpis']);
-        $this->assertLessThan($positions['star_alerts'], $positions['growth_chart']);
-        $this->assertLessThan($positions['locations'], $positions['star_alerts']);
-        $this->assertLessThan($positions['funnel'], $positions['locations']);
-        $this->assertLessThan($positions['profile'], $positions['funnel']);
-        $this->assertLessThan($positions['actions'], $positions['profile']);
-    }
-
-    public function test_dashboard_positions_itself_as_reputation_command_center_with_compact_filters(): void
-    {
-        $viewSource = file_get_contents(resource_path('views/filament/dashboard/pages/dashboard.blade.php'));
-
-        $this->assertStringContainsString('Reputation Command Center', $viewSource);
-        $this->assertStringContainsString('Track reviews, risks, location health, QR growth, tasks, and recommended actions.', $viewSource);
-        $this->assertStringContainsString('All locations', $viewSource);
-        $this->assertStringContainsString('24h', $viewSource);
-        $this->assertStringContainsString('7 days', $viewSource);
-        $this->assertStringContainsString('31 days', $viewSource);
-        $this->assertStringContainsString('90 days', $viewSource);
-        $this->assertStringContainsString('Custom', $viewSource);
-        $this->assertStringContainsString('Last synced:', $viewSource);
-        $this->assertStringContainsString('Waiting for first sync', $viewSource);
-    }
-
-    public function test_dashboard_kpi_and_empty_state_copy_uses_honest_sources(): void
-    {
-        $viewSource = file_get_contents(resource_path('views/filament/dashboard/pages/dashboard.blade.php'));
-
-        foreach ([
-            'Reputation Score',
-            'Google rating',
-            'Google total reviews',
-            'New reviews',
-            'Risk alerts',
-            'Unanswered reviews',
-            'QR / review link scans',
-            'Staff tasks',
-            'Waiting for Business Profile sync',
-            'QR scan tracking appears after QR assets are used.',
-            'Star distribution appears when Business Profile sync includes distribution data.',
-            'Review growth funnel',
-            'More funnel stages appear after QR assets and review requests are used.',
-            'Recommended actions',
-        ] as $expected) {
-            $this->assertStringContainsString($expected, $viewSource);
-        }
-
-        $this->assertStringNotContainsString('Trustpilot', $viewSource);
-        $this->assertStringNotContainsString('Tripadvisor', $viewSource);
-        $this->assertStringNotContainsString('DataForSEO', $viewSource);
+        $this->assertLessThan($positions['kpis'], $positions['welcome']);
+        $this->assertLessThan($positions['kpis'], $positions['getting_started']);
+        $this->assertLessThan($positions['kpis'], $positions['attention_summary']);
+        $this->assertLessThan($positions['charts'], $positions['kpis']);
     }
 
     public function test_dashboard_chart_view_uses_real_svg_charts_and_honest_sources(): void
     {
-        $viewSource = file_get_contents(resource_path('views/filament/dashboard/pages/dashboard.blade.php'));
+        $viewSource = file_get_contents(resource_path('views/filament/dashboard/widgets/greplio-attention-widget.blade.php'));
 
-        $this->assertStringContainsString('data-main-dashboard-chart="review-growth-line"', $viewSource);
+        $this->assertStringContainsString('data-main-dashboard-chart-count="2"', $viewSource);
         $this->assertStringContainsString('data-chart-type="line"', $viewSource);
         $this->assertStringContainsString('<polyline', $viewSource);
-        $this->assertStringContainsString('data-chart-type="donut"', $viewSource);
-        $this->assertStringContainsString('data-chart-type="funnel"', $viewSource);
-        $this->assertStringContainsString('Source: Synced reviews', $viewSource);
-        $this->assertStringContainsString('Source: Business Profile snapshot distribution', $viewSource);
+        $this->assertStringContainsString('data-chart-type="bar"', $viewSource);
+        $this->assertStringContainsString('<rect', $viewSource);
+        $this->assertStringContainsString('Source: From synced review activity', $viewSource);
+        $this->assertStringContainsString('Source: From latest Business Profile sync', $viewSource);
+        $this->assertStringContainsString('Location comparisons appear after Business Profile sync completes.', $viewSource);
         $this->assertStringContainsString('data-chart-scroll="none"', $viewSource);
+        $this->assertStringNotContainsString('overflow-x-auto', $viewSource);
+        $this->assertStringNotContainsString('min-w-[520px]', $viewSource);
         $this->assertStringNotContainsString('Trustpilot', $viewSource);
         $this->assertStringNotContainsString('Tripadvisor', $viewSource);
     }
 
-    public function test_dashboard_has_no_duplicate_action_queue_blocks(): void
+    public function test_dashboard_uses_compact_attention_summary_and_separate_action_queue(): void
     {
-        $viewSource = file_get_contents(resource_path('views/filament/dashboard/pages/dashboard.blade.php'));
+        $summarySource = file_get_contents(resource_path('views/filament/dashboard/widgets/greplio-attention-summary-widget.blade.php'));
+        $detailSource = file_get_contents(resource_path('views/filament/dashboard/widgets/greplio-attention-widget.blade.php'));
 
-        $this->assertSame(1, substr_count($viewSource, 'data-recommended-actions'));
-        $this->assertStringNotContainsString('Action queue', $viewSource);
+        $this->assertStringContainsString('What needs attention today', $summarySource);
+        $this->assertStringContainsString('Risky reviews', $summarySource);
+        $this->assertStringContainsString('Unanswered reviews', $summarySource);
+        $this->assertStringContainsString('Pending reply drafts', $summarySource);
+        $this->assertStringContainsString('View all alerts', $summarySource);
+        $this->assertStringContainsString('Action queue', $detailSource);
+        $this->assertStringContainsString('Recent activity', $detailSource);
     }
 
     public function test_dashboard_kpi_source_labels_are_profile_or_activity_specific(): void
