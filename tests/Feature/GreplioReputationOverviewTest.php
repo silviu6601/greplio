@@ -16,7 +16,6 @@ class GreplioReputationOverviewTest extends FeatureTest
         $this->assertStringContainsString('From latest Business Profile sync', $viewSource);
         $this->assertStringContainsString('Synced during selected period', $viewSource);
         $this->assertStringContainsString('What needs attention', $viewSource);
-        $this->assertStringContainsString('data-overview-intro', $viewSource);
         $this->assertStringContainsString('Recent synced reviews', $viewSource);
         $this->assertStringContainsString('Sources / Profile', $viewSource);
         $this->assertStringContainsString('Business Profile snapshot = official profile-level rating/count from sync.', $viewSource);
@@ -35,30 +34,9 @@ class GreplioReputationOverviewTest extends FeatureTest
         $this->assertStringContainsString('data-chart-type="bar"', $viewSource);
         $this->assertStringContainsString('data-overview-chart="rating-distribution-donut"', $viewSource);
         $this->assertStringContainsString('data-chart-type="donut"', $viewSource);
-        $this->assertStringContainsString('Trends appear after Greplio has multiple days of synced reviews.', $viewSource);
+        $this->assertStringContainsString('Trends appear after Greplio has multiple days of data.', $viewSource);
         $this->assertStringContainsString('Rating distribution appears when the profile sync includes distribution data.', $viewSource);
-        $this->assertStringContainsString('Source: From synced review activity', $viewSource);
-        $this->assertStringContainsString('Source: From latest Business Profile sync', $viewSource);
-        $this->assertStringContainsString('Source: Business Profile snapshot distribution', $viewSource);
-        $this->assertStringContainsString('data-chart-scroll="none"', $viewSource);
-        $this->assertStringNotContainsString('min-w-[720px]', $viewSource);
         $this->assertStringNotContainsString('Average Rating 0.00', $viewSource);
-    }
-
-    public function test_overview_is_analytics_focused_not_dashboard_setup_copy(): void
-    {
-        $viewSource = file_get_contents(resource_path('views/filament/dashboard/pages/overview.blade.php'));
-        $filterPosition = strpos($viewSource, 'wire:model.live="period"');
-        $kpiPosition = strpos($viewSource, 'data-overview-kpi-cards');
-        $chartPosition = strpos($viewSource, 'data-overview-chart="review-trend-line"');
-
-        $this->assertIsInt($filterPosition);
-        $this->assertIsInt($kpiPosition);
-        $this->assertIsInt($chartPosition);
-        $this->assertLessThan($kpiPosition, $filterPosition);
-        $this->assertLessThan($chartPosition, $kpiPosition);
-        $this->assertStringNotContainsString('data-greplio-dashboard-start-here', $viewSource);
-        $this->assertStringNotContainsString('data-location-scorecards-overview', $viewSource);
     }
 
     public function test_overview_page_delegates_metrics_to_dashboard_metrics_service(): void

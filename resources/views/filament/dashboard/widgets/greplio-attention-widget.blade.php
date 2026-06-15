@@ -53,8 +53,8 @@
                     </div>
 
                     @if ($metadata['enough_trend_data'] && $activityMax > 0)
-                        <div class="mt-4" data-chart-scroll="none">
-                            <svg class="h-auto w-full rounded-md border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-950" viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" role="img" aria-label="{{ __('Review activity over time') }}" preserveAspectRatio="xMidYMid meet">
+                        <div class="mt-4 overflow-x-auto">
+                            <svg class="min-w-[520px] rounded-md border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-950" viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" role="img" aria-label="{{ __('Review activity over time') }}">
                                 @foreach ([0, $activityMax] as $tick)
                                     @php $tickY = $yFor((int) $tick, max(1, $activityMax)); @endphp
                                     <line x1="{{ $plotLeft }}" y1="{{ $tickY }}" x2="{{ $chartWidth - $plotRight }}" y2="{{ $tickY }}" stroke="currentColor" class="text-gray-200 dark:text-gray-800" stroke-width="1" />
@@ -95,8 +95,8 @@
                     </div>
 
                     @if ($locationChartRows->isNotEmpty() && $locationChartMax > 0)
-                        <div class="mt-4" data-chart-scroll="none">
-                            <svg class="h-auto w-full rounded-md border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-950" viewBox="0 0 {{ $barChartWidth }} {{ $barChartHeight }}" role="img" aria-label="{{ __('Reviews by location') }}" preserveAspectRatio="xMidYMid meet">
+                        <div class="mt-4 overflow-x-auto">
+                            <svg class="min-w-[520px] rounded-md border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-950" viewBox="0 0 {{ $barChartWidth }} {{ $barChartHeight }}" role="img" aria-label="{{ __('Reviews by location') }}">
                                 @foreach ([0, $locationChartMax] as $tick)
                                     @php $tickX = $barPlotLeft + (($tick / max(1, $locationChartMax)) * $barPlotWidth); @endphp
                                     <line x1="{{ $tickX }}" y1="{{ $barPlotTop }}" x2="{{ $tickX }}" y2="{{ $barChartHeight - 24 }}" stroke="currentColor" class="text-gray-200 dark:text-gray-800" stroke-width="1" />
@@ -127,8 +127,8 @@
             <div class="grid gap-6 lg:grid-cols-2">
             <div>
                 <div>
-                    <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Next action') }}</p>
-                    <h2 class="mt-1 text-base font-semibold text-gray-950 dark:text-white">{{ __('Action queue') }}</h2>
+                    <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('What needs attention') }}</p>
+                    <h2 class="mt-1 text-base font-semibold text-gray-950 dark:text-white">{{ __('Today') }}</h2>
                 </div>
                 <div class="mt-4 space-y-2">
                     @forelse ($attentionItems as $item)

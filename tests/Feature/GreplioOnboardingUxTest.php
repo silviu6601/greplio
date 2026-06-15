@@ -4,12 +4,12 @@ namespace Tests\Feature;
 
 use App\Constants\SubscriptionStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Pages\SetupGreplio;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
-use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Models\BrandVoiceSetting;
 use App\Models\IndustryOnboardingSetting;
 use App\Models\Location;
@@ -88,11 +88,12 @@ class GreplioOnboardingUxTest extends FeatureTest
         [$tenant, $user] = $this->ownerWithSubscription(1);
         $this->actingAsDashboardUser($user, $tenant);
 
-        Livewire::test(GreplioGettingStartedWidget::class)
-            ->assertSee('Build your reputation dashboard')
-            ->assertSee('Next:')
+        Livewire::test(Overview::class)
+            ->assertSee('Finish setting up Greplio')
+            ->assertSee('Next: Connect or sync your Google Business Profile')
             ->assertSee('Open setup guide')
-            ->assertSee('How Greplio works');
+            ->assertSee('What needs attention')
+            ->assertDontSee('How Greplio works');
     }
 
     public function test_dashboard_registers_welcome_and_getting_started_cards(): void
@@ -107,7 +108,7 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('ReviewOperationsOverviewWidget::class', $provider);
         $this->assertStringContainsString('data-greplio-getting-started-card', $view);
         $this->assertStringContainsString('Open setup guide', $view);
-        $this->assertStringContainsString('How Greplio works', $view);
+        $this->assertStringContainsString('Learn how Greplio works', $view);
         $this->assertStringContainsString('SetupGreplio::getUrl()', $widget);
         $this->assertStringContainsString('GreplioDocumentation::getUrl()', $widget);
     }

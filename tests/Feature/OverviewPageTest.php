@@ -22,10 +22,8 @@ class OverviewPageTest extends FeatureTest
         $this->assertStringContainsString('pending_reply_drafts', $viewSource);
         $this->assertStringContainsString('open_staff_tasks', $viewSource);
         $this->assertStringContainsString('profile_sync_status', $viewSource);
-        $this->assertStringContainsString('data-overview-intro', $viewSource);
         $this->assertStringContainsString('data-overview-kpi-cards', $viewSource);
-        $this->assertStringContainsString('data-overview-chart="review-trend-line"', $viewSource);
-        $this->assertStringContainsString('data-overview-chart="location-performance-bar"', $viewSource);
+        $this->assertStringContainsString('data-what-needs-attention', $viewSource);
         $this->assertStringContainsString('data-recent-reviews-table', $viewSource);
         $this->assertStringContainsString('data-location-profile-status-table', $viewSource);
         $this->assertStringContainsString('data-data-source-legend', $viewSource);

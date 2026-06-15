@@ -87,8 +87,6 @@ class GreplioMainDashboardChartsTest extends FeatureTest
 
         $this->assertSame(2, substr_count($html, 'data-main-dashboard-chart='));
         $this->assertStringContainsString('data-main-dashboard-chart-count="2"', $html);
-        $this->assertStringContainsString('data-chart-scroll="none"', $html);
-        $this->assertStringNotContainsString('overflow-x-auto', $html);
         $this->assertStringNotContainsString('data-chart-type="donut"', $html);
         $this->assertStringNotContainsString('data-chart-type="pie"', $html);
     }

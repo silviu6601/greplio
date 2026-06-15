@@ -30,25 +30,25 @@ class ReviewOperationsOverviewWidget extends BaseWidget
 
         return [
             Stat::make(__('Google rating'), $googleRating)
-                ->description(__('Official profile rating · Business Profile snapshot')),
+                ->description(__('From latest Business Profile sync')),
             Stat::make(__('Google total reviews'), $googleReviews)
-                ->description(__('Official profile review count · Business Profile snapshot')),
+                ->description(__('From latest Business Profile sync')),
             Stat::make(__('New This Week'), $stats['new_reviews_in_period'])
-                ->description(__('Synced during selected period · Synced reviews')),
+                ->description(__('Reviews synced this week')),
             Stat::make(__('Unanswered'), $stats['unanswered_reviews'])
-                ->description(__('Reviews without an owner reply · Synced reviews'))
+                ->description(__('Reviews without an owner reply'))
                 ->color($stats['unanswered_reviews'] > 0 ? 'warning' : 'success'),
             Stat::make(__('Open Risk Alerts'), $stats['open_risk_alerts'])
-                ->description(__('Risk alerts still open · Synced review analysis'))
+                ->description(__('Risk alerts still open'))
                 ->color($stats['open_risk_alerts'] > 0 ? 'danger' : 'success'),
             Stat::make(__('Pending Reply Drafts'), $stats['pending_reply_drafts'])
-                ->description(__('Requires human review · Drafts'))
+                ->description(__('AI-assisted drafts waiting for human review'))
                 ->color($stats['pending_reply_drafts'] > 0 ? 'warning' : 'success'),
             Stat::make(__('Open Staff Tasks'), $stats['open_staff_tasks'])
-                ->description(__('Follow-up work that is still open · Staff tasks'))
+                ->description(__('Follow-up work that is still open'))
                 ->color($stats['open_staff_tasks'] > 0 ? 'warning' : 'success'),
             Stat::make(__('Profile Sync Status'), str($stats['profile_sync_status'])->headline()->toString())
-                ->description(__('Official profile data · Business Profile snapshot')),
+                ->description(__('Official profile data import status')),
         ];
     }
 

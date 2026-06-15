@@ -36,9 +36,9 @@ class LocationScorecardDashboardTest extends FeatureTest
 
         $this->get(Overview::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
-            ->assertSee('data-overview-chart="location-performance-bar"', false)
-            ->assertSee('Location performance')
-            ->assertSee('Sources / Profile');
+            ->assertSee('data-location-scorecards-overview', false)
+            ->assertSee('Location scorecards')
+            ->assertSee('Open location');
     }
 
     public function test_overview_widget_only_uses_assigned_locations_for_manager(): void

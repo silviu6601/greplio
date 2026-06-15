@@ -6,13 +6,9 @@ After checkout, a paid tenant owner should open the tenant dashboard and see `Se
 
 The dashboard shows the normal welcome card plus a compact `Getting started` card. The card includes progress, the next recommended action, `Open setup guide`, and `Learn how Greplio works`. It should feel like a dashboard helper, not a full onboarding guide.
 
-The main Dashboard is the first-glance command center: score, change, attention, and next action. It shows a compact `What needs attention today` summary, canonical Google rating/review KPI cards, a two-chart visual snapshot, a concise action queue, and recent monitoring activity. Reputation Overview is the deeper analytics page for performance, reviews, sources/profile, and the data-source legend. Official Google rating and total Google reviews must come from the latest Business Profile snapshot. Synced review rows are used for recent reviews, new reviews, unanswered reviews, risks, reply drafts, themes, and activity, but not for the official aggregate rating/count unless the UI clearly labels them as a synced sample.
+The dashboard also shows a compact `What needs attention` summary, canonical Google rating/review KPI cards, a two-chart visual snapshot, and recent monitoring activity. Official Google rating and total Google reviews must come from the latest Business Profile snapshot. Synced review rows are used for recent reviews, new reviews, unanswered reviews, risks, reply drafts, themes, and activity, but not for the official aggregate rating/count unless the UI clearly labels them as a synced sample.
 
-The dashboard also shows a compact `What needs attention` summary for urgent review and reply work.
-
-Dashboard chart rules are intentionally simple: use a real line/area chart for review activity over time from synced review rows, and a real horizontal bar chart for Google review totals by location from Business Profile snapshots. Do not show more than two charts on the main dashboard, do not use progress bars as charts, do not force horizontal chart scrollbars, and show helpful empty states when profile snapshots or multiple review-time buckets are missing.
-
-Greplio is Google-first for the MVP. Do not show Trustpilot, Tripadvisor, or other review sources unless they are actually implemented and connected to tenant-scoped data.
+Dashboard chart rules are intentionally simple: use a line/area chart for review activity over time from synced review rows, and a horizontal bar chart for Google review totals by location from Business Profile snapshots. Do not show more than two charts on the main dashboard, do not use progress bars as charts, and show helpful empty states when profile snapshots or multiple review-time buckets are missing.
 
 While setup is incomplete, dashboard setup guidance stays compact and dismissible/minimizable. The full explanation belongs on `Setup Greplio` and `Documentation` > `How Greplio Works`, not inline on the dashboard.
 
