@@ -140,7 +140,7 @@ class GreplioOnboardingUxTest extends FeatureTest
     public function test_page_sources_include_navigation_subtitles_and_guidance_copy(): void
     {
         $expectations = [
-            app_path('Filament/Dashboard/Pages/Overview.php') => 'Analyze rating trends, review activity, sources, risks, and location performance.',
+            app_path('Filament/Dashboard/Pages/Overview.php') => 'Track ratings, review trends, risks, tasks, and performance across locations.',
             app_path('Filament/Dashboard/Pages/SetupGreplio.php') => 'Follow the required and optional steps to start monitoring your first location.',
             app_path('Filament/Dashboard/Resources/Locations/Pages/ListLocations.php') => 'Manage the offices, clinics, stores, properties, or branches Greplio monitors.',
             app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Pages/ListBusinessProfileSnapshots.php') => 'View Google profile data connected to each monitored location.',

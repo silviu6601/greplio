@@ -81,9 +81,9 @@
             <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
                 <div>
                     <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Performance') }}</p>
-                    <h2 class="mt-1 text-base font-semibold text-gray-950 dark:text-white">{{ __('Analyze rating trends, review activity, sources, risks, and location performance.') }}</h2>
+                    <h2 class="mt-1 text-base font-semibold text-gray-950 dark:text-white">{{ __('What needs attention today?') }}</h2>
                     <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
-                        {{ __('Overview is the deeper analytics page for performance, synced reviews, Google profile source data, and advisory SEO opportunities.') }}
+                        {{ __('Greplio monitors your accessible locations, surfaces review risks, prepares draft replies, and keeps profile growth work visible.') }}
                     </p>
                 </div>
                 @if ($metadata['data_source'] === 'no_data')
