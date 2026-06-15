@@ -15,7 +15,8 @@ class GreplioReputationOverviewTest extends FeatureTest
         $this->assertStringContainsString('Google total reviews', $viewSource);
         $this->assertStringContainsString('From latest Business Profile sync', $viewSource);
         $this->assertStringContainsString('Synced during selected period', $viewSource);
-        $this->assertStringContainsString('What needs attention', $viewSource);
+        $this->assertStringContainsString('Analyze rating trends, review activity, sources, risks, and location performance.', $viewSource);
+        $this->assertStringContainsString('Overview is the deeper analytics page for performance, synced reviews, Google profile source data, and advisory SEO opportunities.', $viewSource);
         $this->assertStringContainsString('data-overview-intro', $viewSource);
         $this->assertStringContainsString('Recent synced reviews', $viewSource);
         $this->assertStringContainsString('Sources / Profile', $viewSource);

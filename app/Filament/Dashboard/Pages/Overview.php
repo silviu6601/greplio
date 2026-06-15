@@ -22,6 +22,7 @@ use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
@@ -49,9 +50,14 @@ class Overview extends Page
         $this->date_until ??= now()->endOfMonth()->toDateString();
     }
 
+    public function getTitle(): string|Htmlable
+    {
+        return __('Overview');
+    }
+
     public function getSubheading(): ?string
     {
-        return __('Track ratings, review trends, risks, tasks, and performance across locations.');
+        return __('Analyze rating trends, review activity, sources, risks, and location performance.');
     }
 
     /**

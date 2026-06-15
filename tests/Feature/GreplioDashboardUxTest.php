@@ -11,8 +11,10 @@ class GreplioDashboardUxTest extends FeatureTest
         $positions = [
             'header' => strpos($viewSource, 'data-dashboard-header-filters'),
             'kpis' => strpos($viewSource, 'data-dashboard-kpi-cards'),
+            'growth_summary' => strpos($viewSource, 'data-dashboard-growth-summary'),
             'growth_chart' => strpos($viewSource, 'data-main-dashboard-chart="review-growth-line"'),
             'star_alerts' => strpos($viewSource, 'data-dashboard-star-breakdown'),
+            'location_bar' => strpos($viewSource, 'data-main-dashboard-chart="reviews-by-location-bar"'),
             'locations' => strpos($viewSource, 'data-location-performance-table'),
             'funnel' => strpos($viewSource, 'data-review-growth-funnel'),
             'profile' => strpos($viewSource, 'data-google-profile-health'),
@@ -24,9 +26,11 @@ class GreplioDashboardUxTest extends FeatureTest
         }
 
         $this->assertLessThan($positions['kpis'], $positions['header']);
-        $this->assertLessThan($positions['growth_chart'], $positions['kpis']);
+        $this->assertLessThan($positions['growth_summary'], $positions['kpis']);
+        $this->assertLessThan($positions['growth_chart'], $positions['growth_summary']);
         $this->assertLessThan($positions['star_alerts'], $positions['growth_chart']);
-        $this->assertLessThan($positions['locations'], $positions['star_alerts']);
+        $this->assertLessThan($positions['location_bar'], $positions['star_alerts']);
+        $this->assertLessThan($positions['locations'], $positions['location_bar']);
         $this->assertLessThan($positions['funnel'], $positions['locations']);
         $this->assertLessThan($positions['profile'], $positions['funnel']);
         $this->assertLessThan($positions['actions'], $positions['profile']);
@@ -61,11 +65,14 @@ class GreplioDashboardUxTest extends FeatureTest
             'Unanswered reviews',
             'QR / review link scans',
             'Staff tasks',
+            'Started tracking this period',
+            'No prior data',
             'Waiting for Business Profile sync',
             'QR scan tracking appears after QR assets are used.',
             'Star distribution appears when Business Profile sync includes distribution data.',
             'Review growth funnel',
             'More funnel stages appear after QR assets and review requests are used.',
+            'Funnel appears after QR assets or review requests are used.',
             'Recommended actions',
         ] as $expected) {
             $this->assertStringContainsString($expected, $viewSource);
@@ -83,6 +90,8 @@ class GreplioDashboardUxTest extends FeatureTest
         $this->assertStringContainsString('data-main-dashboard-chart="review-growth-line"', $viewSource);
         $this->assertStringContainsString('data-chart-type="line"', $viewSource);
         $this->assertStringContainsString('<polyline', $viewSource);
+        $this->assertStringContainsString('data-main-dashboard-chart="reviews-by-location-bar"', $viewSource);
+        $this->assertStringContainsString('Google total reviews by location from Business Profile snapshots.', $viewSource);
         $this->assertStringContainsString('data-chart-type="donut"', $viewSource);
         $this->assertStringContainsString('data-chart-type="funnel"', $viewSource);
         $this->assertStringContainsString('Source: Synced reviews', $viewSource);

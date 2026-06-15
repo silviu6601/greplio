@@ -4,6 +4,7 @@
         $stats = $data['stats'];
         $metadata = $data['metadata'];
         $activity = $data['review_activity_over_time'];
+        $growthSummary = collect($data['growth_summary']);
         $locations = $data['locations'];
         $ratingDistribution = $data['rating_distribution'];
         $funnel = collect($data['growth_funnel']);
@@ -26,7 +27,20 @@
         $ratingDistributionRows = collect($ratingDistribution)->filter(fn (int $count): bool => $count > 0);
         $ratingDistributionColors = [1 => '#dc2626', 2 => '#f97316', 3 => '#eab308', 4 => '#14b8a6', 5 => '#0f766e'];
         $donutCircumference = 263.89;
-        $maxFunnel = max($funnel->pluck('value')->filter()->all() ?: [0]);
+        $availableFunnel = $funnel->filter(fn (array $stage): bool => (bool) $stage['available'])->values();
+        $maxAvailableFunnel = max($availableFunnel->pluck('value')->filter()->all() ?: [0]);
+        $locationChartRows = collect($locations)
+            ->filter(fn (array $location): bool => $location['profile_review_count'] !== null && (int) $location['profile_review_count'] > 0)
+            ->take(10)
+            ->values();
+        $largestProfileReviews = max($locationChartRows->pluck('profile_review_count')->filter()->all() ?: [0]);
+        $locationChartWidth = 720;
+        $locationRowHeight = 34;
+        $locationChartHeight = max(120, ($locationChartRows->count() * $locationRowHeight) + 42);
+        $locationPlotLeft = 190;
+        $locationPlotRight = 54;
+        $locationPlotTop = 18;
+        $locationPlotWidth = $locationChartWidth - $locationPlotLeft - $locationPlotRight;
         $routes = [
             'reviews' => \App\Filament\Dashboard\Resources\Reviews\ReviewResource::getUrl('index'),
             'risk_alerts' => \App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource::getUrl('index'),
@@ -88,6 +102,32 @@
                     <p class="mt-2 text-2xl font-semibold text-gray-950 dark:text-white">{{ $card['value'] }}</p>
                     <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $card['subtitle'] }}</p>
                     <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{{ __('Source: :source', ['source' => $card['source']]) }}</p>
+                </div>
+            @endforeach
+        </section>
+
+        <section class="grid gap-4 md:grid-cols-3" data-dashboard-growth-summary>
+            @foreach ($growthSummary as $growth)
+                <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">{{ $growth['label'] }}</p>
+                            <p class="mt-2 text-2xl font-semibold text-gray-950 dark:text-white">{{ $growth['reviews'] }} {{ __('reviews') }}</p>
+                        </div>
+                        <span class="rounded-md bg-teal-50 px-2 py-1 text-xs font-medium text-teal-700 dark:bg-teal-500/10 dark:text-teal-200">
+                            {{ $growth['delta'] >= 0 ? '+' : '' }}{{ $growth['delta'] }}
+                        </span>
+                    </div>
+                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                        @if ($growth['state'] === 'started_tracking')
+                            {{ __('Started tracking this period') }}
+                        @elseif ($growth['state'] === 'no_prior_data')
+                            {{ __('No prior data') }}
+                        @else
+                            {{ ($growth['percent_delta'] ?? 0) >= 0 ? '+' : '' }}{{ $growth['percent_delta'] }}% {{ __('vs previous :period', ['period' => $growth['label']]) }}
+                        @endif
+                    </p>
+                    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('Source: Synced reviews') }}</p>
                 </div>
             @endforeach
         </section>
@@ -166,6 +206,37 @@
             </div>
         </section>
 
+        <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-main-dashboard-chart="reviews-by-location-bar" data-chart-type="bar">
+            <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Reviews by location') }}</h2>
+            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Google total reviews by location from Business Profile snapshots.') }}</p>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Source: From latest Business Profile sync') }}</p>
+            @if ($locationChartRows->isNotEmpty() && $largestProfileReviews > 0)
+                <div class="mt-4" data-chart-scroll="none">
+                    <svg class="h-auto w-full rounded-md border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-950" viewBox="0 0 {{ $locationChartWidth }} {{ $locationChartHeight }}" role="img" aria-label="{{ __('Reviews by location') }}" preserveAspectRatio="xMidYMid meet">
+                        @foreach ([0, $largestProfileReviews] as $tick)
+                            @php $tickX = $locationPlotLeft + (($tick / max(1, $largestProfileReviews)) * $locationPlotWidth); @endphp
+                            <line x1="{{ $tickX }}" y1="{{ $locationPlotTop }}" x2="{{ $tickX }}" y2="{{ $locationChartHeight - 24 }}" stroke="currentColor" class="text-gray-200 dark:text-gray-800" stroke-width="1" />
+                            <text x="{{ $tickX }}" y="{{ $locationChartHeight - 8 }}" text-anchor="{{ $tick === 0 ? 'start' : 'end' }}" font-size="11" fill="currentColor" class="text-gray-500">{{ $tick }}</text>
+                        @endforeach
+                        @foreach ($locationChartRows as $location)
+                            @php
+                                $value = (int) $location['profile_review_count'];
+                                $barY = $locationPlotTop + ($loop->index * $locationRowHeight);
+                                $barWidth = max(8, ($value / max(1, $largestProfileReviews)) * $locationPlotWidth);
+                            @endphp
+                            <text x="12" y="{{ $barY + 17 }}" font-size="12" fill="currentColor" class="text-gray-700 dark:text-gray-200">{{ str($location['location'])->limit(28) }}</text>
+                            <rect x="{{ $locationPlotLeft }}" y="{{ $barY + 5 }}" width="{{ $barWidth }}" height="16" rx="3" fill="#0f766e">
+                                <title>{{ $location['location'] }}: {{ $value }} {{ __('Google reviews') }}</title>
+                            </rect>
+                            <text x="{{ min($locationChartWidth - 12, $locationPlotLeft + $barWidth + 8) }}" y="{{ $barY + 18 }}" font-size="12" fill="currentColor" class="text-gray-600 dark:text-gray-300">{{ $value }}</text>
+                        @endforeach
+                    </svg>
+                </div>
+            @else
+                <p class="mt-4 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800">{{ __('Location comparisons appear after Business Profile sync completes.') }}</p>
+            @endif
+        </section>
+
         <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-location-performance-table>
             <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Location performance') }}</h2>
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Location status combines rating, review activity, open risks, tasks, and profile health.') }}</p>
@@ -198,13 +269,15 @@
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Review growth funnel') }}</h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('More funnel stages appear after QR assets and review requests are used.') }}</p>
                 <div class="mt-4 space-y-3">
-                    @foreach ($funnel as $stage)
+                    @forelse ($availableFunnel as $stage)
                         <div>
                             <div class="flex justify-between gap-3 text-sm"><span>{{ $stage['label'] }}</span><span class="font-medium text-gray-950 dark:text-white">{{ $stage['available'] ? $stage['value'] : __('Not tracked') }}</span></div>
-                            <div class="mt-1 h-2 rounded-full bg-gray-100 dark:bg-gray-800"><div class="h-2 rounded-full bg-teal-600" style="width: {{ $stage['available'] ? max(6, (($stage['value'] ?? 0) / max(1, $maxFunnel)) * 100) : 0 }}%"></div></div>
+                            <div class="mt-1 h-2 rounded-full bg-gray-100 dark:bg-gray-800"><div class="h-2 rounded-full bg-teal-600" style="width: {{ max(6, (($stage['value'] ?? 0) / max(1, $maxAvailableFunnel)) * 100) }}%"></div></div>
                             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Source: :source', ['source' => $stage['source']]) }}</p>
                         </div>
-                    @endforeach
+                    @empty
+                        <p class="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800">{{ __('Funnel appears after QR assets or review requests are used.') }}</p>
+                    @endforelse
                 </div>
                 <p class="mt-4 text-xs text-gray-500 dark:text-gray-400">{{ __('Review requests are optional and must ask for honest feedback.') }}</p>
             </div>

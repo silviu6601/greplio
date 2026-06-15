@@ -48,7 +48,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('Track ratings, review trends, risks, tasks, and performance across locations.')
+            ->assertSee('Analyze rating trends, review activity, sources, risks, and location performance.')
             ->assertSee('Sources / Profile')
             ->assertDontSee('Connect Google Business Profile');
     }

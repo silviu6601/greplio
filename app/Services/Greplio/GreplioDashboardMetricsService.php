@@ -147,6 +147,7 @@ class GreplioDashboardMetricsService
             'what_needs_attention' => $this->whatNeedsAttention($tenant, $locationIds, count($locationsMissingSnapshots)),
             'recent_activity' => $this->recentActivity($tenant, $locationIds),
             'review_activity_over_time' => $activityOverTime,
+            'growth_summary' => $this->growthSummary($tenant, $locationIds, $end),
             'rating_distribution' => $this->ratingDistribution($snapshots),
             'review_status_distribution' => [
                 'answered' => (clone $reviews)->where('is_answered', true)->count(),
@@ -234,6 +235,42 @@ class GreplioDashboardMetricsService
         }
 
         return (int) round((($current - $previous) / $previous) * 100);
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, array{label: string, reviews: int, delta: int, percent_delta: ?int, previous_reviews: int, state: string}>
+     */
+    private function growthSummary(Tenant $tenant, array $locationIds, CarbonImmutable $end): array
+    {
+        return collect([
+            ['label' => '24h', 'days' => 1],
+            ['label' => '7d', 'days' => 7],
+            ['label' => '31d', 'days' => 31],
+        ])->map(function (array $window) use ($tenant, $locationIds, $end): array {
+            $days = (int) $window['days'];
+            $currentStart = $end->subDays($days)->addSecond();
+            $previousEnd = $currentStart->subSecond();
+            $previousStart = $previousEnd->subDays($days)->addSecond();
+            $current = $this->reviewQuery($tenant, $locationIds)
+                ->whereBetween('created_at', [$currentStart, $end])
+                ->count();
+            $previous = $this->reviewQuery($tenant, $locationIds)
+                ->whereBetween('created_at', [$previousStart, $previousEnd])
+                ->count();
+            $percentDelta = $this->percentChange($previous, $current);
+
+            return [
+                'label' => (string) $window['label'],
+                'reviews' => $current,
+                'delta' => $current - $previous,
+                'percent_delta' => $percentDelta,
+                'previous_reviews' => $previous,
+                'state' => $previous === 0
+                    ? ($current === 0 ? 'no_prior_data' : 'started_tracking')
+                    : 'compared',
+            ];
+        })->all();
     }
 
     /**
