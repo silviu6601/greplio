@@ -7,6 +7,7 @@
         $metadata = $data['metadata'];
         $activity = $data['review_activity_over_time'];
         $locationRows = $data['locations'];
+        $growthSummary = collect($data['growth_summary']);
         $ratingDistribution = $data['rating_distribution'];
         $riskDistribution = $data['risk_distribution'];
         $chartWidth = 720;
@@ -56,9 +57,33 @@
         $riskDistributionTotal = array_sum($riskDistribution);
         $onboardingProgressPercent = $onboarding === null ? 0 : max(0, min(100, (int) $onboarding['percent']));
         $nextSetupItem = $onboarding['next'][0] ?? null;
+        $formatDelta = function (?array $metric): string {
+            if ($metric === null) {
+                return __('Not tracked');
+            }
+
+            $delta = (int) $metric['delta'];
+            $prefix = $delta >= 0 ? '+' : '';
+
+            if ($metric['state'] === 'started_tracking') {
+                return $prefix.$delta.' '.__('New');
+            }
+
+            if ($metric['state'] === 'no_prior_data') {
+                return $prefix.$delta.' '.__('No prior data');
+            }
+
+            return $prefix.$delta.' ('.(($metric['percent_delta'] ?? 0) >= 0 ? '+' : '').$metric['percent_delta'].'%)';
+        };
     @endphp
 
     <div class="space-y-6">
+        <nav class="flex flex-wrap gap-2 text-sm" aria-label="{{ __('Overview sections') }}" data-overview-sections>
+            <a href="#performance" class="rounded-md bg-teal-50 px-3 py-1.5 font-medium text-teal-700 ring-1 ring-teal-600/20 dark:bg-teal-500/10 dark:text-teal-200 dark:ring-teal-400/20">{{ __('Performance') }}</a>
+            <a href="#reviews" class="rounded-md bg-gray-50 px-3 py-1.5 font-medium text-gray-700 ring-1 ring-gray-200 dark:bg-gray-900 dark:text-gray-200 dark:ring-gray-800">{{ __('Reviews') }}</a>
+            <a href="#sources-profile" class="rounded-md bg-gray-50 px-3 py-1.5 font-medium text-gray-700 ring-1 ring-gray-200 dark:bg-gray-900 dark:text-gray-200 dark:ring-gray-800">{{ __('Sources / Profile') }}</a>
+        </nav>
+
         <section class="grid gap-4 xl:grid-cols-3">
             <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                 <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Welcome') }}</p>
@@ -195,13 +220,29 @@
             </p>
         </section>
 
-        <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-overview-kpi-cards>
+        <section id="performance" class="grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-overview-kpi-cards>
             @foreach ($kpiCards as $card)
                 <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" title="{{ $card['tooltip'] }}">
                     <div class="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">{{ $card['label'] }}</div>
                     <div class="mt-2 text-2xl font-semibold text-gray-950 dark:text-white">{{ $card['value'] }}</div>
                     <div class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $card['subtitle'] }}</div>
                     <div class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('Source: :source', ['source' => $card['source']]) }}</div>
+                </div>
+            @endforeach
+        </section>
+
+        <section class="grid gap-3 lg:grid-cols-3" data-overview-growth-summary>
+            @foreach ($growthSummary as $window)
+                <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ $window['label'] }}</h2>
+                        <span class="text-xs text-gray-500 dark:text-gray-400">{{ __('vs :period', ['period' => $window['previous_label']]) }}</span>
+                    </div>
+                    <dl class="mt-3 grid gap-2 text-sm">
+                        <div class="flex justify-between gap-3"><dt>{{ __('New reviews') }}</dt><dd class="font-medium text-gray-950 dark:text-white">{{ $formatDelta($window['metrics']['new_reviews']) }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt>{{ __('Unanswered') }}</dt><dd class="font-medium text-gray-950 dark:text-white">{{ $formatDelta($window['metrics']['unanswered_reviews']) }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt>{{ __('QR scans') }}</dt><dd class="font-medium text-gray-950 dark:text-white">{{ $formatDelta($window['metrics']['qr_scans']) }}</dd></div>
+                    </dl>
                 </div>
             @endforeach
         </section>
@@ -323,7 +364,7 @@
             </dl>
         </section>
 
-        <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-recent-reviews-table>
+        <section id="reviews" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-recent-reviews-table>
             <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Recent synced reviews') }}</h2>
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Rows come from synced reviews, not the official profile-level aggregate rating.') }}</p>
             <div class="mt-4 overflow-x-auto">
@@ -358,7 +399,7 @@
             </div>
         </section>
 
-        <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-location-profile-status-table>
+        <section id="sources-profile" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-location-profile-status-table>
             <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Sources / Profile') }}</h2>
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Google only. Profile rating and total reviews come from the latest Business Profile snapshot.') }}</p>
             <div class="mt-4 overflow-x-auto">

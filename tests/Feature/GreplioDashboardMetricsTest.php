@@ -125,6 +125,36 @@ class GreplioDashboardMetricsTest extends FeatureTest
         $this->assertSame(0, $metrics['stats']['new_reviews_in_period']);
     }
 
+    public function test_growth_summary_reports_absolute_and_percent_changes_for_24h_7d_and_31d(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        BusinessProfileSnapshot::factory()->create(['location_id' => $location->id, 'rating' => 4.60, 'review_count' => 120, 'synced_at' => now()]);
+        Review::factory()->create(['location_id' => $location->id, 'created_at' => now()->subHours(2)]);
+        Review::factory()->create(['location_id' => $location->id, 'created_at' => now()->subDays(2)]);
+        Review::factory()->create(['location_id' => $location->id, 'created_at' => now()->subDays(10)]);
+        Review::factory()->create(['location_id' => $location->id, 'created_at' => now()->subDays(40)]);
+
+        $metrics = app(GreplioDashboardMetricsService::class)->metricsForTenant(
+            $tenant,
+            [$location->id],
+            null,
+            CarbonImmutable::now()->subDays(30)->startOfDay(),
+            CarbonImmutable::now()->endOfDay(),
+        );
+
+        $this->assertSame(['24h', '7d', '31d'], collect($metrics['growth_summary'])->pluck('label')->all());
+        $this->assertSame(1, $metrics['growth_summary'][0]['metrics']['new_reviews']['current']);
+        $this->assertSame('started_tracking', $metrics['growth_summary'][0]['metrics']['new_reviews']['state']);
+        $this->assertSame(100.0, $metrics['growth_summary'][0]['metrics']['new_reviews']['percent_delta']);
+        $this->assertSame(2, $metrics['growth_summary'][1]['metrics']['new_reviews']['current']);
+        $this->assertSame(1, $metrics['growth_summary'][1]['metrics']['new_reviews']['delta']);
+        $this->assertSame(100.0, $metrics['growth_summary'][1]['metrics']['new_reviews']['percent_delta']);
+        $this->assertSame(3, $metrics['growth_summary'][2]['metrics']['new_reviews']['current']);
+        $this->assertSame(2, $metrics['growth_summary'][2]['metrics']['new_reviews']['delta']);
+        $this->assertSame(200.0, $metrics['growth_summary'][2]['metrics']['new_reviews']['percent_delta']);
+    }
+
     public function test_location_filter_and_accessible_locations_scope_all_metrics(): void
     {
         $tenant = $this->createTenant();

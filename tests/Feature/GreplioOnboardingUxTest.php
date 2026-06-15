@@ -228,7 +228,8 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('Page subtitles are short, one-sentence explanations of what the page does and what to expect.', $doc);
         $this->assertStringContainsString('Primary save redirects back to the Locations list', $doc);
         $this->assertStringContainsString('Save and add another location', $doc);
-        $this->assertStringContainsString('The dashboard shows the normal welcome card plus a compact `Getting started` card.', $doc);
+        $this->assertStringContainsString('The Dashboard is the `Reputation Command Center`', $doc);
+        $this->assertStringContainsString('The dashboard includes a compact, dismissible `Getting started` card.', $doc);
         $this->assertStringContainsString('The dashboard also shows a compact `What needs attention` summary', $doc);
         $this->assertStringContainsString('Official Google rating and total Google reviews must come from the latest Business Profile snapshot.', $doc);
         $this->assertStringContainsString('do not show a fake `0.00` rating', $doc);
