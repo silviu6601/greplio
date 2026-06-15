@@ -75,6 +75,22 @@ class GreplioDashboardMetricsTest extends FeatureTest
         $this->assertSame(0, $metrics['stats']['canonical_total_reviews']);
         $this->assertSame('no_data', $metrics['metadata']['data_source']);
         $this->assertSame('waiting_for_sync', $metrics['stats']['profile_sync_status']);
+        $this->assertNull($metrics['stats']['reputation_score']);
+    }
+
+    public function test_reputation_score_uses_available_real_metrics_without_faking_when_profile_data_exists(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        BusinessProfileSnapshot::factory()->create(['location_id' => $location->id, 'rating' => 4.60, 'review_count' => 120, 'synced_at' => now()]);
+        Review::factory()->create(['location_id' => $location->id, 'rating' => 5, 'is_answered' => true, 'created_at' => now()]);
+        ReputationTask::factory()->create(['location_id' => $location->id, 'status' => ReputationTaskStatus::COMPLETED, 'created_at' => now()]);
+
+        $metrics = $this->metrics([$location->id], $tenant);
+
+        $this->assertIsInt($metrics['stats']['reputation_score']);
+        $this->assertGreaterThan(0, $metrics['stats']['reputation_score']);
+        $this->assertLessThanOrEqual(100, $metrics['stats']['reputation_score']);
     }
 
     public function test_review_rows_are_used_for_recent_reviews_unanswered_risk_drafts_and_tasks(): void
@@ -102,7 +118,9 @@ class GreplioDashboardMetricsTest extends FeatureTest
         $this->assertSame(1, $metrics['stats']['open_risk_alerts']);
         $this->assertSame(1, $metrics['stats']['pending_reply_drafts']);
         $this->assertSame(1, $metrics['stats']['overdue_tasks']);
+        $this->assertSame(1, $metrics['stats']['urgent_risk_alerts']);
         $this->assertCount(1, $metrics['recent_reviews']);
+        $this->assertNotEmpty($metrics['recommended_actions']);
     }
 
     public function test_date_filter_does_not_distort_current_canonical_rating(): void
