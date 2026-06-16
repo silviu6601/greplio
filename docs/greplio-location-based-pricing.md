@@ -56,6 +56,27 @@ Future optional model: $750 base + $75-$100 per location/month.
 10. Verify webhook subscription activation.
 11. Verify the tenant can add only the allowed number of monitored active locations.
 
+## Empty Staging Billing Baseline
+
+If the staging DB is empty and no backup/snapshot exists, recreate the minimum billing records without destructive commands:
+
+- Products:
+  - `Greplio Starter`, metadata `max_locations=5`
+  - `Greplio Growth`, metadata `max_locations=15`
+  - `Greplio Scale`, metadata `max_locations=30`
+  - `Greplio Enterprise`, metadata `max_locations=unlimited`
+- Plans:
+  - monthly flat-rate Starter/Growth/Scale active and visible
+  - monthly flat-rate Enterprise active and hidden/contact-sales
+  - `max_users_per_tenant=0`
+- Prices:
+  - Starter `1500` USD/month
+  - Growth `2500` USD/month
+  - Scale `4000` USD/month
+  - Enterprise hidden/custom unless configured
+
+After rebuild, run `php artisan greplio:billing-readiness --json`. Configure Lemon Squeezy variant IDs manually in SaaSykit admin; do not seed or print provider secrets.
+
 ## Readiness Checks
 
 After creating products, plans, prices, and Lemon Squeezy provider data, run:

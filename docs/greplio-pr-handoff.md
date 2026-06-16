@@ -64,6 +64,23 @@
 5. Confirm `php artisan schedule:list` contains Greplio scheduled commands.
 6. After selecting a tenant, run `php artisan greplio:staging-smoke-test --tenant=<id-or-uuid-or-domain> --json`.
 
+## Empty Staging DB Recovery
+
+If staging data is empty and no verified yesterday backup exists locally, true DB restore is not possible from the app server alone. Do not run `migrate:fresh`, `db:wipe`, or destructive SQL. Preserve a current dump, run forward-only migrations, run `DatabaseSeeder`, recreate only required Greplio billing baseline records, and create staging users/tenants intentionally.
+
+Minimum rebuild commands:
+
+1. `php artisan migrate --force`
+2. `php artisan db:seed --class=DatabaseSeeder --no-interaction`
+3. Create the app admin with an operator-supplied temporary password or password reset flow.
+4. Recreate Greplio products/plans/prices and `max_locations` metadata.
+5. `php artisan greplio:repair-tenant-owner-access --email=<owner> --execute --json`
+6. `php artisan app:export-configs`
+7. `php artisan greplio:billing-readiness --json`
+8. `php artisan greplio:staging-smoke-test --json`
+
+Provider secrets and Lemon Squeezy variant IDs must be configured manually in admin or environment-specific configuration, never committed or pasted into docs/logs.
+
 ## Demo Data Command Flow
 
 1. Preview: `php artisan greplio:seed-demo-data --create-tenant --dry-run`

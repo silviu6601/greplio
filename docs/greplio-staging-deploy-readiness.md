@@ -23,10 +23,28 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 ## Migration Readiness
 
 - Run `php artisan migrate --force` during deploy.
+- If staging is empty and no provider/database snapshot is available, do not use `migrate:fresh`, `db:wipe`, or manual table drops. Preserve a SQL dump first, then run forward-only migrations and idempotent seeders.
 - Greplio migrations add tenant/location-scoped tables and nullable/defaulted settings rather than destructive table rewrites.
 - Encrypted or secret-bearing settings columns are stored on tenant sending/settings records and should be displayed only as configured/missing status.
 - Idempotency constraints are present for scoped reports and delivery records, including weekly report scope uniqueness and per report/user/channel weekly delivery uniqueness.
 - Review migration order before deploy if staging has old Greplio data; do not manually edit historical migrations.
+
+## Empty Staging Rebuild Checklist
+
+True database restore requires an external provider snapshot, binlog/PITR backup, or verified SQL dump. If no yesterday backup exists locally, rebuild staging baseline without destructive commands:
+
+1. Put the app in maintenance mode.
+2. Create a current DB dump under `storage/app/backups/manual/`.
+3. Run `php artisan migrate --force`.
+4. Run `php artisan db:seed --class=DatabaseSeeder --no-interaction`.
+5. Confirm currencies, USD, payment providers, roles, and permissions exist.
+6. Create an app admin without committing or printing reusable secrets; use password reset or an operator-supplied temporary password.
+7. Recreate Greplio Starter/Growth/Scale/Enterprise products, monthly flat-rate plans, USD prices, and `max_locations` product metadata.
+8. Create any staging test tenant/user intentionally, then run `greplio:repair-tenant-owner-access --execute`.
+9. Run `php artisan app:export-configs`, `php artisan greplio:billing-readiness --json`, and `php artisan greplio:staging-smoke-test --json`.
+10. Bring the app online only after homepage/login/admin checks pass.
+
+Do not seed provider API secrets. Configure Lemon Squeezy variant IDs manually in the admin after baseline rebuild.
 
 ## Scheduler And Commands
 
