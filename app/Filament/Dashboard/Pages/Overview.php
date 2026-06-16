@@ -163,6 +163,7 @@ class Overview extends Page
                 ->map(fn (array $item, int $index): array => [
                     'number' => $index + 1,
                     'label' => $item['title'],
+                    'next_label' => $item['title'],
                     'helper' => $item['description'],
                     'icon' => 'heroicon-o-clipboard-document-check',
                     'optional' => (bool) $item['skippable'],
@@ -178,15 +179,16 @@ class Overview extends Page
             $combinedComplete = (bool) ($reviewRequests['completed'] ?? false) && (bool) ($teamSetup['completed'] ?? false);
 
             $steps = [
-                $this->dashboardOnboardingStep(1, __('Connect Google Business Profile'), __('Connect Google so Greplio can sync official profile rating, total reviews, and recent review activity.'), 'heroicon-o-link', $items->get('google_profile')),
-                $this->dashboardOnboardingStep(2, __('Confirm location details'), __('Confirm the location name, review link, timezone, and profile details.'), 'heroicon-o-map-pin', $items->get('confirm_location')),
-                $this->dashboardOnboardingStep(3, __('Choose industry'), __('Industry templates help Greplio create better tasks and suggestions.'), 'heroicon-o-tag', $items->get('industry_setup')),
-                $this->dashboardOnboardingStep(4, __('Set brand voice'), __('Brand voice keeps AI reply drafts consistent.'), 'heroicon-o-chat-bubble-left-right', $items->get('brand_voice')),
-                $this->dashboardOnboardingStep(5, __('Create QR review assets'), __('QR assets help staff ask customers for honest feedback.'), 'heroicon-o-qr-code', $items->get('qr_review_assets')),
+                $this->dashboardOnboardingStep(1, __('Connect Google'), __('Connect Google Business Profile'), __('Sync official profile data and reviews.'), 'heroicon-o-link', $items->get('google_profile')),
+                $this->dashboardOnboardingStep(2, __('Confirm location'), __('Confirm location details'), __('Check review link, timezone, and profile details.'), 'heroicon-o-map-pin', $items->get('confirm_location')),
+                $this->dashboardOnboardingStep(3, __('Choose industry'), __('Choose industry'), __('Use better templates and suggestions.'), 'heroicon-o-tag', $items->get('industry_setup')),
+                $this->dashboardOnboardingStep(4, __('Set brand voice'), __('Set brand voice'), __('Keep AI drafts consistent.'), 'heroicon-o-chat-bubble-left-right', $items->get('brand_voice')),
+                $this->dashboardOnboardingStep(5, __('Create QR assets'), __('Create QR review assets'), __('Help staff ask for honest feedback.'), 'heroicon-o-qr-code', $items->get('qr_review_assets')),
                 [
                     'number' => 6,
-                    'label' => __('Configure review requests and team setup'),
-                    'helper' => __('Review requests and team setup help standardize follow-up.'),
+                    'label' => __('Configure requests/team'),
+                    'next_label' => __('Configure review requests and team setup'),
+                    'helper' => __('Prepare compliant follow-up workflows.'),
                     'icon' => 'heroicon-o-envelope',
                     'optional' => true,
                     'completed' => $combinedComplete,
@@ -213,7 +215,7 @@ class Overview extends Page
             'completed' => $completed,
             'total' => $total,
             'percent' => $total === 0 ? 0 : (int) round(($completed / $total) * 100),
-            'next_label' => $next['label'] ?? __('Setup complete. Review your dashboard, tasks, and reports.'),
+            'next_label' => $next['next_label'] ?? __('Setup complete. Review your dashboard, tasks, and reports.'),
             'next_action_label' => $nextActionUrl === null ? __('Open setup guide') : ($next['action_label'] ?? __('Open setup guide')),
             'next_action_url' => $nextActionUrl,
             'role_notice' => $roleNotice,
@@ -223,13 +225,14 @@ class Overview extends Page
 
     /**
      * @param  array<string, mixed>|null  $item
-     * @return array{number: int, label: string, helper: string, icon: string, optional: bool, completed: bool, current: bool, action_url: ?string, action_label: string}
+     * @return array{number: int, label: string, next_label: string, helper: string, icon: string, optional: bool, completed: bool, current: bool, action_url: ?string, action_label: string}
      */
-    private function dashboardOnboardingStep(int $number, string $label, string $helper, string $icon, ?array $item): array
+    private function dashboardOnboardingStep(int $number, string $label, string $nextLabel, string $helper, string $icon, ?array $item): array
     {
         return [
             'number' => $number,
             'label' => $label,
+            'next_label' => $nextLabel,
             'helper' => $helper,
             'icon' => $icon,
             'optional' => (bool) ($item['skippable'] ?? false),

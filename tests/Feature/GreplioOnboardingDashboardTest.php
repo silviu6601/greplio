@@ -19,19 +19,21 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('Finish setting up Greplio')
+            ->assertSee('Dashboard')
+            ->assertSee('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.')
+            ->assertSee('Start by connecting Google')
             ->assertSee('Setup progress')
             ->assertSee('0 of 6 complete')
-            ->assertSee('Next step: Connect Google Business Profile')
+            ->assertSee('Next: Connect Google Business Profile')
             ->assertSee('Connect Google Business Profile')
-            ->assertSee('Confirm location details')
+            ->assertSee('Confirm location')
             ->assertSee('Choose industry')
             ->assertSee('Set brand voice')
-            ->assertSee('Create QR review assets')
-            ->assertSee('Configure review requests and team setup')
+            ->assertSee('Create QR assets')
+            ->assertSee('Configure requests/team')
             ->assertSee('Business Profile snapshot = official Google rating and total reviews.')
             ->assertSee('Synced reviews = recent imported review rows.')
-            ->assertSee('QR assets help staff ask customers for honest feedback.')
+            ->assertSee('Help staff ask for honest feedback.')
             ->assertSee('Setup required')
             ->assertSee('Your dashboard will populate after the first location and sync are connected.');
     }
@@ -45,7 +47,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('Finish setting up Greplio')
+            ->assertSee('Start by connecting Google')
             ->assertSee('1 of 6 complete')
             ->assertSee('17%');
     }
@@ -61,6 +63,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         Livewire::test(Overview::class)
             ->assertSee('View reports and trends')
             ->assertSee('Ask an owner or admin to connect Google Business Profile.')
+            ->assertDontSee('data-primary-onboarding-cta', false)
             ->assertDontSee('Connect Google Business Profile</a>', false);
     }
 
@@ -76,11 +79,14 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->assertLessThan(strpos($html, 'data-what-needs-attention'), strpos($html, 'data-greplio-getting-started-full-width'));
         $this->assertLessThan(strpos($html, 'data-recent-reviews-table'), strpos($html, 'data-greplio-getting-started-full-width'));
         $this->assertLessThan(strpos($html, 'data-overview-kpi-cards'), strpos($html, 'data-greplio-getting-started-full-width'));
+        $this->assertLessThan(strpos($html, 'data-what-needs-attention'), strpos($html, 'data-overview-kpi-cards'));
         $this->assertStringNotContainsString('What needs attention today?', $html);
         $this->assertStringContainsString('data-attention-icon', $html);
+        $this->assertStringContainsString('data-dashboard-content', $html);
         $this->assertStringContainsString('data-greplio-getting-started-full-width', $html);
+        $this->assertStringContainsString('data-primary-onboarding-cta', $html);
         $this->assertStringContainsString('data-setup-step-status="next"', $html);
-        $this->assertStringContainsString('md:grid-cols-2 xl:grid-cols-3', $html);
+        $this->assertStringContainsString('md:grid-cols-2 xl:grid-cols-6', $html);
     }
 
     private function actingAsDashboardUser($user, $tenant): void

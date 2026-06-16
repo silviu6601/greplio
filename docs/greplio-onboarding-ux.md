@@ -4,11 +4,11 @@
 
 After checkout, a paid tenant owner should open the tenant dashboard and see `Setup Greplio` under `Start Here`. The `Start Here` navigation group appears above Team Management.
 
-The dashboard shows the normal welcome card plus a compact `Getting started` card. The card includes progress, the next recommended action, `Open setup guide`, and `Learn how Greplio works`. It should feel like a dashboard helper, not a full onboarding guide.
+The dashboard opens with an onboarding-first hero. The primary action is `Connect Google Business Profile`, with `View setup guide` as the secondary action. KPI waiting states appear before the lower action/activity summaries so new tenants understand metrics populate after setup and sync.
 
 The dashboard also shows a compact `What needs attention` summary, canonical Google rating/review KPI cards, and recent monitoring activity. Official Google rating and total Google reviews must come from the latest Business Profile snapshot. Synced review rows are used for recent reviews, new reviews, unanswered reviews, risks, reply drafts, themes, and activity, but not for the official aggregate rating/count unless the UI clearly labels them as a synced sample.
 
-While setup is incomplete, dashboard setup guidance stays compact and dismissible/minimizable. The full explanation belongs on `Setup Greplio` and `Documentation` > `How Greplio Works`, not inline on the dashboard.
+While setup is incomplete, dashboard setup guidance stays compact and action-first. The full explanation belongs on `Setup Greplio` and `Documentation` > `How Greplio Works`, not inline on the dashboard.
 
 The first action is always: `Connect Google Business Profile`.
 

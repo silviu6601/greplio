@@ -89,18 +89,18 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('Finish setting up Greplio')
+            ->assertSee('Start by connecting Google')
             ->assertSee('0 of 6 complete')
-            ->assertSee('Next step: Connect Google Business Profile')
+            ->assertSee('Next: Connect Google Business Profile')
             ->assertSee('Connect Google Business Profile')
-            ->assertSee('Create QR review assets')
-            ->assertSee('Configure review requests and team setup')
-            ->assertSee('Learn how Greplio works')
+            ->assertSee('View setup guide')
+            ->assertSee('Create QR assets')
+            ->assertSee('Configure requests/team')
             ->assertSee('What needs attention')
             ->assertSee('Recent activity')
             ->assertSee('No action queue yet. Greplio will surface risks after reviews sync.')
             ->assertSee('Recent activity appears after monitoring starts.')
-            ->assertSee('KPI cards will populate automatically after your first location and profile sync are connected.')
+            ->assertSee('Your metrics will appear after Google Business Profile is connected and the first sync completes.')
             ->assertSee('Waiting for profile sync')
             ->assertDontSee('0.00');
     }
@@ -116,10 +116,8 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('GreplioAttentionWidget::class', $provider);
         $this->assertStringContainsString('ReviewOperationsOverviewWidget::class', $provider);
         $this->assertStringContainsString('data-greplio-getting-started-card', $view);
-        $this->assertStringContainsString('Open setup guide', $view);
-        $this->assertStringContainsString('Learn how Greplio works', $view);
+        $this->assertStringContainsString('View setup guide', $view);
         $this->assertStringContainsString('SetupGreplio::getUrl()', $widget);
-        $this->assertStringContainsString('GreplioDocumentation::getUrl()', $widget);
     }
 
     public function test_setup_page_includes_how_it_works_numbered_steps_legend_and_subtitles(): void
@@ -237,7 +235,7 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('Page subtitles are short, one-sentence explanations of what the page does and what to expect.', $doc);
         $this->assertStringContainsString('Primary save redirects back to the Locations list', $doc);
         $this->assertStringContainsString('Save and add another location', $doc);
-        $this->assertStringContainsString('The dashboard shows the normal welcome card plus a compact `Getting started` card.', $doc);
+        $this->assertStringContainsString('The dashboard opens with an onboarding-first hero.', $doc);
         $this->assertStringContainsString('The dashboard also shows a compact `What needs attention` summary', $doc);
         $this->assertStringContainsString('Official Google rating and total Google reviews must come from the latest Business Profile snapshot.', $doc);
         $this->assertStringContainsString('do not show a fake `0.00` rating', $doc);

@@ -59,10 +59,9 @@
         $setupComplete = (bool) ($dashboardOnboarding['complete'] ?? false);
         $primarySetupUrl = $dashboardOnboarding['next_action_url'] ?? \App\Filament\Dashboard\Pages\SetupGreplio::getUrl();
         $primarySetupLabel = $dashboardOnboarding['next_action_label'] ?? __('Open setup guide');
-        $userName = auth()->user()?->name;
     @endphp
 
-    <div class="space-y-6">
+    <div class="space-y-6 pt-2" data-dashboard-content>
         <section class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:border-gray-800 dark:bg-gray-900 dark:ring-white/10" data-greplio-dashboard-start-here data-greplio-getting-started-full-width>
             <div class="flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
                 <div class="flex gap-4">
@@ -70,19 +69,29 @@
                         <x-filament::icon :icon="$setupComplete ? 'heroicon-o-check-circle' : 'heroicon-o-exclamation-triangle'" class="h-6 w-6" />
                     </div>
                     <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <p class="text-sm font-semibold text-teal-700 dark:text-teal-300">{{ __('Getting started') }}</p>
-                            <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $setupComplete ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20' }} ring-1">
-                                {{ $setupComplete ? __('Monitoring ready') : __('Setup required') }}
-                            </span>
-                        </div>
-                        <h2 class="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{{ __('Finish setting up Greplio') }}</h2>
+                        <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $setupComplete ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20' }} ring-1">
+                            {{ $setupComplete ? __('Monitoring ready') : __('Setup required') }}
+                        </span>
+                        <h2 class="mt-2 text-2xl font-semibold text-gray-950 dark:text-white">{{ __('Start by connecting Google') }}</h2>
                         <p class="mt-2 max-w-3xl text-sm text-gray-700 dark:text-gray-300">
-                            {{ __('Complete these steps to activate review monitoring, risk alerts, AI reply drafts, QR assets, and reports.') }}
+                            {{ __('Connect your Google Business Profile so Greplio can sync your official rating, total reviews, recent reviews, and profile status.') }}
                         </p>
-                        @if ($userName)
-                            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ __('Welcome, :name. Complete setup to activate monitoring.', ['name' => $userName]) }}</p>
+
+                        @if ($dashboardOnboarding['role_notice'] ?? null)
+                            <p class="mt-4 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700 ring-1 ring-gray-200 dark:bg-gray-950/40 dark:text-gray-300 dark:ring-gray-800">{{ $dashboardOnboarding['role_notice'] }}</p>
+                        @else
+                            <div class="mt-4 flex flex-wrap items-center gap-3">
+                                <a href="{{ $primarySetupUrl }}" class="inline-flex items-center gap-2 rounded-md bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400" data-primary-onboarding-cta>
+                                    <x-filament::icon icon="heroicon-o-link" class="h-4 w-4" />
+                                    {{ $primarySetupLabel }}
+                                </a>
+                                <a href="{{ \App\Filament\Dashboard\Pages\SetupGreplio::getUrl() }}" class="inline-flex items-center rounded-md border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:hover:bg-gray-800">
+                                    {{ __('View setup guide') }}
+                                </a>
+                            </div>
                         @endif
+
+                        <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">{{ __('Most teams finish setup in a few minutes.') }}</p>
                     </div>
                 </div>
 
@@ -95,7 +104,7 @@
                         <div class="mt-2 h-2 rounded-full bg-white ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $onboardingProgressPercent }}" data-dashboard-setup-progress="{{ $onboardingProgressPercent }}">
                             <div class="h-2 rounded-full bg-teal-600" style="width: {{ $onboardingProgressPercent }}%; min-width: {{ $onboardingProgressPercent > 0 && $onboardingProgressPercent < 100 ? '0.5rem' : '0' }}"></div>
                         </div>
-                        <div class="mt-3 font-medium text-gray-950 dark:text-white">{{ __('Next step: :step', ['step' => $dashboardOnboarding['next_label']]) }}</div>
+                        <div class="mt-3 font-medium text-gray-950 dark:text-white">{{ __('Next: :step', ['step' => $dashboardOnboarding['next_label']]) }}</div>
                     @else
                         <div class="font-medium">{{ __('Setup progress: waiting for workspace access') }}</div>
                     @endif
@@ -103,56 +112,58 @@
             </div>
 
             @if ($dashboardOnboarding !== null)
-                <ol class="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-setup-stepper>
+                <div class="mt-6 border-t border-gray-200 pt-4 dark:border-gray-800">
+                    <p class="text-sm font-medium text-gray-950 dark:text-white">{{ __('Setup path') }}</p>
+                    <ol class="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-6" data-setup-stepper>
                     @foreach ($dashboardOnboarding['steps'] as $step)
-                        <li class="rounded-lg border bg-white p-3 shadow-sm dark:bg-gray-950/40 {{ $step['completed'] ? 'border-emerald-200 dark:border-emerald-400/20' : ($step['current'] ? 'border-teal-300 ring-1 ring-teal-200 dark:border-teal-400/30 dark:ring-teal-400/20' : 'border-gray-200 dark:border-gray-800') }}" title="{{ $step['helper'] }}" data-setup-step-status="{{ $step['completed'] ? 'complete' : ($step['current'] ? 'next' : 'pending') }}">
-                            <div class="flex items-start gap-3">
-                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold {{ $step['completed'] ? 'bg-emerald-600 text-white' : ($step['current'] ? 'bg-teal-600 text-white' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300') }}">{{ $step['number'] }}</span>
-                                <div class="min-w-0">
+                        <li class="rounded-md px-2 py-2 {{ $step['current'] ? 'bg-teal-50 ring-1 ring-teal-200 dark:bg-teal-500/10 dark:ring-teal-400/20' : '' }}" title="{{ $step['helper'] }}" data-setup-step-status="{{ $step['completed'] ? 'complete' : ($step['current'] ? 'next' : 'pending') }}">
+                            <div class="flex items-start gap-2">
+                                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold {{ $step['completed'] ? 'bg-emerald-600 text-white' : ($step['current'] ? 'bg-teal-600 text-white' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400') }}">{{ $step['number'] }}</span>
+                                <div class="min-w-0 space-y-1">
                                     <div class="flex items-center gap-2">
-                                        <x-filament::icon :icon="$step['icon']" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
-                                        <div class="text-sm font-medium text-gray-950 dark:text-white">{{ $step['label'] }}</div>
+                                        <x-filament::icon :icon="$step['icon']" class="h-4 w-4 {{ $step['current'] ? 'text-teal-700 dark:text-teal-300' : 'text-gray-400' }}" />
+                                        <div class="text-sm font-medium {{ $step['current'] ? 'text-teal-900 dark:text-teal-100' : 'text-gray-800 dark:text-gray-200' }}">{{ $step['label'] }}</div>
                                     </div>
-                                    <p class="mt-1 line-clamp-2 text-xs text-gray-500 dark:text-gray-400">{{ $step['helper'] }}</p>
-                                    <div class="mt-2 flex flex-wrap gap-1.5">
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $step['helper'] }}</p>
+                                    <div class="flex flex-wrap gap-1.5">
                                         <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $step['completed'] ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20' : ($step['current'] ? 'bg-teal-50 text-teal-700 ring-teal-600/20 dark:bg-teal-500/10 dark:text-teal-200 dark:ring-teal-400/20' : 'bg-gray-50 text-gray-600 ring-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700') }} ring-1">
                                             {{ $step['completed'] ? __('Complete') : ($step['current'] ? __('Next step') : __('Pending')) }}
                                         </span>
-                                        @if ($step['optional'])
-                                            <span class="rounded-full bg-gray-50 px-2 py-0.5 text-xs font-medium text-gray-600 ring-1 ring-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700">{{ __('Optional') }}</span>
-                                        @endif
                                     </div>
-                                    @if ($step['action_url'] !== null)
-                                        <a href="{{ $step['action_url'] }}" class="mt-2 inline-flex text-xs font-medium text-teal-700 hover:text-teal-800 dark:text-teal-300 dark:hover:text-teal-200">{{ $step['action_label'] }}</a>
-                                    @endif
                                 </div>
                             </div>
                         </li>
                     @endforeach
-                </ol>
+                    </ol>
+                </div>
             @else
                 <p class="mt-5 rounded-md bg-white px-3 py-2 text-sm text-gray-700 ring-1 ring-amber-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-amber-400/20">
                     {{ __('Greplio starts working after setup begins.') }}
                 </p>
             @endif
 
-            @if ($dashboardOnboarding['role_notice'] ?? null)
-                <p class="mt-4 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700 ring-1 ring-gray-200 dark:bg-gray-950/40 dark:text-gray-300 dark:ring-gray-800">{{ $dashboardOnboarding['role_notice'] }}</p>
-            @elseif (! $setupStarted)
+            @if (! ($dashboardOnboarding['role_notice'] ?? null) && ! $setupStarted)
                 <p class="mt-4 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-800 ring-1 ring-teal-700/10 dark:bg-teal-500/10 dark:text-teal-200 dark:ring-teal-400/20">
                     {{ __('Your dashboard will populate after the first location and sync are connected.') }}
                 </p>
             @endif
+        </section>
 
-            <div class="mt-5 flex flex-wrap items-center gap-3">
-                <a href="{{ $primarySetupUrl }}" class="inline-flex items-center gap-2 rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400">
-                    <x-filament::icon icon="heroicon-o-link" class="h-4 w-4" />
-                    {{ $primarySetupLabel }}
-                </a>
-                <a href="{{ \App\Filament\Dashboard\Pages\GreplioDocumentation::getUrl() }}" class="inline-flex items-center rounded-md border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:hover:bg-gray-800">
-                    {{ __('Learn how Greplio works') }}
-                </a>
-                <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('Most teams finish setup in a few minutes.') }}</span>
+        <section class="space-y-3" data-overview-kpi-cards>
+            @if (! $setupStarted)
+                <p class="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800">
+                    {{ __('Your metrics will appear after Google Business Profile is connected and the first sync completes.') }}
+                </p>
+            @endif
+            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                @foreach ($kpiCards as $card)
+                    <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" title="{{ $card['tooltip'] }}">
+                        <div class="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">{{ $card['label'] }}</div>
+                        <div class="mt-2 text-2xl font-semibold text-gray-950 dark:text-white">{{ $card['value'] }}</div>
+                        <div class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $card['subtitle'] }}</div>
+                        <div class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('Source: :source', ['source' => $card['source']]) }}</div>
+                    </div>
+                @endforeach
             </div>
         </section>
 
@@ -296,24 +307,6 @@
             <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
                 {{ __('Date range affects activity, new reviews, trends, alerts, tasks, and recent review lists. It does not change the current Google rating or total Google reviews unless historical profile snapshots are explicitly shown.') }}
             </p>
-        </section>
-
-        <section class="space-y-3" data-overview-kpi-cards>
-            @if (! $setupStarted)
-                <p class="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800">
-                    {{ __('KPI cards will populate automatically after your first location and profile sync are connected.') }}
-                </p>
-            @endif
-            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            @foreach ($kpiCards as $card)
-                <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" title="{{ $card['tooltip'] }}">
-                    <div class="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">{{ $card['label'] }}</div>
-                    <div class="mt-2 text-2xl font-semibold text-gray-950 dark:text-white">{{ $card['value'] }}</div>
-                    <div class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $card['subtitle'] }}</div>
-                    <div class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('Source: :source', ['source' => $card['source']]) }}</div>
-                </div>
-            @endforeach
-            </div>
         </section>
 
         <section class="grid gap-6 xl:grid-cols-2">
