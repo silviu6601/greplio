@@ -3,7 +3,11 @@
 namespace App\Filament\Admin\Resources\Plans\RelationManagers;
 
 use App\Constants\PaymentProviderConstants;
+use App\Constants\PaymentProviderPlanPriceType;
 use App\Models\PaymentProvider;
+use App\Models\Plan;
+use App\Models\PlanPrice;
+use App\Models\PlanPricePaymentProviderData;
 use App\Services\PaymentProviders\Creem\CreemProductValidator;
 use App\Services\PaymentProviders\LemonSqueezy\LemonSqueezyProductValidator;
 use Exception;
@@ -62,6 +66,13 @@ class PaymentProviderDataRelationManager extends RelationManager
                     ->helperText('For Lemon Squeezy, this should be equal to the variant ID.')
                     ->required()
                     ->maxLength(255),
+                Select::make('plan_price_id')
+                    ->label(__('Plan Price'))
+                    ->helperText(__('Required only for Lemon Squeezy variants. Save the plan price first, then select it here.'))
+                    ->options(fn (): array => self::planPriceOptions($this->ownerRecord))
+                    ->visible(fn (Get $get): bool => $get('payment_provider_id') == PaymentProvider::where('slug', PaymentProviderConstants::LEMON_SQUEEZY_SLUG)?->first()?->id)
+                    ->dehydrated(false)
+                    ->preload(),
                 Actions::make([
                     Action::make('submit')
                         ->label(__('Validate Product (Lemon Squeezy)'))
@@ -81,9 +92,21 @@ class PaymentProviderDataRelationManager extends RelationManager
                             }
 
                             $variantId = $get('payment_provider_product_id');
+                            $planPrice = self::resolvePlanPrice($this->ownerRecord, $get('plan_price_id'));
+
+                            if ($planPrice === null) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title(__('Problem validating product'))
+                                    ->body(self::missingPlanPriceMessage())
+                                    ->persistent()
+                                    ->send();
+
+                                return;
+                            }
 
                             try {
-                                $validator->validatePlan($variantId, $this->ownerRecord);
+                                $validator->validatePlanPrice($variantId, $planPrice);
                             } catch (Exception $e) {
                                 Notification::make()
                                     ->danger()
@@ -95,10 +118,12 @@ class PaymentProviderDataRelationManager extends RelationManager
                                 return;
                             }
 
+                            self::upsertLemonSqueezyVariant($planPrice, $variantId);
+
                             Notification::make()
                                 ->success()
                                 ->title(__('Product found'))
-                                ->body(__('The product with the variant ID :variantId was found and is matching your plan product details.', ['variantId' => $variantId]))
+                                ->body(__('The product with the variant ID :variantId was found and is matching your plan price details.', ['variantId' => $variantId]))
                                 ->persistent()
                                 ->send();
                         }),
@@ -143,6 +168,52 @@ class PaymentProviderDataRelationManager extends RelationManager
                         }),
                 ]),
             ]);
+    }
+
+    public static function missingPlanPriceMessage(): string
+    {
+        return __('Select or save a plan price before validating the Lemon Squeezy variant.');
+    }
+
+    public static function resolvePlanPrice(Plan $plan, mixed $planPriceId): ?PlanPrice
+    {
+        if (! filled($planPriceId)) {
+            return null;
+        }
+
+        return $plan->prices()->whereKey($planPriceId)->first();
+    }
+
+    public static function upsertLemonSqueezyVariant(PlanPrice $planPrice, string $variantId): PlanPricePaymentProviderData
+    {
+        $provider = PaymentProvider::query()
+            ->where('slug', PaymentProviderConstants::LEMON_SQUEEZY_SLUG)
+            ->firstOrFail();
+
+        return PlanPricePaymentProviderData::query()->updateOrCreate(
+            [
+                'plan_price_id' => $planPrice->id,
+                'payment_provider_id' => $provider->id,
+                'type' => PaymentProviderPlanPriceType::MAIN_PRICE->value,
+            ],
+            [
+                'payment_provider_price_id' => $variantId,
+            ],
+        );
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function planPriceOptions(Plan $plan): array
+    {
+        return $plan->prices()
+            ->with('currency')
+            ->get()
+            ->mapWithKeys(fn (PlanPrice $planPrice): array => [
+                $planPrice->id => '#'.$planPrice->id.' '.$planPrice->currency?->code.' '.money($planPrice->price, $planPrice->currency?->code ?? config('app.default_currency')),
+            ])
+            ->all();
     }
 
     public function table(Table $table): Table

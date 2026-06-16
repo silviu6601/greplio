@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Constants\PaymentProviderConstants;
+use App\Constants\PaymentProviderPlanPriceType;
 use App\Constants\PlanType;
 use App\Constants\SubscriptionStatus;
 use App\Models\Currency;
@@ -84,12 +85,14 @@ class GreplioBillingReadinessCommandTest extends FeatureTest
     public function test_reports_provider_data_without_exposing_variant_id_or_secrets(): void
     {
         config()->set('services.lemon_squeezy.api_key', 'lemon-secret-token');
-        $plan = $this->createGreplioProduct('Greplio Starter', 'greplio-starter', 5);
+        $plan = $this->createGreplioProduct('Greplio Starter', 'greplio-starter', 5, [], false);
         $provider = PaymentProvider::query()->where('slug', PaymentProviderConstants::LEMON_SQUEEZY_SLUG)->firstOrFail();
-        PlanPaymentProviderData::query()->create([
-            'plan_id' => $plan->id,
+        $planPrice = $plan->prices()->firstOrFail();
+        PlanPricePaymentProviderData::query()->create([
+            'plan_price_id' => $planPrice->id,
             'payment_provider_id' => $provider->id,
-            'payment_provider_product_id' => 'variant-secret-12345',
+            'payment_provider_price_id' => 'variant-secret-12345',
+            'type' => PaymentProviderPlanPriceType::MAIN_PRICE->value,
         ]);
 
         $output = $this->runRaw(['--json' => true, '--include-provider' => '1']);
@@ -100,6 +103,87 @@ class GreplioBillingReadinessCommandTest extends FeatureTest
         $this->assertTrue($firstPlan['lemon_squeezy_variant_id_configured']);
         $this->assertStringNotContainsString('variant-secret-12345', $output);
         $this->assertStringNotContainsString('lemon-secret-token', $output);
+    }
+
+    public function test_warns_when_lemon_squeezy_variant_data_is_missing_from_plan_price(): void
+    {
+        $plan = $this->createGreplioProduct('Greplio Starter', 'greplio-starter', 5, [], false);
+
+        $payload = $this->runJson(['--product' => 'greplio-starter']);
+        $firstPlan = $payload['products'][0]['plans'][0];
+
+        $this->assertSame('warning', $payload['readiness_status']);
+        $this->assertFalse($firstPlan['lemon_squeezy_variant_id_configured']);
+        $this->assertStringContainsString('missing Lemon Squeezy variant data', implode(' ', $payload['warnings']));
+        $this->assertSame($plan->prices()->firstOrFail()->id, $firstPlan['prices'][0]['id']);
+    }
+
+    public function test_warns_when_lemon_squeezy_data_is_attached_to_plan_instead_of_plan_price(): void
+    {
+        $plan = $this->createGreplioProduct('Greplio Starter', 'greplio-starter', 5, [], false);
+        $provider = PaymentProvider::query()->where('slug', PaymentProviderConstants::LEMON_SQUEEZY_SLUG)->firstOrFail();
+        PlanPaymentProviderData::query()->create([
+            'plan_id' => $plan->id,
+            'payment_provider_id' => $provider->id,
+            'payment_provider_product_id' => 'wrong-owner-secret',
+        ]);
+
+        $output = $this->runRaw(['--json' => true, '--product' => 'greplio-starter']);
+        $payload = json_decode($output, true);
+        $firstPlan = $payload['products'][0]['plans'][0];
+
+        $this->assertTrue($firstPlan['lemon_squeezy_plan_level_provider_data_exists']);
+        $this->assertStringContainsString('attached to the plan instead of a plan price', implode(' ', $payload['warnings']));
+        $this->assertStringNotContainsString('wrong-owner-secret', $output);
+    }
+
+    public function test_warns_when_plan_price_has_duplicate_lemon_squeezy_provider_data(): void
+    {
+        $plan = $this->createGreplioProduct('Greplio Starter', 'greplio-starter', 5);
+        $provider = PaymentProvider::query()->where('slug', PaymentProviderConstants::LEMON_SQUEEZY_SLUG)->firstOrFail();
+        $planPrice = $plan->prices()->firstOrFail();
+
+        PlanPricePaymentProviderData::query()->create([
+            'plan_price_id' => $planPrice->id,
+            'payment_provider_id' => $provider->id,
+            'payment_provider_price_id' => 'duplicate-secret',
+            'type' => PaymentProviderPlanPriceType::NO_TRIAL_PRICE->value,
+        ]);
+
+        $output = $this->runRaw(['--json' => true, '--product' => 'greplio-starter']);
+        $payload = json_decode($output, true);
+        $firstPrice = $payload['products'][0]['plans'][0]['prices'][0];
+
+        $this->assertSame(1, $firstPrice['lemon_squeezy_duplicate_provider_data_count']);
+        $this->assertStringContainsString('duplicate Lemon Squeezy provider data', implode(' ', $payload['warnings']));
+        $this->assertStringNotContainsString('duplicate-secret', $output);
+    }
+
+    public function test_provider_data_command_updates_plan_price_idempotently(): void
+    {
+        $plan = $this->createGreplioProduct('Greplio Starter', 'greplio-starter', 5, [], false);
+        $provider = PaymentProvider::query()->where('slug', PaymentProviderConstants::LEMON_SQUEEZY_SLUG)->firstOrFail();
+        $planPrice = $plan->prices()->firstOrFail();
+
+        Artisan::call('greplio:billing-provider-data', [
+            '--plan' => 'starter',
+            '--provider' => PaymentProviderConstants::LEMON_SQUEEZY_SLUG,
+            '--variant' => '1777593',
+        ]);
+        Artisan::call('greplio:billing-provider-data', [
+            '--plan' => 'starter',
+            '--provider' => PaymentProviderConstants::LEMON_SQUEEZY_SLUG,
+            '--variant' => '1777593',
+        ]);
+
+        $this->assertSame(1, PlanPricePaymentProviderData::query()
+            ->where('plan_price_id', $planPrice->id)
+            ->where('payment_provider_id', $provider->id)
+            ->count());
+        $this->assertSame('1777593', PlanPricePaymentProviderData::query()
+            ->where('plan_price_id', $planPrice->id)
+            ->where('payment_provider_id', $provider->id)
+            ->value('payment_provider_price_id'));
     }
 
     public function test_warns_when_max_users_per_tenant_is_not_zero(): void
@@ -158,7 +242,7 @@ class GreplioBillingReadinessCommandTest extends FeatureTest
     /**
      * @param  array<string, mixed>  $planOverrides
      */
-    private function createGreplioProduct(string $name, string $slug, int|string|null $maxLocations, array $planOverrides = []): Plan
+    private function createGreplioProduct(string $name, string $slug, int|string|null $maxLocations, array $planOverrides = [], bool $withLemonSqueezyVariant = true): Plan
     {
         $metadata = $maxLocations === null ? [] : ['max_locations' => $maxLocations];
         $product = Product::factory()->create([
@@ -175,10 +259,19 @@ class GreplioBillingReadinessCommandTest extends FeatureTest
             'is_active' => true,
             'is_visible' => true,
         ], $planOverrides));
-        PlanPrice::factory()->create([
+        $planPrice = PlanPrice::factory()->create([
             'plan_id' => $plan->id,
             'currency_id' => Currency::query()->where('code', 'USD')->firstOrFail()->id,
         ]);
+
+        if ($withLemonSqueezyVariant) {
+            PlanPricePaymentProviderData::query()->create([
+                'plan_price_id' => $planPrice->id,
+                'payment_provider_id' => PaymentProvider::query()->where('slug', PaymentProviderConstants::LEMON_SQUEEZY_SLUG)->firstOrFail()->id,
+                'payment_provider_price_id' => 'configured',
+                'type' => PaymentProviderPlanPriceType::MAIN_PRICE->value,
+            ]);
+        }
 
         return $plan;
     }

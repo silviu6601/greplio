@@ -7,6 +7,7 @@ use App\Constants\PlanPriceTierConstants;
 use App\Constants\PlanPriceType;
 use App\Models\OneTimeProduct;
 use App\Models\Plan;
+use App\Models\PlanPrice;
 use App\Services\CalculationService;
 use Exception;
 
@@ -19,6 +20,12 @@ class LemonSqueezyProductValidator
 
     public function validatePlan(string $variantId, Plan $plan): bool
     {
+        return $this->validatePlanPrice($variantId, $this->calculationService->getPlanPrice($plan));
+    }
+
+    public function validatePlanPrice(string $variantId, PlanPrice $planPrice): bool
+    {
+        $plan = $planPrice->plan;
         $response = $this->client->getVariant($variantId);
 
         if (! $response->successful()) {
@@ -30,8 +37,6 @@ class LemonSqueezyProductValidator
         if (! $variantPriceModelResponse->successful()) {
             throw new Exception('Failed to retrieve variant price model from Lemon Squeezy.');
         }
-
-        $planPrice = $this->calculationService->getPlanPrice($plan);
 
         if ($variantPriceModelResponse['data']['attributes']['scheme'] === 'standard') {
             if ($planPrice->price != $response['data']['attributes']['price']) {

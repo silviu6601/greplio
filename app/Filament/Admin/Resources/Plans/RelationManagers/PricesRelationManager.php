@@ -7,8 +7,11 @@ use App\Constants\PlanPriceType;
 use App\Constants\PlanType;
 use App\Mapper\PlanPriceMapper;
 use App\Models\Currency;
+use App\Models\PlanPrice;
 use App\Services\CurrencyService;
+use App\Services\PaymentProviders\LemonSqueezy\LemonSqueezyProductValidator;
 use Closure;
+use Exception;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -19,6 +22,7 @@ use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -279,6 +283,39 @@ class PricesRelationManager extends RelationManager
                 CreateAction::make(),
             ])
             ->recordActions([
+                Action::make('configure_lemon_squeezy_variant')
+                    ->label(__('Lemon Squeezy Variant'))
+                    ->schema([
+                        TextInput::make('variant_id')
+                            ->label(__('Variant ID'))
+                            ->required()
+                            ->maxLength(255),
+                    ])
+                    ->action(function (PlanPrice $record, LemonSqueezyProductValidator $validator, array $data): void {
+                        $variantId = (string) $data['variant_id'];
+
+                        try {
+                            $validator->validatePlanPrice($variantId, $record);
+                        } catch (Exception $e) {
+                            Notification::make()
+                                ->danger()
+                                ->title(__('Problem validating product'))
+                                ->body(__($e->getMessage()))
+                                ->persistent()
+                                ->send();
+
+                            return;
+                        }
+
+                        PaymentProviderDataRelationManager::upsertLemonSqueezyVariant($record, $variantId);
+
+                        Notification::make()
+                            ->success()
+                            ->title(__('Product found'))
+                            ->body(__('The Lemon Squeezy variant is configured for this plan price.'))
+                            ->persistent()
+                            ->send();
+                    }),
                 EditAction::make(),
                 DeleteAction::make(),
             ])

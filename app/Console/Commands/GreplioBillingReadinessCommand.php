@@ -3,8 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Constants\PaymentProviderConstants;
+use App\Models\Currency;
 use App\Models\PaymentProvider;
 use App\Models\Plan;
+use App\Models\PlanPrice;
 use App\Models\Product;
 use App\Models\Tenant;
 use App\Services\Greplio\Billing\LocationEntitlementService;
@@ -65,7 +67,7 @@ class GreplioBillingReadinessCommand extends Command
 
         $names = $products->pluck('name')->map(fn (string $name): string => strtolower($name))->all();
 
-        foreach (['starter', 'growth', 'scale'] as $tier) {
+        foreach (['starter', 'growth', 'scale', 'enterprise'] as $tier) {
             if (! collect($names)->contains(fn (string $name): bool => str_contains($name, $tier))) {
                 $this->warnAbout(ucfirst($tier).' product is missing.');
             }
@@ -146,9 +148,26 @@ class GreplioBillingReadinessCommand extends Command
             $this->warnAbout('Plan '.$plan->name.' has Max Users Per Tenant set; Greplio location billing ignores users.');
         }
 
-        $lemonData = $this->lemonProvider() === null
-            ? null
-            : $plan->paymentProviderData->firstWhere('payment_provider_id', $this->lemonProvider()?->id);
+        $usdPrices = $this->monthlyUsdPrices($plan);
+        $lemonProvider = $this->lemonProvider();
+        $wrongOwnerData = $lemonProvider === null
+            ? collect()
+            : $plan->paymentProviderData->where('payment_provider_id', $lemonProvider->id);
+
+        if ($usdPrices->count() !== 1) {
+            $this->warnAbout('Plan '.$plan->name.' must have exactly one monthly USD PlanPrice.');
+        }
+
+        if ($wrongOwnerData->isNotEmpty()) {
+            $this->warnAbout('Plan '.$plan->name.' has Lemon Squeezy provider data attached to the plan instead of a plan price.');
+        }
+
+        $priceSummaries = $usdPrices
+            ->map(fn (PlanPrice $planPrice): array => $this->planPriceSummary($plan, $planPrice))
+            ->values()
+            ->all();
+
+        $configured = collect($priceSummaries)->contains(fn (array $price): bool => $price['lemon_squeezy_variant_id_configured']);
 
         return [
             'id' => $plan->id,
@@ -160,8 +179,43 @@ class GreplioBillingReadinessCommand extends Command
             'visible' => (bool) $plan->is_visible,
             'max_users_per_tenant' => (int) $plan->max_users_per_tenant,
             'prices_exist' => $plan->prices->isNotEmpty(),
-            'lemon_squeezy_provider_data_exists' => $lemonData !== null,
-            'lemon_squeezy_variant_id_configured' => filled($lemonData?->payment_provider_product_id),
+            'monthly_usd_plan_prices_count' => $usdPrices->count(),
+            'lemon_squeezy_plan_level_provider_data_exists' => $wrongOwnerData->isNotEmpty(),
+            'lemon_squeezy_provider_data_exists' => $configured,
+            'lemon_squeezy_variant_id_configured' => $configured,
+            'prices' => $priceSummaries,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function planPriceSummary(Plan $plan, PlanPrice $planPrice): array
+    {
+        $lemonProvider = $this->lemonProvider();
+        $providerData = $lemonProvider === null
+            ? collect()
+            : $planPrice->planPricePaymentProviderData->where('payment_provider_id', $lemonProvider->id);
+
+        $duplicates = max(0, $providerData->count() - 1);
+        $configured = $providerData->contains(fn ($data): bool => filled($data->payment_provider_price_id));
+
+        if ((bool) $plan->is_active && (bool) $plan->is_visible && ! $configured) {
+            $this->warnAbout('Plan price '.$planPrice->id.' for '.$plan->name.' is missing Lemon Squeezy variant data.');
+        }
+
+        if ($duplicates > 0) {
+            $this->warnAbout('Plan price '.$planPrice->id.' for '.$plan->name.' has duplicate Lemon Squeezy provider data.');
+        }
+
+        return [
+            'id' => $planPrice->id,
+            'currency' => $planPrice->currency?->code,
+            'type' => $planPrice->type,
+            'price' => $planPrice->price,
+            'lemon_squeezy_provider_data_exists' => $providerData->isNotEmpty(),
+            'lemon_squeezy_variant_id_configured' => $configured,
+            'lemon_squeezy_duplicate_provider_data_count' => $duplicates,
         ];
     }
 
@@ -195,7 +249,7 @@ class GreplioBillingReadinessCommand extends Command
         $filter = $this->option('product');
 
         return Product::query()
-            ->with(['plans.interval', 'plans.prices', 'plans.paymentProviderData'])
+            ->with(['plans.interval', 'plans.prices.currency', 'plans.prices.planPricePaymentProviderData', 'plans.paymentProviderData'])
             ->where(function (Builder $query): void {
                 $query->where('name', 'like', '%Greplio%')
                     ->orWhere('slug', 'like', '%greplio%')
@@ -210,6 +264,17 @@ class GreplioBillingReadinessCommand extends Command
             })
             ->orderBy('id')
             ->get();
+    }
+
+    private function monthlyUsdPrices(Plan $plan): \Illuminate\Support\Collection
+    {
+        $usd = Currency::query()->where('code', 'USD')->first();
+
+        if ($usd === null || $plan->interval?->slug !== 'month' || (int) $plan->interval_count !== 1) {
+            return collect();
+        }
+
+        return $plan->prices->where('currency_id', $usd->id)->values();
     }
 
     private function validMaxLocations(mixed $value): bool
