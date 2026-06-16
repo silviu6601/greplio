@@ -12,6 +12,8 @@ class GreplioGettingStartedWidget extends Widget
 {
     protected string $view = 'filament.dashboard.widgets.greplio-getting-started-widget';
 
+    protected static bool $isLazy = false;
+
     protected int|string|array $columnSpan = 'full';
 
     protected ?string $pollingInterval = null;
@@ -126,6 +128,24 @@ class GreplioGettingStartedWidget extends Widget
     public function setupUrl(): string
     {
         return SetupGreplio::getUrl();
+    }
+
+    public function primarySetupUrl(?array $summary): string
+    {
+        $url = $summary['next_action_url'] ?? null;
+
+        return is_string($url) && trim($url) !== ''
+            ? $url
+            : $this->setupUrl();
+    }
+
+    public function primarySetupLabel(?array $summary): string
+    {
+        $label = $summary['next_action_label'] ?? null;
+
+        return is_string($label) && trim($label) !== ''
+            ? $label
+            : __('Open setup guide');
     }
 
     public function documentationUrl(): string

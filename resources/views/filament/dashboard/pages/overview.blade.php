@@ -57,8 +57,8 @@
         $onboardingProgressPercent = $dashboardOnboarding === null ? 0 : max(0, min(100, (int) $dashboardOnboarding['percent']));
         $setupStarted = $dashboardOnboarding !== null && $dashboardOnboarding['completed'] > 0;
         $setupComplete = (bool) ($dashboardOnboarding['complete'] ?? false);
-        $primarySetupUrl = $dashboardOnboarding['next_action_url'] ?? \App\Filament\Dashboard\Pages\SetupGreplio::getUrl();
-        $primarySetupLabel = $dashboardOnboarding['next_action_label'] ?? __('Open setup guide');
+        $primarySetupUrl = $this->primarySetupUrl($dashboardOnboarding);
+        $primarySetupLabel = $this->primarySetupLabel($dashboardOnboarding);
     @endphp
 
     <div class="space-y-6 pt-2" data-dashboard-content>

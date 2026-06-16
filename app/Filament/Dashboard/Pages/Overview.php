@@ -243,6 +243,24 @@ class Overview extends Page
         ];
     }
 
+    public function primarySetupUrl(?array $dashboardOnboarding): string
+    {
+        $url = $dashboardOnboarding['next_action_url'] ?? null;
+
+        return is_string($url) && trim($url) !== ''
+            ? $url
+            : SetupGreplio::getUrl();
+    }
+
+    public function primarySetupLabel(?array $dashboardOnboarding): string
+    {
+        $label = $dashboardOnboarding['next_action_label'] ?? null;
+
+        return is_string($label) && trim($label) !== ''
+            ? $label
+            : __('Open setup guide');
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */

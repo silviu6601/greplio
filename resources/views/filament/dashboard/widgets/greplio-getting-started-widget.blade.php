@@ -3,8 +3,8 @@
         $summary = $this->setupSummary();
         $percent = $summary === null ? 0 : max(0, min(100, (int) $summary['percent']));
         $complete = (bool) ($summary['complete'] ?? false);
-        $primaryUrl = $summary['next_action_url'] ?? $this->setupUrl();
-        $primaryLabel = $summary['next_action_label'] ?? __('Open setup guide');
+        $primaryUrl = $this->primarySetupUrl($summary);
+        $primaryLabel = $this->primarySetupLabel($summary);
     @endphp
 
     <x-filament::section>
@@ -24,7 +24,7 @@
                             <p class="mt-4 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700 ring-1 ring-gray-200 dark:bg-gray-950/40 dark:text-gray-300 dark:ring-gray-800">{{ $summary['role_notice'] }}</p>
                         @else
                             <div class="mt-4 flex flex-wrap gap-3">
-                                <a href="{{ $primaryUrl }}" class="inline-flex items-center gap-2 rounded-md bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400">
+                                <a href="{{ $primaryUrl }}" class="inline-flex items-center gap-2 rounded-md bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400" data-primary-onboarding-cta>
                                     <x-filament::icon icon="heroicon-o-link" class="h-4 w-4" />
                                     {{ $primaryLabel }}
                                 </a>

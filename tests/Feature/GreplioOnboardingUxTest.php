@@ -105,17 +105,24 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertDontSee('0.00');
     }
 
-    public function test_dashboard_registers_welcome_and_getting_started_cards(): void
+    public function test_dashboard_registers_onboarding_first_widgets_without_welcome_card(): void
     {
         $provider = file_get_contents(app_path('Providers/Filament/DashboardPanelProvider.php'));
+        $dashboard = file_get_contents(app_path('Filament/Dashboard/Pages/Dashboard.php'));
         $widget = file_get_contents(app_path('Filament/Dashboard/Widgets/GreplioGettingStartedWidget.php'));
         $view = file_get_contents(resource_path('views/filament/dashboard/widgets/greplio-getting-started-widget.blade.php'));
 
-        $this->assertStringContainsString('AccountWidget::class', $provider);
+        $this->assertStringNotContainsString('AccountWidget::class', $provider);
+        $this->assertStringContainsString('GreplioGettingStartedWidget::class', $dashboard);
+        $this->assertStringContainsString('ReviewOperationsOverviewWidget::class', $dashboard);
+        $this->assertStringContainsString('GreplioAttentionWidget::class', $dashboard);
+        $this->assertLessThan(strpos($dashboard, 'ReviewOperationsOverviewWidget::class'), strpos($dashboard, 'GreplioGettingStartedWidget::class'));
+        $this->assertLessThan(strpos($dashboard, 'GreplioAttentionWidget::class'), strpos($dashboard, 'ReviewOperationsOverviewWidget::class'));
         $this->assertStringContainsString('GreplioGettingStartedWidget::class', $provider);
         $this->assertStringContainsString('GreplioAttentionWidget::class', $provider);
         $this->assertStringContainsString('ReviewOperationsOverviewWidget::class', $provider);
         $this->assertStringContainsString('data-greplio-getting-started-card', $view);
+        $this->assertStringContainsString('data-primary-onboarding-cta', $view);
         $this->assertStringContainsString('View setup guide', $view);
         $this->assertStringContainsString('SetupGreplio::getUrl()', $widget);
     }
