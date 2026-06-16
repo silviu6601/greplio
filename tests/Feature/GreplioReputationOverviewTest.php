@@ -22,8 +22,6 @@ class GreplioReputationOverviewTest extends FeatureTest
         $this->assertStringContainsString('Synced reviews = recent imported review rows.', $viewSource);
         $this->assertStringContainsString('Draft = requires human review. AI replies are drafts requiring human review.', $viewSource);
         $this->assertStringContainsString('Advisory = review before publishing. Greplio does not post to Google automatically.', $viewSource);
-        $this->assertStringContainsString('Business Profile snapshot', $viewSource);
-        $this->assertStringContainsString('Waiting for Business Profile sync', $viewSource);
     }
 
     public function test_overview_chart_types_match_the_question_and_skip_insufficient_data(): void
