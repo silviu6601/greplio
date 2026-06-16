@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Constants\PaymentProviderPlanPriceType;
+use App\Constants\PlanPriceType;
 use App\Constants\PlanType;
 use App\Models\PaymentProvider;
 use App\Models\Plan;
@@ -178,12 +179,21 @@ class PlanService
 
             $result->with([
                 'interval',
+                'meter',
                 'product',
                 'prices',
                 'prices.currency',
             ]);
 
-            return $result->get();
+            $plans = $result->get();
+
+            if ($onlyVisible) {
+                return $plans
+                    ->filter(fn (Plan $plan): bool => $this->isPlanValidForPublicPricing($plan))
+                    ->values();
+            }
+
+            return $plans;
 
         }
 
@@ -206,12 +216,42 @@ class PlanService
 
         $result->with([
             'interval',
+            'meter',
             'product',
             'prices',
             'prices.currency',
         ]);
 
-        return $result->get();
+        $plans = $result->get();
+
+        if ($onlyVisible) {
+            return $plans
+                ->filter(fn (Plan $plan): bool => $this->isPlanValidForPublicPricing($plan))
+                ->values();
+        }
+
+        return $plans;
+    }
+
+    public function isPlanValidForPublicPricing(Plan $plan): bool
+    {
+        $price = $this->getPlanPrice($plan);
+
+        if (! $price || ! $plan->product || ! $plan->interval) {
+            return false;
+        }
+
+        $usageBasedTypes = [
+            PlanPriceType::USAGE_BASED_PER_UNIT->value,
+            PlanPriceType::USAGE_BASED_TIERED_GRADUATED->value,
+            PlanPriceType::USAGE_BASED_TIERED_VOLUME->value,
+        ];
+
+        if (in_array($price->type, $usageBasedTypes, true) && ! $plan->meter) {
+            return false;
+        }
+
+        return true;
     }
 
     public function getPlanPrice(Plan $plan): ?PlanPrice
