@@ -10,6 +10,13 @@ use Filament\Widgets\WidgetConfiguration;
 
 class Dashboard extends \Filament\Pages\Dashboard
 {
+    protected static ?int $navigationSort = 10;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Command Center');
+    }
+
     /**
      * @return array<class-string<Widget> | WidgetConfiguration>
      */
@@ -29,6 +36,6 @@ class Dashboard extends \Filament\Pages\Dashboard
 
     public function getTitle(): string
     {
-        return __('Dashboard');
+        return __('Command Center');
     }
 }

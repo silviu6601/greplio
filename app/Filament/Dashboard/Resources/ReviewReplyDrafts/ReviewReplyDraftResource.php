@@ -47,6 +47,8 @@ class ReviewReplyDraftResource extends Resource
 
     protected static ?int $navigationSort = 30;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function form(Schema $schema): Schema
     {
         return $schema

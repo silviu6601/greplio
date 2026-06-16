@@ -25,6 +25,8 @@ class AlertNotificationDeliveryResource extends Resource
 
     protected static ?int $navigationSort = 40;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function infolist(Schema $schema): Schema
     {
         return AlertNotificationDeliveryInfolist::configure($schema);

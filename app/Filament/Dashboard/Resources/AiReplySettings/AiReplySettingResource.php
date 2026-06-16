@@ -35,6 +35,8 @@ class AiReplySettingResource extends Resource
 
     protected static ?int $navigationSort = 11;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function form(Schema $schema): Schema
     {
         return $schema

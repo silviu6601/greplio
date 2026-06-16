@@ -40,6 +40,8 @@ class ReviewRequestAssetResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $recordTitleAttribute = 'asset_type';
 
     public static function form(Schema $schema): Schema

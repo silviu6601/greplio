@@ -74,6 +74,10 @@ class MetricServiceTest extends FeatureTest
 
         $weekAgo = now()->subWeek()->endOfDay();
 
+        User::query()
+            ->where('created_at', '<=', $weekAgo)
+            ->update(['created_at' => now()]);
+
         $user1 = User::factory()->create([
             'created_at' => $weekAgo,
         ]);

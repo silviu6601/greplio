@@ -18,6 +18,11 @@ class GreplioDocumentation extends Page
 
     protected string $view = 'filament.dashboard.pages.greplio-documentation';
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function getNavigationLabel(): string
     {
         return __('How Greplio Works');

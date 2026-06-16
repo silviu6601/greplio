@@ -37,9 +37,9 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
         $this->assertContains(ReviewRequestSendingSettingResource::class, $resources);
     }
 
-    public function test_only_review_requests_registers_in_main_navigation(): void
+    public function test_review_request_resources_are_reached_from_review_growth_hub_not_main_navigation(): void
     {
-        $this->assertTrue(ReviewRequestCampaignResource::shouldRegisterNavigation());
+        $this->assertFalse(ReviewRequestCampaignResource::shouldRegisterNavigation());
         $this->assertSame('Review Requests', ReviewRequestCampaignResource::getNavigationLabel());
         $this->assertSame('Growth Assets', ReviewRequestCampaignResource::getNavigationGroup());
 

@@ -33,8 +33,10 @@ class GreplioDocumentationPageTest extends FeatureTest
             ->assertSee('Greplio does not post changes to Google automatically.')
             ->assertSee('Active locations refresh daily by default. Monitoring settings are advanced and usually not needed.')
             ->assertSee('AI replies are drafts. A person should review before publishing.')
+            ->assertSee('Use Command Center for what needs attention today.')
             ->assertSee('Plans are based on monitored locations.')
             ->assertSee('Users do not increase the location limit.')
+            ->assertSee('Billing pages are reachable from Settings when your plan and permissions allow them.')
             ->assertSee('Empty pages usually mean data has not synced yet or setup is not complete.');
     }
 

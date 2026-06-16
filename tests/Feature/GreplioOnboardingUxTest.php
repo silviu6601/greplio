@@ -282,30 +282,35 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('The dashboard also shows a compact `What needs attention` summary', $doc);
         $this->assertStringContainsString('Official Google rating and total Google reviews must come from the latest Business Profile snapshot.', $doc);
         $this->assertStringContainsString('do not show a fake `0.00` rating', $doc);
-        $this->assertStringContainsString('Billing pages live under `Billing` below `Settings`.', $doc);
+        $this->assertStringContainsString('Billing, team, brand voice, AI replies, notification preferences, documentation, referrals when enabled, and advanced tools live behind Settings hub links.', $doc);
         $this->assertStringContainsString('Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.', $doc);
         $this->assertStringContainsString('Completion is calculated from existing tenant-scoped records.', $doc);
         $this->assertStringContainsString('Role-Aware Behavior', $doc);
         $this->assertStringContainsString('tomtoe6600@gmail.com', $doc);
     }
 
-    public function test_start_here_navigation_precedes_team_management(): void
+    public function test_dashboard_navigation_uses_simplified_workflow_labels(): void
     {
         $source = file_get_contents(app_path('Providers/Filament/DashboardPanelProvider.php'));
 
-        $this->assertLessThan(
-            strpos($source, "->label(__('Team Management'))"),
-            strpos($source, "->label(__('Start Here'))"),
-        );
-        $this->assertStringContainsString("->label(__('Google Profiles & Locations'))", $source);
-        $this->assertLessThan(
-            strpos($source, "->label(__('Billing'))"),
-            strpos($source, "->label(__('Settings'))"),
-        );
-        $this->assertLessThan(
-            strpos($source, "->label(__('Documentation'))"),
-            strpos($source, "->label(__('Billing'))"),
-        );
+        $labels = [
+            "->label(__('Command Center'))",
+            "->label(__('Reviews'))",
+            "->label(__('Review Growth'))",
+            "->label(__('Locations'))",
+            "->label(__('Reports'))",
+            "->label(__('Settings'))",
+        ];
+
+        foreach ($labels as $label) {
+            $this->assertStringContainsString($label, $source);
+        }
+
+        $this->assertLessThan(strpos($source, $labels[1]), strpos($source, $labels[0]));
+        $this->assertLessThan(strpos($source, $labels[2]), strpos($source, $labels[1]));
+        $this->assertLessThan(strpos($source, $labels[3]), strpos($source, $labels[2]));
+        $this->assertLessThan(strpos($source, $labels[4]), strpos($source, $labels[3]));
+        $this->assertLessThan(strpos($source, $labels[5]), strpos($source, $labels[4]));
     }
 
     public function test_setup_breadcrumbs_include_start_here(): void

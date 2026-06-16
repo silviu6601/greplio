@@ -57,10 +57,18 @@
                     __('HQ reports summarize ratings, reviews, risks, and tasks.'),
                     __('Alerts show what needs attention.'),
                 ],
+                __('Navigation') => [
+                    __('Use Command Center for what needs attention today.'),
+                    __('Use Reviews to manage reviews, risks, reportable content, and AI reply drafts.'),
+                    __('Use Review Growth for QR assets, request campaigns, templates, recipients, and sending settings.'),
+                    __('Use Locations for monitored locations, Google profile health, local SEO, growth plans, and location tasks.'),
+                    __('Use Reports for HQ reports.'),
+                    __('Use Settings for team, billing, brand voice, AI replies, notifications, documentation, referrals, and advanced tools.'),
+                ],
                 __('Billing and location limits') => [
                     __('Plans are based on monitored locations.'),
                     __('Users do not increase the location limit.'),
-                    __('Billing pages show orders, subscriptions, and payments.'),
+                    __('Billing pages are reachable from Settings when your plan and permissions allow them.'),
                 ],
                 __('When a page is empty') => [
                     __('Empty pages usually mean data has not synced yet or setup is not complete.'),

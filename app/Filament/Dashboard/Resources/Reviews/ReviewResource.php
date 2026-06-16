@@ -46,6 +46,8 @@ class ReviewResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $recordTitleAttribute = 'reviewer_name';
 
     public static function form(Schema $schema): Schema
