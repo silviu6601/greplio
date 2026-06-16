@@ -2,60 +2,73 @@
     @php
         $summary = $this->setupSummary();
         $percent = $summary === null ? 0 : max(0, min(100, (int) $summary['percent']));
+        $complete = (bool) ($summary['complete'] ?? false);
+        $primaryUrl = $summary['next_action_url'] ?? $this->setupUrl();
+        $primaryLabel = $summary['next_action_label'] ?? __('Open setup guide');
     @endphp
 
     <x-filament::section>
-        <div class="space-y-5 rounded-lg border border-amber-300 bg-amber-50/70 p-5 ring-1 ring-amber-200 dark:border-amber-400/30 dark:bg-amber-500/10 dark:ring-amber-400/20" data-greplio-getting-started-card>
-            <div class="flex gap-3">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-400/15 dark:text-amber-200 dark:ring-amber-300/20" data-attention-icon>
-                    <x-filament::icon icon="heroicon-o-exclamation-triangle" class="h-5 w-5" />
+        <div class="space-y-5 rounded-lg border border-gray-200 bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:border-gray-800 dark:bg-gray-900 dark:ring-white/10" data-greplio-getting-started-card>
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div class="flex gap-3">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg {{ $complete ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20' }} ring-1" data-attention-icon>
+                        <x-filament::icon :icon="$complete ? 'heroicon-o-check-circle' : 'heroicon-o-exclamation-triangle'" class="h-5 w-5" />
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <p class="text-sm font-semibold text-teal-700 dark:text-teal-300">{{ __('Getting started') }}</p>
+                            <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $complete ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20' }} ring-1">{{ $complete ? __('Monitoring ready') : __('Setup required') }}</span>
+                        </div>
+                        <h2 class="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{{ __('Finish setting up Greplio') }}</h2>
+                        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
+                            {{ __('Complete these steps to activate review monitoring, risk alerts, AI reply drafts, QR assets, and reports.') }}
+                        </p>
+                    </div>
                 </div>
-                <div>
-                    <p class="text-sm font-semibold text-amber-800 dark:text-amber-200">{{ __('Getting started') }}</p>
-                    <h2 class="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{{ __('Finish setting up Greplio') }}</h2>
-                    <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
-                        {{ __('Complete these steps to start monitoring reviews, risks, profile performance, replies, and growth opportunities.') }}
-                    </p>
+
+                <div class="rounded-lg bg-gray-50 p-3 text-sm text-gray-700 ring-1 ring-gray-200 dark:bg-gray-950/40 dark:text-gray-200 dark:ring-gray-800">
+                    @if ($summary !== null)
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="font-medium">{{ __('Setup progress') }}</span>
+                            <span>{{ __(':completed of :total complete', ['completed' => $summary['completed'], 'total' => $summary['total']]) }} / {{ $percent }}%</span>
+                        </div>
+                        <div class="mt-2 h-2 rounded-full bg-white ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percent }}">
+                            <div class="h-2 rounded-full bg-teal-600" style="width: {{ $percent }}%; min-width: {{ $percent > 0 && $percent < 100 ? '0.5rem' : '0' }}"></div>
+                        </div>
+                        <div class="mt-2 font-medium text-gray-950 dark:text-white">{{ __('Next step: :step', ['step' => $summary['next_label']]) }}</div>
+                    @endif
                 </div>
             </div>
 
             @if ($summary !== null)
-                <div>
-                    <div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-300">
-                        <span>{{ __('Setup progress: :completed of :total complete / :percent%', ['completed' => $summary['completed'], 'total' => $summary['total'], 'percent' => $percent]) }}</span>
-                        <span>{{ __('Next step: :step', ['step' => $summary['next_label']]) }}</span>
-                    </div>
-                    <div class="mt-2 h-2 rounded-full bg-gray-100 dark:bg-gray-800" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percent }}">
-                        <div class="h-2 rounded-full bg-amber-600 dark:bg-amber-400" style="width: {{ $percent }}%; min-width: {{ $percent > 0 && $percent < 100 ? '0.5rem' : '0' }}"></div>
-                    </div>
-                </div>
-
                 <ol class="grid gap-3 lg:grid-cols-3">
                     @foreach ($summary['steps'] as $step)
-                        <li class="rounded-lg border bg-white/80 p-3 dark:bg-gray-950/50 {{ $step['current'] ? 'border-amber-300 dark:border-amber-400/30' : 'border-gray-200 dark:border-gray-800' }}">
+                        <li class="rounded-lg border bg-white p-3 shadow-sm dark:bg-gray-950/40 {{ $step['current'] ? 'border-teal-300 ring-1 ring-teal-200 dark:border-teal-400/30 dark:ring-teal-400/20' : 'border-gray-200 dark:border-gray-800' }}" title="{{ $step['helper'] }}">
                             <div class="flex items-start gap-3">
-                                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold {{ $step['completed'] ? 'bg-emerald-600 text-white' : ($step['current'] ? 'bg-amber-600 text-white dark:bg-amber-400 dark:text-gray-950' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300') }}">
-                                    @if ($step['completed'])
-                                        <x-filament::icon icon="heroicon-o-check" class="h-4 w-4" />
-                                    @else
-                                        {{ $step['number'] }}
-                                    @endif
-                                </span>
-                                <div>
-                                    <div class="text-sm font-medium text-gray-950 dark:text-white">{{ $step['label'] }}</div>
+                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold {{ $step['completed'] ? 'bg-emerald-600 text-white' : ($step['current'] ? 'bg-teal-600 text-white' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300') }}">{{ $step['number'] }}</span>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <x-filament::icon :icon="$step['icon']" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                                        <div class="text-sm font-medium text-gray-950 dark:text-white">{{ $step['label'] }}</div>
+                                    </div>
                                     <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $step['completed'] ? __('Complete') : ($step['current'] ? __('Next step') : __('Pending')) }}</div>
                                 </div>
                             </div>
                         </li>
                     @endforeach
                 </ol>
+
+                @if ($summary['role_notice'] ?? null)
+                    <p class="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700 ring-1 ring-gray-200 dark:bg-gray-950/40 dark:text-gray-300 dark:ring-gray-800">{{ $summary['role_notice'] }}</p>
+                @endif
             @endif
 
             <div class="flex flex-wrap gap-3">
-                <a href="{{ $this->setupUrl() }}" class="inline-flex items-center rounded-md bg-gray-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
-                    {{ __('Open setup guide') }}
+                <a href="{{ $primaryUrl }}" class="inline-flex items-center gap-2 rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400">
+                    <x-filament::icon icon="heroicon-o-link" class="h-4 w-4" />
+                    {{ $primaryLabel }}
                 </a>
-                <a href="{{ $this->documentationUrl() }}" class="inline-flex items-center rounded-md border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
+                <a href="{{ $this->documentationUrl() }}" class="inline-flex items-center rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
                     {{ __('Learn how Greplio works') }}
                 </a>
             </div>

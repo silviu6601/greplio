@@ -13,14 +13,15 @@ class GreplioReputationOverviewTest extends FeatureTest
 
         $this->assertStringContainsString('Google rating', $viewSource);
         $this->assertStringContainsString('Google total reviews', $viewSource);
-        $this->assertStringContainsString('From latest Business Profile sync', $viewSource);
-        $this->assertStringContainsString('Synced during selected period', $viewSource);
+        $this->assertStringContainsString('Official Google rating', $viewSource);
+        $this->assertStringContainsString('Reviews synced this week', $viewSource);
         $this->assertStringContainsString('What needs attention', $viewSource);
-        $this->assertStringContainsString('Recent synced reviews', $viewSource);
+        $this->assertStringContainsString('Recent activity', $viewSource);
         $this->assertStringContainsString('Sources / Profile', $viewSource);
+        $this->assertStringContainsString('Business Profile snapshot = official Google rating and total reviews.', $viewSource);
         $this->assertStringContainsString('Business Profile snapshot = official profile-level rating/count from sync.', $viewSource);
         $this->assertStringContainsString('Synced reviews = recent imported review rows.', $viewSource);
-        $this->assertStringContainsString('Draft = requires human review. AI replies are drafts requiring human review.', $viewSource);
+        $this->assertStringContainsString('Drafts = AI-assisted and require human review.', $viewSource);
         $this->assertStringContainsString('Advisory = review before publishing. Greplio does not post to Google automatically.', $viewSource);
     }
 

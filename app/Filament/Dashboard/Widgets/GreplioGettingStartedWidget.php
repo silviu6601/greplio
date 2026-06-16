@@ -17,7 +17,7 @@ class GreplioGettingStartedWidget extends Widget
     protected ?string $pollingInterval = null;
 
     /**
-     * @return array{steps: array<int, array{number: int, label: string, completed: bool, current: bool}>, completed: int, total: int, percent: int, next_label: string}|null
+     * @return array{steps: array<int, array<string, mixed>>, completed: int, total: int, percent: int, next_label: string, next_action_label: string, next_action_url: ?string, role_notice: ?string, complete: bool}|null
      */
     public function setupSummary(): ?array
     {
@@ -35,15 +35,22 @@ class GreplioGettingStartedWidget extends Widget
         }
 
         $items = collect($service->checklistForTenant($tenant, $user))->keyBy('key');
+        $roleNotice = null;
 
         if (! $items->has('google_profile')) {
+            $roleNotice = __('Ask an owner or admin to connect Google Business Profile.');
             $steps = $items
                 ->values()
                 ->map(fn (array $item, int $index): array => [
                     'number' => $index + 1,
                     'label' => $item['title'],
+                    'helper' => $item['description'],
+                    'icon' => 'heroicon-o-clipboard-document-check',
+                    'optional' => (bool) $item['skippable'],
                     'completed' => (bool) $item['completed'],
                     'current' => false,
+                    'action_url' => $item['action_url'],
+                    'action_label' => $item['action_label'],
                 ])
                 ->all();
         } else {
@@ -51,16 +58,21 @@ class GreplioGettingStartedWidget extends Widget
             $teamSetup = $items->get('invite_team_member');
 
             $steps = [
-                $this->step(1, __('Connect Google Business Profile'), $items->get('google_profile')),
-                $this->step(2, __('Confirm location details'), $items->get('confirm_location')),
-                $this->step(3, __('Choose industry'), $items->get('industry_setup')),
-                $this->step(4, __('Set brand voice'), $items->get('brand_voice')),
-                $this->step(5, __('Create QR review assets'), $items->get('qr_review_assets')),
+                $this->step(1, __('Connect Google Business Profile'), __('Connect Google so Greplio can sync official profile rating, total reviews, and recent review activity.'), 'heroicon-o-link', $items->get('google_profile')),
+                $this->step(2, __('Confirm location details'), __('Confirm the location name, review link, timezone, and profile details.'), 'heroicon-o-map-pin', $items->get('confirm_location')),
+                $this->step(3, __('Choose industry'), __('Industry templates help Greplio create better tasks and suggestions.'), 'heroicon-o-tag', $items->get('industry_setup')),
+                $this->step(4, __('Set brand voice'), __('Brand voice keeps AI reply drafts consistent.'), 'heroicon-o-chat-bubble-left-right', $items->get('brand_voice')),
+                $this->step(5, __('Create QR review assets'), __('QR assets help staff ask customers for honest feedback.'), 'heroicon-o-qr-code', $items->get('qr_review_assets')),
                 [
                     'number' => 6,
                     'label' => __('Configure review requests and team setup'),
+                    'helper' => __('Review requests and team setup help standardize follow-up.'),
+                    'icon' => 'heroicon-o-envelope',
+                    'optional' => true,
                     'completed' => (bool) ($reviewRequests['completed'] ?? false) && (bool) ($teamSetup['completed'] ?? false),
                     'current' => false,
+                    'action_url' => $reviewRequests['action_url'] ?? $teamSetup['action_url'] ?? null,
+                    'action_label' => $reviewRequests['action_label'] ?? $teamSetup['action_label'] ?? __('Open setup guide'),
                 ],
             ];
         }
@@ -74,6 +86,7 @@ class GreplioGettingStartedWidget extends Widget
         $total = count($steps);
         $completed = collect($steps)->where('completed', true)->count();
         $next = collect($steps)->firstWhere('completed', false);
+        $nextActionUrl = $next['action_url'] ?? null;
 
         return [
             'steps' => $steps,
@@ -81,20 +94,29 @@ class GreplioGettingStartedWidget extends Widget
             'total' => $total,
             'percent' => $total === 0 ? 0 : (int) round(($completed / $total) * 100),
             'next_label' => $next['label'] ?? __('Setup complete. Review your dashboard, tasks, and reports.'),
+            'next_action_label' => $nextActionUrl === null ? __('Open setup guide') : ($next['action_label'] ?? __('Open setup guide')),
+            'next_action_url' => $nextActionUrl,
+            'role_notice' => $roleNotice,
+            'complete' => $total > 0 && $completed === $total,
         ];
     }
 
     /**
      * @param  array<string, mixed>|null  $item
-     * @return array{number: int, label: string, completed: bool, current: bool}
+     * @return array{number: int, label: string, helper: string, icon: string, optional: bool, completed: bool, current: bool, action_url: ?string, action_label: string}
      */
-    private function step(int $number, string $label, ?array $item): array
+    private function step(int $number, string $label, string $helper, string $icon, ?array $item): array
     {
         return [
             'number' => $number,
             'label' => $label,
+            'helper' => $helper,
+            'icon' => $icon,
+            'optional' => (bool) ($item['skippable'] ?? false),
             'completed' => (bool) ($item['completed'] ?? false),
             'current' => false,
+            'action_url' => $item['action_url'] ?? null,
+            'action_label' => $item['action_label'] ?? __('Open setup guide'),
         ];
     }
 

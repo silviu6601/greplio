@@ -90,14 +90,19 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         Livewire::test(Overview::class)
             ->assertSee('Finish setting up Greplio')
-            ->assertSee('Setup progress: 0 of 6 complete / 0%')
+            ->assertSee('0 of 6 complete')
             ->assertSee('Next step: Connect Google Business Profile')
+            ->assertSee('Connect Google Business Profile')
             ->assertSee('Create QR review assets')
             ->assertSee('Configure review requests and team setup')
-            ->assertSee('Open setup guide')
             ->assertSee('Learn how Greplio works')
             ->assertSee('What needs attention')
-            ->assertSee('Recent synced reviews');
+            ->assertSee('Recent activity')
+            ->assertSee('No action queue yet. Greplio will surface risks after reviews sync.')
+            ->assertSee('Recent activity appears after monitoring starts.')
+            ->assertSee('KPI cards will populate automatically after your first location and profile sync are connected.')
+            ->assertSee('Waiting for profile sync')
+            ->assertDontSee('0.00');
     }
 
     public function test_dashboard_registers_welcome_and_getting_started_cards(): void
@@ -145,7 +150,7 @@ class GreplioOnboardingUxTest extends FeatureTest
     public function test_page_sources_include_navigation_subtitles_and_guidance_copy(): void
     {
         $expectations = [
-            app_path('Filament/Dashboard/Pages/Overview.php') => 'Track ratings, review trends, risks, tasks, and performance across locations.',
+            app_path('Filament/Dashboard/Pages/Overview.php') => 'Finish setup to start monitoring reviews, risks, replies, and growth opportunities.',
             app_path('Filament/Dashboard/Pages/SetupGreplio.php') => 'Follow the required and optional steps to start monitoring your first location.',
             app_path('Filament/Dashboard/Resources/Locations/Pages/ListLocations.php') => 'Manage the offices, clinics, stores, properties, or branches Greplio monitors.',
             app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Pages/ListBusinessProfileSnapshots.php') => 'View Google profile data connected to each monitored location.',
