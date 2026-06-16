@@ -2,7 +2,7 @@
 
 ## First-Use Flow
 
-After checkout, a paid tenant owner should open the tenant dashboard and see a simplified sidebar: `Command Center`, `Reviews`, `Review Growth`, `Locations`, `Reports`, and `Settings`.
+After checkout, a paid tenant owner should open the tenant dashboard and see a hybrid customer sidebar: `Command Center`, `Reviews`, `Alerts & Tasks`, `Review Growth`, `Locations`, `Reports`, `Team`, and `Settings`.
 
 `Setup Greplio` is no longer a top-level sidebar item in Phase 1. It remains route-accessible and is linked from the Command Center setup card.
 
@@ -53,7 +53,7 @@ Important first-use empty states point back to connecting a Google Business Prof
 - Numbered setup tiles explain what each step does and what happens next.
 - Page subtitles are short, one-sentence explanations of what the page does and what to expect.
 - Setup Greplio includes `How Greplio works`.
-- Setup Greplio includes subtitles for Command Center, Reviews, Review Growth, Locations, Reports, and Settings.
+- Setup Greplio includes subtitles for Command Center, Reviews, Alerts & Tasks, Review Growth, Locations, Reports, Team, and Settings.
 - Status legends explain `Complete`, `Needs setup`, `Waiting for sync`, `Not configured`, and `Safe to skip`.
 - Breadcrumbs use plain paths such as `Setup Greplio` and `Setup Greplio > Connect Google Business Profile`.
 - Tooltips/placeholders should explain Google search, location fields, review links, sender settings, compliance, CSV upload, selected leads, due dates, and task proof.
@@ -65,15 +65,17 @@ Important first-use empty states point back to connecting a Google Business Prof
 - AI replies are drafts and require human review before publishing.
 - Rating and total review count may show `Waiting for sync` until the Business Profile snapshot exists; do not show a fake `0.00` rating.
 - Review requests and QR assets do not affect rating directly; they help ask customers for honest feedback.
-- The tenant navigation keeps business work first. Billing, team, brand voice, AI replies, notification preferences, documentation, referrals when enabled, and advanced tools live behind Settings hub links.
-- Review Syncs, Profile Syncs, Advanced Monitoring Settings, and provider/debug internals stay hidden from normal sidebar navigation. Admin/debug users may see them under Settings > Advanced when existing gates allow access.
+- The tenant navigation keeps business work first. Reviews, alerts, tasks, growth workflows, locations, reports, and team management are direct sidebar groups.
+- Settings is reserved for configuration, billing, customer documentation, and gated advanced tools: Brand Voice, AI Replies, Industry Setup, Notification Preferences, Billing, How Greplio Works, and Advanced.
+- Notifications are split intentionally: `Notifications` under Alerts & Tasks is the customer-safe delivery/audit/action feed; `Notification Preferences` under Settings controls delivery preferences.
+- Review Syncs, Profile Syncs, Advanced Monitoring Settings, Business Profile snapshot internals, and provider/debug internals stay hidden from normal sidebar navigation. Admin/debug users may see them under Settings > Advanced when existing gates allow access.
 - Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.
 
 ## Documentation Page
 
 `How Greplio Works` is tenant-facing help content, not technical docs. It explains what Greplio does, first steps, reviews and reply drafts, QR assets and review requests, SEO suggestions, staff tasks, reports, alerts, billing, location limits, and what empty pages mean.
 
-The page should use plain business language, avoid provider names and secrets, link back to `Setup Greplio` and `Locations`, and stay current with the visible product modules.
+The page should use plain business language, avoid provider names and secrets, link back to `Setup Greplio` and `Locations`, and stay current with the visible product modules and hybrid sidebar labels.
 
 ## Role-Aware Behavior
 

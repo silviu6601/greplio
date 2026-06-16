@@ -386,7 +386,7 @@ class ReviewResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Review Management');
+        return __('Reviews');
     }
 
     public static function getNavigationBadge(): ?string
@@ -410,7 +410,7 @@ class ReviewResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Reviews');
+        return __('All Reviews');
     }
 
     public static function getPluralModelLabel(): string

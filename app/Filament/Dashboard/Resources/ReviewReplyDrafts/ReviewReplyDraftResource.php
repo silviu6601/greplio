@@ -795,7 +795,7 @@ class ReviewReplyDraftResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Review Management');
+        return __('Reviews');
     }
 
     public static function getNavigationBadge(): ?string
@@ -819,7 +819,7 @@ class ReviewReplyDraftResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Reply Drafts');
+        return __('AI Drafts');
     }
 
     public static function getPluralModelLabel(): string

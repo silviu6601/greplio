@@ -43,7 +43,7 @@ class GreplioNavigationSmokeTest extends FeatureTest
         $this->assertFalse($this->shouldRegisterNavigation(ReviewRequestTemplateResource::class));
         $this->assertFalse($this->shouldRegisterNavigation(ReviewRequestSendingSettingResource::class));
         $this->assertSame('Review Requests', ReviewRequestCampaignResource::getNavigationLabel());
-        $this->assertSame('QR Review Assets', ReviewRequestAssetResource::getNavigationLabel());
+        $this->assertSame('QR Assets', ReviewRequestAssetResource::getNavigationLabel());
     }
 
     private function admin(Tenant $tenant): User

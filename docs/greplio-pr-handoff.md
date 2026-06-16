@@ -11,13 +11,15 @@
 ## Feature Summary
 
 - Tenant-scoped Greplio locations, external profile identities, business profile snapshots, reviews, review sync runs, reply drafts, risk alerts, reportability analysis, review request templates/campaigns/recipients, QR assets, reputation tasks, notifications, weekly reports, scorecards, onboarding, location assignments, and staging demo data.
-- The customer sidebar is simplified to `Command Center`, `Reviews`, `Review Growth`, `Locations`, `Reports`, and `Settings`.
+- The customer sidebar now uses the hybrid Phase 1 structure: `Command Center`, `Reviews`, `Alerts & Tasks`, `Review Growth`, `Locations`, `Reports`, `Team`, and `Settings`.
+- High-frequency workflows are direct sidebar subitems instead of being hidden behind hub cards: Reviews includes `All Reviews`, `Needs Reply`, `AI Drafts`, and `Reportable Reviews`; Alerts & Tasks includes `Alerts`, `Risk Alerts`, `Staff Tasks`, and `Notifications`; Review Growth includes `QR Assets`, `Review Requests`, and `Templates`; Locations includes `All Locations`, `Google Profiles`, `SEO Suggestions`, and `Growth Plans`; Reports includes `HQ Reports`.
 - First-use onboarding stays available from the Command Center setup card/link and the direct `Setup Greplio` route. It uses existing tenant data for completion and makes `Connect Google Business Profile` the first action. Manual location add and DataForSEO/debug checks stay secondary under More actions.
 - The Command Center shows a compact `Getting started` card next to the welcome card. It links to `Setup Greplio` and `How Greplio Works`.
 - The main dashboard also shows `What needs attention`, recent activity, and KPI cards. Google rating and Google total reviews are sourced from the latest Business Profile snapshots, not from the latest synced review rows.
 - Reports use simple sections: Performance, reviews, and sources/profile. It uses KPI cards for current values, a line chart for review trends when enough history exists, a horizontal bar comparison for location performance, simple part-to-whole distributions only when data exists, and tables/lists for action items.
-- Settings absorbs team, invitations, roles, brand voice, AI replies, industry setup, notification preferences, billing links, customer documentation, referrals when enabled, and advanced links when allowed.
-- Existing old pages and route names remain available as direct routes for Phase 1; many former sidebar entries are now reached from lightweight hub cards.
+- Team is separated from Settings. `Users`, `Invitations`, `Teams`, and tenant `Roles` obey the existing SaaSykit team, invitation, role, and permission configuration.
+- Settings is limited to configuration, billing, customer documentation, and gated advanced tools: `Brand Voice`, `AI Replies`, `Industry Setup`, `Notification Preferences`, `Billing`, `How Greplio Works`, and `Advanced` when allowed.
+- Existing old pages and route names remain available as direct routes for Phase 1; useful hubs remain as summaries but customers can reach common work directly from sidebar submenus.
 - Technical sync pages are hidden from normal tenant sidebar navigation. App admins/debug users can reach Review Syncs, Profile Syncs, Advanced Monitoring Settings, notification audits, and alert internals from Settings > Advanced when existing gates allow it.
 - Tenant-facing product help lives at `How Greplio Works` and is linked from Settings. Keep it current when modules, setup order, safety copy, or navigation labels change.
 - Phase 2 should combine hub cards into polished tabs/workflows without removing the existing direct routes.
@@ -106,20 +108,25 @@ Provider secrets and Lemon Squeezy variant IDs must be configured manually in ad
 
 ## Manual QA Checklist
 
-- Log in as the paid tenant owner for `tomtoe6600@gmail.com` and confirm the sidebar shows `Command Center`, `Reviews`, `Review Growth`, `Locations`, `Reports`, and `Settings`.
+- Log in as the paid tenant owner for `tomtoe6600@gmail.com` and confirm the sidebar shows `Command Center`, `Reviews`, `Alerts & Tasks`, `Review Growth`, `Locations`, `Reports`, `Team`, and `Settings`.
+- Confirm Reviews shows `All Reviews`, `Needs Reply`, `AI Drafts`, and `Reportable Reviews`.
+- Confirm Alerts & Tasks shows `Alerts`, `Risk Alerts`, `Staff Tasks`, and customer-safe `Notifications`.
+- Confirm Review Growth shows `QR Assets`, `Review Requests`, and `Templates`; performance remains inside the hub/summary until a dedicated metrics route exists.
+- Confirm Locations shows `All Locations`, `Google Profiles`, `SEO Suggestions`, and `Growth Plans`.
+- Confirm Team is separate from Settings and that `Users`, `Invitations`, `Teams`, and `Roles` appear only when the existing SaaSykit config and permissions allow them.
 - Confirm `Setup Greplio` is not a top-level sidebar entry and remains reachable from the Command Center setup card/link.
 - Confirm the Command Center shows both the welcome card and compact `Getting started` card, with links to `Setup Greplio` and `How Greplio Works`.
 - Confirm the main Dashboard shows `What needs attention`, recent activity, Google rating, Google total reviews, new reviews, unanswered reviews, open risk alerts, pending reply drafts, open staff tasks, and profile sync status.
 - Confirm Google rating and total reviews use the latest Business Profile snapshot. If no snapshot exists, confirm the UI says `Waiting for Business Profile sync` or `No synced Business Profile data yet`, not `0.00`.
 - Confirm Reports labels `Business Profile snapshot`, `Synced reviews`, `Advisory`, and `Draft`; trends use a line chart, location comparisons use a bar chart, and missing/insufficient data shows empty-state copy instead of a misleading chart.
-- Confirm Orders, Subscriptions, and Payments are reachable from Settings when billing config and permissions allow them.
+- Confirm `Billing` is reachable from Settings when billing config and permissions allow it, and that Orders, Subscriptions, and Payments remain reachable from Billing.
 - Confirm `How Greplio Works` is reachable from Settings and explains Greplio in plain customer language, including first steps, QR assets, optional review requests, advisory SEO suggestions, draft AI replies, staff tasks, reports, alerts, and monitored-location billing.
 - With no locations, confirm the dashboard shows one compact `Finish setting up Greplio` summary with progress, `Open setup guide`, and minimize behavior. The first setup action is `Connect Google Business Profile`, manual add is secondary, and the plan location limit is shown on the setup guide.
 - On `Connect Google Business Profile`, confirm the search field tells the customer to start typing the public business/location name or address. Saving redirects to Locations. `Save and add another location` saves and clears the form for the next location.
 - After saving a connected location, confirm the success message says Greplio is starting review, profile, and SEO monitoring. Run `greplio:location-monitoring-audit` and confirm statuses are sanitized and daily monitoring is eligible.
 - After DataForSEO pingbacks arrive, run `greplio:location-monitoring-audit --tenant=<id> --location=<id> --json` and confirm duplicate active review/profile sync counts are zero. Older failed runs are usually safe to leave alone when a newer completed run exists.
 - Confirm `Advanced Monitoring Settings` is not visible to a normal tenant owner and is available only for intended app-admin/debug diagnostics.
-- Confirm Review Syncs and Profile Syncs are not visible in normal tenant sidebar navigation but remain accessible to admin/debug users through Settings > Advanced when existing gates allow it.
+- Confirm Review Syncs, Profile Syncs, Business Profile snapshot internals, DataForSEO/provider/debug labels, and Advanced Monitoring Settings are not visible in normal tenant sidebar navigation but remain accessible to admin/debug users through Settings > Advanced when existing gates allow it.
 - Confirm `Setup Greplio` labels required, recommended, optional, and safe-to-skip steps. QR assets are optional/easy first growth, review requests are optional/safe to skip, SEO suggestions are advisory, and AI replies are drafts requiring human review.
 - Log in as HQ/admin and inspect Overview, onboarding progress, scorecards, locations, reviews, drafts, alerts, tasks, notifications, reports, and request flows.
 - Inspect Healthy, Watch, and At-risk demo locations.

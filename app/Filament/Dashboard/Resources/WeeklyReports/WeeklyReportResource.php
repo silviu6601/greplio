@@ -119,7 +119,7 @@ class WeeklyReportResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Reputation Overview');
+        return __('Reports');
     }
 
     public static function getNavigationLabel(): string

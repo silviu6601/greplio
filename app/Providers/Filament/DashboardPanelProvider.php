@@ -8,6 +8,7 @@ use App\Filament\Dashboard\Pages\CreateWorkspace;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\TenantSettings;
 use App\Filament\Dashboard\Pages\TwoFactorAuth\TwoFactorAuth;
+use App\Filament\Dashboard\Support\DashboardNavigation;
 use App\Filament\Dashboard\Widgets\GreplioAttentionWidget;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Filament\Dashboard\Widgets\ReviewOperationsOverviewWidget;
@@ -20,6 +21,7 @@ use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationBuilder;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -111,14 +113,19 @@ class DashboardPanelProvider extends PanelProvider
                 NavigationGroup::make()
                     ->label(__('Reviews')),
                 NavigationGroup::make()
+                    ->label(__('Alerts & Tasks')),
+                NavigationGroup::make()
                     ->label(__('Review Growth')),
                 NavigationGroup::make()
                     ->label(__('Locations')),
                 NavigationGroup::make()
                     ->label(__('Reports')),
                 NavigationGroup::make()
+                    ->label(__('Team')),
+                NavigationGroup::make()
                     ->label(__('Settings')),
             ])
+            ->navigation(fn (NavigationBuilder $builder): NavigationBuilder => $builder->groups(DashboardNavigation::hybridGroups()))
             ->renderHook(
                 PanelsRenderHook::BODY_START,
                 fn (): string => Blade::render("@livewire('announcement.view', ['placement' => '".AnnouncementPlacement::USER_DASHBOARD->value."'])")

@@ -41,7 +41,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
     {
         $this->assertFalse(ReviewRequestCampaignResource::shouldRegisterNavigation());
         $this->assertSame('Review Requests', ReviewRequestCampaignResource::getNavigationLabel());
-        $this->assertSame('Growth Assets', ReviewRequestCampaignResource::getNavigationGroup());
+        $this->assertSame('Review Growth', ReviewRequestCampaignResource::getNavigationGroup());
 
         $this->assertFalse(ReviewRequestTemplateResource::shouldRegisterNavigation());
         $this->assertFalse(ReviewRequestRecipientResource::shouldRegisterNavigation());

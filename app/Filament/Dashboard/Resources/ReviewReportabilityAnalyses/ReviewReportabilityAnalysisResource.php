@@ -300,7 +300,7 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Review Management');
+        return __('Reviews');
     }
 
     public static function getNavigationLabel(): string

@@ -85,20 +85,25 @@ Do not seed provider API secrets. Configure Lemon Squeezy variant IDs manually i
 - verify `php artisan horizon:status`, `php artisan schedule:list`, and admin browser access to `/horizon`.
 - run `php artisan greplio:staging-smoke-test --tenant=<id-or-uuid> --json` after creating a staging tenant to include tenant-scoped Greplio counts.
 - run `php artisan greplio:tenant-access-audit --email=<owner-email> --tenant=<id-or-uuid> --json` and confirm Locations, Reviews, AI replies, Risky alerts, QR assets, Brand Voice, Staff Tasks, Local SEO, and HQ Reports are visible for the tenant owner.
-- confirm the customer sidebar shows `Command Center`, `Reviews`, `Review Growth`, `Locations`, `Reports`, and `Settings`.
+- confirm the customer sidebar shows `Command Center`, `Reviews`, `Alerts & Tasks`, `Review Growth`, `Locations`, `Reports`, `Team`, and `Settings`.
+- confirm Reviews shows `All Reviews`, `Needs Reply`, `AI Drafts`, and `Reportable Reviews`.
+- confirm Alerts & Tasks shows `Alerts`, `Risk Alerts`, `Staff Tasks`, and customer-safe `Notifications`.
+- confirm Review Growth shows `QR Assets`, `Review Requests`, and `Templates`; performance remains in the hub/summary until a dedicated metrics route exists.
+- confirm Locations shows `All Locations`, `Google Profiles`, `SEO Suggestions`, and `Growth Plans`.
+- confirm Team is separate from Settings and follows the existing Users, Invitations, Teams, and tenant Roles config/permissions.
 - confirm the Command Center shows the welcome card plus a compact `Getting started` card with links to `Setup Greplio` and `How Greplio Works`.
 - confirm the main Dashboard shows `What needs attention`, recent activity, canonical Google rating, Google total reviews, new reviews, unanswered reviews, open risk alerts, pending reply drafts, open staff tasks, and profile sync status.
 - confirm Google rating and Google total reviews come from the latest Business Profile snapshot. If no snapshot exists, confirm the UI says `Waiting for Business Profile sync` or `No synced Business Profile data yet` and does not show `0.00`.
 - confirm synced reviews are used for recent reviews, new review activity, unanswered reviews, risks, reply drafts, and tables/lists only.
 - confirm Reports uses KPI cards for current values, a line chart for review trends when enough data exists, a horizontal bar chart for location performance, simple part-to-whole distributions only when data exists, and clear empty states when data is missing.
-- confirm Orders, Subscriptions, and Payments are reachable from Settings when existing billing config and permissions allow them.
+- confirm Billing is reachable from Settings when existing billing config and permissions allow it, and that Orders, Subscriptions, and Payments remain reachable through Billing.
 - confirm `How Greplio Works` is reachable from Settings, explains the product in plain business language, and stays aligned with current modules, setup order, safety copy, and navigation labels.
 - for a new paid tenant such as `tomtoe6600@gmail.com`, confirm `Setup Greplio` is reachable from Command Center, the dashboard shows a compact `Finish setting up Greplio` summary with working progress and minimize behavior, the first action is `Connect Google Business Profile`, manual add is secondary under More actions, and no provider secrets appear in setup copy.
 - on `Connect Google Business Profile`, search by public business/location name, select a Google suggestion, save, and confirm the user returns to Locations. Test `Save and add another location` with a second safe/fake location and confirm the form resets.
 - after saving a Google location, confirm the success copy says Greplio is starting review, profile, and SEO monitoring. If provider settings are missing, confirm the copy says monitoring will start once provider settings are ready.
 - run `greplio:location-monitoring-audit` for the saved location and confirm review/profile sync, SEO snapshot, SEO suggestions, risk/task/report status, provider-ready yes/no, and daily-monitoring eligibility are status-only with no secrets.
 - confirm `Advanced Monitoring Settings` is hidden from normal tenant navigation; app admins/debug users can still inspect it if diagnostics require it.
-- confirm Review Syncs and Profile Syncs are hidden from normal tenant sidebar navigation and remain available through Settings > Advanced only for admin/debug users where existing gates allow access.
+- confirm Review Syncs, Profile Syncs, Business Profile snapshot internals, DataForSEO/provider/debug labels, and Advanced Monitoring Settings are hidden from normal tenant sidebar navigation and remain available through Settings > Advanced only for admin/debug users where existing gates allow access.
 - confirm page subtitles explain the main navigation pages, QR assets are presented as optional/easy first growth, review requests are optional/safe to skip, SEO suggestions are advisory and not auto-posted, and AI replies are drafts requiring human review.
 - create tenant and confirm dashboard loads.
 - add location and verify Location list/view/edit scorecards.

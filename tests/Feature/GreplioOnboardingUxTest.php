@@ -282,7 +282,8 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('The dashboard also shows a compact `What needs attention` summary', $doc);
         $this->assertStringContainsString('Official Google rating and total Google reviews must come from the latest Business Profile snapshot.', $doc);
         $this->assertStringContainsString('do not show a fake `0.00` rating', $doc);
-        $this->assertStringContainsString('Billing, team, brand voice, AI replies, notification preferences, documentation, referrals when enabled, and advanced tools live behind Settings hub links.', $doc);
+        $this->assertStringContainsString('Settings is reserved for configuration, billing, customer documentation, and gated advanced tools', $doc);
+        $this->assertStringContainsString('Notifications are split intentionally', $doc);
         $this->assertStringContainsString('Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.', $doc);
         $this->assertStringContainsString('Completion is calculated from existing tenant-scoped records.', $doc);
         $this->assertStringContainsString('Role-Aware Behavior', $doc);
@@ -296,9 +297,11 @@ class GreplioOnboardingUxTest extends FeatureTest
         $labels = [
             "->label(__('Command Center'))",
             "->label(__('Reviews'))",
+            "->label(__('Alerts & Tasks'))",
             "->label(__('Review Growth'))",
             "->label(__('Locations'))",
             "->label(__('Reports'))",
+            "->label(__('Team'))",
             "->label(__('Settings'))",
         ];
 
@@ -306,11 +309,13 @@ class GreplioOnboardingUxTest extends FeatureTest
             $this->assertStringContainsString($label, $source);
         }
 
-        $this->assertLessThan(strpos($source, $labels[1]), strpos($source, $labels[0]));
-        $this->assertLessThan(strpos($source, $labels[2]), strpos($source, $labels[1]));
-        $this->assertLessThan(strpos($source, $labels[3]), strpos($source, $labels[2]));
-        $this->assertLessThan(strpos($source, $labels[4]), strpos($source, $labels[3]));
-        $this->assertLessThan(strpos($source, $labels[5]), strpos($source, $labels[4]));
+        foreach (array_keys($labels) as $index) {
+            if ($index === 0) {
+                continue;
+            }
+
+            $this->assertLessThan(strpos($source, $labels[$index]), strpos($source, $labels[$index - 1]));
+        }
     }
 
     public function test_setup_breadcrumbs_include_start_here(): void

@@ -189,12 +189,12 @@ class LocationSeoSuggestionResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Growth Assets');
+        return __('Locations');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Location SEO Suggestions');
+        return __('SEO Suggestions');
     }
 
     public static function getPluralModelLabel(): string

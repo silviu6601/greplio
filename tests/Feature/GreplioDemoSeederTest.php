@@ -229,33 +229,33 @@ class GreplioDemoSeederTest extends FeatureTest
     {
         return [
             WeeklyReportResource::class => [
-                'group' => 'Reputation Overview',
+                'group' => 'Reports',
                 'label' => 'HQ Reports',
                 'plural' => 'HQ Reports',
             ],
             GreplioAlertResource::class => [
-                'group' => 'Reputation Overview',
+                'group' => 'Alerts & Tasks',
                 'label' => 'Alerts',
                 'plural' => 'Alerts',
             ],
             AlertNotificationDeliveryResource::class => [
-                'group' => 'Operations',
-                'label' => 'Greplio Notifications',
-                'plural' => 'Greplio Notifications',
+                'group' => 'Alerts & Tasks',
+                'label' => 'Notifications',
+                'plural' => 'Notifications',
             ],
             ReviewResource::class => [
-                'group' => 'Review Management',
-                'label' => 'Reviews',
+                'group' => 'Reviews',
+                'label' => 'All Reviews',
                 'plural' => 'Reviews',
             ],
             ReviewRiskAlertResource::class => [
-                'group' => 'Review Management',
+                'group' => 'Alerts & Tasks',
                 'label' => 'Risk Alerts',
                 'plural' => 'Risk Alerts',
             ],
             ReviewReplyDraftResource::class => [
-                'group' => 'Review Management',
-                'label' => 'Reply Drafts',
+                'group' => 'Reviews',
+                'label' => 'AI Drafts',
                 'plural' => 'Reply Drafts',
             ],
             ReviewSyncRunResource::class => [
@@ -264,12 +264,12 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'Review Syncs',
             ],
             LocationResource::class => [
-                'group' => 'Google Profiles & Locations',
-                'label' => 'Locations',
+                'group' => 'Locations',
+                'label' => 'All Locations',
                 'plural' => 'Locations',
             ],
             BusinessProfileSnapshotResource::class => [
-                'group' => 'Google Profiles & Locations',
+                'group' => 'Locations',
                 'label' => 'Google Profiles',
                 'plural' => 'Google Profiles',
             ],
@@ -284,12 +284,12 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'Advanced Monitoring Settings',
             ],
             ReviewRequestAssetResource::class => [
-                'group' => 'Growth Assets',
-                'label' => 'QR Review Assets',
+                'group' => 'Review Growth',
+                'label' => 'QR Assets',
                 'plural' => 'QR Review Assets',
             ],
             ReputationTaskResource::class => [
-                'group' => 'Operations',
+                'group' => 'Alerts & Tasks',
                 'label' => 'Staff Tasks',
                 'plural' => 'Staff Tasks',
             ],

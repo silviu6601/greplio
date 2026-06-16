@@ -36,7 +36,7 @@ class GreplioDocumentationPageTest extends FeatureTest
             ->assertSee('Use Command Center for what needs attention today.')
             ->assertSee('Plans are based on monitored locations.')
             ->assertSee('Users do not increase the location limit.')
-            ->assertSee('Billing pages are reachable from Settings when your plan and permissions allow them.')
+            ->assertSee('Billing is reachable from Settings when your plan and permissions allow it.')
             ->assertSee('Empty pages usually mean data has not synced yet or setup is not complete.');
     }
 

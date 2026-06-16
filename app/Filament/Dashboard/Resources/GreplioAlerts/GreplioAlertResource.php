@@ -106,7 +106,7 @@ class GreplioAlertResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Reputation Overview');
+        return __('Alerts & Tasks');
     }
 
     public static function getNavigationBadge(): ?string

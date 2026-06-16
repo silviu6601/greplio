@@ -112,17 +112,17 @@ class AlertNotificationDeliveryResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('Alerts & Tasks');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Greplio Notifications');
+        return __('Notifications');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Greplio Notifications');
+        return __('Notifications');
     }
 
     public static function getModelLabel(): string

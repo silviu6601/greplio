@@ -258,7 +258,7 @@ class ReviewRiskAlertResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Review Management');
+        return __('Alerts & Tasks');
     }
 
     public static function getNavigationBadge(): ?string

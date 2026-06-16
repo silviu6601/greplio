@@ -95,12 +95,12 @@ class LocationResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Google Profiles & Locations');
+        return __('Locations');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Locations');
+        return __('All Locations');
     }
 
     public static function getPluralModelLabel(): string

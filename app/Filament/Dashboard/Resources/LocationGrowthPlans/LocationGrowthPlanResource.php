@@ -106,11 +106,11 @@ class LocationGrowthPlanResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Growth Assets');
+        return __('Locations');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Location Growth Plans');
+        return __('Growth Plans');
     }
 }

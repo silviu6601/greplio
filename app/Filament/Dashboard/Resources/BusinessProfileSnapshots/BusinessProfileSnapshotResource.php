@@ -115,7 +115,7 @@ class BusinessProfileSnapshotResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Google Profiles & Locations');
+        return __('Locations');
     }
 
     public static function getNavigationLabel(): string
