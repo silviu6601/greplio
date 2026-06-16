@@ -104,7 +104,7 @@
                     @foreach ([
                         __('Reputation Overview') => __('See ratings, risks, tasks, and performance across locations.'),
                         __('Review Management') => __('Monitor reviews, risks, reply drafts, and review sync health.'),
-                        __('Business Profiles') => __('Manage the Google profile data Greplio uses for each location.'),
+                        __('Google Profiles & Locations') => __('Locations are the places Greplio monitors; Google Profiles show official rating, review totals, and recent review data.'),
                         __('Growth Assets') => __('Create QR assets, review requests, SEO suggestions, and location growth plans.'),
                         __('Operations') => __('Track staff tasks, alerts, and notifications.'),
                         __('Settings') => __('Set brand voice, AI reply rules, industry defaults, and notification preferences.'),

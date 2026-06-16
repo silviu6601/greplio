@@ -7,7 +7,7 @@ class GreplioEmptyStatesTest extends FeatureTest
     public function test_major_greplio_resources_have_concise_empty_states(): void
     {
         $sources = [
-            app_path('Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php') => 'Add your first monitored location',
+            app_path('Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php') => 'Add your first Google location',
             app_path('Filament/Dashboard/Resources/Reviews/ReviewResource.php') => 'No reviews synced yet',
             app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/ReviewRequestCampaignResource.php') => 'No review request campaigns yet',
             app_path('Filament/Dashboard/Resources/ReviewRequestAssets/ReviewRequestAssetResource.php') => 'No QR review assets yet',

@@ -93,7 +93,7 @@ class LocationResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Business Profiles');
+        return __('Google Profiles & Locations');
     }
 
     public static function getNavigationLabel(): string

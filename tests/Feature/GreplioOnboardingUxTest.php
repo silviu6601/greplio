@@ -6,6 +6,8 @@ use App\Constants\SubscriptionStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Pages\SetupGreplio;
+use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\BusinessProfileSnapshotResource;
+use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
@@ -50,7 +52,20 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         $this->assertSame('google_profile', $items[0]['key']);
         $this->assertSame('Connect Google Business Profile', $items[0]['action_label']);
+        $this->assertSame(LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant), $items[0]['action_url']);
         $this->assertSame('Add manually', $items[0]['meta']['secondary_action_label']);
+    }
+
+    public function test_dashboard_and_setup_first_step_share_google_connection_route(): void
+    {
+        [$tenant, $user] = $this->ownerWithSubscription(2);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $setupItems = app(GreplioOnboardingChecklistService::class)->checklistForTenant($tenant, $user);
+        $dashboard = (new Overview)->dashboardOnboarding();
+
+        $this->assertSame($setupItems[0]['action_url'], $dashboard['next_action_url']);
+        $this->assertStringNotContainsString('business-profile-sync-runs', $dashboard['next_action_url']);
     }
 
     public function test_completion_is_detected_from_existing_tenant_data(): void
@@ -159,6 +174,8 @@ class GreplioOnboardingUxTest extends FeatureTest
             app_path('Filament/Dashboard/Pages/SetupGreplio.php') => 'Follow the required and optional steps to start monitoring your first location.',
             app_path('Filament/Dashboard/Resources/Locations/Pages/ListLocations.php') => 'Manage the offices, clinics, stores, properties, or branches Greplio monitors.',
             app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Pages/ListBusinessProfileSnapshots.php') => 'View Google profile data connected to each monitored location.',
+            (new ReflectionClass(BusinessProfileSnapshotResource::class))->getFileName() => 'Google Profiles',
+            (new ReflectionClass(BusinessProfileSyncRunResource::class))->getFileName() => 'Google Profiles & Locations',
             app_path('Filament/Dashboard/Resources/ReviewRequestAssets/Pages/ListReviewRequestAssets.php') => 'Create QR signs and cards that ask customers for honest feedback.',
             app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/Pages/ListReviewRequestCampaigns.php') => 'Optional and safe to skip while you use QR assets first.',
             app_path('Filament/Dashboard/Resources/ReputationTasks/Pages/ListReputationTasks.php') => 'Assign and track reputation, review, and Google profile tasks for your team.',
@@ -175,7 +192,9 @@ class GreplioOnboardingUxTest extends FeatureTest
     public function test_empty_states_explain_next_steps(): void
     {
         $expectations = [
-            app_path('Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php') => 'Add location from Google',
+            app_path('Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php') => 'Add your first Google location',
+            app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Tables/BusinessProfileSnapshotsTable.php') => 'Connect a Google Business Profile to sync official profile rating, total reviews, recent reviews, and profile status.',
+            app_path('Filament/Dashboard/Resources/BusinessProfileSyncRuns/BusinessProfileSyncRunResource.php') => 'Sync history shows recent Google profile import activity',
             (new ReflectionClass(ReviewResource::class))->getFileName() => 'Reviews appear after you add a location',
             (new ReflectionClass(ReviewRequestCampaignResource::class))->getFileName() => 'Configure sender settings and compliance first',
             app_path('Filament/Dashboard/Resources/ReputationTasks/ReputationTaskResource.php') => 'Staff tasks turn reviews, risk alerts, and follow-up work into clear assignments',
@@ -187,6 +206,23 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         foreach ($expectations as $path => $copy) {
             $this->assertStringContainsString($copy, file_get_contents($path));
+        }
+    }
+
+    public function test_google_profile_setup_pages_do_not_render_provider_debug_details(): void
+    {
+        $sources = [
+            app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Tables/BusinessProfileSnapshotsTable.php'),
+            app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Schemas/BusinessProfileSnapshotInfolist.php'),
+            app_path('Filament/Dashboard/Resources/BusinessProfileSyncRuns/BusinessProfileSyncRunResource.php'),
+        ];
+
+        foreach ($sources as $path) {
+            $source = file_get_contents($path);
+
+            $this->assertStringNotContainsString("TextColumn::make('provider_slug')", $source);
+            $this->assertStringNotContainsString("TextEntry::make('provider_slug')", $source);
+            $this->assertStringNotContainsString("SelectFilter::make('provider_slug')", $source);
         }
     }
 
@@ -261,6 +297,7 @@ class GreplioOnboardingUxTest extends FeatureTest
             strpos($source, "->label(__('Team Management'))"),
             strpos($source, "->label(__('Start Here'))"),
         );
+        $this->assertStringContainsString("->label(__('Google Profiles & Locations'))", $source);
         $this->assertLessThan(
             strpos($source, "->label(__('Billing'))"),
             strpos($source, "->label(__('Settings'))"),

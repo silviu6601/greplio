@@ -183,11 +183,11 @@ class Overview extends Page
                 $this->dashboardOnboardingStep(2, __('Confirm location'), __('Confirm location details'), __('Check review link, timezone, and profile details.'), 'heroicon-o-map-pin', $items->get('confirm_location')),
                 $this->dashboardOnboardingStep(3, __('Choose industry'), __('Choose industry'), __('Use better templates and suggestions.'), 'heroicon-o-tag', $items->get('industry_setup')),
                 $this->dashboardOnboardingStep(4, __('Set brand voice'), __('Set brand voice'), __('Keep AI drafts consistent.'), 'heroicon-o-chat-bubble-left-right', $items->get('brand_voice')),
-                $this->dashboardOnboardingStep(5, __('Create QR assets'), __('Create QR review assets'), __('Help staff ask for honest feedback.'), 'heroicon-o-qr-code', $items->get('qr_review_assets')),
+                $this->dashboardOnboardingStep(5, __('Create QR assets'), __('Create QR assets'), __('Help staff ask for honest feedback.'), 'heroicon-o-qr-code', $items->get('qr_review_assets')),
                 [
                     'number' => 6,
                     'label' => __('Configure requests/team'),
-                    'next_label' => __('Configure review requests and team setup'),
+                    'next_label' => __('Configure requests/team'),
                     'helper' => __('Prepare compliant follow-up workflows.'),
                     'icon' => 'heroicon-o-envelope',
                     'optional' => true,

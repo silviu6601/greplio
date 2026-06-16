@@ -192,17 +192,17 @@ class LocationsTable
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->emptyStateHeading(__('Add your first monitored location'))
-            ->emptyStateDescription(__('Start by connecting a Google Business Profile. Greplio uses it to confirm the location, import profile details, sync reviews, create QR assets, and build your dashboard. A monitored location is one office, clinic, store, property, or branch Greplio watches. Your plan controls how many active monitored locations you can add.'))
+            ->emptyStateHeading(__('Add your first Google location'))
+            ->emptyStateDescription(__('Connect Google Business Profile so Greplio can monitor official ratings, total reviews, recent reviews, risks, replies, and reports. Locations are the places Greplio monitors. Manual locations can be used for setup, but Google sync is required for official rating and review totals.'))
             ->emptyStateActions([
                 Action::make('connectGoogleLocation')
-                    ->label(__('Add location from Google'))
+                    ->label(__('Connect Google Business Profile'))
                     ->url(fn (): string => LocationResource::getUrl('add-from-google'))
                     ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS))
                     ->button(),
                 ActionGroup::make([
                     Action::make('addManually')
-                        ->label(__('Add manually'))
+                        ->label(__('Add location manually'))
                         ->url(fn (): string => LocationResource::getUrl('create'))
                         ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS)),
                 ])

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Resources\BusinessProfileSnapshots\Tables;
 
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Models\BusinessProfileSnapshot;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -118,8 +119,17 @@ class BusinessProfileSnapshotsTable
                         ->deselectRecordsAfterCompletion(),
                 ]),
             ])
-            ->emptyStateHeading(__('No Business Profile snapshots yet'))
-            ->emptyStateDescription(__('Business Profile data appears after a Google profile is connected and profile sync has run. Greplio uses this to show ratings, review counts, categories, photos, and profile health. Start by connecting the Google Business Profile.'))
+            ->emptyStateHeading(__('No Google profile connected yet'))
+            ->emptyStateDescription(__('Connect a Google Business Profile to sync official profile rating, total reviews, recent reviews, and profile status. Connected Google profile data powers rating, review total, and recent review visibility.'))
+            ->emptyStateActions([
+                Action::make('connectGoogleProfile')
+                    ->label(__('Connect Google Business Profile'))
+                    ->url(fn (): string => LocationResource::getUrl('add-from-google'))
+                    ->button(),
+                Action::make('viewLocations')
+                    ->label(__('View locations'))
+                    ->url(fn (): string => LocationResource::getUrl('index')),
+            ])
             ->defaultSort('synced_at', 'desc');
     }
 }

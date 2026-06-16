@@ -50,14 +50,9 @@ class BusinessProfileSyncRunResource extends Resource
                     ->tooltip(__('The monitored location this item belongs to.'))
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('provider_slug')
-                    ->label(__('Provider'))
-                    ->badge()
-                    ->searchable()
-                    ->sortable(),
                 TextColumn::make('status')
                     ->label(__('Status'))
-                    ->tooltip(__('Latest provider sync or task state.'))
+                    ->tooltip(__('Latest profile sync state.'))
                     ->badge()
                     ->sortable()
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
@@ -82,14 +77,6 @@ class BusinessProfileSyncRunResource extends Resource
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
                     ->options(fn () => LocationScopedDashboardResource::locationOptions()),
-                SelectFilter::make('provider_slug')
-                    ->label(__('Provider'))
-                    ->options(fn () => BusinessProfileSyncRun::query()
-                        ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
-                        ->whereNotNull('provider_slug')
-                        ->distinct()
-                        ->pluck('provider_slug', 'provider_slug')
-                        ->toArray()),
                 SelectFilter::make('status')
                     ->label(__('Status'))
                     ->options([
@@ -99,8 +86,8 @@ class BusinessProfileSyncRunResource extends Resource
                         ReviewSyncStatus::FAILED => __('Failed'),
                     ]),
             ])
-            ->emptyStateHeading(__('No Business Profile sync runs yet'))
-            ->emptyStateDescription(__('Sync runs show when Greplio checks public Business Profile details for a connected location. Add a location first; then profile sync can queue and this page will show what happened.'))
+            ->emptyStateHeading(__('No profile sync history yet'))
+            ->emptyStateDescription(__('Sync history shows recent Google profile import activity after a location is connected. Start with Locations or Google Profiles; this page is for monitoring what happened.'))
             ->recordActions([
                 Action::make('retryFailed')
                     ->label(__('Retry Failed'))
@@ -229,7 +216,7 @@ class BusinessProfileSyncRunResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Business Profiles');
+        return __('Google Profiles & Locations');
     }
 
     public static function getNavigationBadge(): ?string

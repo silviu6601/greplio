@@ -113,21 +113,21 @@ class BusinessProfileSnapshotResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Business Profiles');
+        return __('Google Profiles & Locations');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Business Profiles');
+        return __('Google Profiles');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Business Profiles');
+        return __('Google Profiles');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Business Profile');
+        return __('Google Profile');
     }
 }

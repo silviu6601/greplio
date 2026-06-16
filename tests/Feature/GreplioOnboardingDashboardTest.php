@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\Overview;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Models\Location;
 use App\Services\TenantPermissionService;
@@ -38,6 +39,19 @@ class GreplioOnboardingDashboardTest extends FeatureTest
             ->assertSee('Help staff ask for honest feedback.')
             ->assertSee('Setup required')
             ->assertSee('Your dashboard will populate after the first location and sync are connected.');
+    }
+
+    public function test_dashboard_primary_cta_points_to_google_connection_route(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $onboarding = (new Overview)->dashboardOnboarding();
+
+        $this->assertSame('Connect Google Business Profile', $onboarding['next_action_label']);
+        $this->assertSame(LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant), $onboarding['next_action_url']);
     }
 
     public function test_dashboard_widget_updates_progress(): void

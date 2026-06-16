@@ -65,7 +65,7 @@ class AddLocationFromGoogle extends Page
     public function getBreadcrumbs(): array
     {
         return [
-            LocationResource::getUrl('index') => __('Business Profiles'),
+            LocationResource::getUrl('index') => __('Google Profiles & Locations'),
             self::getUrl() => __('Setup Greplio'),
             __('Connect Google Business Profile'),
         ];

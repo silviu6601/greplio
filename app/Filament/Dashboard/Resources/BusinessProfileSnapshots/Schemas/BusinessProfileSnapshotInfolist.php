@@ -19,9 +19,6 @@ class BusinessProfileSnapshotInfolist
                             ->label(__('Location')),
                         TextEntry::make('business_name')
                             ->label(__('Business Name')),
-                        TextEntry::make('provider_slug')
-                            ->label(__('Provider'))
-                            ->badge(),
                         TextEntry::make('rating')
                             ->label(__('Rating')),
                         TextEntry::make('review_count')
