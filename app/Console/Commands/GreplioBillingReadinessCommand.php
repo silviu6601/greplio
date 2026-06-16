@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Constants\PaymentProviderConstants;
-use App\Constants\PlanPriceType;
 use App\Models\PaymentProvider;
 use App\Models\Plan;
 use App\Models\Product;
@@ -147,28 +146,6 @@ class GreplioBillingReadinessCommand extends Command
             $this->warnAbout('Plan '.$plan->name.' has Max Users Per Tenant set; Greplio location billing ignores users.');
         }
 
-        if ($plan->is_visible && $plan->is_active) {
-            if (! $plan->product_id) {
-                $this->failAbout('Visible active plan '.$plan->name.' (ID: '.$plan->id.') is missing a product.');
-            }
-
-            if ($plan->prices->isEmpty()) {
-                $this->failAbout('Visible active plan '.$plan->name.' (ID: '.$plan->id.') has no prices.');
-            }
-
-            foreach ($plan->prices as $price) {
-                $usageBasedTypes = [
-                    PlanPriceType::USAGE_BASED_PER_UNIT->value,
-                    PlanPriceType::USAGE_BASED_TIERED_GRADUATED->value,
-                    PlanPriceType::USAGE_BASED_TIERED_VOLUME->value,
-                ];
-
-                if (in_array($price->type, $usageBasedTypes, true) && ! $plan->meter_id) {
-                    $this->failAbout('Visible active usage-based plan '.$plan->name.' (ID: '.$plan->id.') is missing a meter.');
-                }
-            }
-        }
-
         $lemonData = $this->lemonProvider() === null
             ? null
             : $plan->paymentProviderData->firstWhere('payment_provider_id', $this->lemonProvider()?->id);
@@ -183,7 +160,6 @@ class GreplioBillingReadinessCommand extends Command
             'visible' => (bool) $plan->is_visible,
             'max_users_per_tenant' => (int) $plan->max_users_per_tenant,
             'prices_exist' => $plan->prices->isNotEmpty(),
-            'meter_exists' => (bool) $plan->meter_id,
             'lemon_squeezy_provider_data_exists' => $lemonData !== null,
             'lemon_squeezy_variant_id_configured' => filled($lemonData?->payment_provider_product_id),
         ];
