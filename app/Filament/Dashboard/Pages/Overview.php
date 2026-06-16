@@ -138,6 +138,85 @@ class Overview extends Page
     }
 
     /**
+     * @return array{steps: array<int, array{number: int, label: string, completed: bool, current: bool, action_url: ?string}>, completed: int, total: int, percent: int, next_label: string}|null
+     */
+    public function dashboardOnboarding(): ?array
+    {
+        $checklist = $this->onboardingChecklist();
+
+        if ($checklist === null) {
+            return null;
+        }
+
+        $items = collect($checklist['items'])->keyBy('key');
+
+        if (! $items->has('google_profile')) {
+            $steps = collect($checklist['items'])
+                ->values()
+                ->map(fn (array $item, int $index): array => [
+                    'number' => $index + 1,
+                    'label' => $item['title'],
+                    'completed' => (bool) $item['completed'],
+                    'current' => false,
+                    'action_url' => $item['action_url'],
+                ])
+                ->all();
+        } else {
+            $reviewRequests = $items->get('review_request_readiness');
+            $teamSetup = $items->get('invite_team_member');
+            $combinedComplete = (bool) ($reviewRequests['completed'] ?? false) && (bool) ($teamSetup['completed'] ?? false);
+
+            $steps = [
+                $this->dashboardOnboardingStep(1, __('Connect Google Business Profile'), $items->get('google_profile')),
+                $this->dashboardOnboardingStep(2, __('Confirm location details'), $items->get('confirm_location')),
+                $this->dashboardOnboardingStep(3, __('Choose industry'), $items->get('industry_setup')),
+                $this->dashboardOnboardingStep(4, __('Set brand voice'), $items->get('brand_voice')),
+                $this->dashboardOnboardingStep(5, __('Create QR review assets'), $items->get('qr_review_assets')),
+                [
+                    'number' => 6,
+                    'label' => __('Configure review requests and team setup'),
+                    'completed' => $combinedComplete,
+                    'current' => false,
+                    'action_url' => $reviewRequests['action_url'] ?? $teamSetup['action_url'] ?? null,
+                ],
+            ];
+        }
+
+        $currentIndex = collect($steps)->search(fn (array $step): bool => ! $step['completed']);
+
+        if ($currentIndex !== false) {
+            $steps[$currentIndex]['current'] = true;
+        }
+
+        $total = count($steps);
+        $completed = collect($steps)->where('completed', true)->count();
+        $next = collect($steps)->firstWhere('completed', false);
+
+        return [
+            'steps' => $steps,
+            'completed' => $completed,
+            'total' => $total,
+            'percent' => $total === 0 ? 0 : (int) round(($completed / $total) * 100),
+            'next_label' => $next['label'] ?? __('Setup complete. Review your dashboard, tasks, and reports.'),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $item
+     * @return array{number: int, label: string, completed: bool, current: bool, action_url: ?string}
+     */
+    private function dashboardOnboardingStep(int $number, string $label, ?array $item): array
+    {
+        return [
+            'number' => $number,
+            'label' => $label,
+            'completed' => (bool) ($item['completed'] ?? false),
+            'current' => false,
+            'action_url' => $item['action_url'] ?? null,
+        ];
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function atRiskLocationScorecards(): array

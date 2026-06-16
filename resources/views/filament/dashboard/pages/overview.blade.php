@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     @php
         $data = $this->overviewData();
-        $onboarding = $this->onboardingChecklist();
+        $dashboardOnboarding = $this->dashboardOnboarding();
         $atRiskScorecards = $this->atRiskLocationScorecards();
         $stats = $data['stats'];
         $metadata = $data['metadata'];
@@ -54,53 +54,99 @@
         $largestProfileReviews = max(collect($locationRows)->pluck('profile_review_count')->filter()->all() ?: [0]);
         $ratingDistributionTotal = array_sum($ratingDistribution);
         $riskDistributionTotal = array_sum($riskDistribution);
-        $onboardingProgressPercent = $onboarding === null ? 0 : max(0, min(100, (int) $onboarding['percent']));
-        $nextSetupItem = $onboarding['next'][0] ?? null;
+        $onboardingProgressPercent = $dashboardOnboarding === null ? 0 : max(0, min(100, (int) $dashboardOnboarding['percent']));
     @endphp
 
     <div class="space-y-6">
-        <section class="grid gap-4 xl:grid-cols-3">
-            <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Welcome') }}</p>
-                <h2 class="mt-1 text-lg font-semibold text-gray-950 dark:text-white">{{ __('What needs attention today?') }}</h2>
-                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                    {{ __('Greplio monitors your accessible locations, surfaces review risks, prepares draft replies, and keeps profile growth work visible.') }}
+        <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+            <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Welcome') }}</p>
+            <h2 class="mt-1 text-lg font-semibold text-gray-950 dark:text-white">{{ __('What needs attention today?') }}</h2>
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                {{ __('Greplio monitors your accessible locations, surfaces review risks, prepares draft replies, and keeps profile growth work visible.') }}
+            </p>
+            @if ($metadata['data_source'] === 'no_data')
+                <p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-700/10 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20">
+                    {{ __('Greplio starts working after setup begins. Connect or sync a Google Business Profile to show rating, review count, risks, and growth opportunities.') }}
                 </p>
-                @if ($metadata['data_source'] === 'no_data')
-                    <p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-700/10 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20">
-                        {{ __('Connect or sync a Google Business Profile to show rating and total review count.') }}
-                    </p>
-                @endif
+            @endif
+        </section>
+
+        <section class="rounded-lg border border-amber-300 bg-amber-50/70 p-5 shadow-sm ring-1 ring-amber-200 dark:border-amber-400/30 dark:bg-amber-500/10 dark:ring-amber-400/20" data-greplio-dashboard-start-here data-greplio-getting-started-full-width>
+            <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+                <div class="flex gap-3">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-400/15 dark:text-amber-200 dark:ring-amber-300/20" data-attention-icon>
+                        <x-filament::icon icon="heroicon-o-exclamation-triangle" class="h-5 w-5" />
+                    </div>
+                    <div>
+                        <p class="text-sm font-semibold text-amber-800 dark:text-amber-200">{{ __('Getting started') }}</p>
+                        <h2 class="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{{ __('Finish setting up Greplio') }}</h2>
+                        <p class="mt-2 max-w-3xl text-sm text-gray-700 dark:text-gray-300">
+                            {{ __('Complete these steps to start monitoring reviews, risks, profile performance, replies, and growth opportunities.') }}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="shrink-0 rounded-lg bg-white/80 p-3 text-sm text-gray-700 ring-1 ring-amber-200 dark:bg-gray-950/40 dark:text-gray-200 dark:ring-amber-400/20">
+                    @if ($dashboardOnboarding !== null)
+                        <div class="font-medium">
+                            {{ __('Setup progress: :completed of :total complete / :percent%', [
+                                'completed' => $dashboardOnboarding['completed'],
+                                'total' => $dashboardOnboarding['total'],
+                                'percent' => $onboardingProgressPercent,
+                            ]) }}
+                        </div>
+                        <div class="mt-1">{{ __('Next step: :step', ['step' => $dashboardOnboarding['next_label']]) }}</div>
+                    @else
+                        <div class="font-medium">{{ __('Setup progress: waiting for workspace access') }}</div>
+                    @endif
+                </div>
             </div>
 
-            <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-greplio-dashboard-start-here>
-                <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('Getting started') }}</p>
-                <h2 class="mt-1 text-base font-semibold text-gray-950 dark:text-white">{{ __('Finish setting up Greplio') }}</h2>
-                @if ($onboarding !== null)
-                    <div class="mt-3 flex items-center justify-between text-sm text-gray-600 dark:text-gray-300">
-                        <span>{{ __('Setup progress') }}</span>
-                        <span>{{ __(':completed of :total complete', ['completed' => $onboarding['completed'], 'total' => $onboarding['total']]) }} / {{ $onboardingProgressPercent }}%</span>
+            @if ($dashboardOnboarding !== null)
+                <div class="mt-5">
+                    <div class="h-2 rounded-full bg-white ring-1 ring-amber-200 dark:bg-gray-900 dark:ring-amber-400/20" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $onboardingProgressPercent }}" data-dashboard-setup-progress="{{ $onboardingProgressPercent }}">
+                        <div class="h-2 rounded-full bg-amber-600 dark:bg-amber-400" style="width: {{ $onboardingProgressPercent }}%; min-width: {{ $onboardingProgressPercent > 0 && $onboardingProgressPercent < 100 ? '0.5rem' : '0' }}"></div>
                     </div>
-                    <div class="mt-2 h-2 rounded-full bg-gray-100 dark:bg-gray-800" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $onboardingProgressPercent }}" data-dashboard-setup-progress="{{ $onboardingProgressPercent }}">
-                        <div class="h-2 rounded-full bg-teal-600" style="width: {{ $onboardingProgressPercent }}%; min-width: {{ $onboardingProgressPercent > 0 && $onboardingProgressPercent < 100 ? '0.5rem' : '0' }}"></div>
-                    </div>
-                    <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">
-                        @if (($nextSetupItem['key'] ?? null) === 'google_profile')
-                            {{ __('Next: Connect or sync your Google Business Profile') }}
-                        @elseif ($nextSetupItem !== null)
-                            {{ __('Next: :step', ['step' => $nextSetupItem['title']]) }}
-                        @else
-                            {{ __('Setup complete. Review your dashboard, tasks, and reports.') }}
-                        @endif
-                    </p>
-                @else
-                    <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">{{ __('Greplio is starting monitoring after locations are connected.') }}</p>
-                @endif
-                <a href="{{ \App\Filament\Dashboard\Pages\SetupGreplio::getUrl() }}" class="mt-4 inline-flex items-center rounded-md bg-gray-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
+                </div>
+
+                <ol class="mt-5 grid gap-3 lg:grid-cols-3">
+                    @foreach ($dashboardOnboarding['steps'] as $step)
+                        <li class="rounded-lg border p-3 {{ $step['completed'] ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-500/10 dark:text-emerald-100' : ($step['current'] ? 'border-amber-300 bg-white text-gray-950 shadow-sm dark:border-amber-400/30 dark:bg-gray-950 dark:text-white' : 'border-gray-200 bg-white/70 text-gray-700 dark:border-gray-800 dark:bg-gray-950/40 dark:text-gray-300') }}">
+                            <div class="flex items-start gap-3">
+                                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold {{ $step['completed'] ? 'bg-emerald-600 text-white' : ($step['current'] ? 'bg-amber-600 text-white dark:bg-amber-400 dark:text-gray-950' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300') }}">
+                                    @if ($step['completed'])
+                                        <x-filament::icon icon="heroicon-o-check" class="h-4 w-4" />
+                                    @else
+                                        {{ $step['number'] }}
+                                    @endif
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="text-sm font-medium">{{ $step['label'] }}</div>
+                                    <div class="mt-1 text-xs {{ $step['completed'] ? 'text-emerald-700 dark:text-emerald-200' : ($step['current'] ? 'text-amber-700 dark:text-amber-200' : 'text-gray-500 dark:text-gray-400') }}">
+                                        {{ $step['completed'] ? __('Complete') : ($step['current'] ? __('Next step') : __('Pending')) }}
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
+            @else
+                <p class="mt-5 rounded-md bg-white px-3 py-2 text-sm text-gray-700 ring-1 ring-amber-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-amber-400/20">
+                    {{ __('Greplio starts working after setup begins.') }}
+                </p>
+            @endif
+
+            <div class="mt-5 flex flex-wrap gap-3">
+                <a href="{{ \App\Filament\Dashboard\Pages\SetupGreplio::getUrl() }}" class="inline-flex items-center rounded-md bg-gray-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
                     {{ __('Open setup guide') }}
                 </a>
+                <a href="{{ \App\Filament\Dashboard\Pages\GreplioDocumentation::getUrl() }}" class="inline-flex items-center rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-amber-50 dark:border-amber-400/30 dark:bg-gray-950 dark:text-gray-100 dark:hover:bg-amber-400/10">
+                    {{ __('Learn how Greplio works') }}
+                </a>
             </div>
+        </section>
 
+        <section class="grid gap-4 xl:grid-cols-2">
             <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-what-needs-attention>
                 <p class="text-sm font-medium text-teal-700 dark:text-teal-300">{{ __('What needs attention') }}</p>
                 <h2 class="mt-1 text-base font-semibold text-gray-950 dark:text-white">{{ __('Action queue') }}</h2>
@@ -118,6 +164,41 @@
                             {{ __('No open risk alerts. Greplio will flag reviews that may need attention.') }}
                         </p>
                     @endforelse
+                </div>
+            </div>
+
+            <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-recent-reviews-table>
+                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Recent synced reviews') }}</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Rows come from synced reviews, not the official profile-level aggregate rating.') }}</p>
+                <div class="mt-4 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-gray-200 dark:border-gray-800">
+                                <th class="py-2 pr-3">{{ __('Date') }}</th>
+                                <th class="py-2 pr-3">{{ __('Location') }}</th>
+                                <th class="py-2 pr-3">{{ __('Rating') }}</th>
+                                <th class="py-2 pr-3">{{ __('Review excerpt') }}</th>
+                                <th class="py-2 pr-3">{{ __('Status') }}</th>
+                                <th class="py-2 pr-3">{{ __('Risk') }}</th>
+                                <th class="py-2 pr-3">{{ __('Reply draft status') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($data['recent_reviews'] as $review)
+                                <tr class="border-b border-gray-100 dark:border-gray-800">
+                                    <td class="py-2 pr-3">{{ $review['reviewed_at'] ? \Illuminate\Support\Carbon::parse($review['reviewed_at'])->toDateString() : __('Unknown') }}</td>
+                                    <td class="py-2 pr-3">{{ $review['location'] }}</td>
+                                    <td class="py-2 pr-3">{{ $review['rating'] }}</td>
+                                    <td class="py-2 pr-3">{{ $review['excerpt'] }}</td>
+                                    <td class="py-2 pr-3">{{ $review['is_answered'] ? __('Answered') : __('Unanswered') }}</td>
+                                    <td class="py-2 pr-3">{{ $review['is_risky'] ? __('Needs attention') : __('Normal') }}</td>
+                                    <td class="py-2 pr-3">{{ __('Drafts require human review') }}</td>
+                                </tr>
+                            @empty
+                                <tr><td class="py-3 text-gray-500" colspan="7">{{ __('Reviews appear after the first review sync completes.') }}</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </section>
@@ -321,41 +402,6 @@
                     <dd class="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{{ $stats['high_priority_seo_suggestions'] }}</dd>
                 </div>
             </dl>
-        </section>
-
-        <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-recent-reviews-table>
-            <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Recent synced reviews') }}</h2>
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Rows come from synced reviews, not the official profile-level aggregate rating.') }}</p>
-            <div class="mt-4 overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead>
-                        <tr class="border-b border-gray-200 dark:border-gray-800">
-                            <th class="py-2 pr-3">{{ __('Date') }}</th>
-                            <th class="py-2 pr-3">{{ __('Location') }}</th>
-                            <th class="py-2 pr-3">{{ __('Rating') }}</th>
-                            <th class="py-2 pr-3">{{ __('Review excerpt') }}</th>
-                            <th class="py-2 pr-3">{{ __('Status') }}</th>
-                            <th class="py-2 pr-3">{{ __('Risk') }}</th>
-                            <th class="py-2 pr-3">{{ __('Reply draft status') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($data['recent_reviews'] as $review)
-                            <tr class="border-b border-gray-100 dark:border-gray-800">
-                                <td class="py-2 pr-3">{{ $review['reviewed_at'] ? \Illuminate\Support\Carbon::parse($review['reviewed_at'])->toDateString() : __('Unknown') }}</td>
-                                <td class="py-2 pr-3">{{ $review['location'] }}</td>
-                                <td class="py-2 pr-3">{{ $review['rating'] }}</td>
-                                <td class="py-2 pr-3">{{ $review['excerpt'] }}</td>
-                                <td class="py-2 pr-3">{{ $review['is_answered'] ? __('Answered') : __('Unanswered') }}</td>
-                                <td class="py-2 pr-3">{{ $review['is_risky'] ? __('Needs attention') : __('Normal') }}</td>
-                                <td class="py-2 pr-3">{{ __('Drafts require human review') }}</td>
-                            </tr>
-                        @empty
-                            <tr><td class="py-3 text-gray-500" colspan="7">{{ __('Reviews appear after the first review sync completes.') }}</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
         </section>
 
         <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-location-profile-status-table>

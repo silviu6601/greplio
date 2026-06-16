@@ -20,8 +20,14 @@ class GreplioOnboardingDashboardTest extends FeatureTest
 
         Livewire::test(Overview::class)
             ->assertSee('Finish setting up Greplio')
-            ->assertSee('0 of 8 complete')
-            ->assertSee('Next: Connect or sync your Google Business Profile');
+            ->assertSee('Setup progress: 0 of 6 complete / 0%')
+            ->assertSee('Next step: Connect Google Business Profile')
+            ->assertSee('Connect Google Business Profile')
+            ->assertSee('Confirm location details')
+            ->assertSee('Choose industry')
+            ->assertSee('Set brand voice')
+            ->assertSee('Create QR review assets')
+            ->assertSee('Configure review requests and team setup');
     }
 
     public function test_dashboard_widget_updates_progress(): void
@@ -34,8 +40,8 @@ class GreplioOnboardingDashboardTest extends FeatureTest
 
         Livewire::test(Overview::class)
             ->assertSee('Finish setting up Greplio')
-            ->assertSee('2 of 8 complete')
-            ->assertSee('25%');
+            ->assertSee('Setup progress: 1 of 6 complete / 17%')
+            ->assertSee('17%');
     }
 
     public function test_dashboard_widget_is_hidden_for_restricted_user(): void
@@ -49,6 +55,21 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         Livewire::test(Overview::class)
             ->assertSee('View reports and trends')
             ->assertDontSee('Connect Google Business Profile');
+    }
+
+    public function test_dashboard_onboarding_order_prioritizes_getting_started(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(Overview::class)->html();
+
+        $this->assertLessThan(strpos($html, 'data-what-needs-attention'), strpos($html, 'data-greplio-getting-started-full-width'));
+        $this->assertLessThan(strpos($html, 'data-overview-kpi-cards'), strpos($html, 'data-greplio-getting-started-full-width'));
+        $this->assertStringContainsString('data-attention-icon', $html);
+        $this->assertStringContainsString('data-greplio-getting-started-full-width', $html);
     }
 
     private function actingAsDashboardUser($user, $tenant): void

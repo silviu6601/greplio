@@ -90,10 +90,14 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         Livewire::test(Overview::class)
             ->assertSee('Finish setting up Greplio')
-            ->assertSee('Next: Connect or sync your Google Business Profile')
+            ->assertSee('Setup progress: 0 of 6 complete / 0%')
+            ->assertSee('Next step: Connect Google Business Profile')
+            ->assertSee('Create QR review assets')
+            ->assertSee('Configure review requests and team setup')
             ->assertSee('Open setup guide')
+            ->assertSee('Learn how Greplio works')
             ->assertSee('What needs attention')
-            ->assertDontSee('How Greplio works');
+            ->assertSee('Recent synced reviews');
     }
 
     public function test_dashboard_registers_welcome_and_getting_started_cards(): void
