@@ -16,8 +16,6 @@ use App\Models\ReputationTask;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewReportabilityAnalysis;
-use App\Models\ReviewRequestAsset;
-use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRiskAlert;
 use App\Models\ReviewSyncRun;
 use App\Models\Tenant;
@@ -49,7 +47,6 @@ class GreplioDashboardMetricsService
         $snapshots = $this->latestSnapshots($tenant, $locationIds);
         $reviews = $this->reviewQuery($tenant, $locationIds);
         $periodReviews = (clone $reviews)->whereBetween('created_at', [$start, $end]);
-        $previousPeriodReviews = (clone $reviews)->whereBetween('created_at', $this->previousPeriod($start, $end));
         $activityOverTime = $this->reviewActivityOverTime($tenant, $locationIds, $start, $end);
         $locationsMissingSnapshots = collect($locationIds)
             ->reject(fn (int $id): bool => $snapshots->has($id))
@@ -67,24 +64,17 @@ class GreplioDashboardMetricsService
             ->count();
 
         return [
-            'reputation_score' => $this->reputationScore($snapshots, $tenant, $locationIds, $start, $end),
             'stats' => [
                 'canonical_average_rating' => $this->canonicalAverageRating($snapshots),
-                'google_rating' => $this->canonicalAverageRating($snapshots),
                 'canonical_total_reviews' => $snapshots->sum(fn (BusinessProfileSnapshot $snapshot): int => (int) ($snapshot->review_count ?? 0)),
-                'google_total_reviews' => $snapshots->sum(fn (BusinessProfileSnapshot $snapshot): int => (int) ($snapshot->review_count ?? 0)),
                 'profile_snapshot_count' => $profileSnapshotCount,
                 'locations_missing_profile_snapshot' => count($locationsMissingSnapshots),
                 'last_profile_sync_at' => $lastProfileSyncAt,
                 'last_review_sync_at' => $lastReviewSyncAt,
                 'new_reviews_in_period' => (clone $periodReviews)->count(),
-                'new_reviews_current_period' => (clone $periodReviews)->count(),
-                'new_reviews_previous_period' => (clone $previousPeriodReviews)->count(),
-                'new_review_change_percent' => $this->percentChange((clone $previousPeriodReviews)->count(), (clone $periodReviews)->count()),
                 'unanswered_reviews' => (clone $reviews)->where('is_answered', false)->count(),
                 'risky_reviews' => (clone $reviews)->where('is_risky', true)->count(),
                 'open_risk_alerts' => $this->openRiskAlertsQuery($tenant, $locationIds)->count(),
-                'urgent_risk_alerts' => $this->openRiskAlertsQuery($tenant, $locationIds)->whereIn('severity', ['high', 'critical'])->count(),
                 'high_critical_alerts' => $this->openRiskAlertsQuery($tenant, $locationIds)->whereIn('severity', ['high', 'critical'])->count(),
                 'pending_reply_drafts' => $this->pendingReplyDraftsQuery($tenant, $locationIds)->count(),
                 'reportable_reviews' => ReviewReportabilityAnalysis::query()
@@ -119,12 +109,6 @@ class GreplioDashboardMetricsService
                     ->where(fn (Builder $query): Builder => $query->whereNull('total_photos')->orWhere('total_photos', '<', 5)->orWhere('main_image_present', false))
                     ->distinct('location_id')
                     ->count('location_id'),
-                'qr_scans' => null,
-                'review_requests_sent' => ReviewRequestCampaignRecipient::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->whereIn('location_id', $locationIds)
-                    ->whereBetween('sent_at', [$start, $end])
-                    ->count(),
             ],
             'metadata' => [
                 'data_source' => $profileSnapshotCount > 0 ? 'business_profile_snapshot' : 'no_data',
@@ -136,14 +120,11 @@ class GreplioDashboardMetricsService
                 'last_review_sync_at' => $lastReviewSyncAt,
                 'enough_trend_data' => collect($activityOverTime)->where('review_count', '>', 0)->count() > 1,
                 'enough_distribution_data' => $this->ratingDistribution($snapshots) !== [],
-                'enough_rating_trend_data' => count($this->ratingTrend($tenant, $locationIds)) > 1,
             ],
             'recent_reviews' => $this->recentReviews($tenant, $locationIds),
             'what_needs_attention' => $this->whatNeedsAttention($tenant, $locationIds, count($locationsMissingSnapshots)),
             'recent_activity' => $this->recentActivity($tenant, $locationIds),
             'review_activity_over_time' => $activityOverTime,
-            'rating_trend' => $this->ratingTrend($tenant, $locationIds),
-            'growth_summary' => $this->growthSummary($tenant, $locationIds, $end),
             'rating_distribution' => $this->ratingDistribution($snapshots),
             'review_status_distribution' => [
                 'answered' => (clone $reviews)->where('is_answered', true)->count(),
@@ -151,8 +132,6 @@ class GreplioDashboardMetricsService
             ],
             'risk_distribution' => $this->riskDistribution($tenant, $locationIds),
             'locations' => $this->locationPerformance($tenant, $locations, $snapshots, $start, $end),
-            'growth_funnel' => $this->growthFunnel($tenant, $locationIds, $start, $end, (clone $periodReviews)->count()),
-            'profile_health' => $this->profileHealth($tenant, $locationIds, $profileSnapshotCount, $staleProfileSnapshotCount),
             'locations_missing_profile_snapshot' => $locations
                 ->whereIn('id', $locationsMissingSnapshots)
                 ->map(fn (Location $location): array => ['id' => $location->id, 'name' => $location->name])
@@ -206,116 +185,6 @@ class GreplioDashboardMetricsService
         $weightedRating = $snapshots->sum(fn (BusinessProfileSnapshot $snapshot): float => (float) ($snapshot->rating ?? 0) * (int) ($snapshot->review_count ?? 0));
 
         return round($weightedRating / $weightedReviewCount, 2);
-    }
-
-    /**
-     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
-     */
-    private function previousPeriod(CarbonImmutable $start, CarbonImmutable $end): array
-    {
-        $days = max(1, (int) $start->diffInDays($end) + 1);
-        $previousEnd = $start->subSecond();
-
-        return [$previousEnd->subDays($days - 1)->startOfDay(), $previousEnd];
-    }
-
-    private function percentChange(int $previous, int $current): ?float
-    {
-        if ($previous === 0) {
-            return $current === 0 ? null : 100.0;
-        }
-
-        return round((($current - $previous) / $previous) * 100, 1);
-    }
-
-    /**
-     * @param  array<int, int>  $locationIds
-     * @return array<int, array<string, mixed>>
-     */
-    private function growthSummary(Tenant $tenant, array $locationIds, CarbonImmutable $end): array
-    {
-        return collect([
-            ['label' => '24h', 'days' => 1, 'previous_label' => __('previous 24h')],
-            ['label' => '7d', 'days' => 7, 'previous_label' => __('previous 7d')],
-            ['label' => '31d', 'days' => 31, 'previous_label' => __('previous 31d')],
-        ])->map(function (array $window) use ($tenant, $locationIds, $end): array {
-            $days = (int) $window['days'];
-            $currentStart = $end->subDays($days)->addSecond();
-            $previousEnd = $currentStart->subSecond();
-            $previousStart = $previousEnd->subDays($days)->addSecond();
-
-            $metric = function (string $key, int $current, int $previous): array {
-                return [
-                    'key' => $key,
-                    'current' => $current,
-                    'previous' => $previous,
-                    'delta' => $current - $previous,
-                    'percent_delta' => $this->percentChange($previous, $current),
-                    'state' => $previous === 0 ? ($current === 0 ? 'no_prior_data' : 'started_tracking') : 'compared',
-                ];
-            };
-
-            return [
-                'label' => (string) $window['label'],
-                'previous_label' => (string) $window['previous_label'],
-                'metrics' => [
-                    'new_reviews' => $metric(
-                        'new_reviews',
-                        $this->reviewQuery($tenant, $locationIds)->whereBetween('created_at', [$currentStart, $end])->count(),
-                        $this->reviewQuery($tenant, $locationIds)->whereBetween('created_at', [$previousStart, $previousEnd])->count(),
-                    ),
-                    'unanswered_reviews' => $metric(
-                        'unanswered_reviews',
-                        $this->reviewQuery($tenant, $locationIds)->whereBetween('created_at', [$currentStart, $end])->where('is_answered', false)->count(),
-                        $this->reviewQuery($tenant, $locationIds)->whereBetween('created_at', [$previousStart, $previousEnd])->where('is_answered', false)->count(),
-                    ),
-                    'risk_alerts' => $metric(
-                        'risk_alerts',
-                        $this->openRiskAlertsQuery($tenant, $locationIds)->whereBetween('created_at', [$currentStart, $end])->count(),
-                        $this->openRiskAlertsQuery($tenant, $locationIds)->whereBetween('created_at', [$previousStart, $previousEnd])->count(),
-                    ),
-                    'tasks_completed' => $metric(
-                        'tasks_completed',
-                        ReputationTask::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->where('status', ReputationTaskStatus::COMPLETED)->whereBetween('completed_at', [$currentStart, $end])->count(),
-                        ReputationTask::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->where('status', ReputationTaskStatus::COMPLETED)->whereBetween('completed_at', [$previousStart, $previousEnd])->count(),
-                    ),
-                    'review_requests_sent' => $metric(
-                        'review_requests_sent',
-                        ReviewRequestCampaignRecipient::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->whereBetween('sent_at', [$currentStart, $end])->count(),
-                        ReviewRequestCampaignRecipient::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->whereBetween('sent_at', [$previousStart, $previousEnd])->count(),
-                    ),
-                    'qr_scans' => null,
-                ],
-            ];
-        })->all();
-    }
-
-    /**
-     * @param  Collection<int, BusinessProfileSnapshot>  $snapshots
-     * @param  array<int, int>  $locationIds
-     */
-    private function reputationScore(Collection $snapshots, Tenant $tenant, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): ?int
-    {
-        $rating = $this->canonicalAverageRating($snapshots);
-
-        if ($rating === null) {
-            return null;
-        }
-
-        $newReviews = $this->reviewQuery($tenant, $locationIds)->whereBetween('created_at', [$start, $end])->count();
-        $unanswered = $this->reviewQuery($tenant, $locationIds)->where('is_answered', false)->count();
-        $urgentAlerts = $this->openRiskAlertsQuery($tenant, $locationIds)->whereIn('severity', ['high', 'critical'])->count();
-        $taskCompletionRate = $this->taskCompletionRate($tenant, $locationIds, $start, $end);
-        $profileScore = $snapshots->isEmpty() ? 0 : max(0, 100 - ($this->locationsNeedingProfileAttention($locationIds, $snapshots) * 15));
-
-        return (int) round(
-            (min(100, max(0, ($rating / 5) * 100)) * 0.35)
-            + (min(100, $newReviews * 10) * 0.20)
-            + (max(0, 100 - ($unanswered * 10)) * 0.15)
-            + (max(0, 100 - ($urgentAlerts * 20)) * 0.15)
-            + (($taskCompletionRate ?? ($this->openTasksQuery($tenant, $locationIds)->exists() ? 50 : 100)) * 0.10)
-            + ($profileScore * 0.05)
-        );
     }
 
     /**
@@ -667,81 +536,5 @@ class GreplioDashboardMetricsService
             ->sortByDesc('profile_review_count')
             ->values()
             ->all();
-    }
-
-    /**
-     * @param  array<int, int>  $locationIds
-     * @return array<int, array{label: string, rating: ?float, review_count: int}>
-     */
-    private function ratingTrend(Tenant $tenant, array $locationIds): array
-    {
-        return BusinessProfileSnapshot::query()
-            ->where('tenant_id', $tenant->id)
-            ->whereIn('location_id', $locationIds)
-            ->whereNotNull('synced_at')
-            ->orderBy('synced_at')
-            ->get(['rating', 'review_count', 'synced_at'])
-            ->groupBy(fn (BusinessProfileSnapshot $snapshot): string => $snapshot->synced_at?->toDateString() ?? '')
-            ->filter(fn (Collection $snapshots, string $date): bool => $date !== '')
-            ->map(function (Collection $snapshots, string $date): array {
-                $reviewCount = $snapshots->sum(fn (BusinessProfileSnapshot $snapshot): int => (int) ($snapshot->review_count ?? 0));
-                $rating = $reviewCount === 0
-                    ? null
-                    : round($snapshots->sum(fn (BusinessProfileSnapshot $snapshot): float => (float) ($snapshot->rating ?? 0) * (int) ($snapshot->review_count ?? 0)) / $reviewCount, 2);
-
-                return [
-                    'label' => CarbonImmutable::parse($date)->format('M j'),
-                    'rating' => $rating,
-                    'review_count' => $reviewCount,
-                ];
-            })
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @param  array<int, int>  $locationIds
-     * @return array<int, array{label: string, value: ?int, available: bool, source: string}>
-     */
-    private function growthFunnel(Tenant $tenant, array $locationIds, CarbonImmutable $start, CarbonImmutable $end, int $newReviews): array
-    {
-        $sent = ReviewRequestCampaignRecipient::query()
-            ->where('tenant_id', $tenant->id)
-            ->whereIn('location_id', $locationIds)
-            ->whereBetween('sent_at', [$start, $end])
-            ->count();
-        $hasQrAssets = ReviewRequestAsset::query()
-            ->where('tenant_id', $tenant->id)
-            ->whereIn('location_id', $locationIds)
-            ->exists();
-
-        return [
-            ['label' => __('Review requests sent'), 'value' => $sent, 'available' => $sent > 0, 'source' => __('Review request recipients')],
-            ['label' => __('QR / link scans'), 'value' => null, 'available' => false, 'source' => $hasQrAssets ? __('Tracking begins after QR assets are used') : __('QR assets not used yet')],
-            ['label' => __('New reviews'), 'value' => $newReviews, 'available' => $newReviews > 0, 'source' => __('Synced reviews')],
-        ];
-    }
-
-    /**
-     * @param  array<int, int>  $locationIds
-     * @return array<string, mixed>
-     */
-    private function profileHealth(Tenant $tenant, array $locationIds, int $profileSnapshotCount, int $staleProfileSnapshotCount): array
-    {
-        $openSuggestions = $this->openSeoSuggestionsQuery($tenant, $locationIds)->count();
-        $locationsNeedingPhotos = LocationSeoSnapshot::query()
-            ->where('tenant_id', $tenant->id)
-            ->whereIn('location_id', $locationIds)
-            ->where(fn (Builder $query): Builder => $query->whereNull('total_photos')->orWhere('total_photos', '<', 5)->orWhere('main_image_present', false))
-            ->distinct('location_id')
-            ->count('location_id');
-
-        return [
-            'score' => $profileSnapshotCount === 0 ? null : max(0, 100 - ($staleProfileSnapshotCount * 15) - ($openSuggestions * 5) - ($locationsNeedingPhotos * 10)),
-            'missing_photos' => $locationsNeedingPhotos,
-            'stale_profiles' => $staleProfileSnapshotCount,
-            'open_seo_suggestions' => $openSuggestions,
-            'sync_status' => $this->profileSyncStatus($locationIds, $profileSnapshotCount, $staleProfileSnapshotCount),
-        ];
     }
 }
