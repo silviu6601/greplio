@@ -40,8 +40,6 @@ class LocationSeoSuggestionResource extends Resource
 
     protected static ?int $navigationSort = 20;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     public static function form(Schema $schema): Schema
     {
         return $schema->components([]);
@@ -189,12 +187,12 @@ class LocationSeoSuggestionResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Locations');
+        return __('Growth Assets');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('SEO Suggestions');
+        return __('Location SEO Suggestions');
     }
 
     public static function getPluralModelLabel(): string

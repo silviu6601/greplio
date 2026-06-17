@@ -28,8 +28,6 @@ class BusinessProfileSnapshotResource extends Resource
 
     protected static ?int $navigationSort = 20;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     public static function form(Schema $schema): Schema
     {
         return BusinessProfileSnapshotForm::configure($schema);
@@ -115,7 +113,7 @@ class BusinessProfileSnapshotResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Locations');
+        return __('Google Profiles & Locations');
     }
 
     public static function getNavigationLabel(): string

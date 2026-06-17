@@ -35,11 +35,6 @@ class Overview extends Page
 
     protected string $view = 'filament.dashboard.pages.overview';
 
-    public static function shouldRegisterNavigation(): bool
-    {
-        return false;
-    }
-
     public string $period = 'monthly';
 
     public ?string $date_from = null;

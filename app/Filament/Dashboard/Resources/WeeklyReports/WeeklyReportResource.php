@@ -28,8 +28,6 @@ class WeeklyReportResource extends Resource
 
     protected static ?int $navigationSort = 20;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     public static function form(Schema $schema): Schema
     {
         return WeeklyReportForm::configure($schema);
@@ -119,7 +117,7 @@ class WeeklyReportResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Reports');
+        return __('Reputation Overview');
     }
 
     public static function getNavigationLabel(): string

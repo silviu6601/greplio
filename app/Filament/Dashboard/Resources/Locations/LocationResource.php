@@ -33,8 +33,6 @@ class LocationResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Schema $schema): Schema
@@ -95,12 +93,12 @@ class LocationResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Locations');
+        return __('Google Profiles & Locations');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('All Locations');
+        return __('Locations');
     }
 
     public static function getPluralModelLabel(): string

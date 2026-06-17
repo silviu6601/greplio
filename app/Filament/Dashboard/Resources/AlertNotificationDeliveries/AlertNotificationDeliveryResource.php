@@ -25,8 +25,6 @@ class AlertNotificationDeliveryResource extends Resource
 
     protected static ?int $navigationSort = 40;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     public static function infolist(Schema $schema): Schema
     {
         return AlertNotificationDeliveryInfolist::configure($schema);
@@ -112,17 +110,17 @@ class AlertNotificationDeliveryResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Alerts & Tasks');
+        return __('Operations');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Notifications');
+        return __('Greplio Notifications');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Notifications');
+        return __('Greplio Notifications');
     }
 
     public static function getModelLabel(): string

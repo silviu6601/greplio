@@ -47,8 +47,6 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     protected static ?int $navigationSort = 15;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     public static function form(Schema $schema): Schema
     {
         return $schema->components([]);
@@ -300,7 +298,7 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Reviews');
+        return __('Review Management');
     }
 
     public static function getNavigationLabel(): string

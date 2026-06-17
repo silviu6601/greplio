@@ -46,8 +46,6 @@ class ReviewResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?string $recordTitleAttribute = 'reviewer_name';
 
     public static function form(Schema $schema): Schema
@@ -386,7 +384,7 @@ class ReviewResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Reviews');
+        return __('Review Management');
     }
 
     public static function getNavigationBadge(): ?string
@@ -410,7 +408,7 @@ class ReviewResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('All Reviews');
+        return __('Reviews');
     }
 
     public static function getPluralModelLabel(): string

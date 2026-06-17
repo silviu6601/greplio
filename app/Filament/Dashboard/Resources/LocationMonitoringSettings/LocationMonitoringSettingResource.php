@@ -83,7 +83,8 @@ class LocationMonitoringSettingResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return false;
+        return (auth()->user()?->isAdmin() ?? false)
+            || filter_var(config('services.dataforseo.debug', false), FILTER_VALIDATE_BOOL);
     }
 
     public static function getNavigationLabel(): string

@@ -19,11 +19,6 @@ class SetupGreplio extends Page
 
     protected string $view = 'filament.dashboard.pages.setup-greplio';
 
-    public static function shouldRegisterNavigation(): bool
-    {
-        return false;
-    }
-
     public static function getNavigationLabel(): string
     {
         return __('Setup Greplio');

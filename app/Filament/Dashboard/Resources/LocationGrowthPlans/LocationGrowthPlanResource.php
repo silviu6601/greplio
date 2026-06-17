@@ -30,8 +30,6 @@ class LocationGrowthPlanResource extends Resource
 
     protected static ?int $navigationSort = 22;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -106,11 +104,11 @@ class LocationGrowthPlanResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Locations');
+        return __('Growth Assets');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Growth Plans');
+        return __('Location Growth Plans');
     }
 }

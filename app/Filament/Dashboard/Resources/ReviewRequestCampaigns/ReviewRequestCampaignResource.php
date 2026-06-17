@@ -55,8 +55,6 @@ class ReviewRequestCampaignResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -397,7 +395,7 @@ class ReviewRequestCampaignResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Review Growth');
+        return __('Growth Assets');
     }
 
     public static function getNavigationLabel(): string

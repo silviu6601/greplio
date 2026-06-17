@@ -46,8 +46,6 @@ class ReputationTaskResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?string $recordTitleAttribute = 'title';
 
     public static function form(Schema $schema): Schema
@@ -332,7 +330,7 @@ class ReputationTaskResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Alerts & Tasks');
+        return __('Operations');
     }
 
     public static function getNavigationLabel(): string

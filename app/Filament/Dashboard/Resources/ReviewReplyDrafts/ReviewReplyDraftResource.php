@@ -47,8 +47,6 @@ class ReviewReplyDraftResource extends Resource
 
     protected static ?int $navigationSort = 30;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -795,7 +793,7 @@ class ReviewReplyDraftResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Reviews');
+        return __('Review Management');
     }
 
     public static function getNavigationBadge(): ?string
@@ -819,7 +817,7 @@ class ReviewReplyDraftResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('AI Drafts');
+        return __('Reply Drafts');
     }
 
     public static function getPluralModelLabel(): string

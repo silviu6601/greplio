@@ -109,11 +109,11 @@ class ReviewRequestTemplateResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Review Growth');
+        return __('Growth Assets');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Templates');
+        return __('Review Request Templates');
     }
 }

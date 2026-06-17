@@ -35,8 +35,6 @@ class ReviewRiskAlertResource extends Resource
 
     protected static ?int $navigationSort = 20;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -258,7 +256,7 @@ class ReviewRiskAlertResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Alerts & Tasks');
+        return __('Review Management');
     }
 
     public static function getNavigationBadge(): ?string

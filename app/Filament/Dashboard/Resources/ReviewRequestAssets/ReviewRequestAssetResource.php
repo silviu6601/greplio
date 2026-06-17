@@ -40,8 +40,6 @@ class ReviewRequestAssetResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?string $recordTitleAttribute = 'asset_type';
 
     public static function form(Schema $schema): Schema
@@ -200,12 +198,12 @@ class ReviewRequestAssetResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Review Growth');
+        return __('Growth Assets');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('QR Assets');
+        return __('QR Review Assets');
     }
 
     public static function getPluralModelLabel(): string

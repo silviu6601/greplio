@@ -8,7 +8,6 @@ use App\Filament\Dashboard\Pages\CreateWorkspace;
 use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\TenantSettings;
 use App\Filament\Dashboard\Pages\TwoFactorAuth\TwoFactorAuth;
-use App\Filament\Dashboard\Support\DashboardNavigation;
 use App\Filament\Dashboard\Widgets\GreplioAttentionWidget;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Filament\Dashboard\Widgets\ReviewOperationsOverviewWidget;
@@ -21,7 +20,6 @@ use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Navigation\NavigationBuilder;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -109,23 +107,30 @@ class DashboardPanelProvider extends PanelProvider
             })
             ->navigationGroups([
                 NavigationGroup::make()
-                    ->label(__('Command Center')),
+                    ->label(__('Start Here')),
                 NavigationGroup::make()
-                    ->label(__('Reviews')),
+                    ->label(__('Reputation Overview')),
                 NavigationGroup::make()
-                    ->label(__('Alerts & Tasks')),
+                    ->label(__('Review Management')),
                 NavigationGroup::make()
-                    ->label(__('Review Growth')),
+                    ->label(__('Google Profiles & Locations')),
                 NavigationGroup::make()
-                    ->label(__('Locations')),
+                    ->label(__('Growth Assets')),
                 NavigationGroup::make()
-                    ->label(__('Reports')),
+                    ->label(__('Operations')),
                 NavigationGroup::make()
-                    ->label(__('Team')),
+                    ->label(__('Team Management'))
+                    ->collapsed(),
                 NavigationGroup::make()
-                    ->label(__('Settings')),
+                    ->label(__('Settings'))
+                    ->collapsed(),
+                NavigationGroup::make()
+                    ->label(__('Billing'))
+                    ->collapsed(),
+                NavigationGroup::make()
+                    ->label(__('Documentation'))
+                    ->collapsed(),
             ])
-            ->navigation(fn (NavigationBuilder $builder): NavigationBuilder => $builder->groups(DashboardNavigation::hybridGroups()))
             ->renderHook(
                 PanelsRenderHook::BODY_START,
                 fn (): string => Blade::render("@livewire('announcement.view', ['placement' => '".AnnouncementPlacement::USER_DASHBOARD->value."'])")

@@ -55,23 +55,12 @@
                 ],
                 __('Reports and alerts') => [
                     __('HQ reports summarize ratings, reviews, risks, and tasks.'),
-                    __('Alerts and Risk Alerts show what needs attention.'),
-                    __('Notifications show delivered in-app alerts and unread items.'),
-                ],
-                __('Navigation') => [
-                    __('Use Command Center for what needs attention today.'),
-                    __('Use Reviews for All Reviews, Needs Reply, AI Drafts, and Reportable Reviews.'),
-                    __('Use Alerts & Tasks for Alerts, Risk Alerts, Staff Tasks, and Notifications.'),
-                    __('Use Review Growth for QR Assets, Review Requests, and Templates.'),
-                    __('Use Locations for All Locations, Google Profiles, SEO Suggestions, and Growth Plans.'),
-                    __('Use Reports for HQ reports.'),
-                    __('Use Team for users, invitations, teams, and roles when they are enabled.'),
-                    __('Use Settings for brand voice, AI replies, industry setup, notification preferences, billing, documentation, and advanced tools when allowed.'),
+                    __('Alerts show what needs attention.'),
                 ],
                 __('Billing and location limits') => [
                     __('Plans are based on monitored locations.'),
                     __('Users do not increase the location limit.'),
-                    __('Billing is reachable from Settings when your plan and permissions allow it.'),
+                    __('Billing pages show orders, subscriptions, and payments.'),
                 ],
                 __('When a page is empty') => [
                     __('Empty pages usually mean data has not synced yet or setup is not complete.'),

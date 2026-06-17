@@ -2,15 +2,13 @@
 
 ## First-Use Flow
 
-After checkout, a paid tenant owner should open the tenant dashboard and see a hybrid customer sidebar: `Command Center`, `Reviews`, `Alerts & Tasks`, `Review Growth`, `Locations`, `Reports`, `Team`, and `Settings`.
-
-`Setup Greplio` is no longer a top-level sidebar item in Phase 1. It remains route-accessible and is linked from the Command Center setup card.
+After checkout, a paid tenant owner should open the tenant dashboard and see `Setup Greplio` under `Start Here`. The `Start Here` navigation group appears above Team Management.
 
 The dashboard opens with an onboarding-first hero. The primary action is `Connect Google Business Profile`, with `View setup guide` as the secondary action. KPI waiting states appear before the lower action/activity summaries so new tenants understand metrics populate after setup and sync.
 
 The dashboard also shows a compact `What needs attention` summary, canonical Google rating/review KPI cards, and recent monitoring activity. Official Google rating and total Google reviews must come from the latest Business Profile snapshot. Synced review rows are used for recent reviews, new reviews, unanswered reviews, risks, reply drafts, themes, and activity, but not for the official aggregate rating/count unless the UI clearly labels them as a synced sample.
 
-While setup is incomplete, dashboard setup guidance stays compact and action-first. The full explanation belongs on `Setup Greplio` and `How Greplio Works`, not inline on the dashboard.
+While setup is incomplete, dashboard setup guidance stays compact and action-first. The full explanation belongs on `Setup Greplio` and `Documentation` > `How Greplio Works`, not inline on the dashboard.
 
 The first action is always: `Connect Google Business Profile`.
 
@@ -53,9 +51,9 @@ Important first-use empty states point back to connecting a Google Business Prof
 - Numbered setup tiles explain what each step does and what happens next.
 - Page subtitles are short, one-sentence explanations of what the page does and what to expect.
 - Setup Greplio includes `How Greplio works`.
-- Setup Greplio includes subtitles for Command Center, Reviews, Alerts & Tasks, Review Growth, Locations, Reports, Team, and Settings.
+- Setup Greplio includes subtitles for Reputation Overview, Review Management, Business Profiles, Growth Assets, Operations, and Settings.
 - Status legends explain `Complete`, `Needs setup`, `Waiting for sync`, `Not configured`, and `Safe to skip`.
-- Breadcrumbs use plain paths such as `Setup Greplio` and `Setup Greplio > Connect Google Business Profile`.
+- Breadcrumbs use plain paths such as `Start Here > Setup Greplio` and `Setup Greplio > Connect Google Business Profile`.
 - Tooltips/placeholders should explain Google search, location fields, review links, sender settings, compliance, CSV upload, selected leads, due dates, and task proof.
 - DataForSEO/debug checks should be hidden from normal customer setup or kept secondary under More actions.
 - Greplio starts monitoring active connected locations automatically and refreshes them daily by default.
@@ -65,17 +63,14 @@ Important first-use empty states point back to connecting a Google Business Prof
 - AI replies are drafts and require human review before publishing.
 - Rating and total review count may show `Waiting for sync` until the Business Profile snapshot exists; do not show a fake `0.00` rating.
 - Review requests and QR assets do not affect rating directly; they help ask customers for honest feedback.
-- The tenant navigation keeps business work first. Reviews, alerts, tasks, growth workflows, locations, reports, and team management are direct sidebar groups.
-- Settings is reserved for configuration, billing, customer documentation, and gated advanced tools: Brand Voice, AI Replies, Industry Setup, Notification Preferences, Billing, How Greplio Works, and Advanced.
-- Notifications are split intentionally: `Notifications` under Alerts & Tasks is the customer-safe delivery/audit/action feed; `Notification Preferences` under Settings controls delivery preferences.
-- Review Syncs, Profile Syncs, Advanced Monitoring Settings, Business Profile snapshot internals, and provider/debug internals stay hidden from normal sidebar navigation. Admin/debug users may see them under Settings > Advanced when existing gates allow access.
+- The tenant navigation keeps business work first. Billing pages live under `Billing` below `Settings`. Customer help lives under `Documentation`.
 - Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.
 
 ## Documentation Page
 
-`How Greplio Works` is tenant-facing help content, not technical docs. It explains what Greplio does, first steps, reviews and reply drafts, QR assets and review requests, SEO suggestions, staff tasks, reports, alerts, billing, location limits, and what empty pages mean.
+`Documentation` > `How Greplio Works` is tenant-facing help content, not technical docs. It explains what Greplio does, first steps, reviews and reply drafts, QR assets and review requests, SEO suggestions, staff tasks, reports, alerts, billing, location limits, and what empty pages mean.
 
-The page should use plain business language, avoid provider names and secrets, link back to `Setup Greplio` and `Locations`, and stay current with the visible product modules and hybrid sidebar labels.
+The page should use plain business language, avoid provider names and secrets, link back to `Setup Greplio` and `Locations`, and stay current with the visible product modules.
 
 ## Role-Aware Behavior
 
@@ -87,7 +82,7 @@ The page should use plain business language, avoid provider names and secrets, l
 
 ## Troubleshooting
 
-When a customer says, “I do not know where to start,” confirm they can see `Command Center` and the setup card linking to `Setup Greplio`.
+When a customer says, “I do not know where to start,” confirm they can see `Start Here` and `Setup Greplio`.
 
 For `tomtoe6600@gmail.com`, run:
 
@@ -99,7 +94,7 @@ Then confirm:
 
 - the user belongs to the paid tenant,
 - the user has the tenant owner/HQ admin role or equivalent tenant permissions,
-- `Setup Greplio` is reachable from Command Center,
+- `Setup Greplio` is visible,
 - the first incomplete setup card is `Connect Google Business Profile`,
 - Locations empty state primary CTA is `Add location from Google`,
 - provider credentials are not exposed in the dashboard.
