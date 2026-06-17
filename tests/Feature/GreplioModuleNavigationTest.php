@@ -52,15 +52,7 @@ class GreplioModuleNavigationTest extends FeatureTest
         [$tenant, $owner] = $this->tenantOwner();
         $this->actingAsDashboardUser($owner, $tenant);
 
-        $this->assertSame([
-            'Command Center',
-            'Reviews',
-            'Review Growth',
-            'Locations & Profiles',
-            'Actions',
-            'Reports',
-            'Settings',
-        ], $this->sidebarNavigationLabels());
+        $this->assertSame($this->expectedModuleSidebarLabels(), $this->sidebarNavigationLabels());
 
         $this->get(Overview::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
@@ -189,6 +181,8 @@ class GreplioModuleNavigationTest extends FeatureTest
         app(TenantPermissionService::class)->assignTenantUserRole($tenant, $appAdmin, TenancyPermissionConstants::ROLE_ADMIN);
         $this->actingAsDashboardUser($appAdmin, $tenant);
 
+        $this->assertSame($this->expectedModuleSidebarLabels(), $this->sidebarNavigationLabels());
+
         Livewire::test(SettingsModule::class)
             ->assertSee('Advanced')
             ->assertSee('Advanced Monitoring Settings')
@@ -206,6 +200,8 @@ class GreplioModuleNavigationTest extends FeatureTest
 
         [$tenant, $owner] = $this->tenantOwner();
         $this->actingAsDashboardUser($owner, $tenant);
+
+        $this->assertSame($this->expectedModuleSidebarLabels(), $this->sidebarNavigationLabels());
 
         Livewire::test(SettingsModule::class)
             ->assertSee('Advanced')
@@ -292,6 +288,22 @@ class GreplioModuleNavigationTest extends FeatureTest
             ->flatMap(fn ($group) => collect($group->getItems())->map(fn ($item): string => $item->getLabel()))
             ->values()
             ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function expectedModuleSidebarLabels(): array
+    {
+        return [
+            'Command Center',
+            'Reviews',
+            'Review Growth',
+            'Locations & Profiles',
+            'Actions',
+            'Reports',
+            'Settings',
+        ];
     }
 
     private function actingAsDashboardUser(User $user, Tenant $tenant): void
