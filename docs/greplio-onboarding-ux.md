@@ -8,6 +8,8 @@ The dashboard opens with an onboarding-first hero. The primary action is `Connec
 
 The dashboard also shows a compact `What needs attention` summary, canonical Google rating/review KPI cards, and recent monitoring activity. Official Google rating and total Google reviews must come from the latest Business Profile snapshot. Synced review rows are used for recent reviews, new reviews, unanswered reviews, risks, reply drafts, themes, and activity, but not for the official aggregate rating/count unless the UI clearly labels them as a synced sample.
 
+The `Reviews` module is a workspace, not a card-only hub. It shows Performance, Feed, Needs Reply, AI Drafts, Risk Alerts, and Reportable sections. The first screen must explain sources: official Google rating and total reviews come from Business Profile snapshots; synced review rows power activity, unanswered reviews, risk alerts, drafts, and trends.
+
 While setup is incomplete, dashboard setup guidance stays compact and action-first. The full explanation belongs on `Setup Greplio` and `Settings` > `Help` > `How Greplio Works`, not inline on the dashboard.
 
 The first action is always: `Connect Google Business Profile`.

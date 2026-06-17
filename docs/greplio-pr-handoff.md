@@ -12,8 +12,10 @@
 
 - Tenant-scoped Greplio locations, external profile identities, business profile snapshots, reviews, review sync runs, reply drafts, risk alerts, reportability analysis, review request templates/campaigns/recipients, QR assets, reputation tasks, notifications, weekly reports, scorecards, onboarding, location assignments, and staging demo data.
 - Phase 1 customer navigation uses a seven-module sidebar: `Command Center`, `Reviews`, `Review Growth`, `Locations & Profiles`, `Actions`, `Reports`, and `Settings`.
+- Phase 2A turns `Reviews` into a real workspace with Performance, Feed, Needs Reply, AI Drafts, Risk Alerts, and Reportable sections while preserving direct resource routes.
 - First-use onboarding lives at the direct `Setup Greplio` page and is linked from `Command Center`. It uses existing tenant data for completion and makes `Connect Google Business Profile` the first action. Manual location add and DataForSEO/debug checks stay secondary under More actions.
 - The main dashboard/Command Center shows setup progress and contextual links to `Setup Greplio`, Reviews, Risk Alerts, Staff Tasks, Locations, and Reports.
+- The Reviews workspace summary cards use Business Profile snapshots for official Google rating/count and synced review rows for new reviews, unanswered reviews, trends, risks, recent activity, and draft/reply work.
 - The main dashboard also shows `What needs attention`, recent activity, and KPI cards. Google rating and Google total reviews are sourced from the latest Business Profile snapshots, not from the latest synced review rows.
 - Command Center uses simple sections: setup, attention, performance, reviews, and sources/profile. It uses KPI cards for current values, a line chart for review trends when enough history exists, a horizontal bar comparison for location performance, simple part-to-whole distributions only when data exists, and tables/lists for action items.
 - Orders, Subscriptions, and Payments live inside the `Settings` module under Billing.

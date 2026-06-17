@@ -87,6 +87,7 @@ Do not seed provider API secrets. Configure Lemon Squeezy variant IDs manually i
 - run `php artisan greplio:tenant-access-audit --email=<owner-email> --tenant=<id-or-uuid> --json` and confirm Locations, Reviews, AI replies, Risky alerts, QR assets, Brand Voice, Staff Tasks, Local SEO, and HQ Reports are visible for the tenant owner.
 - confirm the normal tenant sidebar shows `Command Center`, `Reviews`, `Review Growth`, `Locations & Profiles`, `Actions`, `Reports`, and `Settings`.
 - confirm the main Command Center shows setup progress plus contextual links to `Setup Greplio`, Reviews, Risk Alerts, Staff Tasks, Locations, and Reports.
+- confirm the `Reviews` module shows Performance, Feed, Needs Reply, AI Drafts, Risk Alerts, and Reportable sections without exposing Review Syncs or provider internals.
 - confirm the main Dashboard shows `What needs attention`, recent activity, canonical Google rating, Google total reviews, new reviews, unanswered reviews, open risk alerts, pending reply drafts, open staff tasks, and profile sync status.
 - confirm Google rating and Google total reviews come from the latest Business Profile snapshot. If no snapshot exists, confirm the UI says `Waiting for Business Profile sync` or `No synced Business Profile data yet` and does not show `0.00`.
 - confirm synced reviews are used for recent reviews, new review activity, unanswered reviews, risks, reply drafts, and tables/lists only.

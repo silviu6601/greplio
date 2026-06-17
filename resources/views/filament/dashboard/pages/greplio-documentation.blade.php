@@ -29,6 +29,7 @@
                     __('Invite your team when you are ready.'),
                 ],
                 __('Reviews and reply drafts') => [
+                    __('The Reviews workspace includes Performance, Feed, Needs Reply, AI Drafts, Risk Alerts, and Reportable sections.'),
                     __('Reviews are imported from connected profiles.'),
                     __('Dashboard Google rating and total reviews come from the latest Business Profile sync.'),
                     __('Recent review rows show what Greplio imported recently and may be only a sample.'),
