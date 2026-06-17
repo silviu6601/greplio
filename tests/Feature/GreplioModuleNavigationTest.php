@@ -95,15 +95,16 @@ class GreplioModuleNavigationTest extends FeatureTest
             ->assertDontSee('Review Syncs');
 
         Livewire::test(ReviewGrowth::class)
-            ->assertSee('Overview')
-            ->assertSee('QR Assets')
-            ->assertSee('Requests')
-            ->assertSee('Templates')
-            ->assertSee('Recipients')
+            ->assertSee('QR Review Assets')
+            ->assertSee('Review Requests')
+            ->assertSee('Review Request Templates')
+            ->assertSee('Review Request Recipients')
             ->assertSee('Sending Settings')
             ->assertSee('Performance')
             ->assertSee('honest feedback')
-            ->assertSee('QR scan tracking appears after QR assets are used.');
+            ->assertSee('Informational')
+            ->assertDontSee('Active QR assets')
+            ->assertDontSee('QR scan tracking appears after QR assets are used.');
 
         Livewire::test(LocationsProfiles::class)
             ->assertSee('Locations')

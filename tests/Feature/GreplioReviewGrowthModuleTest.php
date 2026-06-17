@@ -2,9 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Constants\ReviewRequestCampaignStatus;
-use App\Constants\ReviewRequestRecipientSource;
-use App\Constants\ReviewRequestRecipientStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\ReviewGrowth;
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\ReviewRequestAssetResource;
@@ -14,13 +11,9 @@ use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestS
 use App\Filament\Dashboard\Resources\ReviewRequestTemplates\ReviewRequestTemplateResource;
 use App\Models\Location;
 use App\Models\LocationUserAssignment;
-use App\Models\Review;
 use App\Models\ReviewRequestAsset;
 use App\Models\ReviewRequestCampaign;
-use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRequestRecipient;
-use App\Models\ReviewRequestSendingSetting;
-use App\Models\ReviewRequestTemplate;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\TenantPermissionService;
@@ -30,7 +23,7 @@ use Livewire\Livewire;
 
 class GreplioReviewGrowthModuleTest extends FeatureTest
 {
-    public function test_review_growth_module_page_renders_workspace_sections_and_preserves_module_sidebar(): void
+    public function test_review_growth_module_page_renders_simple_card_hub_and_preserves_module_sidebar(): void
     {
         Http::preventStrayRequests();
 
@@ -41,23 +34,33 @@ class GreplioReviewGrowthModuleTest extends FeatureTest
 
         $this->get(ReviewGrowth::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
-            ->assertSee('Overview')
-            ->assertSee('QR Assets')
-            ->assertSee('Requests')
-            ->assertSee('Templates')
-            ->assertSee('Recipients')
-            ->assertSee('Performance')
-            ->assertSee('Sending Settings')
             ->assertSee('Get more honest Google reviews with QR assets, safe request templates, and compliant request workflows.')
-            ->assertSee('honest feedback')
+            ->assertSee('QR Review Assets')
+            ->assertSee('Download location-specific QR signs and review links.')
+            ->assertSee('Review Requests')
+            ->assertSee('Create and manage honest-feedback request campaigns.')
+            ->assertSee('Review Request Templates')
+            ->assertSee('Create safe wording that asks for honest feedback only.')
+            ->assertSee('Review Request Recipients')
+            ->assertSee('Manage imported recipients for request campaigns.')
+            ->assertSee('Sending Settings')
+            ->assertSee('Configure compliant sender details and opt-out handling.')
+            ->assertSee('Performance')
+            ->assertSee('Track scans, requests, clicks, and review growth when real data is available.')
+            ->assertSee('Requests must ask for honest feedback only.')
             ->assertSee('Do not offer incentives')
+            ->assertSee('gate requests to happy customers')
+            ->assertDontSee('Active QR assets')
+            ->assertDontSee('Review requests</div>', false)
+            ->assertDontSee('QR scans')
+            ->assertDontSee('Tracking not implemented')
+            ->assertDontSee('Conversion rate')
             ->assertDontSee('Review Syncs')
-            ->assertDontSee('Profile Syncs')
             ->assertDontSee('DataForSEO')
-            ->assertDontSee('Provider Tasks');
+            ->assertDontSee('OpenAI');
     }
 
-    public function test_review_growth_links_respect_permissions(): void
+    public function test_performance_card_is_informational_without_fake_tracking_metrics(): void
     {
         Http::preventStrayRequests();
 
@@ -65,95 +68,43 @@ class GreplioReviewGrowthModuleTest extends FeatureTest
         $this->actingAsDashboardUser($owner, $tenant);
 
         Livewire::test(ReviewGrowth::class)
-            ->assertSee('Create QR asset')
-            ->assertSee('Download assets')
-            ->assertSee('Create request campaign')
-            ->assertSee('Manage request campaigns')
-            ->assertSee('Create template')
-            ->assertSee('Manage templates')
-            ->assertSee('Add recipient')
-            ->assertSee('Manage recipients')
-            ->assertSee('Configure sending settings');
+            ->assertSee('Performance')
+            ->assertSee('Informational')
+            ->assertSee('Track scans, requests, clicks, and review growth when real data is available.')
+            ->assertDontSee('QR scan tracking appears after QR assets are used.')
+            ->assertDontSee('Tracking not implemented')
+            ->assertDontSee('0% conversion')
+            ->assertDontSee('Source: QR/link tracking')
+            ->assertDontSee('Source: click tracking');
+    }
+
+    public function test_review_growth_card_links_are_permission_aware(): void
+    {
+        Http::preventStrayRequests();
+
+        [$tenant, $owner] = $this->tenantOwner();
+        $this->actingAsDashboardUser($owner, $tenant);
+
+        Livewire::test(ReviewGrowth::class)
+            ->assertSee('QR Review Assets')
+            ->assertSee('Review Requests')
+            ->assertSee('Review Request Templates')
+            ->assertSee('Review Request Recipients')
+            ->assertSee('Sending Settings')
+            ->assertSee('Performance')
+            ->assertDontSee('Requires permission');
 
         $limited = $this->createUser($tenant);
         $this->actingAsDashboardUser($limited, $tenant);
 
         Livewire::test(ReviewGrowth::class)
-            ->assertSee('QR asset tools appear when your role can view review growth assets.')
-            ->assertSee('Review request campaigns appear when your role can view review request workflows.')
             ->assertSee('Requires permission')
-            ->assertDontSee('Download assets')
-            ->assertDontSee('Manage request campaigns')
-            ->assertDontSee('Manage templates')
-            ->assertDontSee('Manage recipients');
-    }
-
-    public function test_review_growth_uses_real_review_request_data_and_synced_reviews(): void
-    {
-        Http::preventStrayRequests();
-
-        [$tenant, $owner] = $this->tenantOwner();
-        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
-        ReviewRequestAsset::factory()->create(['location_id' => $location->id]);
-        $template = ReviewRequestTemplate::factory()->create(['location_id' => $location->id, 'is_default' => true]);
-        $recipient = ReviewRequestRecipient::factory()->create([
-            'location_id' => $location->id,
-            'source' => ReviewRequestRecipientSource::CSV,
-        ]);
-        ReviewRequestSendingSetting::factory()->readyForEmail()->create(['tenant_id' => $tenant->id]);
-        $campaign = ReviewRequestCampaign::factory()->create([
-            'location_id' => $location->id,
-            'review_request_template_id' => $template->id,
-            'status' => ReviewRequestCampaignStatus::SCHEDULED,
-        ]);
-        ReviewRequestCampaignRecipient::factory()->create([
-            'campaign_id' => $campaign->id,
-            'recipient_id' => $recipient->id,
-            'status' => ReviewRequestRecipientStatus::SENT,
-            'sent_at' => now(),
-        ]);
-        Review::factory()->create([
-            'location_id' => $location->id,
-            'reviewed_at' => now(),
-            'provider_slug' => 'google-business-profile',
-        ]);
-        Review::factory()->create([
-            'location_id' => $location->id,
-            'reviewed_at' => now()->subMonths(2),
-            'provider_slug' => 'google-business-profile',
-        ]);
-        $this->actingAsDashboardUser($owner, $tenant);
-
-        $data = Livewire::test(ReviewGrowth::class)->instance()->growthData();
-
-        $this->assertSame(1, $data['qr_assets']['total']);
-        $this->assertSame(1, $data['qr_assets']['locations_covered']);
-        $this->assertSame(1, $data['requests']['total']);
-        $this->assertSame(1, $data['requests']['scheduled']);
-        $this->assertSame(1, $data['requests']['sent']);
-        $this->assertSame(1, $data['templates']['total']);
-        $this->assertSame(1, $data['templates']['default']);
-        $this->assertSame(1, $data['recipients']['total']);
-        $this->assertSame(1, $data['recipients']['imported']);
-        $this->assertSame(1, $data['performance']['new_reviews']);
-        $this->assertTrue($data['sending_settings']['configured']);
-    }
-
-    public function test_performance_does_not_fake_qr_scans_clicks_or_conversion_when_tracking_is_missing(): void
-    {
-        Http::preventStrayRequests();
-
-        [$tenant, $owner] = $this->tenantOwner();
-        $this->actingAsDashboardUser($owner, $tenant);
-
-        Livewire::test(ReviewGrowth::class)
-            ->assertSee('QR scan tracking appears after QR assets are used.')
-            ->assertSee('Performance appears after QR assets or review requests are used.')
-            ->assertSee('Tracking not implemented')
-            ->assertSee('Conversion rate appears only after both numerator and denominator are tracked from real request or QR data.')
-            ->assertDontSee('0% conversion')
-            ->assertDontSee('DataForSEO')
-            ->assertDontSee('OpenAI');
+            ->assertSee('Informational')
+            ->assertSee('QR Review Assets')
+            ->assertSee('Review Requests')
+            ->assertSee('Review Request Templates')
+            ->assertSee('Review Request Recipients')
+            ->assertSee('Sending Settings');
     }
 
     public function test_location_scoped_users_keep_scoped_review_growth_access(): void
@@ -181,17 +132,15 @@ class GreplioReviewGrowthModuleTest extends FeatureTest
         ReviewRequestCampaign::factory()->create(['location_id' => $hidden->id]);
         ReviewRequestRecipient::factory()->create(['location_id' => $visible->id]);
         ReviewRequestRecipient::factory()->create(['location_id' => $hidden->id]);
-        Review::factory()->create(['location_id' => $visible->id, 'reviewed_at' => now()]);
-        Review::factory()->create(['location_id' => $hidden->id, 'reviewed_at' => now()]);
         $this->actingAsDashboardUser($user, $tenant);
 
-        $data = Livewire::test(ReviewGrowth::class)->instance()->growthData();
-
-        $this->assertSame(1, $data['qr_assets']['total']);
-        $this->assertSame(1, $data['requests']['total']);
-        $this->assertSame(1, $data['recipients']['total']);
-        $this->assertSame(1, $data['performance']['new_reviews']);
         $this->assertSame([$visible->id], ReviewRequestAssetResource::getEloquentQuery()->pluck('location_id')->unique()->values()->all());
+        $this->assertSame([$visible->id], ReviewRequestCampaignResource::getEloquentQuery()->pluck('location_id')->unique()->values()->all());
+        $this->assertSame([$visible->id], ReviewRequestRecipientResource::getEloquentQuery()->pluck('location_id')->unique()->values()->all());
+
+        Livewire::test(ReviewGrowth::class)
+            ->assertSee('QR Review Assets')
+            ->assertSee('Review Requests');
     }
 
     public function test_existing_direct_routes_remain_accessible_for_authorized_users(): void

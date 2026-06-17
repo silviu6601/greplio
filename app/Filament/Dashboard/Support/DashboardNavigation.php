@@ -82,13 +82,13 @@ class DashboardNavigation
     public static function reviewGrowthSections(): array
     {
         return self::filterSections([
-            self::section(__('Review Growth'), __('Get more honest Google reviews with QR assets and safe request workflows.'), [
-                self::resourceLink(__('QR Assets'), __('Create printable scan-to-review assets for each location.'), ReviewRequestAssetResource::class),
-                self::resourceLink(__('Review Requests'), __('Manage safe review request campaigns.'), ReviewRequestCampaignResource::class),
-                self::resourceLink(__('Templates'), __('Edit reusable request wording.'), ReviewRequestTemplateResource::class),
-                self::resourceLink(__('Recipients'), __('Manage people imported or added to request workflows.'), ReviewRequestRecipientResource::class),
-                self::resourceLink(__('Sending Settings'), __('Configure compliant request sending settings.'), ReviewRequestSendingSettingResource::class),
-                self::disabledLink(__('Performance'), __('Performance cards will move here in Phase 2 after the module page gains real metrics.')),
+            self::section(__('Review Growth'), __('Get more honest Google reviews with QR assets, safe request templates, and compliant request workflows.'), [
+                self::resourceLink(__('QR Review Assets'), __('Download location-specific QR signs and review links.'), ReviewRequestAssetResource::class),
+                self::resourceLink(__('Review Requests'), __('Create and manage honest-feedback request campaigns.'), ReviewRequestCampaignResource::class),
+                self::resourceLink(__('Review Request Templates'), __('Create safe wording that asks for honest feedback only.'), ReviewRequestTemplateResource::class),
+                self::resourceLink(__('Review Request Recipients'), __('Manage imported recipients for request campaigns.'), ReviewRequestRecipientResource::class),
+                self::resourceLink(__('Sending Settings'), __('Configure compliant sender details and opt-out handling.'), ReviewRequestSendingSettingResource::class),
+                self::disabledLink(__('Performance'), __('Track scans, requests, clicks, and review growth when real data is available.')),
             ]),
         ]);
     }

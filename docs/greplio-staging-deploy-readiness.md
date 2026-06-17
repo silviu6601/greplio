@@ -88,10 +88,10 @@ Do not seed provider API secrets. Configure Lemon Squeezy variant IDs manually i
 - confirm the normal tenant sidebar shows `Command Center`, `Reviews`, `Review Growth`, `Locations & Profiles`, `Actions`, `Reports`, and `Settings`.
 - confirm the main Command Center shows setup progress plus contextual links to `Setup Greplio`, Reviews, Risk Alerts, Staff Tasks, Locations, and Reports.
 - confirm the `Reviews` module shows a compact card hub for All Reviews, Needs Reply, Risk Alerts, AI Reply Drafts, and Reportable Reviews without analytics KPI cards, charts, Review Syncs, or provider internals.
-- confirm the `Review Growth` module shows Overview, QR Assets, Requests, Templates, Recipients, Sending Settings, and Performance without adding sidebar submenus.
+- confirm the `Review Growth` module shows a compact card hub for QR Review Assets, Review Requests, Review Request Templates, Review Request Recipients, Sending Settings, and informational Performance without adding sidebar submenus.
 - confirm Review Growth links reuse direct QR asset, review request campaign, template, recipient, and sending setting routes for authorized users.
 - confirm Review Growth compliance copy asks for honest feedback only and warns against incentives or gating requests to happy customers.
-- confirm Review Growth performance uses request send rows and synced reviews only, and shows empty states for QR scans, clicks, and conversion when real tracking data is unavailable.
+- confirm Review Growth does not show fake scans, clicks, conversion rates, KPI cards, charts, or analytics placeholders when real tracking data is unavailable.
 - confirm the main Dashboard shows `What needs attention`, recent activity, canonical Google rating, Google total reviews, new reviews, unanswered reviews, open risk alerts, pending reply drafts, open staff tasks, and profile sync status.
 - confirm Google rating and Google total reviews come from the latest Business Profile snapshot. If no snapshot exists, confirm the UI says `Waiting for Business Profile sync` or `No synced Business Profile data yet` and does not show `0.00`.
 - confirm synced reviews are used for recent reviews, new review activity, unanswered reviews, risks, reply drafts, and tables/lists only.
