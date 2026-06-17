@@ -67,12 +67,11 @@ class DashboardNavigation
     {
         return self::filterSections([
             self::section(__('Reviews'), __('Manage reviews, risks, reportable content, and AI reply drafts.'), [
-                self::resourceLink(__('All Reviews'), __('Browse the synced Google review feed.'), ReviewResource::class),
-                self::resourceLink(__('Needs Reply'), __('Use the review filters to focus on unanswered reviews.'), ReviewResource::class),
-                self::resourceLink(__('AI Drafts'), __('Review and copy AI-assisted reply drafts. Greplio does not post automatically.'), ReviewReplyDraftResource::class),
-                self::resourceLink(__('Risk Alerts'), __('Open reviews that may need fast attention.'), ReviewRiskAlertResource::class),
-                self::resourceLink(__('Reportable Reviews'), __('Check low-rating reviews for possible Google policy reporting.'), ReviewReportabilityAnalysisResource::class),
-                self::resourceLink(__('Sources'), __('Google-first source and profile status live with Locations & Profiles.'), BusinessProfileSnapshotResource::class),
+                self::resourceLink(__('All Reviews'), __('Read, filter, and inspect imported Google reviews.'), ReviewResource::class),
+                self::resourceLink(__('Needs Reply'), __('Find reviews that need an owner response or reply draft.'), ReviewResource::class),
+                self::resourceLink(__('Risk Alerts'), __('Review urgent reputation risks before they escalate.'), ReviewRiskAlertResource::class),
+                self::resourceLink(__('AI Reply Drafts'), __('Review and copy safe, brand-aware draft replies.'), ReviewReplyDraftResource::class),
+                self::resourceLink(__('Reportable Reviews'), __('Assess reviews that may qualify for reporting.'), ReviewReportabilityAnalysisResource::class),
             ]),
         ]);
     }

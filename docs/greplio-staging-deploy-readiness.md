@@ -87,7 +87,7 @@ Do not seed provider API secrets. Configure Lemon Squeezy variant IDs manually i
 - run `php artisan greplio:tenant-access-audit --email=<owner-email> --tenant=<id-or-uuid> --json` and confirm Locations, Reviews, AI replies, Risky alerts, QR assets, Brand Voice, Staff Tasks, Local SEO, and HQ Reports are visible for the tenant owner.
 - confirm the normal tenant sidebar shows `Command Center`, `Reviews`, `Review Growth`, `Locations & Profiles`, `Actions`, `Reports`, and `Settings`.
 - confirm the main Command Center shows setup progress plus contextual links to `Setup Greplio`, Reviews, Risk Alerts, Staff Tasks, Locations, and Reports.
-- confirm the `Reviews` module shows Performance, Feed, Needs Reply, AI Drafts, Risk Alerts, and Reportable sections without exposing Review Syncs or provider internals.
+- confirm the `Reviews` module shows a compact card hub for All Reviews, Needs Reply, Risk Alerts, AI Reply Drafts, and Reportable Reviews without analytics KPI cards, charts, Review Syncs, or provider internals.
 - confirm the `Review Growth` module shows Overview, QR Assets, Requests, Templates, Recipients, Sending Settings, and Performance without adding sidebar submenus.
 - confirm Review Growth links reuse direct QR asset, review request campaign, template, recipient, and sending setting routes for authorized users.
 - confirm Review Growth compliance copy asks for honest feedback only and warns against incentives or gating requests to happy customers.

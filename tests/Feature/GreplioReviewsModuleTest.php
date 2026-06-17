@@ -2,9 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Constants\ReviewReplyDraftStatus;
-use App\Constants\ReviewReportabilityStatus;
-use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\ReviewsModule;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
@@ -12,13 +9,9 @@ use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabi
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
-use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\LocationUserAssignment;
 use App\Models\Review;
-use App\Models\ReviewReplyDraft;
-use App\Models\ReviewReportabilityAnalysis;
-use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\TenantPermissionService;
@@ -28,109 +21,53 @@ use Livewire\Livewire;
 
 class GreplioReviewsModuleTest extends FeatureTest
 {
-    public function test_reviews_module_renders_workspace_sections_and_preserves_module_sidebar(): void
+    public function test_reviews_module_renders_simple_card_hub_and_preserves_module_sidebar(): void
     {
+        Http::preventStrayRequests();
+
         [$tenant, $owner] = $this->tenantOwner();
         $this->actingAsDashboardUser($owner, $tenant);
 
+        $this->assertSame($this->expectedModuleSidebarLabels(), $this->sidebarNavigationLabels());
+
         $this->get(ReviewsModule::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
-            ->assertSee('Command Center')
-            ->assertSee('Reviews')
-            ->assertSee('Review Growth')
-            ->assertSee('Locations &amp; Profiles', false)
-            ->assertSee('Actions')
-            ->assertSee('Reports')
-            ->assertSee('Settings')
-            ->assertSee('Performance')
-            ->assertSee('Feed')
+            ->assertSee('Manage reviews, risks, reportable content, and AI reply drafts.')
+            ->assertSee('All Reviews')
+            ->assertSee('Read, filter, and inspect imported Google reviews.')
             ->assertSee('Needs Reply')
-            ->assertSee('AI Drafts')
+            ->assertSee('Find reviews that need an owner response or reply draft.')
             ->assertSee('Risk Alerts')
-            ->assertSee('Reportable')
+            ->assertSee('Review urgent reputation risks before they escalate.')
+            ->assertSee('AI Reply Drafts')
+            ->assertSee('Review and copy safe, brand-aware draft replies.')
+            ->assertSee('Reportable Reviews')
+            ->assertSee('Assess reviews that may qualify for reporting.')
+            ->assertDontSee('Average Google rating')
+            ->assertDontSee('Google total reviews')
+            ->assertDontSee('Reviews over time')
+            ->assertDontSee('Rating distribution')
+            ->assertDontSee('Alert severity split')
+            ->assertDontSee('Reviews by location')
             ->assertDontSee('Review Syncs')
             ->assertDontSee('DataForSEO')
             ->assertDontSee('Provider Tasks');
     }
 
-    public function test_reviews_module_uses_profile_snapshots_for_official_metrics_and_synced_reviews_for_activity(): void
+    public function test_review_hub_card_links_are_permission_aware_and_direct_routes_remain_accessible(): void
     {
         Http::preventStrayRequests();
 
         [$tenant, $owner] = $this->tenantOwner();
-        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Downtown']);
-        BusinessProfileSnapshot::factory()->create([
-            'location_id' => $location->id,
-            'rating' => 4.70,
-            'review_count' => 321,
-            'rating_distribution' => [5 => 200, 4 => 80, 3 => 25, 2 => 10, 1 => 6],
-            'synced_at' => now(),
-        ]);
-        $review = Review::factory()->create([
-            'location_id' => $location->id,
-            'reviewer_name' => 'Jamie Customer',
-            'rating' => 1,
-            'review_text' => 'The wait was long and the team never followed up.',
-            'is_answered' => false,
-            'is_risky' => true,
-            'created_at' => now(),
-            'reviewed_at' => now(),
-        ]);
-        Review::factory()->create([
-            'location_id' => $location->id,
-            'rating' => 5,
-            'created_at' => now()->subDay(),
-            'reviewed_at' => now()->subDay(),
-        ]);
-        ReviewReplyDraft::factory()->create(['review_id' => $review->id, 'status' => ReviewReplyDraftStatus::PENDING_REVIEW]);
-        ReviewRiskAlert::factory()->create(['review_id' => $review->id, 'status' => ReviewRiskAlertStatus::OPEN, 'severity' => 'critical']);
-        ReviewReportabilityAnalysis::factory()->create(['review_id' => $review->id, 'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE]);
         $this->actingAsDashboardUser($owner, $tenant);
 
         Livewire::test(ReviewsModule::class)
-            ->assertSee('Average Google rating')
-            ->assertSee('4.70')
-            ->assertSee('Google total reviews')
-            ->assertSee('321')
-            ->assertSee('Source: latest Business Profile snapshot')
-            ->assertSee('New reviews in selected period')
-            ->assertSee('Source: synced reviews')
-            ->assertSee('Unanswered reviews')
-            ->assertSee('Open risk alerts')
-            ->assertSee('Source: synced review analysis')
-            ->assertSee('Pending AI drafts')
-            ->assertSee('Source: reply drafts')
-            ->assertSee('Jamie Customer')
-            ->assertSee('Draft ready')
-            ->assertSee('Reviews over time')
-            ->assertSee('Rating distribution')
-            ->assertSee('Alert severity split')
-            ->assertSee('Reviews by location')
-            ->assertDontSee('0.00');
-    }
-
-    public function test_missing_business_profile_snapshot_shows_waiting_state_not_zero_rating(): void
-    {
-        [$tenant, $owner] = $this->tenantOwner();
-        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
-        Review::factory()->create(['location_id' => $location->id, 'rating' => 5]);
-        $this->actingAsDashboardUser($owner, $tenant);
-
-        Livewire::test(ReviewsModule::class)
-            ->assertSee('Waiting for Business Profile sync')
-            ->assertDontSee('0.00');
-    }
-
-    public function test_review_workspace_links_respect_permissions_and_direct_routes_remain_accessible(): void
-    {
-        [$tenant, $owner] = $this->tenantOwner();
-        $this->actingAsDashboardUser($owner, $tenant);
-
-        Livewire::test(ReviewsModule::class)
-            ->assertSee('Open Reviews')
-            ->assertSee('Open AI Drafts')
-            ->assertSee('Open Risk Alerts')
-            ->assertSee('Open Reportable');
+            ->assertSee('All Reviews')
+            ->assertSee('Needs Reply')
+            ->assertSee('Risk Alerts')
+            ->assertSee('AI Reply Drafts')
+            ->assertSee('Reportable Reviews')
+            ->assertDontSee('Requires permission');
 
         $this->get(ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))->assertSuccessful();
         $this->get(ReviewReplyDraftResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))->assertSuccessful();
@@ -142,14 +79,15 @@ class GreplioReviewsModuleTest extends FeatureTest
         $this->actingAsDashboardUser($limited, $tenant);
 
         Livewire::test(ReviewsModule::class)
-            ->assertDontSee('Open AI Drafts')
-            ->assertDontSee('Open Risk Alerts')
-            ->assertDontSee('Open Reportable')
-            ->assertDontSee('Review Syncs');
+            ->assertSee('Requires permission')
+            ->assertDontSee('Review Syncs')
+            ->assertDontSee('DataForSEO');
     }
 
     public function test_location_scoped_users_keep_scoped_review_access(): void
     {
+        Http::preventStrayRequests();
+
         $tenant = $this->createTenant();
         $visible = Location::factory()->create(['tenant_id' => $tenant->id]);
         $hidden = Location::factory()->create(['tenant_id' => $tenant->id]);
@@ -168,8 +106,9 @@ class GreplioReviewsModuleTest extends FeatureTest
 
         $this->assertSame([$visible->id], ReviewResource::getEloquentQuery()->pluck('location_id')->unique()->values()->all());
         Livewire::test(ReviewsModule::class)
-            ->assertSee('Feed')
-            ->assertSee('Needs Reply');
+            ->assertSee('All Reviews')
+            ->assertSee('Needs Reply')
+            ->assertDontSee('Review Syncs');
     }
 
     /**
@@ -182,6 +121,33 @@ class GreplioReviewsModuleTest extends FeatureTest
         app(TenantPermissionService::class)->assignTenantUserRole($tenant, $owner, TenancyPermissionConstants::ROLE_ADMIN);
 
         return [$tenant, $owner];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function sidebarNavigationLabels(): array
+    {
+        return collect(Filament::getCurrentPanel()->getNavigation())
+            ->flatMap(fn ($group) => collect($group->getItems())->map(fn ($item): string => $item->getLabel()))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function expectedModuleSidebarLabels(): array
+    {
+        return [
+            'Command Center',
+            'Reviews',
+            'Review Growth',
+            'Locations & Profiles',
+            'Actions',
+            'Reports',
+            'Settings',
+        ];
     }
 
     private function actingAsDashboardUser(User $user, Tenant $tenant): void

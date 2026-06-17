@@ -8,7 +8,7 @@ The dashboard opens with an onboarding-first hero. The primary action is `Connec
 
 The dashboard also shows a compact `What needs attention` summary, canonical Google rating/review KPI cards, and recent monitoring activity. Official Google rating and total Google reviews must come from the latest Business Profile snapshot. Synced review rows are used for recent reviews, new reviews, unanswered reviews, risks, reply drafts, themes, and activity, but not for the official aggregate rating/count unless the UI clearly labels them as a synced sample.
 
-The `Reviews` module is a workspace, not a card-only hub. It shows Performance, Feed, Needs Reply, AI Drafts, Risk Alerts, and Reportable sections. The first screen must explain sources: official Google rating and total reviews come from Business Profile snapshots; synced review rows power activity, unanswered reviews, risk alerts, drafts, and trends.
+The `Reviews` module is a compact workflow hub. It shows cards for All Reviews, Needs Reply, Risk Alerts, AI Reply Drafts, and Reportable Reviews. It should stay lightweight and should not show analytics KPI cards, charts, or large empty analytics sections.
 
 The `Review Growth` module is a workspace, not a card-only hub. It shows Overview, QR Assets, Requests, Templates, Recipients, Sending Settings, and Performance sections. It should guide customers from Google review links and QR assets into honest-feedback request templates, consented recipients, compliant sender settings, and request campaigns without adding sidebar submenus.
 
@@ -68,6 +68,7 @@ Important first-use empty states point back to connecting a Google Business Prof
 - SEO suggestions are advisory and are not posted to Google automatically.
 - AI replies are drafts and require human review before publishing.
 - Rating and total review count may show `Waiting for sync` until the Business Profile snapshot exists; do not show a fake `0.00` rating.
+- Reviews hub cards should link to existing resource pages and stay permission-aware. Detailed tables and analytics belong in the resources or Command Center, not in the hub.
 - Review requests and QR assets do not affect rating directly; they help ask customers for honest feedback.
 - Review Growth request copy must mention honest feedback, no incentives, and no gating requests to only happy customers.
 - Review Growth QR/request/template/recipient/sending links should use existing direct routes and existing permissions. If a role cannot access a route, hide the link or show a safe disabled state.

@@ -85,13 +85,13 @@ class GreplioModuleNavigationTest extends FeatureTest
         $this->actingAsDashboardUser($owner, $tenant);
 
         Livewire::test(ReviewsModule::class)
-            ->assertSee('Average Google rating')
-            ->assertSee('Performance')
-            ->assertSee('Feed')
+            ->assertSee('All Reviews')
             ->assertSee('Needs Reply')
-            ->assertSee('AI Drafts')
             ->assertSee('Risk Alerts')
-            ->assertSee('Reportable')
+            ->assertSee('AI Reply Drafts')
+            ->assertSee('Reportable Reviews')
+            ->assertDontSee('Average Google rating')
+            ->assertDontSee('Reviews over time')
             ->assertDontSee('Review Syncs');
 
         Livewire::test(ReviewGrowth::class)
