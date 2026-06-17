@@ -44,6 +44,8 @@ class ReviewResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedStar;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 10;
 
     protected static ?string $recordTitleAttribute = 'reviewer_name';
@@ -384,7 +386,7 @@ class ReviewResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Review Management');
+        return __('Reviews');
     }
 
     public static function getNavigationBadge(): ?string

@@ -38,6 +38,8 @@ class ReviewRequestAssetResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedQrCode;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 10;
 
     protected static ?string $recordTitleAttribute = 'asset_type';
@@ -198,7 +200,7 @@ class ReviewRequestAssetResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Growth Assets');
+        return __('Review Growth');
     }
 
     public static function getNavigationLabel(): string

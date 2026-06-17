@@ -12,11 +12,16 @@ class GreplioDocumentation extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookOpen;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Documentation';
+    protected static string|UnitEnum|null $navigationGroup = null;
 
     protected static ?int $navigationSort = 1;
 
     protected string $view = 'filament.dashboard.pages.greplio-documentation';
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
 
     public static function getNavigationLabel(): string
     {
@@ -39,7 +44,7 @@ class GreplioDocumentation extends Page
     public function getBreadcrumbs(): array
     {
         return [
-            self::getUrl() => __('Documentation'),
+            self::getUrl() => __('Settings'),
             __('How Greplio Works'),
         ];
     }

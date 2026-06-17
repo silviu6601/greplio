@@ -18,6 +18,7 @@
         <section class="grid gap-4 lg:grid-cols-2">
             @foreach ([
                 __('First steps') => [
+                    __('Use Command Center for today, Reviews for review work, Review Growth for QR assets and requests, Locations & Profiles for Google profile health, Actions for tasks and alerts, Reports for HQ summaries, and Settings for configuration.'),
                     __('Connect your Google Business Profile.'),
                     __('Greplio pulls recent reviews and profile data first.'),
                     __('Confirm location details.'),

@@ -29,6 +29,8 @@ class AlertNotificationPreferenceResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBell;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 30;
 
     public static function form(Schema $schema): Schema

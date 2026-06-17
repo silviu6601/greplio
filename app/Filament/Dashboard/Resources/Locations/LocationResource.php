@@ -31,6 +31,8 @@ class LocationResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMapPin;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 10;
 
     protected static ?string $recordTitleAttribute = 'name';
@@ -93,7 +95,7 @@ class LocationResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Google Profiles & Locations');
+        return __('Locations & Profiles');
     }
 
     public static function getNavigationLabel(): string

@@ -63,7 +63,7 @@ class GreplioLocationResourceTest extends FeatureTest
         $manualPageSource = file_get_contents((new ReflectionClass(CreateLocation::class))->getFileName());
 
         $this->assertStringContainsString('Connect Google Business Profile', $googlePageSource);
-        $this->assertStringContainsString('Google Profiles & Locations', file_get_contents((new ReflectionClass(LocationResource::class))->getFileName()));
+        $this->assertStringContainsString('Locations & Profiles', file_get_contents((new ReflectionClass(LocationResource::class))->getFileName()));
         $this->assertStringContainsString('Connect Google Business Profile', $manualPageSource);
         $this->assertStringContainsString('Add manually', $manualPageSource);
     }

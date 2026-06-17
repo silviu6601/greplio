@@ -26,6 +26,8 @@ class WeeklyReportResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentChartBar;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 20;
 
     public static function form(Schema $schema): Schema
@@ -117,7 +119,7 @@ class WeeklyReportResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Reputation Overview');
+        return __('Reports');
     }
 
     public static function getNavigationLabel(): string

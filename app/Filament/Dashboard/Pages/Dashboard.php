@@ -10,6 +10,11 @@ use Filament\Widgets\WidgetConfiguration;
 
 class Dashboard extends \Filament\Pages\Dashboard
 {
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     /**
      * @return array<class-string<Widget> | WidgetConfiguration>
      */

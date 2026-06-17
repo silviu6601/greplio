@@ -23,6 +23,8 @@ class AlertNotificationDeliveryResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBell;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 40;
 
     public static function infolist(Schema $schema): Schema
@@ -110,7 +112,7 @@ class AlertNotificationDeliveryResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Operations');
+        return __('Actions');
     }
 
     public static function getNavigationLabel(): string

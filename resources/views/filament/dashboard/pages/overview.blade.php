@@ -59,6 +59,7 @@
         $setupComplete = (bool) ($dashboardOnboarding['complete'] ?? false);
         $primarySetupUrl = $this->primarySetupUrl($dashboardOnboarding);
         $primarySetupLabel = $this->primarySetupLabel($dashboardOnboarding);
+        $commandCenterSections = $this->commandCenterSections();
     @endphp
 
     <div class="space-y-6 pt-2" data-dashboard-content>
@@ -147,6 +148,23 @@
                     {{ __('Your dashboard will populate after the first location and sync are connected.') }}
                 </p>
             @endif
+        </section>
+
+        <section class="space-y-3" data-greplio-command-center-links>
+            <div>
+                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Command Center links') }}</h2>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Open the detailed Greplio area that needs work.') }}</p>
+            </div>
+            @foreach ($commandCenterSections as $section)
+                <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    @foreach ($section['links'] as $link)
+                        <a href="{{ $link['url'] }}" class="block rounded-lg border border-gray-200 bg-white p-4 text-sm shadow-sm transition hover:border-teal-300 hover:bg-teal-50/50 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-teal-700 dark:hover:bg-teal-950/30" data-greplio-command-center-link="{{ \Illuminate\Support\Str::slug($link['label']) }}">
+                            <span class="font-medium text-gray-950 dark:text-white">{{ $link['label'] }}</span>
+                            <span class="mt-1 block text-gray-600 dark:text-gray-300">{{ $link['description'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            @endforeach
         </section>
 
         <section class="space-y-3" data-overview-kpi-cards>

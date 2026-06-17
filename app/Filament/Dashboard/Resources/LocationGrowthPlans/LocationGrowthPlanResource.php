@@ -28,6 +28,8 @@ class LocationGrowthPlanResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 22;
 
     public static function form(Schema $schema): Schema
@@ -104,7 +106,7 @@ class LocationGrowthPlanResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Growth Assets');
+        return __('Locations & Profiles');
     }
 
     public static function getNavigationLabel(): string

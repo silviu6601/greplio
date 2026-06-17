@@ -322,7 +322,7 @@ class ReviewRequestSendingSettingResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Growth Assets');
+        return __('Review Growth');
     }
 
     public static function getNavigationLabel(): string
