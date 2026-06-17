@@ -41,6 +41,7 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use ReflectionProperty;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class GreplioModuleNavigationTest extends FeatureTest
 {
@@ -50,6 +51,16 @@ class GreplioModuleNavigationTest extends FeatureTest
 
         [$tenant, $owner] = $this->tenantOwner();
         $this->actingAsDashboardUser($owner, $tenant);
+
+        $this->assertSame([
+            'Command Center',
+            'Reviews',
+            'Review Growth',
+            'Locations & Profiles',
+            'Actions',
+            'Reports',
+            'Settings',
+        ], $this->sidebarNavigationLabels());
 
         $this->get(Overview::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
@@ -130,8 +141,10 @@ class GreplioModuleNavigationTest extends FeatureTest
             ->assertDontSee('Business Profile Snapshots');
     }
 
-    public function test_detailed_resources_are_hidden_from_navigation_but_direct_routes_still_work_when_authorized(): void
+    public function test_detailed_resources_are_hidden_from_navigation_but_direct_routes_still_work_for_normal_resources(): void
     {
+        Http::preventStrayRequests();
+
         [$tenant, $owner] = $this->tenantOwner();
         $this->actingAsDashboardUser($owner, $tenant);
 
@@ -142,11 +155,27 @@ class GreplioModuleNavigationTest extends FeatureTest
         $this->get(ReviewSyncRunResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))->assertSuccessful();
         $this->get(BusinessProfileSyncRunResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))->assertSuccessful();
         $this->get(BusinessProfileSnapshotResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))->assertSuccessful();
-        $this->get(LocationMonitoringSettingResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))->assertSuccessful();
+    }
+
+    public function test_normal_tenant_owner_cannot_directly_access_advanced_monitoring_settings(): void
+    {
+        Http::preventStrayRequests();
+
+        [$tenant, $owner] = $this->tenantOwner();
+        $this->actingAsDashboardUser($owner, $tenant);
+
+        try {
+            $this->get(LocationMonitoringSettingResource::getUrl('index', [], true, 'dashboard', tenant: $tenant));
+            $this->fail('Advanced Monitoring Settings route was accessible to a normal tenant owner.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
     }
 
     public function test_billing_team_and_advanced_access_keep_existing_gates(): void
     {
+        Http::preventStrayRequests();
+
         [$tenant, $owner] = $this->tenantOwner();
         $this->actingAsDashboardUser($owner, $tenant);
 
@@ -166,6 +195,23 @@ class GreplioModuleNavigationTest extends FeatureTest
             ->assertSee('Review Syncs')
             ->assertSee('Profile Syncs')
             ->assertSee('Business Profile Snapshots');
+
+        $this->get(LocationMonitoringSettingResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))->assertSuccessful();
+    }
+
+    public function test_debug_gate_preserves_advanced_monitoring_direct_route_access(): void
+    {
+        Http::preventStrayRequests();
+        config()->set('services.dataforseo.debug', true);
+
+        [$tenant, $owner] = $this->tenantOwner();
+        $this->actingAsDashboardUser($owner, $tenant);
+
+        Livewire::test(SettingsModule::class)
+            ->assertSee('Advanced')
+            ->assertSee('Advanced Monitoring Settings');
+
+        $this->get(LocationMonitoringSettingResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))->assertSuccessful();
     }
 
     public function test_location_scoped_users_keep_scoped_access_under_module_navigation(): void
@@ -225,6 +271,7 @@ class GreplioModuleNavigationTest extends FeatureTest
             WeeklyReportResource::class,
             BrandVoiceSettingResource::class,
             AiReplySettingResource::class,
+            LocationMonitoringSettingResource::class,
         ];
     }
 
@@ -234,6 +281,17 @@ class GreplioModuleNavigationTest extends FeatureTest
         $property->setAccessible(true);
 
         return (bool) $property->getValue();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function sidebarNavigationLabels(): array
+    {
+        return collect(Filament::getCurrentPanel()->getNavigation())
+            ->flatMap(fn ($group) => collect($group->getItems())->map(fn ($item): string => $item->getLabel()))
+            ->values()
+            ->all();
     }
 
     private function actingAsDashboardUser(User $user, Tenant $tenant): void
