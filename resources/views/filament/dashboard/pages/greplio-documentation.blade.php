@@ -38,11 +38,16 @@
                     __('Risky reviews should be handled carefully.'),
                 ],
                 __('Review requests and QR assets') => [
+                    __('The Review Growth workspace includes Overview, QR Assets, Requests, Templates, Recipients, Sending Settings, and Performance.'),
                     __('QR assets are the easiest first growth tool.'),
+                    __('Create location-specific QR signs and review links before asking staff to use them.'),
+                    __('Templates help keep request wording safe and consistent.'),
+                    __('Recipients should be imported only when you have permission to contact them, and opt-outs must be honored.'),
                     __('Email/SMS review requests are optional.'),
                     __('Review requests and QR assets do not change your rating directly; they help ask customers for honest feedback.'),
                     __('Ask for honest feedback. Do not ask only happy customers.'),
                     __('Do not offer incentives for reviews.'),
+                    __('Performance appears after QR assets or review requests are used. Greplio does not show fake scans, clicks, or conversion rates.'),
                 ],
                 __('Google profile and SEO suggestions') => [
                     __('Suggestions are advisory.'),

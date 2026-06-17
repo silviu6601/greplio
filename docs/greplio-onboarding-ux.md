@@ -10,6 +10,10 @@ The dashboard also shows a compact `What needs attention` summary, canonical Goo
 
 The `Reviews` module is a workspace, not a card-only hub. It shows Performance, Feed, Needs Reply, AI Drafts, Risk Alerts, and Reportable sections. The first screen must explain sources: official Google rating and total reviews come from Business Profile snapshots; synced review rows power activity, unanswered reviews, risk alerts, drafts, and trends.
 
+The `Review Growth` module is a workspace, not a card-only hub. It shows Overview, QR Assets, Requests, Templates, Recipients, Sending Settings, and Performance sections. It should guide customers from Google review links and QR assets into honest-feedback request templates, consented recipients, compliant sender settings, and request campaigns without adding sidebar submenus.
+
+Review Growth performance must show only real metrics. QR scans require actual QR/review link tracking, request sends require review request send records, clicks require click tracking, and new reviews come from synced review rows. If scan/click tracking is not implemented or has no data, show empty-state copy instead of fake scans, clicks, conversion, or request performance.
+
 While setup is incomplete, dashboard setup guidance stays compact and action-first. The full explanation belongs on `Setup Greplio` and `Settings` > `Help` > `How Greplio Works`, not inline on the dashboard.
 
 The first action is always: `Connect Google Business Profile`.
@@ -65,6 +69,9 @@ Important first-use empty states point back to connecting a Google Business Prof
 - AI replies are drafts and require human review before publishing.
 - Rating and total review count may show `Waiting for sync` until the Business Profile snapshot exists; do not show a fake `0.00` rating.
 - Review requests and QR assets do not affect rating directly; they help ask customers for honest feedback.
+- Review Growth request copy must mention honest feedback, no incentives, and no gating requests to only happy customers.
+- Review Growth QR/request/template/recipient/sending links should use existing direct routes and existing permissions. If a role cannot access a route, hide the link or show a safe disabled state.
+- Review Growth performance should say QR scan tracking appears after QR assets are used when scan tracking is unavailable.
 - The tenant navigation keeps business work first. Billing pages live inside the `Settings` module. Customer help lives under `Settings` > `Help`.
 - Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.
 

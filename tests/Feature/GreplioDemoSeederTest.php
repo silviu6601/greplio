@@ -154,6 +154,8 @@ class GreplioDemoSeederTest extends FeatureTest
             $this->assertTrue($resource::canAccess(), $resource.' is not accessible to the demo user.');
         }
 
+        $this->assertFalse(LocationMonitoringSettingResource::canAccess());
+
         $this->get(LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
             ->assertSee('place-search');
@@ -206,7 +208,6 @@ class GreplioDemoSeederTest extends FeatureTest
             LocationResource::class,
             BusinessProfileSnapshotResource::class,
             BusinessProfileSyncRunResource::class,
-            LocationMonitoringSettingResource::class,
             ReviewResource::class,
             ReviewRiskAlertResource::class,
             ReviewReplyDraftResource::class,

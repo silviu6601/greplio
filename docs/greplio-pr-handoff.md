@@ -13,9 +13,13 @@
 - Tenant-scoped Greplio locations, external profile identities, business profile snapshots, reviews, review sync runs, reply drafts, risk alerts, reportability analysis, review request templates/campaigns/recipients, QR assets, reputation tasks, notifications, weekly reports, scorecards, onboarding, location assignments, and staging demo data.
 - Phase 1 customer navigation uses a seven-module sidebar: `Command Center`, `Reviews`, `Review Growth`, `Locations & Profiles`, `Actions`, `Reports`, and `Settings`.
 - Phase 2A turns `Reviews` into a real workspace with Performance, Feed, Needs Reply, AI Drafts, Risk Alerts, and Reportable sections while preserving direct resource routes.
+- Phase 2B turns `Review Growth` into a real workspace with Overview, QR Assets, Requests, Templates, Recipients, Sending Settings, and Performance sections while preserving direct resource routes.
+- Review Growth supports a safe Google-first flow: create location-specific QR review assets, create honest-feedback request templates, import/manage consented recipients, configure compliant sending settings, then start review request campaigns.
+- Review Growth performance uses only real data: request send rows, QR/link tracking when implemented, click tracking when implemented, and synced review rows for new reviews. QR scans, clicks, and conversion rates are not faked.
 - First-use onboarding lives at the direct `Setup Greplio` page and is linked from `Command Center`. It uses existing tenant data for completion and makes `Connect Google Business Profile` the first action. Manual location add and DataForSEO/debug checks stay secondary under More actions.
 - The main dashboard/Command Center shows setup progress and contextual links to `Setup Greplio`, Reviews, Risk Alerts, Staff Tasks, Locations, and Reports.
 - The Reviews workspace summary cards use Business Profile snapshots for official Google rating/count and synced review rows for new reviews, unanswered reviews, trends, risks, recent activity, and draft/reply work.
+- The Review Growth workspace summary cards use QR assets, request campaigns, templates, recipients, sending settings, campaign-recipient send rows, and synced reviews. It shows empty-state copy when QR scan/click tracking is not available.
 - The main dashboard also shows `What needs attention`, recent activity, and KPI cards. Google rating and Google total reviews are sourced from the latest Business Profile snapshots, not from the latest synced review rows.
 - Command Center uses simple sections: setup, attention, performance, reviews, and sources/profile. It uses KPI cards for current values, a line chart for review trends when enough history exists, a horizontal bar comparison for location performance, simple part-to-whole distributions only when data exists, and tables/lists for action items.
 - Orders, Subscriptions, and Payments live inside the `Settings` module under Billing.
@@ -102,6 +106,7 @@ Provider secrets and Lemon Squeezy variant IDs must be configured manually in ad
 - Provider outage alerting is limited to failed jobs, delivery audit records, diagnostics output, and logs.
 - From address must not be `hello@example.com` in staging. If a mail job is DONE but not received, check SMTP provider logs, spam/junk, allowed sender/from address, SPF/DKIM/DMARC, port/encryption, and sender-domain alignment.
 - Review-request support resources remain intentionally hidden from primary navigation and are reached through campaign/settings flows.
+- Review Growth direct routes for QR assets, request campaigns, templates, recipients, and sending settings remain available for authorized users even though they are not sidebar submenus.
 - Manual browser verification is still recommended for Filament table action menus, modal copy, and responsive layouts.
 - Manual browser verification should confirm missing profile snapshots show `Waiting for Business Profile sync`, review rows are labeled as synced review data, SEO suggestions are advisory, and AI reply text is presented as a draft requiring human review.
 
@@ -119,6 +124,9 @@ Provider secrets and Lemon Squeezy variant IDs must be configured manually in ad
 - After saving a connected location, confirm the success message says Greplio is starting review, profile, and SEO monitoring. Run `greplio:location-monitoring-audit` and confirm statuses are sanitized and daily monitoring is eligible.
 - After DataForSEO pingbacks arrive, run `greplio:location-monitoring-audit --tenant=<id> --location=<id> --json` and confirm duplicate active review/profile sync counts are zero. Older failed runs are usually safe to leave alone when a newer completed run exists.
 - Confirm `Advanced Monitoring Settings` is not visible to a normal tenant owner and is available only for intended app-admin/debug diagnostics.
+- Confirm `Review Growth` shows Overview, QR Assets, Requests, Templates, Recipients, Sending Settings, and Performance without adding sidebar submenus.
+- Confirm Review Growth asks for honest feedback only, warns against incentives or gating happy customers, and links to QR/request/template/recipient/sending resources only when the role is authorized.
+- Confirm Review Growth performance says QR scan tracking appears after QR assets are used and does not show fake scans, clicks, or conversion rates.
 - Confirm `Setup Greplio` labels required, recommended, optional, and safe-to-skip steps. QR assets are optional/easy first growth, review requests are optional/safe to skip, SEO suggestions are advisory, and AI replies are drafts requiring human review.
 - Log in as HQ/admin and inspect Overview, onboarding progress, scorecards, locations, reviews, drafts, alerts, tasks, notifications, reports, and request flows.
 - Inspect Healthy, Watch, and At-risk demo locations.
