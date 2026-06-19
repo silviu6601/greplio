@@ -154,8 +154,6 @@ class GreplioDemoSeederTest extends FeatureTest
             $this->assertTrue($resource::canAccess(), $resource.' is not accessible to the demo user.');
         }
 
-        $this->assertFalse(LocationMonitoringSettingResource::canAccess());
-
         $this->get(LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
             ->assertSee('place-search');
@@ -208,6 +206,7 @@ class GreplioDemoSeederTest extends FeatureTest
             LocationResource::class,
             BusinessProfileSnapshotResource::class,
             BusinessProfileSyncRunResource::class,
+            LocationMonitoringSettingResource::class,
             ReviewResource::class,
             ReviewRiskAlertResource::class,
             ReviewReplyDraftResource::class,
@@ -230,52 +229,52 @@ class GreplioDemoSeederTest extends FeatureTest
     {
         return [
             WeeklyReportResource::class => [
-                'group' => 'Reports',
+                'group' => 'Reputation Overview',
                 'label' => 'HQ Reports',
                 'plural' => 'HQ Reports',
             ],
             GreplioAlertResource::class => [
-                'group' => 'Actions',
+                'group' => 'Reputation Overview',
                 'label' => 'Alerts',
                 'plural' => 'Alerts',
             ],
             AlertNotificationDeliveryResource::class => [
-                'group' => 'Actions',
+                'group' => 'Operations',
                 'label' => 'Greplio Notifications',
                 'plural' => 'Greplio Notifications',
             ],
             ReviewResource::class => [
-                'group' => 'Reviews',
+                'group' => 'Review Management',
                 'label' => 'Reviews',
                 'plural' => 'Reviews',
             ],
             ReviewRiskAlertResource::class => [
-                'group' => 'Reviews',
+                'group' => 'Review Management',
                 'label' => 'Risk Alerts',
                 'plural' => 'Risk Alerts',
             ],
             ReviewReplyDraftResource::class => [
-                'group' => 'Reviews',
+                'group' => 'Review Management',
                 'label' => 'Reply Drafts',
                 'plural' => 'Reply Drafts',
             ],
             ReviewSyncRunResource::class => [
-                'group' => 'Reviews',
+                'group' => 'Review Management',
                 'label' => 'Review Syncs',
                 'plural' => 'Review Syncs',
             ],
             LocationResource::class => [
-                'group' => 'Locations & Profiles',
+                'group' => 'Google Profiles & Locations',
                 'label' => 'Locations',
                 'plural' => 'Locations',
             ],
             BusinessProfileSnapshotResource::class => [
-                'group' => 'Locations & Profiles',
+                'group' => 'Google Profiles & Locations',
                 'label' => 'Google Profiles',
                 'plural' => 'Google Profiles',
             ],
             BusinessProfileSyncRunResource::class => [
-                'group' => 'Locations & Profiles',
+                'group' => 'Google Profiles & Locations',
                 'label' => 'Profile Syncs',
                 'plural' => 'Profile Syncs',
             ],
@@ -285,12 +284,12 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'Advanced Monitoring Settings',
             ],
             ReviewRequestAssetResource::class => [
-                'group' => 'Review Growth',
+                'group' => 'Growth Assets',
                 'label' => 'QR Review Assets',
                 'plural' => 'QR Review Assets',
             ],
             ReputationTaskResource::class => [
-                'group' => 'Actions',
+                'group' => 'Operations',
                 'label' => 'Staff Tasks',
                 'plural' => 'Staff Tasks',
             ],

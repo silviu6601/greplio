@@ -25,8 +25,6 @@ class LocationMonitoringSettingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?int $navigationSort = 40;
 
     public static function form(Schema $schema): Schema
@@ -44,11 +42,6 @@ class LocationMonitoringSettingResource extends Resource
         return [
             //
         ];
-    }
-
-    public static function shouldRegisterNavigation(): bool
-    {
-        return false;
     }
 
     public static function getPages(): array
@@ -73,10 +66,6 @@ class LocationMonitoringSettingResource extends Resource
             return false;
         }
 
-        if (! static::canViewAdvanced()) {
-            return false;
-        }
-
         /** @var TenantPermissionService $tenantPermissionService */
         $tenantPermissionService = app(TenantPermissionService::class);
 
@@ -92,6 +81,12 @@ class LocationMonitoringSettingResource extends Resource
         return __('Settings');
     }
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return (auth()->user()?->isAdmin() ?? false)
+            || filter_var(config('services.dataforseo.debug', false), FILTER_VALIDATE_BOOL);
+    }
+
     public static function getNavigationLabel(): string
     {
         return __('Advanced Monitoring Settings');
@@ -105,11 +100,5 @@ class LocationMonitoringSettingResource extends Resource
     public static function getModelLabel(): string
     {
         return __('Advanced Monitoring Setting');
-    }
-
-    private static function canViewAdvanced(): bool
-    {
-        return (auth()->user()?->isAdmin() ?? false)
-            || filter_var(config('services.dataforseo.debug', false), FILTER_VALIDATE_BOOL);
     }
 }

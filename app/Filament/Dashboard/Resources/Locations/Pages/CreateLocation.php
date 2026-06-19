@@ -20,7 +20,7 @@ class CreateLocation extends CreateRecord
     public function getBreadcrumbs(): array
     {
         return [
-            LocationResource::getUrl('index') => __('Locations & Profiles'),
+            LocationResource::getUrl('index') => __('Google Profiles & Locations'),
             LocationResource::getUrl('add-from-google') => __('Connect Google Business Profile'),
             __('Add manually'),
         ];

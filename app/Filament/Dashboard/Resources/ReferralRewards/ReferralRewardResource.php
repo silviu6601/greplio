@@ -19,8 +19,6 @@ class ReferralRewardResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-gift';
 
-    protected static bool $shouldRegisterNavigation = false;
-
     public static function form(Schema $schema): Schema
     {
         return $schema->components([]);

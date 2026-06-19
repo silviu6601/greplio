@@ -33,8 +33,6 @@ class AiReplySettingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?int $navigationSort = 11;
 
     public static function form(Schema $schema): Schema

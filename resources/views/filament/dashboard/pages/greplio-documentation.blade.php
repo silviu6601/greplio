@@ -18,7 +18,6 @@
         <section class="grid gap-4 lg:grid-cols-2">
             @foreach ([
                 __('First steps') => [
-                    __('Use Command Center for today, Reviews for review work, Review Growth for QR assets and requests, Locations & Profiles for Google profile health, Actions for tasks and alerts, Reports for HQ summaries, and Settings for configuration.'),
                     __('Connect your Google Business Profile.'),
                     __('Greplio pulls recent reviews and profile data first.'),
                     __('Confirm location details.'),
@@ -29,7 +28,6 @@
                     __('Invite your team when you are ready.'),
                 ],
                 __('Reviews and reply drafts') => [
-                    __('The Reviews page is a simple hub for All Reviews, Needs Reply, Risk Alerts, AI Reply Drafts, and Reportable Reviews.'),
                     __('Reviews are imported from connected profiles.'),
                     __('Dashboard Google rating and total reviews come from the latest Business Profile sync.'),
                     __('Recent review rows show what Greplio imported recently and may be only a sample.'),
@@ -38,16 +36,11 @@
                     __('Risky reviews should be handled carefully.'),
                 ],
                 __('Review requests and QR assets') => [
-                    __('The Review Growth page is a simple hub for QR Review Assets, Review Requests, Review Request Templates, Review Request Recipients, Sending Settings, and Performance.'),
                     __('QR assets are the easiest first growth tool.'),
-                    __('Create location-specific QR signs and review links before asking staff to use them.'),
-                    __('Templates help keep request wording safe and consistent.'),
-                    __('Recipients should be imported only when you have permission to contact them, and opt-outs must be honored.'),
                     __('Email/SMS review requests are optional.'),
                     __('Review requests and QR assets do not change your rating directly; they help ask customers for honest feedback.'),
                     __('Ask for honest feedback. Do not ask only happy customers.'),
                     __('Do not offer incentives for reviews.'),
-                    __('Performance appears only when real tracking data is available. Greplio does not show fake scans, clicks, or conversion rates.'),
                 ],
                 __('Google profile and SEO suggestions') => [
                     __('Suggestions are advisory.'),

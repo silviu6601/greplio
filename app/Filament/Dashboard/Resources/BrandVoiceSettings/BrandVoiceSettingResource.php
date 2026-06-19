@@ -31,8 +31,6 @@ class BrandVoiceSettingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMegaphone;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?int $navigationSort = 10;
 
     public static function form(Schema $schema): Schema

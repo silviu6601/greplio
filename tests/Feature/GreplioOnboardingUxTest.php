@@ -175,7 +175,7 @@ class GreplioOnboardingUxTest extends FeatureTest
             app_path('Filament/Dashboard/Resources/Locations/Pages/ListLocations.php') => 'Manage the offices, clinics, stores, properties, or branches Greplio monitors.',
             app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Pages/ListBusinessProfileSnapshots.php') => 'View Google profile data connected to each monitored location.',
             (new ReflectionClass(BusinessProfileSnapshotResource::class))->getFileName() => 'Google Profiles',
-            (new ReflectionClass(BusinessProfileSyncRunResource::class))->getFileName() => 'Locations & Profiles',
+            (new ReflectionClass(BusinessProfileSyncRunResource::class))->getFileName() => 'Google Profiles & Locations',
             app_path('Filament/Dashboard/Resources/ReviewRequestAssets/Pages/ListReviewRequestAssets.php') => 'Create QR signs and cards that ask customers for honest feedback.',
             app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/Pages/ListReviewRequestCampaigns.php') => 'Optional and safe to skip while you use QR assets first.',
             app_path('Filament/Dashboard/Resources/ReputationTasks/Pages/ListReputationTasks.php') => 'Assign and track reputation, review, and Google profile tasks for your team.',
@@ -282,24 +282,30 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('The dashboard also shows a compact `What needs attention` summary', $doc);
         $this->assertStringContainsString('Official Google rating and total Google reviews must come from the latest Business Profile snapshot.', $doc);
         $this->assertStringContainsString('do not show a fake `0.00` rating', $doc);
-        $this->assertStringContainsString('Billing pages live inside the `Settings` module.', $doc);
+        $this->assertStringContainsString('Billing pages live under `Billing` below `Settings`.', $doc);
         $this->assertStringContainsString('Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.', $doc);
         $this->assertStringContainsString('Completion is calculated from existing tenant-scoped records.', $doc);
         $this->assertStringContainsString('Role-Aware Behavior', $doc);
         $this->assertStringContainsString('tomtoe6600@gmail.com', $doc);
     }
 
-    public function test_module_navigation_replaces_old_resource_groups(): void
+    public function test_start_here_navigation_precedes_team_management(): void
     {
         $source = file_get_contents(app_path('Providers/Filament/DashboardPanelProvider.php'));
 
-        foreach (['Command Center', 'Reviews', 'Review Growth', 'Locations & Profiles', 'Actions', 'Reports', 'Settings'] as $label) {
-            $this->assertStringContainsString("->label(__('{$label}'))", $source);
-        }
-
-        foreach (['Start Here', 'Reputation Overview', 'Review Management', 'Google Profiles & Locations', 'Growth Assets', 'Operations', 'Team Management', 'Billing', 'Documentation'] as $label) {
-            $this->assertStringNotContainsString("->label(__('{$label}'))", $source);
-        }
+        $this->assertLessThan(
+            strpos($source, "->label(__('Team Management'))"),
+            strpos($source, "->label(__('Start Here'))"),
+        );
+        $this->assertStringContainsString("->label(__('Google Profiles & Locations'))", $source);
+        $this->assertLessThan(
+            strpos($source, "->label(__('Billing'))"),
+            strpos($source, "->label(__('Settings'))"),
+        );
+        $this->assertLessThan(
+            strpos($source, "->label(__('Documentation'))"),
+            strpos($source, "->label(__('Billing'))"),
+        );
     }
 
     public function test_setup_breadcrumbs_include_start_here(): void
@@ -309,7 +315,7 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         $breadcrumbs = (new SetupGreplio)->getBreadcrumbs();
 
-        $this->assertContains('Command Center', $breadcrumbs);
+        $this->assertContains('Start Here', $breadcrumbs);
         $this->assertContains('Setup Greplio', $breadcrumbs);
     }
 

@@ -5,7 +5,6 @@ namespace App\Filament\Dashboard\Pages;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\TenancyPermissionConstants;
-use App\Filament\Dashboard\Support\DashboardNavigation;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
@@ -28,9 +27,9 @@ use UnitEnum;
 
 class Overview extends Page
 {
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHome;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
-    protected static string|UnitEnum|null $navigationGroup = null;
+    protected static string|UnitEnum|null $navigationGroup = 'Reputation Overview';
 
     protected static ?int $navigationSort = 1;
 
@@ -57,7 +56,7 @@ class Overview extends Page
 
     public function getTitle(): string
     {
-        return __('Command Center');
+        return __('Dashboard');
     }
 
     /**
@@ -66,13 +65,9 @@ class Overview extends Page
     public function getBreadcrumbs(): array
     {
         return [
-            self::getUrl() => __('Command Center'),
+            self::getUrl() => __('Dashboard'),
+            __('Overview'),
         ];
-    }
-
-    public function commandCenterSections(): array
-    {
-        return DashboardNavigation::commandCenterSections();
     }
 
     public function updatedPeriod(): void
@@ -615,6 +610,6 @@ class Overview extends Page
 
     public static function getNavigationLabel(): string
     {
-        return __('Command Center');
+        return __('Overview');
     }
 }

@@ -45,8 +45,6 @@ class ReviewReplyDraftResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?int $navigationSort = 30;
 
     public static function form(Schema $schema): Schema
@@ -795,7 +793,7 @@ class ReviewReplyDraftResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Reviews');
+        return __('Review Management');
     }
 
     public static function getNavigationBadge(): ?string

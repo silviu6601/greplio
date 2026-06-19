@@ -26,8 +26,6 @@ class BusinessProfileSnapshotResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?int $navigationSort = 20;
 
     public static function form(Schema $schema): Schema
@@ -115,7 +113,7 @@ class BusinessProfileSnapshotResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Locations & Profiles');
+        return __('Google Profiles & Locations');
     }
 
     public static function getNavigationLabel(): string

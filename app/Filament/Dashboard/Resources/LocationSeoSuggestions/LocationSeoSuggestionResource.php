@@ -38,8 +38,6 @@ class LocationSeoSuggestionResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?int $navigationSort = 20;
 
     public static function form(Schema $schema): Schema
@@ -189,7 +187,7 @@ class LocationSeoSuggestionResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Locations & Profiles');
+        return __('Growth Assets');
     }
 
     public static function getNavigationLabel(): string

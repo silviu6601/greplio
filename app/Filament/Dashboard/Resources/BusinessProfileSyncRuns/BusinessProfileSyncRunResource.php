@@ -31,8 +31,6 @@ class BusinessProfileSyncRunResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedQueueList;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?int $navigationSort = 30;
 
     public static function form(Schema $schema): Schema
@@ -218,7 +216,7 @@ class BusinessProfileSyncRunResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Locations & Profiles');
+        return __('Google Profiles & Locations');
     }
 
     public static function getNavigationBadge(): ?string

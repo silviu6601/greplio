@@ -107,19 +107,29 @@ class DashboardPanelProvider extends PanelProvider
             })
             ->navigationGroups([
                 NavigationGroup::make()
-                    ->label(__('Command Center')),
+                    ->label(__('Start Here')),
                 NavigationGroup::make()
-                    ->label(__('Reviews')),
+                    ->label(__('Reputation Overview')),
                 NavigationGroup::make()
-                    ->label(__('Review Growth')),
+                    ->label(__('Review Management')),
                 NavigationGroup::make()
-                    ->label(__('Locations & Profiles')),
+                    ->label(__('Google Profiles & Locations')),
                 NavigationGroup::make()
-                    ->label(__('Actions')),
+                    ->label(__('Growth Assets')),
                 NavigationGroup::make()
-                    ->label(__('Reports')),
+                    ->label(__('Operations')),
                 NavigationGroup::make()
-                    ->label(__('Settings')),
+                    ->label(__('Team Management'))
+                    ->collapsed(),
+                NavigationGroup::make()
+                    ->label(__('Settings'))
+                    ->collapsed(),
+                NavigationGroup::make()
+                    ->label(__('Billing'))
+                    ->collapsed(),
+                NavigationGroup::make()
+                    ->label(__('Documentation'))
+                    ->collapsed(),
             ])
             ->renderHook(
                 PanelsRenderHook::BODY_START,

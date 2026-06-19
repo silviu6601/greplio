@@ -2,19 +2,13 @@
 
 ## First-Use Flow
 
-After checkout, a paid tenant owner should open the tenant dashboard and see the seven module sidebar: `Command Center`, `Reviews`, `Review Growth`, `Locations & Profiles`, `Actions`, `Reports`, and `Settings`. `Setup Greplio` remains a direct route and is linked contextually from `Command Center`.
+After checkout, a paid tenant owner should open the tenant dashboard and see `Setup Greplio` under `Start Here`. The `Start Here` navigation group appears above Team Management.
 
 The dashboard opens with an onboarding-first hero. The primary action is `Connect Google Business Profile`, with `View setup guide` as the secondary action. KPI waiting states appear before the lower action/activity summaries so new tenants understand metrics populate after setup and sync.
 
 The dashboard also shows a compact `What needs attention` summary, canonical Google rating/review KPI cards, and recent monitoring activity. Official Google rating and total Google reviews must come from the latest Business Profile snapshot. Synced review rows are used for recent reviews, new reviews, unanswered reviews, risks, reply drafts, themes, and activity, but not for the official aggregate rating/count unless the UI clearly labels them as a synced sample.
 
-The `Reviews` module is a compact workflow hub. It shows cards for All Reviews, Needs Reply, Risk Alerts, AI Reply Drafts, and Reportable Reviews. It should stay lightweight and should not show analytics KPI cards, charts, or large empty analytics sections.
-
-The `Review Growth` module is a compact workflow hub. It shows cards for QR Review Assets, Review Requests, Review Request Templates, Review Request Recipients, Sending Settings, and an informational Performance card. It should guide customers from Google review links and QR assets into honest-feedback request templates, consented recipients, compliant sender settings, and request campaigns without adding sidebar submenus.
-
-Review Growth should not show KPI cards, charts, setup checklist rows, or fake performance metrics. Performance stays informational unless a real performance route and real tracking data exist.
-
-While setup is incomplete, dashboard setup guidance stays compact and action-first. The full explanation belongs on `Setup Greplio` and `Settings` > `Help` > `How Greplio Works`, not inline on the dashboard.
+While setup is incomplete, dashboard setup guidance stays compact and action-first. The full explanation belongs on `Setup Greplio` and `Documentation` > `How Greplio Works`, not inline on the dashboard.
 
 The first action is always: `Connect Google Business Profile`.
 
@@ -57,9 +51,9 @@ Important first-use empty states point back to connecting a Google Business Prof
 - Numbered setup tiles explain what each step does and what happens next.
 - Page subtitles are short, one-sentence explanations of what the page does and what to expect.
 - Setup Greplio includes `How Greplio works`.
-- Setup Greplio includes subtitles for Command Center, Reviews, Review Growth, Locations & Profiles, Actions, Reports, and Settings.
+- Setup Greplio includes subtitles for Reputation Overview, Review Management, Business Profiles, Growth Assets, Operations, and Settings.
 - Status legends explain `Complete`, `Needs setup`, `Waiting for sync`, `Not configured`, and `Safe to skip`.
-- Breadcrumbs use plain paths such as `Command Center > Setup Greplio` and `Setup Greplio > Connect Google Business Profile`.
+- Breadcrumbs use plain paths such as `Start Here > Setup Greplio` and `Setup Greplio > Connect Google Business Profile`.
 - Tooltips/placeholders should explain Google search, location fields, review links, sender settings, compliance, CSV upload, selected leads, due dates, and task proof.
 - DataForSEO/debug checks should be hidden from normal customer setup or kept secondary under More actions.
 - Greplio starts monitoring active connected locations automatically and refreshes them daily by default.
@@ -68,17 +62,13 @@ Important first-use empty states point back to connecting a Google Business Prof
 - SEO suggestions are advisory and are not posted to Google automatically.
 - AI replies are drafts and require human review before publishing.
 - Rating and total review count may show `Waiting for sync` until the Business Profile snapshot exists; do not show a fake `0.00` rating.
-- Reviews hub cards should link to existing resource pages and stay permission-aware. Detailed tables and analytics belong in the resources or Command Center, not in the hub.
 - Review requests and QR assets do not affect rating directly; they help ask customers for honest feedback.
-- Review Growth request copy must mention honest feedback, no incentives, and no gating requests to only happy customers.
-- Review Growth QR/request/template/recipient/sending links should use existing direct routes and existing permissions. If a role cannot access a route, hide the link or show a safe disabled state.
-- Review Growth performance should not show fake scans, clicks, conversion, or analytics placeholders when tracking is unavailable.
-- The tenant navigation keeps business work first. Billing pages live inside the `Settings` module. Customer help lives under `Settings` > `Help`.
+- The tenant navigation keeps business work first. Billing pages live under `Billing` below `Settings`. Customer help lives under `Documentation`.
 - Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.
 
 ## Documentation Page
 
-`Settings` > `Help` > `How Greplio Works` is tenant-facing help content, not technical docs. It explains what Greplio does, first steps, reviews and reply drafts, QR assets and review requests, SEO suggestions, staff tasks, reports, alerts, billing, location limits, and what empty pages mean.
+`Documentation` > `How Greplio Works` is tenant-facing help content, not technical docs. It explains what Greplio does, first steps, reviews and reply drafts, QR assets and review requests, SEO suggestions, staff tasks, reports, alerts, billing, location limits, and what empty pages mean.
 
 The page should use plain business language, avoid provider names and secrets, link back to `Setup Greplio` and `Locations`, and stay current with the visible product modules.
 
@@ -92,7 +82,7 @@ The page should use plain business language, avoid provider names and secrets, l
 
 ## Troubleshooting
 
-When a customer says, “I do not know where to start,” confirm they can see `Command Center` and the `Setup Greplio` link.
+When a customer says, “I do not know where to start,” confirm they can see `Start Here` and `Setup Greplio`.
 
 For `tomtoe6600@gmail.com`, run:
 

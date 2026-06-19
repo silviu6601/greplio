@@ -17,17 +17,12 @@ class Users extends Page
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Settings');
+        return __('Team Management');
     }
 
     public static function getNavigationLabel(): string
     {
         return __('Users');
-    }
-
-    public static function shouldRegisterNavigation(): bool
-    {
-        return false;
     }
 
     public function getSubheading(): ?string
