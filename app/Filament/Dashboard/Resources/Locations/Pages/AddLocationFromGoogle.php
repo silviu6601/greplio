@@ -71,6 +71,7 @@ class AddLocationFromGoogle extends Page
     {
         return [
             LocationResource::getUrl('index') => __('Locations'),
+            self::getUrl() => __('Setup Greplio'),
             __('Add Location'),
         ];
     }
@@ -121,7 +122,6 @@ class AddLocationFromGoogle extends Page
     {
         if ($this->persistLocation($locationOnboardingService) !== null) {
             $this->resetGoogleForm();
-            $this->dispatch('greplio-google-place-reset');
         }
     }
 
