@@ -68,21 +68,47 @@ class GreplioOnboardingUxTest extends FeatureTest
         $tableSource = file_get_contents((new ReflectionClass(LocationsTable::class))->getFileName());
 
         $this->assertSame('Add Location', $page->getTitle());
+        $this->assertSame('Search Google, confirm the location, and save it to start monitoring.', $page->getSubheading());
         $this->assertStringContainsString("__('Add Location'),", $pageSource);
+        $this->assertStringContainsString("LocationResource::getUrl('index') => __('Locations')", $pageSource);
         $this->assertStringContainsString("->label(__('Add Location'))", $listSource);
         $this->assertStringContainsString("->label(__('Add Location'))", $tableSource);
         $this->assertStringContainsString('Search Google', $viewSource);
         $this->assertStringContainsString('Business name or address', $viewSource);
-        $this->assertStringContainsString('Example: Rooftop Bars NYC', $viewSource);
-        $this->assertStringContainsString('Save and start monitoring', $viewSource);
+        $this->assertStringContainsString('Rooftop Bars NYC', $viewSource);
+        $this->assertStringContainsString('heroicon-o-magnifying-glass', $viewSource);
+        $this->assertStringContainsString('h-12 w-full', $viewSource);
+        $this->assertStringContainsString('Confirm details', $viewSource);
         $this->assertStringContainsString('Save Location', $viewSource);
-        $this->assertStringContainsString('Google profile data', $viewSource);
-        $this->assertStringContainsString('Review monitoring', $viewSource);
-        $this->assertStringContainsString('SEO checks', $viewSource);
-        $this->assertStringContainsString('SEO suggestions', $viewSource);
+        $this->assertStringContainsString('After saving, Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $viewSource);
+        $this->assertStringContainsString('$searchInputClass', $viewSource);
+        $this->assertStringContainsString('$detailInputClass', $viewSource);
+        $this->assertStringNotContainsString('<dl', $viewSource);
+        $this->assertStringNotContainsString('SEO checks', $viewSource);
+        $this->assertStringNotContainsString('Review monitoring</div>', $viewSource);
         $this->assertStringNotContainsString('Find location on Google', $pageSource.$viewSource.$listSource.$tableSource);
         $this->assertStringNotContainsString('Add location from Google', $pageSource.$viewSource.$listSource.$tableSource);
         $this->assertStringNotContainsString('Connect Google Business Profile', $pageSource.$viewSource.$listSource.$tableSource);
+    }
+
+    public function test_add_location_page_hides_internal_wording_for_normal_customer(): void
+    {
+        [$tenant, $user] = $this->ownerWithSubscription(1);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        Livewire::test(AddLocationFromGoogle::class)
+            ->assertSee('Add Location')
+            ->assertSee('Search Google')
+            ->assertSee('Business name or address')
+            ->assertSee('Save Location')
+            ->assertDontSee('Find location on Google')
+            ->assertDontSee('Add location from Google')
+            ->assertDontSee('Connect Google Business Profile')
+            ->assertDontSee('Profile Syncs')
+            ->assertDontSee('Business Profile Snapshots')
+            ->assertDontSee('DataForSEO')
+            ->assertDontSee('provider')
+            ->assertDontSee('sync-run');
     }
 
     public function test_dashboard_and_setup_first_step_share_google_connection_route(): void

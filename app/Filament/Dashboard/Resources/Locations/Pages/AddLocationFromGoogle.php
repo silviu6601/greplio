@@ -61,7 +61,7 @@ class AddLocationFromGoogle extends Page
 
     public function getSubheading(): string|Htmlable|null
     {
-        return __('Search Google, confirm the details, and save the location Greplio should monitor.');
+        return __('Search Google, confirm the location, and save it to start monitoring.');
     }
 
     /**
@@ -71,7 +71,6 @@ class AddLocationFromGoogle extends Page
     {
         return [
             LocationResource::getUrl('index') => __('Locations'),
-            self::getUrl() => __('Setup Greplio'),
             __('Add Location'),
         ];
     }
@@ -169,8 +168,8 @@ class AddLocationFromGoogle extends Page
             ->success()
             ->title($wasExisting ? __('Location updated from Google profile data.') : __('Location saved.'))
             ->body($this->providerReady()
-                ? __('Greplio is starting review monitoring, Google profile data import, and SEO checks.')
-                : __('Monitoring will start once provider settings are ready.'))
+                ? __('Greplio is starting review monitoring, Google profile data import, and SEO suggestions.')
+                : __('Monitoring will start once Google search is available.'))
             ->send();
 
         return $location;

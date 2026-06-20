@@ -48,14 +48,16 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('Manual setup is an advanced fallback.', $formSource);
         $this->assertStringContainsString('Usually, start by finding the location on Google', $formSource);
         $this->assertStringContainsString('Example: Greplio Dental Downtown', $formSource);
-        $this->assertStringContainsString('Setup Greplio > Add Location', $googlePage);
+        $this->assertStringNotContainsString('Setup Greplio > Add Location', $googlePage);
         $this->assertStringContainsString('Search Google', $googlePage);
+        $this->assertStringContainsString('Enter the business name or address customers see on Google.', $googlePage);
         $this->assertStringContainsString('Business name or address', $googlePage);
-        $this->assertStringContainsString('Example: Rooftop Bars NYC', $googlePage);
-        $this->assertStringContainsString('Filled after you choose a Google result', $googlePage);
+        $this->assertStringContainsString('Rooftop Bars NYC', $googlePage);
+        $this->assertStringContainsString('Selected from Google', $googlePage);
         $this->assertStringContainsString('Advanced details', $googlePage);
-        $this->assertStringContainsString('Manual setup is only for cases where Google data is not available yet.', $googlePage);
-        $this->assertStringContainsString('Google location search is not available right now.', $googlePage);
+        $this->assertStringContainsString('Google search is unavailable right now.', $googlePage);
+        $this->assertStringContainsString('After saving, Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $googlePage);
+        $this->assertStringNotContainsString('<dl', $googlePage);
         $this->assertStringContainsString('Save and add another location', $googlePage);
         $this->assertStringNotContainsString('Connect Google Business Profile', $googlePage);
     }
@@ -163,8 +165,8 @@ class GreplioLocationResourceTest extends FeatureTest
         $source = file_get_contents((new ReflectionClass(AddLocationFromGoogle::class))->getFileName());
 
         $this->assertStringContainsString('Location saved.', $source);
-        $this->assertStringContainsString('Greplio is starting review monitoring, Google profile data import, and SEO checks.', $source);
-        $this->assertStringContainsString('Monitoring will start once provider settings are ready.', $source);
+        $this->assertStringContainsString('Greplio is starting review monitoring, Google profile data import, and SEO suggestions.', $source);
+        $this->assertStringContainsString('Monitoring will start once Google search is available.', $source);
         $this->assertStringContainsString('Location updated from Google profile data.', $source);
         $this->assertStringContainsString('canUseDebugActions', $source);
         $this->assertStringContainsString('Check DataForSEO connection', $source);
