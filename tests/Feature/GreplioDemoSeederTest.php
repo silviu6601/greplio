@@ -264,19 +264,19 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'Review Syncs',
             ],
             LocationResource::class => [
-                'group' => 'Google Profiles & Locations',
+                'group' => 'Locations',
                 'label' => 'Locations',
                 'plural' => 'Locations',
             ],
             BusinessProfileSnapshotResource::class => [
-                'group' => 'Google Profiles & Locations',
-                'label' => 'Google Profiles',
-                'plural' => 'Google Profiles',
+                'group' => 'Locations',
+                'label' => 'Google Profile Data',
+                'plural' => 'Google Profile Data',
             ],
             BusinessProfileSyncRunResource::class => [
-                'group' => 'Google Profiles & Locations',
-                'label' => 'Profile Syncs',
-                'plural' => 'Profile Syncs',
+                'group' => 'Locations',
+                'label' => 'Google monitoring',
+                'plural' => 'Google monitoring',
             ],
             LocationMonitoringSettingResource::class => [
                 'group' => 'Settings',

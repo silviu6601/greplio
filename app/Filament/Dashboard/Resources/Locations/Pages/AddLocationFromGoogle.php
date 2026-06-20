@@ -51,12 +51,12 @@ class AddLocationFromGoogle extends Page
 
     public function getTitle(): string|Htmlable
     {
-        return __('Connect Google Business Profile');
+        return __('Add location from Google');
     }
 
     public function getHeading(): string|Htmlable
     {
-        return __('Connect Google Business Profile');
+        return __('Add location from Google');
     }
 
     /**
@@ -65,9 +65,9 @@ class AddLocationFromGoogle extends Page
     public function getBreadcrumbs(): array
     {
         return [
-            LocationResource::getUrl('index') => __('Google Profiles & Locations'),
+            LocationResource::getUrl('index') => __('Locations'),
             self::getUrl() => __('Setup Greplio'),
-            __('Connect Google Business Profile'),
+            __('Add location from Google'),
         ];
     }
 
@@ -164,7 +164,7 @@ class AddLocationFromGoogle extends Page
             ->success()
             ->title($wasExisting ? __('Location updated from Google profile data.') : __('Location saved.'))
             ->body($this->providerReady()
-                ? __('Greplio is starting review, profile, and SEO monitoring.')
+                ? __('Greplio is starting review monitoring, Google profile data import, and SEO checks.')
                 : __('Monitoring will start once provider settings are ready.'))
             ->send();
 

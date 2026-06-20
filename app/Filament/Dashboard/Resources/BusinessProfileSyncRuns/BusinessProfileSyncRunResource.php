@@ -51,13 +51,13 @@ class BusinessProfileSyncRunResource extends Resource
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('status')
-                    ->label(__('Status'))
-                    ->tooltip(__('Latest profile sync state.'))
+                    ->label(__('Google monitoring status'))
+                    ->tooltip(__('Latest Google profile data import state.'))
                     ->badge()
                     ->sortable()
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
                 TextColumn::make('businessProfileSnapshot.business_name')
-                    ->label(__('Business Profile'))
+                    ->label(__('Google profile data'))
                     ->placeholder(__('Not synced yet'))
                     ->searchable(),
                 TextColumn::make('started_at')
@@ -86,8 +86,8 @@ class BusinessProfileSyncRunResource extends Resource
                         ReviewSyncStatus::FAILED => __('Failed'),
                     ]),
             ])
-            ->emptyStateHeading(__('No profile sync history yet'))
-            ->emptyStateDescription(__('Sync history shows recent Google profile import activity after a location is connected. Start with Locations or Google Profiles; this page is for monitoring what happened.'))
+            ->emptyStateHeading(__('Greplio has not imported Google profile data yet'))
+            ->emptyStateDescription(__('Google profile data import history appears after a location is added. Start from Locations; this route remains available for authorized monitoring checks.'))
             ->recordActions([
                 Action::make('retryFailed')
                     ->label(__('Retry Failed'))
@@ -108,7 +108,7 @@ class BusinessProfileSyncRunResource extends Resource
                         DataForSeoBusinessProfileSyncJob::dispatch($record->location_id, $record->external_location_identity_id, ['force' => true], $record->id);
 
                         Notification::make()
-                            ->title(__('Business Profile sync retry queued.'))
+                            ->title(__('Google profile data retry queued.'))
                             ->success()
                             ->send();
                     }),
@@ -214,9 +214,14 @@ class BusinessProfileSyncRunResource extends Resource
         );
     }
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function getNavigationGroup(): ?string
     {
-        return __('Google Profiles & Locations');
+        return __('Locations');
     }
 
     public static function getNavigationBadge(): ?string
@@ -240,16 +245,16 @@ class BusinessProfileSyncRunResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Profile Syncs');
+        return __('Google monitoring');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Profile Syncs');
+        return __('Google monitoring');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Profile Sync');
+        return __('Google monitoring');
     }
 }

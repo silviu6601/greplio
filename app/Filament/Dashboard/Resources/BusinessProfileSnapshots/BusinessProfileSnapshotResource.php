@@ -111,23 +111,28 @@ class BusinessProfileSnapshotResource extends Resource
         );
     }
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function getNavigationGroup(): ?string
     {
-        return __('Google Profiles & Locations');
+        return __('Locations');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Google Profiles');
+        return __('Google Profile Data');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Google Profiles');
+        return __('Google Profile Data');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Google Profile');
+        return __('Google Profile Data');
     }
 }

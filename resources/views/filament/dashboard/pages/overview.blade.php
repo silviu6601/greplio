@@ -24,32 +24,32 @@
             ->map(fn (array $row, int $index): string => round($xFor($index, count($activity)), 2).','.round($yFor((int) $row['review_count'], max(1, $activityMax)), 2))
             ->implode(' ');
         $profileStatusLabel = match ($stats['profile_sync_status']) {
-            'synced' => __('Synced'),
+            'synced' => __('Google monitoring: Synced'),
             'needs_attention' => __('Needs attention'),
             'no_locations' => __('No locations'),
-            default => __('Waiting for sync'),
+            default => __('Google monitoring: Waiting'),
         };
         $kpiCards = [
             [
                 'label' => __('Google rating'),
-                'value' => $stats['canonical_average_rating'] === null ? __('Waiting for profile sync') : number_format((float) $stats['canonical_average_rating'], 2),
+                'value' => $stats['canonical_average_rating'] === null ? __('Waiting for Google profile data') : number_format((float) $stats['canonical_average_rating'], 2),
                 'subtitle' => __('Official Google rating'),
-                'source' => __('Business Profile snapshot'),
-                'tooltip' => __('Business Profile snapshot = official Google rating and total reviews.'),
+                'source' => __('latest Google profile data'),
+                'tooltip' => __('Google profile data provides the official Google rating and total reviews.'),
             ],
             [
                 'label' => __('Google total reviews'),
-                'value' => $metadata['data_source'] === 'no_data' ? __('Waiting for profile sync') : number_format((int) $stats['canonical_total_reviews']),
+                'value' => $metadata['data_source'] === 'no_data' ? __('Waiting for Google profile data') : number_format((int) $stats['canonical_total_reviews']),
                 'subtitle' => __('Official Google total'),
-                'source' => __('Business Profile snapshot'),
-                'tooltip' => __('Business Profile snapshot = official Google rating and total reviews.'),
+                'source' => __('latest Google profile data'),
+                'tooltip' => __('Google profile data provides the official Google rating and total reviews.'),
             ],
             ['label' => __('New this week'), 'value' => $stats['new_reviews_in_period'], 'subtitle' => __('Reviews synced this week'), 'source' => __('Synced reviews'), 'tooltip' => __('Synced reviews = recent imported review rows.')],
             ['label' => __('Unanswered'), 'value' => $stats['unanswered_reviews'], 'subtitle' => __('Needs owner response'), 'source' => __('Synced reviews'), 'tooltip' => __('Synced reviews = recent imported review rows.')],
             ['label' => __('Open risk alerts'), 'value' => $stats['open_risk_alerts'], 'subtitle' => __('Needs fast attention'), 'source' => __('Synced reviews'), 'tooltip' => __('Synced reviews = recent imported review rows.')],
             ['label' => __('Pending reply drafts'), 'value' => $stats['pending_reply_drafts'], 'subtitle' => __('Requires human review'), 'source' => __('Drafts'), 'tooltip' => __('Drafts = AI-assisted and require human review.')],
             ['label' => __('Open staff tasks'), 'value' => $stats['open_staff_tasks'], 'subtitle' => __('Assigned follow-up work'), 'source' => __('Staff tasks'), 'tooltip' => __('Tasks appear when Greplio finds follow-up work or when your team creates tasks.')],
-            ['label' => __('Profile sync status'), 'value' => $profileStatusLabel, 'subtitle' => __('Official profile data'), 'source' => __('Business Profile snapshot'), 'tooltip' => __('Shows whether profile data was imported successfully.')],
+            ['label' => __('Google monitoring status'), 'value' => $profileStatusLabel, 'subtitle' => __('Google profile data'), 'source' => __('latest Google profile data'), 'tooltip' => __('Shows whether Google profile data was imported successfully.')],
         ];
         $largestProfileReviews = max(collect($locationRows)->pluck('profile_review_count')->filter()->all() ?: [0]);
         $ratingDistributionTotal = array_sum($ratingDistribution);
@@ -72,9 +72,9 @@
                         <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $setupComplete ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20' }} ring-1">
                             {{ $setupComplete ? __('Monitoring ready') : __('Setup required') }}
                         </span>
-                        <h2 class="mt-2 text-2xl font-semibold text-gray-950 dark:text-white">{{ __('Start by connecting Google') }}</h2>
+                        <h2 class="mt-2 text-2xl font-semibold text-gray-950 dark:text-white">{{ __('Add your first location') }}</h2>
                         <p class="mt-2 max-w-3xl text-sm text-gray-700 dark:text-gray-300">
-                            {{ __('Connect your Google Business Profile so Greplio can sync your official rating, total reviews, recent reviews, and profile status.') }}
+                            {{ __('Choose the location you want Greplio to monitor. Greplio uses Google profile data for the official rating and total review count.') }}
                         </p>
 
                         @if ($dashboardOnboarding['role_notice'] ?? null)
@@ -144,7 +144,7 @@
 
             @if (! ($dashboardOnboarding['role_notice'] ?? null) && ! $setupStarted)
                 <p class="mt-4 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-800 ring-1 ring-teal-700/10 dark:bg-teal-500/10 dark:text-teal-200 dark:ring-teal-400/20">
-                    {{ __('Your dashboard will populate after the first location and sync are connected.') }}
+                    {{ __('Your dashboard will populate after the first location is added and Google monitoring starts.') }}
                 </p>
             @endif
         </section>
@@ -152,7 +152,7 @@
         <section class="space-y-3" data-overview-kpi-cards>
             @if (! $setupStarted)
                 <p class="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800">
-                    {{ __('Your metrics will appear after Google Business Profile is connected and the first sync completes.') }}
+                    {{ __('Your metrics will appear after your location is added and Google profile data is imported.') }}
                 </p>
             @endif
             <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -338,13 +338,13 @@
 
             <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-overview-chart="location-performance-bar" data-chart-type="bar">
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Location performance') }}</h2>
-                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Horizontal bar comparison of Google total reviews by location from Business Profile snapshots.') }}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Horizontal bar comparison of Google total reviews by location from the latest Google profile data.') }}</p>
                 <div class="mt-4 space-y-3">
                     @forelse ($locationRows as $location)
                         <div>
                             <div class="mb-1 flex justify-between gap-3 text-sm">
                                 <span class="truncate text-gray-700 dark:text-gray-200">{{ $location['location'] }}</span>
-                                <span class="shrink-0 text-gray-500 dark:text-gray-400">{{ $location['profile_review_count'] ?? __('Waiting for sync') }}</span>
+                                <span class="shrink-0 text-gray-500 dark:text-gray-400">{{ $location['profile_review_count'] ?? __('Waiting for Google profile data') }}</span>
                             </div>
                             <div class="h-2 rounded-full bg-gray-100 dark:bg-gray-800">
                                 <div class="h-2 rounded-full bg-teal-600" style="width: {{ $largestProfileReviews > 0 && $location['profile_review_count'] !== null ? max(4, ((int) $location['profile_review_count'] / $largestProfileReviews) * 100) : 0 }}%"></div>
@@ -360,7 +360,7 @@
         <section class="grid gap-6 xl:grid-cols-2">
             <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-overview-chart="rating-distribution-donut" data-chart-type="donut">
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Google rating distribution') }}</h2>
-                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Simple part-to-whole distribution from Business Profile snapshot data when available.') }}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Simple part-to-whole distribution from Google profile data when available.') }}</p>
                 @if ($metadata['enough_distribution_data'])
                     <div class="mt-4 space-y-3">
                         @foreach ($ratingDistribution as $stars => $count)
@@ -377,7 +377,7 @@
                     </div>
                 @else
                     <p class="mt-4 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800">
-                        {{ __('Rating distribution appears when the profile sync includes distribution data.') }}
+                        {{ __('Rating distribution appears when Google profile data includes distribution data.') }}
                     </p>
                 @endif
             </div>
@@ -427,19 +427,19 @@
         </section>
 
         <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-location-profile-status-table>
-            <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Sources / Profile') }}</h2>
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Google only. Profile rating and total reviews come from the latest Business Profile snapshot.') }}</p>
+            <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Latest Google profile data') }}</h2>
+            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Google rating and total reviews come from the latest Google profile data.') }}</p>
             <div class="mt-4 overflow-x-auto">
                 <table class="w-full text-left text-sm" data-location-ranking-grid>
                     <thead>
                         <tr class="border-b border-gray-200 dark:border-gray-800">
                             <th class="py-2 pr-3">{{ __('Location') }}</th>
-                            <th class="py-2 pr-3">{{ __('Profile rating') }}</th>
-                            <th class="py-2 pr-3">{{ __('Profile total reviews') }}</th>
-                            <th class="py-2 pr-3">{{ __('Last profile sync') }}</th>
-                            <th class="py-2 pr-3">{{ __('Last review sync') }}</th>
+                            <th class="py-2 pr-3">{{ __('Google rating') }}</th>
+                            <th class="py-2 pr-3">{{ __('Google total reviews') }}</th>
+                            <th class="py-2 pr-3">{{ __('Last updated') }}</th>
+                            <th class="py-2 pr-3">{{ __('Review monitoring') }}</th>
                             <th class="py-2 pr-3">{{ __('Review link present') }}</th>
-                            <th class="py-2 pr-3">{{ __('Profile health/status') }}</th>
+                            <th class="py-2 pr-3">{{ __('Google monitoring status') }}</th>
                             <th class="py-2 pr-3">{{ __('Open SEO suggestions') }}</th>
                         </tr>
                     </thead>
@@ -447,16 +447,16 @@
                         @forelse ($locationRows as $location)
                             <tr class="border-b border-gray-100 dark:border-gray-800">
                                 <td class="py-2 pr-3 font-medium text-gray-950 dark:text-white">{{ $location['location'] }}</td>
-                                <td class="py-2 pr-3">{{ $location['profile_rating'] === null ? __('Waiting for sync') : number_format((float) $location['profile_rating'], 2) }}</td>
-                                <td class="py-2 pr-3">{{ $location['profile_review_count'] ?? __('Waiting for sync') }}</td>
-                                <td class="py-2 pr-3">{{ $location['last_profile_snapshot_at'] ? \Illuminate\Support\Carbon::parse($location['last_profile_snapshot_at'])->toDateTimeString() : __('Waiting for sync') }}</td>
+                                <td class="py-2 pr-3">{{ $location['profile_rating'] === null ? __('Waiting for Google profile data') : number_format((float) $location['profile_rating'], 2) }}</td>
+                                <td class="py-2 pr-3">{{ $location['profile_review_count'] ?? __('Waiting for Google profile data') }}</td>
+                                <td class="py-2 pr-3">{{ $location['last_profile_snapshot_at'] ? \Illuminate\Support\Carbon::parse($location['last_profile_snapshot_at'])->toDateTimeString() : __('Waiting for Google profile data') }}</td>
                                 <td class="py-2 pr-3">{{ $location['last_review_sync'] ? \Illuminate\Support\Carbon::parse($location['last_review_sync'])->toDateTimeString() : __('Reviews appear after review sync completes.') }}</td>
                                 <td class="py-2 pr-3">{{ $location['review_link_present'] ? __('Yes') : __('No') }}</td>
                                 <td class="py-2 pr-3">{{ $location['profile_status'] }}</td>
                                 <td class="py-2 pr-3">{{ $location['open_seo_suggestions'] }} <span class="text-xs text-gray-500">{{ __('Advisory') }}</span></td>
                             </tr>
                         @empty
-                            <tr><td class="py-3 text-gray-500" colspan="8">{{ __('Waiting for first Business Profile sync.') }}</td></tr>
+                            <tr><td class="py-3 text-gray-500" colspan="8">{{ __('Waiting for Google profile data.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -466,9 +466,9 @@
         <section class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-100" data-data-source-legend>
             <h2 class="font-semibold">{{ __('Data-source legend') }}</h2>
             <div class="mt-2 grid gap-2 md:grid-cols-2">
-                <p>{{ __('Business Profile snapshot = official profile-level rating/count from sync.') }}</p>
+                <p>{{ __('Google profile data = official Google rating and total review count.') }}</p>
                 <p>{{ __('Synced reviews = recent imported review rows.') }}</p>
-                <p>{{ __('Waiting for sync = data is still being imported.') }}</p>
+                <p>{{ __('Waiting for Google profile data = data is still being imported.') }}</p>
                 <p>{{ __('Advisory = review before publishing. Greplio does not post to Google automatically.') }}</p>
                 <p>{{ __('Draft = requires human review. AI replies are drafts requiring human review.') }}</p>
                 <p>{{ __('SEO suggestions only. Confirm accuracy before publishing.') }}</p>

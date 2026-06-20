@@ -19,7 +19,7 @@
                         </p>
                         @if ($setup['owner_setup'])
                             <p class="mt-2 text-sm font-medium text-gray-950 dark:text-white">
-                                {{ __('Start by connecting your Google Business Profile. Greplio uses it to confirm your location, import reviews, monitor risks, and build your dashboard automatically.') }}
+                                {{ __('Start by adding your first location. Greplio uses Google profile data to confirm the location, import reviews, monitor risks, and build your dashboard automatically.') }}
                             </p>
                         @endif
                     </div>
@@ -52,7 +52,7 @@
                     <div class="mt-4 grid gap-3 lg:grid-cols-3">
                         <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
                             <p class="text-sm font-medium text-gray-950 dark:text-white">{{ __('Required') }}</p>
-                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Connect or sync Google Business Profile. Confirm location details.') }}</p>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Add a location from Google. Confirm location details.') }}</p>
                         </div>
                         <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
                             <p class="text-sm font-medium text-gray-950 dark:text-white">{{ __('Recommended') }}</p>
@@ -70,8 +70,10 @@
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('How Greplio works') }}</h2>
                 <ol class="mt-4 grid gap-3 lg:grid-cols-2">
                     @foreach ([
-                        __('Connect your Google Business Profile.'),
-                        __('Greplio imports location, profile, and recent review data first.'),
+                        __('Add locations.'),
+                        __('Greplio monitors Google reviews and Google profile data.'),
+                        __('Official Google rating and total review count come from the latest Google profile data.'),
+                        __('Synced reviews are used for recent activity, unanswered reviews, risks, and AI drafts.'),
                         __('Greplio monitors risky reviews, unanswered reviews, and review trends.'),
                         __('Greplio helps draft safe replies and creates follow-up tasks.'),
                         __('You can use QR review assets first, then configure email/SMS review requests later.'),
@@ -92,7 +94,7 @@
                 <div class="mt-3 flex flex-wrap gap-2 text-gray-600 dark:text-gray-300">
                     <span class="rounded-full bg-emerald-50 px-2 py-1 text-emerald-700 ring-1 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20">{{ __('Complete = ready') }}</span>
                     <span class="rounded-full bg-gray-50 px-2 py-1 text-gray-700 ring-1 ring-gray-500/20 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700">{{ __('Needs setup = action required') }}</span>
-                    <span class="rounded-full bg-sky-50 px-2 py-1 text-sky-700 ring-1 ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-200 dark:ring-sky-400/20">{{ __('Waiting for sync = data is being imported') }}</span>
+                    <span class="rounded-full bg-sky-50 px-2 py-1 text-sky-700 ring-1 ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-200 dark:ring-sky-400/20">{{ __('Waiting for Google profile data = data is being imported') }}</span>
                     <span class="rounded-full bg-amber-50 px-2 py-1 text-amber-700 ring-1 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20">{{ __('Not configured = settings missing') }}</span>
                     <span class="rounded-full bg-purple-50 px-2 py-1 text-purple-700 ring-1 ring-purple-600/20 dark:bg-purple-500/10 dark:text-purple-200 dark:ring-purple-400/20">{{ __('Safe to skip = optional for now') }}</span>
                 </div>
@@ -104,7 +106,7 @@
                     @foreach ([
                         __('Reputation Overview') => __('See ratings, risks, tasks, and performance across locations.'),
                         __('Review Management') => __('Monitor reviews, risks, reply drafts, and review sync health.'),
-                        __('Google Profiles & Locations') => __('Locations are the places Greplio monitors; Google Profiles show official rating, review totals, and recent review data.'),
+                        __('Locations') => __('Locations are the places Greplio monitors; Google profile data provides official rating, review totals, and monitoring status.'),
                         __('Growth Assets') => __('Create QR assets, review requests, SEO suggestions, and location growth plans.'),
                         __('Operations') => __('Track staff tasks, alerts, and notifications.'),
                         __('Settings') => __('Set brand voice, AI reply rules, industry defaults, and notification preferences.'),

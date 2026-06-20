@@ -24,17 +24,17 @@ class ReviewOperationsOverviewWidget extends BaseWidget
         );
         $stats = $metrics['stats'];
         $googleRating = $stats['canonical_average_rating'] === null
-            ? __('Waiting for Business Profile sync')
+            ? __('Waiting for Google profile data')
             : number_format((float) $stats['canonical_average_rating'], 2);
         $googleReviews = $metrics['metadata']['data_source'] === 'no_data'
-            ? __('Waiting for sync')
+            ? __('Waiting for Google profile data')
             : number_format((int) $stats['canonical_total_reviews']);
 
         return [
             Stat::make(__('Google rating'), $googleRating)
-                ->description(__('From latest Business Profile sync')),
+                ->description(__('From latest Google profile data')),
             Stat::make(__('Google total reviews'), $googleReviews)
-                ->description(__('From latest Business Profile sync')),
+                ->description(__('From latest Google profile data')),
             Stat::make(__('New This Week'), $stats['new_reviews_in_period'])
                 ->description(__('Reviews synced this week')),
             Stat::make(__('Unanswered'), $stats['unanswered_reviews'])
@@ -49,8 +49,8 @@ class ReviewOperationsOverviewWidget extends BaseWidget
             Stat::make(__('Open Staff Tasks'), $stats['open_staff_tasks'])
                 ->description(__('Follow-up work that is still open'))
                 ->color($stats['open_staff_tasks'] > 0 ? 'warning' : 'success'),
-            Stat::make(__('Profile Sync Status'), str($stats['profile_sync_status'])->headline()->toString())
-                ->description(__('Official profile data import status')),
+            Stat::make(__('Google monitoring status'), str($stats['profile_sync_status'])->headline()->toString())
+                ->description(__('Google profile data import status')),
         ];
     }
 

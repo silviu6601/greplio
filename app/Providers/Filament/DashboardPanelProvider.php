@@ -113,7 +113,7 @@ class DashboardPanelProvider extends PanelProvider
                 NavigationGroup::make()
                     ->label(__('Review Management')),
                 NavigationGroup::make()
-                    ->label(__('Google Profiles & Locations')),
+                    ->label(__('Locations')),
                 NavigationGroup::make()
                     ->label(__('Growth Assets')),
                 NavigationGroup::make()

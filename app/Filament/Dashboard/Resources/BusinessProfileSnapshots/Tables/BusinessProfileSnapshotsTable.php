@@ -27,14 +27,14 @@ class BusinessProfileSnapshotsTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('business_name')
-                    ->label(__('Business Name'))
+                    ->label(__('Location name'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('rating')
-                    ->label(__('Rating'))
+                    ->label(__('Google rating'))
                     ->sortable(),
                 TextColumn::make('review_count')
-                    ->label(__('Reviews'))
+                    ->label(__('Google total reviews'))
                     ->sortable(),
                 TextColumn::make('total_photos')
                     ->label(__('Photos'))
@@ -67,11 +67,11 @@ class BusinessProfileSnapshotsTable
             ->recordActions([
                 ViewAction::make(),
                 Action::make('deleteSnapshot')
-                    ->label(__('Delete Snapshot'))
+                    ->label(__('Delete Google data'))
                     ->icon('heroicon-o-trash')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->modalDescription(__('This deletes only the selected synced Business Profile snapshot. It does not delete the location or reviews.'))
+                    ->modalDescription(__('This deletes only the selected imported Google profile data. It does not delete the location or reviews.'))
                     ->action(function (BusinessProfileSnapshot $record): void {
                         if ($record->tenant_id !== Filament::getTenant()->id) {
                             return;
@@ -80,7 +80,7 @@ class BusinessProfileSnapshotsTable
                         $record->delete();
 
                         Notification::make()
-                            ->title(__('Business Profile snapshot deleted.'))
+                            ->title(__('Google profile data deleted.'))
                             ->success()
                             ->send();
                     }),
@@ -88,11 +88,11 @@ class BusinessProfileSnapshotsTable
             ->bulkActions([
                 BulkActionGroup::make([
                     BulkAction::make('deleteSelectedSnapshots')
-                        ->label(__('Delete Selected Snapshots'))
+                        ->label(__('Delete selected Google data'))
                         ->icon('heroicon-o-trash')
                         ->color('danger')
                         ->requiresConfirmation()
-                        ->modalDescription(__('This deletes selected synced Business Profile snapshots only. Locations, reviews, and sync history are kept.'))
+                        ->modalDescription(__('This deletes selected imported Google profile data only. Locations, reviews, and monitoring history are kept.'))
                         ->action(function (Collection $records): void {
                             $deleted = 0;
                             $skipped = 0;
@@ -119,11 +119,11 @@ class BusinessProfileSnapshotsTable
                         ->deselectRecordsAfterCompletion(),
                 ]),
             ])
-            ->emptyStateHeading(__('No Google profile connected yet'))
-            ->emptyStateDescription(__('Connect a Google Business Profile to sync official profile rating, total reviews, recent reviews, and profile status. Connected Google profile data powers rating, review total, and recent review visibility.'))
+            ->emptyStateHeading(__('Waiting for Google profile data'))
+            ->emptyStateDescription(__('Add a location from Google so Greplio can import the official Google rating, total reviews, recent reviews, and monitoring status.'))
             ->emptyStateActions([
                 Action::make('connectGoogleProfile')
-                    ->label(__('Connect Google Business Profile'))
+                    ->label(__('Find location on Google'))
                     ->url(fn (): string => LocationResource::getUrl('add-from-google'))
                     ->button(),
                 Action::make('viewLocations')

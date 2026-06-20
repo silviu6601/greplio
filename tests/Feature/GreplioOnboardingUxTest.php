@@ -35,8 +35,8 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         Livewire::test(SetupGreplio::class)
             ->assertSee('Set up Greplio')
-            ->assertSee('Start by connecting your Google Business Profile')
-            ->assertSee('Connect Google Business Profile')
+            ->assertSee('Start by adding your first location')
+            ->assertSee('Find location on Google')
             ->assertSee('What you need first')
             ->assertSee('Required')
             ->assertSee('Optional / safe to skip for now')
@@ -51,7 +51,7 @@ class GreplioOnboardingUxTest extends FeatureTest
         $items = app(GreplioOnboardingChecklistService::class)->checklistForTenant($tenant, $user);
 
         $this->assertSame('google_profile', $items[0]['key']);
-        $this->assertSame('Connect Google Business Profile', $items[0]['action_label']);
+        $this->assertSame('Find location on Google', $items[0]['action_label']);
         $this->assertSame(LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant), $items[0]['action_url']);
         $this->assertSame('Add manually', $items[0]['meta']['secondary_action_label']);
     }
@@ -104,10 +104,10 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('Start by connecting Google')
+            ->assertSee('Add your first location')
             ->assertSee('0 of 6 complete')
-            ->assertSee('Next: Connect Google Business Profile')
-            ->assertSee('Connect Google Business Profile')
+            ->assertSee('Next: Add your first location')
+            ->assertSee('Find location on Google')
             ->assertSee('View setup guide')
             ->assertSee('Create QR assets')
             ->assertSee('Configure requests/team')
@@ -115,8 +115,8 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertSee('Recent activity')
             ->assertSee('No action queue yet. Greplio will surface risks after reviews sync.')
             ->assertSee('Recent activity appears after monitoring starts.')
-            ->assertSee('Your metrics will appear after Google Business Profile is connected and the first sync completes.')
-            ->assertSee('Waiting for profile sync')
+            ->assertSee('Your metrics will appear after your location is added and Google profile data is imported.')
+            ->assertSee('Waiting for Google profile data')
             ->assertDontSee('0.00');
     }
 
@@ -149,12 +149,13 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         Livewire::test(SetupGreplio::class)
             ->assertSee('How Greplio works')
-            ->assertSee('Connect your Google Business Profile.')
-            ->assertSee('Greplio imports location, profile, and recent review data first.')
+            ->assertSee('Add locations.')
+            ->assertSee('Greplio monitors Google reviews and Google profile data.')
+            ->assertSee('Official Google rating and total review count come from the latest Google profile data.')
             ->assertSee('You can use QR review assets first, then configure email/SMS review requests later.')
             ->assertSee('Greplio suggests profile and local SEO improvements, but does not post to Google automatically.')
             ->assertSee('Active locations refresh daily by default. Advanced monitoring settings are usually not needed.')
-            ->assertSee('Step 1: Connect Google Business Profile')
+            ->assertSee('Step 1: Add your first location')
             ->assertSee('Step 5: QR Review Assets')
             ->assertSee('Step 8: View your dashboard')
             ->assertSee('Optional - easy first growth tool')
@@ -172,10 +173,10 @@ class GreplioOnboardingUxTest extends FeatureTest
         $expectations = [
             app_path('Filament/Dashboard/Pages/Overview.php') => 'Finish setup to start monitoring reviews, risks, replies, and growth opportunities.',
             app_path('Filament/Dashboard/Pages/SetupGreplio.php') => 'Follow the required and optional steps to start monitoring your first location.',
-            app_path('Filament/Dashboard/Resources/Locations/Pages/ListLocations.php') => 'Manage the offices, clinics, stores, properties, or branches Greplio monitors.',
-            app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Pages/ListBusinessProfileSnapshots.php') => 'View Google profile data connected to each monitored location.',
-            (new ReflectionClass(BusinessProfileSnapshotResource::class))->getFileName() => 'Google Profiles',
-            (new ReflectionClass(BusinessProfileSyncRunResource::class))->getFileName() => 'Google Profiles & Locations',
+            app_path('Filament/Dashboard/Resources/Locations/Pages/ListLocations.php') => 'Manage the places Greplio monitors and their Google review links.',
+            app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Pages/ListBusinessProfileSnapshots.php') => 'View the latest public Google profile data Greplio uses for ratings, review totals, and monitoring status.',
+            (new ReflectionClass(BusinessProfileSnapshotResource::class))->getFileName() => 'Google Profile Data',
+            (new ReflectionClass(BusinessProfileSyncRunResource::class))->getFileName() => 'Google monitoring',
             app_path('Filament/Dashboard/Resources/ReviewRequestAssets/Pages/ListReviewRequestAssets.php') => 'Create QR signs and cards that ask customers for honest feedback.',
             app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/Pages/ListReviewRequestCampaigns.php') => 'Optional and safe to skip while you use QR assets first.',
             app_path('Filament/Dashboard/Resources/ReputationTasks/Pages/ListReputationTasks.php') => 'Assign and track reputation, review, and Google profile tasks for your team.',
@@ -192,9 +193,9 @@ class GreplioOnboardingUxTest extends FeatureTest
     public function test_empty_states_explain_next_steps(): void
     {
         $expectations = [
-            app_path('Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php') => 'Add your first Google location',
-            app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Tables/BusinessProfileSnapshotsTable.php') => 'Connect a Google Business Profile to sync official profile rating, total reviews, recent reviews, and profile status.',
-            app_path('Filament/Dashboard/Resources/BusinessProfileSyncRuns/BusinessProfileSyncRunResource.php') => 'Sync history shows recent Google profile import activity',
+            app_path('Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php') => 'Add your first location',
+            app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Tables/BusinessProfileSnapshotsTable.php') => 'Waiting for Google profile data',
+            app_path('Filament/Dashboard/Resources/BusinessProfileSyncRuns/BusinessProfileSyncRunResource.php') => 'Greplio has not imported Google profile data yet',
             (new ReflectionClass(ReviewResource::class))->getFileName() => 'Reviews appear after you add a location',
             (new ReflectionClass(ReviewRequestCampaignResource::class))->getFileName() => 'Configure sender settings and compliance first',
             app_path('Filament/Dashboard/Resources/ReputationTasks/ReputationTaskResource.php') => 'Staff tasks turn reviews, risk alerts, and follow-up work into clear assignments',
@@ -239,8 +240,30 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         Livewire::test(SetupGreplio::class)
             ->assertSee('Send approved review requests')
-            ->assertDontSee('Connect Google Business Profile')
+            ->assertDontSee('Find location on Google')
             ->assertDontSee('Choose industry setup');
+    }
+
+    public function test_normal_customer_surfaces_do_not_expose_internal_google_sync_wording(): void
+    {
+        [$tenant, $user] = $this->ownerWithSubscription(1);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        Livewire::test(Overview::class)
+            ->assertSee('latest Google profile data')
+            ->assertSee('Waiting for Google profile data')
+            ->assertDontSee('Business Profile Snapshots')
+            ->assertDontSee('Profile Syncs')
+            ->assertDontSee('DataForSEO')
+            ->assertDontSee('Waiting for Business Profile sync');
+
+        Livewire::test(SetupGreplio::class)
+            ->assertSee('Add your first location')
+            ->assertSee('Find location on Google')
+            ->assertDontSee('Connect Google Business Profile')
+            ->assertDontSee('Business Profile Snapshots')
+            ->assertDontSee('Profile Syncs')
+            ->assertDontSee('DataForSEO');
     }
 
     public function test_navigation_still_exposes_core_modules_for_owner_without_app_admin_role(): void
@@ -272,7 +295,7 @@ class GreplioOnboardingUxTest extends FeatureTest
     {
         $doc = file_get_contents(base_path('docs/greplio-onboarding-ux.md'));
 
-        $this->assertStringContainsString('The first action is always: `Connect Google Business Profile`.', $doc);
+        $this->assertStringContainsString('The first action is always: `Find location on Google`.', $doc);
         $this->assertStringContainsString('Manual location add is secondary under More actions.', $doc);
         $this->assertStringContainsString('Required, recommended, and optional setup are labeled separately.', $doc);
         $this->assertStringContainsString('Page subtitles are short, one-sentence explanations of what the page does and what to expect.', $doc);
@@ -280,7 +303,7 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('Save and add another location', $doc);
         $this->assertStringContainsString('The dashboard opens with an onboarding-first hero.', $doc);
         $this->assertStringContainsString('The dashboard also shows a compact `What needs attention` summary', $doc);
-        $this->assertStringContainsString('Official Google rating and total Google reviews must come from the latest Business Profile snapshot.', $doc);
+        $this->assertStringContainsString('Official Google rating and total Google reviews must come from the latest Google profile data.', $doc);
         $this->assertStringContainsString('do not show a fake `0.00` rating', $doc);
         $this->assertStringContainsString('Billing pages live under `Billing` below `Settings`.', $doc);
         $this->assertStringContainsString('Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.', $doc);
@@ -297,7 +320,7 @@ class GreplioOnboardingUxTest extends FeatureTest
             strpos($source, "->label(__('Team Management'))"),
             strpos($source, "->label(__('Start Here'))"),
         );
-        $this->assertStringContainsString("->label(__('Google Profiles & Locations'))", $source);
+        $this->assertStringContainsString("->label(__('Locations'))", $source);
         $this->assertLessThan(
             strpos($source, "->label(__('Billing'))"),
             strpos($source, "->label(__('Settings'))"),

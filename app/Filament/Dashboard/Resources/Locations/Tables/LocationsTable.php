@@ -40,7 +40,7 @@ class LocationsTable
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label(__('Name'))
+                    ->label(__('Location'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('city')
@@ -149,18 +149,18 @@ class LocationsTable
                         __('Review sync queued'),
                     )),
                 Action::make('syncBusinessProfileNow')
-                    ->label(__('Sync Business Profile Now'))
+                    ->label(__('Refresh Google profile data'))
                     ->icon('heroicon-o-building-storefront')
-                    ->tooltip(__('Queue a Business Profile refresh so ratings, review counts, categories, and profile details can appear.'))
+                    ->tooltip(__('Queue a Google profile data refresh so ratings, review counts, categories, and profile details can appear.'))
                     ->visible(fn (): bool => self::canManageSyncs())
                     ->action(fn (Location $record, DataForSeoLocationSyncDispatchService $syncDispatchService): mixed => self::dispatchSafely(
                         fn () => $syncDispatchService->dispatchBusinessProfileSync(Filament::getTenant(), $record),
                         __('Business profile sync queued'),
                     )),
                 Action::make('syncAllNow')
-                    ->label(__('Sync All Now'))
+                    ->label(__('Refresh monitoring now'))
                     ->icon('heroicon-o-bolt')
-                    ->tooltip(__('Queue review and Business Profile syncs for this location.'))
+                    ->tooltip(__('Queue review monitoring and Google profile data refreshes for this location.'))
                     ->visible(fn (): bool => self::canManageSyncs())
                     ->action(fn (Location $record, DataForSeoLocationSyncDispatchService $syncDispatchService): mixed => self::dispatchSafely(
                         fn () => $syncDispatchService->dispatchAllSyncs(Filament::getTenant(), $record),
@@ -171,7 +171,7 @@ class LocationsTable
                     ->icon('heroicon-o-clock')
                     ->url(fn (): string => ReviewSyncRunResource::getUrl('index')),
                 Action::make('viewProfileSyncs')
-                    ->label(__('Profile Syncs'))
+                    ->label(__('Google monitoring'))
                     ->icon('heroicon-o-queue-list')
                     ->url(fn (): string => BusinessProfileSyncRunResource::getUrl('index')),
                 Action::make('seoSuggestions')
@@ -192,17 +192,17 @@ class LocationsTable
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->emptyStateHeading(__('Add your first Google location'))
-            ->emptyStateDescription(__('Connect Google Business Profile so Greplio can monitor official ratings, total reviews, recent reviews, risks, replies, and reports. Locations are the places Greplio monitors. Manual locations can be used for setup, but Google sync is required for official rating and review totals.'))
+            ->emptyStateHeading(__('Add your first location'))
+            ->emptyStateDescription(__('Choose the location you want Greplio to monitor. Greplio uses Google profile data for the official rating and total review count. Google monitoring starts after your location is added.'))
             ->emptyStateActions([
                 Action::make('connectGoogleLocation')
-                    ->label(__('Connect Google Business Profile'))
+                    ->label(__('Find location on Google'))
                     ->url(fn (): string => LocationResource::getUrl('add-from-google'))
                     ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS))
                     ->button(),
                 ActionGroup::make([
                     Action::make('addManually')
-                        ->label(__('Add location manually'))
+                        ->label(__('Add manually'))
                         ->url(fn (): string => LocationResource::getUrl('create'))
                         ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS)),
                 ])
@@ -275,7 +275,7 @@ class LocationsTable
         }
 
         return blank($message)
-            ? __('DataForSEO sync could not be queued. Check the location and try again.')
+            ? __('Google monitoring could not be queued. Check the location and try again.')
             : $message;
     }
 

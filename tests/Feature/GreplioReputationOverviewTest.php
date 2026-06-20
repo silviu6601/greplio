@@ -17,9 +17,9 @@ class GreplioReputationOverviewTest extends FeatureTest
         $this->assertStringContainsString('Reviews synced this week', $viewSource);
         $this->assertStringContainsString('What needs attention', $viewSource);
         $this->assertStringContainsString('Recent activity', $viewSource);
-        $this->assertStringContainsString('Sources / Profile', $viewSource);
-        $this->assertStringContainsString('Business Profile snapshot = official Google rating and total reviews.', $viewSource);
-        $this->assertStringContainsString('Business Profile snapshot = official profile-level rating/count from sync.', $viewSource);
+        $this->assertStringContainsString('Latest Google profile data', $viewSource);
+        $this->assertStringContainsString('Google profile data provides the official Google rating and total reviews.', $viewSource);
+        $this->assertStringContainsString('Google profile data = official Google rating and total review count.', $viewSource);
         $this->assertStringContainsString('Synced reviews = recent imported review rows.', $viewSource);
         $this->assertStringContainsString('Drafts = AI-assisted and require human review.', $viewSource);
         $this->assertStringContainsString('Advisory = review before publishing. Greplio does not post to Google automatically.', $viewSource);
@@ -36,7 +36,7 @@ class GreplioReputationOverviewTest extends FeatureTest
         $this->assertStringContainsString('data-overview-chart="rating-distribution-donut"', $viewSource);
         $this->assertStringContainsString('data-chart-type="donut"', $viewSource);
         $this->assertStringContainsString('Trends appear after Greplio has multiple days of data.', $viewSource);
-        $this->assertStringContainsString('Rating distribution appears when the profile sync includes distribution data.', $viewSource);
+        $this->assertStringContainsString('Rating distribution appears when Google profile data includes distribution data.', $viewSource);
         $this->assertStringNotContainsString('Average Rating 0.00', $viewSource);
     }
 
@@ -54,11 +54,11 @@ class GreplioReputationOverviewTest extends FeatureTest
         $viewSource = file_get_contents(resource_path('views/filament/dashboard/pages/overview.blade.php'));
 
         $this->assertStringContainsString('Reviews appear after the first review sync completes.', $viewSource);
-        $this->assertStringContainsString('Waiting for first Business Profile sync.', $viewSource);
+        $this->assertStringContainsString('Waiting for Google profile data.', $viewSource);
         $this->assertStringContainsString('Reviews appear after review sync completes.', $viewSource);
         $this->assertStringContainsString('Review excerpt', $viewSource);
-        $this->assertStringContainsString('Profile health/status', $viewSource);
-        $this->assertStringContainsString('Google only. Profile rating and total reviews come from the latest Business Profile snapshot.', $viewSource);
+        $this->assertStringContainsString('Google monitoring status', $viewSource);
+        $this->assertStringContainsString('Google rating and total reviews come from the latest Google profile data.', $viewSource);
         $this->assertStringNotContainsString('DataForSEO', $viewSource);
         $this->assertStringNotContainsString('api_key', strtolower($viewSource));
     }

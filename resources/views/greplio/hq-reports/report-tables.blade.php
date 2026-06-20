@@ -12,7 +12,7 @@
     $profileMetrics = $metrics['profile_snapshot_metrics'] ?? [];
     $bestLocations = $metrics['best_performing_locations'] ?? [];
     $riskyLocations = $metrics['weakest_riskiest_locations'] ?? [];
-    $ratingSource = ($metrics['current_public_rating'] ?? null) !== null ? __('Business Profile synced') : __('Local review data');
+    $ratingSource = ($metrics['current_public_rating'] ?? null) !== null ? __('latest Google profile data') : __('Waiting for Google profile data');
 @endphp
 
 <div class="space-y-6 text-sm text-gray-700 dark:text-gray-200">
@@ -42,18 +42,18 @@
     </table>
 
     <table class="w-full border-collapse text-left">
-        <caption class="mb-2 text-left font-medium">{{ __('Business Profile Values') }}</caption>
+        <caption class="mb-2 text-left font-medium">{{ __('Google Profile Data') }}</caption>
         <tbody>
             <tr>
                 <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Rating Source') }}</th>
                 <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $ratingSource }}</td>
             </tr>
             <tr>
-                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Business Profile Rating') }}</th>
-                <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $metrics['current_public_rating'] ?? __('No synced Business Profile data yet') }}</td>
+                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Google rating') }}</th>
+                <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $metrics['current_public_rating'] ?? __('Waiting for Google profile data') }}</td>
             </tr>
             <tr>
-                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Business Profile Review Count') }}</th>
+                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Google total reviews') }}</th>
                 <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $metrics['public_review_count'] ?? __('Not available') }}</td>
             </tr>
             <tr>

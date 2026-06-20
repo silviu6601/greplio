@@ -52,7 +52,7 @@ class GreplioPrHandoffDocsTest extends FeatureTest
 
         $this->assertStringContainsString('Manual QA Checklist', $doc);
         $this->assertStringContainsString('Log in as HQ/admin', $doc);
-        $this->assertStringContainsString('Google rating and total reviews use the latest Business Profile snapshot', $doc);
+        $this->assertStringContainsString('Google rating and total reviews use the latest Google profile data', $doc);
         $this->assertStringContainsString('trends use a line chart', $doc);
         $this->assertStringContainsString('Confirm no secrets appear', $doc);
     }

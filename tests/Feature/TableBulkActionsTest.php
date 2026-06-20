@@ -121,8 +121,8 @@ class TableBulkActionsTest extends FeatureTest
             "BulkAction::make('deleteSelectedSnapshots')",
             '->requiresConfirmation()',
             'tenant_id !== Filament::getTenant()->id',
-            'This deletes only the selected synced Business Profile snapshot. It does not delete the location or reviews.',
-            'This deletes selected synced Business Profile snapshots only. Locations, reviews, and sync history are kept.',
+            'This deletes only the selected imported Google profile data. It does not delete the location or reviews.',
+            'This deletes selected imported Google profile data only. Locations, reviews, and monitoring history are kept.',
             'Deleted: :deleted. Skipped: :skipped.',
         ] as $expected) {
             $this->assertStringContainsString($expected, $source);

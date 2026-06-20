@@ -36,11 +36,10 @@ class HqReportExportTest extends FeatureTest
         $this->assertStringContainsString('Readable Report Tables', $source);
         $this->assertStringContainsString('greplio.hq-reports.report-tables', $source);
         $this->assertStringContainsString('Summary Metrics', $view);
-        $this->assertStringContainsString('Business Profile Values', $view);
+        $this->assertStringContainsString('Google Profile Data', $view);
         $this->assertStringContainsString('Location Ranking', $view);
-        $this->assertStringContainsString('Business Profile synced', $view);
-        $this->assertStringContainsString('Local review data', $view);
-        $this->assertStringContainsString('No synced Business Profile data yet', $view);
+        $this->assertStringContainsString('latest Google profile data', $view);
+        $this->assertStringContainsString('Waiting for Google profile data', $view);
         $this->assertStringNotContainsString('profile_url', $view);
         $this->assertStringNotContainsString('profile_image_url', $view);
         $this->assertStringNotContainsString('raw_payload', $view);

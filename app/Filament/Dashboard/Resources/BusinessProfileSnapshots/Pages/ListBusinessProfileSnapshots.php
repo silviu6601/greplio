@@ -21,14 +21,14 @@ class ListBusinessProfileSnapshots extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('View Google profile data connected to each monitored location.');
+        return __('View the latest public Google profile data Greplio uses for ratings, review totals, and monitoring status.');
     }
 
     protected function getHeaderActions(): array
     {
         return [
             Action::make('syncBusinessProfileNow')
-                ->label(__('Sync Business Profile Now'))
+                ->label(__('Refresh Google profile data'))
                 ->schema([
                     Select::make('location_id')
                         ->label(__('Location'))
@@ -68,7 +68,7 @@ class ListBusinessProfileSnapshots extends ListRecords
 
                     Notification::make()
                         ->success()
-                        ->title(__('Business profile sync queued'))
+                        ->title(__('Google profile data refresh queued'))
                         ->send();
                 }),
         ];
@@ -83,7 +83,7 @@ class ListBusinessProfileSnapshots extends ListRecords
         }
 
         return blank($message)
-            ? __('DataForSEO sync could not be queued. Check the location and try again.')
+            ? __('Google profile data refresh could not be queued. Check the location and try again.')
             : $message;
     }
 

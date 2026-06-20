@@ -69,13 +69,13 @@ class LocationForm
                                     ->label(__('Notification failures 30d'))
                                     ->content(fn (?Location $record): string => (string) (self::metrics($record)['notification_delivery_failures_30d'] ?? 0)),
                                 Placeholder::make('scorecard_profile_sync')
-                                    ->label(__('Profile sync'))
+                                    ->label(__('Google monitoring'))
                                     ->content(fn (?Location $record): string => self::profileSyncText($record)),
                             ]),
                     ])
                     ->columnSpanFull(),
                 Section::make(__('Location Details'))
-                    ->description(__('Manual setup is an advanced fallback. Usually, start by connecting a Google Business Profile so Greplio can fill these details for you.'))
+                    ->description(__('Manual setup is an advanced fallback. Usually, start by finding the location on Google so Greplio can fill these details for you.'))
                     ->schema([
                         Grid::make(2)
                             ->schema([

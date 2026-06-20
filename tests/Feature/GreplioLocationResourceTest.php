@@ -28,14 +28,14 @@ class GreplioLocationResourceTest extends FeatureTest
         $listSource = file_get_contents((new ReflectionClass(ListLocations::class))->getFileName());
         $tableSource = file_get_contents((new ReflectionClass(LocationsTable::class))->getFileName());
 
-        $this->assertStringContainsString("->label(__('Add location from Google'))", $listSource);
+        $this->assertStringContainsString("->label(__('Find location on Google'))", $listSource);
         $this->assertStringContainsString("->label(__('More actions'))", $listSource);
         $this->assertStringContainsString("->label(__('Add manually'))", $listSource);
         $this->assertStringContainsString("->label(__('Check DataForSEO connection'))", $listSource);
         $this->assertStringContainsString('canUseDebugActions', $listSource);
-        $this->assertStringContainsString('Add your first Google location', $tableSource);
-        $this->assertStringContainsString('Connect Google Business Profile so Greplio can monitor official ratings', $tableSource);
-        $this->assertStringContainsString('Manual locations can be used for setup, but Google sync is required for official rating and review totals.', $tableSource);
+        $this->assertStringContainsString('Add your first location', $tableSource);
+        $this->assertStringContainsString('Greplio uses Google profile data for the official rating and total review count.', $tableSource);
+        $this->assertStringContainsString('Google monitoring starts after your location is added.', $tableSource);
         $this->assertStringContainsString('ActionGroup::make', $tableSource);
         $this->assertStringContainsString("Action::make('addManually')", $tableSource);
     }
@@ -46,15 +46,17 @@ class GreplioLocationResourceTest extends FeatureTest
         $googlePage = file_get_contents(resource_path('views/filament/dashboard/resources/locations/pages/add-location-from-google.blade.php'));
 
         $this->assertStringContainsString('Manual setup is an advanced fallback.', $formSource);
-        $this->assertStringContainsString('Manual locations can be used for setup, but Google sync is required for official rating and review totals.', file_get_contents((new ReflectionClass(LocationsTable::class))->getFileName()));
+        $this->assertStringContainsString('Usually, start by finding the location on Google', $formSource);
         $this->assertStringContainsString('Example: Greplio Dental Downtown', $formSource);
-        $this->assertStringContainsString('Setup Greplio > Connect Google Business Profile', $googlePage);
+        $this->assertStringContainsString('Setup Greplio > Add location from Google', $googlePage);
+        $this->assertStringContainsString('Find your location on Google', $googlePage);
         $this->assertStringContainsString('Start typing your business name or address', $googlePage);
         $this->assertStringContainsString('Filled from Google after you choose a result', $googlePage);
         $this->assertStringContainsString('Advanced details', $googlePage);
         $this->assertStringContainsString('Manual setup is only for cases where Google data is not available yet.', $googlePage);
-        $this->assertStringContainsString('Google search is not available right now.', $googlePage);
+        $this->assertStringContainsString('Google location search is not available right now.', $googlePage);
         $this->assertStringContainsString('Save and add another location', $googlePage);
+        $this->assertStringNotContainsString('Connect Google Business Profile', $googlePage);
     }
 
     public function test_location_breadcrumb_sources_include_google_first_path(): void
@@ -62,9 +64,10 @@ class GreplioLocationResourceTest extends FeatureTest
         $googlePageSource = file_get_contents((new ReflectionClass(AddLocationFromGoogle::class))->getFileName());
         $manualPageSource = file_get_contents((new ReflectionClass(CreateLocation::class))->getFileName());
 
-        $this->assertStringContainsString('Connect Google Business Profile', $googlePageSource);
-        $this->assertStringContainsString('Google Profiles & Locations', file_get_contents((new ReflectionClass(LocationResource::class))->getFileName()));
-        $this->assertStringContainsString('Connect Google Business Profile', $manualPageSource);
+        $this->assertStringContainsString('Add location from Google', (new AddLocationFromGoogle)->getTitle());
+        $this->assertStringContainsString('Add location from Google', $googlePageSource);
+        $this->assertStringContainsString('Locations', file_get_contents((new ReflectionClass(LocationResource::class))->getFileName()));
+        $this->assertStringContainsString('Add location from Google', $manualPageSource);
         $this->assertStringContainsString('Add manually', $manualPageSource);
     }
 
@@ -159,7 +162,7 @@ class GreplioLocationResourceTest extends FeatureTest
         $source = file_get_contents((new ReflectionClass(AddLocationFromGoogle::class))->getFileName());
 
         $this->assertStringContainsString('Location saved.', $source);
-        $this->assertStringContainsString('Greplio is starting review, profile, and SEO monitoring.', $source);
+        $this->assertStringContainsString('Greplio is starting review monitoring, Google profile data import, and SEO checks.', $source);
         $this->assertStringContainsString('Monitoring will start once provider settings are ready.', $source);
         $this->assertStringContainsString('Location updated from Google profile data.', $source);
         $this->assertStringContainsString('canUseDebugActions', $source);

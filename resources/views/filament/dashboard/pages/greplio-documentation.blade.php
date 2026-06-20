@@ -3,7 +3,7 @@
         <section class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('What Greplio does') }}</h2>
             <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                {{ __('Greplio helps you monitor reviews, spot risks, create safe reply drafts, generate QR review assets, request honest feedback, track tasks, and report performance across locations. Once a location is connected, Greplio starts monitoring automatically.') }}
+                {{ __('Greplio helps you monitor reviews, spot risks, create safe reply drafts, generate QR review assets, request honest feedback, track tasks, and report performance across locations. Once a location is added, Greplio starts monitoring automatically.') }}
             </p>
             <div class="mt-4 flex flex-wrap gap-3">
                 <a href="{{ \App\Filament\Dashboard\Pages\SetupGreplio::getUrl() }}" class="inline-flex items-center rounded-md bg-gray-950 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
@@ -18,8 +18,10 @@
         <section class="grid gap-4 lg:grid-cols-2">
             @foreach ([
                 __('First steps') => [
-                    __('Connect your Google Business Profile.'),
-                    __('Greplio pulls recent reviews and profile data first.'),
+                    __('Add locations.'),
+                    __('Greplio monitors Google reviews and Google profile data.'),
+                    __('Official Google rating and total review count come from the latest Google profile data.'),
+                    __('Synced reviews are used for recent activity, unanswered reviews, risks, and AI drafts.'),
                     __('Confirm location details.'),
                     __('Choose your industry.'),
                     __('Set brand voice.'),
@@ -28,10 +30,10 @@
                     __('Invite your team when you are ready.'),
                 ],
                 __('Reviews and reply drafts') => [
-                    __('Reviews are imported from connected profiles.'),
-                    __('Dashboard Google rating and total reviews come from the latest Business Profile sync.'),
+                    __('Reviews are imported for monitored locations.'),
+                    __('Dashboard Google rating and total reviews come from the latest Google profile data.'),
                     __('Recent review rows show what Greplio imported recently and may be only a sample.'),
-                    __('Ratings may show waiting for sync until profile data finishes importing.'),
+                    __('Ratings may show waiting for Google profile data until importing finishes.'),
                     __('AI replies are drafts. A person should review before publishing.'),
                     __('Risky reviews should be handled carefully.'),
                 ],
@@ -63,7 +65,7 @@
                     __('Billing pages show orders, subscriptions, and payments.'),
                 ],
                 __('When a page is empty') => [
-                    __('Empty pages usually mean data has not synced yet or setup is not complete.'),
+                    __('Empty pages usually mean Google profile data has not imported yet or setup is not complete.'),
                     __('Start with Setup Greplio and Locations.'),
                 ],
             ] as $title => $items)

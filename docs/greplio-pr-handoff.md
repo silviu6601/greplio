@@ -10,14 +10,14 @@
 
 ## Feature Summary
 
-- Tenant-scoped Greplio locations, external profile identities, business profile snapshots, reviews, review sync runs, reply drafts, risk alerts, reportability analysis, review request templates/campaigns/recipients, QR assets, reputation tasks, notifications, weekly reports, scorecards, onboarding, location assignments, and staging demo data.
-- First-use onboarding lives in the tenant dashboard at `Start Here` > `Setup Greplio`. It uses existing tenant data for completion, shows `Start Here` above Team Management, and makes `Connect Google Business Profile` the first action. Manual location add and DataForSEO/debug checks stay secondary under More actions.
+- Tenant-scoped Greplio locations, Google profile data, reviews, review sync runs, reply drafts, risk alerts, reportability analysis, review request templates/campaigns/recipients, QR assets, reputation tasks, notifications, weekly reports, scorecards, onboarding, location assignments, and staging demo data.
+- First-use onboarding lives in the tenant dashboard at `Start Here` > `Setup Greplio`. It uses existing tenant data for completion, shows `Start Here` above Team Management, and makes `Find location on Google` the first action. Manual location add and DataForSEO/debug checks stay secondary under More actions.
 - The main dashboard shows a compact `Getting started` card next to the welcome card. It links to `Setup Greplio` and `Documentation` > `How Greplio Works`.
-- The main dashboard also shows `What needs attention`, recent activity, and KPI cards. Google rating and Google total reviews are sourced from the latest Business Profile snapshots, not from the latest synced review rows.
+- The main dashboard also shows `What needs attention`, recent activity, and KPI cards. Google rating and Google total reviews are sourced from the latest Google profile data, not from the latest synced review rows.
 - Reputation Overview uses simple sections: Performance, reviews, and sources/profile. It uses KPI cards for current values, a line chart for review trends when enough history exists, a horizontal bar comparison for location performance, simple part-to-whole distributions only when data exists, and tables/lists for action items.
 - Orders, Subscriptions, and Payments live under the `Billing` navigation group below `Settings`.
 - Tenant-facing product help lives under `Documentation` > `How Greplio Works`. Keep it current when modules, setup order, safety copy, or navigation labels change.
-- Connecting a Google location dispatches `BootstrapLocationMonitoringJob`, which bootstraps monitoring through `LocationBootstrapService`: latest 10 reviews, business profile sync, SEO snapshot, local event discovery, SEO suggestions, notification defaults, review request templates, growth plan state, and recommended task generation where existing data supports it.
+- Connecting a Google location dispatches `BootstrapLocationMonitoringJob`, which bootstraps monitoring through `LocationBootstrapService`: latest 10 reviews, Google profile data import, SEO checks, local event discovery, SEO suggestions, notification defaults, review request templates, growth plan state, and recommended task generation where existing data supports it.
 - Monitoring settings are advanced and hidden from normal tenant navigation. Greplio monitors active connected locations daily by default.
 - DataForSEO review/profile processing is safe when pingbacks and `tasks_ready` polling overlap: jobs lock per task/run, skip completed runs, skip non-forced failed runs, and avoid duplicate automatic reply drafts for the same review.
 - Staging commands available: `greplio:staging-smoke-test` and `greplio:seed-demo-data`.
@@ -98,20 +98,20 @@ Provider secrets and Lemon Squeezy variant IDs must be configured manually in ad
 - From address must not be `hello@example.com` in staging. If a mail job is DONE but not received, check SMTP provider logs, spam/junk, allowed sender/from address, SPF/DKIM/DMARC, port/encryption, and sender-domain alignment.
 - Review-request support resources remain intentionally hidden from primary navigation and are reached through campaign/settings flows.
 - Manual browser verification is still recommended for Filament table action menus, modal copy, and responsive layouts.
-- Manual browser verification should confirm missing profile snapshots show `Waiting for Business Profile sync`, review rows are labeled as synced review data, SEO suggestions are advisory, and AI reply text is presented as a draft requiring human review.
+- Manual browser verification should confirm missing Google profile data shows `Waiting for Google profile data`, review rows are labeled as synced review data, SEO suggestions are advisory, and AI reply text is presented as a draft requiring human review.
 
 ## Manual QA Checklist
 
 - Log in as the paid tenant owner for `tomtoe6600@gmail.com` and confirm `Start Here` > `Setup Greplio` is visible.
 - Confirm the main Dashboard shows both the welcome card and compact `Getting started` card, with links to `Setup Greplio` and `How Greplio Works`.
-- Confirm the main Dashboard shows `What needs attention`, recent activity, Google rating, Google total reviews, new reviews, unanswered reviews, open risk alerts, pending reply drafts, open staff tasks, and profile sync status.
-- Confirm Google rating and total reviews use the latest Business Profile snapshot. If no snapshot exists, confirm the UI says `Waiting for Business Profile sync` or `No synced Business Profile data yet`, not `0.00`.
-- Confirm Reputation Overview labels `Business Profile snapshot`, `Synced reviews`, `Advisory`, and `Draft`; trends use a line chart, location comparisons use a bar chart, and missing/insufficient data shows empty-state copy instead of a misleading chart.
+- Confirm the main Dashboard shows `What needs attention`, recent activity, Google rating, Google total reviews, new reviews, unanswered reviews, open risk alerts, pending reply drafts, open staff tasks, and Google monitoring status.
+- Confirm Google rating and total reviews use the latest Google profile data. If no data exists, confirm the UI says `Waiting for Google profile data`, not `0.00`.
+- Confirm Reputation Overview labels `latest Google profile data`, `Synced reviews`, `Advisory`, and `Draft`; trends use a line chart, location comparisons use a bar chart, and missing/insufficient data shows empty-state copy instead of a misleading chart.
 - Confirm Orders, Subscriptions, and Payments appear under `Billing` below `Settings`.
 - Confirm `Documentation` > `How Greplio Works` explains Greplio in plain customer language, including first steps, QR assets, optional review requests, advisory SEO suggestions, draft AI replies, staff tasks, reports, alerts, and monitored-location billing.
-- With no locations, confirm the dashboard shows one compact `Finish setting up Greplio` summary with progress, `Open setup guide`, and minimize behavior. The first setup action is `Connect Google Business Profile`, manual add is secondary, and the plan location limit is shown on the setup guide.
-- On `Connect Google Business Profile`, confirm the search field tells the customer to start typing the public business/location name or address. Saving redirects to Locations. `Save and add another location` saves and clears the form for the next location.
-- After saving a connected location, confirm the success message says Greplio is starting review, profile, and SEO monitoring. Run `greplio:location-monitoring-audit` and confirm statuses are sanitized and daily monitoring is eligible.
+- With no locations, confirm the dashboard shows one compact setup summary with progress, `Open setup guide`, and minimize behavior. The first setup action is `Find location on Google`, manual add is secondary, and the plan location limit is shown on the setup guide.
+- On `Add location from Google`, confirm the search field tells the customer to start typing the public business/location name or address. Saving redirects to Locations. `Save and add another location` saves and clears the form for the next location.
+- After saving a connected location, confirm the success message says Greplio is starting review monitoring, Google profile data import, and SEO checks. Run `greplio:location-monitoring-audit` and confirm statuses are sanitized and daily monitoring is eligible.
 - After DataForSEO pingbacks arrive, run `greplio:location-monitoring-audit --tenant=<id> --location=<id> --json` and confirm duplicate active review/profile sync counts are zero. Older failed runs are usually safe to leave alone when a newer completed run exists.
 - Confirm `Advanced Monitoring Settings` is not visible to a normal tenant owner and is available only for intended app-admin/debug diagnostics.
 - Confirm `Setup Greplio` labels required, recommended, optional, and safe-to-skip steps. QR assets are optional/easy first growth, review requests are optional/safe to skip, SEO suggestions are advisory, and AI replies are drafts requiring human review.

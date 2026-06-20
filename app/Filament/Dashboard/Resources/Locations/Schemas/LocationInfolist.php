@@ -62,7 +62,7 @@ class LocationInfolist
                             ->label(__('Notification failures 30d'))
                             ->state(fn (?Location $record): string => (string) (self::metrics($record)['notification_delivery_failures_30d'] ?? 0)),
                         TextEntry::make('scorecard_profile_sync')
-                            ->label(__('Profile sync'))
+                            ->label(__('Google monitoring'))
                             ->state(fn (?Location $record): string => self::profileSyncText($record)),
                     ])
                     ->columns(4)

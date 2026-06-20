@@ -463,7 +463,7 @@ class GreplioDashboardMetricsService
             ['label' => __('Unanswered reviews'), 'value' => $this->reviewQuery($tenant, $locationIds)->where('is_answered', false)->count(), 'tone' => 'warning', 'source' => __('Synced reviews')],
             ['label' => __('Pending reply drafts'), 'value' => $this->pendingReplyDraftsQuery($tenant, $locationIds)->count(), 'tone' => 'warning', 'source' => __('Drafts')],
             ['label' => __('Overdue tasks'), 'value' => $this->overdueTasksQuery($tenant, $locationIds)->count(), 'tone' => 'danger', 'source' => __('Staff tasks')],
-            ['label' => __('Locations without profile sync'), 'value' => $missingProfileSnapshotCount, 'tone' => 'warning', 'source' => __('Business Profile snapshot')],
+            ['label' => __('Locations waiting for Google profile data'), 'value' => $missingProfileSnapshotCount, 'tone' => 'warning', 'source' => __('Google profile data')],
             ['label' => __('SEO suggestions ready for review'), 'value' => $this->openSeoSuggestionsQuery($tenant, $locationIds)->count(), 'tone' => 'info', 'source' => __('Advisory')],
         ])->filter(fn (array $item): bool => (int) $item['value'] > 0)
             ->values()
@@ -478,7 +478,7 @@ class GreplioDashboardMetricsService
     {
         return collect([
             ['label' => __('Latest review sync completed'), 'happened_at' => ReviewSyncRun::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->latest('finished_at')->value('finished_at'), 'source' => __('Review sync')],
-            ['label' => __('Business Profile sync completed'), 'happened_at' => BusinessProfileSyncRun::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->latest('finished_at')->value('finished_at'), 'source' => __('Business Profile sync')],
+            ['label' => __('Google profile data imported'), 'happened_at' => BusinessProfileSyncRun::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->latest('finished_at')->value('finished_at'), 'source' => __('Google monitoring')],
             ['label' => __('New review imported'), 'happened_at' => Review::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->latest('created_at')->value('created_at'), 'source' => __('Synced reviews')],
             ['label' => __('Reply draft created'), 'happened_at' => ReviewReplyDraft::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->latest('created_at')->value('created_at'), 'source' => __('Draft')],
             ['label' => __('Risk alert opened'), 'happened_at' => ReviewRiskAlert::query()->where('tenant_id', $tenant->id)->whereIn('location_id', $locationIds)->latest('created_at')->value('created_at'), 'source' => __('Risk alert')],
@@ -529,8 +529,8 @@ class GreplioDashboardMetricsService
                         ->where('location_id', $location->id)
                         ->whereNotNull('review_url')
                         ->exists(),
-                    'profile_status' => $snapshot === null ? __('Waiting for sync') : __('Synced'),
-                    'source' => $snapshot === null ? __('Waiting for Business Profile sync') : __('Business Profile snapshot'),
+                    'profile_status' => $snapshot === null ? __('Google monitoring: Waiting') : __('Google monitoring: Synced'),
+                    'source' => $snapshot === null ? __('Waiting for Google profile data') : __('latest Google profile data'),
                 ];
             })
             ->sortByDesc('profile_review_count')

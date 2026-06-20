@@ -21,12 +21,12 @@ class GreplioDocumentationPageTest extends FeatureTest
 
         Livewire::test(GreplioDocumentation::class)
             ->assertSee('What Greplio does')
-            ->assertSee('Once a location is connected, Greplio starts monitoring automatically.')
-            ->assertSee('Greplio pulls recent reviews and profile data first.')
-            ->assertSee('Dashboard Google rating and total reviews come from the latest Business Profile sync.')
+            ->assertSee('Once a location is added, Greplio starts monitoring automatically.')
+            ->assertSee('Greplio monitors Google reviews and Google profile data.')
+            ->assertSee('Dashboard Google rating and total reviews come from the latest Google profile data.')
             ->assertSee('Recent review rows show what Greplio imported recently and may be only a sample.')
-            ->assertSee('Ratings may show waiting for sync until profile data finishes importing.')
-            ->assertSee('Connect your Google Business Profile.')
+            ->assertSee('Ratings may show waiting for Google profile data until importing finishes.')
+            ->assertSee('Add locations.')
             ->assertSee('QR assets are the easiest first growth tool.')
             ->assertSee('Email/SMS review requests are optional.')
             ->assertSee('Review requests and QR assets do not change your rating directly; they help ask customers for honest feedback.')
@@ -35,7 +35,7 @@ class GreplioDocumentationPageTest extends FeatureTest
             ->assertSee('AI replies are drafts. A person should review before publishing.')
             ->assertSee('Plans are based on monitored locations.')
             ->assertSee('Users do not increase the location limit.')
-            ->assertSee('Empty pages usually mean data has not synced yet or setup is not complete.');
+            ->assertSee('Empty pages usually mean Google profile data has not imported yet or setup is not complete.');
     }
 
     public function test_documentation_is_visible_to_non_owner_tenant_user(): void

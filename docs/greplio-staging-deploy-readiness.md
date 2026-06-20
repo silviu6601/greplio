@@ -16,7 +16,7 @@ This checklist prepares Greplio for a staging deploy only. Do not place real cus
 - Configure Mail for non-production delivery. Required keys are the standard `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME` values.
 - Configure Twilio only with staging/sandbox credentials before enabling SMS review requests, SMS notifications, or SMS weekly report notices. Use `TWILIO_SID`, `TWILIO_TOKEN`, and `TWILIO_FROM`, but never paste their values into UI notes.
 - Configure Slack and Teams webhooks only through tenant notification/sending settings. Readiness screens must show configured/missing status, not URLs.
-- Configure DataForSEO and business profile sync settings before live review/profile sync checks: `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD`, `DATAFORSEO_BASE_URL`, `DATAFORSEO_PINGBACK_BASE_URL`, `GREPLIO_DAILY_REVIEW_SYNC_ENABLED`, `GREPLIO_DAILY_BUSINESS_PROFILE_SYNC_ENABLED`, and `GREPLIO_DAILY_SYNC_TIME`.
+- Configure DataForSEO and Google profile data import settings before live review/profile checks: `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD`, `DATAFORSEO_BASE_URL`, `DATAFORSEO_PINGBACK_BASE_URL`, `GREPLIO_DAILY_REVIEW_SYNC_ENABLED`, `GREPLIO_DAILY_BUSINESS_PROFILE_SYNC_ENABLED`, and `GREPLIO_DAILY_SYNC_TIME`.
 - Configure Greplio AI and Location SEO settings only when staging should exercise those paths: `GREPLIO_AI_REPLY_DRAFTS_ENABLED`, `GREPLIO_REPLY_DRAFT_PROVIDER`, `GREPLIO_OPENAI_API_KEY`, `GREPLIO_LOCATION_SEO_ENABLED`, `GREPLIO_LOCATION_SEO_DAILY_ENABLED`, and related model/timeout keys.
 - Run `php artisan storage:link` if public QR assets, exported files, or browser-visible storage links are needed in staging.
 
@@ -86,21 +86,21 @@ Do not seed provider API secrets. Configure Lemon Squeezy variant IDs manually i
 - run `php artisan greplio:staging-smoke-test --tenant=<id-or-uuid> --json` after creating a staging tenant to include tenant-scoped Greplio counts.
 - run `php artisan greplio:tenant-access-audit --email=<owner-email> --tenant=<id-or-uuid> --json` and confirm Locations, Reviews, AI replies, Risky alerts, QR assets, Brand Voice, Staff Tasks, Local SEO, and HQ Reports are visible for the tenant owner.
 - confirm the main Dashboard shows the welcome card plus a compact `Getting started` card with links to `Setup Greplio` and `Documentation` > `How Greplio Works`.
-- confirm the main Dashboard shows `What needs attention`, recent activity, canonical Google rating, Google total reviews, new reviews, unanswered reviews, open risk alerts, pending reply drafts, open staff tasks, and profile sync status.
-- confirm Google rating and Google total reviews come from the latest Business Profile snapshot. If no snapshot exists, confirm the UI says `Waiting for Business Profile sync` or `No synced Business Profile data yet` and does not show `0.00`.
+- confirm the main Dashboard shows `What needs attention`, recent activity, canonical Google rating, Google total reviews, new reviews, unanswered reviews, open risk alerts, pending reply drafts, open staff tasks, and Google monitoring status.
+- confirm Google rating and Google total reviews come from the latest Google profile data. If no data exists, confirm the UI says `Waiting for Google profile data` and does not show `0.00`.
 - confirm synced reviews are used for recent reviews, new review activity, unanswered reviews, risks, reply drafts, and tables/lists only.
 - confirm Reputation Overview uses KPI cards for current values, a line chart for review trends when enough data exists, a horizontal bar chart for location performance, simple part-to-whole distributions only when data exists, and clear empty states when data is missing.
 - confirm Orders, Subscriptions, and Payments are grouped under `Billing` below `Settings` and remain governed by existing billing access.
 - confirm `Documentation` > `How Greplio Works` explains the product in plain business language and stays aligned with current modules, setup order, safety copy, and navigation labels.
-- for a new paid tenant such as `tomtoe6600@gmail.com`, confirm `Start Here` > `Setup Greplio` is visible above Team Management, the dashboard shows a compact `Finish setting up Greplio` summary with working progress and minimize behavior, the first action is `Connect Google Business Profile`, manual add is secondary under More actions, and no provider secrets appear in setup copy.
-- on `Connect Google Business Profile`, search by public business/location name, select a Google suggestion, save, and confirm the user returns to Locations. Test `Save and add another location` with a second safe/fake location and confirm the form resets.
-- after saving a Google location, confirm the success copy says Greplio is starting review, profile, and SEO monitoring. If provider settings are missing, confirm the copy says monitoring will start once provider settings are ready.
-- run `greplio:location-monitoring-audit` for the saved location and confirm review/profile sync, SEO snapshot, SEO suggestions, risk/task/report status, provider-ready yes/no, and daily-monitoring eligibility are status-only with no secrets.
+- for a new paid tenant such as `tomtoe6600@gmail.com`, confirm `Start Here` > `Setup Greplio` is visible above Team Management, the dashboard shows a compact setup summary with working progress and minimize behavior, the first action is `Find location on Google`, manual add is secondary under More actions, and no provider secrets appear in setup copy.
+- on `Add location from Google`, search by public business/location name, select a Google suggestion, save, and confirm the user returns to Locations. Test `Save and add another location` with a second safe/fake location and confirm the form resets.
+- after saving a Google location, confirm the success copy says Greplio is starting review monitoring, Google profile data import, and SEO checks. If provider settings are missing, confirm the copy says monitoring will start once provider settings are ready.
+- run `greplio:location-monitoring-audit` for the saved location and confirm review monitoring, Google profile data import, SEO checks, SEO suggestions, risk/task/report status, provider-ready yes/no, and daily-monitoring eligibility are status-only with no secrets.
 - confirm `Advanced Monitoring Settings` is hidden from normal tenant navigation; app admins/debug users can still inspect it if diagnostics require it.
 - confirm page subtitles explain the main navigation pages, QR assets are presented as optional/easy first growth, review requests are optional/safe to skip, SEO suggestions are advisory and not auto-posted, and AI replies are drafts requiring human review.
 - create tenant and confirm dashboard loads.
 - add location and verify Location list/view/edit scorecards.
-- add external identity or safe fake business profile identity.
+- add external identity or safe fake Google profile identity.
 - run or simulate review sync and verify reviews appear under the tenant/location only.
 - create review request campaign.
 - import leads with a small staging CSV.

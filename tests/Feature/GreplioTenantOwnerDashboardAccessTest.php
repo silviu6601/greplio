@@ -10,6 +10,7 @@ use App\Filament\Dashboard\Pages\SetupGreplio;
 use App\Filament\Dashboard\Resources\AiReplySettings\AiReplySettingResource;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
 use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\BusinessProfileSnapshotResource;
+use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
 use App\Filament\Dashboard\Resources\IndustryOnboardingSettings\IndustryOnboardingSettingResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
@@ -45,6 +46,9 @@ class GreplioTenantOwnerDashboardAccessTest extends FeatureTest
             $this->assertTrue($resource::canAccess(), $resource);
         }
 
+        $this->assertTrue(BusinessProfileSyncRunResource::canAccess());
+        $this->assertFalse(BusinessProfileSnapshotResource::shouldRegisterNavigation());
+        $this->assertFalse(BusinessProfileSyncRunResource::shouldRegisterNavigation());
         $this->assertTrue(app(LocationAccessService::class)->canViewAllLocations($owner, $tenant));
         $this->assertSame(0, $tenant->locations()->count());
     }

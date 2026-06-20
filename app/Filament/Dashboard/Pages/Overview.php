@@ -157,7 +157,7 @@ class Overview extends Page
         $roleNotice = null;
 
         if (! $items->has('google_profile')) {
-            $roleNotice = __('Ask an owner or admin to connect Google Business Profile.');
+            $roleNotice = __('Ask an owner or admin to add a location from Google.');
             $steps = collect($checklist['items'])
                 ->values()
                 ->map(fn (array $item, int $index): array => [
@@ -179,7 +179,7 @@ class Overview extends Page
             $combinedComplete = (bool) ($reviewRequests['completed'] ?? false) && (bool) ($teamSetup['completed'] ?? false);
 
             $steps = [
-                $this->dashboardOnboardingStep(1, __('Connect Google'), __('Connect Google Business Profile'), __('Sync official profile data and reviews.'), 'heroicon-o-link', $items->get('google_profile')),
+                $this->dashboardOnboardingStep(1, __('Add location'), __('Add your first location'), __('Find a location on Google and start monitoring.'), 'heroicon-o-link', $items->get('google_profile')),
                 $this->dashboardOnboardingStep(2, __('Confirm location'), __('Confirm location details'), __('Check review link, timezone, and profile details.'), 'heroicon-o-map-pin', $items->get('confirm_location')),
                 $this->dashboardOnboardingStep(3, __('Choose industry'), __('Choose industry'), __('Use better templates and suggestions.'), 'heroicon-o-tag', $items->get('industry_setup')),
                 $this->dashboardOnboardingStep(4, __('Set brand voice'), __('Set brand voice'), __('Keep AI drafts consistent.'), 'heroicon-o-chat-bubble-left-right', $items->get('brand_voice')),
@@ -574,7 +574,7 @@ class Overview extends Page
                         ->latest('started_at')
                         ->value('started_at'),
                     'last_synced_at' => $snapshot?->synced_at,
-                    'source' => $snapshot === null ? __('Local review data') : __('Business Profile synced'),
+                    'source' => $snapshot === null ? __('Waiting for Google profile data') : __('latest Google profile data'),
                 ];
             })
             ->sort(function (array $left, array $right): int {

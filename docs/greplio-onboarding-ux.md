@@ -4,25 +4,25 @@
 
 After checkout, a paid tenant owner should open the tenant dashboard and see `Setup Greplio` under `Start Here`. The `Start Here` navigation group appears above Team Management.
 
-The dashboard opens with an onboarding-first hero. The primary action is `Connect Google Business Profile`, with `View setup guide` as the secondary action. KPI waiting states appear before the lower action/activity summaries so new tenants understand metrics populate after setup and sync.
+The dashboard opens with an onboarding-first hero. The primary action is `Find location on Google`, with `View setup guide` as the secondary action. KPI waiting states appear before the lower action/activity summaries so new tenants understand metrics populate after setup and Google monitoring.
 
-The dashboard also shows a compact `What needs attention` summary, canonical Google rating/review KPI cards, and recent monitoring activity. Official Google rating and total Google reviews must come from the latest Business Profile snapshot. Synced review rows are used for recent reviews, new reviews, unanswered reviews, risks, reply drafts, themes, and activity, but not for the official aggregate rating/count unless the UI clearly labels them as a synced sample.
+The dashboard also shows a compact `What needs attention` summary, canonical Google rating/review KPI cards, and recent monitoring activity. Official Google rating and total Google reviews must come from the latest Google profile data. Synced review rows are used for recent reviews, new reviews, unanswered reviews, risks, reply drafts, themes, and activity, but not for the official aggregate rating/count unless the UI clearly labels them as a synced sample.
 
 While setup is incomplete, dashboard setup guidance stays compact and action-first. The full explanation belongs on `Setup Greplio` and `Documentation` > `How Greplio Works`, not inline on the dashboard.
 
-The first action is always: `Connect Google Business Profile`.
+The first action is always: `Find location on Google`.
 
-Greplio explains that Google profile connection is the normal path. It creates or confirms the location, imports profile and review data, starts monitoring automatically, and builds scorecards, tasks, reply drafts, and reports. Manual location add is secondary under More actions.
+Greplio explains that finding a location on Google is the normal path. It creates or confirms the location, imports Google profile data and review data, starts monitoring automatically, and builds scorecards, tasks, reply drafts, and reports. Manual location add is secondary under More actions.
 
-`Connect Google Business Profile` is a guided search page. The customer starts typing the public business/location name or address, chooses the Google suggestion, confirms the filled details, then saves the monitored location.
+`Add location from Google` is a guided search page. The customer starts typing the public business/location name or address, chooses the Google suggestion, confirms the filled details, then saves the monitored location.
 
-Primary save redirects back to the Locations list with confirmation that Greplio is starting review, profile, and SEO monitoring. `Save and add another location` saves the current location, clears the Google form, and keeps the customer on the Google search page for multi-location setup.
+Primary save redirects back to the Locations list with confirmation that Greplio is starting review monitoring, Google profile data import, and SEO checks. `Save and add another location` saves the current location, clears the Google form, and keeps the customer on the Google search page for multi-location setup.
 
-After a Google location is saved, `BootstrapLocationMonitoringJob` runs `LocationBootstrapService` to queue the initial review sync, business profile sync, SEO snapshot, local event discovery, and SEO suggestion jobs when provider settings are ready. If provider settings are missing, location creation still succeeds and the customer sees that monitoring will start once provider settings are ready.
+After a Google location is saved, `BootstrapLocationMonitoringJob` runs `LocationBootstrapService` to queue initial review monitoring, Google profile data import, SEO checks, local event discovery, and SEO suggestion jobs when provider settings are ready. If provider settings are missing, location creation still succeeds and the customer sees that monitoring will start once provider settings are ready.
 
 ## Setup Steps And Completion
 
-- Step 1: Connect Google Business Profile. Required. Complete when a location exists and has external profile identity, review sync, or synced review data. The card shows the current monitored-location plan limit.
+- Step 1: Add your first location. Required. Complete when a location exists and has external profile identity, review monitoring, or synced review data. The card shows the current monitored-location plan limit.
 - Step 2: Confirm location details. Required. Complete when the tenant has at least one location.
 - Step 3: Choose your industry. Recommended. Complete when the tenant has an industry onboarding setting.
 - Step 4: Set brand voice. Recommended. Complete when the tenant has a brand voice setting.
@@ -44,16 +44,16 @@ Empty Greplio pages should answer four questions in plain language:
 - What should I do next?
 - What happens after I do it?
 
-Important first-use empty states point back to connecting a Google Business Profile before asking the user to sync reviews, generate AI replies, create reports, or send review requests.
+Important first-use empty states point back to adding a location from Google before asking the user to review monitoring data, generate AI replies, create reports, or send review requests.
 
 ## UI Cues
 
 - Numbered setup tiles explain what each step does and what happens next.
 - Page subtitles are short, one-sentence explanations of what the page does and what to expect.
 - Setup Greplio includes `How Greplio works`.
-- Setup Greplio includes subtitles for Reputation Overview, Review Management, Business Profiles, Growth Assets, Operations, and Settings.
-- Status legends explain `Complete`, `Needs setup`, `Waiting for sync`, `Not configured`, and `Safe to skip`.
-- Breadcrumbs use plain paths such as `Start Here > Setup Greplio` and `Setup Greplio > Connect Google Business Profile`.
+- Setup Greplio includes subtitles for Reputation Overview, Review Management, Locations, Growth Assets, Operations, and Settings.
+- Status legends explain `Complete`, `Needs setup`, `Waiting for Google profile data`, `Not configured`, and `Safe to skip`.
+- Breadcrumbs use plain paths such as `Start Here > Setup Greplio` and `Setup Greplio > Add location from Google`.
 - Tooltips/placeholders should explain Google search, location fields, review links, sender settings, compliance, CSV upload, selected leads, due dates, and task proof.
 - DataForSEO/debug checks should be hidden from normal customer setup or kept secondary under More actions.
 - Greplio starts monitoring active connected locations automatically and refreshes them daily by default.
@@ -61,7 +61,7 @@ Important first-use empty states point back to connecting a Google Business Prof
 - Google search unavailable messages are friendly for normal users. Admin/API key details are shown only to app admins or debug users.
 - SEO suggestions are advisory and are not posted to Google automatically.
 - AI replies are drafts and require human review before publishing.
-- Rating and total review count may show `Waiting for sync` until the Business Profile snapshot exists; do not show a fake `0.00` rating.
+- Rating and total review count may show `Waiting for Google profile data` until Google profile data exists; do not show a fake `0.00` rating.
 - Review requests and QR assets do not affect rating directly; they help ask customers for honest feedback.
 - The tenant navigation keeps business work first. Billing pages live under `Billing` below `Settings`. Customer help lives under `Documentation`.
 - Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.
@@ -95,6 +95,6 @@ Then confirm:
 - the user belongs to the paid tenant,
 - the user has the tenant owner/HQ admin role or equivalent tenant permissions,
 - `Setup Greplio` is visible,
-- the first incomplete setup card is `Connect Google Business Profile`,
-- Locations empty state primary CTA is `Add location from Google`,
+- the first incomplete setup card is `Add your first location`,
+- Locations empty state primary CTA is `Find location on Google`,
 - provider credentials are not exposed in the dashboard.

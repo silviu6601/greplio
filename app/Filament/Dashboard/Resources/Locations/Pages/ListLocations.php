@@ -19,16 +19,16 @@ class ListLocations extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Manage the offices, clinics, stores, properties, or branches Greplio monitors.');
+        return __('Manage the places Greplio monitors and their Google review links.');
     }
 
     protected function getHeaderActions(): array
     {
         return [
             Action::make('addLocationFromGoogle')
-                ->label(__('Add location from Google'))
+                ->label(__('Find location on Google'))
                 ->icon('heroicon-o-map-pin')
-                ->tooltip(__('Search or connect your Google Business Profile so Greplio can confirm the location and start monitoring.'))
+                ->tooltip(__('Search Google so Greplio can confirm the location and start monitoring.'))
                 ->url(LocationResource::getUrl('add-from-google'))
                 ->visible(fn (): bool => LocationResource::canCreate()),
             ActionGroup::make([

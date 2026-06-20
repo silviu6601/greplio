@@ -24,21 +24,21 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         Livewire::test(Overview::class)
             ->assertSee('Dashboard')
             ->assertSee('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.')
-            ->assertSee('Start by connecting Google')
+            ->assertSee('Add your first location')
             ->assertSee('Setup progress')
             ->assertSee('0 of 6 complete')
-            ->assertSee('Next: Connect Google Business Profile')
-            ->assertSee('Connect Google Business Profile')
+            ->assertSee('Next: Add your first location')
+            ->assertSee('Find location on Google')
             ->assertSee('Confirm location')
             ->assertSee('Choose industry')
             ->assertSee('Set brand voice')
             ->assertSee('Create QR assets')
             ->assertSee('Configure requests/team')
-            ->assertSee('Business Profile snapshot = official Google rating and total reviews.')
+            ->assertSee('Google profile data = official Google rating and total review count.')
             ->assertSee('Synced reviews = recent imported review rows.')
             ->assertSee('Help staff ask for honest feedback.')
             ->assertSee('Setup required')
-            ->assertSee('Your dashboard will populate after the first location and sync are connected.');
+            ->assertSee('Your dashboard will populate after the first location is added and Google monitoring starts.');
     }
 
     public function test_dashboard_primary_cta_points_to_google_connection_route(): void
@@ -50,7 +50,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
 
         $onboarding = (new Overview)->dashboardOnboarding();
 
-        $this->assertSame('Connect Google Business Profile', $onboarding['next_action_label']);
+        $this->assertSame('Find location on Google', $onboarding['next_action_label']);
         $this->assertSame(LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant), $onboarding['next_action_url']);
     }
 
@@ -63,7 +63,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('Start by connecting Google')
+            ->assertSee('Add your first location')
             ->assertSee('1 of 6 complete')
             ->assertSee('17%');
     }
@@ -78,9 +78,9 @@ class GreplioOnboardingDashboardTest extends FeatureTest
 
         Livewire::test(Overview::class)
             ->assertSee('View reports and trends')
-            ->assertSee('Ask an owner or admin to connect Google Business Profile.')
+            ->assertSee('Ask an owner or admin to add a location from Google.')
             ->assertDontSee('data-primary-onboarding-cta', false)
-            ->assertDontSee('Connect Google Business Profile</a>', false);
+            ->assertDontSee('Connect Google Business Profile');
     }
 
     public function test_rendered_panel_dashboard_prioritizes_onboarding_for_empty_setup(): void
@@ -93,21 +93,21 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $html = $this->get(Dashboard::getUrl(tenant: $tenant))->getContent();
 
         $this->assertStringContainsString('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.', $html);
-        $this->assertStringContainsString('Start by connecting Google', $html);
+        $this->assertStringContainsString('Add your first location', $html);
         $this->assertStringContainsString('Google rating', $html);
         $this->assertStringContainsString('What needs attention', $html);
         $this->assertStringContainsString('Recent activity', $html);
-        $this->assertLessThan(strpos($html, 'Google rating'), strpos($html, 'Start by connecting Google'));
-        $this->assertLessThan(strpos($html, 'What needs attention'), strpos($html, 'Start by connecting Google'));
-        $this->assertLessThan(strpos($html, 'Recent activity'), strpos($html, 'Start by connecting Google'));
+        $this->assertLessThan(strpos($html, 'Google rating'), strpos($html, 'Add your first location'));
+        $this->assertLessThan(strpos($html, 'What needs attention'), strpos($html, 'Add your first location'));
+        $this->assertLessThan(strpos($html, 'Recent activity'), strpos($html, 'Add your first location'));
         $this->assertLessThan(strpos($html, 'What needs attention'), strpos($html, 'Google rating'));
         $this->assertLessThan(strpos($html, 'Recent activity'), strpos($html, 'Google rating'));
-        $this->assertStringNotContainsString('Welcome', substr($html, 0, strpos($html, 'Start by connecting Google')));
-        $this->assertStringContainsString('Connect Google Business Profile', $html);
+        $this->assertStringNotContainsString('Welcome', substr($html, 0, strpos($html, 'Add your first location')));
+        $this->assertStringContainsString('Find location on Google', $html);
         $this->assertStringContainsString('data-primary-onboarding-cta', $html);
-        $this->assertMatchesRegularExpression('/data-primary-onboarding-cta[^>]*>.*Connect Google Business Profile.*<\\/a>/s', $html);
-        $this->assertLessThan(strpos($html, 'View setup guide'), strpos($html, 'Connect Google Business Profile'));
-        $this->assertStringContainsString('Waiting for Business Profile sync', $html);
+        $this->assertMatchesRegularExpression('/data-primary-onboarding-cta[^>]*>.*Find location on Google.*<\\/a>/s', $html);
+        $this->assertLessThan(strpos($html, 'View setup guide'), strpos($html, 'Find location on Google'));
+        $this->assertStringContainsString('Waiting for Google profile data', $html);
         $this->assertStringNotContainsString('Google rating</span><div>0.00</div>', $html);
     }
 
@@ -122,7 +122,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $response = $this->get(Dashboard::getUrl(tenant: $tenant));
 
         $response
-            ->assertSee('Ask an owner or admin to connect Google Business Profile.')
+            ->assertSee('Ask an owner or admin to add a location from Google.')
             ->assertDontSee('data-primary-onboarding-cta', false);
     }
 

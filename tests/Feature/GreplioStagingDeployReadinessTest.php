@@ -57,7 +57,7 @@ class GreplioStagingDeployReadinessTest extends FeatureTest
             'weekly report',
             'no secrets',
             'Advanced Monitoring Settings',
-            'Google rating and Google total reviews come from the latest Business Profile snapshot',
+            'Google rating and Google total reviews come from the latest Google profile data',
             'synced reviews are used for recent reviews',
             'KPI cards for current values',
             'horizontal bar chart for location performance',
