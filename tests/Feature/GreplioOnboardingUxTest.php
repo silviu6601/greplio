@@ -80,7 +80,8 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('Business name or address', $viewSource);
         $this->assertStringContainsString('Rooftop Bars NYC', $viewSource);
         $this->assertStringContainsString('heroicon-o-magnifying-glass', $viewSource);
-        $this->assertStringContainsString('h-12 w-full', $viewSource);
+        $this->assertStringContainsString('wire:ignore', $viewSource);
+        $this->assertStringContainsString('h-10 w-full rounded-lg', $viewSource);
         $this->assertStringContainsString('Confirm details', $viewSource);
         $this->assertStringContainsString('Save Location', $viewSource);
         $this->assertStringContainsString('Choose a Google result to fill the location details.', $viewSource);
@@ -129,11 +130,15 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('getDetails', $viewSource);
         $this->assertStringContainsString('data-google-results', $viewSource);
         $this->assertStringContainsString('data-google-selected', $viewSource);
+        $this->assertStringContainsString('absolute left-0 right-0 top-full z-50', $viewSource);
+        $this->assertStringContainsString('max-h-72 overflow-y-auto rounded-lg', $viewSource);
         $this->assertStringContainsString('Searching Google...', $viewSource);
         $this->assertStringContainsString('No Google matches found. Try a different name or address, or add the location manually.', $viewSource);
         $this->assertStringContainsString('ZERO_RESULTS', $viewSource);
         $this->assertStringContainsString('unavailableMessage', $viewSource);
         $this->assertStringContainsString('fillFromPlace', $viewSource);
+        $this->assertStringContainsString('clearSelection', $viewSource);
+        $this->assertStringContainsString('greplio-google-place-reset', $viewSource);
         $this->assertStringContainsString("setFieldValue('google_place_id', safePayload.place_id)", $viewSource);
         $this->assertStringContainsString("setFieldValue('business-name', safePayload.name)", $viewSource);
         $this->assertStringContainsString("setFieldValue('formatted_address', safePayload.formatted_address)", $viewSource);

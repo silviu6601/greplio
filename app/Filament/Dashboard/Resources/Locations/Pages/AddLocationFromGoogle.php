@@ -121,6 +121,7 @@ class AddLocationFromGoogle extends Page
     {
         if ($this->persistLocation($locationOnboardingService) !== null) {
             $this->resetGoogleForm();
+            $this->dispatch('greplio-google-place-reset');
         }
     }
 

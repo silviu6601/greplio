@@ -1,8 +1,8 @@
 <x-filament-panels::page>
     @php
-        $inputClass = 'block h-10 w-full rounded-md border-gray-300 text-sm shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500';
-        $searchInputClass = 'block h-12 w-full rounded-md border-gray-300 pl-10 text-base shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500';
-        $inactiveInputClass = 'block h-10 w-full rounded-md border-gray-200 bg-gray-50 text-sm text-gray-500 shadow-sm placeholder:text-gray-400 focus:border-gray-300 focus:ring-gray-300 dark:border-gray-800 dark:bg-gray-950/60 dark:text-gray-400 dark:placeholder:text-gray-600';
+        $inputClass = 'block h-10 w-full rounded-lg border-gray-300 text-sm shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500';
+        $searchInputClass = 'block h-10 w-full rounded-lg border-gray-300 pl-10 text-sm shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500';
+        $inactiveInputClass = 'block h-10 w-full rounded-lg border-gray-200 bg-gray-50 text-sm text-gray-500 shadow-sm placeholder:text-gray-400 focus:border-gray-300 focus:ring-gray-300 dark:border-gray-800 dark:bg-gray-950/60 dark:text-gray-400 dark:placeholder:text-gray-600';
         $detailInputClass = filled($this->place_id) ? $inputClass : $inactiveInputClass;
     @endphp
 
@@ -19,43 +19,44 @@
                     </div>
 
                     <div class="space-y-2">
-                        <label for="place-search" class="block text-sm font-medium text-gray-900 dark:text-gray-100">
-                            {{ __('Business name or address') }}
-                        </label>
-                        <div class="relative">
-                            <x-filament::icon icon="heroicon-o-magnifying-glass" class="pointer-events-none absolute left-3 top-3.5 h-5 w-5 text-gray-400" />
-                            <input
-                                id="place-search"
-                                type="text"
-                                autocomplete="off"
-                                wire:model.live="google_place_search"
-                                placeholder="{{ __('Rooftop Bars NYC') }}"
-                                class="{{ $searchInputClass }}"
-                            >
+                        <div wire:ignore>
+                            <label for="place-search" class="block text-sm font-medium text-gray-900 dark:text-gray-100">
+                                {{ __('Business name or address') }}
+                            </label>
+                            <div class="relative z-20 mt-2" data-google-search>
+                                <x-filament::icon icon="heroicon-o-magnifying-glass" class="pointer-events-none absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+                                <input
+                                    id="place-search"
+                                    type="text"
+                                    autocomplete="off"
+                                    placeholder="{{ __('Rooftop Bars NYC') }}"
+                                    class="{{ $searchInputClass }}"
+                                >
+                                <div
+                                    id="google-places-results"
+                                    data-google-results
+                                    class="absolute left-0 right-0 top-full z-50 mt-1 hidden max-h-72 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg ring-1 ring-black/5 dark:border-gray-700 dark:bg-gray-950"
+                                ></div>
+                            </div>
+                            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ __('Choose a Google result to fill the location details.') }}</p>
+
+                            <div
+                                id="google-places-status"
+                                data-google-status
+                                class="mt-2 hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+                            ></div>
                         </div>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Choose a Google result to fill the location details.') }}</p>
+
                         @error('place_id')
                             <p class="text-sm text-danger-600 dark:text-danger-400">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div
-                        id="google-places-status"
-                        data-google-status
-                        class="hidden rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
-                    ></div>
-
-                    <div
-                        id="google-places-results"
-                        data-google-results
-                        class="hidden overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950"
-                    ></div>
-
-                    <div
                         id="google-places-selected"
                         data-google-selected
                         @class([
-                            'rounded-md border border-primary-200 bg-primary-50 px-3 py-2 text-sm text-primary-900 dark:border-primary-800 dark:bg-primary-950 dark:text-primary-100',
+                            'rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-sm text-primary-900 dark:border-primary-800 dark:bg-primary-950 dark:text-primary-100',
                             'hidden' => blank($this->place_id),
                         ])
                     >
@@ -128,7 +129,7 @@
                         <span>{{ __('Update an existing location if this location is already in Greplio.') }}</span>
                     </label>
 
-                    <p class="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-gray-950/40 dark:text-gray-300 dark:ring-gray-800" title="{{ __('Monitoring may take a few minutes after the location is saved.') }}">
+                    <p class="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-gray-950/40 dark:text-gray-300 dark:ring-gray-800" title="{{ __('Monitoring may take a few minutes after the location is saved.') }}">
                         {{ __('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.') }}
                     </p>
                 </section>
@@ -164,6 +165,7 @@
             const scriptId = 'greplio-google-places-script';
             const callbackName = 'greplioInitGooglePlacesAutocompletePage';
             const autocompleteFlag = 'greplioAutocompleteReady';
+            const listenerFlag = 'greplioPlacesListenerReady';
             const unavailableMessage = [
                 @js(__('Google search is unavailable right now.')),
                 @js(__('Try again later or add the location manually.')),
@@ -282,6 +284,25 @@
                 clearResults();
             };
 
+            const clearSelection = () => {
+                setFieldValue('google_place_id', '');
+                setFieldValue('business-name', '');
+                setFieldValue('formatted_address', '');
+                setFieldValue('phone', '');
+                setFieldValue('website', '');
+                setFieldValue('google_maps_url', '');
+                setFieldValue('lat', '');
+                setFieldValue('lng', '');
+                setFieldValue('address_components_json', '');
+                setFieldValue('raw_place_payload_json', '');
+
+                const selected = document.getElementById('google-places-selected');
+
+                if (selected) {
+                    selected.classList.add('hidden');
+                }
+            };
+
             const initAutocomplete = () => {
                 const searchInput = document.getElementById('place-search');
                 const results = document.getElementById('google-places-results');
@@ -300,6 +321,7 @@
                 if (!apiKey) {
                     searchInput.addEventListener('input', () => {
                         clearResults();
+                        clearSelection();
                         status(searchInput.value.trim() === '' ? '' : unavailableMessage);
                     });
 
@@ -321,7 +343,7 @@
                 searchInput.addEventListener('input', () => {
                     window.clearTimeout(debounceTimer);
                     clearResults();
-                    setFieldValue('google_place_id', '');
+                    clearSelection();
 
                     const query = searchInput.value.trim();
 
@@ -360,7 +382,7 @@
                             predictions.forEach((prediction) => {
                                 const button = document.createElement('button');
                                 button.type = 'button';
-                                button.className = 'block w-full px-3 py-2 text-left text-sm hover:bg-gray-50 focus:bg-gray-50 focus:outline-none dark:hover:bg-gray-900 dark:focus:bg-gray-900';
+                                button.className = 'block w-full px-3 py-2.5 text-left text-sm hover:bg-gray-50 focus:bg-gray-50 focus:outline-none dark:hover:bg-gray-900 dark:focus:bg-gray-900';
                                 button.innerHTML = `
                                     <span class="block font-medium text-gray-950 dark:text-white">${escapeHtml(prediction.structured_formatting?.main_text ?? prediction.description)}</span>
                                     <span class="block text-gray-500 dark:text-gray-400">${escapeHtml(prediction.structured_formatting?.secondary_text ?? '')}</span>
@@ -425,7 +447,21 @@
                 initAutocomplete();
             }
 
-            document.addEventListener('livewire:navigated', initAutocomplete);
+            if (document.documentElement.dataset[listenerFlag] !== '1') {
+                document.documentElement.dataset[listenerFlag] = '1';
+                document.addEventListener('livewire:navigated', initAutocomplete);
+                document.addEventListener('greplio-google-place-reset', () => {
+                    const searchInput = document.getElementById('place-search');
+
+                    if (searchInput) {
+                        searchInput.value = '';
+                    }
+
+                    status('');
+                    clearResults();
+                    clearSelection();
+                });
+            }
         })();
     </script>
 </x-filament-panels::page>
