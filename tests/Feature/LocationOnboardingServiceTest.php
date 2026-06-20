@@ -318,7 +318,7 @@ class LocationOnboardingServiceTest extends FeatureTest
 
         $this->get(LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
-            ->assertSee('Find location on Google')
+            ->assertSee('Add Location')
             ->assertDontSee('GOOGLE_PLACES_API_KEY');
 
         $this->get(LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant))

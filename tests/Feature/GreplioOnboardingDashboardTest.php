@@ -24,11 +24,10 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         Livewire::test(Overview::class)
             ->assertSee('Dashboard')
             ->assertSee('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.')
-            ->assertSee('Add your first location')
+            ->assertSee('Add Location')
             ->assertSee('Setup progress')
             ->assertSee('0 of 6 complete')
-            ->assertSee('Next: Add your first location')
-            ->assertSee('Find location on Google')
+            ->assertSee('Next: Add Location')
             ->assertSee('Confirm location')
             ->assertSee('Choose industry')
             ->assertSee('Set brand voice')
@@ -50,7 +49,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
 
         $onboarding = (new Overview)->dashboardOnboarding();
 
-        $this->assertSame('Find location on Google', $onboarding['next_action_label']);
+        $this->assertSame('Add Location', $onboarding['next_action_label']);
         $this->assertSame(LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant), $onboarding['next_action_url']);
     }
 
@@ -63,7 +62,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('Add your first location')
+            ->assertSee('Add Location')
             ->assertSee('1 of 6 complete')
             ->assertSee('17%');
     }
@@ -78,7 +77,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
 
         Livewire::test(Overview::class)
             ->assertSee('View reports and trends')
-            ->assertSee('Ask an owner or admin to add a location from Google.')
+            ->assertSee('Ask an owner or admin to add a location.')
             ->assertDontSee('data-primary-onboarding-cta', false)
             ->assertDontSee('Connect Google Business Profile');
     }
@@ -93,20 +92,20 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $html = $this->get(Dashboard::getUrl(tenant: $tenant))->getContent();
 
         $this->assertStringContainsString('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.', $html);
-        $this->assertStringContainsString('Add your first location', $html);
+        $this->assertStringContainsString('Add Location', $html);
         $this->assertStringContainsString('Google rating', $html);
         $this->assertStringContainsString('What needs attention', $html);
         $this->assertStringContainsString('Recent activity', $html);
-        $this->assertLessThan(strpos($html, 'Google rating'), strpos($html, 'Add your first location'));
-        $this->assertLessThan(strpos($html, 'What needs attention'), strpos($html, 'Add your first location'));
-        $this->assertLessThan(strpos($html, 'Recent activity'), strpos($html, 'Add your first location'));
+        $this->assertLessThan(strpos($html, 'Google rating'), strpos($html, 'Add Location'));
+        $this->assertLessThan(strpos($html, 'What needs attention'), strpos($html, 'Add Location'));
+        $this->assertLessThan(strpos($html, 'Recent activity'), strpos($html, 'Add Location'));
         $this->assertLessThan(strpos($html, 'What needs attention'), strpos($html, 'Google rating'));
         $this->assertLessThan(strpos($html, 'Recent activity'), strpos($html, 'Google rating'));
-        $this->assertStringNotContainsString('Welcome', substr($html, 0, strpos($html, 'Add your first location')));
-        $this->assertStringContainsString('Find location on Google', $html);
+        $this->assertStringNotContainsString('Welcome', substr($html, 0, strpos($html, 'Add Location')));
+        $this->assertStringContainsString('Add Location', $html);
         $this->assertStringContainsString('data-primary-onboarding-cta', $html);
-        $this->assertMatchesRegularExpression('/data-primary-onboarding-cta[^>]*>.*Find location on Google.*<\\/a>/s', $html);
-        $this->assertLessThan(strpos($html, 'View setup guide'), strpos($html, 'Find location on Google'));
+        $this->assertMatchesRegularExpression('/data-primary-onboarding-cta[^>]*>.*Add Location.*<\\/a>/s', $html);
+        $this->assertLessThan(strpos($html, 'View setup guide'), strpos($html, 'Add Location'));
         $this->assertStringContainsString('Waiting for Google profile data', $html);
         $this->assertStringNotContainsString('Google rating</span><div>0.00</div>', $html);
     }
@@ -122,7 +121,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $response = $this->get(Dashboard::getUrl(tenant: $tenant));
 
         $response
-            ->assertSee('Ask an owner or admin to add a location from Google.')
+            ->assertSee('Ask an owner or admin to add a location.')
             ->assertDontSee('data-primary-onboarding-cta', false);
     }
 

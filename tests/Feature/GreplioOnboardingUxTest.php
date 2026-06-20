@@ -9,6 +9,9 @@ use App\Filament\Dashboard\Pages\SetupGreplio;
 use App\Filament\Dashboard\Resources\BusinessProfileSnapshots\BusinessProfileSnapshotResource;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Resources\Locations\Pages\AddLocationFromGoogle;
+use App\Filament\Dashboard\Resources\Locations\Pages\ListLocations;
+use App\Filament\Dashboard\Resources\Locations\Tables\LocationsTable;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
@@ -35,8 +38,8 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         Livewire::test(SetupGreplio::class)
             ->assertSee('Set up Greplio')
-            ->assertSee('Start by adding your first location')
-            ->assertSee('Find location on Google')
+            ->assertSee('Start with Add Location')
+            ->assertSee('Add Location')
             ->assertSee('What you need first')
             ->assertSee('Required')
             ->assertSee('Optional / safe to skip for now')
@@ -51,9 +54,35 @@ class GreplioOnboardingUxTest extends FeatureTest
         $items = app(GreplioOnboardingChecklistService::class)->checklistForTenant($tenant, $user);
 
         $this->assertSame('google_profile', $items[0]['key']);
-        $this->assertSame('Find location on Google', $items[0]['action_label']);
+        $this->assertSame('Add Location', $items[0]['action_label']);
         $this->assertSame(LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant), $items[0]['action_url']);
         $this->assertSame('Add manually', $items[0]['meta']['secondary_action_label']);
+    }
+
+    public function test_add_location_customer_copy_uses_single_primary_action(): void
+    {
+        $page = new AddLocationFromGoogle;
+        $pageSource = file_get_contents((new ReflectionClass(AddLocationFromGoogle::class))->getFileName());
+        $viewSource = file_get_contents(resource_path('views/filament/dashboard/resources/locations/pages/add-location-from-google.blade.php'));
+        $listSource = file_get_contents((new ReflectionClass(ListLocations::class))->getFileName());
+        $tableSource = file_get_contents((new ReflectionClass(LocationsTable::class))->getFileName());
+
+        $this->assertSame('Add Location', $page->getTitle());
+        $this->assertStringContainsString("__('Add Location'),", $pageSource);
+        $this->assertStringContainsString("->label(__('Add Location'))", $listSource);
+        $this->assertStringContainsString("->label(__('Add Location'))", $tableSource);
+        $this->assertStringContainsString('Search Google', $viewSource);
+        $this->assertStringContainsString('Business name or address', $viewSource);
+        $this->assertStringContainsString('Example: Rooftop Bars NYC', $viewSource);
+        $this->assertStringContainsString('Save and start monitoring', $viewSource);
+        $this->assertStringContainsString('Save Location', $viewSource);
+        $this->assertStringContainsString('Google profile data', $viewSource);
+        $this->assertStringContainsString('Review monitoring', $viewSource);
+        $this->assertStringContainsString('SEO checks', $viewSource);
+        $this->assertStringContainsString('SEO suggestions', $viewSource);
+        $this->assertStringNotContainsString('Find location on Google', $pageSource.$viewSource.$listSource.$tableSource);
+        $this->assertStringNotContainsString('Add location from Google', $pageSource.$viewSource.$listSource.$tableSource);
+        $this->assertStringNotContainsString('Connect Google Business Profile', $pageSource.$viewSource.$listSource.$tableSource);
     }
 
     public function test_dashboard_and_setup_first_step_share_google_connection_route(): void
@@ -104,10 +133,9 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(Overview::class)
-            ->assertSee('Add your first location')
+            ->assertSee('Add Location')
             ->assertSee('0 of 6 complete')
-            ->assertSee('Next: Add your first location')
-            ->assertSee('Find location on Google')
+            ->assertSee('Next: Add Location')
             ->assertSee('View setup guide')
             ->assertSee('Create QR assets')
             ->assertSee('Configure requests/team')
@@ -155,7 +183,7 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertSee('You can use QR review assets first, then configure email/SMS review requests later.')
             ->assertSee('Greplio suggests profile and local SEO improvements, but does not post to Google automatically.')
             ->assertSee('Active locations refresh daily by default. Advanced monitoring settings are usually not needed.')
-            ->assertSee('Step 1: Add your first location')
+            ->assertSee('Step 1: Add Location')
             ->assertSee('Step 5: QR Review Assets')
             ->assertSee('Step 8: View your dashboard')
             ->assertSee('Optional - easy first growth tool')
@@ -240,7 +268,7 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         Livewire::test(SetupGreplio::class)
             ->assertSee('Send approved review requests')
-            ->assertDontSee('Find location on Google')
+            ->assertDontSee('Add Location')
             ->assertDontSee('Choose industry setup');
     }
 
@@ -258,8 +286,9 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertDontSee('Waiting for Business Profile sync');
 
         Livewire::test(SetupGreplio::class)
-            ->assertSee('Add your first location')
-            ->assertSee('Find location on Google')
+            ->assertSee('Add Location')
+            ->assertDontSee('Find location on Google')
+            ->assertDontSee('Add location from Google')
             ->assertDontSee('Connect Google Business Profile')
             ->assertDontSee('Business Profile Snapshots')
             ->assertDontSee('Profile Syncs')
@@ -295,7 +324,7 @@ class GreplioOnboardingUxTest extends FeatureTest
     {
         $doc = file_get_contents(base_path('docs/greplio-onboarding-ux.md'));
 
-        $this->assertStringContainsString('The first action is always: `Find location on Google`.', $doc);
+        $this->assertStringContainsString('The first action is always: `Add Location`.', $doc);
         $this->assertStringContainsString('Manual location add is secondary under More actions.', $doc);
         $this->assertStringContainsString('Required, recommended, and optional setup are labeled separately.', $doc);
         $this->assertStringContainsString('Page subtitles are short, one-sentence explanations of what the page does and what to expect.', $doc);

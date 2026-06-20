@@ -51,12 +51,17 @@ class AddLocationFromGoogle extends Page
 
     public function getTitle(): string|Htmlable
     {
-        return __('Add location from Google');
+        return __('Add Location');
     }
 
     public function getHeading(): string|Htmlable
     {
-        return __('Add location from Google');
+        return __('Add Location');
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return __('Search Google, confirm the details, and save the location Greplio should monitor.');
     }
 
     /**
@@ -67,7 +72,7 @@ class AddLocationFromGoogle extends Page
         return [
             LocationResource::getUrl('index') => __('Locations'),
             self::getUrl() => __('Setup Greplio'),
-            __('Add location from Google'),
+            __('Add Location'),
         ];
     }
 

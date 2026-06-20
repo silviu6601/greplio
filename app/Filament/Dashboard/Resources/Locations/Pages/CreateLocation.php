@@ -21,7 +21,7 @@ class CreateLocation extends CreateRecord
     {
         return [
             LocationResource::getUrl('index') => __('Locations'),
-            LocationResource::getUrl('add-from-google') => __('Add location from Google'),
+            LocationResource::getUrl('add-from-google') => __('Add Location'),
             __('Add manually'),
         ];
     }

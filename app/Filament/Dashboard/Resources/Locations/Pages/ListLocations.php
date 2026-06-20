@@ -26,9 +26,9 @@ class ListLocations extends ListRecords
     {
         return [
             Action::make('addLocationFromGoogle')
-                ->label(__('Find location on Google'))
+                ->label(__('Add Location'))
                 ->icon('heroicon-o-map-pin')
-                ->tooltip(__('Search Google so Greplio can confirm the location and start monitoring.'))
+                ->tooltip(__('Search Google, confirm the details, and save the location Greplio should monitor.'))
                 ->url(LocationResource::getUrl('add-from-google'))
                 ->visible(fn (): bool => LocationResource::canCreate()),
             ActionGroup::make([

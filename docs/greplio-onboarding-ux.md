@@ -4,17 +4,17 @@
 
 After checkout, a paid tenant owner should open the tenant dashboard and see `Setup Greplio` under `Start Here`. The `Start Here` navigation group appears above Team Management.
 
-The dashboard opens with an onboarding-first hero. The primary action is `Find location on Google`, with `View setup guide` as the secondary action. KPI waiting states appear before the lower action/activity summaries so new tenants understand metrics populate after setup and Google monitoring.
+The dashboard opens with an onboarding-first hero. The primary action is `Add Location`, with `View setup guide` as the secondary action. KPI waiting states appear before the lower action/activity summaries so new tenants understand metrics populate after setup and Google monitoring.
 
 The dashboard also shows a compact `What needs attention` summary, canonical Google rating/review KPI cards, and recent monitoring activity. Official Google rating and total Google reviews must come from the latest Google profile data. Synced review rows are used for recent reviews, new reviews, unanswered reviews, risks, reply drafts, themes, and activity, but not for the official aggregate rating/count unless the UI clearly labels them as a synced sample.
 
 While setup is incomplete, dashboard setup guidance stays compact and action-first. The full explanation belongs on `Setup Greplio` and `Documentation` > `How Greplio Works`, not inline on the dashboard.
 
-The first action is always: `Find location on Google`.
+The first action is always: `Add Location`.
 
 Greplio explains that finding a location on Google is the normal path. It creates or confirms the location, imports Google profile data and review data, starts monitoring automatically, and builds scorecards, tasks, reply drafts, and reports. Manual location add is secondary under More actions.
 
-`Add location from Google` is a guided search page. The customer starts typing the public business/location name or address, chooses the Google suggestion, confirms the filled details, then saves the monitored location.
+`Add Location` is a guided search page. The customer starts typing the public business/location name or address, chooses the Google suggestion, confirms the filled details, then saves the monitored location.
 
 Primary save redirects back to the Locations list with confirmation that Greplio is starting review monitoring, Google profile data import, and SEO checks. `Save and add another location` saves the current location, clears the Google form, and keeps the customer on the Google search page for multi-location setup.
 
@@ -22,7 +22,7 @@ After a Google location is saved, `BootstrapLocationMonitoringJob` runs `Locatio
 
 ## Setup Steps And Completion
 
-- Step 1: Add your first location. Required. Complete when a location exists and has external profile identity, review monitoring, or synced review data. The card shows the current monitored-location plan limit.
+- Step 1: Add Location. Required. Complete when a location exists and has external profile identity, review monitoring, or synced review data. The card shows the current monitored-location plan limit.
 - Step 2: Confirm location details. Required. Complete when the tenant has at least one location.
 - Step 3: Choose your industry. Recommended. Complete when the tenant has an industry onboarding setting.
 - Step 4: Set brand voice. Recommended. Complete when the tenant has a brand voice setting.
@@ -53,7 +53,7 @@ Important first-use empty states point back to adding a location from Google bef
 - Setup Greplio includes `How Greplio works`.
 - Setup Greplio includes subtitles for Reputation Overview, Review Management, Locations, Growth Assets, Operations, and Settings.
 - Status legends explain `Complete`, `Needs setup`, `Waiting for Google profile data`, `Not configured`, and `Safe to skip`.
-- Breadcrumbs use plain paths such as `Start Here > Setup Greplio` and `Setup Greplio > Add location from Google`.
+- Breadcrumbs use plain paths such as `Start Here > Setup Greplio` and `Setup Greplio > Add Location`.
 - Tooltips/placeholders should explain Google search, location fields, review links, sender settings, compliance, CSV upload, selected leads, due dates, and task proof.
 - DataForSEO/debug checks should be hidden from normal customer setup or kept secondary under More actions.
 - Greplio starts monitoring active connected locations automatically and refreshes them daily by default.
@@ -95,6 +95,6 @@ Then confirm:
 - the user belongs to the paid tenant,
 - the user has the tenant owner/HQ admin role or equivalent tenant permissions,
 - `Setup Greplio` is visible,
-- the first incomplete setup card is `Add your first location`,
-- Locations empty state primary CTA is `Find location on Google`,
+- the first incomplete setup card is `Add Location`,
+- Locations empty state primary CTA is `Add Location`,
 - provider credentials are not exposed in the dashboard.

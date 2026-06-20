@@ -72,7 +72,7 @@
                         <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $setupComplete ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20' }} ring-1">
                             {{ $setupComplete ? __('Monitoring ready') : __('Setup required') }}
                         </span>
-                        <h2 class="mt-2 text-2xl font-semibold text-gray-950 dark:text-white">{{ __('Add your first location') }}</h2>
+                        <h2 class="mt-2 text-2xl font-semibold text-gray-950 dark:text-white">{{ __('Add Location') }}</h2>
                         <p class="mt-2 max-w-3xl text-sm text-gray-700 dark:text-gray-300">
                             {{ __('Choose the location you want Greplio to monitor. Greplio uses Google profile data for the official rating and total review count.') }}
                         </p>

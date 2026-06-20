@@ -123,7 +123,7 @@ class BusinessProfileSnapshotsTable
             ->emptyStateDescription(__('Add a location from Google so Greplio can import the official Google rating, total reviews, recent reviews, and monitoring status.'))
             ->emptyStateActions([
                 Action::make('connectGoogleProfile')
-                    ->label(__('Find location on Google'))
+                    ->label(__('Add Location'))
                     ->url(fn (): string => LocationResource::getUrl('add-from-google'))
                     ->button(),
                 Action::make('viewLocations')

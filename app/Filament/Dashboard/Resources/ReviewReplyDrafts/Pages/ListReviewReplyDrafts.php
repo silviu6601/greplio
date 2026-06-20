@@ -48,7 +48,7 @@ class ListReviewReplyDrafts extends ListRecords
             '1. Configure Google Cloud OAuth client.',
             '2. Add redirect URI.',
             '3. Request/enable Business Profile API access.',
-            '4. Connect Google account.',
+            '4. Complete Google publishing setup.',
             '5. Match verified Google location.',
         ]);
     }

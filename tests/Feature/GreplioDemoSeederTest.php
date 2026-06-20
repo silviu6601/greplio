@@ -264,7 +264,7 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'Review Syncs',
             ],
             LocationResource::class => [
-                'group' => 'Locations',
+                'group' => null,
                 'label' => 'Locations',
                 'plural' => 'Locations',
             ],

@@ -53,7 +53,7 @@ class GreplioOnboardingChecklistService
         }
 
         return [
-            $this->item($tenant, $user, 'google_profile', __('Step 1: Add your first location'), __('Find the location you want Greplio to monitor and import Google profile data.'), __('Greplio will create or update the monitored location from Google profile data.'), $this->hasLocation($tenant) && ($this->hasExternalIdentity($tenant) || $this->hasReviewSync($tenant)), __('Find location on Google'), LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS, 'foundation', false, [
+            $this->item($tenant, $user, 'google_profile', __('Step 1: Add Location'), __('Add the business location Greplio should monitor.'), __('Greplio will create or update the monitored location from Google profile data.'), $this->hasLocation($tenant) && ($this->hasExternalIdentity($tenant) || $this->hasReviewSync($tenant)), __('Add Location'), LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant), TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS, 'foundation', false, [
                 'requirement_label' => __('Required'),
                 'plan_limit' => $this->planLimitText($tenant),
                 'secondary_action_label' => __('Add manually'),

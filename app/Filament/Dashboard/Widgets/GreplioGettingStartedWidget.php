@@ -40,7 +40,7 @@ class GreplioGettingStartedWidget extends Widget
         $roleNotice = null;
 
         if (! $items->has('google_profile')) {
-            $roleNotice = __('Ask an owner or admin to add a location from Google.');
+            $roleNotice = __('Ask an owner or admin to add a location.');
             $steps = $items
                 ->values()
                 ->map(fn (array $item, int $index): array => [
@@ -61,7 +61,7 @@ class GreplioGettingStartedWidget extends Widget
             $teamSetup = $items->get('invite_team_member');
 
             $steps = [
-                $this->step(1, __('Add location'), __('Add your first location'), __('Find a location on Google and start monitoring.'), 'heroicon-o-link', $items->get('google_profile')),
+                $this->step(1, __('Add Location'), __('Add Location'), __('Add the location Greplio should monitor.'), 'heroicon-o-link', $items->get('google_profile')),
                 $this->step(2, __('Confirm location'), __('Confirm location details'), __('Check review link, timezone, and profile details.'), 'heroicon-o-map-pin', $items->get('confirm_location')),
                 $this->step(3, __('Choose industry'), __('Choose industry'), __('Use better templates and suggestions.'), 'heroicon-o-tag', $items->get('industry_setup')),
                 $this->step(4, __('Set brand voice'), __('Set brand voice'), __('Keep AI drafts consistent.'), 'heroicon-o-chat-bubble-left-right', $items->get('brand_voice')),

@@ -243,7 +243,7 @@ class GoogleBusinessProfileReadinessService
             'Configure Google Cloud OAuth client.',
             'Add redirect URI.',
             'Request or enable Business Profile API access.',
-            'Connect Google account.',
+            'Complete Google publishing setup.',
             'Match verified Google location.',
         ];
     }

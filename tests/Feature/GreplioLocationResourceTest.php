@@ -28,14 +28,14 @@ class GreplioLocationResourceTest extends FeatureTest
         $listSource = file_get_contents((new ReflectionClass(ListLocations::class))->getFileName());
         $tableSource = file_get_contents((new ReflectionClass(LocationsTable::class))->getFileName());
 
-        $this->assertStringContainsString("->label(__('Find location on Google'))", $listSource);
+        $this->assertStringContainsString("->label(__('Add Location'))", $listSource);
         $this->assertStringContainsString("->label(__('More actions'))", $listSource);
         $this->assertStringContainsString("->label(__('Add manually'))", $listSource);
         $this->assertStringContainsString("->label(__('Check DataForSEO connection'))", $listSource);
         $this->assertStringContainsString('canUseDebugActions', $listSource);
         $this->assertStringContainsString('Add your first location', $tableSource);
-        $this->assertStringContainsString('Greplio uses Google profile data for the official rating and total review count.', $tableSource);
-        $this->assertStringContainsString('Google monitoring starts after your location is added.', $tableSource);
+        $this->assertStringContainsString('Greplio uses Google profile data for official rating and review totals', $tableSource);
+        $this->assertStringContainsString('starts review monitoring after the location is added', $tableSource);
         $this->assertStringContainsString('ActionGroup::make', $tableSource);
         $this->assertStringContainsString("Action::make('addManually')", $tableSource);
     }
@@ -48,10 +48,11 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('Manual setup is an advanced fallback.', $formSource);
         $this->assertStringContainsString('Usually, start by finding the location on Google', $formSource);
         $this->assertStringContainsString('Example: Greplio Dental Downtown', $formSource);
-        $this->assertStringContainsString('Setup Greplio > Add location from Google', $googlePage);
-        $this->assertStringContainsString('Find your location on Google', $googlePage);
-        $this->assertStringContainsString('Start typing your business name or address', $googlePage);
-        $this->assertStringContainsString('Filled from Google after you choose a result', $googlePage);
+        $this->assertStringContainsString('Setup Greplio > Add Location', $googlePage);
+        $this->assertStringContainsString('Search Google', $googlePage);
+        $this->assertStringContainsString('Business name or address', $googlePage);
+        $this->assertStringContainsString('Example: Rooftop Bars NYC', $googlePage);
+        $this->assertStringContainsString('Filled after you choose a Google result', $googlePage);
         $this->assertStringContainsString('Advanced details', $googlePage);
         $this->assertStringContainsString('Manual setup is only for cases where Google data is not available yet.', $googlePage);
         $this->assertStringContainsString('Google location search is not available right now.', $googlePage);
@@ -64,10 +65,10 @@ class GreplioLocationResourceTest extends FeatureTest
         $googlePageSource = file_get_contents((new ReflectionClass(AddLocationFromGoogle::class))->getFileName());
         $manualPageSource = file_get_contents((new ReflectionClass(CreateLocation::class))->getFileName());
 
-        $this->assertStringContainsString('Add location from Google', (new AddLocationFromGoogle)->getTitle());
-        $this->assertStringContainsString('Add location from Google', $googlePageSource);
+        $this->assertStringContainsString('Add Location', (new AddLocationFromGoogle)->getTitle());
+        $this->assertStringContainsString('Add Location', $googlePageSource);
         $this->assertStringContainsString('Locations', file_get_contents((new ReflectionClass(LocationResource::class))->getFileName()));
-        $this->assertStringContainsString('Add location from Google', $manualPageSource);
+        $this->assertStringContainsString('Add Location', $manualPageSource);
         $this->assertStringContainsString('Add manually', $manualPageSource);
     }
 

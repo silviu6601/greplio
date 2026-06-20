@@ -93,7 +93,7 @@ class LocationResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Locations');
+        return null;
     }
 
     public static function getNavigationLabel(): string

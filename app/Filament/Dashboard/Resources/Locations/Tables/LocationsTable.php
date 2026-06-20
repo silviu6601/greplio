@@ -193,10 +193,10 @@ class LocationsTable
                 ]),
             ])
             ->emptyStateHeading(__('Add your first location'))
-            ->emptyStateDescription(__('Choose the location you want Greplio to monitor. Greplio uses Google profile data for the official rating and total review count. Google monitoring starts after your location is added.'))
+            ->emptyStateDescription(__('Choose the business location Greplio should monitor. Greplio uses Google profile data for official rating and review totals, then starts review monitoring after the location is added.'))
             ->emptyStateActions([
                 Action::make('connectGoogleLocation')
-                    ->label(__('Find location on Google'))
+                    ->label(__('Add Location'))
                     ->url(fn (): string => LocationResource::getUrl('add-from-google'))
                     ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS))
                     ->button(),

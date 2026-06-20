@@ -19,7 +19,7 @@
                         </p>
                         @if ($setup['owner_setup'])
                             <p class="mt-2 text-sm font-medium text-gray-950 dark:text-white">
-                                {{ __('Start by adding your first location. Greplio uses Google profile data to confirm the location, import reviews, monitor risks, and build your dashboard automatically.') }}
+                                {{ __('Start with Add Location. Greplio uses Google profile data to confirm the location, import reviews, monitor risks, and build your dashboard automatically.') }}
                             </p>
                         @endif
                     </div>
