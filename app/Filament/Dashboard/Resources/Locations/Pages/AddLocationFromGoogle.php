@@ -129,8 +129,8 @@ class AddLocationFromGoogle extends Page
         $this->resetErrorBag();
 
         if (blank($this->place_id)) {
-            $this->addError('place_id', __('Choose a Google suggestion so Greplio can save the real Place ID.'));
-            $this->warn(__('Google location not saved'), __('Choose a Google suggestion so Greplio can save the real Place ID.'));
+            $this->addError('place_id', __('Choose a Google result before saving, or use Add manually.'));
+            $this->warn(__('Google location not saved'), __('Choose a Google result before saving, or use Add manually.'));
 
             return null;
         }
@@ -152,7 +152,7 @@ class AddLocationFromGoogle extends Page
 
             $this->warn(
                 __('Google location not saved'),
-                collect($exception->errors())->flatten()->first() ?: __('Choose a Google suggestion so Greplio can save the real Place ID.'),
+                collect($exception->errors())->flatten()->first() ?: __('Choose a Google result before saving, or use Add manually.'),
             );
 
             return null;

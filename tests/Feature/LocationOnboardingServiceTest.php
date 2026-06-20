@@ -265,7 +265,7 @@ class LocationOnboardingServiceTest extends FeatureTest
             $this->fail('Expected missing place ID validation exception was not thrown.');
         } catch (ValidationException $exception) {
             $this->assertSame(
-                'Choose a Google suggestion so Greplio can save the real Place ID.',
+                'Choose a Google result before saving, or use Add manually.',
                 $exception->errors()['place_id'][0],
             );
         }

@@ -54,9 +54,11 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('Business name or address', $googlePage);
         $this->assertStringContainsString('Rooftop Bars NYC', $googlePage);
         $this->assertStringContainsString('Selected from Google', $googlePage);
-        $this->assertStringContainsString('Advanced details', $googlePage);
-        $this->assertStringContainsString('Google search is unavailable right now.', $googlePage);
-        $this->assertStringContainsString('After saving, Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $googlePage);
+        $this->assertStringContainsString('Choose a Google result to fill the location details.', $googlePage);
+        $this->assertStringContainsString('No Google matches found. Try a different name or address, or add the location manually.', $googlePage);
+        $this->assertStringContainsString('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $googlePage);
+        $this->assertStringNotContainsString('Google search is unavailable right now. Try again later or add the location manually.', $googlePage);
+        $this->assertStringNotContainsString('Place ID', $googlePage);
         $this->assertStringNotContainsString('<dl', $googlePage);
         $this->assertStringContainsString('Save and add another location', $googlePage);
         $this->assertStringNotContainsString('Connect Google Business Profile', $googlePage);

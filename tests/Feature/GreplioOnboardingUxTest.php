@@ -15,7 +15,9 @@ use App\Filament\Dashboard\Resources\Locations\Tables\LocationsTable;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Jobs\Greplio\BootstrapLocationMonitoringJob;
 use App\Models\BrandVoiceSetting;
+use App\Models\ExternalLocationIdentity;
 use App\Models\IndustryOnboardingSetting;
 use App\Models\Location;
 use App\Models\Plan;
@@ -25,6 +27,7 @@ use App\Models\Subscription;
 use App\Services\Greplio\Onboarding\GreplioOnboardingChecklistService;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use ReflectionClass;
@@ -80,12 +83,16 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('h-12 w-full', $viewSource);
         $this->assertStringContainsString('Confirm details', $viewSource);
         $this->assertStringContainsString('Save Location', $viewSource);
-        $this->assertStringContainsString('After saving, Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $viewSource);
+        $this->assertStringContainsString('Choose a Google result to fill the location details.', $viewSource);
+        $this->assertStringContainsString('These details fill after you choose a Google result. You can edit missing details after saving.', $viewSource);
+        $this->assertStringContainsString('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $viewSource);
         $this->assertStringContainsString('$searchInputClass', $viewSource);
         $this->assertStringContainsString('$detailInputClass', $viewSource);
         $this->assertStringNotContainsString('<dl', $viewSource);
         $this->assertStringNotContainsString('SEO checks', $viewSource);
         $this->assertStringNotContainsString('Review monitoring</div>', $viewSource);
+        $this->assertStringNotContainsString('Choose a Google suggestion so Greplio can save the real Place ID.', $pageSource.$viewSource);
+        $this->assertStringNotContainsString('>Place ID<', $viewSource);
         $this->assertStringNotContainsString('Find location on Google', $pageSource.$viewSource.$listSource.$tableSource);
         $this->assertStringNotContainsString('Add location from Google', $pageSource.$viewSource.$listSource.$tableSource);
         $this->assertStringNotContainsString('Connect Google Business Profile', $pageSource.$viewSource.$listSource.$tableSource);
@@ -100,7 +107,10 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertSee('Add Location')
             ->assertSee('Search Google')
             ->assertSee('Business name or address')
+            ->assertSee('Choose a Google result to fill the location details.')
             ->assertSee('Save Location')
+            ->assertDontSee('Google search is unavailable right now. Try again later or add the location manually.')
+            ->assertDontSee('Place ID')
             ->assertDontSee('Find location on Google')
             ->assertDontSee('Add location from Google')
             ->assertDontSee('Connect Google Business Profile')
@@ -109,6 +119,89 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertDontSee('DataForSEO')
             ->assertDontSee('provider')
             ->assertDontSee('sync-run');
+    }
+
+    public function test_add_location_page_keeps_google_search_states_customer_safe(): void
+    {
+        $viewSource = file_get_contents(resource_path('views/filament/dashboard/resources/locations/pages/add-location-from-google.blade.php'));
+
+        $this->assertStringContainsString('getPlacePredictions', $viewSource);
+        $this->assertStringContainsString('getDetails', $viewSource);
+        $this->assertStringContainsString('data-google-results', $viewSource);
+        $this->assertStringContainsString('data-google-selected', $viewSource);
+        $this->assertStringContainsString('Searching Google...', $viewSource);
+        $this->assertStringContainsString('No Google matches found. Try a different name or address, or add the location manually.', $viewSource);
+        $this->assertStringContainsString('ZERO_RESULTS', $viewSource);
+        $this->assertStringContainsString('unavailableMessage', $viewSource);
+        $this->assertStringContainsString('fillFromPlace', $viewSource);
+        $this->assertStringContainsString("setFieldValue('google_place_id', safePayload.place_id)", $viewSource);
+        $this->assertStringContainsString("setFieldValue('business-name', safePayload.name)", $viewSource);
+        $this->assertStringContainsString("setFieldValue('formatted_address', safePayload.formatted_address)", $viewSource);
+        $this->assertStringContainsString("setFieldValue('phone', safePayload.formatted_phone_number)", $viewSource);
+        $this->assertStringContainsString("setFieldValue('website', safePayload.website)", $viewSource);
+        $this->assertStringContainsString("setFieldValue('google_maps_url', safePayload.url)", $viewSource);
+        $this->assertStringNotContainsString('Google search is unavailable right now. Try again later or add the location manually.', $viewSource);
+        $this->assertStringNotContainsString('Business Profile Snapshot', $viewSource);
+        $this->assertStringNotContainsString('Profile Sync', $viewSource);
+        $this->assertStringNotContainsString('DataForSEO', $viewSource);
+        $this->assertStringNotContainsString('provider task', $viewSource);
+        $this->assertStringNotContainsString('Place ID', $viewSource);
+    }
+
+    public function test_add_location_validation_requires_google_result_only_on_save(): void
+    {
+        [$tenant, $user] = $this->ownerWithSubscription(1);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        Livewire::test(AddLocationFromGoogle::class)
+            ->assertDontSee('Choose a Google result before saving, or use Add manually.')
+            ->call('save')
+            ->assertHasErrors(['place_id'])
+            ->assertSee('Choose a Google result before saving, or use Add manually.');
+
+        $this->assertSame(0, Location::query()->where('tenant_id', $tenant->id)->count());
+        Http::assertNothingSent();
+    }
+
+    public function test_selected_google_result_fills_location_details_and_saves(): void
+    {
+        [$tenant, $user] = $this->ownerWithSubscription(1);
+        $this->actingAsDashboardUser($user, $tenant);
+        Bus::fake();
+
+        Livewire::test(AddLocationFromGoogle::class)
+            ->set('google_place_search', 'Greplio Coffee Downtown')
+            ->set('place_id', 'ChIJGreplioUxPlace123')
+            ->set('name', 'Greplio Coffee Downtown')
+            ->set('formatted_address', '100 Main St, Austin, TX 78701, USA')
+            ->set('phone', '+1 512-555-0100')
+            ->set('website', 'https://www.greplio.example/downtown')
+            ->set('latitude', 30.2672)
+            ->set('longitude', -97.7431)
+            ->set('google_maps_url', 'https://maps.google.com/?cid=1234567890')
+            ->set('raw_place_payload_json', json_encode([
+                'place_id' => 'ChIJGreplioUxPlace123',
+                'name' => 'Greplio Coffee Downtown',
+                'formatted_address' => '100 Main St, Austin, TX 78701, USA',
+                'formatted_phone_number' => '+1 512-555-0100',
+                'website' => 'https://www.greplio.example/downtown',
+                'geometry' => ['location' => ['lat' => 30.2672, 'lng' => -97.7431]],
+                'url' => 'https://maps.google.com/?cid=1234567890',
+                'source' => 'google_places_autocomplete',
+            ]))
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect(LocationResource::getUrl('index'));
+
+        $location = Location::query()->where('tenant_id', $tenant->id)->where('name', 'Greplio Coffee Downtown')->firstOrFail();
+        $identity = ExternalLocationIdentity::query()->where('tenant_id', $tenant->id)->where('location_id', $location->id)->firstOrFail();
+
+        $this->assertSame('100 Main St, Austin, TX 78701, USA', $location->formatted_address);
+        $this->assertSame('+1 512-555-0100', $location->phone);
+        $this->assertSame('https://www.greplio.example/downtown', $location->website_url);
+        $this->assertSame('ChIJGreplioUxPlace123', $identity->place_id);
+        Bus::assertDispatched(BootstrapLocationMonitoringJob::class);
+        Http::assertNothingSent();
     }
 
     public function test_dashboard_and_setup_first_step_share_google_connection_route(): void
