@@ -11,7 +11,7 @@
                     <div class="space-y-2">
                         <label for="place-search" class="fi-fo-field-label">
                             <span class="fi-fo-field-label-content">
-                                {{ __('Find & choose a location on Google') }}
+                                {{ __('Find & Choose a Location on Google') }}
                                 <sup class="fi-fo-field-label-required-mark text-danger-600 dark:text-danger-400">*</sup>
                                 <span
                                     x-data="{ open: false }"
@@ -43,7 +43,7 @@
                             </span>
                         </label>
                         <p class="text-sm text-gray-500 dark:text-gray-400">
-                            {{ __('Choose a matching Google result to fill the details below.') }}
+                            {{ __('Type the business name and address, then choose a Google result.') }}
                         </p>
                         <x-filament::input.wrapper
                             inline-prefix
@@ -54,7 +54,7 @@
                                 type="text"
                                 autocomplete="off"
                                 wire:model.live="google_place_search"
-                                placeholder="{{ __('Type business name, then choose it') }}"
+                                placeholder="{{ __('Type business name and address, then choose it') }}"
                                 inline-prefix
                             />
                         </x-filament::input.wrapper>

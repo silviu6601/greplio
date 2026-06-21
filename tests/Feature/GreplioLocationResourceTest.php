@@ -51,7 +51,8 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringNotContainsString('Search Google', $googlePage);
         $this->assertStringNotContainsString('Search Google, choose the matching location, then save.', $googlePage);
         $this->assertStringNotContainsString('Type the business name or address, then choose the matching Google result.', $googlePage);
-        $this->assertStringContainsString('Find & choose a location on Google', $googlePage);
+        $this->assertStringContainsString('Find & Choose a Location on Google', $googlePage);
+        $this->assertStringNotContainsString('Find & choose a location on Google', $googlePage);
         $this->assertStringNotContainsString('Find and choose a location on Google', $googlePage);
         $this->assertStringNotContainsString('Find location on Google', $googlePage);
         $this->assertStringNotContainsString('Business name and address', $googlePage);
@@ -59,10 +60,10 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('class="fi-fo-field-label-content"', $googlePage);
         $this->assertStringContainsString('fi-fo-field-label-required-mark', $googlePage);
         $this->assertStringContainsString('text-danger-600 dark:text-danger-400', $googlePage);
-        $this->assertStringContainsString('Choose a matching Google result to fill the details below.', $googlePage);
-        $this->assertSame(1, substr_count($googlePage, 'Choose a matching Google result to fill the details below.'));
-        $this->assertMatchesRegularExpression('/Find & choose a location on Google.*Choose a matching Google result to fill the details below\..*<x-filament::input.wrapper/s', $googlePage);
-        $this->assertStringContainsString('Type business name, then choose it', $googlePage);
+        $this->assertStringContainsString('Type the business name and address, then choose a Google result.', $googlePage);
+        $this->assertSame(1, substr_count($googlePage, 'Type the business name and address, then choose a Google result.'));
+        $this->assertMatchesRegularExpression('/Find & Choose a Location on Google.*Type the business name and address, then choose a Google result\..*<x-filament::input.wrapper/s', $googlePage);
+        $this->assertStringContainsString('Type business name and address, then choose it', $googlePage);
         $this->assertStringContainsString('<x-filament::input.wrapper', $googlePage);
         $this->assertStringContainsString('<x-filament::input', $googlePage);
         $this->assertStringContainsString('<x-filament::input.checkbox', $googlePage);
