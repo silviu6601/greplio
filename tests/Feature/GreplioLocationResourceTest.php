@@ -52,6 +52,10 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringNotContainsString('Search Google, choose the matching location, then save.', $googlePage);
         $this->assertStringNotContainsString('Type the business name or address, then choose the matching Google result.', $googlePage);
         $this->assertStringContainsString('Find & Choose a Location on Google', $googlePage);
+        $this->assertStringContainsString('<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-semibold text-white">1</span>', $googlePage);
+        $this->assertStringContainsString('<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-semibold text-white">2</span>', $googlePage);
+        $this->assertStringContainsString('<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-semibold text-white">3</span>', $googlePage);
+        $this->assertSame(3, substr_count($googlePage, 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-semibold text-white'));
         $this->assertStringNotContainsString('Find & choose a location on Google', $googlePage);
         $this->assertStringNotContainsString('Find and choose a location on Google', $googlePage);
         $this->assertStringNotContainsString('Find location on Google', $googlePage);
@@ -84,8 +88,10 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('role="tooltip"', $googlePage);
         $this->assertStringNotContainsString('title="{{ __(', $googlePage);
         $this->assertStringNotContainsString('pb-3 text-sm text-gray-500', $googlePage);
-        $this->assertStringContainsString('Confirm details', $googlePage);
-        $this->assertMatchesRegularExpression('/Confirm details.*Business name.*Address.*Phone.*Website.*Google Maps URL.*Advanced details.*Latitude.*Longitude/s', $googlePage);
+        $this->assertStringContainsString('Review the Google-filled details before saving', $googlePage);
+        $this->assertStringNotContainsString('Confirm details', $googlePage);
+        $this->assertStringNotContainsString('Review the details before saving.', $googlePage);
+        $this->assertMatchesRegularExpression('/Review the Google-filled details before saving.*Business name.*Address.*Phone.*Website.*Google Maps URL.*Advanced details.*Latitude.*Longitude/s', $googlePage);
         $this->assertStringContainsString('<section class="mt-4 space-y-6">', $googlePage);
         $this->assertStringContainsString('Save Location', $googlePage);
         $this->assertStringContainsString('<x-filament::button', $googlePage);
