@@ -94,6 +94,7 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringNotContainsString('bg-gray-50/60 shadow-sm placeholder:text-gray-400', $viewSource);
         $this->assertStringContainsString('Confirm details', $viewSource);
         $this->assertStringContainsString('Details fill after you select a Google result.', $viewSource);
+        $this->assertMatchesRegularExpression('/Confirm details.*Business name.*Address.*Phone.*Website.*Google Maps URL.*Advanced details.*Latitude.*Longitude/s', $viewSource);
         $this->assertStringContainsString('Save Location', $viewSource);
         $this->assertStringContainsString('<x-filament::button', $viewSource);
         $this->assertStringContainsString('color="primary"', $viewSource);
@@ -101,12 +102,14 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringNotContainsString('bg-primary-600 px-4 py-2', $viewSource);
         $this->assertStringContainsString('After saving, Greplio starts monitoring this location.', $viewSource);
         $this->assertStringContainsString('Select a Google result to fill the details below.', $viewSource);
-        $this->assertStringContainsString('pb-2 text-sm text-gray-500', $viewSource);
+        $this->assertStringContainsString('pb-3 text-sm text-gray-500', $viewSource);
+        $this->assertStringContainsString('<section class="space-y-6">', $viewSource);
         $this->assertStringContainsString('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $viewSource);
         $this->assertStringNotContainsString('rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200', $viewSource);
         $this->assertStringContainsString('Update an existing location if this location is already in Greplio.', $viewSource);
-        $this->assertStringContainsString('mt-2 flex items-center gap-3', $viewSource);
-        $this->assertStringContainsString('mt-2 flex flex-wrap items-center justify-end gap-3', $viewSource);
+        $this->assertStringContainsString('mt-4 flex items-center gap-3', $viewSource);
+        $this->assertStringContainsString('mt-2 rounded-md border border-gray-200 p-4', $viewSource);
+        $this->assertStringContainsString('mt-4 flex flex-wrap items-center justify-end gap-3', $viewSource);
         $this->assertStringNotContainsString('<dl', $viewSource);
         $this->assertStringNotContainsString('SEO checks', $viewSource);
         $this->assertStringNotContainsString('Review monitoring</div>', $viewSource);

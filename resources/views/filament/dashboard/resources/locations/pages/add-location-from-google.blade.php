@@ -30,7 +30,7 @@
                                 inline-prefix
                             />
                         </x-filament::input.wrapper>
-                        <p class="pb-2 text-sm text-gray-500 dark:text-gray-400">
+                        <p class="pb-3 text-sm text-gray-500 dark:text-gray-400">
                             {{ __('Select a Google result to fill the details below.') }}
                         </p>
                         @error('place_id')
@@ -39,7 +39,7 @@
                     </div>
                 </section>
 
-                <section class="space-y-4">
+                <section class="space-y-6">
                     <div>
                         <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ __('Confirm details') }}</h2>
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Details fill after you select a Google result.') }}</p>
@@ -117,12 +117,12 @@
                 <textarea id="address_components_json" wire:model.live="address_components_json" class="hidden"></textarea>
                 <textarea id="raw_place_payload_json" wire:model.live="raw_place_payload_json" class="hidden"></textarea>
 
-                <label class="mt-2 flex items-center gap-3 text-sm text-gray-700 dark:text-gray-200">
+                <label class="mt-4 flex items-center gap-3 text-sm text-gray-700 dark:text-gray-200">
                     <x-filament::input.checkbox wire:model.live="update_existing" />
                     <span>{{ __('Update an existing location if this location is already in Greplio.') }}</span>
                 </label>
 
-                <section class="rounded-md border border-gray-200 p-4 dark:border-gray-800">
+                <section class="mt-2 rounded-md border border-gray-200 p-4 dark:border-gray-800">
                     <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Save Location') }}</h3>
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('After saving, Greplio starts monitoring this location.') }}</p>
                     <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">
@@ -130,7 +130,7 @@
                     </p>
                 </section>
 
-                <div class="mt-2 flex flex-wrap items-center justify-end gap-3">
+                <div class="mt-4 flex flex-wrap items-center justify-end gap-3">
                     <a href="{{ \App\Filament\Dashboard\Resources\Locations\LocationResource::getUrl('index') }}" class="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">
                         {{ __('Cancel') }}
                     </a>
