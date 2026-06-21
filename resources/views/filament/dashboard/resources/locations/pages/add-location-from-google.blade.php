@@ -1,35 +1,28 @@
 <x-filament-panels::page>
     <div class="mx-auto max-w-3xl space-y-6">
         <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-            <div class="space-y-2">
-                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Search Google') }}</h2>
-                <p class="text-sm text-gray-600 dark:text-gray-300">
-                    {{ __('Search Google, choose the matching location, then save.') }}
-                </p>
-            </div>
-
             <div
                 id="google-places-status"
-                class="mt-4 hidden rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+                class="mb-6 hidden rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
             ></div>
 
-            <form wire:submit.prevent="save" class="mt-6 space-y-6">
-                <section class="space-y-3">
+            <form wire:submit.prevent="save" class="space-y-8">
+                <section class="space-y-4 border-b border-gray-100 pb-7 dark:border-gray-800">
                     <div>
-                        <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Search Google') }}</h3>
-                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Type the business name or address customers see on Google Maps.') }}</p>
+                        <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Search Google') }}</h2>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Type the business name and address customers see on Google Maps.') }}</p>
                     </div>
-                    <div class="space-y-2">
+                    <div class="space-y-3">
                         <label for="place-search" class="block text-sm font-medium text-gray-900 dark:text-gray-100">
-                            {{ __('Business name or address') }}
+                            {{ __('Business name and address') }}
                         </label>
                         <input
                             id="place-search"
                             type="text"
                             autocomplete="off"
                             wire:model.live="google_place_search"
-                            placeholder="{{ __('Type a business name or address, e.g. Rooftop Bars NYC') }}"
-                            class="block h-12 w-full rounded-lg border-gray-300 text-base shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500"
+                            placeholder="{{ __('Type a business name and address, e.g. Rooftop Bars, NYC') }}"
+                            class="block h-14 w-full rounded-lg border-gray-300 text-base shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500"
                         >
                         <p class="text-sm text-gray-500 dark:text-gray-400">
                             {{ __('Select a Google result to fill the details below.') }}
@@ -40,9 +33,9 @@
                     </div>
                 </section>
 
-                <section class="space-y-3">
+                <section class="space-y-4">
                     <div>
-                        <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Confirm details') }}</h3>
+                        <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ __('Confirm details') }}</h2>
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Details fill after you select a Google result.') }}</p>
                     </div>
 
@@ -52,7 +45,7 @@
                             <span>{{ __('Business name') }}</span>
                             <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-300" title="{{ __('From the selected Google result.') }}">?</span>
                         </label>
-                        <input id="business-name" type="text" wire:model.live="name" placeholder="{{ __('Selected from Google') }}" class="block h-11 w-full rounded-lg border-gray-300 shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500">
+                        <input id="business-name" type="text" wire:model.live="name" placeholder="{{ __('Selected from Google') }}" class="block h-11 w-full rounded-lg border-gray-300 bg-gray-50/60 shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:bg-white focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950/60 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-gray-950">
                     </div>
 
                     <div class="space-y-2 md:col-span-2">
@@ -60,12 +53,12 @@
                             <span>{{ __('Address') }}</span>
                             <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-300" title="{{ __('From the selected Google result.') }}">?</span>
                         </label>
-                        <input id="formatted_address" type="text" wire:model.live="formatted_address" placeholder="{{ __('Selected from Google') }}" class="block h-11 w-full rounded-lg border-gray-300 shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500">
+                        <input id="formatted_address" type="text" wire:model.live="formatted_address" placeholder="{{ __('Selected from Google') }}" class="block h-11 w-full rounded-lg border-gray-300 bg-gray-50/60 shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:bg-white focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950/60 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-gray-950">
                     </div>
 
                     <div class="space-y-2">
                         <label for="phone" class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('Phone') }}</label>
-                        <input id="phone" type="text" wire:model.live="phone" placeholder="{{ __('Added when available') }}" class="block h-11 w-full rounded-lg border-gray-300 shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500">
+                        <input id="phone" type="text" wire:model.live="phone" placeholder="{{ __('Added when available') }}" class="block h-11 w-full rounded-lg border-gray-300 bg-gray-50/60 shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:bg-white focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950/60 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-gray-950">
                     </div>
 
                     <div class="space-y-2">
@@ -73,7 +66,7 @@
                             <span>{{ __('Website') }}</span>
                             <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-300" title="{{ __('Optional. You can update this later.') }}">?</span>
                         </label>
-                        <input id="website" type="url" wire:model.live="website" placeholder="{{ __('https://example.com') }}" class="block h-11 w-full rounded-lg border-gray-300 shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500">
+                        <input id="website" type="url" wire:model.live="website" placeholder="{{ __('https://example.com') }}" class="block h-11 w-full rounded-lg border-gray-300 bg-gray-50/60 shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:bg-white focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950/60 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-gray-950">
                     </div>
 
                     <div class="space-y-2 md:col-span-2">
@@ -81,7 +74,7 @@
                             <span>{{ __('Google Maps URL') }}</span>
                             <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-300" title="{{ __('Used as a fallback review link.') }}">?</span>
                         </label>
-                        <input id="google_maps_url" type="url" wire:model.live="google_maps_url" placeholder="{{ __('Added when available') }}" class="block h-11 w-full rounded-lg border-gray-300 shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500">
+                        <input id="google_maps_url" type="url" wire:model.live="google_maps_url" placeholder="{{ __('Added when available') }}" class="block h-11 w-full rounded-lg border-gray-300 bg-gray-50/60 shadow-sm placeholder:text-gray-400 focus:border-primary-500 focus:bg-white focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-950/60 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-gray-950">
                     </div>
                     </div>
 
@@ -112,7 +105,7 @@
                 <section class="rounded-md border border-gray-200 p-4 dark:border-gray-800">
                     <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Save Location') }}</h3>
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('After saving, Greplio starts monitoring this location.') }}</p>
-                    <p class="mt-3 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-gray-950/40 dark:text-gray-300 dark:ring-gray-800">
+                    <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">
                         {{ __('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.') }}
                     </p>
                 </section>
