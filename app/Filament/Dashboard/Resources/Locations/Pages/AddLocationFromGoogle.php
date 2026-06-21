@@ -61,7 +61,7 @@ class AddLocationFromGoogle extends Page
 
     public function getSubheading(): string|Htmlable|null
     {
-        return __('Search Google, choose the matching location, and save it to start monitoring.');
+        return __('Search Google, confirm the location, and save it to start monitoring.');
     }
 
     /**
@@ -123,11 +123,6 @@ class AddLocationFromGoogle extends Page
         if ($this->persistLocation($locationOnboardingService) !== null) {
             $this->resetGoogleForm();
         }
-    }
-
-    public function changeGoogleResult(): void
-    {
-        $this->resetGoogleForm();
     }
 
     private function persistLocation(LocationOnboardingService $locationOnboardingService): ?Location
