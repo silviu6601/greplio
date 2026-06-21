@@ -8,9 +8,6 @@
 
             <form wire:submit.prevent="save" class="space-y-8">
                 <section class="space-y-4 border-b border-gray-100 pb-7 dark:border-gray-800">
-                    <div>
-                        <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Search Google') }}</h2>
-                    </div>
                     <div class="space-y-3">
                         <label for="place-search" class="fi-fo-field-label">
                             <span class="fi-fo-field-label-content">

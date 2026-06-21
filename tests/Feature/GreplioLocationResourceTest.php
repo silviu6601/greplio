@@ -48,8 +48,7 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('Manual setup is an advanced fallback.', $formSource);
         $this->assertStringContainsString('Usually, start by finding the location on Google', $formSource);
         $this->assertStringContainsString('Example: Greplio Dental Downtown', $formSource);
-        $this->assertStringContainsString('Search Google', $googlePage);
-        $this->assertSame(1, substr_count($googlePage, 'Search Google'));
+        $this->assertStringNotContainsString('Search Google', $googlePage);
         $this->assertStringNotContainsString('Search Google, choose the matching location, then save.', $googlePage);
         $this->assertStringNotContainsString('Type the business name or address, then choose the matching Google result.', $googlePage);
         $this->assertStringContainsString('Find location on Google', $googlePage);

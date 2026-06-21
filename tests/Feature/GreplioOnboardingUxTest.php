@@ -77,8 +77,7 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringNotContainsString("self::getUrl() => __('Setup Greplio')", $pageSource);
         $this->assertStringContainsString("->label(__('Add Location'))", $listSource);
         $this->assertStringContainsString("->label(__('Add Location'))", $tableSource);
-        $this->assertStringContainsString('Search Google', $viewSource);
-        $this->assertSame(1, substr_count($viewSource, 'Search Google'));
+        $this->assertStringNotContainsString('Search Google', $viewSource);
         $this->assertStringNotContainsString("{{ __('Add Location') }}", $viewSource);
         $this->assertStringNotContainsString('Search Google, choose the matching location, then save.', $viewSource);
         $this->assertStringNotContainsString('Type the business name or address, then choose the matching Google result.', $viewSource);
@@ -133,7 +132,7 @@ class GreplioOnboardingUxTest extends FeatureTest
 
         Livewire::test(AddLocationFromGoogle::class)
             ->assertSee('Add Location')
-            ->assertSee('Search Google')
+            ->assertDontSee('Search Google')
             ->assertSee('Find location on Google')
             ->assertSee('Select a matching Google result to fill the details below.')
             ->assertSee('Save Location')
