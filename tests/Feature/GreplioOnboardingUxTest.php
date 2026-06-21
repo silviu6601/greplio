@@ -81,7 +81,7 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertSame(1, substr_count($viewSource, 'Search Google'));
         $this->assertStringNotContainsString("{{ __('Add Location') }}", $viewSource);
         $this->assertStringNotContainsString('Search Google, choose the matching location, then save.', $viewSource);
-        $this->assertStringContainsString('Type the business name and address customers see on Google Maps.', $viewSource);
+        $this->assertStringContainsString('Type the business name or address, then choose the matching Google result.', $viewSource);
         $this->assertStringContainsString('Business name and address', $viewSource);
         $this->assertStringContainsString('class="fi-fo-field-label"', $viewSource);
         $this->assertStringContainsString('class="fi-fo-field-label-content"', $viewSource);
@@ -97,6 +97,7 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringNotContainsString('bg-gray-50/60 shadow-sm placeholder:text-gray-400', $viewSource);
         $this->assertStringContainsString('Confirm details', $viewSource);
         $this->assertStringContainsString('Details fill after you select a Google result.', $viewSource);
+        $this->assertStringContainsString('After you select a Google result, Greplio fills the location details below.', $viewSource);
         $this->assertMatchesRegularExpression('/Confirm details.*Business name.*Address.*Phone.*Website.*Google Maps URL.*Advanced details.*Latitude.*Longitude/s', $viewSource);
         $this->assertStringContainsString('Save Location', $viewSource);
         $this->assertStringContainsString('<x-filament::button', $viewSource);
@@ -104,8 +105,9 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('color="gray"', $viewSource);
         $this->assertStringNotContainsString('bg-primary-600 px-4 py-2', $viewSource);
         $this->assertStringContainsString('After saving, Greplio starts monitoring this location.', $viewSource);
-        $this->assertStringContainsString('Select a Google result to fill the details below.', $viewSource);
+        $this->assertStringContainsString('Select a Google result from the list to continue.', $viewSource);
         $this->assertStringContainsString('pb-3 text-sm text-gray-500', $viewSource);
+        $this->assertStringNotContainsString('pb-3 text-sm text-danger', $viewSource);
         $this->assertStringContainsString('<section class="mt-4 space-y-6">', $viewSource);
         $this->assertStringContainsString('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $viewSource);
         $this->assertStringNotContainsString('rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200', $viewSource);
@@ -132,7 +134,7 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertSee('Add Location')
             ->assertSee('Search Google')
             ->assertSee('Business name and address')
-            ->assertSee('Select a Google result to fill the details below.')
+            ->assertSee('Select a Google result from the list to continue.')
             ->assertSee('Save Location')
             ->assertDontSee('Google search is unavailable right now. Try again later or add the location manually.')
             ->assertDontSee('Place ID')
@@ -178,10 +180,10 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(AddLocationFromGoogle::class)
-            ->assertDontSee('Select a Google result before saving, or use Add manually.')
+            ->assertDontSee('Select a Google result from the list, or use Add manually.')
             ->call('save')
             ->assertHasErrors(['place_id'])
-            ->assertSee('Select a Google result before saving, or use Add manually.');
+            ->assertSee('Select a Google result from the list, or use Add manually.');
 
         $this->assertSame(0, Location::query()->where('tenant_id', $tenant->id)->count());
         Http::assertNothingSent();

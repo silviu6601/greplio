@@ -10,13 +10,14 @@
                 <section class="space-y-4 border-b border-gray-100 pb-7 dark:border-gray-800">
                     <div>
                         <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Search Google') }}</h2>
-                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Type the business name and address customers see on Google Maps.') }}</p>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Type the business name or address, then choose the matching Google result.') }}</p>
                     </div>
                     <div class="space-y-3">
                         <label for="place-search" class="fi-fo-field-label">
                             <span class="fi-fo-field-label-content">
                                 {{ __('Business name and address') }}
                                 <sup class="fi-fo-field-label-required-mark text-danger-600 dark:text-danger-400">*</sup>
+                                <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-300" title="{{ __('After you select a Google result, Greplio fills the location details below.') }}">?</span>
                             </span>
                         </label>
                         <x-filament::input.wrapper
@@ -33,7 +34,7 @@
                             />
                         </x-filament::input.wrapper>
                         <p class="pb-3 text-sm text-gray-500 dark:text-gray-400">
-                            {{ __('Select a Google result to fill the details below.') }}
+                            {{ __('Select a Google result from the list to continue.') }}
                         </p>
                         @error('place_id')
                             <p class="text-sm text-danger-600 dark:text-danger-400">{{ $message }}</p>

@@ -51,7 +51,7 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('Search Google', $googlePage);
         $this->assertSame(1, substr_count($googlePage, 'Search Google'));
         $this->assertStringNotContainsString('Search Google, choose the matching location, then save.', $googlePage);
-        $this->assertStringContainsString('Type the business name and address customers see on Google Maps.', $googlePage);
+        $this->assertStringContainsString('Type the business name or address, then choose the matching Google result.', $googlePage);
         $this->assertStringContainsString('Business name and address', $googlePage);
         $this->assertStringContainsString('class="fi-fo-field-label"', $googlePage);
         $this->assertStringContainsString('class="fi-fo-field-label-content"', $googlePage);
@@ -66,7 +66,8 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringNotContainsString('class="block h-14 w-full rounded-lg border-gray-300', $googlePage);
         $this->assertStringNotContainsString('bg-gray-50/60 shadow-sm placeholder:text-gray-400', $googlePage);
         $this->assertStringContainsString('Selected from Google', $googlePage);
-        $this->assertStringContainsString('Select a Google result to fill the details below.', $googlePage);
+        $this->assertStringContainsString('Select a Google result from the list to continue.', $googlePage);
+        $this->assertStringContainsString('After you select a Google result, Greplio fills the location details below.', $googlePage);
         $this->assertStringContainsString('pb-3 text-sm text-gray-500', $googlePage);
         $this->assertStringContainsString('Confirm details', $googlePage);
         $this->assertMatchesRegularExpression('/Confirm details.*Business name.*Address.*Phone.*Website.*Google Maps URL.*Advanced details.*Latitude.*Longitude/s', $googlePage);

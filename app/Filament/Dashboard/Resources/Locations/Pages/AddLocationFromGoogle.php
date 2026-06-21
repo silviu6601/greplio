@@ -135,8 +135,8 @@ class AddLocationFromGoogle extends Page
         $this->resetErrorBag();
 
         if (blank($this->place_id)) {
-            $this->addError('place_id', __('Select a Google result before saving, or use Add manually.'));
-            $this->warn(__('Google location not saved'), __('Select a Google result before saving, or use Add manually.'));
+            $this->addError('place_id', __('Select a Google result from the list, or use Add manually.'));
+            $this->warn(__('Google location not saved'), __('Select a Google result from the list, or use Add manually.'));
 
             return null;
         }
@@ -158,7 +158,7 @@ class AddLocationFromGoogle extends Page
 
             $this->warn(
                 __('Google location not saved'),
-                collect($exception->errors())->flatten()->first() ?: __('Select a Google result before saving, or use Add manually.'),
+                collect($exception->errors())->flatten()->first() ?: __('Select a Google result from the list, or use Add manually.'),
             );
 
             return null;
