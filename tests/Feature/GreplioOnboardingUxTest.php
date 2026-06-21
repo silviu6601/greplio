@@ -81,13 +81,14 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertSame(1, substr_count($viewSource, 'Search Google'));
         $this->assertStringNotContainsString("{{ __('Add Location') }}", $viewSource);
         $this->assertStringNotContainsString('Search Google, choose the matching location, then save.', $viewSource);
-        $this->assertStringContainsString('Type the business name or address, then choose the matching Google result.', $viewSource);
-        $this->assertStringContainsString('Business name and address', $viewSource);
+        $this->assertStringNotContainsString('Type the business name or address, then choose the matching Google result.', $viewSource);
+        $this->assertStringContainsString('Find location on Google', $viewSource);
+        $this->assertStringNotContainsString('Business name and address', $viewSource);
         $this->assertStringContainsString('class="fi-fo-field-label"', $viewSource);
         $this->assertStringContainsString('class="fi-fo-field-label-content"', $viewSource);
         $this->assertStringContainsString('fi-fo-field-label-required-mark', $viewSource);
         $this->assertStringContainsString('text-danger-600 dark:text-danger-400', $viewSource);
-        $this->assertStringContainsString('Type a business name and address, e.g. Rooftop Bars, NYC', $viewSource);
+        $this->assertStringContainsString('Type business name and address, then select it', $viewSource);
         $this->assertStringContainsString('<x-filament::input.wrapper', $viewSource);
         $this->assertStringContainsString('<x-filament::input', $viewSource);
         $this->assertStringContainsString('id="place-search"', $viewSource);
@@ -97,7 +98,7 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringNotContainsString('bg-gray-50/60 shadow-sm placeholder:text-gray-400', $viewSource);
         $this->assertStringContainsString('Confirm details', $viewSource);
         $this->assertStringContainsString('Details fill after you select a Google result.', $viewSource);
-        $this->assertStringContainsString('After you select a Google result, Greplio fills the location details below.', $viewSource);
+        $this->assertStringContainsString('Greplio uses the selected Google result to auto-fill the location details below.', $viewSource);
         $this->assertMatchesRegularExpression('/Confirm details.*Business name.*Address.*Phone.*Website.*Google Maps URL.*Advanced details.*Latitude.*Longitude/s', $viewSource);
         $this->assertStringContainsString('Save Location', $viewSource);
         $this->assertStringContainsString('<x-filament::button', $viewSource);
@@ -105,7 +106,8 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('color="gray"', $viewSource);
         $this->assertStringNotContainsString('bg-primary-600 px-4 py-2', $viewSource);
         $this->assertStringContainsString('After saving, Greplio starts monitoring this location.', $viewSource);
-        $this->assertStringContainsString('Select a Google result from the list to continue.', $viewSource);
+        $this->assertStringContainsString('Select a matching Google result to fill the details below.', $viewSource);
+        $this->assertSame(1, substr_count($viewSource, 'Select a matching Google result to fill the details below.'));
         $this->assertStringContainsString('pb-3 text-sm text-gray-500', $viewSource);
         $this->assertStringNotContainsString('pb-3 text-sm text-danger', $viewSource);
         $this->assertStringContainsString('<section class="mt-4 space-y-6">', $viewSource);
@@ -120,7 +122,6 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringNotContainsString('Review monitoring</div>', $viewSource);
         $this->assertStringNotContainsString('Place ID', $viewSource);
         $this->assertStringNotContainsString('Choose a Google suggestion so Greplio can save the real Place ID.', $pageSource.$viewSource);
-        $this->assertStringNotContainsString('Find location on Google', $pageSource.$viewSource.$listSource.$tableSource);
         $this->assertStringNotContainsString('Add location from Google', $pageSource.$viewSource.$listSource.$tableSource);
         $this->assertStringNotContainsString('Connect Google Business Profile', $pageSource.$viewSource.$listSource.$tableSource);
     }
@@ -133,12 +134,11 @@ class GreplioOnboardingUxTest extends FeatureTest
         Livewire::test(AddLocationFromGoogle::class)
             ->assertSee('Add Location')
             ->assertSee('Search Google')
-            ->assertSee('Business name and address')
-            ->assertSee('Select a Google result from the list to continue.')
+            ->assertSee('Find location on Google')
+            ->assertSee('Select a matching Google result to fill the details below.')
             ->assertSee('Save Location')
             ->assertDontSee('Google search is unavailable right now. Try again later or add the location manually.')
             ->assertDontSee('Place ID')
-            ->assertDontSee('Find location on Google')
             ->assertDontSee('Add location from Google')
             ->assertDontSee('Connect Google Business Profile')
             ->assertDontSee('Profile Syncs')
@@ -180,10 +180,10 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(AddLocationFromGoogle::class)
-            ->assertDontSee('Select a Google result from the list, or use Add manually.')
+            ->assertDontSee('Select a Google result from the list before saving, or use Add manually.')
             ->call('save')
             ->assertHasErrors(['place_id'])
-            ->assertSee('Select a Google result from the list, or use Add manually.');
+            ->assertSee('Select a Google result from the list before saving, or use Add manually.');
 
         $this->assertSame(0, Location::query()->where('tenant_id', $tenant->id)->count());
         Http::assertNothingSent();
