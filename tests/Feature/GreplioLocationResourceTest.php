@@ -98,7 +98,9 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('color="primary"', $googlePage);
         $this->assertStringContainsString('color="gray"', $googlePage);
         $this->assertStringNotContainsString('bg-primary-600 px-4 py-2', $googlePage);
-        $this->assertStringContainsString('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $googlePage);
+        $this->assertStringContainsString('After saving, Greplio starts setting up monitoring; details may take a few minutes to appear.', $googlePage);
+        $this->assertStringNotContainsString('After saving, Greplio starts monitoring this location.', $googlePage);
+        $this->assertStringNotContainsString('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $googlePage);
         $this->assertStringNotContainsString('rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200', $googlePage);
         $this->assertStringNotContainsString('Google search is unavailable right now. Try again later or add the location manually.', $googlePage);
         $this->assertStringNotContainsString('<dl', $googlePage);

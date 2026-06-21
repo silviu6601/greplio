@@ -174,10 +174,7 @@
                     <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-semibold text-white">3</span>
                     <div class="min-w-0 flex-1">
                         <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Save Location') }}</h3>
-                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('After saving, Greplio starts monitoring this location.') }}</p>
-                        <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">
-                            {{ __('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.') }}
-                        </p>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('After saving, Greplio starts setting up monitoring; details may take a few minutes to appear.') }}</p>
                     </div>
                 </section>
 

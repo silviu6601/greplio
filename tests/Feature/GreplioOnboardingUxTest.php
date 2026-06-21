@@ -120,7 +120,8 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('color="primary"', $viewSource);
         $this->assertStringContainsString('color="gray"', $viewSource);
         $this->assertStringNotContainsString('bg-primary-600 px-4 py-2', $viewSource);
-        $this->assertStringContainsString('After saving, Greplio starts monitoring this location.', $viewSource);
+        $this->assertStringContainsString('After saving, Greplio starts setting up monitoring; details may take a few minutes to appear.', $viewSource);
+        $this->assertStringNotContainsString('After saving, Greplio starts monitoring this location.', $viewSource);
         $this->assertStringNotContainsString('Select a matching Google result to fill the details below.', $viewSource);
         $this->assertStringNotContainsString('pb-3 text-sm text-gray-500', $viewSource);
         $this->assertStringNotContainsString('pb-3 text-sm text-danger', $viewSource);
@@ -134,7 +135,7 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('pointer-events-none', $viewSource);
         $this->assertStringNotContainsString('title="{{ __(', $viewSource);
         $this->assertStringContainsString('<section class="mt-4 space-y-6">', $viewSource);
-        $this->assertStringContainsString('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $viewSource);
+        $this->assertStringNotContainsString('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $viewSource);
         $this->assertStringNotContainsString('rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200', $viewSource);
         $this->assertStringContainsString('Update an existing location if this location is already in Greplio.', $viewSource);
         $this->assertStringContainsString('mt-4 flex items-center gap-3', $viewSource);
