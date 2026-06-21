@@ -265,7 +265,7 @@ class LocationOnboardingServiceTest extends FeatureTest
             $this->fail('Expected missing place ID validation exception was not thrown.');
         } catch (ValidationException $exception) {
             $this->assertSame(
-                'Select a Google result from the list before saving, or use Add manually.',
+                'Choose a Google result from the list before saving, or use Add manually.',
                 $exception->errors()['place_id'][0],
             );
         }

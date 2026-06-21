@@ -11,9 +11,35 @@
                     <div class="space-y-3">
                         <label for="place-search" class="fi-fo-field-label">
                             <span class="fi-fo-field-label-content">
-                                {{ __('Find location on Google') }}
+                                {{ __('Find and choose a location on Google') }}
                                 <sup class="fi-fo-field-label-required-mark text-danger-600 dark:text-danger-400">*</sup>
-                                <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-300" title="{{ __('Greplio uses the selected Google result to auto-fill the location details below.') }}">?</span>
+                                <span
+                                    x-data="{ open: false }"
+                                    class="relative inline-flex"
+                                    @keydown.escape.window="open = false"
+                                    @focusin.window="if (!$el.contains($event.target)) open = false"
+                                    @click.outside="open = false"
+                                >
+                                    <button
+                                        type="button"
+                                        class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-800 dark:text-gray-300"
+                                        aria-label="{{ __('Choose a Google result so Greplio can fill the location details below.') }}"
+                                        aria-describedby="google-search-help"
+                                        :aria-expanded="open.toString()"
+                                        @click.stop="open = ! open"
+                                        @focus="open = true"
+                                        @mouseenter="open = true"
+                                        @mouseleave="open = false"
+                                    >?</button>
+                                    <span
+                                        id="google-search-help"
+                                        x-cloak
+                                        x-show="open"
+                                        x-transition.opacity
+                                        role="tooltip"
+                                        class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 w-56 -translate-x-1/2 rounded-md bg-gray-950 px-2 py-1 text-xs font-normal text-white shadow-lg dark:bg-gray-700"
+                                    >{{ __('Choose a Google result so Greplio can fill the location details below.') }}</span>
+                                </span>
                             </span>
                         </label>
                         <x-filament::input.wrapper
@@ -25,13 +51,10 @@
                                 type="text"
                                 autocomplete="off"
                                 wire:model.live="google_place_search"
-                                placeholder="{{ __('Type business name and address, then select it') }}"
+                                placeholder="{{ __('Type business name and address, then choose it') }}"
                                 inline-prefix
                             />
                         </x-filament::input.wrapper>
-                        <p class="pb-3 text-sm text-gray-500 dark:text-gray-400">
-                            {{ __('Select a matching Google result to fill the details below.') }}
-                        </p>
                         @error('place_id')
                             <p class="text-sm text-danger-600 dark:text-danger-400">{{ $message }}</p>
                         @enderror
@@ -41,14 +64,17 @@
                 <section class="mt-4 space-y-6">
                     <div>
                         <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ __('Confirm details') }}</h2>
-                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Details fill after you select a Google result.') }}</p>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Review the details before saving.') }}</p>
                     </div>
 
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div class="space-y-2">
                             <label for="business-name" class="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-gray-100">
                                 <span>{{ __('Business name') }}</span>
-                                <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-300" title="{{ __('From the selected Google result.') }}">?</span>
+                                <span x-data="{ open: false }" class="relative inline-flex" @keydown.escape.window="open = false" @focusin.window="if (!$el.contains($event.target)) open = false" @click.outside="open = false">
+                                    <button type="button" class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-800 dark:text-gray-300" aria-label="{{ __('The public name Greplio will monitor.') }}" aria-describedby="business-name-help" :aria-expanded="open.toString()" @click.stop="open = ! open" @focus="open = true" @mouseenter="open = true" @mouseleave="open = false">?</button>
+                                    <span id="business-name-help" x-cloak x-show="open" x-transition.opacity role="tooltip" class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 w-48 -translate-x-1/2 rounded-md bg-gray-950 px-2 py-1 text-xs font-normal text-white shadow-lg dark:bg-gray-700">{{ __('The public name Greplio will monitor.') }}</span>
+                                </span>
                             </label>
                             <x-filament::input.wrapper>
                                 <x-filament::input id="business-name" type="text" wire:model.live="name" placeholder="{{ __('Selected from Google') }}" />
@@ -58,7 +84,10 @@
                         <div class="space-y-2 md:col-span-2">
                             <label for="formatted_address" class="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-gray-100">
                                 <span>{{ __('Address') }}</span>
-                                <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-300" title="{{ __('From the selected Google result.') }}">?</span>
+                                <span x-data="{ open: false }" class="relative inline-flex" @keydown.escape.window="open = false" @focusin.window="if (!$el.contains($event.target)) open = false" @click.outside="open = false">
+                                    <button type="button" class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-800 dark:text-gray-300" aria-label="{{ __('The location address shown on Google.') }}" aria-describedby="address-help" :aria-expanded="open.toString()" @click.stop="open = ! open" @focus="open = true" @mouseenter="open = true" @mouseleave="open = false">?</button>
+                                    <span id="address-help" x-cloak x-show="open" x-transition.opacity role="tooltip" class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 w-48 -translate-x-1/2 rounded-md bg-gray-950 px-2 py-1 text-xs font-normal text-white shadow-lg dark:bg-gray-700">{{ __('The location address shown on Google.') }}</span>
+                                </span>
                             </label>
                             <x-filament::input.wrapper>
                                 <x-filament::input id="formatted_address" type="text" wire:model.live="formatted_address" placeholder="{{ __('Selected from Google') }}" />
@@ -66,7 +95,13 @@
                         </div>
 
                         <div class="space-y-2">
-                            <label for="phone" class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('Phone') }}</label>
+                            <label for="phone" class="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-gray-100">
+                                <span>{{ __('Phone') }}</span>
+                                <span x-data="{ open: false }" class="relative inline-flex" @keydown.escape.window="open = false" @focusin.window="if (!$el.contains($event.target)) open = false" @click.outside="open = false">
+                                    <button type="button" class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-800 dark:text-gray-300" aria-label="{{ __('Added from Google when available.') }}" aria-describedby="phone-help" :aria-expanded="open.toString()" @click.stop="open = ! open" @focus="open = true" @mouseenter="open = true" @mouseleave="open = false">?</button>
+                                    <span id="phone-help" x-cloak x-show="open" x-transition.opacity role="tooltip" class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 w-48 -translate-x-1/2 rounded-md bg-gray-950 px-2 py-1 text-xs font-normal text-white shadow-lg dark:bg-gray-700">{{ __('Added from Google when available.') }}</span>
+                                </span>
+                            </label>
                             <x-filament::input.wrapper>
                                 <x-filament::input id="phone" type="text" wire:model.live="phone" placeholder="{{ __('Added when available') }}" />
                             </x-filament::input.wrapper>
@@ -75,7 +110,10 @@
                         <div class="space-y-2">
                             <label for="website" class="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-gray-100">
                                 <span>{{ __('Website') }}</span>
-                                <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-300" title="{{ __('Optional. You can update this later.') }}">?</span>
+                                <span x-data="{ open: false }" class="relative inline-flex" @keydown.escape.window="open = false" @focusin.window="if (!$el.contains($event.target)) open = false" @click.outside="open = false">
+                                    <button type="button" class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-800 dark:text-gray-300" aria-label="{{ __('Added from Google when available.') }}" aria-describedby="website-help" :aria-expanded="open.toString()" @click.stop="open = ! open" @focus="open = true" @mouseenter="open = true" @mouseleave="open = false">?</button>
+                                    <span id="website-help" x-cloak x-show="open" x-transition.opacity role="tooltip" class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 w-48 -translate-x-1/2 rounded-md bg-gray-950 px-2 py-1 text-xs font-normal text-white shadow-lg dark:bg-gray-700">{{ __('Added from Google when available.') }}</span>
+                                </span>
                             </label>
                             <x-filament::input.wrapper>
                                 <x-filament::input id="website" type="url" wire:model.live="website" placeholder="{{ __('https://example.com') }}" />
@@ -85,7 +123,10 @@
                         <div class="space-y-2 md:col-span-2">
                             <label for="google_maps_url" class="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-gray-100">
                                 <span>{{ __('Google Maps URL') }}</span>
-                                <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-300" title="{{ __('Used as a fallback review link.') }}">?</span>
+                                <span x-data="{ open: false }" class="relative inline-flex" @keydown.escape.window="open = false" @focusin.window="if (!$el.contains($event.target)) open = false" @click.outside="open = false">
+                                    <button type="button" class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-800 dark:text-gray-300" aria-label="{{ __('The public Google Maps link for this location.') }}" aria-describedby="google-maps-url-help" :aria-expanded="open.toString()" @click.stop="open = ! open" @focus="open = true" @mouseenter="open = true" @mouseleave="open = false">?</button>
+                                    <span id="google-maps-url-help" x-cloak x-show="open" x-transition.opacity role="tooltip" class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 w-52 -translate-x-1/2 rounded-md bg-gray-950 px-2 py-1 text-xs font-normal text-white shadow-lg dark:bg-gray-700">{{ __('The public Google Maps link for this location.') }}</span>
+                                </span>
                             </label>
                             <x-filament::input.wrapper>
                                 <x-filament::input id="google_maps_url" type="url" wire:model.live="google_maps_url" placeholder="{{ __('Added when available') }}" />
