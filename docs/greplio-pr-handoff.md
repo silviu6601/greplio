@@ -115,7 +115,7 @@ Provider secrets and Lemon Squeezy variant IDs must be configured manually in ad
 - After saving a connected location, confirm the success message says Greplio is starting review monitoring, Google profile data import, and SEO checks. Run `greplio:location-monitoring-audit` and confirm statuses are sanitized and daily monitoring is eligible.
 - Delete a safe test location and confirm its reviews, alerts, reply drafts, tasks, notifications, QR assets, review requests, sync history, Google profile data, and SEO records disappear while tenant-wide settings, reports, billing, users, teams, and other locations remain.
 - After DataForSEO pingbacks arrive, run `greplio:location-monitoring-audit --tenant=<id> --location=<id> --json` and confirm duplicate active review/profile sync counts are zero. Older failed runs are usually safe to leave alone when a newer completed run exists.
-- Confirm `Advanced Monitoring Settings` is not visible to a normal tenant owner and is available only for intended app-admin/debug diagnostics.
+- Confirm `Advanced Monitoring Settings` is hidden and direct tenant-dashboard access is blocked for now.
 - Confirm `Setup Greplio` labels required, recommended, optional, and safe-to-skip steps. QR assets are optional/easy first growth, review requests are optional/safe to skip, SEO suggestions are advisory, and AI replies are drafts requiring human review.
 - Log in as HQ/admin and inspect Overview, onboarding progress, scorecards, locations, reviews, drafts, alerts, tasks, notifications, reports, and request flows.
 - Inspect Healthy, Watch, and At-risk demo locations.

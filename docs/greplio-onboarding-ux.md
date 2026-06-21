@@ -57,7 +57,7 @@ Important first-use empty states point back to adding a location from Google bef
 - Tooltips/placeholders should explain Google search, location fields, review links, sender settings, compliance, CSV upload, selected leads, due dates, and task proof.
 - DataForSEO/debug checks should be hidden from normal customer setup or kept secondary under More actions.
 - Greplio starts monitoring active connected locations automatically and refreshes them daily by default.
-- Monitoring Settings are advanced; normal tenant users should not need them for daily monitoring.
+- Advanced monitoring settings are hidden for now; Greplio monitors active locations daily by default.
 - Google search unavailable messages are friendly for normal users. Admin/API key details are shown only to app admins or debug users.
 - SEO suggestions are advisory and are not posted to Google automatically.
 - AI replies are drafts and require human review before publishing.

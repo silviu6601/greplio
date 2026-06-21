@@ -98,7 +98,7 @@ Do not seed provider API secrets. Configure Lemon Squeezy variant IDs manually i
 - after saving a Google location, confirm the success copy says Greplio is starting review monitoring, Google profile data import, and SEO checks. If provider settings are missing, confirm the copy says monitoring will start once provider settings are ready.
 - run `greplio:location-monitoring-audit` for the saved location and confirm review monitoring, Google profile data import, SEO checks, SEO suggestions, risk/task/report status, provider-ready yes/no, and daily-monitoring eligibility are status-only with no secrets.
 - delete a safe test location and verify location-owned operational data is removed from customer tables, while tenant-wide settings, billing records, users, teams, invitations, weekly reports, and unrelated locations remain.
-- confirm `Advanced Monitoring Settings` is hidden from normal tenant navigation; app admins/debug users can still inspect it if diagnostics require it.
+- confirm `Advanced Monitoring Settings` is hidden from tenant navigation and direct tenant-dashboard access is blocked for now.
 - confirm page subtitles explain the main navigation pages, QR assets are presented as optional/easy first growth, review requests are optional/safe to skip, SEO suggestions are advisory and not auto-posted, and AI replies are drafts requiring human review.
 - create tenant and confirm dashboard loads.
 - add location and verify Location list/view/edit scorecards.

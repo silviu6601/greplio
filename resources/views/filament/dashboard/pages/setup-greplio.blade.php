@@ -78,7 +78,7 @@
                         __('Greplio helps draft safe replies and creates follow-up tasks.'),
                         __('You can use QR review assets first, then configure email/SMS review requests later.'),
                         __('Greplio suggests profile and local SEO improvements, but does not post to Google automatically.'),
-                        __('Active locations refresh daily by default. Advanced monitoring settings are usually not needed.'),
+                        __('Greplio monitors active locations daily by default.'),
                         __('HQ tracks locations through dashboards, scorecards, alerts, and reports.'),
                     ] as $index => $step)
                         <li class="flex gap-3 rounded-md border border-gray-200 p-3 text-sm text-gray-700 dark:border-gray-800 dark:text-gray-300">

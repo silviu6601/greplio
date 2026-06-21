@@ -2,7 +2,6 @@
 
 namespace App\Filament\Dashboard\Resources\LocationMonitoringSettings;
 
-use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Pages\CreateLocationMonitoringSetting;
 use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Pages\EditLocationMonitoringSetting;
 use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Pages\ListLocationMonitoringSettings;
@@ -10,9 +9,7 @@ use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Schemas\Location
 use App\Filament\Dashboard\Resources\LocationMonitoringSettings\Tables\LocationMonitoringSettingsTable;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationMonitoringSetting;
-use App\Services\TenantPermissionService;
 use BackedEnum;
-use Filament\Facades\Filament;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -62,18 +59,7 @@ class LocationMonitoringSettingResource extends Resource
 
     public static function canAccess(): bool
     {
-        if (Filament::getTenant() === null || auth()->user() === null) {
-            return false;
-        }
-
-        /** @var TenantPermissionService $tenantPermissionService */
-        $tenantPermissionService = app(TenantPermissionService::class);
-
-        return $tenantPermissionService->tenantUserHasPermissionTo(
-            Filament::getTenant(),
-            auth()->user(),
-            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
-        );
+        return false;
     }
 
     public static function getNavigationGroup(): ?string
@@ -83,8 +69,7 @@ class LocationMonitoringSettingResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return (auth()->user()?->isAdmin() ?? false)
-            || filter_var(config('services.dataforseo.debug', false), FILTER_VALIDATE_BOOL);
+        return false;
     }
 
     public static function getNavigationLabel(): string
