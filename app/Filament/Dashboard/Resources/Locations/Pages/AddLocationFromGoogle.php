@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Support\GreplioActionStyle;
 use App\Jobs\Greplio\BootstrapLocationMonitoringJob;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
@@ -78,29 +79,34 @@ class AddLocationFromGoogle extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('locations')
-                ->label(__('Locations'))
-                ->color('gray')
-                ->url(LocationResource::getUrl('index')),
+            GreplioActionStyle::tertiary(
+                Action::make('locations')
+                    ->label(__('Locations'))
+                    ->url(LocationResource::getUrl('index'))
+            ),
             ActionGroup::make([
-                Action::make('addManually')
-                    ->label(__('Add manually'))
-                    ->tooltip(__('Use manual setup only when the location cannot be found from Google yet.'))
-                    ->url(LocationResource::getUrl('create')),
-                Action::make('checkDataForSeoConnection')
-                    ->label(__('Check DataForSEO connection'))
-                    ->icon('heroicon-o-signal')
-                    ->tooltip(__('Checks provider readiness. Hidden from normal tenant users.'))
-                    ->visible(fn (): bool => self::canUseDebugActions())
-                    ->action(function (DataForSeoConnectionCheckService $connectionCheckService): void {
-                        $result = $connectionCheckService->check();
-                        $notification = Notification::make();
+                GreplioActionStyle::secondary(
+                    Action::make('addManually')
+                        ->label(__('Add manually'))
+                        ->tooltip(__('Use manual setup only when the location cannot be found from Google yet.'))
+                        ->url(LocationResource::getUrl('create'))
+                ),
+                GreplioActionStyle::secondary(
+                    Action::make('checkDataForSeoConnection')
+                        ->label(__('Check DataForSEO connection'))
+                        ->icon('heroicon-o-signal')
+                        ->tooltip(__('Checks provider readiness. Hidden from normal tenant users.'))
+                        ->visible(fn (): bool => self::canUseDebugActions())
+                        ->action(function (DataForSeoConnectionCheckService $connectionCheckService): void {
+                            $result = $connectionCheckService->check();
+                            $notification = Notification::make();
 
-                        ($result['ok'] ? $notification->success() : $notification->warning())
-                            ->title($result['title'])
-                            ->body($result['message'])
-                            ->send();
-                    }),
+                            ($result['ok'] ? $notification->success() : $notification->warning())
+                                ->title($result['title'])
+                                ->body($result['message'])
+                                ->send();
+                        })
+                ),
             ])
                 ->label(__('More actions'))
                 ->icon('heroicon-o-ellipsis-vertical')

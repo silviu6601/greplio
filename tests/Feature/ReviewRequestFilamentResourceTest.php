@@ -128,10 +128,11 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
             ->assertSee('Advanced review link override')
             ->assertSee('Review Sending Settings')
             ->assertSee('Download Sample CSV')
-            ->assertSee('Save this campaign as a draft, then upload a CSV or add leads manually on the builder page.')
+            ->assertSee('Create the request first, then import or add consented leads on the builder page.')
             ->assertSee('Import Leads after saving')
             ->assertSee('Add Lead after saving')
-            ->assertSee('Save Draft & Add Leads')
+            ->assertSee('Create Review Request')
+            ->assertSee('Click Create Review Request to continue to the builder with import and add-lead actions.')
             ->assertDontSee('Upload a CSV or add contacts manually after saving this campaign')
             ->assertDontSee('Create & create another');
     }
@@ -207,6 +208,21 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
             ->assertSee('Import Leads')
             ->assertSee('Add Lead')
             ->assertSee('Actions');
+    }
+
+    public function test_review_request_utility_actions_use_secondary_style(): void
+    {
+        $createSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/Pages/CreateReviewRequestCampaign.php'));
+        $editSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/Pages/EditReviewRequestCampaign.php'));
+        $resourceSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/ReviewRequestCampaignResource.php'));
+
+        $this->assertStringContainsString('GreplioActionStyle::primary', $createSource);
+        $this->assertStringContainsString('Create Review Request', $createSource);
+        $this->assertStringContainsString('GreplioActionStyle::secondary', $createSource);
+        $this->assertStringContainsString('Download Sample CSV', $createSource);
+        $this->assertStringContainsString('Review Sending Settings', $createSource);
+        $this->assertStringContainsString('GreplioActionStyle::secondary', $editSource);
+        $this->assertStringContainsString('GreplioActionStyle::danger', $resourceSource);
     }
 
     public function test_edit_page_manual_add_contact_attaches_contact_to_campaign(): void

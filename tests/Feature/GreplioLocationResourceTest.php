@@ -70,12 +70,18 @@ class GreplioLocationResourceTest extends FeatureTest
     {
         $googlePageSource = file_get_contents((new ReflectionClass(AddLocationFromGoogle::class))->getFileName());
         $manualPageSource = file_get_contents((new ReflectionClass(CreateLocation::class))->getFileName());
+        $listSource = file_get_contents((new ReflectionClass(ListLocations::class))->getFileName());
+        $tableSource = file_get_contents((new ReflectionClass(LocationsTable::class))->getFileName());
 
         $this->assertStringContainsString('Add Location', (new AddLocationFromGoogle)->getTitle());
         $this->assertStringContainsString('Add Location', $googlePageSource);
         $this->assertStringContainsString('Locations', file_get_contents((new ReflectionClass(LocationResource::class))->getFileName()));
         $this->assertStringContainsString('Add Location', $manualPageSource);
         $this->assertStringContainsString('Add manually', $manualPageSource);
+        $this->assertStringContainsString('GreplioActionStyle::tertiary', $googlePageSource);
+        $this->assertStringContainsString('GreplioActionStyle::secondary', $googlePageSource);
+        $this->assertStringContainsString('GreplioActionStyle::primary', $listSource);
+        $this->assertStringContainsString('GreplioActionStyle::primary', $tableSource);
     }
 
     public function test_google_location_primary_save_redirects_to_locations_list(): void

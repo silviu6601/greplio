@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages;
 
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
+use App\Filament\Dashboard\Support\GreplioActionStyle;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestCampaignService;
@@ -22,25 +23,31 @@ class CreateReviewRequestCampaign extends CreateRecord
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('downloadSampleCsv')
-                ->label(__('Download Sample CSV'))
-                ->icon('heroicon-o-arrow-down-tray')
-                ->action(fn () => response()->streamDownload(
-                    fn () => print app(ReviewRequestSampleCsvService::class)->content(),
-                    'review-request-recipients-sample.csv',
-                    ['Content-Type' => 'text/csv'],
-                )),
-            Action::make('reviewSendingSettings')
-                ->label(__('Review Sending Settings'))
-                ->icon('heroicon-o-cog-6-tooth')
-                ->url(fn (): string => $this->settingsUrl()),
+            GreplioActionStyle::secondary(
+                Action::make('downloadSampleCsv')
+                    ->label(__('Download Sample CSV'))
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->action(fn () => response()->streamDownload(
+                        fn () => print app(ReviewRequestSampleCsvService::class)->content(),
+                        'review-request-recipients-sample.csv',
+                        ['Content-Type' => 'text/csv'],
+                    ))
+            ),
+            GreplioActionStyle::secondary(
+                Action::make('reviewSendingSettings')
+                    ->label(__('Review Sending Settings'))
+                    ->icon('heroicon-o-cog-6-tooth')
+                    ->url(fn (): string => $this->settingsUrl())
+            ),
         ];
     }
 
     protected function getCreateFormAction(): Action
     {
-        return parent::getCreateFormAction()
-            ->label(__('Save Draft & Add Leads'));
+        return GreplioActionStyle::primary(
+            parent::getCreateFormAction()
+                ->label(__('Create Review Request'))
+        );
     }
 
     protected function handleRecordCreation(array $data): Model

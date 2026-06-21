@@ -11,6 +11,7 @@ use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\EditReviewRequ
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\ImportReviewRequestCampaignLeads;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages\ListReviewRequestCampaigns;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\RelationManagers\CampaignRecipientsRelationManager;
+use App\Filament\Dashboard\Support\GreplioActionStyle;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestAsset;
 use App\Models\ReviewRequestCampaign;
@@ -62,12 +63,12 @@ class ReviewRequestCampaignResource extends Resource
     {
         return $schema->components([
             Section::make(__('Step 1: Campaign'))
-                ->description(__('Choose the location, channel, and review link for this request.'))
+                ->description(__('Choose where and how this request will be sent.'))
                 ->schema([
                     Grid::make(2)->schema([
                         TextInput::make('name')
                             ->label(__('Campaign name'))
-                            ->helperText(__('Use a clear internal name, such as June dental follow-up.'))
+                            ->helperText(__('Use a clear internal name.'))
                             ->required()
                             ->maxLength(255),
                         Select::make('channel')
@@ -78,7 +79,7 @@ class ReviewRequestCampaignResource extends Resource
                             ->live(),
                         Select::make('location_id')
                             ->label(__('Location'))
-                            ->helperText(__('Choose the location that served these customers. Greplio will use that location’s review link.'))
+                            ->helperText(__('Greplio uses this location’s review link.'))
                             ->options(fn () => LocationScopedDashboardResource::locationOptions())
                             ->required()
                             ->searchable()
@@ -86,7 +87,7 @@ class ReviewRequestCampaignResource extends Resource
                             ->afterStateUpdated(fn (Set $set, ?int $state, Get $get): mixed => self::resolveReviewUrlState($set, $state, $get)),
                         Select::make('review_request_asset_id')
                             ->label(__('Review Request Asset'))
-                            ->helperText(__('Review links are pulled from the selected location or QR review asset.'))
+                            ->helperText(__('Optional. Use a matching QR review asset.'))
                             ->options(fn (Get $get) => ReviewRequestAsset::query()
                                 ->where('tenant_id', Filament::getTenant()->id)
                                 ->when($get('location_id'), fn ($query, $locationId) => $query->where('location_id', $locationId))
@@ -99,7 +100,7 @@ class ReviewRequestCampaignResource extends Resource
                             ->afterStateUpdated(fn (Set $set, mixed $state, Get $get): mixed => self::resolveReviewUrlState($set, $get('location_id'), $get)),
                         TextInput::make('review_url')
                             ->label(__('Review link preview'))
-                            ->helperText(__('Sending is blocked until a review link is available.'))
+                            ->helperText(__('Required before sending.'))
                             ->disabled()
                             ->dehydrated()
                             ->url()
@@ -118,7 +119,7 @@ class ReviewRequestCampaignResource extends Resource
                         ->warning()
                         ->visible(fn (Get $get): bool => filled($get('location_id')) && blank($get('review_url'))),
                     Section::make(__('Advanced review link override'))
-                        ->description(__('Use only when this campaign must use a different public review link.'))
+                        ->description(__('Use only for a different public review link.'))
                         ->collapsible()
                         ->collapsed()
                         ->schema([
@@ -133,7 +134,7 @@ class ReviewRequestCampaignResource extends Resource
                 ])
                 ->columnSpanFull(),
             Section::make(__('Step 2: Message'))
-                ->description(__('Start from a safe template, then review the wording before sending.'))
+                ->description(__('Start from a template, then review before sending.'))
                 ->schema([
                     Select::make('review_request_template_id')
                         ->label(__('Template'))
@@ -172,7 +173,7 @@ class ReviewRequestCampaignResource extends Resource
                         ->maxLength(255),
                     Textarea::make('message_body')
                         ->label(__('Message body'))
-                        ->helperText(__('Use {{Review Link}} and ask for honest feedback only. SMS requires opt-out language.'))
+                        ->helperText(__('Use {{Review Link}} and ask for honest feedback.'))
                         ->required()
                         ->rows(6)
                         ->columnSpanFull(),
@@ -182,7 +183,7 @@ class ReviewRequestCampaignResource extends Resource
                 ])
                 ->columnSpanFull(),
             Section::make(__('Step 3: Leads'))
-                ->description(__('Upload a CSV or add leads manually. Only selected eligible leads receive this campaign.'))
+                ->description(__('Upload a CSV or add consented leads manually.'))
                 ->schema([
                     View::make('filament.dashboard.review-request-contact-step')
                         ->viewData([
@@ -191,7 +192,7 @@ class ReviewRequestCampaignResource extends Resource
                 ])
                 ->columnSpanFull(),
             Section::make(__('Step 4: Send or schedule'))
-                ->description(__('Check readiness, then send now or schedule when every item is ready.'))
+                ->description(__('Send or schedule when every item is ready.'))
                 ->schema([
                     View::make('filament.dashboard.review-request-send-step'),
                     Callout::make(__('Sending is not ready yet'))
@@ -306,36 +307,40 @@ class ReviewRequestCampaignResource extends Resource
             ])
             ->bulkActions([
                 BulkActionGroup::make([
-                    BulkAction::make('deleteSelectedCampaigns')
-                        ->label(__('Delete selected records'))
-                        ->icon('heroicon-o-trash')
-                        ->color('danger')
-                        ->requiresConfirmation()
-                        ->modalHeading(__('Delete selected records?'))
-                        ->action(function (Collection $records): void {
-                            $records
-                                ->filter(fn (ReviewRequestCampaign $record): bool => (auth()->user()?->can('delete', $record) ?? false)
-                                    && in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::FAILED, ReviewRequestCampaignStatus::CANCELLED], true))
-                                ->each
-                                ->delete();
-                        })
-                        ->deselectRecordsAfterCompletion(),
+                    GreplioActionStyle::danger(
+                        BulkAction::make('deleteSelectedCampaigns')
+                            ->label(__('Delete selected records'))
+                            ->icon('heroicon-o-trash')
+                            ->action(function (Collection $records): void {
+                                $records
+                                    ->filter(fn (ReviewRequestCampaign $record): bool => (auth()->user()?->can('delete', $record) ?? false)
+                                        && in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::FAILED, ReviewRequestCampaignStatus::CANCELLED], true))
+                                    ->each
+                                    ->delete();
+                            })
+                            ->deselectRecordsAfterCompletion(),
+                        __('Delete selected records?')
+                    ),
                 ]),
             ])
             ->emptyStateActions([
-                Action::make('newCampaign')
-                    ->label(__('New Campaign'))
-                    ->url(fn (): string => static::getUrl('create'))
-                    ->visible(fn (): bool => static::canCreate())
-                    ->button(),
-                Action::make('downloadSampleCsv')
-                    ->label(__('Download Sample CSV'))
-                    ->tooltip(__('Download the lead import format with the required columns.'))
-                    ->action(fn () => response()->streamDownload(
-                        fn () => print app(ReviewRequestSampleCsvService::class)->content(),
-                        'review-request-recipients-sample.csv',
-                        ['Content-Type' => 'text/csv'],
-                    )),
+                GreplioActionStyle::primary(
+                    Action::make('newCampaign')
+                        ->label(__('New Campaign'))
+                        ->url(fn (): string => static::getUrl('create'))
+                        ->visible(fn (): bool => static::canCreate())
+                        ->button()
+                ),
+                GreplioActionStyle::secondary(
+                    Action::make('downloadSampleCsv')
+                        ->label(__('Download Sample CSV'))
+                        ->tooltip(__('Download the lead import format with the required columns.'))
+                        ->action(fn () => response()->streamDownload(
+                            fn () => print app(ReviewRequestSampleCsvService::class)->content(),
+                            'review-request-recipients-sample.csv',
+                            ['Content-Type' => 'text/csv'],
+                        ))
+                ),
             ])
             ->emptyStateHeading(__('No review request campaigns yet'))
             ->emptyStateDescription(__('Review requests help you ask eligible customers for honest feedback by email or SMS. Configure sender settings and compliance first, then create a campaign, add consented leads, preview the message, and send when ready.'))

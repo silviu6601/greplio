@@ -17,6 +17,7 @@
 - Reputation Overview uses simple sections: Performance, reviews, and sources/profile. It uses KPI cards for current values, a line chart for review trends when enough history exists, a horizontal bar comparison for location performance, simple part-to-whole distributions only when data exists, and tables/lists for action items.
 - Orders, Subscriptions, and Payments live under the `Billing` navigation group below `Settings`.
 - Tenant-facing product help lives under `Documentation` > `How Greplio Works`. Keep it current when modules, setup order, safety copy, or navigation labels change.
+- Tenant dashboard UI conventions live in `docs/greplio-ui-conventions.md`; keep primary, secondary, tertiary, and danger actions consistent when changing Greplio pages.
 - Connecting a Google location dispatches `BootstrapLocationMonitoringJob`, which bootstraps monitoring through `LocationBootstrapService`: latest 10 reviews, Google profile data import, SEO checks, local event discovery, SEO suggestions, notification defaults, review request templates, growth plan state, and recommended task generation where existing data supports it.
 - Monitoring settings are advanced and hidden from normal tenant navigation. Greplio monitors active connected locations daily by default.
 - DataForSEO review/profile processing is safe when pingbacks and `tasks_ready` polling overlap: jobs lock per task/run, skip completed runs, skip non-forced failed runs, and avoid duplicate automatic reply drafts for the same review.

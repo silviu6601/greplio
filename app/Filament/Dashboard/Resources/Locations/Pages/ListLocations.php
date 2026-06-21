@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Support\GreplioActionStyle;
 use App\Services\Greplio\DataForSeoConnectionCheckService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
@@ -25,30 +26,36 @@ class ListLocations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('addLocationFromGoogle')
-                ->label(__('Add Location'))
-                ->icon('heroicon-o-map-pin')
-                ->tooltip(__('Search Google, confirm the details, and save the location Greplio should monitor.'))
-                ->url(LocationResource::getUrl('add-from-google'))
-                ->visible(fn (): bool => LocationResource::canCreate()),
+            GreplioActionStyle::primary(
+                Action::make('addLocationFromGoogle')
+                    ->label(__('Add Location'))
+                    ->icon('heroicon-o-map-pin')
+                    ->tooltip(__('Search Google, confirm the details, and save the location Greplio should monitor.'))
+                    ->url(LocationResource::getUrl('add-from-google'))
+                    ->visible(fn (): bool => LocationResource::canCreate())
+            ),
             ActionGroup::make([
-                CreateAction::make()
-                    ->label(__('Add manually'))
-                    ->tooltip(__('Use manual setup only when Google data is not available yet.')),
-                Action::make('checkDataForSeoConnection')
-                    ->label(__('Check DataForSEO connection'))
-                    ->icon('heroicon-o-signal')
-                    ->tooltip(__('Admin/debug check for provider readiness. Normal setup starts with Google profile search.'))
-                    ->visible(fn (): bool => self::canManageReviewSyncs() && self::canUseDebugActions())
-                    ->action(function (DataForSeoConnectionCheckService $connectionCheckService): void {
-                        $result = $connectionCheckService->check();
-                        $notification = Notification::make();
+                GreplioActionStyle::secondary(
+                    CreateAction::make()
+                        ->label(__('Add manually'))
+                        ->tooltip(__('Use manual setup only when Google data is not available yet.'))
+                ),
+                GreplioActionStyle::secondary(
+                    Action::make('checkDataForSeoConnection')
+                        ->label(__('Check DataForSEO connection'))
+                        ->icon('heroicon-o-signal')
+                        ->tooltip(__('Admin/debug check for provider readiness. Normal setup starts with Google profile search.'))
+                        ->visible(fn (): bool => self::canManageReviewSyncs() && self::canUseDebugActions())
+                        ->action(function (DataForSeoConnectionCheckService $connectionCheckService): void {
+                            $result = $connectionCheckService->check();
+                            $notification = Notification::make();
 
-                        ($result['ok'] ? $notification->success() : $notification->warning())
-                            ->title($result['title'])
-                            ->body($result['message'])
-                            ->send();
-                    }),
+                            ($result['ok'] ? $notification->success() : $notification->warning())
+                                ->title($result['title'])
+                                ->body($result['message'])
+                                ->send();
+                        })
+                ),
             ])
                 ->label(__('More actions'))
                 ->icon('heroicon-o-ellipsis-vertical')

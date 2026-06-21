@@ -9,6 +9,7 @@ use App\Filament\Dashboard\Resources\LocationGrowthPlans\LocationGrowthPlanResou
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
+use App\Filament\Dashboard\Support\GreplioActionStyle;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Location;
 use App\Models\LocationSeoEventOpportunity;
@@ -192,23 +193,29 @@ class LocationsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->modalHeading(__('Delete selected records?')),
+                    GreplioActionStyle::deleteBulk(
+                        DeleteBulkAction::make(),
+                        __('Delete selected records?')
+                    ),
                 ]),
             ])
             ->emptyStateHeading(__('Add your first location'))
             ->emptyStateDescription(__('Choose the business location Greplio should monitor. Greplio uses Google profile data for official rating and review totals, then starts review monitoring after the location is added.'))
             ->emptyStateActions([
-                Action::make('connectGoogleLocation')
-                    ->label(__('Add Location'))
-                    ->url(fn (): string => LocationResource::getUrl('add-from-google'))
-                    ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS))
-                    ->button(),
+                GreplioActionStyle::primary(
+                    Action::make('connectGoogleLocation')
+                        ->label(__('Add Location'))
+                        ->url(fn (): string => LocationResource::getUrl('add-from-google'))
+                        ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS))
+                        ->button()
+                ),
                 ActionGroup::make([
-                    Action::make('addManually')
-                        ->label(__('Add manually'))
-                        ->url(fn (): string => LocationResource::getUrl('create'))
-                        ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS)),
+                    GreplioActionStyle::secondary(
+                        Action::make('addManually')
+                            ->label(__('Add manually'))
+                            ->url(fn (): string => LocationResource::getUrl('create'))
+                            ->visible(fn (): bool => self::canUseAction(TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS))
+                    ),
                 ])
                     ->label(__('More actions'))
                     ->icon('heroicon-o-ellipsis-vertical')

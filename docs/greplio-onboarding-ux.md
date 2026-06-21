@@ -65,6 +65,7 @@ Important first-use empty states point back to adding a location from Google bef
 - Review requests and QR assets do not affect rating directly; they help ask customers for honest feedback.
 - The tenant navigation keeps business work first. Billing pages live under `Billing` below `Settings`. Customer help lives under `Documentation`.
 - Customer-facing documentation must be updated whenever Greplio modules, setup order, safety copy, or navigation labels change.
+- Greplio dashboard UI hierarchy and action styling conventions are documented in `docs/greplio-ui-conventions.md`.
 
 ## Documentation Page
 
