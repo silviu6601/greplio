@@ -15,6 +15,7 @@
                     <div class="space-y-3">
                         <label for="place-search" class="block text-sm font-medium text-gray-900 dark:text-gray-100">
                             {{ __('Business name and address') }}
+                            <sup class="fi-fo-field-label-required-mark">*</sup>
                         </label>
                         <x-filament::input.wrapper
                             inline-prefix
@@ -29,7 +30,7 @@
                                 inline-prefix
                             />
                         </x-filament::input.wrapper>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">
+                        <p class="pb-2 text-sm text-gray-500 dark:text-gray-400">
                             {{ __('Select a Google result to fill the details below.') }}
                         </p>
                         @error('place_id')
@@ -116,7 +117,7 @@
                 <textarea id="address_components_json" wire:model.live="address_components_json" class="hidden"></textarea>
                 <textarea id="raw_place_payload_json" wire:model.live="raw_place_payload_json" class="hidden"></textarea>
 
-                <label class="flex items-center gap-3 text-sm text-gray-700 dark:text-gray-200">
+                <label class="mt-2 flex items-center gap-3 text-sm text-gray-700 dark:text-gray-200">
                     <x-filament::input.checkbox wire:model.live="update_existing" />
                     <span>{{ __('Update an existing location if this location is already in Greplio.') }}</span>
                 </label>
@@ -129,25 +130,23 @@
                     </p>
                 </section>
 
-                <div class="flex flex-wrap items-center justify-end gap-3">
+                <div class="mt-2 flex flex-wrap items-center justify-end gap-3">
                     <a href="{{ \App\Filament\Dashboard\Resources\Locations\LocationResource::getUrl('index') }}" class="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">
                         {{ __('Cancel') }}
                     </a>
-                    <button
+                    <x-filament::button
                         type="button"
                         wire:click="saveAndAddAnother"
-                        wire:loading.attr="disabled"
-                        class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-70 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                        color="gray"
                     >
                         {{ __('Save and add another location') }}
-                    </button>
-                    <button
+                    </x-filament::button>
+                    <x-filament::button
                         type="submit"
-                        wire:loading.attr="disabled"
-                        class="inline-flex items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-70 dark:focus:ring-offset-gray-900"
+                        color="primary"
                     >
                         {{ __('Save Location') }}
-                    </button>
+                    </x-filament::button>
                 </div>
             </form>
         </div>

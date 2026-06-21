@@ -53,6 +53,7 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringNotContainsString('Search Google, choose the matching location, then save.', $googlePage);
         $this->assertStringContainsString('Type the business name and address customers see on Google Maps.', $googlePage);
         $this->assertStringContainsString('Business name and address', $googlePage);
+        $this->assertStringContainsString('fi-fo-field-label-required-mark', $googlePage);
         $this->assertStringContainsString('Type a business name and address, e.g. Rooftop Bars, NYC', $googlePage);
         $this->assertStringContainsString('<x-filament::input.wrapper', $googlePage);
         $this->assertStringContainsString('<x-filament::input', $googlePage);
@@ -63,12 +64,19 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringNotContainsString('bg-gray-50/60 shadow-sm placeholder:text-gray-400', $googlePage);
         $this->assertStringContainsString('Selected from Google', $googlePage);
         $this->assertStringContainsString('Select a Google result to fill the details below.', $googlePage);
+        $this->assertStringContainsString('pb-2 text-sm text-gray-500', $googlePage);
         $this->assertStringContainsString('Confirm details', $googlePage);
         $this->assertStringContainsString('Save Location', $googlePage);
+        $this->assertStringContainsString('<x-filament::button', $googlePage);
+        $this->assertStringContainsString('color="primary"', $googlePage);
+        $this->assertStringContainsString('color="gray"', $googlePage);
+        $this->assertStringNotContainsString('bg-primary-600 px-4 py-2', $googlePage);
         $this->assertStringContainsString('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $googlePage);
         $this->assertStringNotContainsString('rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200', $googlePage);
         $this->assertStringNotContainsString('Google search is unavailable right now. Try again later or add the location manually.', $googlePage);
         $this->assertStringNotContainsString('<dl', $googlePage);
+        $this->assertStringContainsString('mt-2 flex items-center gap-3', $googlePage);
+        $this->assertStringContainsString('mt-2 flex flex-wrap items-center justify-end gap-3', $googlePage);
         $this->assertStringContainsString('Save and add another location', $googlePage);
         $this->assertStringNotContainsString('Connect Google Business Profile', $googlePage);
     }

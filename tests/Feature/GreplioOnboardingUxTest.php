@@ -83,6 +83,7 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringNotContainsString('Search Google, choose the matching location, then save.', $viewSource);
         $this->assertStringContainsString('Type the business name and address customers see on Google Maps.', $viewSource);
         $this->assertStringContainsString('Business name and address', $viewSource);
+        $this->assertStringContainsString('fi-fo-field-label-required-mark', $viewSource);
         $this->assertStringContainsString('Type a business name and address, e.g. Rooftop Bars, NYC', $viewSource);
         $this->assertStringContainsString('<x-filament::input.wrapper', $viewSource);
         $this->assertStringContainsString('<x-filament::input', $viewSource);
@@ -94,11 +95,18 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('Confirm details', $viewSource);
         $this->assertStringContainsString('Details fill after you select a Google result.', $viewSource);
         $this->assertStringContainsString('Save Location', $viewSource);
+        $this->assertStringContainsString('<x-filament::button', $viewSource);
+        $this->assertStringContainsString('color="primary"', $viewSource);
+        $this->assertStringContainsString('color="gray"', $viewSource);
+        $this->assertStringNotContainsString('bg-primary-600 px-4 py-2', $viewSource);
         $this->assertStringContainsString('After saving, Greplio starts monitoring this location.', $viewSource);
         $this->assertStringContainsString('Select a Google result to fill the details below.', $viewSource);
+        $this->assertStringContainsString('pb-2 text-sm text-gray-500', $viewSource);
         $this->assertStringContainsString('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $viewSource);
         $this->assertStringNotContainsString('rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200', $viewSource);
         $this->assertStringContainsString('Update an existing location if this location is already in Greplio.', $viewSource);
+        $this->assertStringContainsString('mt-2 flex items-center gap-3', $viewSource);
+        $this->assertStringContainsString('mt-2 flex flex-wrap items-center justify-end gap-3', $viewSource);
         $this->assertStringNotContainsString('<dl', $viewSource);
         $this->assertStringNotContainsString('SEO checks', $viewSource);
         $this->assertStringNotContainsString('Review monitoring</div>', $viewSource);
