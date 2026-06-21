@@ -61,7 +61,7 @@ class AddLocationFromGoogle extends Page
 
     public function getSubheading(): string|Htmlable|null
     {
-        return __('Search Google, confirm the location, and save it to start monitoring.');
+        return __('Add a business location for Greplio to monitor.');
     }
 
     /**
@@ -71,7 +71,6 @@ class AddLocationFromGoogle extends Page
     {
         return [
             LocationResource::getUrl('index') => __('Locations'),
-            self::getUrl() => __('Setup Greplio'),
             __('Add Location'),
         ];
     }
@@ -130,8 +129,8 @@ class AddLocationFromGoogle extends Page
         $this->resetErrorBag();
 
         if (blank($this->place_id)) {
-            $this->addError('place_id', __('Choose a Google result before saving, or use Add manually.'));
-            $this->warn(__('Google location not saved'), __('Choose a Google result before saving, or use Add manually.'));
+            $this->addError('place_id', __('Select a Google result before saving, or use Add manually.'));
+            $this->warn(__('Google location not saved'), __('Select a Google result before saving, or use Add manually.'));
 
             return null;
         }
@@ -153,7 +152,7 @@ class AddLocationFromGoogle extends Page
 
             $this->warn(
                 __('Google location not saved'),
-                collect($exception->errors())->flatten()->first() ?: __('Choose a Google result before saving, or use Add manually.'),
+                collect($exception->errors())->flatten()->first() ?: __('Select a Google result before saving, or use Add manually.'),
             );
 
             return null;

@@ -71,23 +71,29 @@ class GreplioOnboardingUxTest extends FeatureTest
         $tableSource = file_get_contents((new ReflectionClass(LocationsTable::class))->getFileName());
 
         $this->assertSame('Add Location', $page->getTitle());
-        $this->assertSame('Search Google, confirm the location, and save it to start monitoring.', $page->getSubheading());
+        $this->assertSame('Add a business location for Greplio to monitor.', $page->getSubheading());
         $this->assertStringContainsString("__('Add Location'),", $pageSource);
         $this->assertStringContainsString("LocationResource::getUrl('index') => __('Locations')", $pageSource);
+        $this->assertStringNotContainsString("self::getUrl() => __('Setup Greplio')", $pageSource);
         $this->assertStringContainsString("->label(__('Add Location'))", $listSource);
         $this->assertStringContainsString("->label(__('Add Location'))", $tableSource);
         $this->assertStringContainsString('Search Google', $viewSource);
+        $this->assertStringContainsString('Search Google, choose the matching location, then save.', $viewSource);
+        $this->assertStringContainsString('Type the business name or address customers see on Google Maps.', $viewSource);
         $this->assertStringContainsString('Business name or address', $viewSource);
+        $this->assertStringContainsString('Type a business name or address, e.g. Rooftop Bars NYC', $viewSource);
         $this->assertStringContainsString('Rooftop Bars NYC', $viewSource);
-        $this->assertStringContainsString('Confirm location details', $viewSource);
-        $this->assertStringContainsString('Save and start monitoring', $viewSource);
+        $this->assertStringContainsString('Confirm details', $viewSource);
+        $this->assertStringContainsString('Details fill after you select a Google result.', $viewSource);
         $this->assertStringContainsString('Save Location', $viewSource);
-        $this->assertStringContainsString('Choose a Google result to fill the location details.', $viewSource);
-        $this->assertStringContainsString('After you choose a Google result, Greplio fills these fields so you can confirm they are correct.', $viewSource);
+        $this->assertStringContainsString('After saving, Greplio starts monitoring this location.', $viewSource);
+        $this->assertStringContainsString('Select a Google result to fill the details below.', $viewSource);
         $this->assertStringContainsString('Greplio will import Google profile data, monitor reviews, and prepare SEO suggestions.', $viewSource);
+        $this->assertStringContainsString('Update an existing location if this location is already in Greplio.', $viewSource);
         $this->assertStringNotContainsString('<dl', $viewSource);
         $this->assertStringNotContainsString('SEO checks', $viewSource);
         $this->assertStringNotContainsString('Review monitoring</div>', $viewSource);
+        $this->assertStringNotContainsString('Place ID', $viewSource);
         $this->assertStringNotContainsString('Choose a Google suggestion so Greplio can save the real Place ID.', $pageSource.$viewSource);
         $this->assertStringNotContainsString('Find location on Google', $pageSource.$viewSource.$listSource.$tableSource);
         $this->assertStringNotContainsString('Add location from Google', $pageSource.$viewSource.$listSource.$tableSource);
@@ -103,9 +109,10 @@ class GreplioOnboardingUxTest extends FeatureTest
             ->assertSee('Add Location')
             ->assertSee('Search Google')
             ->assertSee('Business name or address')
-            ->assertSee('Choose a Google result to fill the location details.')
+            ->assertSee('Select a Google result to fill the details below.')
             ->assertSee('Save Location')
             ->assertDontSee('Google search is unavailable right now. Try again later or add the location manually.')
+            ->assertDontSee('Place ID')
             ->assertDontSee('Find location on Google')
             ->assertDontSee('Add location from Google')
             ->assertDontSee('Connect Google Business Profile')
@@ -123,6 +130,12 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('new window.google.maps.places.Autocomplete', $viewSource);
         $this->assertStringContainsString("autocomplete.addListener('place_changed'", $viewSource);
         $this->assertStringContainsString('unavailableMessage', $viewSource);
+        $this->assertStringContainsString('noResultsMessage', $viewSource);
+        $this->assertStringContainsString('script.onerror', $viewSource);
+        $this->assertStringContainsString('showUnavailableIfUserSearched', $viewSource);
+        $this->assertStringContainsString('status(noResultsMessage)', $viewSource);
+        $this->assertStringContainsString('No matches found.', $viewSource);
+        $this->assertStringContainsString('Try a different name or address, or add manually.', $viewSource);
         $this->assertStringContainsString("setFieldValue('google_place_id', safePayload.place_id)", $viewSource);
         $this->assertStringContainsString("setFieldValue('business-name', safePayload.name)", $viewSource);
         $this->assertStringContainsString("setFieldValue('formatted_address', safePayload.formatted_address)", $viewSource);
@@ -142,10 +155,10 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(AddLocationFromGoogle::class)
-            ->assertDontSee('Choose a Google result before saving, or use Add manually.')
+            ->assertDontSee('Select a Google result before saving, or use Add manually.')
             ->call('save')
             ->assertHasErrors(['place_id'])
-            ->assertSee('Choose a Google result before saving, or use Add manually.');
+            ->assertSee('Select a Google result before saving, or use Add manually.');
 
         $this->assertSame(0, Location::query()->where('tenant_id', $tenant->id)->count());
         Http::assertNothingSent();

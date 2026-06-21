@@ -53,7 +53,7 @@ Important first-use empty states point back to adding a location from Google bef
 - Setup Greplio includes `How Greplio works`.
 - Setup Greplio includes subtitles for Reputation Overview, Review Management, Locations, Growth Assets, Operations, and Settings.
 - Status legends explain `Complete`, `Needs setup`, `Waiting for Google profile data`, `Not configured`, and `Safe to skip`.
-- Breadcrumbs use plain paths such as `Start Here > Setup Greplio` and `Setup Greplio > Add Location`.
+- Breadcrumbs use plain paths such as `Start Here > Setup Greplio` and `Locations > Add Location`.
 - Tooltips/placeholders should explain Google search, location fields, review links, sender settings, compliance, CSV upload, selected leads, due dates, and task proof.
 - DataForSEO/debug checks should be hidden from normal customer setup or kept secondary under More actions.
 - Greplio starts monitoring active connected locations automatically and refreshes them daily by default.

@@ -37,7 +37,7 @@ class LocationOnboardingService
 
         if (blank($placeId)) {
             throw ValidationException::withMessages([
-                'place_id' => __('Choose a Google result before saving, or use Add manually.'),
+                'place_id' => __('Select a Google result before saving, or use Add manually.'),
             ]);
         }
 
