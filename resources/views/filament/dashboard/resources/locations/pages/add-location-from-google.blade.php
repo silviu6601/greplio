@@ -13,9 +13,11 @@
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Type the business name and address customers see on Google Maps.') }}</p>
                     </div>
                     <div class="space-y-3">
-                        <label for="place-search" class="block text-sm font-medium text-gray-900 dark:text-gray-100">
-                            {{ __('Business name and address') }}
-                            <sup class="fi-fo-field-label-required-mark">*</sup>
+                        <label for="place-search" class="fi-fo-field-label">
+                            <span class="fi-fo-field-label-content">
+                                {{ __('Business name and address') }}
+                                <sup class="fi-fo-field-label-required-mark text-danger-600 dark:text-danger-400">*</sup>
+                            </span>
                         </label>
                         <x-filament::input.wrapper
                             inline-prefix
@@ -39,7 +41,7 @@
                     </div>
                 </section>
 
-                <section class="space-y-6">
+                <section class="mt-4 space-y-6">
                     <div>
                         <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ __('Confirm details') }}</h2>
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Details fill after you select a Google result.') }}</p>

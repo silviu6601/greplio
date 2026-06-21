@@ -53,7 +53,10 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringNotContainsString('Search Google, choose the matching location, then save.', $googlePage);
         $this->assertStringContainsString('Type the business name and address customers see on Google Maps.', $googlePage);
         $this->assertStringContainsString('Business name and address', $googlePage);
+        $this->assertStringContainsString('class="fi-fo-field-label"', $googlePage);
+        $this->assertStringContainsString('class="fi-fo-field-label-content"', $googlePage);
         $this->assertStringContainsString('fi-fo-field-label-required-mark', $googlePage);
+        $this->assertStringContainsString('text-danger-600 dark:text-danger-400', $googlePage);
         $this->assertStringContainsString('Type a business name and address, e.g. Rooftop Bars, NYC', $googlePage);
         $this->assertStringContainsString('<x-filament::input.wrapper', $googlePage);
         $this->assertStringContainsString('<x-filament::input', $googlePage);
@@ -67,7 +70,7 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('pb-3 text-sm text-gray-500', $googlePage);
         $this->assertStringContainsString('Confirm details', $googlePage);
         $this->assertMatchesRegularExpression('/Confirm details.*Business name.*Address.*Phone.*Website.*Google Maps URL.*Advanced details.*Latitude.*Longitude/s', $googlePage);
-        $this->assertStringContainsString('<section class="space-y-6">', $googlePage);
+        $this->assertStringContainsString('<section class="mt-4 space-y-6">', $googlePage);
         $this->assertStringContainsString('Save Location', $googlePage);
         $this->assertStringContainsString('<x-filament::button', $googlePage);
         $this->assertStringContainsString('color="primary"', $googlePage);
