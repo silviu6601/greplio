@@ -14,11 +14,11 @@ The first action is always: `Add Location`.
 
 Greplio explains that finding a location on Google is the normal path. It creates or confirms the location, imports Google profile data and review data, starts monitoring automatically, and builds scorecards, tasks, reply drafts, and reports. Manual location add is secondary under More actions.
 
-`Add Location` is a guided search page. The customer starts typing the public business/location name or address, chooses the Google suggestion, confirms the filled details, then saves the monitored location.
+`Add Location` is a guided, state-based search page. Initial load shows only the search card, business name/address input, helper copy, and secondary `Add manually` action. Confirm details, advanced details, and save actions appear only after the customer chooses a Google result.
 
-Primary save redirects back to the Locations list with confirmation that Greplio is starting review monitoring, Google profile data import, and SEO checks. `Save and add another location` saves the current location, clears the Google form, and keeps the customer on the Google search page for multi-location setup.
+Primary save redirects back to the Locations list with confirmation that Greplio is starting review monitoring, Google profile data import, and SEO suggestions. `Save and add another location` saves the current location, clears the Google form, and keeps the customer on the Google search page for multi-location setup.
 
-After a Google location is saved, `BootstrapLocationMonitoringJob` runs `LocationBootstrapService` to queue initial review monitoring, Google profile data import, SEO checks, local event discovery, and SEO suggestion jobs when provider settings are ready. If provider settings are missing, location creation still succeeds and the customer sees that monitoring will start once provider settings are ready.
+After a Google location is saved, `BootstrapLocationMonitoringJob` runs `LocationBootstrapService` to queue initial review monitoring, Google profile data import, local event discovery, and SEO suggestion jobs when provider settings are ready. If provider settings are missing, location creation still succeeds and the customer sees that monitoring will start once provider settings are ready.
 
 ## Setup Steps And Completion
 
@@ -58,7 +58,7 @@ Important first-use empty states point back to adding a location from Google bef
 - DataForSEO/debug checks should be hidden from normal customer setup or kept secondary under More actions.
 - Greplio starts monitoring active connected locations automatically and refreshes them daily by default.
 - Monitoring Settings are advanced; normal tenant users should not need them for daily monitoring.
-- Google search unavailable messages are friendly for normal users. Admin/API key details are shown only to app admins or debug users.
+- Google search unavailable messages appear only after a real search failure. Empty results use separate copy that asks the customer to try another name/address or add the location manually.
 - SEO suggestions are advisory and are not posted to Google automatically.
 - AI replies are drafts and require human review before publishing.
 - Rating and total review count may show `Waiting for Google profile data` until Google profile data exists; do not show a fake `0.00` rating.
