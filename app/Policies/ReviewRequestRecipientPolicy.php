@@ -38,6 +38,11 @@ class ReviewRequestRecipientPolicy
         return $this->update($user, $recipient);
     }
 
+    public function deleteAny(User $user): bool
+    {
+        return $this->hasCurrentTenantPermission($user, TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS);
+    }
+
     private function hasCurrentTenantPermission(User $user, string $permission): bool
     {
         return $this->tenantPermissionService->tenantUserHasPermissionTo(Filament::getTenant(), $user, $permission);

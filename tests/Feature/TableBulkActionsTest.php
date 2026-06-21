@@ -20,7 +20,7 @@ class TableBulkActionsTest extends FeatureTest
         Http::preventStrayRequests();
     }
 
-    public function test_reply_drafts_have_safe_bulk_archive_actions_without_hard_delete(): void
+    public function test_reply_drafts_have_safe_bulk_archive_and_delete_actions(): void
     {
         $source = $this->source(ReviewReplyDraftResource::class);
 
@@ -30,6 +30,8 @@ class TableBulkActionsTest extends FeatureTest
             "BulkAction::make('bulkMarkManuallyPublished')",
             "BulkAction::make('bulkNeedsChanges')",
             "BulkAction::make('bulkArchive')",
+            'DeleteBulkAction::make',
+            'Delete selected records?',
             'ReviewReplyPublishPreparationService::class',
             'ReviewReplyManualPublishService::class',
             '->requiresConfirmation()',
@@ -40,17 +42,19 @@ class TableBulkActionsTest extends FeatureTest
         }
 
         $this->assertStringContainsString('public static function canDelete(Model $record): bool', $source);
-        $this->assertStringContainsString('return false;', $source);
-        $this->assertStringNotContainsString('DeleteAction', $source);
+        $this->assertStringContainsString('public static function canDeleteAny(): bool', $source);
     }
 
-    public function test_reviews_have_safe_bulk_analyze_and_draft_generation_without_delete(): void
+    public function test_reviews_have_safe_bulk_analyze_draft_generation_and_delete(): void
     {
         $source = $this->source(ReviewResource::class);
 
         foreach ([
             "BulkAction::make('analyzeSelectedReviews')",
             "BulkAction::make('generateReplyDrafts')",
+            'DeleteAction::make',
+            'DeleteBulkAction::make',
+            'Delete selected records?',
             'ReviewIntelligenceService',
             'ReviewReplyDraftService',
             '->requiresConfirmation()',
@@ -63,10 +67,9 @@ class TableBulkActionsTest extends FeatureTest
 
         $this->assertStringContainsString('public static function canDelete(Model $record): bool', $source);
         $this->assertStringContainsString('public static function canDeleteAny(): bool', $source);
-        $this->assertStringNotContainsString('DeleteAction', $source);
     }
 
-    public function test_risk_alerts_have_safe_resolve_and_reopen_actions_without_delete(): void
+    public function test_risk_alerts_have_safe_resolve_reopen_and_delete_actions(): void
     {
         $source = $this->source(ReviewRiskAlertResource::class);
 
@@ -75,6 +78,9 @@ class TableBulkActionsTest extends FeatureTest
             "Action::make('reopen')",
             "BulkAction::make('resolveSelected')",
             "BulkAction::make('reopenSelected')",
+            'DeleteAction::make',
+            'DeleteBulkAction::make',
+            'Delete selected records?',
             '->requiresConfirmation()',
             'tenant_id !== Filament::getTenant()->id',
             'Risk alert resolved.',
@@ -86,10 +92,9 @@ class TableBulkActionsTest extends FeatureTest
         }
 
         $this->assertStringContainsString('public static function canDelete(Model $record): bool', $source);
-        $this->assertStringNotContainsString('DeleteAction', $source);
     }
 
-    public function test_sync_run_tables_retry_failed_runs_without_delete_actions(): void
+    public function test_sync_run_tables_retry_failed_runs_and_allow_gated_delete_actions(): void
     {
         $reviewSyncSource = $this->source(ReviewSyncRunResource::class);
         $profileSyncSource = $this->source(BusinessProfileSyncRunResource::class);
@@ -97,6 +102,9 @@ class TableBulkActionsTest extends FeatureTest
         foreach ([
             "Action::make('retryFailed')",
             "BulkAction::make('retryFailedSelected')",
+            'DeleteAction::make',
+            'DeleteBulkAction::make',
+            'Delete selected records?',
             '->requiresConfirmation()',
             'tenant_id !== Filament::getTenant()->id',
             'Retry queued: :queued. Skipped: :skipped.',
@@ -109,7 +117,6 @@ class TableBulkActionsTest extends FeatureTest
 
         $this->assertStringContainsString('DataForSeoReviewSyncJob::dispatch', $reviewSyncSource);
         $this->assertStringContainsString('DataForSeoBusinessProfileSyncJob::dispatch', $profileSyncSource);
-        $this->assertStringNotContainsString('DeleteAction', $reviewSyncSource.$profileSyncSource);
     }
 
     public function test_business_profile_snapshots_have_confirmed_tenant_scoped_delete_actions(): void

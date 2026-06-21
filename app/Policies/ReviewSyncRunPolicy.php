@@ -63,6 +63,15 @@ class ReviewSyncRunPolicy
         return $this->hasReviewSyncRunPermission($user, $reviewSyncRun);
     }
 
+    public function deleteAny(User $user): bool
+    {
+        return $this->tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            $user,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+        );
+    }
+
     /**
      * Determine whether the user can restore the model.
      */

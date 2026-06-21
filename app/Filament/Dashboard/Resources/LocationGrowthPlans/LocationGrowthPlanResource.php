@@ -10,6 +10,10 @@ use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationGrowthPlan;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -21,6 +25,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class LocationGrowthPlanResource extends Resource
 {
@@ -68,6 +73,17 @@ class LocationGrowthPlanResource extends Resource
                 TextColumn::make('active_until')->label(__('Active until'))->date()->sortable(),
             ])
             ->defaultSort('updated_at', 'desc')
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make()
+                    ->visible(fn (LocationGrowthPlan $record): bool => static::canDelete($record)),
+            ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->modalHeading(__('Delete selected records?')),
+                ]),
+            ])
             ->emptyStateHeading(__('No growth plan yet'))
             ->emptyStateDescription(__('No growth plan yet. Add planned services, products, offers, or events so AI can create more accurate post ideas.'));
     }
@@ -100,6 +116,23 @@ class LocationGrowthPlanResource extends Resource
         return Filament::getTenant() !== null
             && auth()->user() !== null
             && app(TenantPermissionService::class)->tenantUserHasPermissionTo(Filament::getTenant(), auth()->user(), TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS);
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return $record->tenant_id === Filament::getTenant()?->id && self::canManageGrowthPlans();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return self::canManageGrowthPlans();
+    }
+
+    private static function canManageGrowthPlans(): bool
+    {
+        return Filament::getTenant() !== null
+            && auth()->user() !== null
+            && app(TenantPermissionService::class)->tenantUserHasPermissionTo(Filament::getTenant(), auth()->user(), TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS);
     }
 
     public static function getNavigationGroup(): ?string

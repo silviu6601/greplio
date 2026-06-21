@@ -21,6 +21,7 @@ use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -186,10 +187,13 @@ class LocationsTable
                 ViewAction::make(),
                 EditAction::make()
                     ->visible(fn (Location $record): bool => auth()->user()?->can('update', $record) ?? false),
+                DeleteAction::make()
+                    ->visible(fn (Location $record): bool => auth()->user()?->can('delete', $record) ?? false),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->modalHeading(__('Delete selected records?')),
                 ]),
             ])
             ->emptyStateHeading(__('Add your first location'))

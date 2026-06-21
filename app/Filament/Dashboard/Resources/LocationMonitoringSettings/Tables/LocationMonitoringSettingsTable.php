@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\LocationMonitoringSettings\Tables;
 use App\Constants\ProfileSyncFrequency;
 use App\Constants\ReviewSyncFrequency;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
@@ -60,10 +61,12 @@ class LocationMonitoringSettingsTable
             ])
             ->recordActions([
                 EditAction::make(),
+                DeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->modalHeading(__('Delete selected records?')),
                 ]),
             ]);
     }

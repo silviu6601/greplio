@@ -38,6 +38,11 @@ class ReviewRequestCampaignPolicy
         return $this->update($user, $campaign);
     }
 
+    public function deleteAny(User $user): bool
+    {
+        return $this->hasCurrentTenantPermission($user, TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS);
+    }
+
     public function send(User $user, ReviewRequestCampaign $campaign): bool
     {
         return $this->hasRecordPermission($user, $campaign, TenancyPermissionConstants::PERMISSION_SEND_REVIEW_REQUESTS);

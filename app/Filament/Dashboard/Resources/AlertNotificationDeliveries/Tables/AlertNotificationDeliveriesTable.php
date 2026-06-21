@@ -11,6 +11,9 @@ use App\Services\Greplio\InAppNotificationService;
 use App\Services\Greplio\Notifications\GreplioNotificationDeliveryService;
 use App\Services\Greplio\Notifications\GreplioNotificationRelatedRecordResolver;
 use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -152,6 +155,14 @@ class AlertNotificationDeliveriesTable
                     ->label(__('Open related record'))
                     ->visible(fn (AlertNotificationDelivery $record): bool => self::relatedRecordUrl($record) !== null)
                     ->url(fn (AlertNotificationDelivery $record): string => self::relatedRecordUrl($record) ?? '#'),
+                DeleteAction::make()
+                    ->visible(fn (AlertNotificationDelivery $record): bool => auth()->user()?->can('delete', $record) ?? false),
+            ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->modalHeading(__('Delete selected notifications?')),
+                ]),
             ])
             ->defaultSort('created_at', 'desc')
             ->emptyStateHeading(__('No notifications yet'))

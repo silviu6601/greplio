@@ -13,6 +13,8 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -112,6 +114,8 @@ class BusinessProfileSyncRunResource extends Resource
                             ->success()
                             ->send();
                     }),
+                DeleteAction::make()
+                    ->visible(fn (BusinessProfileSyncRun $record): bool => static::canDelete($record)),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
@@ -149,6 +153,8 @@ class BusinessProfileSyncRunResource extends Resource
                                 ->send();
                         })
                         ->deselectRecordsAfterCompletion(),
+                    DeleteBulkAction::make()
+                        ->modalHeading(__('Delete selected records?')),
                 ]),
             ])
             ->defaultSort('started_at', 'desc');
@@ -175,12 +181,12 @@ class BusinessProfileSyncRunResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return $record->tenant_id === Filament::getTenant()?->id && static::canAccess();
     }
 
     public static function canDeleteAny(): bool
     {
-        return false;
+        return static::canAccess();
     }
 
     public static function canUpdate(Model $record): bool

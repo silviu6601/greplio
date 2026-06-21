@@ -11,6 +11,8 @@ use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Resources\Resource;
@@ -78,6 +80,12 @@ class LocationSeoEventOpportunityResource extends Resource
                     Action::make('deleteArchive')->label(__('Delete/archive'))->icon('heroicon-o-trash')->color('danger')->requiresConfirmation()->action(fn (LocationSeoEventOpportunity $record): ?bool => $record->tenant_id === Filament::getTenant()->id ? $record->delete() : null),
                 ])->icon('heroicon-o-ellipsis-vertical')->iconButton(),
             ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->modalHeading(__('Delete selected records?')),
+                ]),
+            ])
             ->defaultSort('event_date', 'asc')
             ->emptyStateHeading(__('No Location SEO Opportunities yet'))
             ->emptyStateDescription(__('Local event and seasonal opportunities appear after Greplio has a connected location to watch. Connect your Google Business Profile, then Greplio can suggest timely content ideas for that business area.'));
@@ -105,11 +113,28 @@ class LocationSeoEventOpportunityResource extends Resource
         return false;
     }
 
+    public static function canDelete(Model $record): bool
+    {
+        return $record->tenant_id === Filament::getTenant()?->id && self::canManageSeo();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return self::canManageSeo();
+    }
+
     public static function canAccess(): bool
     {
         return Filament::getTenant() !== null
             && auth()->user() !== null
             && app(TenantPermissionService::class)->tenantUserHasPermissionTo(Filament::getTenant(), auth()->user(), TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS);
+    }
+
+    private static function canManageSeo(): bool
+    {
+        return Filament::getTenant() !== null
+            && auth()->user() !== null
+            && app(TenantPermissionService::class)->tenantUserHasPermissionTo(Filament::getTenant(), auth()->user(), TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS);
     }
 
     public static function getNavigationGroup(): ?string

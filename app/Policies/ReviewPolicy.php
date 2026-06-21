@@ -63,6 +63,15 @@ class ReviewPolicy
         return $this->hasReviewPermission($user, $review, TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS);
     }
 
+    public function deleteAny(User $user): bool
+    {
+        return $this->tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            $user,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        );
+    }
+
     /**
      * Determine whether the user can restore the model.
      */

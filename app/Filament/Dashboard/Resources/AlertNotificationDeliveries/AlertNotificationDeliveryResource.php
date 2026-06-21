@@ -2,12 +2,14 @@
 
 namespace App\Filament\Dashboard\Resources\AlertNotificationDeliveries;
 
+use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\Pages\ListAlertNotificationDeliveries;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\Pages\ViewAlertNotificationDelivery;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\Schemas\AlertNotificationDeliveryInfolist;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\Tables\AlertNotificationDeliveriesTable;
 use App\Models\AlertNotificationDelivery;
 use App\Services\Greplio\InAppNotificationService;
+use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Resources\Resource;
@@ -69,7 +71,12 @@ class AlertNotificationDeliveryResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return $record->tenant_id === Filament::getTenant()?->id && self::canManageNotifications();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return self::canManageNotifications();
     }
 
     public static function canUpdate(Model $record): bool
@@ -87,6 +94,13 @@ class AlertNotificationDeliveryResource extends Resource
         return Filament::getTenant() !== null
             && auth()->user() !== null
             && auth()->user()->canAccessTenant(Filament::getTenant());
+    }
+
+    private static function canManageNotifications(): bool
+    {
+        return Filament::getTenant() !== null
+            && auth()->user() !== null
+            && app(TenantPermissionService::class)->tenantUserHasPermissionTo(Filament::getTenant(), auth()->user(), TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS);
     }
 
     public static function getNavigationBadge(): ?string

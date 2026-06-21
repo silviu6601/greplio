@@ -63,6 +63,15 @@ class LocationPolicy
         return $this->hasLocationPermission($user, $location, TenancyPermissionConstants::PERMISSION_DELETE_LOCATIONS);
     }
 
+    public function deleteAny(User $user): bool
+    {
+        return $this->tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            $user,
+            TenancyPermissionConstants::PERMISSION_DELETE_LOCATIONS,
+        );
+    }
+
     /**
      * Determine whether the user can restore the model.
      */

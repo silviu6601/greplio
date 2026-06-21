@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Constants\LocationStatus;
+use App\Services\Greplio\LocationDeletionCleanupService;
 use Database\Factories\LocationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -50,6 +51,13 @@ class Location extends Model
             'longitude' => 'float',
             'address_components' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Location $location): void {
+            app(LocationDeletionCleanupService::class)->cleanup($location);
+        });
     }
 
     public function tenant(): BelongsTo

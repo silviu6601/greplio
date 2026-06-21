@@ -22,6 +22,8 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -221,6 +223,8 @@ class ReviewResource extends Resource
                     ->icon('heroicon-o-chat-bubble-left-right')
                     ->url(fn (): string => ReviewReplyDraftResource::getUrl('index'))
                     ->visible(fn (Review $record): bool => $record->replyDrafts()->exists()),
+                DeleteAction::make()
+                    ->visible(fn (Review $record): bool => auth()->user()?->can('delete', $record) ?? false),
             ])
             ->emptyStateHeading(__('No reviews synced yet'))
             ->emptyStateDescription(__('Reviews appear after you add a location and sync its review data. Start with Locations, connect the profile, then run Sync Reviews Now or wait for monitoring. Greplio will analyze reviews and prepare safe next steps after sync.'))
@@ -291,6 +295,8 @@ class ReviewResource extends Resource
                                 ->send();
                         })
                         ->deselectRecordsAfterCompletion(),
+                    DeleteBulkAction::make()
+                        ->modalHeading(__('Delete selected records?')),
                 ]),
             ])
             ->defaultSort('reviewed_at', 'desc');

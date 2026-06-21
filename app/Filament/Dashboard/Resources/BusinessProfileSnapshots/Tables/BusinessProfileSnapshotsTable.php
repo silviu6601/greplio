@@ -71,6 +71,7 @@ class BusinessProfileSnapshotsTable
                     ->icon('heroicon-o-trash')
                     ->color('danger')
                     ->requiresConfirmation()
+                    ->modalHeading(__('Delete selected records?'))
                     ->modalDescription(__('This deletes only the selected imported Google profile data. It does not delete the location or reviews.'))
                     ->action(function (BusinessProfileSnapshot $record): void {
                         if ($record->tenant_id !== Filament::getTenant()->id) {
@@ -92,6 +93,7 @@ class BusinessProfileSnapshotsTable
                         ->icon('heroicon-o-trash')
                         ->color('danger')
                         ->requiresConfirmation()
+                        ->modalHeading(__('Delete selected records?'))
                         ->modalDescription(__('This deletes selected imported Google profile data only. Locations, reviews, and monitoring history are kept.'))
                         ->action(function (Collection $records): void {
                             $deleted = 0;

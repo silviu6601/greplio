@@ -14,6 +14,8 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -144,6 +146,8 @@ class ReviewRiskAlertResource extends Resource
                             ->success()
                             ->send();
                     }),
+                DeleteAction::make()
+                    ->visible(fn (ReviewRiskAlert $record): bool => auth()->user()?->can('delete', $record) ?? false),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
@@ -198,6 +202,8 @@ class ReviewRiskAlertResource extends Resource
                                 ->send();
                         })
                         ->deselectRecordsAfterCompletion(),
+                    DeleteBulkAction::make()
+                        ->modalHeading(__('Delete selected records?')),
                 ]),
             ])
             ->defaultSort('created_at', 'desc');

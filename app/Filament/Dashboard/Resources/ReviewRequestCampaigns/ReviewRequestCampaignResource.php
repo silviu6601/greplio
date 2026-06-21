@@ -25,6 +25,8 @@ use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
@@ -46,6 +48,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class ReviewRequestCampaignResource extends Resource
 {
@@ -299,6 +302,24 @@ class ReviewRequestCampaignResource extends Resource
                     DeleteAction::make()
                         ->label(__('Delete'))
                         ->visible(fn (ReviewRequestCampaign $record): bool => (auth()->user()?->can('delete', $record) ?? false) && in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::FAILED, ReviewRequestCampaignStatus::CANCELLED], true)),
+                ]),
+            ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                    BulkAction::make('deleteSelectedCampaigns')
+                        ->label(__('Delete selected records'))
+                        ->icon('heroicon-o-trash')
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->modalHeading(__('Delete selected records?'))
+                        ->action(function (Collection $records): void {
+                            $records
+                                ->filter(fn (ReviewRequestCampaign $record): bool => (auth()->user()?->can('delete', $record) ?? false)
+                                    && in_array($record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::FAILED, ReviewRequestCampaignStatus::CANCELLED], true))
+                                ->each
+                                ->delete();
+                        })
+                        ->deselectRecordsAfterCompletion(),
                 ]),
             ])
             ->emptyStateActions([

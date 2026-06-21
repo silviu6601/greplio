@@ -73,7 +73,12 @@ class GreplioAlertResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return $record->tenant_id === Filament::getTenant()?->id && self::canManageAlerts();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return self::canManageAlerts();
     }
 
     public static function canUpdate(Model $record): bool
@@ -99,6 +104,19 @@ class GreplioAlertResource extends Resource
             Filament::getTenant(),
             auth()->user(),
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+        );
+    }
+
+    private static function canManageAlerts(): bool
+    {
+        if (Filament::getTenant() === null || auth()->user() === null) {
+            return false;
+        }
+
+        return app(TenantPermissionService::class)->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            auth()->user(),
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
         );
     }
 

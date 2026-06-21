@@ -20,6 +20,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Placeholder;
@@ -285,6 +286,8 @@ class ReviewReplyDraftResource extends Resource
                             ]));
                         })
                         ->deselectRecordsAfterCompletion(),
+                    DeleteBulkAction::make()
+                        ->modalHeading(__('Delete selected records?')),
                 ]),
             ])
             ->emptyStateHeading(__('No reply drafts yet'))
@@ -762,7 +765,12 @@ class ReviewReplyDraftResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return $record->tenant_id === Filament::getTenant()?->id && self::canManageReviewDrafts();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return self::canManageReviewDrafts();
     }
 
     public static function canUpdate(Model $record): bool

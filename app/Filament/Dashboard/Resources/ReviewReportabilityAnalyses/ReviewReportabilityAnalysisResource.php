@@ -209,6 +209,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                         ->icon('heroicon-o-trash')
                         ->color('danger')
                         ->requiresConfirmation()
+                        ->modalHeading(__('Delete selected records?'))
                         ->action(function (Collection $records): void {
                             $records
                                 ->filter(fn (ReviewReportabilityAnalysis $record): bool => $record->tenant_id === Filament::getTenant()->id)
@@ -267,7 +268,12 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return $record->tenant_id === Filament::getTenant()?->id && self::canManageReviews();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return self::canManageReviews();
     }
 
     public static function canUpdate(Model $record): bool
@@ -314,6 +320,19 @@ class ReviewReportabilityAnalysisResource extends Resource
     public static function getModelLabel(): string
     {
         return __('Review Reportability Analysis');
+    }
+
+    private static function canManageReviews(): bool
+    {
+        if (Filament::getTenant() === null || auth()->user() === null) {
+            return false;
+        }
+
+        return app(TenantPermissionService::class)->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            auth()->user(),
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        );
     }
 
     private static function analyzeAction(string $name): Action

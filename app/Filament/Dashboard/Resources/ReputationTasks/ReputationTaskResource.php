@@ -19,6 +19,9 @@ use App\Services\Greplio\Tasks\ReputationTaskEscalationService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
@@ -290,6 +293,14 @@ class ReputationTaskResource extends Resource
                     ->action(fn (ReputationTask $record, ReputationTaskService $service) => $service->markSkipped(Filament::getTenant(), $record)),
                 EditAction::make()
                     ->visible(fn (): bool => self::canManageTasks()),
+                DeleteAction::make()
+                    ->visible(fn (ReputationTask $record): bool => auth()->user()?->can('delete', $record) ?? false),
+            ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->modalHeading(__('Delete selected records?')),
+                ]),
             ])
             ->defaultSort('due_at')
             ->emptyStateHeading(__('No staff tasks yet'))

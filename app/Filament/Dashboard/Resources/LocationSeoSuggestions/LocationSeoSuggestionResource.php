@@ -143,7 +143,7 @@ class LocationSeoSuggestionResource extends Resource
                     self::bulkStatusAction('bulkDismiss', __('Dismiss'), 'dismissed'),
                     BulkAction::make('regenerateSelected')->label(__('Regenerate selected'))->icon('heroicon-o-arrow-path')->requiresConfirmation()->action(fn (Collection $records) => self::bulkRegenerate($records))->deselectRecordsAfterCompletion(),
                     BulkAction::make('exportCsv')->label(__('Export CSV'))->icon('heroicon-o-arrow-down-tray')->action(fn (Collection $records): StreamedResponse => self::exportCsv($records)),
-                    BulkAction::make('deleteArchiveSelected')->label(__('Delete/archive selected'))->icon('heroicon-o-trash')->color('danger')->requiresConfirmation()->action(fn (Collection $records) => $records->filter(fn (LocationSeoSuggestion $record): bool => $record->tenant_id === Filament::getTenant()->id)->each->delete())->deselectRecordsAfterCompletion(),
+                    BulkAction::make('deleteArchiveSelected')->label(__('Delete/archive selected'))->icon('heroicon-o-trash')->color('danger')->requiresConfirmation()->modalHeading(__('Delete selected records?'))->action(fn (Collection $records) => $records->filter(fn (LocationSeoSuggestion $record): bool => $record->tenant_id === Filament::getTenant()->id)->each->delete())->deselectRecordsAfterCompletion(),
                 ]),
             ])
             ->defaultSort('generated_at', 'desc')
@@ -183,6 +183,23 @@ class LocationSeoSuggestionResource extends Resource
         return Filament::getTenant() !== null
             && auth()->user() !== null
             && $tenantPermissionService->tenantUserHasPermissionTo(Filament::getTenant(), auth()->user(), TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS);
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return $record->tenant_id === Filament::getTenant()?->id && self::canManageSeo();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return self::canManageSeo();
+    }
+
+    private static function canManageSeo(): bool
+    {
+        return Filament::getTenant() !== null
+            && auth()->user() !== null
+            && app(TenantPermissionService::class)->tenantUserHasPermissionTo(Filament::getTenant(), auth()->user(), TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS);
     }
 
     public static function getNavigationGroup(): ?string

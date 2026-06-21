@@ -10,6 +10,9 @@ use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\GreplioAlert;
 use App\Services\Greplio\GreplioAlertService;
 use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Tables\Columns\TextColumn;
@@ -136,6 +139,14 @@ class GreplioAlertsTable
                     ->label(__('Dismiss'))
                     ->visible(fn (GreplioAlert $record): bool => $record->status !== GreplioAlertStatus::DISMISSED)
                     ->action(fn (GreplioAlert $record, GreplioAlertService $service) => $service->dismiss(Filament::getTenant(), $record)),
+                DeleteAction::make()
+                    ->visible(fn (GreplioAlert $record): bool => auth()->user()?->can('delete', $record) ?? false),
+            ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->modalHeading(__('Delete selected records?')),
+                ]),
             ])
             ->defaultSort('created_at', 'desc');
     }

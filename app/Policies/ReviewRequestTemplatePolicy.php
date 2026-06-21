@@ -38,6 +38,11 @@ class ReviewRequestTemplatePolicy
         return $this->update($user, $template);
     }
 
+    public function deleteAny(User $user): bool
+    {
+        return $this->hasCurrentTenantPermission($user, TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS);
+    }
+
     public function restore(User $user, ReviewRequestTemplate $template): bool
     {
         return false;

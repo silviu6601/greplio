@@ -48,6 +48,15 @@ class ReviewRequestAssetPolicy
         return $this->hasAssetPermission($user, $reviewRequestAsset, TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS);
     }
 
+    public function deleteAny(User $user): bool
+    {
+        return $this->tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            $user,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        );
+    }
+
     public function restore(User $user, ReviewRequestAsset $reviewRequestAsset): bool
     {
         return false;
