@@ -8,10 +8,10 @@
 
             <form wire:submit.prevent="save" class="space-y-8">
                 <section class="space-y-4 border-b border-gray-100 pb-7 dark:border-gray-800">
-                    <div class="space-y-3">
+                    <div class="space-y-2">
                         <label for="place-search" class="fi-fo-field-label">
                             <span class="fi-fo-field-label-content">
-                                {{ __('Find and choose a location on Google') }}
+                                {{ __('Find & choose a location on Google') }}
                                 <sup class="fi-fo-field-label-required-mark text-danger-600 dark:text-danger-400">*</sup>
                                 <span
                                     x-data="{ open: false }"
@@ -23,7 +23,7 @@
                                     <button
                                         type="button"
                                         class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-800 dark:text-gray-300"
-                                        aria-label="{{ __('Choose a Google result so Greplio can fill the location details below.') }}"
+                                        aria-label="{{ __('Greplio fills the location details below after you choose a Google result.') }}"
                                         aria-describedby="google-search-help"
                                         :aria-expanded="open.toString()"
                                         @click.stop="open = ! open"
@@ -38,10 +38,13 @@
                                         x-transition.opacity
                                         role="tooltip"
                                         class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 w-56 -translate-x-1/2 rounded-md bg-gray-950 px-2 py-1 text-xs font-normal text-white shadow-lg dark:bg-gray-700"
-                                    >{{ __('Choose a Google result so Greplio can fill the location details below.') }}</span>
+                                    >{{ __('Greplio fills the location details below after you choose a Google result.') }}</span>
                                 </span>
                             </span>
                         </label>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">
+                            {{ __('Choose a matching Google result to fill the details below.') }}
+                        </p>
                         <x-filament::input.wrapper
                             inline-prefix
                             :prefix-icon="\Filament\Support\Icons\Heroicon::MagnifyingGlass"
@@ -51,7 +54,7 @@
                                 type="text"
                                 autocomplete="off"
                                 wire:model.live="google_place_search"
-                                placeholder="{{ __('Type business name and address, then choose it') }}"
+                                placeholder="{{ __('Type business name, then choose it') }}"
                                 inline-prefix
                             />
                         </x-filament::input.wrapper>
