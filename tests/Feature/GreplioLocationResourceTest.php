@@ -54,6 +54,13 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('Type the business name and address customers see on Google Maps.', $googlePage);
         $this->assertStringContainsString('Business name and address', $googlePage);
         $this->assertStringContainsString('Type a business name and address, e.g. Rooftop Bars, NYC', $googlePage);
+        $this->assertStringContainsString('<x-filament::input.wrapper', $googlePage);
+        $this->assertStringContainsString('<x-filament::input', $googlePage);
+        $this->assertStringContainsString('<x-filament::input.checkbox', $googlePage);
+        $this->assertStringContainsString('id="place-search"', $googlePage);
+        $this->assertStringContainsString('wire:model.live="google_place_search"', $googlePage);
+        $this->assertStringNotContainsString('class="block h-14 w-full rounded-lg border-gray-300', $googlePage);
+        $this->assertStringNotContainsString('bg-gray-50/60 shadow-sm placeholder:text-gray-400', $googlePage);
         $this->assertStringContainsString('Selected from Google', $googlePage);
         $this->assertStringContainsString('Select a Google result to fill the details below.', $googlePage);
         $this->assertStringContainsString('Confirm details', $googlePage);

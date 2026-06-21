@@ -84,6 +84,13 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('Type the business name and address customers see on Google Maps.', $viewSource);
         $this->assertStringContainsString('Business name and address', $viewSource);
         $this->assertStringContainsString('Type a business name and address, e.g. Rooftop Bars, NYC', $viewSource);
+        $this->assertStringContainsString('<x-filament::input.wrapper', $viewSource);
+        $this->assertStringContainsString('<x-filament::input', $viewSource);
+        $this->assertStringContainsString('id="place-search"', $viewSource);
+        $this->assertStringContainsString('wire:model.live="google_place_search"', $viewSource);
+        $this->assertStringContainsString('id="google_place_id" type="hidden" wire:model.live="place_id"', $viewSource);
+        $this->assertStringNotContainsString('class="block h-14 w-full rounded-lg border-gray-300', $viewSource);
+        $this->assertStringNotContainsString('bg-gray-50/60 shadow-sm placeholder:text-gray-400', $viewSource);
         $this->assertStringContainsString('Confirm details', $viewSource);
         $this->assertStringContainsString('Details fill after you select a Google result.', $viewSource);
         $this->assertStringContainsString('Save Location', $viewSource);
