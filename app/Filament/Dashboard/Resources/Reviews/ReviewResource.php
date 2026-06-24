@@ -6,7 +6,6 @@ use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewSentiment;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
-use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ViewReview;
 use App\Filament\Dashboard\Resources\Reviews\Schemas\ReviewInfolist;
@@ -16,10 +15,10 @@ use App\Models\ReviewAnalysisSource;
 use App\Services\Greplio\ReviewIntelligenceService;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\Greplio\ReviewReplyDraftService;
-use App\Services\Greplio\ReviewReportabilityService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -71,10 +70,13 @@ class ReviewResource extends Resource
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('provider_slug')
-                    ->label(__('Provider'))
+                    ->label(__('Source'))
                     ->badge()
+                    ->formatStateUsing(fn (?string $state): string => self::sourceLabel($state))
+                    ->color('gray')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('rating')
                     ->label(__('Rating'))
                     ->sortable()
@@ -82,56 +84,56 @@ class ReviewResource extends Resource
                 TextColumn::make('reviewer_name')
                     ->label(__('Reviewer'))
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('review_text')
                     ->label(__('Review'))
+                    ->state(fn (Review $record): string => filled($record->review_text)
+                        ? (string) $record->review_text
+                        : __('No written review'))
                     ->limit(80)
                     ->searchable(),
                 TextColumn::make('reviewed_at')
                     ->label(__('Reviewed At'))
                     ->dateTime(config('app.datetime_format'))
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_answered')
                     ->label(__('Answered'))
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_risky')
                     ->label(__('Risky'))
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('risk_score')
                     ->label(__('Risk Score'))
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('sentiment')
                     ->label(__('Sentiment'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
+                    ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString()))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('latestAnalysisResult.risk_level')
                     ->label(__('Analysis Risk'))
+                    ->state(fn (Review $record): string => self::analysisRiskLabel($record->latestAnalysisResult?->risk_level))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
-                IconColumn::make('latestAnalysisResult.reply_needed')
-                    ->label(__('Reply Needed'))
-                    ->boolean(),
-                TextColumn::make('latestAnalysisResult.analyzed_at')
-                    ->label(__('Analyzed At'))
-                    ->dateTime(config('app.datetime_format')),
+                    ->color(fn (Review $record): string => self::analysisRiskColor($record->latestAnalysisResult?->risk_level)),
                 TextColumn::make('latestReportabilityAnalysis.status')
                     ->label(__('Reportability'))
+                    ->state(fn (Review $record): string => self::reportabilityLabel($record->latestReportabilityAnalysis?->status))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => match ($state) {
-                        ReviewReportabilityStatus::LIKELY_REPORTABLE,
-                        ReviewReportabilityStatus::POSSIBLY_REPORTABLE => __('Possible policy issue'),
-                        ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => __('Human review needed'),
-                        null => '-',
-                        default => __('Reportability checked'),
-                    })
-                    ->color(fn (?string $state): string => match ($state) {
-                        ReviewReportabilityStatus::LIKELY_REPORTABLE => 'success',
-                        ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'warning',
-                        ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'danger',
-                        null => 'gray',
-                        default => 'gray',
-                    })
-                    ->toggleable(),
+                    ->color(fn (Review $record): string => self::reportabilityColor($record->latestReportabilityAnalysis?->status)),
+                TextColumn::make('reply_needed_display')
+                    ->label(__('Reply Needed'))
+                    ->state(fn (Review $record): string => self::replyNeededLabel($record))
+                    ->badge()
+                    ->color(fn (Review $record): string => self::replyNeededColor($record)),
+                TextColumn::make('latestAnalysisResult.analyzed_at')
+                    ->label(__('Analyzed At'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('location_id')
@@ -165,14 +167,6 @@ class ReviewResource extends Resource
                         ReviewSentiment::NEUTRAL => __('Neutral'),
                         ReviewSentiment::NEGATIVE => __('Negative'),
                     ]),
-                SelectFilter::make('provider_slug')
-                    ->label(__('Provider'))
-                    ->options(fn () => Review::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
-                        ->whereNotNull('provider_slug')
-                        ->distinct()
-                        ->pluck('provider_slug', 'provider_slug')
-                        ->toArray()),
                 Filter::make('low_rating_reportability_needed')
                     ->label(__('Low rating reportability needed'))
                     ->query(fn (Builder $query): Builder => $query
@@ -180,51 +174,26 @@ class ReviewResource extends Resource
                         ->whereDoesntHave('latestReportabilityAnalysis')),
             ])
             ->recordActions([
-                ViewAction::make(),
-                Action::make('checkReportability')
-                    ->label(__('Check reportability'))
-                    ->icon('heroicon-o-flag')
-                    ->tooltip(__('Check whether this low-rating review may have a policy issue. This does not contact Google or post anything.'))
-                    ->requiresConfirmation()
-                    ->visible(fn (Review $record): bool => (int) $record->rating <= 3)
-                    ->action(function (Review $record, ReviewReportabilityService $service): void {
-                        if ($record->tenant_id !== Filament::getTenant()->id) {
-                            return;
-                        }
-
-                        $analysis = $service->analyzeReview($record, true);
-
-                        Notification::make()
-                            ->success()
-                            ->title(__('Reportability: :status', [
-                                'status' => __(str($analysis->status)->headline()->toString()),
-                            ]))
-                            ->send();
-                    }),
-                Action::make('viewReportability')
-                    ->label(__('Reportability: possible'))
-                    ->icon('heroicon-o-eye')
-                    ->url(fn (): string => ReviewReportabilityAnalysisResource::getUrl('index'))
-                    ->visible(fn (Review $record): bool => $record->latestReportabilityAnalysis !== null
-                        && in_array($record->latestReportabilityAnalysis->status, [
-                            ReviewReportabilityStatus::LIKELY_REPORTABLE,
-                            ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
-                            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
-                        ], true)),
-                Action::make('openOriginalReview')
-                    ->label(__('Open Original Review'))
-                    ->icon('heroicon-o-arrow-top-right-on-square')
-                    ->url(fn (Review $record): ?string => app(ReviewOriginalUrlService::class)->safeUrlForReview($record))
-                    ->openUrlInNewTab()
-                    ->extraAttributes(['rel' => 'noopener noreferrer'])
-                    ->visible(fn (Review $record): bool => app(ReviewOriginalUrlService::class)->hasSafeUrl($record)),
-                Action::make('viewReplyDrafts')
-                    ->label(__('View Reply Drafts'))
-                    ->icon('heroicon-o-chat-bubble-left-right')
-                    ->url(fn (): string => ReviewReplyDraftResource::getUrl('index'))
-                    ->visible(fn (Review $record): bool => $record->replyDrafts()->exists()),
-                DeleteAction::make()
-                    ->visible(fn (Review $record): bool => auth()->user()?->can('delete', $record) ?? false),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    Action::make('openOriginalReview')
+                        ->label(__('Open Original Review'))
+                        ->icon('heroicon-o-arrow-top-right-on-square')
+                        ->url(fn (Review $record): ?string => app(ReviewOriginalUrlService::class)->safeUrlForReview($record))
+                        ->openUrlInNewTab()
+                        ->extraAttributes(['rel' => 'noopener noreferrer'])
+                        ->visible(fn (Review $record): bool => app(ReviewOriginalUrlService::class)->hasSafeUrl($record)),
+                    Action::make('viewReplyDrafts')
+                        ->label(__('View Reply Drafts'))
+                        ->icon('heroicon-o-chat-bubble-left-right')
+                        ->url(fn (): string => ReviewReplyDraftResource::getUrl('index'))
+                        ->visible(fn (Review $record): bool => $record->replyDrafts()->exists()),
+                    DeleteAction::make()
+                        ->visible(fn (Review $record): bool => auth()->user()?->can('delete', $record) ?? false),
+                ])
+                    ->label(__('Actions'))
+                    ->icon('heroicon-o-ellipsis-vertical')
+                    ->iconButton(),
             ])
             ->emptyStateHeading(__('No reviews synced yet'))
             ->emptyStateDescription(__('Reviews appear after you add a location and sync its review data. Start with Locations, connect the profile, then run Sync Reviews Now or wait for monitoring. Greplio will analyze reviews and prepare safe next steps after sync.'))
@@ -300,6 +269,74 @@ class ReviewResource extends Resource
                 ]),
             ])
             ->defaultSort('reviewed_at', 'desc');
+    }
+
+    private static function sourceLabel(?string $provider): string
+    {
+        return match ($provider) {
+            'dataforseo', 'google-business-profile' => __('Google'),
+            'fake' => __('Demo'),
+            null, '' => __('Unknown'),
+            default => __(str($provider)->replace(['-', '_'], ' ')->headline()->toString()),
+        };
+    }
+
+    private static function analysisRiskLabel(?string $riskLevel): string
+    {
+        return match ($riskLevel) {
+            'low' => __('Low'),
+            'medium' => __('Medium'),
+            'critical', 'high' => __('Critical'),
+            default => __('None'),
+        };
+    }
+
+    private static function analysisRiskColor(?string $riskLevel): string
+    {
+        return match ($riskLevel) {
+            'low' => 'success',
+            'medium' => 'warning',
+            'critical', 'high' => 'danger',
+            default => 'gray',
+        };
+    }
+
+    private static function reportabilityLabel(?string $status): string
+    {
+        return match ($status) {
+            ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => __('Possible issue'),
+            ReviewReportabilityStatus::UNLIKELY_REPORTABLE => __('Checked'),
+            ReviewReportabilityStatus::NOT_REPORTABLE => __('Not reportable'),
+            default => __('Not checked'),
+        };
+    }
+
+    private static function reportabilityColor(?string $status): string
+    {
+        return match ($status) {
+            ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'warning',
+            ReviewReportabilityStatus::UNLIKELY_REPORTABLE => 'info',
+            ReviewReportabilityStatus::NOT_REPORTABLE => 'success',
+            default => 'gray',
+        };
+    }
+
+    private static function replyNeededLabel(Review $review): string
+    {
+        if ($review->is_answered || $review->has_owner_answer) {
+            return __('No');
+        }
+
+        return $review->latestAnalysisResult?->reply_needed ? __('Yes') : __('No');
+    }
+
+    private static function replyNeededColor(Review $review): string
+    {
+        return self::replyNeededLabel($review) === __('Yes') ? 'warning' : 'gray';
     }
 
     private static function analysisSourceForReview(Review $review): ReviewAnalysisSource

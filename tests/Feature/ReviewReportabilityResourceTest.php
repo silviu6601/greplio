@@ -112,18 +112,18 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->assertStringNotContainsString('api_key', $viewSource);
     }
 
-    public function test_reviews_resource_has_low_rating_reportability_action_and_filter(): void
+    public function test_reviews_resource_keeps_reportability_filter_but_not_reportability_row_actions(): void
     {
         $source = file_get_contents((new ReflectionClass(ReviewResource::class))->getFileName());
 
         $this->assertStringContainsString("Filter::make('low_rating_reportability_needed')", $source);
-        $this->assertStringContainsString("Action::make('checkReportability')", $source);
-        $this->assertStringContainsString("Action::make('viewReportability')", $source);
-        $this->assertStringContainsString('ReviewReportabilityService $service', $source);
         $this->assertStringContainsString('latestReportabilityAnalysis', $source);
-        $this->assertStringContainsString('Possible policy issue', $source);
-        $this->assertStringContainsString('Human review needed', $source);
-        $this->assertStringContainsString('Reportability checked', $source);
+        $this->assertStringContainsString('Possible issue', $source);
+        $this->assertStringContainsString('Not reportable', $source);
+        $this->assertStringNotContainsString("Action::make('checkReportability')", $source);
+        $this->assertStringNotContainsString("Action::make('viewReportability')", $source);
+        $this->assertStringNotContainsString('ReviewReportabilityService $service', $source);
+        $this->assertStringNotContainsString('Reportability: possible', $source);
     }
 
     public function test_no_automatic_google_reporting_is_declared(): void

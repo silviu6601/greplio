@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Constants\ReviewReplyDraftStatus;
+use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewRiskCategory;
 use App\Constants\ReviewRiskSeverity;
@@ -10,17 +11,161 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\Pages\ListReviewReplyDrafts;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
+use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Models\Location;
 use App\Models\Review;
+use App\Models\ReviewAnalysisResult;
 use App\Models\ReviewReplyDraft;
+use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewRiskAlert;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
+use ReflectionClass;
 
 class FilamentReviewUiFoundationTest extends FeatureTest
 {
+    public function test_reviews_table_default_view_is_a_customer_facing_review_inbox(): void
+    {
+        Http::fake();
+
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Downtown Office',
+        ]);
+        $olderReview = Review::factory()->create([
+            'location_id' => $location->id,
+            'provider_slug' => 'dataforseo',
+            'reviewer_name' => 'Private Reviewer',
+            'review_text' => '',
+            'rating' => 2,
+            'reviewed_at' => now()->subDays(2),
+            'is_answered' => true,
+            'has_owner_answer' => true,
+        ]);
+        $newerReview = Review::factory()->create([
+            'location_id' => $location->id,
+            'provider_slug' => 'dataforseo',
+            'reviewer_name' => 'Hidden Customer',
+            'review_text' => 'Newest visible review text.',
+            'rating' => 5,
+            'reviewed_at' => now(),
+        ]);
+
+        ReviewAnalysisResult::factory()->create([
+            'review_id' => $newerReview->id,
+            'risk_level' => 'medium',
+            'reply_needed' => true,
+            'analyzed_at' => now(),
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'review_id' => $olderReview->id,
+            'risk_level' => 'critical',
+            'reply_needed' => true,
+            'analyzed_at' => now(),
+        ]);
+        ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => $newerReview->id,
+            'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(ListReviews::class)
+            ->assertSee('Location')
+            ->assertSee('Rating')
+            ->assertSee('Review')
+            ->assertSee('Analysis Risk')
+            ->assertSee('Reportability')
+            ->assertSee('Reply Needed')
+            ->assertSee('Actions')
+            ->assertSee('Downtown Office')
+            ->assertSee('Newest visible review text.')
+            ->assertSee('No written review')
+            ->assertSee('Medium')
+            ->assertSee('Critical')
+            ->assertSee('Possible issue')
+            ->assertSee('Not checked')
+            ->assertSee('Yes')
+            ->assertSee('No')
+            ->assertSeeInOrder(['Newest visible review text.', 'No written review'])
+            ->assertDontSee('Private Reviewer')
+            ->assertDontSee('Hidden Customer')
+            ->assertDontSee('dataforseo')
+            ->assertDontSee('Check reportability')
+            ->assertDontSee('Reportability: possible');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_reviews_table_columns_badges_and_actions_are_configured_for_default_inbox(): void
+    {
+        $source = file_get_contents((new ReflectionClass(ReviewResource::class))->getFileName());
+
+        $this->assertMatchesRegularExpression(
+            "/TextColumn::make\\('location\\.name'\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('latestAnalysisResult\\.risk_level'\\).*TextColumn::make\\('latestReportabilityAnalysis\\.status'\\).*TextColumn::make\\('reply_needed_display'\\).*ActionGroup::make/s",
+            $source,
+        );
+
+        foreach ([
+            "->label(__('Source'))",
+            '->toggleable(isToggledHiddenByDefault: true)',
+            "TextColumn::make('reviewer_name')",
+            "TextColumn::make('reviewed_at')",
+            "IconColumn::make('is_answered')",
+            "IconColumn::make('is_risky')",
+            "TextColumn::make('risk_score')",
+            "TextColumn::make('sentiment')",
+            "TextColumn::make('latestAnalysisResult.analyzed_at')",
+            "defaultSort('reviewed_at', 'desc')",
+            'No written review',
+            'self::analysisRiskLabel',
+            'self::analysisRiskColor',
+            "'low' => 'success'",
+            "'medium' => 'warning'",
+            "'critical', 'high' => 'danger'",
+            "default => 'gray'",
+            'self::reportabilityLabel',
+            'Possible issue',
+            'Checked',
+            'Not checked',
+            'Not reportable',
+            'self::replyNeededLabel',
+            'ActionGroup::make',
+            "->label(__('Actions'))",
+            "->icon('heroicon-o-ellipsis-vertical')",
+            '->iconButton()',
+            'ViewAction::make()',
+            "Action::make('openOriginalReview')",
+            "Action::make('viewReplyDrafts')",
+            'DeleteAction::make()',
+            "auth()->user()?->can('delete', \$record)",
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $source);
+        }
+
+        foreach ([
+            "Action::make('checkReportability')",
+            "Action::make('viewReportability')",
+            'ReviewReportabilityService $service',
+            'Reportability: possible',
+            'Possible policy issue',
+            'Human review needed',
+            "TextColumn::make('status')",
+            "->label(__('Provider'))",
+        ] as $unexpected) {
+            $this->assertStringNotContainsString($unexpected, $source);
+        }
+    }
+
     public function test_review_resource_query_is_tenant_scoped_for_ui(): void
     {
         [$tenantA, $tenantB, $user] = $this->createTenantIsolationFixture([
