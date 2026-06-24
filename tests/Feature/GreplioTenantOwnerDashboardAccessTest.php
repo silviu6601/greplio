@@ -55,7 +55,7 @@ class GreplioTenantOwnerDashboardAccessTest extends FeatureTest
 
         $this->assertTrue(BusinessProfileSyncRunResource::canAccess());
         $this->assertFalse(BusinessProfileSnapshotResource::shouldRegisterNavigation());
-        $this->assertFalse(BusinessProfileSyncRunResource::shouldRegisterNavigation());
+        $this->assertTrue(BusinessProfileSyncRunResource::shouldRegisterNavigation());
         $this->assertTrue(app(LocationAccessService::class)->canViewAllLocations($owner, $tenant));
         $this->assertSame(0, $tenant->locations()->count());
     }

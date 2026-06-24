@@ -241,7 +241,12 @@ class ReviewSyncRunResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Review Management');
+        return __('Settings');
+    }
+
+    public static function getNavigationParentItem(): ?string
+    {
+        return __('Advanced Monitoring');
     }
 
     public static function getNavigationBadge(): ?string
@@ -265,16 +270,16 @@ class ReviewSyncRunResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Review Syncs');
+        return __('Review Import History');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Review Syncs');
+        return __('Review Import History');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Review Sync');
+        return __('Review Import History');
     }
 }

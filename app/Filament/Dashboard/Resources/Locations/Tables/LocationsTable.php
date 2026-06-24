@@ -169,11 +169,11 @@ class LocationsTable
                         __('Review and business profile syncs queued'),
                     )),
                 Action::make('viewReviewSyncs')
-                    ->label(__('Review Syncs'))
+                    ->label(__('Review Import History'))
                     ->icon('heroicon-o-clock')
                     ->url(fn (): string => ReviewSyncRunResource::getUrl('index')),
                 Action::make('viewProfileSyncs')
-                    ->label(__('Google monitoring'))
+                    ->label(__('Google Profile Data Updates'))
                     ->icon('heroicon-o-queue-list')
                     ->url(fn (): string => BusinessProfileSyncRunResource::getUrl('index')),
                 Action::make('seoSuggestions')

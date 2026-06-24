@@ -220,14 +220,14 @@ class BusinessProfileSyncRunResource extends Resource
         );
     }
 
-    public static function shouldRegisterNavigation(): bool
-    {
-        return false;
-    }
-
     public static function getNavigationGroup(): ?string
     {
-        return __('Locations');
+        return __('Settings');
+    }
+
+    public static function getNavigationParentItem(): ?string
+    {
+        return __('Advanced Monitoring');
     }
 
     public static function getNavigationBadge(): ?string
@@ -251,16 +251,16 @@ class BusinessProfileSyncRunResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Google monitoring');
+        return __('Google Profile Data Updates');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Google monitoring');
+        return __('Google Profile Data Updates');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Google monitoring');
+        return __('Google Profile Data Update');
     }
 }

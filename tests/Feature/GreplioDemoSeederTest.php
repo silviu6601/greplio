@@ -261,9 +261,9 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'Reply Drafts',
             ],
             ReviewSyncRunResource::class => [
-                'group' => 'Review Management',
-                'label' => 'Review Syncs',
-                'plural' => 'Review Syncs',
+                'group' => 'Settings',
+                'label' => 'Review Import History',
+                'plural' => 'Review Import History',
             ],
             LocationResource::class => [
                 'group' => null,
@@ -276,9 +276,9 @@ class GreplioDemoSeederTest extends FeatureTest
                 'plural' => 'Google Profile Data',
             ],
             BusinessProfileSyncRunResource::class => [
-                'group' => 'Locations',
-                'label' => 'Google monitoring',
-                'plural' => 'Google monitoring',
+                'group' => 'Settings',
+                'label' => 'Google Profile Data Updates',
+                'plural' => 'Google Profile Data Updates',
             ],
             ReviewRequestAssetResource::class => [
                 'group' => 'Growth Assets',

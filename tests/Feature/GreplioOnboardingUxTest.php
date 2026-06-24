@@ -374,7 +374,7 @@ class GreplioOnboardingUxTest extends FeatureTest
             app_path('Filament/Dashboard/Resources/Locations/Pages/ListLocations.php') => 'Manage the places Greplio monitors and their Google review links.',
             app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Pages/ListBusinessProfileSnapshots.php') => 'View the latest public Google profile data Greplio uses for ratings, review totals, and monitoring status.',
             (new ReflectionClass(BusinessProfileSnapshotResource::class))->getFileName() => 'Google Profile Data',
-            (new ReflectionClass(BusinessProfileSyncRunResource::class))->getFileName() => 'Google monitoring',
+            (new ReflectionClass(BusinessProfileSyncRunResource::class))->getFileName() => 'Google Profile Data Updates',
             app_path('Filament/Dashboard/Resources/ReviewRequestAssets/Pages/ListReviewRequestAssets.php') => 'Create QR signs and cards that ask customers for honest feedback.',
             app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/Pages/ListReviewRequestCampaigns.php') => 'Optional and safe to skip while you use QR assets first.',
             app_path('Filament/Dashboard/Resources/ReputationTasks/Pages/ListReputationTasks.php') => 'Assign and track reputation, review, and Google profile tasks for your team.',

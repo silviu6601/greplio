@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\AlertNotificationDeliveryResource;
+use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
 use App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
+use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\ReviewRequestAssetResource;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\ReviewRequestRecipients\ReviewRequestRecipientResource;
@@ -16,9 +18,11 @@ use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestS
 use App\Filament\Dashboard\Resources\ReviewRequestTemplates\ReviewRequestTemplateResource;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Providers\Filament\DashboardPanelProvider;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
 
@@ -46,6 +50,40 @@ class GreplioNavigationSmokeTest extends FeatureTest
         $this->assertSame('QR Review Assets', ReviewRequestAssetResource::getNavigationLabel());
     }
 
+    public function test_sync_history_navigation_lives_under_advanced_monitoring(): void
+    {
+        $tenant = $this->createTenant();
+        $admin = $this->admin($tenant);
+        $this->actingAsDashboardUser($admin, $tenant);
+
+        $this->assertSame('Review Management', ReviewResource::getNavigationGroup());
+        $this->assertSame('Review Management', ReviewReportabilityAnalysisResource::getNavigationGroup());
+        $this->assertSame('Review Management', ReviewRiskAlertResource::getNavigationGroup());
+        $this->assertSame('Review Management', ReviewReplyDraftResource::getNavigationGroup());
+
+        $this->assertSame('Settings', ReviewSyncRunResource::getNavigationGroup());
+        $this->assertSame('Advanced Monitoring', ReviewSyncRunResource::getNavigationParentItem());
+        $this->assertSame('Review Import History', ReviewSyncRunResource::getNavigationLabel());
+        $this->assertSame('Settings', BusinessProfileSyncRunResource::getNavigationGroup());
+        $this->assertSame('Advanced Monitoring', BusinessProfileSyncRunResource::getNavigationParentItem());
+        $this->assertSame('Google Profile Data Updates', BusinessProfileSyncRunResource::getNavigationLabel());
+
+        $this->assertStringNotContainsString('DataForSEO', ReviewSyncRunResource::getNavigationLabel().BusinessProfileSyncRunResource::getNavigationLabel());
+        $this->assertStringNotContainsString('Provider', ReviewSyncRunResource::getNavigationLabel().BusinessProfileSyncRunResource::getNavigationLabel());
+        $this->assertStringNotContainsString('Debug', ReviewSyncRunResource::getNavigationLabel().BusinessProfileSyncRunResource::getNavigationLabel());
+        $this->assertNotSame('Review Management', ReviewSyncRunResource::getNavigationGroup());
+        $this->assertNotSame('Locations', BusinessProfileSyncRunResource::getNavigationGroup());
+        $this->assertStringContainsString(
+            "NavigationItem::make(__('Advanced Monitoring'))",
+            file_get_contents((new \ReflectionClass(DashboardPanelProvider::class))->getFileName()),
+        );
+
+        $this->get(ReviewSyncRunResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful();
+        $this->get(BusinessProfileSyncRunResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful();
+    }
+
     private function admin(Tenant $tenant): User
     {
         $admin = $this->createUser($tenant, [
@@ -55,6 +93,7 @@ class GreplioNavigationSmokeTest extends FeatureTest
             TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
             TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUESTS,
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_REQUEST_SETTINGS,

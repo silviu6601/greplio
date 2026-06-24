@@ -21,6 +21,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -130,6 +131,12 @@ class DashboardPanelProvider extends PanelProvider
                 NavigationGroup::make()
                     ->label(__('Documentation'))
                     ->collapsed(),
+            ])
+            ->navigationItems([
+                NavigationItem::make(__('Advanced Monitoring'))
+                    ->group(__('Settings'))
+                    ->icon('heroicon-o-adjustments-horizontal')
+                    ->sort(40),
             ])
             ->renderHook(
                 PanelsRenderHook::BODY_START,
