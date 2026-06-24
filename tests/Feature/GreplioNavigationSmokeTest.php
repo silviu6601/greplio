@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\AdvancedMonitoring;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\AlertNotificationDeliveryResource;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
@@ -22,7 +23,6 @@ use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Providers\Filament\DashboardPanelProvider;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
 
@@ -61,23 +61,26 @@ class GreplioNavigationSmokeTest extends FeatureTest
         $this->assertSame('Review Management', ReviewRiskAlertResource::getNavigationGroup());
         $this->assertSame('Review Management', ReviewReplyDraftResource::getNavigationGroup());
 
-        $this->assertSame('Settings', ReviewSyncRunResource::getNavigationGroup());
-        $this->assertSame('Advanced Monitoring', ReviewSyncRunResource::getNavigationParentItem());
+        $this->assertSame('Settings', AdvancedMonitoring::getNavigationGroup());
+        $this->assertSame('Advanced Monitoring', AdvancedMonitoring::getNavigationLabel());
+        $this->assertFalse(ReviewSyncRunResource::shouldRegisterNavigation());
         $this->assertSame('Review Import History', ReviewSyncRunResource::getNavigationLabel());
-        $this->assertSame('Settings', BusinessProfileSyncRunResource::getNavigationGroup());
-        $this->assertSame('Advanced Monitoring', BusinessProfileSyncRunResource::getNavigationParentItem());
+        $this->assertFalse(BusinessProfileSyncRunResource::shouldRegisterNavigation());
         $this->assertSame('Google Profile Data Updates', BusinessProfileSyncRunResource::getNavigationLabel());
 
-        $this->assertStringNotContainsString('DataForSEO', ReviewSyncRunResource::getNavigationLabel().BusinessProfileSyncRunResource::getNavigationLabel());
-        $this->assertStringNotContainsString('Provider', ReviewSyncRunResource::getNavigationLabel().BusinessProfileSyncRunResource::getNavigationLabel());
-        $this->assertStringNotContainsString('Debug', ReviewSyncRunResource::getNavigationLabel().BusinessProfileSyncRunResource::getNavigationLabel());
+        $navigationLabels = AdvancedMonitoring::getNavigationLabel().ReviewSyncRunResource::getNavigationLabel().BusinessProfileSyncRunResource::getNavigationLabel();
+        $this->assertStringNotContainsString('DataForSEO', $navigationLabels);
+        $this->assertStringNotContainsString('Provider', $navigationLabels);
+        $this->assertStringNotContainsString('Debug', $navigationLabels);
         $this->assertNotSame('Review Management', ReviewSyncRunResource::getNavigationGroup());
         $this->assertNotSame('Locations', BusinessProfileSyncRunResource::getNavigationGroup());
-        $this->assertStringContainsString(
-            "NavigationItem::make(__('Advanced Monitoring'))",
-            file_get_contents((new \ReflectionClass(DashboardPanelProvider::class))->getFileName()),
-        );
 
+        $this->get(AdvancedMonitoring::getUrl([], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee('Review Import History')
+            ->assertSee('View review import runs, statuses, and troubleshooting history.')
+            ->assertSee('Google Profile Data Updates')
+            ->assertSee('View Google profile data update runs and troubleshooting history.');
         $this->get(ReviewSyncRunResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful();
         $this->get(BusinessProfileSyncRunResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))

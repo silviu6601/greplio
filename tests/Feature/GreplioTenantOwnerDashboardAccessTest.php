@@ -6,6 +6,7 @@ use App\Constants\ProfileSyncFrequency;
 use App\Constants\ReviewSyncFrequency;
 use App\Constants\SubscriptionStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Pages\AdvancedMonitoring;
 use App\Filament\Dashboard\Pages\GreplioDocumentation;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Pages\SetupGreplio;
@@ -53,9 +54,10 @@ class GreplioTenantOwnerDashboardAccessTest extends FeatureTest
             $this->assertTrue($resource::canAccess(), $resource);
         }
 
+        $this->assertTrue(AdvancedMonitoring::canAccess());
         $this->assertTrue(BusinessProfileSyncRunResource::canAccess());
         $this->assertFalse(BusinessProfileSnapshotResource::shouldRegisterNavigation());
-        $this->assertTrue(BusinessProfileSyncRunResource::shouldRegisterNavigation());
+        $this->assertFalse(BusinessProfileSyncRunResource::shouldRegisterNavigation());
         $this->assertTrue(app(LocationAccessService::class)->canViewAllLocations($owner, $tenant));
         $this->assertSame(0, $tenant->locations()->count());
     }

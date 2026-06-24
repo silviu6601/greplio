@@ -239,6 +239,11 @@ class ReviewSyncRunResource extends Resource
         );
     }
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function getNavigationGroup(): ?string
     {
         return __('Settings');
