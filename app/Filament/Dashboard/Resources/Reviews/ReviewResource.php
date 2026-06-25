@@ -79,6 +79,7 @@ class ReviewResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('rating')
                     ->label(__('Rating'))
+                    ->tooltip(__('Google star rating for the review.'))
                     ->sortable()
                     ->formatStateUsing(fn (int $state, Review $record): string => "{$state}/{$record->rating_max}"),
                 TextColumn::make('reviewer_name')
@@ -88,6 +89,7 @@ class ReviewResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('review_text')
                     ->label(__('Review'))
+                    ->tooltip(__('Customer review text imported from Google.'))
                     ->state(fn (Review $record): string => filled($record->review_text)
                         ? (string) $record->review_text
                         : __('No written review'))
@@ -117,16 +119,19 @@ class ReviewResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('latestAnalysisResult.risk_level')
                     ->label(__('Analysis Risk'))
+                    ->tooltip(__('AI risk level based on review content and business impact.'))
                     ->state(fn (Review $record): string => self::analysisRiskLabel($record->latestAnalysisResult?->risk_level))
                     ->badge()
                     ->color(fn (Review $record): string => self::analysisRiskColor($record->latestAnalysisResult?->risk_level)),
                 TextColumn::make('latestReportabilityAnalysis.status')
                     ->label(__('Reportability'))
+                    ->tooltip(__('Shows whether this review may need Google policy review.'))
                     ->state(fn (Review $record): string => self::reportabilityLabel($record->latestReportabilityAnalysis?->status))
                     ->badge()
                     ->color(fn (Review $record): string => self::reportabilityColor($record->latestReportabilityAnalysis?->status)),
                 TextColumn::make('reply_needed_display')
                     ->label(__('Reply Needed'))
+                    ->tooltip(__('Shows whether this review may need a public reply.'))
                     ->state(fn (Review $record): string => self::replyNeededLabel($record))
                     ->badge()
                     ->color(fn (Review $record): string => self::replyNeededColor($record)),

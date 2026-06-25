@@ -29,9 +29,15 @@ class ReviewInfolist
                             ->dateTime(config('app.datetime_format'))
                             ->placeholder('-'),
                         TextEntry::make('provider_slug')
-                            ->label(__('Provider'))
+                            ->label(__('Source'))
                             ->badge()
-                            ->placeholder('-'),
+                            ->placeholder('-')
+                            ->formatStateUsing(fn (?string $state): string => match ($state) {
+                                'dataforseo', 'google-business-profile' => __('Google'),
+                                'fake' => __('Demo'),
+                                null, '' => __('Unknown'),
+                                default => __(str($state)->replace(['-', '_'], ' ')->headline()->toString()),
+                            }),
                         TextEntry::make('sentiment')
                             ->label(__('Sentiment'))
                             ->badge()

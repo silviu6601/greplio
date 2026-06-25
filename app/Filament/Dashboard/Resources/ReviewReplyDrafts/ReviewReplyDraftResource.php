@@ -20,6 +20,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
@@ -30,7 +31,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -46,7 +46,7 @@ class ReviewReplyDraftResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 20;
 
     public static function form(Schema $schema): Schema
     {
@@ -63,29 +63,32 @@ class ReviewReplyDraftResource extends Resource
     {
         return $table
             ->columns([
-                ViewColumn::make('quick_actions')
-                    ->label('')
-                    ->view('filament.dashboard.review-reply-drafts.quick-actions')
-                    ->width('1%')
-                    ->alignCenter(),
                 TextColumn::make('location.name')
                     ->label(__('Location'))
                     ->tooltip(__('The monitored location this item belongs to.'))
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('review.review_text')
-                    ->label(__('Review'))
-                    ->limit(80)
-                    ->tooltip(fn (ReviewReplyDraft $record): string => str((string) $record->review?->review_text)->limit(300)->toString())
-                    ->searchable(),
                 TextColumn::make('review.rating')
                     ->label(__('Rating'))
+                    ->tooltip(__('Google star rating for the review.'))
                     ->state(fn (ReviewReplyDraft $record): string => $record->review === null ? '-' : "{$record->review->rating}/{$record->review->rating_max}")
                     ->sortable(),
+                TextColumn::make('review.review_text')
+                    ->label(__('Review'))
+                    ->state(fn (ReviewReplyDraft $record): string => filled($record->review?->review_text)
+                        ? (string) $record->review?->review_text
+                        : __('No written review'))
+                    ->limit(80)
+                    ->tooltip(fn (ReviewReplyDraft $record): string => filled($record->review?->review_text)
+                        ? str((string) $record->review?->review_text)->limit(300)->toString()
+                        : __('No written review'))
+                    ->searchable(),
                 TextColumn::make('draft_text')
                     ->label(__('Draft'))
+                    ->tooltip(fn (ReviewReplyDraft $record): string => filled($record->draft_text)
+                        ? str((string) $record->draft_text)->limit(300)->toString()
+                        : __('No draft text available yet.'))
                     ->limit(100)
-                    ->tooltip(fn (ReviewReplyDraft $record): string => str((string) $record->draft_text)->limit(300)->toString())
                     ->searchable(),
                 TextColumn::make('source')
                     ->label(__('Source'))
@@ -95,10 +98,10 @@ class ReviewReplyDraftResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')
                     ->label(__('Status'))
-                    ->tooltip(__('Drafts require human review before publishing.'))
+                    ->tooltip(__('Shows the current review state for this AI-assisted reply draft.'))
                     ->badge()
                     ->color(fn (string $state): string => self::draftStatusColor($state))
-                    ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString()))
+                    ->formatStateUsing(fn (string $state): string => self::draftStatusLabel($state))
                     ->sortable(),
                 TextColumn::make('publish_status')
                     ->label(__('Publish Status'))
@@ -146,8 +149,16 @@ class ReviewReplyDraftResource extends Resource
                     ]),
             ])
             ->recordActions([
-                ...self::primaryRowActions(),
-                self::secondaryRowActionGroup(),
+                ActionGroup::make([
+                    ...self::primaryRowActions(),
+                    ...self::secondaryRowActions(),
+                    DeleteAction::make()
+                        ->label(__('Delete Draft'))
+                        ->visible(fn (ReviewReplyDraft $record): bool => auth()->user()?->can('delete', $record) ?? false),
+                ])
+                    ->label(__('Actions'))
+                    ->icon('heroicon-o-ellipsis-vertical')
+                    ->iconButton(),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
@@ -302,19 +313,11 @@ class ReviewReplyDraftResource extends Resource
     {
         return [
             ViewAction::make(),
-            self::viewFullDraftAction(),
             self::copyDraftAction('copyDraft'),
             self::openOriginalReviewAction(),
+            self::viewFullDraftAction(),
             self::editDraftAction(),
         ];
-    }
-
-    private static function secondaryRowActionGroup(): ActionGroup
-    {
-        return ActionGroup::make(self::secondaryRowActions())
-            ->label(__('Reply draft actions'))
-            ->icon('heroicon-o-ellipsis-vertical')
-            ->iconButton();
     }
 
     /**
@@ -382,7 +385,7 @@ class ReviewReplyDraftResource extends Resource
                 ->visible(fn (): bool => self::canManageReviewDrafts())
                 ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service) => $service->regenerate($record, auth()->user(), Filament::getTenant())),
             Action::make('approve')
-                ->label(__('Approve'))
+                ->label(__('Mark Reviewed'))
                 ->icon('heroicon-o-hand-thumb-up')
                 ->visible(fn (ReviewReplyDraft $record): bool => $record->status !== ReviewReplyDraftStatus::APPROVED && self::canManageReviewDrafts())
                 ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service) => $service->approve($record, auth()->user(), Filament::getTenant())),
@@ -724,10 +727,24 @@ class ReviewReplyDraftResource extends Resource
             ReviewReplyDraftStatus::APPROVED => 'success',
             ReviewReplyDraftStatus::PENDING_REVIEW,
             ReviewReplyDraftStatus::NEEDS_APPROVAL => 'warning',
-            ReviewReplyDraftStatus::NEEDS_CHANGES => 'warning',
+            ReviewReplyDraftStatus::NEEDS_CHANGES,
             ReviewReplyDraftStatus::REJECTED => 'danger',
             ReviewReplyDraftStatus::ARCHIVED => 'gray',
             default => 'gray',
+        };
+    }
+
+    private static function draftStatusLabel(string $status): string
+    {
+        return match ($status) {
+            ReviewReplyDraftStatus::APPROVED => __('Ready'),
+            ReviewReplyDraftStatus::ARCHIVED => __('Reviewed'),
+            ReviewReplyDraftStatus::NEEDS_CHANGES,
+            ReviewReplyDraftStatus::REJECTED => __('Needs edit'),
+            ReviewReplyDraftStatus::PENDING_REVIEW,
+            ReviewReplyDraftStatus::NEEDS_APPROVAL,
+            ReviewReplyDraftStatus::DRAFT => __('Needs approval'),
+            default => __(str($status)->headline()->toString()),
         };
     }
 

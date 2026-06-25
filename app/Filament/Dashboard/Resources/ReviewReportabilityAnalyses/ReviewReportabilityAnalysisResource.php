@@ -45,7 +45,7 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFlag;
 
-    protected static ?int $navigationSort = 15;
+    protected static ?int $navigationSort = 40;
 
     public static function form(Schema $schema): Schema
     {
@@ -62,17 +62,23 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->sortable(),
                 TextColumn::make('rating')
                     ->label(__('Rating'))
+                    ->tooltip(__('Google star rating for the review.'))
                     ->sortable()
                     ->formatStateUsing(fn (int $state): string => "{$state}/5"),
                 TextColumn::make('review.review_text')
                     ->label(__('Review Preview'))
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => filled($record->review?->review_text)
+                        ? (string) $record->review?->review_text
+                        : __('No written review'))
+                    ->tooltip(__('Customer review text imported from Google.'))
                     ->limit(90)
                     ->searchable(),
                 TextColumn::make('status')
                     ->label(__('Status'))
+                    ->tooltip(__('Current Google policy review workflow state.'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => self::optionLabel(ReviewReportabilityStatus::options(), $state))
-                    ->color(fn (?string $state): string => self::statusColor($state))
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => self::workflowStatusLabel($record))
+                    ->color(fn (ReviewReportabilityAnalysis $record): string => self::workflowStatusColor($record))
                     ->sortable(),
                 TextColumn::make('recommended_policy_category')
                     ->label(__('Category'))
@@ -84,19 +90,27 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => self::optionLabel(ReviewReportabilityConfidence::options(), $state))
                     ->color(fn (?string $state): string => self::confidenceColor($state))
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('recommended_google_reason')
                     ->label(__('Google Reason'))
+                    ->tooltip(__('The Google policy reason that may apply.'))
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => filled($record->recommended_google_reason)
+                        ? str((string) $record->recommended_google_reason)->limit(90)->toString()
+                        : '-')
                     ->limit(48),
                 TextColumn::make('report_status')
                     ->label(__('Manual Report Status'))
+                    ->tooltip(__('Tracks whether your team has reported or resolved this item.'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => self::optionLabel(ReviewReportStatus::options(), $state))
+                    ->formatStateUsing(fn (?string $state): string => self::reportStatusLabel($state))
+                    ->color(fn (?string $state): string => self::reportStatusColor($state))
                     ->sortable(),
                 TextColumn::make('created_at')
                     ->label(__('Analyzed At'))
                     ->dateTime(config('app.datetime_format'))
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('original_review_url_present')
                     ->label(__('Original Link'))
                     ->boolean()
@@ -142,16 +156,20 @@ class ReviewReportabilityAnalysisResource extends Resource
                         ->when($data['created_until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('created_at', '<=', $date))),
             ])
             ->recordActions([
-                self::analyzeAction('reanalyze'),
-                self::detailsAction(),
-                self::openOriginalReviewAction(),
-                self::copySuggestedReportNoteAction(),
-                self::copySuggestedPublicResponseAction(),
                 ActionGroup::make([
+                    self::detailsAction(),
+                    self::analyzeAction('reanalyze'),
+                    self::openOriginalReviewAction(),
+                    self::copySuggestedReportNoteAction(),
+                    self::copySuggestedPublicResponseAction(),
                     self::markManuallyReportedAction(),
+                    self::markRemovedResolvedAction(),
                     self::updateReportStatusAction(),
                     self::deleteAnalysisAction(),
-                ])->icon('heroicon-o-ellipsis-vertical')->iconButton(),
+                ])
+                    ->label(__('Actions'))
+                    ->icon('heroicon-o-ellipsis-vertical')
+                    ->iconButton(),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
@@ -477,6 +495,20 @@ class ReviewReportabilityAnalysisResource extends Resource
             });
     }
 
+    private static function markRemovedResolvedAction(string $name = 'markRemovedResolved'): Action
+    {
+        return Action::make($name)
+            ->label(__('Mark Removed / Resolved'))
+            ->icon('heroicon-o-check-circle')
+            ->color('success')
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->report_status !== ReviewReportStatus::REMOVED)
+            ->requiresConfirmation()
+            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
+                $service->updateReportStatus($record, ReviewReportStatus::REMOVED, auth()->user());
+                Notification::make()->success()->title(__('Review marked removed or resolved.'))->send();
+            });
+    }
+
     private static function deleteAnalysisAction(): Action
     {
         return Action::make('deleteAnalysis')
@@ -573,13 +605,74 @@ class ReviewReportabilityAnalysisResource extends Resource
         return $state === null ? '-' : (string) ($options[$state] ?? str($state)->headline());
     }
 
+    private static function statusLabel(?string $state): string
+    {
+        return match ($state) {
+            ReviewReportabilityStatus::NOT_CHECKED => __('Needs review'),
+            ReviewReportabilityStatus::LIKELY_REPORTABLE => __('Likely reportable'),
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE => __('Possibly reportable'),
+            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => __('Human review'),
+            ReviewReportabilityStatus::UNLIKELY_REPORTABLE,
+            ReviewReportabilityStatus::NOT_REPORTABLE => __('Not reportable'),
+            default => __('Needs review'),
+        };
+    }
+
+    private static function workflowStatusLabel(ReviewReportabilityAnalysis $record): string
+    {
+        if (in_array($record->report_status, [ReviewReportStatus::REMOVED, ReviewReportStatus::NO_ACTION], true)) {
+            return __('Removed / resolved');
+        }
+
+        if ($record->manually_reported_at !== null || $record->report_status === ReviewReportStatus::REPORTED_MANUALLY) {
+            return __('Reported manually');
+        }
+
+        return self::statusLabel($record->status);
+    }
+
+    private static function workflowStatusColor(ReviewReportabilityAnalysis $record): string
+    {
+        if (in_array($record->report_status, [ReviewReportStatus::REMOVED, ReviewReportStatus::NO_ACTION], true) || $record->manually_reported_at !== null) {
+            return 'success';
+        }
+
+        return self::statusColor($record->status);
+    }
+
     private static function statusColor(?string $state): string
     {
         return match ($state) {
-            ReviewReportabilityStatus::LIKELY_REPORTABLE => 'success',
+            ReviewReportabilityStatus::NOT_CHECKED => 'warning',
+            ReviewReportabilityStatus::LIKELY_REPORTABLE => 'danger',
             ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'warning',
-            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'danger',
-            ReviewReportabilityStatus::UNLIKELY_REPORTABLE => 'info',
+            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'info',
+            ReviewReportabilityStatus::UNLIKELY_REPORTABLE,
+            ReviewReportabilityStatus::NOT_REPORTABLE => 'gray',
+            default => 'gray',
+        };
+    }
+
+    private static function reportStatusLabel(?string $state): string
+    {
+        return match ($state) {
+            ReviewReportStatus::REPORTED_MANUALLY => __('Reported'),
+            ReviewReportStatus::REMOVED => __('Removed'),
+            ReviewReportStatus::REJECTED_BY_GOOGLE => __('Rejected'),
+            ReviewReportStatus::APPEALED => __('Needs follow-up'),
+            ReviewReportStatus::NO_ACTION => __('Removed / resolved'),
+            default => __('Not reported'),
+        };
+    }
+
+    private static function reportStatusColor(?string $state): string
+    {
+        return match ($state) {
+            ReviewReportStatus::REPORTED_MANUALLY => 'info',
+            ReviewReportStatus::REMOVED,
+            ReviewReportStatus::NO_ACTION => 'success',
+            ReviewReportStatus::REJECTED_BY_GOOGLE => 'danger',
+            ReviewReportStatus::APPEALED => 'warning',
             default => 'gray',
         };
     }

@@ -46,14 +46,6 @@ class ListReviewReportabilityAnalyses extends ListRecords
                         ])
                         ->default(3)
                         ->required(),
-                    Select::make('provider')
-                        ->label(__('Provider'))
-                        ->options([
-                            '' => __('Auto'),
-                            'deterministic' => __('Deterministic'),
-                            'openai' => __('OpenAI if enabled'),
-                        ])
-                        ->default(''),
                 ])
                 ->action(function (array $data, ReviewReportabilityService $service): void {
                     $counts = $service->emptyCounts();
@@ -67,7 +59,7 @@ class ListReviewReportabilityAnalyses extends ListRecords
                         $locationCounts = $service->analyzeLowRatingReviewsForLocation($location, [
                             'rating_max' => (int) $data['rating_max'],
                             'force' => true,
-                            'provider' => filled($data['provider'] ?? null) ? (string) $data['provider'] : null,
+                            'provider' => null,
                         ]);
 
                         foreach ($counts as $key => $value) {

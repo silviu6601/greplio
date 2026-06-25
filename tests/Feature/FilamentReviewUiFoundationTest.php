@@ -10,6 +10,7 @@ use App\Constants\ReviewRiskSeverity;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\Pages\ListReviewReplyDrafts;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
+use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
@@ -263,6 +264,55 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertSame(ReviewReplyDraftStatus::DRAFT, $draft->refresh()->status);
 
         Http::assertNothingSent();
+    }
+
+    public function test_review_management_resources_have_clear_default_tables_navigation_and_grouped_actions(): void
+    {
+        $reviewsSource = file_get_contents((new ReflectionClass(ReviewResource::class))->getFileName());
+        $replyDraftsSource = file_get_contents((new ReflectionClass(ReviewReplyDraftResource::class))->getFileName());
+        $riskAlertsSource = file_get_contents((new ReflectionClass(ReviewRiskAlertResource::class))->getFileName());
+        $reportabilitySource = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
+
+        $this->assertMatchesRegularExpression('/ReviewResource.*navigationSort = 10/s', $reviewsSource);
+        $this->assertMatchesRegularExpression('/ReviewReplyDraftResource.*navigationSort = 20/s', $replyDraftsSource);
+        $this->assertMatchesRegularExpression('/ReviewRiskAlertResource.*navigationSort = 30/s', $riskAlertsSource);
+        $this->assertMatchesRegularExpression('/ReviewReportabilityAnalysisResource.*navigationSort = 40/s', $reportabilitySource);
+
+        $this->assertMatchesRegularExpression("/TextColumn::make\\('location\\.name'\\).*TextColumn::make\\('review\\.rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('draft_text'\\).*TextColumn::make\\('status'\\).*ActionGroup::make/s", $replyDraftsSource);
+        $this->assertStringContainsString('No written review', $replyDraftsSource);
+        $this->assertStringContainsString('Shows the current review state for this AI-assisted reply draft.', $replyDraftsSource);
+        $this->assertStringContainsString('Needs approval', $replyDraftsSource);
+        $this->assertStringContainsString('Ready', $replyDraftsSource);
+        $this->assertStringContainsString('Reviewed', $replyDraftsSource);
+        $this->assertStringContainsString('Needs edit', $replyDraftsSource);
+        $this->assertStringContainsString("->label(__('Actions'))", $replyDraftsSource);
+        $this->assertStringContainsString('Delete Draft', $replyDraftsSource);
+
+        $this->assertMatchesRegularExpression("/TextColumn::make\\('location\\.name'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('category'\\).*TextColumn::make\\('severity'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('created_at'\\).*ActionGroup::make/s", $riskAlertsSource);
+        $this->assertStringContainsString('No review text available', $riskAlertsSource);
+        $this->assertStringContainsString('Severity estimates how urgently this issue may need attention.', $riskAlertsSource);
+        $this->assertStringContainsString('Brand risk', $riskAlertsSource);
+        $this->assertStringContainsString('Compliance concern', $riskAlertsSource);
+        $this->assertStringContainsString('Keyword match', $riskAlertsSource);
+        $this->assertStringContainsString("Action::make('openOriginalReview')", $riskAlertsSource);
+        $this->assertStringContainsString("Action::make('viewReplyDrafts')", $riskAlertsSource);
+        $this->assertStringContainsString("->label(__('Actions'))", $riskAlertsSource);
+
+        $this->assertMatchesRegularExpression("/TextColumn::make\\('location\\.name'\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('confidence_level'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*ActionGroup::make/s", $reportabilitySource);
+        $this->assertStringContainsString('Google Reason', $reportabilitySource);
+        $this->assertStringContainsString('The Google policy reason that may apply.', $reportabilitySource);
+        $this->assertStringContainsString('Manual Report Status', $reportabilitySource);
+        $this->assertStringContainsString('Tracks whether your team has reported or resolved this item.', $reportabilitySource);
+        $this->assertStringContainsString('Likely reportable', $reportabilitySource);
+        $this->assertStringContainsString('Possibly reportable', $reportabilitySource);
+        $this->assertStringContainsString('Human review', $reportabilitySource);
+        $this->assertStringContainsString('Not reported', $reportabilitySource);
+        $this->assertStringContainsString('Needs follow-up', $reportabilitySource);
+        $this->assertStringContainsString('reportStatusColor', $reportabilitySource);
+        $this->assertStringContainsString('markRemovedResolvedAction', $reportabilitySource);
+        $this->assertStringContainsString('Mark Removed / Resolved', $reportabilitySource);
+        $this->assertStringContainsString("->label(__('Actions'))", $reportabilitySource);
+        $this->assertStringContainsString('toggleable(isToggledHiddenByDefault: true)', $reportabilitySource);
     }
 
     private function createTenantIsolationFixture(array $tenantPermissions): array

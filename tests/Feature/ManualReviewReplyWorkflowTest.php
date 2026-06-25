@@ -187,48 +187,33 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
         $this->assertStringContainsString('toggleable(isToggledHiddenByDefault: true)', $source);
     }
 
-    public function test_leading_and_trailing_kebab_menus_are_compact_and_consistent(): void
+    public function test_reply_draft_row_actions_are_grouped_under_one_actions_menu(): void
     {
         $resourceSource = file_get_contents((new ReflectionClass(ReviewReplyDraftResource::class))->getFileName());
-        $menuSource = file_get_contents(resource_path('views/filament/dashboard/review-reply-drafts/quick-actions.blade.php'));
 
-        $this->assertStringContainsString("ViewColumn::make('quick_actions')", $resourceSource);
-        $this->assertStringContainsString("->view('filament.dashboard.review-reply-drafts.quick-actions')", $resourceSource);
+        $this->assertStringNotContainsString("ViewColumn::make('quick_actions')", $resourceSource);
+        $this->assertStringNotContainsString("->view('filament.dashboard.review-reply-drafts.quick-actions')", $resourceSource);
         $this->assertStringNotContainsString('RecordActionsPosition::BeforeColumns', $resourceSource);
 
-        $this->assertStringContainsString('data-reply-draft-leading-menu', $menuSource);
-        $this->assertStringContainsString('<x-filament::dropdown', $menuSource);
-        $this->assertStringContainsString('teleport', $menuSource);
-        $this->assertStringContainsString('relative z-30 flex justify-center overflow-visible', $menuSource);
-        $this->assertStringContainsString('<x-filament::icon-button', $menuSource);
-        $this->assertStringContainsString('icon="heroicon-o-ellipsis-vertical"', $menuSource);
-        $this->assertStringContainsString('label="{{ __(\'Reply draft quick actions\') }}"', $menuSource);
-        $this->assertStringContainsString('leadingQuickActionItems($record)', $menuSource);
-
-        $this->assertStringContainsString("mountTableAction('{{ \$item['name'] }}'", $menuSource);
-
-        $this->assertStringContainsString('<x-filament::dropdown.list.item', $menuSource);
-        $this->assertStringContainsString('window.greplioCopyReviewReplyDraft', $menuSource);
-        $this->assertStringNotContainsString('window.greplioCopyReviewReplyDraftFromElement', $menuSource);
-        $this->assertStringContainsString('copies_draft', $menuSource);
-        $this->assertStringContainsString('whereKey($record->id)', $menuSource);
-        $this->assertStringContainsString('latestDraftText', $menuSource);
-        $this->assertStringContainsString('navigator.clipboard.writeText(text)', $menuSource);
-
+        $this->assertStringContainsString('ActionGroup::make([', $resourceSource);
         $this->assertStringContainsString('...self::primaryRowActions()', $resourceSource);
-        $this->assertStringContainsString('self::secondaryRowActionGroup()', $resourceSource);
+        $this->assertStringContainsString('...self::secondaryRowActions()', $resourceSource);
+        $this->assertStringContainsString("->label(__('Actions'))", $resourceSource);
         $this->assertStringContainsString('private static function primaryRowActions(): array', $resourceSource);
-        $this->assertStringContainsString('private static function secondaryRowActionGroup(): ActionGroup', $resourceSource);
         $this->assertStringContainsString('private static function secondaryRowActions(): array', $resourceSource);
         $this->assertStringContainsString('->icon(\'heroicon-o-ellipsis-vertical\')', $resourceSource);
         $this->assertStringContainsString('->iconButton()', $resourceSource);
         $this->assertStringNotContainsString("->recordActions([\n                Action::make", $resourceSource);
 
         foreach ([
-            'self::viewFullDraftAction()',
+            'ViewAction::make()',
             "self::copyDraftAction('copyDraft')",
             'self::openOriginalReviewAction()',
+            'self::viewFullDraftAction()',
             'self::editDraftAction()',
+            'DeleteAction::make()',
+            'Delete Draft',
+            'Mark Reviewed',
         ] as $expected) {
             $this->assertStringContainsString($expected, $resourceSource);
         }
@@ -300,7 +285,7 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
         $this->assertStringContainsString('self::draftStatusColor($state)', $source);
         $this->assertStringContainsString('self::publishStatusColor($state)', $source);
         $this->assertStringContainsString('ReviewReplyDraftStatus::APPROVED => \'success\'', $source);
-        $this->assertStringContainsString('ReviewReplyDraftStatus::REJECTED => \'danger\'', $source);
+        $this->assertStringContainsString('ReviewReplyDraftStatus::REJECTED => \'danger\'', str_replace("\n            ", ' ', $source));
         $this->assertStringContainsString('ReviewReplyDraftStatus::ARCHIVED => \'gray\'', $source);
         $this->assertStringContainsString('ReviewReplyPublishStatus::PUBLISHED => \'success\'', $source);
         $this->assertStringContainsString('ReviewReplyPublishStatus::READY_TO_PUBLISH => \'info\'', $source);

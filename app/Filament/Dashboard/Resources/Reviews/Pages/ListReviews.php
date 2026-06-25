@@ -11,7 +11,7 @@ class ListReviews extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Monitor customer reviews imported from your connected business profiles.');
+        return __('Monitor imported reviews and see which ones need a reply, review, or follow-up.');
     }
 
     protected function getHeaderActions(): array
