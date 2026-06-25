@@ -11,7 +11,7 @@ class ListReviewSyncRuns extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Check whether review import jobs are running, complete, waiting, or failed.');
+        return __('Check whether review imports are completing and whether new reviews were found.');
     }
 
     protected function getHeaderActions(): array

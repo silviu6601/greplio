@@ -6,17 +6,15 @@ use App\Constants\ReviewSyncStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\Pages\ManageBusinessProfileSyncRuns;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
-use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
+use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
 use App\Services\TenantPermissionService;
 use BackedEnum;
-use Filament\Actions\Action;
-use Filament\Actions\BulkAction;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Facades\Filament;
-use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -24,7 +22,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 class BusinessProfileSyncRunResource extends Resource
@@ -53,19 +50,16 @@ class BusinessProfileSyncRunResource extends Resource
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('status')
-                    ->label(__('Google monitoring status'))
-                    ->tooltip(__('Latest Google profile data import state.'))
+                    ->label(__('Status'))
+                    ->tooltip(__('Whether the latest Google profile data import completed, is waiting, is running, or failed.'))
                     ->badge()
+                    ->color(fn (?string $state): string => static::statusColor($state))
                     ->sortable()
-                    ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
-                TextColumn::make('businessProfileSnapshot.business_name')
-                    ->label(__('Google profile data'))
-                    ->placeholder(__('Not synced yet'))
-                    ->searchable(),
-                TextColumn::make('started_at')
-                    ->label(__('Started At'))
-                    ->dateTime(config('app.datetime_format'))
-                    ->sortable(),
+                    ->formatStateUsing(fn (?string $state): string => static::statusLabel($state)),
+                TextColumn::make('profile_summary')
+                    ->label(__('Google Profile Data'))
+                    ->state(fn (BusinessProfileSyncRun $record): string => static::profileDataSummary($record))
+                    ->wrap(),
                 TextColumn::make('finished_at')
                     ->label(__('Finished At'))
                     ->dateTime(config('app.datetime_format'))
@@ -82,7 +76,7 @@ class BusinessProfileSyncRunResource extends Resource
                 SelectFilter::make('status')
                     ->label(__('Status'))
                     ->options([
-                        ReviewSyncStatus::PENDING => __('Pending'),
+                        ReviewSyncStatus::PENDING => __('Waiting'),
                         ReviewSyncStatus::RUNNING => __('Running'),
                         ReviewSyncStatus::COMPLETED => __('Completed'),
                         ReviewSyncStatus::FAILED => __('Failed'),
@@ -91,68 +85,16 @@ class BusinessProfileSyncRunResource extends Resource
             ->emptyStateHeading(__('Greplio has not imported Google profile data yet'))
             ->emptyStateDescription(__('Google profile data import history appears after a location is added. Start from Locations; this route remains available for authorized monitoring checks.'))
             ->recordActions([
-                Action::make('retryFailed')
-                    ->label(__('Retry Failed'))
-                    ->icon('heroicon-o-arrow-path')
-                    ->visible(fn (BusinessProfileSyncRun $record): bool => $record->status === ReviewSyncStatus::FAILED)
-                    ->requiresConfirmation()
-                    ->action(function (BusinessProfileSyncRun $record): void {
-                        if ($record->tenant_id !== Filament::getTenant()->id || $record->location_id === null) {
-                            return;
-                        }
-
-                        $record->update([
-                            'status' => ReviewSyncStatus::PENDING,
-                            'error_message' => null,
-                            'finished_at' => null,
-                        ]);
-
-                        DataForSeoBusinessProfileSyncJob::dispatch($record->location_id, $record->external_location_identity_id, ['force' => true], $record->id);
-
-                        Notification::make()
-                            ->title(__('Google profile data retry queued.'))
-                            ->success()
-                            ->send();
-                    }),
-                DeleteAction::make()
-                    ->visible(fn (BusinessProfileSyncRun $record): bool => static::canDelete($record)),
+                ActionGroup::make([
+                    DeleteAction::make()
+                        ->visible(fn (BusinessProfileSyncRun $record): bool => static::canDelete($record)),
+                ])
+                    ->label(__('Actions'))
+                    ->icon('heroicon-o-ellipsis-vertical')
+                    ->iconButton(),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
-                    BulkAction::make('retryFailedSelected')
-                        ->label(__('Retry Failed Selected'))
-                        ->icon('heroicon-o-arrow-path')
-                        ->requiresConfirmation()
-                        ->action(function (Collection $records): void {
-                            $queued = 0;
-                            $skipped = 0;
-
-                            foreach ($records as $record) {
-                                if ($record->tenant_id !== Filament::getTenant()->id || $record->status !== ReviewSyncStatus::FAILED || $record->location_id === null) {
-                                    $skipped++;
-
-                                    continue;
-                                }
-
-                                $record->update([
-                                    'status' => ReviewSyncStatus::PENDING,
-                                    'error_message' => null,
-                                    'finished_at' => null,
-                                ]);
-
-                                DataForSeoBusinessProfileSyncJob::dispatch($record->location_id, $record->external_location_identity_id, ['force' => true], $record->id);
-                                $queued++;
-                            }
-
-                            Notification::make()
-                                ->title(__('Retry queued: :queued. Skipped: :skipped.', [
-                                    'queued' => $queued,
-                                    'skipped' => $skipped,
-                                ]))
-                                ->success()
-                                ->send();
-                        })
-                        ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make()
                         ->modalHeading(__('Delete selected records?')),
                 ]),
@@ -267,5 +209,68 @@ class BusinessProfileSyncRunResource extends Resource
     public static function getModelLabel(): string
     {
         return __('Google Profile Data Update');
+    }
+
+    public static function statusLabel(?string $status): string
+    {
+        return match ($status) {
+            ReviewSyncStatus::COMPLETED => __('Completed'),
+            ReviewSyncStatus::PENDING => __('Waiting'),
+            ReviewSyncStatus::RUNNING => __('Running'),
+            ReviewSyncStatus::FAILED => __('Failed'),
+            default => __('Waiting'),
+        };
+    }
+
+    public static function statusColor(?string $status): string
+    {
+        return match ($status) {
+            ReviewSyncStatus::COMPLETED => 'success',
+            ReviewSyncStatus::RUNNING => 'info',
+            ReviewSyncStatus::FAILED => 'danger',
+            default => 'gray',
+        };
+    }
+
+    public static function profileDataSummary(BusinessProfileSyncRun $record): string
+    {
+        if ($record->status === ReviewSyncStatus::FAILED) {
+            return __('Profile update failed');
+        }
+
+        $snapshot = $record->businessProfileSnapshot;
+
+        if (! $snapshot instanceof BusinessProfileSnapshot) {
+            return $record->status === ReviewSyncStatus::COMPLETED
+                ? __('Profile data imported')
+                : __('Waiting for profile data');
+        }
+
+        $parts = array_values(array_filter([
+            $snapshot->rating !== null ? __(':rating rating', ['rating' => number_format((float) $snapshot->rating, 1)]) : null,
+            $snapshot->review_count !== null ? trans_choice(':count review|:count reviews', (int) $snapshot->review_count, ['count' => number_format((int) $snapshot->review_count)]) : null,
+            __(':score% complete', ['score' => static::profileCompletenessScore($snapshot)]),
+            $snapshot->total_photos !== null ? trans_choice(':count photo|:count photos', (int) $snapshot->total_photos, ['count' => number_format((int) $snapshot->total_photos)]) : null,
+            filled($snapshot->website) || filled($snapshot->domain) ? __('Website present') : __('Website missing'),
+            filled($snapshot->phone) ? __('Phone present') : __('Phone missing'),
+        ]));
+
+        return $parts === [] ? __('Profile data imported') : implode(' · ', $parts);
+    }
+
+    private static function profileCompletenessScore(BusinessProfileSnapshot $snapshot): int
+    {
+        $checks = [
+            filled($snapshot->business_name),
+            filled($snapshot->primary_category),
+            filled($snapshot->address),
+            filled($snapshot->phone),
+            filled($snapshot->website) || filled($snapshot->domain),
+            filled($snapshot->work_hours),
+            filled($snapshot->main_image_url),
+            ((int) ($snapshot->total_photos ?? 0)) > 0,
+        ];
+
+        return (int) round((collect($checks)->filter()->count() / count($checks)) * 100);
     }
 }

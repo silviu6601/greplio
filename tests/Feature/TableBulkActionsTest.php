@@ -100,14 +100,10 @@ class TableBulkActionsTest extends FeatureTest
         $profileSyncSource = $this->source(BusinessProfileSyncRunResource::class);
 
         foreach ([
-            "Action::make('retryFailed')",
-            "BulkAction::make('retryFailedSelected')",
+            'ActionGroup::make',
             'DeleteAction::make',
             'DeleteBulkAction::make',
             'Delete selected records?',
-            '->requiresConfirmation()',
-            'tenant_id !== Filament::getTenant()->id',
-            'Retry queued: :queued. Skipped: :skipped.',
             'public static function canDelete(Model $record): bool',
             'public static function canDeleteAny(): bool',
         ] as $expected) {
@@ -115,8 +111,10 @@ class TableBulkActionsTest extends FeatureTest
             $this->assertStringContainsString($expected, $profileSyncSource);
         }
 
-        $this->assertStringContainsString('DataForSeoReviewSyncJob::dispatch', $reviewSyncSource);
-        $this->assertStringContainsString('DataForSeoBusinessProfileSyncJob::dispatch', $profileSyncSource);
+        $this->assertStringNotContainsString("Action::make('retryFailed')", $reviewSyncSource);
+        $this->assertStringNotContainsString("Action::make('retryFailed')", $profileSyncSource);
+        $this->assertStringNotContainsString('DataForSeoReviewSyncJob::dispatch', $reviewSyncSource);
+        $this->assertStringNotContainsString('DataForSeoBusinessProfileSyncJob::dispatch', $profileSyncSource);
     }
 
     public function test_business_profile_snapshots_have_confirmed_tenant_scoped_delete_actions(): void

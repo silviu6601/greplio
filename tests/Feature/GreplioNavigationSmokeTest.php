@@ -78,9 +78,9 @@ class GreplioNavigationSmokeTest extends FeatureTest
         $this->get(AdvancedMonitoring::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
             ->assertSee('Review Import History')
-            ->assertSee('View review import runs, statuses, and troubleshooting history.')
+            ->assertSee('See whether review imports completed and whether new reviews were found.')
             ->assertSee('Google Profile Data Updates')
-            ->assertSee('View Google profile data update runs and troubleshooting history.');
+            ->assertSee('See recent Google profile data imports and public profile changes.');
         $this->get(ReviewSyncRunResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful();
         $this->get(BusinessProfileSyncRunResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))

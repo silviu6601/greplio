@@ -11,7 +11,7 @@ class ManageBusinessProfileSyncRuns extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return __('Sync history shows recent Google profile import activity.');
+        return __('See recent Google profile data imports and whether public profile details changed.');
     }
 
     protected function getHeaderActions(): array

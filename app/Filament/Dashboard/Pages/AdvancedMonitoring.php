@@ -34,7 +34,7 @@ class AdvancedMonitoring extends Page
 
     public function getSubheading(): ?string
     {
-        return __('Review import and Google profile data update history.');
+        return __('Check whether monitoring is working and what changed recently.');
     }
 
     /**

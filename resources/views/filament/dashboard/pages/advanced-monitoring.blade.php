@@ -6,7 +6,7 @@
         >
             <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Review Import History') }}</h2>
             <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                {{ __('View review import runs, statuses, and troubleshooting history.') }}
+                {{ __('See whether review imports completed and whether new reviews were found.') }}
             </p>
         </a>
 
@@ -16,7 +16,7 @@
         >
             <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Google Profile Data Updates') }}</h2>
             <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                {{ __('View Google profile data update runs and troubleshooting history.') }}
+                {{ __('See recent Google profile data imports and public profile changes.') }}
             </p>
         </a>
     </div>
