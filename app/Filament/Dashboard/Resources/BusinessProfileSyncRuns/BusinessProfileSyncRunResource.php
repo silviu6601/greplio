@@ -5,16 +5,19 @@ namespace App\Filament\Dashboard\Resources\BusinessProfileSyncRuns;
 use App\Constants\ReviewSyncStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\Pages\ManageBusinessProfileSyncRuns;
+use App\Filament\Dashboard\Support\AdvancedMonitoringRecordDetails;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Placeholder;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -23,6 +26,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 
 class BusinessProfileSyncRunResource extends Resource
 {
@@ -86,6 +90,7 @@ class BusinessProfileSyncRunResource extends Resource
             ->emptyStateDescription(__('Google profile data import history appears after a location is added. Start from Locations; this route remains available for authorized monitoring checks.'))
             ->recordActions([
                 ActionGroup::make([
+                    self::viewDetailsAction(),
                     DeleteAction::make()
                         ->visible(fn (BusinessProfileSyncRun $record): bool => static::canDelete($record)),
                 ])
@@ -249,13 +254,18 @@ class BusinessProfileSyncRunResource extends Resource
         $parts = array_values(array_filter([
             $snapshot->rating !== null ? __(':rating rating', ['rating' => number_format((float) $snapshot->rating, 1)]) : null,
             $snapshot->review_count !== null ? trans_choice(':count review|:count reviews', (int) $snapshot->review_count, ['count' => number_format((int) $snapshot->review_count)]) : null,
-            __(':score% complete', ['score' => static::profileCompletenessScore($snapshot)]),
+            static::profileCompletenessLabel($snapshot),
             $snapshot->total_photos !== null ? trans_choice(':count photo|:count photos', (int) $snapshot->total_photos, ['count' => number_format((int) $snapshot->total_photos)]) : null,
             filled($snapshot->website) || filled($snapshot->domain) ? __('Website present') : __('Website missing'),
             filled($snapshot->phone) ? __('Phone present') : __('Phone missing'),
         ]));
 
         return $parts === [] ? __('Profile data imported') : implode(' · ', $parts);
+    }
+
+    public static function profileCompletenessLabel(BusinessProfileSnapshot $snapshot): string
+    {
+        return __(':score% complete', ['score' => static::profileCompletenessScore($snapshot)]);
     }
 
     private static function profileCompletenessScore(BusinessProfileSnapshot $snapshot): int
@@ -272,5 +282,23 @@ class BusinessProfileSyncRunResource extends Resource
         ];
 
         return (int) round((collect($checks)->filter()->count() / count($checks)) * 100);
+    }
+
+    private static function viewDetailsAction(): Action
+    {
+        return Action::make('viewDetails')
+            ->label(__('View details'))
+            ->icon('heroicon-o-eye')
+            ->modalHeading(__('Google Profile Data Update Details'))
+            ->modalWidth('7xl')
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'))
+            ->schema([
+                Placeholder::make('details')
+                    ->label('')
+                    ->content(fn (BusinessProfileSyncRun $record): HtmlString => new HtmlString(view('filament.dashboard.advanced-monitoring.details', [
+                        'sections' => AdvancedMonitoringRecordDetails::businessProfileSyncRunSections($record),
+                    ])->render())),
+            ]);
     }
 }

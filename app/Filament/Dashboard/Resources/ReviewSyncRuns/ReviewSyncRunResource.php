@@ -5,15 +5,18 @@ namespace App\Filament\Dashboard\Resources\ReviewSyncRuns;
 use App\Constants\ReviewSyncStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\Pages\ListReviewSyncRuns;
+use App\Filament\Dashboard\Support\AdvancedMonitoringRecordDetails;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewSyncRun;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Placeholder;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -22,6 +25,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 
 class ReviewSyncRunResource extends Resource
 {
@@ -95,6 +99,7 @@ class ReviewSyncRunResource extends Resource
             ->emptyStateDescription(__('Review sync runs show when Greplio imports reviews for a connected location. Add a location and connect its profile first; then run Sync Reviews Now or wait for monitoring to queue a sync.'))
             ->recordActions([
                 ActionGroup::make([
+                    self::viewDetailsAction(),
                     DeleteAction::make()
                         ->visible(fn (ReviewSyncRun $record): bool => static::canDelete($record)),
                 ])
@@ -239,5 +244,23 @@ class ReviewSyncRunResource extends Resource
             ReviewSyncStatus::FAILED => 'danger',
             default => 'gray',
         };
+    }
+
+    private static function viewDetailsAction(): Action
+    {
+        return Action::make('viewDetails')
+            ->label(__('View details'))
+            ->icon('heroicon-o-eye')
+            ->modalHeading(__('Review Import Details'))
+            ->modalWidth('7xl')
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'))
+            ->schema([
+                Placeholder::make('details')
+                    ->label('')
+                    ->content(fn (ReviewSyncRun $record): HtmlString => new HtmlString(view('filament.dashboard.advanced-monitoring.details', [
+                        'sections' => AdvancedMonitoringRecordDetails::reviewSyncRunSections($record),
+                    ])->render())),
+            ]);
     }
 }
