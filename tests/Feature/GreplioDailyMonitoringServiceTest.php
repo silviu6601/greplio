@@ -187,7 +187,7 @@ class GreplioDailyMonitoringServiceTest extends FeatureTest
         Bus::assertNotDispatched(DataForSeoBusinessProfileSyncJob::class);
     }
 
-    public function test_review_depth_is_passed_into_review_sync_job_options(): void
+    public function test_daily_monitoring_always_requests_latest_ten_reviews_even_when_setting_is_higher(): void
     {
         $location = Location::factory()->create([
             'tenant_id' => $this->createTenant()->id,
@@ -203,7 +203,9 @@ class GreplioDailyMonitoringServiceTest extends FeatureTest
 
         Bus::assertDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->locationId === $location->id
             && $job->externalLocationIdentityId === $identity->id
-            && $job->options['depth'] === 50);
+            && $job->options['depth'] === 10
+            && $job->options['configured_depth'] === 50
+            && $job->options['trigger'] === 'daily_monitoring');
     }
 
     public function test_command_runs_safely_without_external_api_calls(): void

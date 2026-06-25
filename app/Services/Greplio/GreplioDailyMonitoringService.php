@@ -22,6 +22,8 @@ use Illuminate\Support\Carbon;
 
 class GreplioDailyMonitoringService
 {
+    private const LATEST_REVIEW_DEPTH = 10;
+
     public function __construct(
         private ReputationTaskService $reputationTaskService,
     ) {}
@@ -78,7 +80,9 @@ class GreplioDailyMonitoringService
                         $counts['review_jobs_skipped_recent']++;
                     } else {
                         DataForSeoReviewSyncJob::dispatch($location->id, $identity->id, [
-                            'depth' => $settings->review_depth,
+                            'depth' => self::LATEST_REVIEW_DEPTH,
+                            'configured_depth' => $settings->review_depth,
+                            'trigger' => 'daily_monitoring',
                         ]);
                         $counts['review_jobs_dispatched']++;
                     }

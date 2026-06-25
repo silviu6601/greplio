@@ -75,7 +75,9 @@ class DataForSeoLiveSyncReadinessTest extends FeatureTest
             ->callTableAction('syncReviewsNow', $location);
 
         Bus::assertDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->locationId === $location->id
-            && $job->externalLocationIdentityId === $identity->id);
+            && $job->externalLocationIdentityId === $identity->id
+            && $job->options['depth'] === 10
+            && $job->options['trigger'] === 'dashboard_action');
         Bus::assertNotDispatched(DataForSeoBusinessProfileSyncJob::class);
         Http::assertNothingSent();
     }
@@ -130,6 +132,8 @@ class DataForSeoLiveSyncReadinessTest extends FeatureTest
         app(DataForSeoLocationSyncDispatchService::class)->dispatchReviewSync($reviewLocation->tenant, $reviewLocation);
 
         Bus::assertDispatchedTimes(DataForSeoReviewSyncJob::class, 21);
+        Bus::assertDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->locationId === $reviewLocation->id
+            && $job->options['depth'] === 10);
         Http::assertNothingSent();
     }
 

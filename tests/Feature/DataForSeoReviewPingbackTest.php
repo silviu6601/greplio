@@ -248,7 +248,7 @@ class DataForSeoReviewPingbackTest extends FeatureTest
             'external_location_identity_id' => $identity->id,
             'provider_slug' => 'dataforseo',
             'status' => ReviewSyncStatus::RUNNING,
-            'raw_task_id' => 'ready-task-1',
+            'raw_task_id' => ' READY-TASK-1 ',
             'started_at' => now()->subMinutes(5),
         ]);
         ReviewSyncRun::factory()->create([
@@ -273,6 +273,8 @@ class DataForSeoReviewPingbackTest extends FeatureTest
         Bus::assertDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->reviewSyncRunId === $matchingRun->id
             && $job->locationId === $location->id
             && ($job->options['trigger'] ?? null) === 'dataforseo_tasks_ready');
+        $this->assertSame('ready-task-1', $matchingRun->refresh()->raw_task_id);
+        $this->assertNotNull(data_get($matchingRun->metadata, 'ready_dispatch_queued_at'));
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
             && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/reviews/tasks_ready');
@@ -337,6 +339,10 @@ class DataForSeoReviewPingbackTest extends FeatureTest
             'https://api.dataforseo.test/v3/business_data/google/reviews/tasks_ready' => Http::response($this->tasksReadyResponse(['ready-task-duplicate', 'ready-task-duplicate'])),
         ]);
 
+        $this->artisan('greplio:check-dataforseo-review-tasks', [
+            '--tenant-id' => $location->tenant_id,
+            '--location-id' => $location->id,
+        ])->assertSuccessful();
         $this->artisan('greplio:check-dataforseo-review-tasks', [
             '--tenant-id' => $location->tenant_id,
             '--location-id' => $location->id,

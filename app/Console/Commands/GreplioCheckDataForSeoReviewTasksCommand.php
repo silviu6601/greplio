@@ -13,6 +13,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 #[Signature('greplio:check-dataforseo-review-tasks {--tenant-id= : Restrict to one tenant id} {--location-id= : Restrict to one location id} {--limit=50 : Maximum sync runs to dispatch} {--min-age-minutes=1 : Minimum sync run age before dispatch}')]
 #[Description('Dispatch Greplio review sync jobs for DataForSEO Google Reviews tasks that are ready.')]
@@ -61,7 +62,8 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
         $query = ReviewSyncRun::query()
             ->where('provider_slug', 'dataforseo')
             ->where('status', ReviewSyncStatus::RUNNING)
-            ->whereIn('raw_task_id', $readyTaskIds)
+            ->whereIn(DB::raw('LOWER(TRIM(raw_task_id))'), $readyTaskIds)
+            ->whereNull('metadata->ready_dispatch_queued_at')
             ->where('started_at', '<=', now()->subMinutes($this->minAgeMinutes()))
             ->when($this->option('tenant-id'), fn (Builder $query, mixed $tenantId): Builder => $query->where('tenant_id', $tenantId))
             ->when($this->option('location-id'), fn (Builder $query, mixed $locationId): Builder => $query->where('location_id', $locationId))
@@ -71,7 +73,8 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
         $matchedTaskIds = [];
 
         $query->get()->each(function (ReviewSyncRun $syncRun) use (&$dispatched, &$matchedTaskIds): void {
-            $matchedTaskIds[] = (string) $syncRun->raw_task_id;
+            $matchedTaskIds[] = $this->normalizeTaskId($syncRun->raw_task_id);
+            $this->markReadyDispatchQueued($syncRun, 'dataforseo_tasks_ready');
 
             DataForSeoReviewSyncJob::dispatch(
                 $syncRun->location_id,
@@ -98,6 +101,7 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
                     ->whereKey($syncRunId)
                     ->where('provider_slug', 'dataforseo')
                     ->where('status', ReviewSyncStatus::RUNNING)
+                    ->whereNull('metadata->ready_dispatch_queued_at')
                     ->where('started_at', '<=', now()->subMinutes($this->minAgeMinutes()))
                     ->when($this->option('tenant-id'), fn (Builder $query, mixed $tenantId): Builder => $query->where('tenant_id', $tenantId))
                     ->when($this->option('location-id'), fn (Builder $query, mixed $locationId): Builder => $query->where('location_id', $locationId))
@@ -107,13 +111,10 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
                     return;
                 }
 
-                $syncRun->update([
-                    'raw_task_id' => $item['id'],
-                    'metadata' => array_merge($syncRun->metadata ?? [], [
-                        'raw_task_id_recovered_from_tag' => true,
-                        'previous_raw_task_fingerprint' => filled($syncRun->raw_task_id) ? $this->taskFingerprint((string) $syncRun->raw_task_id) : null,
-                    ]),
-                ]);
+                $this->markReadyDispatchQueued($syncRun, 'dataforseo_tasks_ready_tag_match', [
+                    'raw_task_id_recovered_from_tag' => true,
+                    'previous_raw_task_fingerprint' => filled($syncRun->raw_task_id) ? $this->taskFingerprint((string) $syncRun->raw_task_id) : null,
+                ], $item['id']);
 
                 $matchedTaskIds[] = $item['id'];
 
@@ -165,8 +166,8 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
     private function localTaskDiagnostics(array $readyTaskIds): array
     {
         $candidateRuns = $this->scopedProviderRuns()
-            ->whereIn('raw_task_id', $readyTaskIds)
-            ->get(['status', 'started_at']);
+            ->whereIn(DB::raw('LOWER(TRIM(raw_task_id))'), $readyTaskIds)
+            ->get(['status', 'started_at', 'metadata']);
 
         return [
             'candidate_count' => $candidateRuns->count(),
@@ -174,7 +175,8 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
             'dispatchable_count' => $candidateRuns
                 ->filter(fn (ReviewSyncRun $syncRun): bool => $syncRun->status === ReviewSyncStatus::RUNNING
                     && $syncRun->started_at !== null
-                    && $syncRun->started_at->lte(now()->subMinutes($this->minAgeMinutes())))
+                    && $syncRun->started_at->lte(now()->subMinutes($this->minAgeMinutes()))
+                    && blank(data_get($syncRun->metadata, 'ready_dispatch_queued_at')))
                 ->count(),
         ];
     }
@@ -201,7 +203,7 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
 
         $candidateRuns = $this->scopedProviderRuns()
             ->whereKey($syncRunIds)
-            ->get(['status']);
+            ->get(['status', 'metadata']);
 
         return [
             'candidate_count' => $candidateRuns->count(),
@@ -220,14 +222,15 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
         }
 
         $scopedRuns = $this->scopedProviderRuns()
-            ->whereIn('raw_task_id', $unmatchedTaskIds)
-            ->get(['status', 'raw_task_id', 'started_at']);
+            ->whereIn(DB::raw('LOWER(TRIM(raw_task_id))'), $unmatchedTaskIds)
+            ->get(['status', 'raw_task_id', 'started_at', 'metadata']);
 
         $unscopedTaskIds = ReviewSyncRun::query()
             ->where('provider_slug', 'dataforseo')
-            ->whereIn('raw_task_id', $unmatchedTaskIds)
+            ->whereIn(DB::raw('LOWER(TRIM(raw_task_id))'), $unmatchedTaskIds)
             ->pluck('raw_task_id')
             ->filter()
+            ->map(fn (string $taskId): string => $this->normalizeTaskId($taskId))
             ->unique();
 
         return [
@@ -242,11 +245,15 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
                     && $syncRun->started_at !== null
                     && $syncRun->started_at->gt(now()->subMinutes($this->minAgeMinutes())))
                 ->count(),
+            'local_already_dispatched' => $scopedRuns
+                ->filter(fn (ReviewSyncRun $syncRun): bool => $syncRun->status === ReviewSyncStatus::RUNNING
+                    && filled(data_get($syncRun->metadata, 'ready_dispatch_queued_at')))
+                ->count(),
             'local_missing_started_at' => $scopedRuns
                 ->filter(fn (ReviewSyncRun $syncRun): bool => $syncRun->status === ReviewSyncStatus::RUNNING
                     && $syncRun->started_at === null)
                 ->count(),
-            'out_of_scope' => max(0, $unscopedTaskIds->count() - $scopedRuns->pluck('raw_task_id')->filter()->unique()->count()),
+            'out_of_scope' => max(0, $unscopedTaskIds->count() - $scopedRuns->pluck('raw_task_id')->filter()->map(fn (string $taskId): string => $this->normalizeTaskId($taskId))->unique()->count()),
             'untracked' => max(0, count($unmatchedTaskIds) - $unscopedTaskIds->count()),
         ];
     }
@@ -289,12 +296,34 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
 
         return $items
             ->map(fn (array $item): array => [
-                'id' => trim((string) (data_get($item, 'id') ?? data_get($item, 'task_id'))),
+                'id' => $this->normalizeTaskId(data_get($item, 'id') ?? data_get($item, 'task_id')),
                 'tag' => filled(data_get($item, 'tag')) ? (string) data_get($item, 'tag') : null,
             ])
-            ->filter(fn (array $item): bool => $item['id'] !== '')
+            ->filter(fn (array $item): bool => filled($item['id']))
             ->unique('id')
             ->values();
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    private function markReadyDispatchQueued(ReviewSyncRun $syncRun, string $trigger, array $metadata = [], mixed $taskId = null): void
+    {
+        $normalizedTaskId = $this->normalizeTaskId($taskId ?? $syncRun->raw_task_id);
+
+        $syncRun->update([
+            'raw_task_id' => $normalizedTaskId,
+            'metadata' => array_merge($syncRun->metadata ?? [], $metadata, [
+                'ready_dispatch_queued_at' => now()->toISOString(),
+                'ready_dispatch_trigger' => $trigger,
+                'ready_dispatch_task_fingerprint' => $this->taskFingerprint($normalizedTaskId),
+            ]),
+        ]);
+    }
+
+    private function normalizeTaskId(mixed $taskId): string
+    {
+        return strtolower(trim((string) $taskId));
     }
 
     private function syncRunIdFromTag(?string $tag, string $prefix): ?int

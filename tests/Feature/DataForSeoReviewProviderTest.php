@@ -70,6 +70,26 @@ class DataForSeoReviewProviderTest extends FeatureTest
             && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/reviews/task_get/task-abc');
     }
 
+    public function test_review_task_creation_stores_normalized_task_id_used_by_ready_matching(): void
+    {
+        $location = Location::factory()->create();
+        $identity = ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'place_id' => 'place-123',
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/reviews/task_post' => Http::response($this->taskPostResponse(' TASK-ABC ')),
+            'https://api.dataforseo.test/v3/business_data/google/reviews/task_get/task-abc' => Http::response($this->taskGetResponse()),
+        ]);
+
+        $syncRun = app(ReviewSyncService::class)->sync($location, $this->provider(), $identity);
+
+        $this->assertSame('task-abc', $syncRun->raw_task_id);
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
+            && $request->url() === 'https://api.dataforseo.test/v3/business_data/google/reviews/task_get/task-abc');
+    }
+
     public function test_provider_uses_numeric_cid_before_place_id(): void
     {
         $location = Location::factory()->create();

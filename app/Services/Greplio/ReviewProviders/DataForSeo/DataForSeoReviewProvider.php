@@ -226,7 +226,7 @@ class DataForSeoReviewProvider implements ProvidesReviewRawPayloads, ProvidesRev
     public function syncMetadata(): array
     {
         $metadata = [
-            'raw_task_id' => $this->latestTaskId,
+            'raw_task_id' => $this->normalizeTaskId($this->latestTaskId),
             'metadata' => [],
         ];
 
@@ -302,7 +302,7 @@ class DataForSeoReviewProvider implements ProvidesReviewRawPayloads, ProvidesRev
     {
         $taskId = data_get($response, 'tasks.0.id');
 
-        return filled($taskId) ? (string) $taskId : null;
+        return $this->normalizeTaskId($taskId);
     }
 
     /**
@@ -312,9 +312,21 @@ class DataForSeoReviewProvider implements ProvidesReviewRawPayloads, ProvidesRev
     {
         return collect(data_get($response, 'tasks', []))
             ->filter(fn (mixed $task): bool => is_array($task) && filled(data_get($task, 'id')))
-            ->map(fn (array $task): string => (string) data_get($task, 'id'))
+            ->map(fn (array $task): string => $this->normalizeTaskId(data_get($task, 'id')))
+            ->filter()
             ->values()
             ->all();
+    }
+
+    private function normalizeTaskId(mixed $taskId): ?string
+    {
+        if (blank($taskId)) {
+            return null;
+        }
+
+        $normalized = strtolower(trim((string) $taskId));
+
+        return $normalized === '' ? null : $normalized;
     }
 
     private function taskIsReady(array $response): bool

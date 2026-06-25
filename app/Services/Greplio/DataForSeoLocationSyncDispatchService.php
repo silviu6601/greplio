@@ -14,6 +14,8 @@ use InvalidArgumentException;
 
 class DataForSeoLocationSyncDispatchService
 {
+    private const LATEST_REVIEW_DEPTH = 10;
+
     public function __construct(
         private DataForSeoDiagnosticsLogger $diagnosticsLogger,
     ) {}
@@ -22,7 +24,10 @@ class DataForSeoLocationSyncDispatchService
     {
         $identity = $this->googleIdentityForLocation($tenant, $location);
 
-        DataForSeoReviewSyncJob::dispatch($location->id, $identity->id);
+        DataForSeoReviewSyncJob::dispatch($location->id, $identity->id, [
+            'depth' => self::LATEST_REVIEW_DEPTH,
+            'trigger' => 'dashboard_action',
+        ]);
 
         $this->logDispatched('reviews', $tenant, $location, $identity);
 
@@ -46,7 +51,10 @@ class DataForSeoLocationSyncDispatchService
         $identity = $this->googleIdentityForLocation($tenant, $location);
         $syncRun = $this->createBusinessProfileSyncRun($location, $identity, 'dashboard_sync_all_action');
 
-        DataForSeoReviewSyncJob::dispatch($location->id, $identity->id);
+        DataForSeoReviewSyncJob::dispatch($location->id, $identity->id, [
+            'depth' => self::LATEST_REVIEW_DEPTH,
+            'trigger' => 'dashboard_sync_all_action',
+        ]);
         DataForSeoBusinessProfileSyncJob::dispatch($location->id, $identity->id, [], $syncRun->id);
 
         $this->logDispatched('all', $tenant, $location, $identity);
@@ -139,6 +147,7 @@ class DataForSeoLocationSyncDispatchService
             'identifier_type' => $this->identifierType($identity),
             'has_cid' => filled($identity->cid),
             'has_place_id' => filled($identity->place_id),
+            'review_depth' => in_array($type, ['reviews', 'all'], true) ? self::LATEST_REVIEW_DEPTH : null,
         ]);
     }
 
