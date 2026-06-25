@@ -11,9 +11,11 @@ use App\Filament\Dashboard\Resources\Locations\Pages\ListLocations;
 use App\Filament\Dashboard\Resources\Locations\Schemas\LocationForm;
 use App\Filament\Dashboard\Resources\Locations\Tables\LocationsTable;
 use App\Jobs\Greplio\BootstrapLocationMonitoringJob;
+use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\Plan;
 use App\Models\Product;
+use App\Models\Review;
 use App\Models\Subscription;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Bus;
@@ -38,6 +40,70 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('starts review monitoring after the location is added', $tableSource);
         $this->assertStringContainsString('ActionGroup::make', $tableSource);
         $this->assertStringContainsString("Action::make('addManually')", $tableSource);
+    }
+
+    public function test_locations_table_default_columns_actions_tooltips_and_profile_sources_are_customer_friendly(): void
+    {
+        $tableSource = file_get_contents((new ReflectionClass(LocationsTable::class))->getFileName());
+
+        foreach (['name', 'status', 'scorecard_average_rating', 'scorecard_unanswered_reviews', 'scorecard_open_risk_alerts', 'scorecard_risk_level'] as $column) {
+            $this->assertStringContainsString("TextColumn::make('{$column}')", $tableSource);
+        }
+
+        foreach (['city', 'region', 'scorecard_score', 'latest_seo_post_date', 'seo_days_since_last_post', 'seo_total_photos', 'open_seo_suggestion_count', 'seo_profile_completeness_score', 'upcoming_event_opportunity_count', 'scorecard_reply_drafts_needing_approval'] as $column) {
+            $this->assertMatchesRegularExpression("/TextColumn::make\\('{$column}'\\).*?->toggleable\\(isToggledHiddenByDefault: true\\)/s", $tableSource);
+        }
+
+        $this->assertStringContainsString('BusinessProfileSnapshot::query()', $tableSource);
+        $this->assertStringContainsString('Waiting for Google data', $tableSource);
+        $this->assertStringContainsString('Address not available yet', $tableSource);
+        $this->assertStringContainsString('Reviews that may still need a reply.', $tableSource);
+        $this->assertStringContainsString('Open alerts for risky reviews or reputation issues.', $tableSource);
+        $this->assertStringContainsString('A summary score based on reviews, alerts, profile data, and growth signals.', $tableSource);
+        $this->assertStringContainsString('Photo count from the latest Google profile data.', $tableSource);
+        $this->assertStringContainsString('ActionGroup::make([', $tableSource);
+        $this->assertStringContainsString("->label(__('Actions'))", $tableSource);
+        $this->assertStringContainsString("->icon('heroicon-o-ellipsis-vertical')", $tableSource);
+        $this->assertStringContainsString('Manual refresh limit reached for today. Greplio still updates this location automatically.', $tableSource);
+        $this->assertStringContainsString('Refresh started. Updates may take a few minutes to appear.', $tableSource);
+
+        foreach (['ViewAction::make()', 'EditAction::make()', "Action::make('seoSuggestions')", "Action::make('growthPlan')", "Action::make('viewReviewSyncs')", "Action::make('viewProfileSyncs')", "Action::make('syncReviewsNow')", "Action::make('syncBusinessProfileNow')", "Action::make('syncAllNow')", 'DeleteAction::make()'] as $action) {
+            $this->assertStringContainsString($action, $tableSource);
+        }
+    }
+
+    public function test_locations_table_rating_uses_latest_google_profile_snapshot_and_missing_state(): void
+    {
+        [$tenant, $user] = $this->tenantUserWithSubscription(3, [
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $profileLocation = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Profile Rating Location',
+            'formatted_address' => '100 Main St, Austin, TX 78701',
+        ]);
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $profileLocation->id,
+            'rating' => 1,
+        ]);
+        BusinessProfileSnapshot::factory()->create([
+            'location_id' => $profileLocation->id,
+            'rating' => 4.8,
+            'synced_at' => now(),
+        ]);
+        Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Waiting Profile Location',
+        ]);
+
+        Livewire::test(ListLocations::class)
+            ->assertSee('Profile Rating Location')
+            ->assertSee('4.8')
+            ->assertSee('Waiting for Google data');
     }
 
     public function test_location_forms_and_google_page_have_helpful_cues(): void
@@ -105,7 +171,7 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringNotContainsString('Google search is unavailable right now. Try again later or add the location manually.', $googlePage);
         $this->assertStringNotContainsString('<dl', $googlePage);
         $this->assertStringContainsString('mt-4 flex items-center gap-3', $googlePage);
-        $this->assertStringContainsString('mt-2 rounded-md border border-gray-200 p-4', $googlePage);
+        $this->assertStringContainsString('mt-2 flex items-start gap-3 rounded-md border border-gray-200 p-4', $googlePage);
         $this->assertStringContainsString('mt-4 flex flex-wrap items-center justify-end gap-3', $googlePage);
         $this->assertStringContainsString('Save and add another location', $googlePage);
         $this->assertStringNotContainsString('Connect Google Business Profile', $googlePage);
@@ -234,10 +300,10 @@ class GreplioLocationResourceTest extends FeatureTest
         Filament::setTenant($tenant);
     }
 
-    private function tenantUserWithSubscription(int $maxLocations): array
+    private function tenantUserWithSubscription(int $maxLocations, ?array $permissions = null): array
     {
         $tenant = $this->createTenant();
-        $user = $this->createUser($tenant, [
+        $user = $this->createUser($tenant, $permissions ?? [
             TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_CREATE_LOCATIONS,
         ]);

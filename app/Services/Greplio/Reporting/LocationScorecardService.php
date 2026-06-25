@@ -104,10 +104,18 @@ class LocationScorecardService
             ->where('location_id', $location->id)
             ->latest('synced_at')
             ->first();
+        $reviewAverage = (clone $reviews)->avg('rating');
+        $reviewCount = (clone $reviews)->count();
+        $publicRating = $latestSnapshot?->rating;
+        $publicReviewCount = $latestSnapshot?->review_count;
 
         return [
-            'average_rating' => round((float) (clone $reviews)->avg('rating'), 2),
-            'review_count' => (clone $reviews)->count(),
+            'average_rating' => round((float) ($publicRating ?? $reviewAverage ?? 0), 2),
+            'review_count' => $reviewCount,
+            'review_volume' => $publicReviewCount ?? $reviewCount,
+            'current_public_rating' => $publicRating,
+            'public_review_count' => $publicReviewCount,
+            'total_photos' => $latestSnapshot?->total_photos,
             'new_reviews_30d' => (clone $reviews)->where('created_at', '>=', $cutoff)->count(),
             'low_rating_reviews_30d' => (clone $reviews)->where('created_at', '>=', $cutoff)->where('rating', '<=', 2)->count(),
             'unanswered_reviews' => (clone $reviews)->where('is_answered', false)->count(),

@@ -105,6 +105,34 @@ class DataForSeoLiveSyncReadinessTest extends FeatureTest
         Http::assertNothingSent();
     }
 
+    public function test_manual_location_refresh_actions_are_limited_per_location_action_day_without_blocking_dispatch_service(): void
+    {
+        Bus::fake();
+
+        $tenant = $this->createTenant();
+        [$reviewLocation] = $this->locationWithGoogleIdentity($tenant);
+        [$profileLocation] = $this->locationWithGoogleIdentity($tenant);
+        [$monitoringLocation] = $this->locationWithGoogleIdentity($tenant);
+
+        $this->actAsTenantUser($reviewLocation->tenant);
+
+        $component = Livewire::test(ListLocations::class);
+
+        foreach (range(1, 11) as $attempt) {
+            $component->callTableAction('syncReviewsNow', $reviewLocation);
+            $component->callTableAction('syncBusinessProfileNow', $profileLocation);
+            $component->callTableAction('syncAllNow', $monitoringLocation);
+        }
+
+        Bus::assertDispatchedTimes(DataForSeoReviewSyncJob::class, 20);
+        Bus::assertDispatchedTimes(DataForSeoBusinessProfileSyncJob::class, 20);
+
+        app(DataForSeoLocationSyncDispatchService::class)->dispatchReviewSync($reviewLocation->tenant, $reviewLocation);
+
+        Bus::assertDispatchedTimes(DataForSeoReviewSyncJob::class, 21);
+        Http::assertNothingSent();
+    }
+
     public function test_business_profiles_page_sync_action_dispatches_job_for_own_tenant_location(): void
     {
         Bus::fake();
@@ -241,9 +269,9 @@ class DataForSeoLiveSyncReadinessTest extends FeatureTest
     /**
      * @return array{0: Location, 1: ExternalLocationIdentity}
      */
-    private function locationWithGoogleIdentity(): array
+    private function locationWithGoogleIdentity($tenant = null): array
     {
-        $tenant = $this->createTenant();
+        $tenant ??= $this->createTenant();
         $location = Location::factory()->create([
             'tenant_id' => $tenant->id,
         ]);
