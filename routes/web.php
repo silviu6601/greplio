@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\Greplio\AdvancedMonitoringJsonController;
 use App\Http\Controllers\Greplio\ReviewRequestCampaignLeadImportController;
 use App\Http\Controllers\Greplio\ReviewRequestOptOutController;
 use App\Http\Controllers\Greplio\ReviewRequestTwilioStopWebhookController;
@@ -53,6 +54,10 @@ Route::get('/dashboard', function (UserDashboardService $dashboardService) {
 Route::post('/dashboard/{tenant:uuid}/review-request-campaigns/{campaign}/import-leads', ReviewRequestCampaignLeadImportController::class)
     ->middleware('auth')
     ->name('dashboard.review-request-campaigns.import-leads');
+
+Route::get('/dashboard/{tenant:uuid}/advanced-monitoring/json/{type}/{record}', AdvancedMonitoringJsonController::class)
+    ->middleware('auth')
+    ->name('dashboard.advanced-monitoring.json');
 
 Auth::routes();
 

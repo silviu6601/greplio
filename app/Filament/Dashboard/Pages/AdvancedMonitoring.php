@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Pages;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
+use App\Filament\Dashboard\Resources\GoogleLiveChecks\GoogleLiveCheckResource;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -72,5 +73,10 @@ class AdvancedMonitoring extends Page
     public function googleProfileDataUpdatesUrl(): string
     {
         return BusinessProfileSyncRunResource::getUrl('index');
+    }
+
+    public function googleLiveChecksUrl(): string
+    {
+        return GoogleLiveCheckResource::getUrl('index');
     }
 }

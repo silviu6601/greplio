@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Constants\ReviewSyncStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
+use App\Filament\Dashboard\Resources\GoogleLiveChecks\GoogleLiveCheckResource;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
 use App\Filament\Dashboard\Support\AdvancedMonitoringRecordDetails;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
 use App\Models\Location;
+use App\Models\LocationSeoProviderTask;
 use App\Models\ReviewSyncRun;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
@@ -36,6 +38,8 @@ class AdvancedMonitoringHistoryTablesTest extends FeatureTest
         $this->assertStringNotContainsString("TextColumn::make('started_at')", $source);
         $this->assertStringNotContainsString("->label(__('Provider'))", $source);
         $this->assertStringContainsString('ActionGroup::make([', $source);
+        $this->assertStringContainsString("Action::make('viewJson')", $source);
+        $this->assertStringContainsString("->label(__('View JSON'))", $source);
         $this->assertStringContainsString("Action::make('viewDetails')", $source);
         $this->assertStringContainsString("->label(__('View details'))", $source);
         $this->assertStringContainsString('DeleteAction::make()', $source);
@@ -53,6 +57,8 @@ class AdvancedMonitoringHistoryTablesTest extends FeatureTest
         $this->assertMatchesRegularExpression("/TextColumn::make\\('location\\.name'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('profile_summary'\\).*TextColumn::make\\('finished_at'\\).*recordActions/s", $source);
         $this->assertStringContainsString("->label(__('Google Profile Data'))", $source);
         $this->assertStringContainsString('ActionGroup::make([', $source);
+        $this->assertStringContainsString("Action::make('viewJson')", $source);
+        $this->assertStringContainsString("->label(__('View JSON'))", $source);
         $this->assertStringContainsString("Action::make('viewDetails')", $source);
         $this->assertStringContainsString("->label(__('View details'))", $source);
         $this->assertStringContainsString('DeleteAction::make()', $source);
@@ -87,6 +93,25 @@ class AdvancedMonitoringHistoryTablesTest extends FeatureTest
         $this->assertStringContainsString('32 photos', $summary);
         $this->assertStringContainsString('Website present', $summary);
         $this->assertStringContainsString('Phone present', $summary);
+    }
+
+    public function test_google_live_checks_default_table_is_customer_friendly(): void
+    {
+        $source = $this->source(GoogleLiveCheckResource::class);
+
+        $this->assertMatchesRegularExpression("/TextColumn::make\\('location\\.name'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('result_summary'\\).*TextColumn::make\\('last_checked_at'\\).*recordActions/s", $source);
+        $this->assertSame('Google Live Checks', GoogleLiveCheckResource::getNavigationLabel());
+        $this->assertStringContainsString("->label(__('Result Summary'))", $source);
+        $this->assertStringContainsString("Action::make('viewJson')", $source);
+        $this->assertStringContainsString("->label(__('View JSON'))", $source);
+        $this->assertStringNotContainsString("TextColumn::make('provider')", $source);
+        $this->assertStringNotContainsString("TextColumn::make('task_id')", $source);
+        $this->assertStringNotContainsString('dataforseo', strtolower($source));
+
+        $this->assertSame('Completed', GoogleLiveCheckResource::statusLabel('completed'));
+        $this->assertSame('Waiting', GoogleLiveCheckResource::statusLabel('pending'));
+        $this->assertSame('Running', GoogleLiveCheckResource::statusLabel('processing'));
+        $this->assertSame('Failed', GoogleLiveCheckResource::statusLabel('failed'));
     }
 
     public function test_history_pages_render_without_provider_debug_wording_and_keep_tenant_scope(): void
@@ -158,6 +183,30 @@ class AdvancedMonitoringHistoryTablesTest extends FeatureTest
             ->assertDontSee('Provider')
             ->assertDontSee('secret-task-id')
             ->assertDontSee('raw_payload');
+
+        LocationSeoProviderTask::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'status' => 'completed',
+            'last_checked_at' => now(),
+            'metadata' => ['result_count' => 1],
+        ]);
+        LocationSeoProviderTask::factory()->create([
+            'location_id' => $foreignLocation->id,
+        ]);
+
+        $this->get(GoogleLiveCheckResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee('Location')
+            ->assertSee('Status')
+            ->assertSee('Result Summary')
+            ->assertSee('Finished At')
+            ->assertSee('Visible Location')
+            ->assertSee('Google data found')
+            ->assertDontSee('Hidden Location')
+            ->assertDontSee('dataforseo')
+            ->assertDontSee('Provider')
+            ->assertDontSee('task-');
     }
 
     public function test_review_import_history_details_render_summary_json_and_redact_sensitive_values(): void
@@ -255,6 +304,140 @@ class AdvancedMonitoringHistoryTablesTest extends FeatureTest
         ])->render();
 
         $this->assertStringContainsString('No related profile snapshot found for this run.', $html);
+    }
+
+    public function test_advanced_monitoring_json_route_returns_pretty_redacted_review_json(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'JSON Review Location']);
+        $syncRun = ReviewSyncRun::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'status' => ReviewSyncStatus::COMPLETED,
+            'reviews_found' => 10,
+            'new_reviews_count' => 2,
+            'metadata' => [
+                'api_key' => 'secret-key',
+                'authorization' => 'Bearer secret',
+                'safe_value' => 'visible',
+                'long_value' => str_repeat('a', 2100),
+            ],
+        ]);
+
+        $this->actingAs($user);
+
+        $response = $this->get(route('dashboard.advanced-monitoring.json', [
+            'tenant' => $tenant->uuid,
+            'type' => 'review-sync-run',
+            'record' => $syncRun->id,
+        ]));
+
+        $response->assertSuccessful();
+        $response->assertHeader('Content-Type', 'application/json; charset=UTF-8');
+
+        $content = $response->getContent();
+        $this->assertStringContainsString('"location": "JSON Review Location"', $content);
+        $this->assertStringContainsString('"type": "review_import_history"', $content);
+        $this->assertStringContainsString('"parent": {', $content);
+        $this->assertStringContainsString('"related": {', $content);
+        $this->assertStringContainsString('[redacted]', $content);
+        $this->assertStringContainsString('[truncated]', $content);
+        $this->assertStringContainsString('visible', $content);
+        $this->assertStringNotContainsString('secret-key', $content);
+        $this->assertStringNotContainsString('Bearer secret', $content);
+    }
+
+    public function test_advanced_monitoring_json_route_includes_profile_snapshot_and_redacts_sensitive_fields(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'JSON Profile Location']);
+        $snapshot = BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 4.6,
+            'review_count' => 1200,
+            'raw_payload' => [
+                'refresh_token' => 'secret-refresh',
+                'public_metric' => 44,
+            ],
+        ]);
+        $syncRun = BusinessProfileSyncRun::factory()->forSnapshot($snapshot)->create([
+            'metadata' => [
+                'credential' => 'private-credential',
+            ],
+        ]);
+
+        $this->actingAs($user);
+
+        $content = $this->get(route('dashboard.advanced-monitoring.json', [
+            'tenant' => $tenant->uuid,
+            'type' => 'business-profile-sync-run',
+            'record' => $syncRun->id,
+        ]))
+            ->assertSuccessful()
+            ->getContent();
+
+        $this->assertStringContainsString('"type": "google_profile_data_update"', $content);
+        $this->assertStringContainsString('"profile_snapshot": {', $content);
+        $this->assertStringContainsString('"rating": 4.6', $content);
+        $this->assertStringContainsString('"review_count": 1200', $content);
+        $this->assertStringContainsString('"public_metric": 44', $content);
+        $this->assertStringContainsString('[redacted]', $content);
+        $this->assertStringNotContainsString('secret-refresh', $content);
+        $this->assertStringNotContainsString('private-credential', $content);
+    }
+
+    public function test_advanced_monitoring_json_route_includes_live_check_parent_and_enforces_tenant_scope(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'JSON Live Location']);
+        $liveCheck = LocationSeoProviderTask::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'status' => 'completed',
+            'last_checked_at' => now(),
+            'metadata' => [
+                'result_count' => 2,
+                'access_token' => 'secret-access',
+            ],
+        ]);
+        $foreignLiveCheck = LocationSeoProviderTask::factory()->create();
+
+        $this->actingAs($user);
+
+        $content = $this->get(route('dashboard.advanced-monitoring.json', [
+            'tenant' => $tenant->uuid,
+            'type' => 'google-live-check',
+            'record' => $liveCheck->id,
+        ]))
+            ->assertSuccessful()
+            ->getContent();
+
+        $this->assertStringContainsString('"type": "google_live_check"', $content);
+        $this->assertStringContainsString('"parent": {', $content);
+        $this->assertStringContainsString('"result_summary": "Google data found"', $content);
+        $this->assertStringContainsString('[redacted]', $content);
+        $this->assertStringNotContainsString('secret-access', $content);
+
+        $this->withExceptionHandling()
+            ->get(route('dashboard.advanced-monitoring.json', [
+                'tenant' => $tenant->uuid,
+                'type' => 'google-live-check',
+                'record' => $foreignLiveCheck->id,
+            ]))
+            ->assertNotFound();
     }
 
     /**

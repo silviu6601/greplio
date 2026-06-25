@@ -90,6 +90,7 @@ class BusinessProfileSyncRunResource extends Resource
             ->emptyStateDescription(__('Google profile data import history appears after a location is added. Start from Locations; this route remains available for authorized monitoring checks.'))
             ->recordActions([
                 ActionGroup::make([
+                    self::viewJsonAction(),
                     self::viewDetailsAction(),
                     DeleteAction::make()
                         ->visible(fn (BusinessProfileSyncRun $record): bool => static::canDelete($record)),
@@ -300,5 +301,18 @@ class BusinessProfileSyncRunResource extends Resource
                         'sections' => AdvancedMonitoringRecordDetails::businessProfileSyncRunSections($record),
                     ])->render())),
             ]);
+    }
+
+    private static function viewJsonAction(): Action
+    {
+        return Action::make('viewJson')
+            ->label(__('View JSON'))
+            ->icon('heroicon-o-code-bracket-square')
+            ->url(fn (BusinessProfileSyncRun $record): string => route('dashboard.advanced-monitoring.json', [
+                'tenant' => Filament::getTenant()?->uuid,
+                'type' => 'business-profile-sync-run',
+                'record' => $record->id,
+            ]))
+            ->openUrlInNewTab();
     }
 }

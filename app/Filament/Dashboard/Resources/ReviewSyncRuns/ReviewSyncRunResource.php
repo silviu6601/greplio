@@ -99,6 +99,7 @@ class ReviewSyncRunResource extends Resource
             ->emptyStateDescription(__('Review sync runs show when Greplio imports reviews for a connected location. Add a location and connect its profile first; then run Sync Reviews Now or wait for monitoring to queue a sync.'))
             ->recordActions([
                 ActionGroup::make([
+                    self::viewJsonAction(),
                     self::viewDetailsAction(),
                     DeleteAction::make()
                         ->visible(fn (ReviewSyncRun $record): bool => static::canDelete($record)),
@@ -262,5 +263,18 @@ class ReviewSyncRunResource extends Resource
                         'sections' => AdvancedMonitoringRecordDetails::reviewSyncRunSections($record),
                     ])->render())),
             ]);
+    }
+
+    private static function viewJsonAction(): Action
+    {
+        return Action::make('viewJson')
+            ->label(__('View JSON'))
+            ->icon('heroicon-o-code-bracket-square')
+            ->url(fn (ReviewSyncRun $record): string => route('dashboard.advanced-monitoring.json', [
+                'tenant' => Filament::getTenant()?->uuid,
+                'type' => 'review-sync-run',
+                'record' => $record->id,
+            ]))
+            ->openUrlInNewTab();
     }
 }

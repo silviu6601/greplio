@@ -7,6 +7,7 @@ use App\Filament\Dashboard\Pages\AdvancedMonitoring;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\AlertNotificationDeliveryResource;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
+use App\Filament\Dashboard\Resources\GoogleLiveChecks\GoogleLiveCheckResource;
 use App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
@@ -67,23 +68,30 @@ class GreplioNavigationSmokeTest extends FeatureTest
         $this->assertSame('Review Import History', ReviewSyncRunResource::getNavigationLabel());
         $this->assertFalse(BusinessProfileSyncRunResource::shouldRegisterNavigation());
         $this->assertSame('Google Profile Data Updates', BusinessProfileSyncRunResource::getNavigationLabel());
+        $this->assertFalse(GoogleLiveCheckResource::shouldRegisterNavigation());
+        $this->assertSame('Google Live Checks', GoogleLiveCheckResource::getNavigationLabel());
 
-        $navigationLabels = AdvancedMonitoring::getNavigationLabel().ReviewSyncRunResource::getNavigationLabel().BusinessProfileSyncRunResource::getNavigationLabel();
+        $navigationLabels = AdvancedMonitoring::getNavigationLabel().ReviewSyncRunResource::getNavigationLabel().BusinessProfileSyncRunResource::getNavigationLabel().GoogleLiveCheckResource::getNavigationLabel();
         $this->assertStringNotContainsString('DataForSEO', $navigationLabels);
         $this->assertStringNotContainsString('Provider', $navigationLabels);
         $this->assertStringNotContainsString('Debug', $navigationLabels);
         $this->assertNotSame('Review Management', ReviewSyncRunResource::getNavigationGroup());
         $this->assertNotSame('Locations', BusinessProfileSyncRunResource::getNavigationGroup());
+        $this->assertNotSame('Locations', GoogleLiveCheckResource::getNavigationGroup());
 
         $this->get(AdvancedMonitoring::getUrl([], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
             ->assertSee('Review Import History')
             ->assertSee('See whether review imports completed and whether new reviews were found.')
             ->assertSee('Google Profile Data Updates')
-            ->assertSee('See recent Google profile data imports and public profile changes.');
+            ->assertSee('See recent Google profile data imports and public profile changes.')
+            ->assertSee('Google Live Checks')
+            ->assertSee('View recent live Google data checks and troubleshooting history.');
         $this->get(ReviewSyncRunResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful();
         $this->get(BusinessProfileSyncRunResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful();
+        $this->get(GoogleLiveCheckResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful();
     }
 
