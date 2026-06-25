@@ -58,6 +58,7 @@ class ReviewReportabilityAnalysisResource extends Resource
             ->columns([
                 TextColumn::make('location.name')
                     ->label(__('Location'))
+                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => self::locationAddressTooltip($record))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('rating')
@@ -70,7 +71,9 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->state(fn (ReviewReportabilityAnalysis $record): string => filled($record->review?->review_text)
                         ? (string) $record->review?->review_text
                         : __('No written review'))
-                    ->tooltip(__('Customer review text imported from Google.'))
+                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => filled($record->review?->review_text)
+                        ? (string) $record->review?->review_text
+                        : __('No written review'))
                     ->limit(90)
                     ->searchable(),
                 TextColumn::make('status')
@@ -81,7 +84,10 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->color(fn (ReviewReportabilityAnalysis $record): string => self::workflowStatusColor($record))
                     ->sortable(),
                 TextColumn::make('recommended_policy_category')
-                    ->label(__('Category'))
+                    ->label(__('Policy Reason'))
+                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => filled($record->recommended_google_reason)
+                        ? (string) $record->recommended_google_reason
+                        : __('The Google policy reason that may apply.'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => self::optionLabel(ReviewReportabilityCategory::options(), $state))
                     ->sortable(),
@@ -98,9 +104,10 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->state(fn (ReviewReportabilityAnalysis $record): string => filled($record->recommended_google_reason)
                         ? str((string) $record->recommended_google_reason)->limit(90)->toString()
                         : '-')
-                    ->limit(48),
+                    ->limit(48)
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('report_status')
-                    ->label(__('Manual Report Status'))
+                    ->label(__('Manual Status'))
                     ->tooltip(__('Tracks whether your team has reported or resolved this item.'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => self::reportStatusLabel($state))
@@ -171,6 +178,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->icon('heroicon-o-ellipsis-vertical')
                     ->iconButton(),
             ])
+            ->recordAction('viewReportabilityDetails')
             ->bulkActions([
                 BulkActionGroup::make([
                     BulkAction::make('analyzeSelected')
@@ -330,6 +338,35 @@ class ReviewReportabilityAnalysisResource extends Resource
         return __('Reportable Reviews');
     }
 
+    public static function getNavigationBadge(): ?string
+    {
+        if (! static::canAccess()) {
+            return null;
+        }
+
+        $count = ReviewReportabilityAnalysis::query()
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
+            ->whereNull('manually_reported_at')
+            ->whereIn('status', [
+                ReviewReportabilityStatus::LIKELY_REPORTABLE,
+                ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+                ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            ])
+            ->whereNotIn('report_status', [
+                ReviewReportStatus::REPORTED_MANUALLY,
+                ReviewReportStatus::REMOVED,
+                ReviewReportStatus::NO_ACTION,
+            ])
+            ->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
     public static function getPluralModelLabel(): string
     {
         return __('Reportable Reviews');
@@ -376,7 +413,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function detailsAction(): Action
     {
         return Action::make('viewReportabilityDetails')
-            ->label(__('View Reportability Details'))
+            ->label(__('View Details'))
             ->icon('heroicon-o-eye')
             ->modalHeading(__('Review Reportability Details'))
             ->modalWidth('7xl')
@@ -410,7 +447,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function openOriginalReviewAction(string $name = 'openOriginalReview'): Action
     {
         return Action::make($name)
-            ->label(__('Open Original Review'))
+            ->label(__('Open Review'))
             ->icon('heroicon-o-arrow-top-right-on-square')
             ->url(fn (ReviewReportabilityAnalysis $record): ?string => $record->review === null ? null : app(ReviewOriginalUrlService::class)->safeUrlForReview($record->review))
             ->openUrlInNewTab()
@@ -421,7 +458,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function copySuggestedReportNoteAction(): Action
     {
         return Action::make('copySuggestedReportNote')
-            ->label(__('Copy Suggested Report Note'))
+            ->label(__('Copy Report Note'))
             ->icon('heroicon-o-clipboard-document')
             ->modalHeading(__('Suggested Report Note'))
             ->modalSubmitAction(false)
@@ -443,7 +480,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function copySuggestedPublicResponseAction(): Action
     {
         return Action::make('copySuggestedPublicResponse')
-            ->label(__('Copy Suggested Public Response'))
+            ->label(__('Copy Public Response'))
             ->icon('heroicon-o-chat-bubble-left-right')
             ->modalHeading(__('Suggested Public Response'))
             ->modalSubmitAction(false)
@@ -465,7 +502,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function markManuallyReportedAction(string $name = 'markManuallyReported'): Action
     {
         return Action::make($name)
-            ->label(__('Mark Manually Reported'))
+            ->label(__('Mark Reported'))
             ->icon('heroicon-o-flag')
             ->requiresConfirmation()
             ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
@@ -481,7 +518,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function updateReportStatusAction(string $name = 'updateReportStatus'): Action
     {
         return Action::make($name)
-            ->label(__('Update Report Status'))
+            ->label(__('Update Status'))
             ->icon('heroicon-o-pencil-square')
             ->schema([
                 Select::make('report_status')
@@ -498,7 +535,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function markRemovedResolvedAction(string $name = 'markRemovedResolved'): Action
     {
         return Action::make($name)
-            ->label(__('Mark Removed / Resolved'))
+            ->label(__('Mark Resolved'))
             ->icon('heroicon-o-check-circle')
             ->color('success')
             ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->report_status !== ReviewReportStatus::REMOVED)
@@ -512,10 +549,11 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function deleteAnalysisAction(): Action
     {
         return Action::make('deleteAnalysis')
-            ->label(__('Delete analysis'))
+            ->label(__('Delete'))
             ->icon('heroicon-o-trash')
             ->color('danger')
             ->requiresConfirmation()
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => auth()->user()?->can('delete', $record) ?? false)
             ->action(function (ReviewReportabilityAnalysis $record): void {
                 if ($record->tenant_id !== Filament::getTenant()->id) {
                     return;
@@ -543,6 +581,30 @@ class ReviewReportabilityAnalysisResource extends Resource
             ['label' => __('Owner reply present'), 'value' => ($record->review?->has_owner_answer || $record->review?->is_answered || filled($record->review?->owner_answer ?? $record->review?->owner_reply_text)) ? __('Yes') : __('No')],
             ['label' => __('Original review link status'), 'value' => $record->original_review_url_present ? __('Available') : __('Unavailable')],
         ];
+    }
+
+    private static function locationAddressTooltip(ReviewReportabilityAnalysis $record): string
+    {
+        $location = $record->location;
+
+        if ($location === null) {
+            return __('Address not available yet');
+        }
+
+        $address = collect([
+            $location->formatted_address,
+            $location->address_line_1,
+            $location->address_line_2,
+            $location->city,
+            $location->state,
+            $location->postal_code,
+            $location->country,
+        ])
+            ->filter(fn (?string $part): bool => filled($part))
+            ->unique()
+            ->implode(', ');
+
+        return filled($address) ? $address : __('Address not available yet');
     }
 
     /**

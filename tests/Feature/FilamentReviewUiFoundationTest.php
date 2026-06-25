@@ -301,7 +301,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertMatchesRegularExpression("/TextColumn::make\\('location\\.name'\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('confidence_level'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*ActionGroup::make/s", $reportabilitySource);
         $this->assertStringContainsString('Google Reason', $reportabilitySource);
         $this->assertStringContainsString('The Google policy reason that may apply.', $reportabilitySource);
-        $this->assertStringContainsString('Manual Report Status', $reportabilitySource);
+        $this->assertStringContainsString('Manual Status', $reportabilitySource);
         $this->assertStringContainsString('Tracks whether your team has reported or resolved this item.', $reportabilitySource);
         $this->assertStringContainsString('Likely reportable', $reportabilitySource);
         $this->assertStringContainsString('Possibly reportable', $reportabilitySource);
@@ -310,7 +310,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringContainsString('Needs follow-up', $reportabilitySource);
         $this->assertStringContainsString('reportStatusColor', $reportabilitySource);
         $this->assertStringContainsString('markRemovedResolvedAction', $reportabilitySource);
-        $this->assertStringContainsString('Mark Removed / Resolved', $reportabilitySource);
+        $this->assertStringContainsString('Mark Resolved', $reportabilitySource);
         $this->assertStringContainsString("->label(__('Actions'))", $reportabilitySource);
         $this->assertStringContainsString('toggleable(isToggledHiddenByDefault: true)', $reportabilitySource);
     }

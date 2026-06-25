@@ -2,8 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Constants\ReviewReportabilityStatus;
+use App\Constants\ReviewReportStatus;
+use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Models\Location;
+use App\Models\Review;
+use App\Models\ReviewReportabilityAnalysis;
+use Filament\Facades\Filament;
 use ReflectionClass;
 
 class ReviewReportabilityResourceTest extends FeatureTest
@@ -35,6 +42,8 @@ class ReviewReportabilityResourceTest extends FeatureTest
             "BulkAction::make('exportCsv')",
             "BulkAction::make('deleteAnalyses')",
             "Action::make('deleteAnalysis')",
+            'getNavigationBadge',
+            "->recordAction('viewReportabilityDetails')",
         ] as $expected) {
             $this->assertStringContainsString($expected, $source);
         }
@@ -50,6 +59,97 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'All locations',
         ] as $expected) {
             $this->assertStringContainsString($expected, $listSource);
+        }
+    }
+
+    public function test_reportable_reviews_navigation_badge_counts_items_needing_action(): void
+    {
+        $tenant = $this->createTenant();
+        $otherTenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $this->reportabilityAnalysis($tenant, [
+            'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            'report_status' => ReviewReportStatus::NOT_REPORTED,
+        ]);
+        $this->reportabilityAnalysis($tenant, [
+            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'report_status' => ReviewReportStatus::NOT_REPORTED,
+        ]);
+        $this->reportabilityAnalysis($tenant, [
+            'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            'report_status' => ReviewReportStatus::REMOVED,
+        ]);
+        $this->reportabilityAnalysis($tenant, [
+            'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            'report_status' => ReviewReportStatus::REPORTED_MANUALLY,
+        ]);
+        $this->reportabilityAnalysis($tenant, [
+            'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
+            'report_status' => ReviewReportStatus::NOT_REPORTED,
+        ]);
+        $this->reportabilityAnalysis($otherTenant, [
+            'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            'report_status' => ReviewReportStatus::NOT_REPORTED,
+        ]);
+
+        $this->assertSame('2', ReviewReportabilityAnalysisResource::getNavigationBadge());
+        $this->assertSame('warning', ReviewReportabilityAnalysisResource::getNavigationBadgeColor());
+    }
+
+    public function test_reportable_reviews_table_defaults_tooltips_row_click_and_short_actions_are_configured(): void
+    {
+        $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
+        $columnsSource = explode('->filters([', explode('->columns([', $source)[1])[0];
+
+        $this->assertMatchesRegularExpression(
+            "/TextColumn::make\\('location\\.name'\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('confidence_level'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*ActionGroup::make/s",
+            $source,
+        );
+
+        foreach ([
+            "->label(__('Policy Reason'))",
+            "->label(__('Manual Status'))",
+            'Address not available yet',
+            'locationAddressTooltip',
+            'formatted_address',
+            'address_line_1',
+            'No written review',
+            "->recordAction('viewReportabilityDetails')",
+            "->label(__('View Details'))",
+            "->label(__('Re-analyze'))",
+            "->label(__('Open Review'))",
+            "->label(__('Copy Report Note'))",
+            "->label(__('Copy Public Response'))",
+            "->label(__('Mark Reported'))",
+            "->label(__('Mark Resolved'))",
+            "->label(__('Update Status'))",
+            "->label(__('Delete'))",
+            "auth()->user()?->can('delete', \$record)",
+            "->color('danger')",
+            'ReviewReportabilityCategory::options()',
+            'recommended_google_reason',
+            '->toggleable(isToggledHiddenByDefault: true)',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $source);
+        }
+
+        $this->assertStringNotContainsString("->label(__('Category'))", $columnsSource);
+
+        foreach ([
+            "->label(__('Manual Report Status'))",
+            "->label(__('Open Original Review'))",
+            "->label(__('Copy Suggested Report Note'))",
+            "->label(__('Copy Suggested Public Response'))",
+            "->label(__('Mark Removed / Resolved'))",
+            "->label(__('Delete analysis'))",
+        ] as $unexpected) {
+            $this->assertStringNotContainsString($unexpected, $source);
         }
     }
 
@@ -134,5 +234,29 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->assertStringNotContainsString('Google_Service', $resourceSource.$reviewResourceSource);
         $this->assertStringNotContainsString('business.manage', $resourceSource.$reviewResourceSource);
         $this->assertStringNotContainsString('accounts.locations.reviews', $resourceSource.$reviewResourceSource);
+    }
+
+    private function reportabilityAnalysis($tenant, array $overrides = []): ReviewReportabilityAnalysis
+    {
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'formatted_address' => '100 Policy St, Austin, TX 78701',
+        ]);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_text' => 'This is the full reportability review text.',
+            'rating' => 1,
+        ]);
+
+        return ReviewReportabilityAnalysis::factory()->create(array_merge([
+            'review_id' => $review->id,
+        ], $overrides));
+    }
+
+    private function setDashboardTenant($tenant): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
     }
 }
