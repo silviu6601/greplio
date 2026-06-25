@@ -4,17 +4,23 @@ namespace App\Jobs\Greplio;
 
 use App\Models\Location;
 use App\Services\Greplio\LocationSeoSuggestionService;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Log;
 
-class GenerateLocationSeoSuggestionsJob implements ShouldQueue
+class GenerateLocationSeoSuggestionsJob implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 3;
+    public int $tries = 1;
 
-    public int $timeout = 180;
+    public int $timeout = 55;
+
+    public bool $failOnTimeout = true;
+
+    public int $uniqueFor = 3600;
 
     /**
      * Create a new job instance.
@@ -32,7 +38,12 @@ class GenerateLocationSeoSuggestionsJob implements ShouldQueue
      */
     public function backoff(): array
     {
-        return [60, 300, 900];
+        return [60];
+    }
+
+    public function uniqueId(): string
+    {
+        return $this->tenantId.':'.$this->locationId;
     }
 
     /**
@@ -62,5 +73,16 @@ class GenerateLocationSeoSuggestionsJob implements ShouldQueue
 
             throw $exception;
         }
+    }
+
+    public function failed(?\Throwable $exception): void
+    {
+        Log::warning('location_seo.suggestions_job.failed_terminal', [
+            'tenant_id' => $this->tenantId,
+            'location_id' => $this->locationId,
+            'exception_class' => $exception === null ? null : $exception::class,
+            'message' => 'Location SEO suggestion job failed terminally.',
+            'timed_out' => $exception instanceof TimeoutExceededException,
+        ]);
     }
 }

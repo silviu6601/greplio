@@ -96,7 +96,7 @@ PROMPT,
         ]);
 
         if ($response->failed()) {
-            throw new OpenAiLocationSeoException($this->reasonForStatus($response->status()), $this->diagnostics($response));
+            throw new OpenAiLocationSeoException($this->reasonForResponse($response), $this->diagnostics($response));
         }
 
         $diagnostics = $this->diagnostics($response);
@@ -151,29 +151,29 @@ PROMPT,
 
     public function timeout(): int
     {
-        return max(10, (int) config('services.greplio.location_seo_openai_timeout', 60));
+        return max(10, min(25, (int) config('services.greplio.location_seo_openai_timeout', 25)));
     }
 
     public function connectTimeout(): int
     {
-        return max(2, (int) config('services.greplio.location_seo_openai_connect_timeout', 10));
+        return max(2, min(5, (int) config('services.greplio.location_seo_openai_connect_timeout', 5)));
     }
 
     public function retries(): int
     {
-        return max(0, (int) config('services.greplio.location_seo_openai_retries', 1));
+        return max(0, min(1, (int) config('services.greplio.location_seo_openai_retries', 1)));
     }
 
     public function maxOutputTokens(): int
     {
-        return max(500, min(8000, (int) config('services.greplio.location_seo_openai_max_output_tokens', 2500)));
+        return max(500, min(2500, (int) config('services.greplio.location_seo_openai_max_output_tokens', 2500)));
     }
 
     public function reasoningEffort(): string
     {
         $effort = (string) config('services.greplio.location_seo_openai_reasoning_effort', 'low');
 
-        return in_array($effort, ['minimal', 'low', 'medium', 'high'], true) ? $effort : 'low';
+        return in_array($effort, ['minimal', 'low', 'medium'], true) ? $effort : 'low';
     }
 
     /**
@@ -229,6 +229,18 @@ PROMPT,
             $status >= 500 => 'openai_5xx',
             default => 'openai_unknown_error',
         };
+    }
+
+    private function reasonForResponse(Response $response): string
+    {
+        $json = $response->json();
+        $json = is_array($json) ? $json : [];
+
+        if ($response->status() === 429 && data_get($json, 'error.code') === 'insufficient_quota') {
+            return 'openai_insufficient_quota';
+        }
+
+        return $this->reasonForStatus($response->status());
     }
 
     /**

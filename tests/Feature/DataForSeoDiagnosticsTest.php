@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Constants\ReviewSyncStatus;
+use App\Jobs\Greplio\DataForSeoReviewSyncJob;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\ReviewSyncRun;
@@ -11,6 +12,7 @@ use App\Services\Greplio\BusinessProfileSyncService;
 use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\ReviewProviders\DataForSeo\DataForSeoReviewProvider;
 use App\Services\Greplio\ReviewSyncService;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Mockery;
@@ -156,6 +158,87 @@ class DataForSeoDiagnosticsTest extends FeatureTest
             ->doesntExpectOutputToContain('diagnostic-login')
             ->doesntExpectOutputToContain('diagnostic-password')
             ->assertSuccessful();
+    }
+
+    public function test_review_tasks_ready_command_logs_counts_fingerprints_and_unmatched_reasons(): void
+    {
+        config()->set('services.dataforseo.debug', true);
+        $this->fakeDiagnosticLogChannel();
+        Bus::fake();
+
+        $location = Location::factory()->create();
+        $foreignLocation = Location::factory()->create();
+        $matchingRun = ReviewSyncRun::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'ready-matched',
+            'started_at' => now()->subMinutes(5),
+        ]);
+        ReviewSyncRun::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::COMPLETED,
+            'raw_task_id' => 'ready-completed',
+            'started_at' => now()->subMinutes(5),
+        ]);
+        ReviewSyncRun::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'ready-too-young',
+            'started_at' => now(),
+        ]);
+        ReviewSyncRun::factory()->create([
+            'tenant_id' => $foreignLocation->tenant_id,
+            'location_id' => $foreignLocation->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'ready-foreign',
+            'started_at' => now()->subMinutes(5),
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/reviews/tasks_ready' => Http::response($this->tasksReadyResponse([
+                'ready-matched',
+                'ready-completed',
+                'ready-too-young',
+                'ready-foreign',
+                'ready-untracked',
+            ])),
+        ]);
+
+        $this->artisan('greplio:check-dataforseo-review-tasks', [
+            '--tenant-id' => $location->tenant_id,
+            '--location-id' => $location->id,
+        ])->assertSuccessful();
+
+        Bus::assertDispatched(DataForSeoReviewSyncJob::class, fn (DataForSeoReviewSyncJob $job): bool => $job->reviewSyncRunId === $matchingRun->id);
+
+        $record = collect($this->diagnosticLogRecords)->firstWhere('message', 'dataforseo.reviews.tasks_ready.checked');
+        $this->assertNotNull($record);
+
+        $context = $record['context'];
+        $this->assertSame(5, $context['returned_task_ids_count']);
+        $this->assertSame(3, $context['local_candidate_count']);
+        $this->assertSame(1, $context['local_candidate_dispatchable_count']);
+        $this->assertSame(1, $context['matched_task_ids_count']);
+        $this->assertSame(4, $context['unmatched_task_ids_count']);
+        $this->assertSame(1, $context['unmatched_reason_counts']['local_terminal']);
+        $this->assertSame(1, $context['unmatched_reason_counts']['local_too_young']);
+        $this->assertSame(1, $context['unmatched_reason_counts']['out_of_scope']);
+        $this->assertSame(1, $context['unmatched_reason_counts']['untracked']);
+        $this->assertContains(substr(hash('sha256', 'ready-matched'), 0, 12), $context['matched_task_fingerprints']);
+
+        $encoded = json_encode($record);
+        $this->assertStringNotContainsString('ready-matched', $encoded);
+        $this->assertStringNotContainsString('ready-completed', $encoded);
+        $this->assertStringNotContainsString('ready-too-young', $encoded);
+        $this->assertStringNotContainsString('ready-foreign', $encoded);
+        $this->assertStringNotContainsString('ready-untracked', $encoded);
     }
 
     public function test_review_task_post_logs_safe_context_when_debug_enabled(): void

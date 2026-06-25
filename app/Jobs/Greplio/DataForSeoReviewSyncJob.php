@@ -104,7 +104,7 @@ class DataForSeoReviewSyncJob implements ShouldQueue
                     'tenant_id' => $syncRun->tenant_id,
                     'location_id' => $syncRun->location_id,
                     'sync_run_id' => $syncRun->id,
-                    'task_id' => $syncRun->raw_task_id,
+                    'task_fingerprint' => $this->taskFingerprint((string) $syncRun->raw_task_id),
                     'status_code' => data_get($syncRun->metadata, 'last_dataforseo_status_code'),
                 ]);
 
@@ -122,7 +122,7 @@ class DataForSeoReviewSyncJob implements ShouldQueue
                 'tenant_id' => $syncRun->tenant_id,
                 'location_id' => $syncRun->location_id,
                 'sync_run_id' => $syncRun->id,
-                'task_id' => $syncRun->raw_task_id,
+                'task_fingerprint' => $this->taskFingerprint((string) $syncRun->raw_task_id),
                 'status_code' => data_get($syncRun->metadata, 'last_dataforseo_status_code'),
                 'retry_delay_seconds' => $this->retryDelay(),
             ]);
@@ -208,7 +208,12 @@ class DataForSeoReviewSyncJob implements ShouldQueue
             'sync_run_id' => $syncRun?->id,
             'status' => $syncRun?->status,
             'has_task_id' => filled($syncRun?->raw_task_id),
-            'task_fingerprint' => filled($syncRun?->raw_task_id) ? substr(hash('sha256', (string) $syncRun->raw_task_id), 0, 12) : null,
+            'task_fingerprint' => filled($syncRun?->raw_task_id) ? $this->taskFingerprint((string) $syncRun->raw_task_id) : null,
         ]);
+    }
+
+    private function taskFingerprint(string $taskId): string
+    {
+        return substr(hash('sha256', $taskId), 0, 12);
     }
 }

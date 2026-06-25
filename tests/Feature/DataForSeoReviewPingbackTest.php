@@ -318,6 +318,33 @@ class DataForSeoReviewPingbackTest extends FeatureTest
         Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST');
     }
 
+    public function test_tasks_ready_command_deduplicates_repeated_ready_task_ids(): void
+    {
+        Bus::fake();
+
+        [$location, $identity] = $this->locationWithIdentity();
+        ReviewSyncRun::factory()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'external_location_identity_id' => $identity->id,
+            'provider_slug' => 'dataforseo',
+            'status' => ReviewSyncStatus::RUNNING,
+            'raw_task_id' => 'ready-task-duplicate',
+            'started_at' => now()->subMinutes(5),
+        ]);
+
+        Http::fake([
+            'https://api.dataforseo.test/v3/business_data/google/reviews/tasks_ready' => Http::response($this->tasksReadyResponse(['ready-task-duplicate', 'ready-task-duplicate'])),
+        ]);
+
+        $this->artisan('greplio:check-dataforseo-review-tasks', [
+            '--tenant-id' => $location->tenant_id,
+            '--location-id' => $location->id,
+        ])->assertSuccessful();
+
+        Bus::assertDispatchedTimes(DataForSeoReviewSyncJob::class, 1);
+    }
+
     public function test_fallback_polling_still_works_when_pingback_base_url_is_missing(): void
     {
         [$location, $identity] = $this->locationWithIdentity();

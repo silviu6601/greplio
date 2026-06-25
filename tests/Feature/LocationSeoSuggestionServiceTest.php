@@ -165,6 +165,18 @@ class LocationSeoSuggestionServiceTest extends FeatureTest
         Http::assertNothingSent();
     }
 
+    public function test_generate_location_seo_suggestions_job_has_sane_timeout_and_unique_key(): void
+    {
+        $job = new GenerateLocationSeoSuggestionsJob(123, 456, ['provider' => 'openai']);
+
+        $this->assertSame('seo', $job->queue);
+        $this->assertSame(1, $job->tries);
+        $this->assertSame(55, $job->timeout);
+        $this->assertTrue($job->failOnTimeout);
+        $this->assertSame(3600, $job->uniqueFor);
+        $this->assertSame('123:456', $job->uniqueId());
+    }
+
     public function test_force_openai_updates_existing_rule_based_matching_suggestion(): void
     {
         $tenant = $this->createTenant();

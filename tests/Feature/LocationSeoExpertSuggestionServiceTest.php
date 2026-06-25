@@ -8,6 +8,7 @@ use App\Models\LocationGrowthPlan;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
+use App\Services\Greplio\LocationSeoSuggestions\OpenAiLocationSeoGenerator;
 use App\Services\Greplio\LocationSeoSuggestionService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -92,6 +93,23 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
         $this->assertStringNotContainsString('AI says', $suggestion->suggested_post_text);
         $this->assertStringNotContainsString('api key', strtolower($suggestion->suggested_post_text));
         $this->assertStringContainsString(LocationSeoSuggestionService::DISCLAIMER, $suggestion->metadata['disclaimer']);
+    }
+
+    public function test_location_seo_openai_runtime_config_is_capped_for_queue_timeout(): void
+    {
+        config()->set('services.greplio.location_seo_openai_timeout', 60);
+        config()->set('services.greplio.location_seo_openai_connect_timeout', 10);
+        config()->set('services.greplio.location_seo_openai_retries', 3);
+        config()->set('services.greplio.location_seo_openai_max_output_tokens', 8000);
+        config()->set('services.greplio.location_seo_openai_reasoning_effort', 'high');
+
+        $generator = app(OpenAiLocationSeoGenerator::class);
+
+        $this->assertSame(25, $generator->timeout());
+        $this->assertSame(5, $generator->connectTimeout());
+        $this->assertSame(1, $generator->retries());
+        $this->assertSame(2500, $generator->maxOutputTokens());
+        $this->assertSame('low', $generator->reasoningEffort());
     }
 
     public function test_ai_input_is_compacted_and_capped(): void
@@ -264,10 +282,20 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
         $this->assertTrue($suggestion->metadata['openai_response_diagnostics']['refusal_present']);
     }
 
+    public function test_openai_insufficient_quota_maps_to_safe_fallback_reason(): void
+    {
+        $this->assertOpenAiFailurePayload('openai_insufficient_quota', [
+            'error' => [
+                'code' => 'insufficient_quota',
+                'message' => 'You exceeded your current quota.',
+            ],
+        ], 429);
+    }
+
     /**
      * @param  array<string, mixed>  $payload
      */
-    private function assertOpenAiFailurePayload(string $reason, array $payload): void
+    private function assertOpenAiFailurePayload(string $reason, array $payload, int $status = 200): void
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
@@ -277,7 +305,7 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
         config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
 
         Http::preventStrayRequests();
-        Http::fake(['https://api.openai.test/v1/responses' => Http::response($payload)]);
+        Http::fake(['https://api.openai.test/v1/responses' => Http::response($payload, $status)]);
 
         $result = app(LocationSeoSuggestionService::class)->generateForLocation($location, ['provider' => 'openai']);
         $suggestion = LocationSeoSuggestion::query()->where('location_id', $location->id)->firstOrFail();

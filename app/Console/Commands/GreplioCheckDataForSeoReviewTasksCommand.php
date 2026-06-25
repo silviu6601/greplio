@@ -39,8 +39,11 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
                 'status_code' => data_get($response, 'status_code'),
                 'status_message' => data_get($response, 'status_message'),
                 'returned_task_ids_count' => 0,
-                'matched_task_ids' => [],
-                'unmatched_task_ids' => [],
+                'local_candidate_count' => 0,
+                'matched_task_ids_count' => 0,
+                'matched_task_fingerprints' => [],
+                'unmatched_task_ids_count' => 0,
+                'unmatched_task_fingerprints' => [],
                 'dispatched_jobs_count' => 0,
                 'tenant_id' => $this->option('tenant-id'),
                 'location_id' => $this->option('location-id'),
@@ -52,6 +55,8 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
         }
 
         $dispatched = 0;
+        $localDiagnostics = $this->localTaskDiagnostics($readyTaskIds);
+        $tagDiagnostics = $this->tagTaskDiagnostics($readyTaskItems);
 
         $query = ReviewSyncRun::query()
             ->where('provider_slug', 'dataforseo')
@@ -106,7 +111,7 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
                     'raw_task_id' => $item['id'],
                     'metadata' => array_merge($syncRun->metadata ?? [], [
                         'raw_task_id_recovered_from_tag' => true,
-                        'previous_raw_task_id' => $syncRun->raw_task_id,
+                        'previous_raw_task_fingerprint' => filled($syncRun->raw_task_id) ? $this->taskFingerprint((string) $syncRun->raw_task_id) : null,
                     ]),
                 ]);
 
@@ -124,13 +129,25 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
                 $dispatched++;
             });
 
+        $matchedTaskIds = array_values(array_unique($matchedTaskIds));
+        $unmatchedTaskIds = array_values(array_diff($readyTaskIds, $matchedTaskIds));
+        $unmatchedDiagnostics = $this->unmatchedTaskDiagnostics($unmatchedTaskIds);
+
         $diagnosticsLogger->debug('dataforseo.reviews.tasks_ready.checked', [
             'endpoint' => '/v3/business_data/google/reviews/tasks_ready',
             'status_code' => data_get($response, 'status_code'),
             'status_message' => data_get($response, 'status_message'),
             'returned_task_ids_count' => count($readyTaskIds),
-            'matched_task_ids' => array_values(array_unique($matchedTaskIds)),
-            'unmatched_task_ids' => array_values(array_diff($readyTaskIds, $matchedTaskIds)),
+            'local_candidate_count' => $localDiagnostics['candidate_count'],
+            'local_candidate_status_counts' => $localDiagnostics['status_counts'],
+            'local_candidate_dispatchable_count' => $localDiagnostics['dispatchable_count'],
+            'tag_candidate_count' => $tagDiagnostics['candidate_count'],
+            'tag_candidate_status_counts' => $tagDiagnostics['status_counts'],
+            'matched_task_ids_count' => count($matchedTaskIds),
+            'matched_task_fingerprints' => $this->taskFingerprints($matchedTaskIds),
+            'unmatched_task_ids_count' => count($unmatchedTaskIds),
+            'unmatched_task_fingerprints' => $this->taskFingerprints($unmatchedTaskIds),
+            'unmatched_reason_counts' => $unmatchedDiagnostics,
             'dispatched_jobs_count' => $dispatched,
             'tenant_id' => $this->option('tenant-id'),
             'location_id' => $this->option('location-id'),
@@ -139,6 +156,126 @@ class GreplioCheckDataForSeoReviewTasksCommand extends Command
         $this->info("Dispatched {$dispatched} review sync job(s).");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * @param  array<int, string>  $readyTaskIds
+     * @return array{candidate_count: int, status_counts: array<string, int>, dispatchable_count: int}
+     */
+    private function localTaskDiagnostics(array $readyTaskIds): array
+    {
+        $candidateRuns = $this->scopedProviderRuns()
+            ->whereIn('raw_task_id', $readyTaskIds)
+            ->get(['status', 'started_at']);
+
+        return [
+            'candidate_count' => $candidateRuns->count(),
+            'status_counts' => $candidateRuns->countBy('status')->all(),
+            'dispatchable_count' => $candidateRuns
+                ->filter(fn (ReviewSyncRun $syncRun): bool => $syncRun->status === ReviewSyncStatus::RUNNING
+                    && $syncRun->started_at !== null
+                    && $syncRun->started_at->lte(now()->subMinutes($this->minAgeMinutes())))
+                ->count(),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, array{id: string, tag: ?string}>  $readyTaskItems
+     * @return array{candidate_count: int, status_counts: array<string, int>}
+     */
+    private function tagTaskDiagnostics(Collection $readyTaskItems): array
+    {
+        $syncRunIds = $readyTaskItems
+            ->map(fn (array $item): ?int => $this->syncRunIdFromTag($item['tag'] ?? null, 'review_sync_run'))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($syncRunIds === []) {
+            return [
+                'candidate_count' => 0,
+                'status_counts' => [],
+            ];
+        }
+
+        $candidateRuns = $this->scopedProviderRuns()
+            ->whereKey($syncRunIds)
+            ->get(['status']);
+
+        return [
+            'candidate_count' => $candidateRuns->count(),
+            'status_counts' => $candidateRuns->countBy('status')->all(),
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $unmatchedTaskIds
+     * @return array<string, int>
+     */
+    private function unmatchedTaskDiagnostics(array $unmatchedTaskIds): array
+    {
+        if ($unmatchedTaskIds === []) {
+            return [];
+        }
+
+        $scopedRuns = $this->scopedProviderRuns()
+            ->whereIn('raw_task_id', $unmatchedTaskIds)
+            ->get(['status', 'raw_task_id', 'started_at']);
+
+        $unscopedTaskIds = ReviewSyncRun::query()
+            ->where('provider_slug', 'dataforseo')
+            ->whereIn('raw_task_id', $unmatchedTaskIds)
+            ->pluck('raw_task_id')
+            ->filter()
+            ->unique();
+
+        return [
+            'local_terminal' => $scopedRuns
+                ->whereIn('status', [ReviewSyncStatus::COMPLETED, ReviewSyncStatus::FAILED])
+                ->count(),
+            'local_not_running' => $scopedRuns
+                ->reject(fn (ReviewSyncRun $syncRun): bool => $syncRun->status === ReviewSyncStatus::RUNNING)
+                ->count(),
+            'local_too_young' => $scopedRuns
+                ->filter(fn (ReviewSyncRun $syncRun): bool => $syncRun->status === ReviewSyncStatus::RUNNING
+                    && $syncRun->started_at !== null
+                    && $syncRun->started_at->gt(now()->subMinutes($this->minAgeMinutes())))
+                ->count(),
+            'local_missing_started_at' => $scopedRuns
+                ->filter(fn (ReviewSyncRun $syncRun): bool => $syncRun->status === ReviewSyncStatus::RUNNING
+                    && $syncRun->started_at === null)
+                ->count(),
+            'out_of_scope' => max(0, $unscopedTaskIds->count() - $scopedRuns->pluck('raw_task_id')->filter()->unique()->count()),
+            'untracked' => max(0, count($unmatchedTaskIds) - $unscopedTaskIds->count()),
+        ];
+    }
+
+    private function scopedProviderRuns(): Builder
+    {
+        return ReviewSyncRun::query()
+            ->where('provider_slug', 'dataforseo')
+            ->when($this->option('tenant-id'), fn (Builder $query, mixed $tenantId): Builder => $query->where('tenant_id', $tenantId))
+            ->when($this->option('location-id'), fn (Builder $query, mixed $locationId): Builder => $query->where('location_id', $locationId));
+    }
+
+    /**
+     * @param  array<int, string>  $taskIds
+     * @return array<int, string>
+     */
+    private function taskFingerprints(array $taskIds): array
+    {
+        return collect($taskIds)
+            ->map(fn (string $taskId): string => $this->taskFingerprint($taskId))
+            ->unique()
+            ->take(25)
+            ->values()
+            ->all();
+    }
+
+    private function taskFingerprint(string $taskId): string
+    {
+        return substr(hash('sha256', $taskId), 0, 12);
     }
 
     /**
