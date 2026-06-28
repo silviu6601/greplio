@@ -1,3 +1,30 @@
+# Greplio Codex Instructions
+
+Keep token usage low.
+
+## Product rules
+- Greplio is a multi-location Google review/reputation SaaS.
+- No fake reviews, incentives, review gating, or auto-posted AI replies.
+- AI replies are drafts only. A human must review and publish.
+- Official Google rating/review count comes from latest Google profile data, not synced review rows.
+- Synced review rows are recent activity only.
+
+## Coding rules
+- Preserve tenant scoping and permissions.
+- Do not expose provider/debug wording such as DataForSEO in normal customer UI.
+- Do not expose secrets, API keys, tokens, credentials, or raw `.env` values.
+- No external provider calls in tests.
+- Prefer focused tests over full suite unless the change is broad.
+- Known unrelated baseline: MetricServiceTest ARPU may fail, expected 6.67 vs actual 10.0.
+
+## Output rules
+- Do not paste huge logs, full diffs, or long test output.
+- Summarize failures only.
+- If command output is over 80 lines, summarize the important part.
+- Output only the requested handoff.
+
+---
+
 # Agents.md
 
 This file provides guidance to AI agents working on the SaaSykit project, including an overview of the project, development commands, architecture, coding standards, and environment setup.
