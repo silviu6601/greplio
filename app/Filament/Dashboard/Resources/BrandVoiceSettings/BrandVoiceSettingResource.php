@@ -4,14 +4,17 @@ namespace App\Filament\Dashboard\Resources\BrandVoiceSettings;
 
 use App\Constants\BrandVoiceResponseLength;
 use App\Constants\BrandVoiceTone;
+use App\Constants\IndustryBusinessType;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages\CreateBrandVoiceSetting;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages\EditBrandVoiceSetting;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages\ListBrandVoiceSettings;
 use App\Models\BrandVoiceSetting;
+use App\Models\IndustryOnboardingSetting;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
@@ -37,11 +40,21 @@ class BrandVoiceSettingResource extends Resource
     {
         return $schema
             ->components([
-                Section::make(__('Brand Voice'))
-                    ->description(__('Tell Greplio how replies should sound and which phrases are safe or off-limits.'))
+                Section::make(__('Reply Style'))
+                    ->description(__('Tell Greplio what kind of business this is and how review replies should sound.'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
+                                Select::make('industry')
+                                    ->label(__('Business type'))
+                                    ->helperText(__('Greplio uses this to choose safer reply examples, risk keywords, and review request language.'))
+                                    ->options(IndustryBusinessType::options())
+                                    ->default(fn (): string => self::industryForCurrentTenant())
+                                    ->searchable()
+                                    ->required(),
+                                Placeholder::make('industry_source')
+                                    ->label(__('Source'))
+                                    ->content(fn (): string => self::industrySourceLabel()),
                                 Select::make('tone')
                                     ->label(__('Tone'))
                                     ->helperText(__('Choose the overall style for review reply drafts.'))
@@ -79,6 +92,13 @@ class BrandVoiceSettingResource extends Resource
     {
         return $table
             ->columns([
+                TextColumn::make('industry')
+                    ->label(__('Business type'))
+                    ->state(fn (): string => self::industryLabel())
+                    ->badge(),
+                TextColumn::make('industry_source')
+                    ->label(__('Source'))
+                    ->state(fn (): string => self::industrySourceLabel()),
                 TextColumn::make('tone')
                     ->label(__('Tone'))
                     ->badge()
@@ -100,8 +120,8 @@ class BrandVoiceSettingResource extends Resource
                     ->dateTime(config('app.datetime_format'))
                     ->sortable(),
             ])
-            ->emptyStateHeading(__('No brand voice saved yet'))
-            ->emptyStateDescription(__('Brand voice tells Greplio how reply drafts should sound, which phrases are approved, and what language to avoid. Save this before generating many AI reply drafts so the team starts from safer wording.'));
+            ->emptyStateHeading(__('No reply style saved yet'))
+            ->emptyStateDescription(__('Reply Style tells Greplio what kind of business this is, how reply drafts should sound, which phrases are approved, and what language to avoid.'));
     }
 
     public static function getPages(): array
@@ -149,17 +169,17 @@ class BrandVoiceSettingResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Brand Voice');
+        return __('Reply Style');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Brand Voice');
+        return __('Reply Style');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Brand Voice');
+        return __('Reply Style');
     }
 
     private static function canManageBrandVoice(): bool
@@ -176,5 +196,39 @@ class BrandVoiceSettingResource extends Resource
             auth()->user(),
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
         );
+    }
+
+    public static function industryForCurrentTenant(): string
+    {
+        return self::currentIndustrySetting()?->industry ?? IndustryBusinessType::OTHER;
+    }
+
+    public static function industryLabel(): string
+    {
+        return IndustryBusinessType::options()[self::industryForCurrentTenant()] ?? __('Other');
+    }
+
+    public static function industrySourceLabel(): string
+    {
+        $setting = self::currentIndustrySetting();
+
+        if ($setting === null) {
+            return __('Default');
+        }
+
+        return ($setting->metadata['source'] ?? null) === 'suggested_from_first_location'
+            ? __('Suggested from first Google location')
+            : __('Manually selected');
+    }
+
+    private static function currentIndustrySetting(): ?IndustryOnboardingSetting
+    {
+        if (Filament::getTenant() === null) {
+            return null;
+        }
+
+        return IndustryOnboardingSetting::query()
+            ->where('tenant_id', Filament::getTenant()->id)
+            ->first();
     }
 }

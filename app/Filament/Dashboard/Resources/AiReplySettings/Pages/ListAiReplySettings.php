@@ -12,7 +12,7 @@ class ListAiReplySettings extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Configure how Greplio drafts safe, brand-aware review responses.');
+        return __('Control when Greplio creates AI reply drafts. Drafts are never auto-posted.');
     }
 
     protected function getHeaderActions(): array

@@ -292,13 +292,13 @@ class GreplioDemoSeederTest extends FeatureTest
             ],
             BrandVoiceSettingResource::class => [
                 'group' => 'Settings',
-                'label' => 'Brand Voice',
-                'plural' => 'Brand Voice',
+                'label' => 'Reply Style',
+                'plural' => 'Reply Style',
             ],
             IndustryOnboardingSettingResource::class => [
                 'group' => 'Settings',
-                'label' => 'Industry Setup',
-                'plural' => 'Industry Setup',
+                'label' => 'Business Type Defaults',
+                'plural' => 'Business Type Defaults',
             ],
             AlertNotificationPreferenceResource::class => [
                 'group' => 'Settings',

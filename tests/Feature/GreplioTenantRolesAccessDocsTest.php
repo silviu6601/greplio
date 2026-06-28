@@ -21,7 +21,7 @@ class GreplioTenantRolesAccessDocsTest extends FeatureTest
             'AI review reply drafts',
             'risky review alerts',
             'QR review assets',
-            'brand voice settings',
+            'reply style settings',
             'php artisan greplio:tenant-access-audit --email=tomtoe6600@gmail.com',
             'php artisan greplio:repair-tenant-owner-access --email=tomtoe6600@gmail.com --execute',
             'Incomplete Greplio onboarding should show setup paths or empty states',

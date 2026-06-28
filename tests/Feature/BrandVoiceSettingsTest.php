@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Constants\BrandVoiceResponseLength;
 use App\Constants\BrandVoiceTone;
+use App\Constants\IndustryBusinessType;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
 use App\Models\BrandVoiceSetting;
+use App\Models\IndustryOnboardingSetting;
 use App\Models\Location;
 use App\Models\Review;
 use App\Services\Greplio\BrandVoiceSettingsService;
@@ -71,6 +73,43 @@ class BrandVoiceSettingsTest extends FeatureTest
 
         $this->assertFalse($settingIds->contains($tenantBSetting->id));
         $this->assertSame(1, $settingIds->count());
+    }
+
+    public function test_reply_style_page_shows_safe_fields_and_hides_platform_controls(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+        IndustryOnboardingSetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'industry' => IndustryBusinessType::RESTAURANT,
+            'metadata' => [
+                'source' => 'suggested_from_first_location',
+            ],
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $this->get(BrandVoiceSettingResource::getUrl('create', [], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee('Reply Style')
+            ->assertSee('Tell Greplio what kind of business this is and how review replies should sound.')
+            ->assertSee('Business type')
+            ->assertSee('Greplio uses this to choose safer reply examples, risk keywords, and review request language.')
+            ->assertSee('Suggested from first Google location')
+            ->assertSee('Tone')
+            ->assertSee('Response Length')
+            ->assertSee('Approved Phrases')
+            ->assertSee('Forbidden Phrases')
+            ->assertSee('Compliance Notes')
+            ->assertSee('Default Apology Style')
+            ->assertDontSeeText('Provider')
+            ->assertDontSeeText('Model')
+            ->assertDontSeeText('Prompt Version')
+            ->assertDontSeeText('Max Output Tokens')
+            ->assertDontSeeText('Platform Secret');
     }
 
     public function test_forbidden_phrases_are_stored(): void

@@ -5,10 +5,15 @@ namespace Tests\Feature;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\AdvancedMonitoring;
 use App\Filament\Dashboard\Pages\Overview;
+use App\Filament\Dashboard\Resources\AiReplySettings\AiReplySettingResource;
 use App\Filament\Dashboard\Resources\AlertNotificationDeliveries\AlertNotificationDeliveryResource;
+use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificationPreferenceResource;
+use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
 use App\Filament\Dashboard\Resources\GoogleLiveChecks\GoogleLiveCheckResource;
 use App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource;
+use App\Filament\Dashboard\Resources\IndustryOnboardingSettings\IndustryOnboardingSettingResource;
+use App\Filament\Dashboard\Resources\LocationMonitoringSettings\LocationMonitoringSettingResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
@@ -49,6 +54,30 @@ class GreplioNavigationSmokeTest extends FeatureTest
         $this->assertFalse($this->shouldRegisterNavigation(ReviewRequestSendingSettingResource::class));
         $this->assertSame('Review Requests', ReviewRequestCampaignResource::getNavigationLabel());
         $this->assertSame('QR Review Assets', ReviewRequestAssetResource::getNavigationLabel());
+    }
+
+    public function test_settings_navigation_uses_reply_style_and_ai_draft_rules(): void
+    {
+        $this->assertTrue($this->shouldRegisterNavigation(BrandVoiceSettingResource::class));
+        $this->assertTrue($this->shouldRegisterNavigation(AiReplySettingResource::class));
+        $this->assertTrue($this->shouldRegisterNavigation(AlertNotificationPreferenceResource::class));
+        $this->assertTrue($this->shouldRegisterNavigation(LocationMonitoringSettingResource::class));
+        $this->assertFalse($this->shouldRegisterNavigation(IndustryOnboardingSettingResource::class));
+
+        $navigationLabels = implode(' ', [
+            BrandVoiceSettingResource::getNavigationLabel(),
+            AiReplySettingResource::getNavigationLabel(),
+            AlertNotificationPreferenceResource::getNavigationLabel(),
+            LocationMonitoringSettingResource::getNavigationLabel(),
+        ]);
+
+        $this->assertStringContainsString('Reply Style', $navigationLabels);
+        $this->assertStringContainsString('AI Draft Rules', $navigationLabels);
+        $this->assertStringContainsString('Notification Preferences', $navigationLabels);
+        $this->assertStringContainsString('Advanced Monitoring', $navigationLabels);
+        $this->assertStringNotContainsString('Brand Voice', $navigationLabels);
+        $this->assertStringNotContainsString('AI Replies', $navigationLabels);
+        $this->assertStringNotContainsString('Industry Setup', $navigationLabels);
     }
 
     public function test_sync_history_navigation_lives_under_advanced_monitoring(): void

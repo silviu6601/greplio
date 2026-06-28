@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Constants\ReviewReplyDraftStatus;
+use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\AiReplySettings\AiReplySettingResource;
 use App\Models\AiReplySetting;
 use App\Models\Location;
@@ -10,6 +11,7 @@ use App\Models\Review;
 use App\Models\ReviewAnalysisResult;
 use App\Services\Greplio\AiReplySettingsResolver;
 use App\Services\Greplio\ReviewReplyDraftService;
+use Filament\Facades\Filament;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
@@ -404,6 +406,32 @@ class AiReplySettingsTest extends FeatureTest
         ]);
     }
 
+    public function test_ai_draft_rules_page_shows_safe_controls_and_hides_platform_controls(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        $this->get(AiReplySettingResource::getUrl('create', [], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee('AI Draft Rules')
+            ->assertSee('Control when Greplio creates AI reply drafts. Drafts are never auto-posted.')
+            ->assertSee('Enable AI draft replies')
+            ->assertSee('Approval Mode')
+            ->assertSee('Publishing Safety')
+            ->assertSee('AI drafts are never auto-posted. A person must review and publish replies manually.')
+            ->assertDontSeeText('Provider')
+            ->assertDontSeeText('Model')
+            ->assertDontSeeText('Prompt Version')
+            ->assertDontSeeText('Max Output Tokens')
+            ->assertDontSeeText('Platform Secret');
+    }
+
     public function test_no_api_key_is_exposed_in_model_serialization_or_ui_source(): void
     {
         $setting = AiReplySetting::factory()->create([
@@ -415,7 +443,7 @@ class AiReplySettingsTest extends FeatureTest
         $this->assertStringNotContainsString('api_key', strtolower($serialized));
         $this->assertStringNotContainsString('openai_api_key', strtolower($serialized));
         $this->assertStringNotContainsString('api_key', strtolower($resourceSource));
-        $this->assertStringContainsString('platform level', $resourceSource);
+        $this->assertStringNotContainsString('Platform Secret', $resourceSource);
         $this->assertStringContainsString('never auto-posted', $resourceSource);
     }
 

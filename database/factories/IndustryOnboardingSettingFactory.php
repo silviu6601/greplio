@@ -36,6 +36,7 @@ class IndustryOnboardingSettingFactory extends Factory
             ],
             'compliance_notes' => 'Keep responses factual and respectful.',
             'applied_at' => now(),
+            'metadata' => [],
         ];
     }
 }

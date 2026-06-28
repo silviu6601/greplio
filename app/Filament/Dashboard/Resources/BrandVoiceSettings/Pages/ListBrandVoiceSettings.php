@@ -12,7 +12,7 @@ class ListBrandVoiceSettings extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Set the tone, approved phrases, and words Greplio should avoid in reply drafts.');
+        return __('Tell Greplio what kind of business this is and how review replies should sound.');
     }
 
     protected function getHeaderActions(): array

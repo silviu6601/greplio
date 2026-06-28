@@ -56,7 +56,7 @@
                         </div>
                         <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
                             <p class="text-sm font-medium text-gray-950 dark:text-white">{{ __('Recommended') }}</p>
-                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Choose industry. Set brand voice.') }}</p>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Choose business type. Set reply style.') }}</p>
                         </div>
                         <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
                             <p class="text-sm font-medium text-gray-950 dark:text-white">{{ __('Optional / safe to skip for now') }}</p>
@@ -109,7 +109,7 @@
                         __('Locations') => __('Locations are the places Greplio monitors; Google profile data provides official rating, review totals, and monitoring status.'),
                         __('Growth Assets') => __('Create QR assets, review requests, SEO suggestions, and location growth plans.'),
                         __('Operations') => __('Track staff tasks, alerts, and notifications.'),
-                        __('Settings') => __('Set brand voice, AI reply rules, industry defaults, and notification preferences.'),
+                        __('Settings') => __('Set reply style, AI draft rules, notification preferences, and advanced monitoring.'),
                     ] as $area => $subtitle)
                         <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
                             <dt class="text-sm font-medium text-gray-950 dark:text-white">{{ $area }}</dt>

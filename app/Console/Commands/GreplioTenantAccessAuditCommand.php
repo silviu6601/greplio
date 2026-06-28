@@ -174,7 +174,7 @@ class GreplioTenantAccessAuditCommand extends Command
             'risky_alerts' => ['label' => 'Risky review alerts', 'class' => ReviewRiskAlertResource::class, 'permission' => TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS],
             'review_requests' => ['label' => 'Email/SMS review requests', 'class' => ReviewRequestCampaignResource::class, 'permission' => TenancyPermissionConstants::PERMISSION_VIEW_REVIEW_REQUESTS],
             'qr_assets' => ['label' => 'QR review assets', 'class' => ReviewRequestAssetResource::class, 'permission' => TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS],
-            'brand_voice' => ['label' => 'Brand voice settings', 'class' => BrandVoiceSettingResource::class, 'permission' => TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS],
+            'brand_voice' => ['label' => 'Reply style settings', 'class' => BrandVoiceSettingResource::class, 'permission' => TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS],
             'ai_reply_settings' => ['label' => 'AI reply settings', 'class' => AiReplySettingResource::class, 'permission' => TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS],
             'staff_tasks' => ['label' => 'Staff reminders/tasks', 'class' => ReputationTaskResource::class, 'permission' => TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS],
             'google_profile_local_seo' => ['label' => 'Google profile/local SEO', 'class' => BusinessProfileSnapshotResource::class, 'permission' => TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS],

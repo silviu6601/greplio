@@ -23,7 +23,7 @@ After checkout creates a workspace, the owner should receive `admin` and see the
 - Google profile/local SEO tasks
 - weekly HQ reports and location scorecards
 - industry onboarding templates
-- brand voice settings
+- reply style settings
 - Greplio notifications and preferences
 
 The owner role includes all Greplio tenant permissions from `TenancyPermissionConstants::ownerPermissions()`.
@@ -47,7 +47,7 @@ Incomplete Greplio onboarding should show setup paths or empty states. It should
 
 Tenant owners and HQ admins see `Start Here` > `Setup Greplio` with the full first-use checklist. `Start Here` appears above Team Management. The dashboard shows one compact setup summary with progress and an `Open setup guide` link. The first action is `Connect Google Business Profile`; manual location add is a secondary More actions fallback.
 
-The setup guide separates required steps from recommended and optional steps. Required: connect/sync Google Business Profile and confirm location details. Recommended: industry setup and brand voice. Optional/safe to skip: QR assets, review requests, team invites, SEO suggestions review, and growth plans. SEO suggestions are advisory and AI replies are drafts requiring human review.
+The setup guide separates required steps from recommended and optional steps. Required: connect/sync Google Business Profile and confirm location details. Recommended: business type and reply style. Optional/safe to skip: QR assets, review requests, team invites, SEO suggestions review, and growth plans. SEO suggestions are advisory and AI replies are drafts requiring human review.
 
 The Google connection page saves a selected Google suggestion as a tenant-scoped monitored location. Primary save redirects to Locations. `Save and add another location` keeps the owner on the Google search page with a fresh form. Manual setup and provider/debug checks remain secondary under More actions, with debug checks hidden from normal tenant users.
 
@@ -57,13 +57,13 @@ The main dashboard also shows a compact `Getting started` card next to the welco
 
 Billing pages for Orders, Subscriptions, and Payments live under the `Billing` navigation group below `Settings`. Existing SaaSykit billing policies still decide who can open or mutate billing records.
 
-Location managers see assigned-location and task guidance only. Staff users see task/review-request helper guidance. Read-only users see dashboard/report guidance only. These users should not see owner-only setup actions such as adding the first location, choosing industry setup, configuring brand voice, or configuring tenant sender settings unless their tenant permissions explicitly allow those actions.
+Location managers see assigned-location and task guidance only. Staff users see task/review-request helper guidance. Read-only users see dashboard/report guidance only. These users should not see owner-only setup actions such as adding the first location, choosing business type, configuring reply style, or configuring tenant sender settings unless their tenant permissions explicitly allow those actions.
 
 ## Location Scoping
 
 Tenant Owner / HQ Admin can view all tenant locations, including before explicit location assignments exist.
 
-Non-owner users remain scoped to assigned locations unless they have `tenancy: view all locations`. Empty tenants should still show owner-visible empty states for Locations, Reviews, Tasks, Brand Voice, and Reports.
+Non-owner users remain scoped to assigned locations unless they have `tenancy: view all locations`. Empty tenants should still show owner-visible empty states for Locations, Reviews, Tasks, Reply Style, and Reports.
 
 Subscription seat/user count does not control Greplio feature visibility. Greplio billing is monitored-location based.
 

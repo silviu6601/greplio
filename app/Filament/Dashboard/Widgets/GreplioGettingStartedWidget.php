@@ -63,8 +63,8 @@ class GreplioGettingStartedWidget extends Widget
             $steps = [
                 $this->step(1, __('Add Location'), __('Add Location'), __('Add the location Greplio should monitor.'), 'heroicon-o-link', $items->get('google_profile')),
                 $this->step(2, __('Confirm location'), __('Confirm location details'), __('Check review link, timezone, and profile details.'), 'heroicon-o-map-pin', $items->get('confirm_location')),
-                $this->step(3, __('Choose industry'), __('Choose industry'), __('Use better templates and suggestions.'), 'heroicon-o-tag', $items->get('industry_setup')),
-                $this->step(4, __('Set brand voice'), __('Set brand voice'), __('Keep AI drafts consistent.'), 'heroicon-o-chat-bubble-left-right', $items->get('brand_voice')),
+                $this->step(3, __('Choose business type'), __('Choose business type'), __('Use safer templates and suggestions.'), 'heroicon-o-tag', $items->get('industry_setup')),
+                $this->step(4, __('Set reply style'), __('Set reply style'), __('Keep AI drafts consistent.'), 'heroicon-o-chat-bubble-left-right', $items->get('brand_voice')),
                 $this->step(5, __('Create QR assets'), __('Create QR assets'), __('Help staff ask for honest feedback.'), 'heroicon-o-qr-code', $items->get('qr_review_assets')),
                 [
                     'number' => 6,

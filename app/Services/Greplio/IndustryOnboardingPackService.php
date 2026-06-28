@@ -40,11 +40,18 @@ class IndustryOnboardingPackService
     }
 
     /**
-     * @param  array{overwrite_brand_voice?: bool, apply_brand_voice?: bool}  $options
+     * @param  array{overwrite_brand_voice?: bool, apply_brand_voice?: bool, metadata?: array<string, mixed>}  $options
      */
     public function applyDefaultsToTenant(Tenant $tenant, string $industry, array $options = []): IndustryOnboardingSetting
     {
         $defaults = $this->defaultsFor($industry);
+        $existingSetting = IndustryOnboardingSetting::query()
+            ->where('tenant_id', $tenant->id)
+            ->first();
+        $metadata = array_replace(
+            $existingSetting?->metadata ?? [],
+            $options['metadata'] ?? [],
+        );
 
         $setting = IndustryOnboardingSetting::query()->updateOrCreate([
             'tenant_id' => $tenant->id,
@@ -56,6 +63,7 @@ class IndustryOnboardingPackService
             'default_recommended_task_templates' => $defaults['default_recommended_task_templates'],
             'compliance_notes' => $defaults['compliance_notes'],
             'applied_at' => now(),
+            'metadata' => $metadata,
         ]);
 
         if (($options['apply_brand_voice'] ?? true) === true) {

@@ -22,6 +22,7 @@ class IndustryOnboardingSetting extends Model
         'default_recommended_task_templates',
         'compliance_notes',
         'applied_at',
+        'metadata',
     ];
 
     protected $attributes = [
@@ -34,6 +35,7 @@ class IndustryOnboardingSetting extends Model
             'default_risk_keywords' => 'array',
             'default_recommended_task_templates' => 'array',
             'applied_at' => 'datetime',
+            'metadata' => 'array',
         ];
     }
 

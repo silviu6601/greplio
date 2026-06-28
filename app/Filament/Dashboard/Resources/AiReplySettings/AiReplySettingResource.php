@@ -7,7 +7,6 @@ use App\Filament\Dashboard\Resources\AiReplySettings\Pages\CreateAiReplySetting;
 use App\Filament\Dashboard\Resources\AiReplySettings\Pages\EditAiReplySetting;
 use App\Filament\Dashboard\Resources\AiReplySettings\Pages\ListAiReplySettings;
 use App\Models\AiReplySetting;
-use App\Models\Location;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -39,70 +38,15 @@ class AiReplySettingResource extends Resource
     {
         return $schema
             ->components([
-                Section::make(__('AI Reply Settings'))
-                    ->description(__('OpenAI API key is configured at platform level. It is not shown here. AI drafts are never auto-posted. Approval is required before publishing.'))
+                Section::make(__('AI Draft Rules'))
+                    ->description(__('Control when Greplio creates AI reply drafts. Drafts are never auto-posted.'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
-                                Select::make('location_id')
-                                    ->label(__('Location Override'))
-                                    ->options(fn (): array => Location::query()
-                                        ->where('tenant_id', Filament::getTenant()->id)
-                                        ->orderBy('name')
-                                        ->pluck('name', 'id')
-                                        ->toArray())
-                                    ->searchable()
-                                    ->placeholder(__('Tenant default')),
                                 Toggle::make('enabled')
-                                    ->label(__('Enable AI Drafts'))
+                                    ->label(__('Enable AI draft replies'))
                                     ->helperText(__('Creates drafts only. A person still reviews and publishes replies manually.'))
                                     ->default(false),
-                                Select::make('provider')
-                                    ->label(__('Provider'))
-                                    ->options([
-                                        AiReplySetting::PROVIDER_OPENAI => 'OpenAI',
-                                    ])
-                                    ->default(AiReplySetting::PROVIDER_OPENAI)
-                                    ->required(),
-                                TextInput::make('model')
-                                    ->label(__('Model'))
-                                    ->placeholder(__('Use platform default'))
-                                    ->maxLength(120),
-                                TextInput::make('prompt_version')
-                                    ->label(__('Prompt Version'))
-                                    ->default('v1')
-                                    ->required()
-                                    ->maxLength(50),
-                                Select::make('reasoning_effort')
-                                    ->label(__('Reasoning Effort'))
-                                    ->options([
-                                        'minimal' => 'Minimal',
-                                        'low' => 'Low',
-                                        'medium' => 'Medium',
-                                        'high' => 'High',
-                                    ])
-                                    ->default('low'),
-                                TextInput::make('max_output_tokens')
-                                    ->label(__('Max Output Tokens'))
-                                    ->numeric()
-                                    ->minValue(1000)
-                                    ->maxValue(6000),
-                                TextInput::make('max_length')
-                                    ->label(__('Max Reply Length'))
-                                    ->numeric()
-                                    ->minValue(200)
-                                    ->maxValue(2000)
-                                    ->default(900),
-                                Select::make('seo_mode')
-                                    ->label(__('SEO Mode'))
-                                    ->options(AiReplySetting::seoModeOptions())
-                                    ->default(AiReplySetting::SEO_BALANCED)
-                                    ->required(),
-                                TextInput::make('tone')
-                                    ->label(__('Tone'))
-                                    ->helperText(__('Short style note, such as warm, calm, professional.'))
-                                    ->placeholder(__('Warm, calm, professional'))
-                                    ->maxLength(80),
                                 Select::make('approval_mode')
                                     ->label(__('Approval Mode'))
                                     ->options(AiReplySetting::approvalModeOptions())
@@ -128,13 +72,9 @@ class AiReplySettingResource extends Resource
                                     ->label(__('Approved Phrases'))
                                     ->helperText(__('Phrases your team is comfortable using in public replies.'))
                                     ->columnSpanFull(),
-                                Placeholder::make('platform_key_notice')
-                                    ->label(__('Platform Secret'))
-                                    ->content(__('OpenAI API key is configured at platform level. It is not shown here.'))
-                                    ->columnSpanFull(),
                                 Placeholder::make('approval_notice')
                                     ->label(__('Publishing Safety'))
-                                    ->content(__('AI drafts are never auto-posted. Approval is required before publishing.'))
+                                    ->content(__('AI drafts are never auto-posted. A person must review and publish replies manually.'))
                                     ->columnSpanFull(),
                             ]),
                     ])
@@ -153,16 +93,6 @@ class AiReplySettingResource extends Resource
                 IconColumn::make('enabled')
                     ->label(__('Enabled'))
                     ->boolean(),
-                TextColumn::make('provider')
-                    ->label(__('Provider'))
-                    ->badge(),
-                TextColumn::make('model')
-                    ->label(__('Model'))
-                    ->placeholder(__('Platform default'))
-                    ->limit(40),
-                TextColumn::make('seo_mode')
-                    ->label(__('SEO Mode'))
-                    ->badge(),
                 TextColumn::make('approval_mode')
                     ->label(__('Approval'))
                     ->badge(),
@@ -191,7 +121,11 @@ class AiReplySettingResource extends Resource
 
     public static function canCreate(): bool
     {
-        return self::canManageAiReplySettings();
+        return self::canManageAiReplySettings()
+            && AiReplySetting::query()
+                ->where('tenant_id', Filament::getTenant()->id)
+                ->whereNull('location_id')
+                ->doesntExist();
     }
 
     public static function canEdit(Model $record): bool
@@ -201,7 +135,7 @@ class AiReplySettingResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return self::canManageAiReplySettings() && $record->tenant_id === Filament::getTenant()->id;
+        return false;
     }
 
     public static function canAccess(): bool
@@ -216,17 +150,17 @@ class AiReplySettingResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('AI Replies');
+        return __('AI Draft Rules');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('AI Reply Settings');
+        return __('AI Draft Rules');
     }
 
     public static function getModelLabel(): string
     {
-        return __('AI Reply Setting');
+        return __('AI Draft Rules');
     }
 
     private static function canManageAiReplySettings(): bool

@@ -40,7 +40,7 @@ class LocalReviewReplyGenerator implements ReviewReplyGeneratorInterface
         }
 
         if (filled($context['brand_voice'] ?? null)) {
-            $reply .= ' We will keep our response aligned with our brand voice.';
+            $reply .= ' We will keep our response aligned with our reply style.';
         }
 
         return Str::limit($this->sanitize($reply, $context), 1000, '');

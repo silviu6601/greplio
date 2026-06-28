@@ -32,11 +32,13 @@ class IndustryOnboardingSettingResource extends Resource
 
     protected static ?int $navigationSort = 20;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Section::make(__('Industry Setup'))
+                Section::make(__('Business Type Defaults'))
                     ->description(__('Choose the business type so Greplio can start with better risk keywords, templates, tone, and task ideas.'))
                     ->schema([
                         Grid::make(2)
@@ -48,16 +50,16 @@ class IndustryOnboardingSettingResource extends Resource
                                     ->searchable()
                                     ->required(),
                                 Toggle::make('apply_brand_voice_defaults')
-                                    ->label(__('Apply Brand Voice Defaults'))
+                                    ->label(__('Apply Reply Style Defaults'))
                                     ->default(true)
-                                    ->helperText(__('Existing brand voice settings are preserved unless overwrite is enabled.')),
+                                    ->helperText(__('Existing reply style settings are preserved unless overwrite is enabled.')),
                                 Toggle::make('overwrite_brand_voice')
-                                    ->label(__('Overwrite Existing Brand Voice'))
-                                    ->helperText(__('Leave this off if your team already customized brand voice.'))
+                                    ->label(__('Overwrite Existing Reply Style'))
+                                    ->helperText(__('Leave this off if your team already customized reply style.'))
                                     ->default(false),
                                 Textarea::make('compliance_notes')
                                     ->label(__('Compliance Notes'))
-                                    ->helperText(__('Greplio fills this from the selected industry pack.'))
+                                    ->helperText(__('Greplio fills this from the selected business type defaults.'))
                                     ->rows(3)
                                     ->disabled()
                                     ->dehydrated(false),
@@ -87,8 +89,8 @@ class IndustryOnboardingSettingResource extends Resource
                     ->dateTime(config('app.datetime_format'))
                     ->sortable(),
             ])
-            ->emptyStateHeading(__('No industry setup chosen yet'))
-            ->emptyStateDescription(__('Industry setup helps Greplio choose safer defaults for risk alerts, reply tone, templates, QR wording, and task ideas. Choose the closest business type now; you can adjust brand voice afterward.'));
+            ->emptyStateHeading(__('No business type defaults chosen yet'))
+            ->emptyStateDescription(__('Business type defaults help Greplio choose safer defaults for risk alerts, reply tone, templates, QR wording, and task ideas. Choose the closest business type now; you can adjust reply style afterward.'));
     }
 
     public static function getPages(): array
@@ -136,17 +138,17 @@ class IndustryOnboardingSettingResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Industry Setup');
+        return __('Business Type Defaults');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Industry Setup');
+        return __('Business Type Defaults');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Industry Setup');
+        return __('Business Type Defaults');
     }
 
     private static function canManageIndustryOnboarding(): bool

@@ -3,7 +3,9 @@
 namespace App\Services\Greplio;
 
 use App\Constants\LocationStatus;
+use App\Models\AiReplySetting;
 use App\Models\ExternalLocationIdentity;
+use App\Models\IndustryOnboardingSetting;
 use App\Models\Location;
 use App\Models\Tenant;
 use App\Services\Greplio\Billing\LocationEntitlementService;
@@ -18,6 +20,8 @@ class LocationOnboardingService
     public function __construct(
         private GoogleMapsCidService $googleMapsCidService,
         private LocationEntitlementService $locationEntitlementService,
+        private GooglePlaceIndustryInferenceService $googlePlaceIndustryInferenceService,
+        private IndustryOnboardingPackService $industryOnboardingPackService,
     ) {}
 
     /**
@@ -73,6 +77,10 @@ class LocationOnboardingService
         }
 
         return DB::transaction(function () use ($tenant, $normalizedPlace, $placePayload, $location): Location {
+            $isNewLocation = $location === null;
+            $isFirstLocation = $isNewLocation && ! Location::query()
+                ->where('tenant_id', $tenant->id)
+                ->exists();
             $locationData = $this->locationData($tenant, $normalizedPlace, $location);
 
             if ($location === null) {
@@ -99,12 +107,43 @@ class LocationOnboardingService
                     'google_maps_url' => $normalizedPlace['google_maps_url'],
                     'raw_safe_place_payload' => $this->safePlacePayload($placePayload),
                     'address_components' => $normalizedPlace['address_components'],
+                    'detected_google_category' => $this->detectedGoogleCategory($placePayload),
                 ],
                 'last_verified_at' => now(),
             ]);
 
+            if ($isFirstLocation) {
+                $this->applyFirstLocationDefaults($tenant, $location, $placePayload);
+            }
+
             return $location->refresh();
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $placePayload
+     */
+    private function applyFirstLocationDefaults(Tenant $tenant, Location $location, array $placePayload): void
+    {
+        if (IndustryOnboardingSetting::query()->where('tenant_id', $tenant->id)->doesntExist()) {
+            $industry = $this->googlePlaceIndustryInferenceService->infer($placePayload);
+
+            $this->industryOnboardingPackService->applyDefaultsToTenant($tenant, $industry, [
+                'apply_brand_voice' => true,
+                'overwrite_brand_voice' => false,
+                'metadata' => [
+                    'source' => 'suggested_from_first_location',
+                    'first_location_id' => $location->id,
+                    'detected_google_category' => $this->detectedGoogleCategory($placePayload),
+                    'applied_at' => now()->toISOString(),
+                ],
+            ]);
+        }
+
+        AiReplySetting::query()->firstOrCreate([
+            'tenant_id' => $tenant->id,
+            'location_id' => null,
+        ]);
     }
 
     /**
@@ -278,6 +317,12 @@ class LocationOnboardingService
             'nationalPhoneNumber',
             'website',
             'websiteUri',
+            'primaryType',
+            'primary_type',
+            'primary_category',
+            'business_category',
+            'types',
+            'categories',
             'geometry',
             'location',
             'url',
@@ -287,6 +332,29 @@ class LocationOnboardingService
             'addressComponents',
             'source',
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $placePayload
+     */
+    private function detectedGoogleCategory(array $placePayload): ?string
+    {
+        $category = $this->stringOrNull(data_get($placePayload, 'primaryType'))
+            ?? $this->stringOrNull(data_get($placePayload, 'primary_type'))
+            ?? $this->stringOrNull(data_get($placePayload, 'primary_category'))
+            ?? $this->stringOrNull(data_get($placePayload, 'business_category'));
+
+        if ($category !== null) {
+            return $category;
+        }
+
+        $types = data_get($placePayload, 'types');
+
+        if (! is_array($types)) {
+            return null;
+        }
+
+        return $this->stringOrNull(collect($types)->first(fn (mixed $type): bool => is_string($type) && $type !== 'establishment'));
     }
 
     private function stringOrNull(mixed $value): ?string

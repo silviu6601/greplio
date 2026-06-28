@@ -2,12 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Constants\BrandVoiceTone;
+use App\Constants\IndustryBusinessType;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\Locations\Pages\AddLocationFromGoogle;
 use App\Filament\Dashboard\Resources\Locations\Pages\EditLocation;
 use App\Filament\Dashboard\Resources\Locations\RelationManagers\ExternalLocationIdentitiesRelationManager;
+use App\Models\AiReplySetting;
+use App\Models\BrandVoiceSetting;
 use App\Models\ExternalLocationIdentity;
+use App\Models\IndustryOnboardingSetting;
 use App\Models\Location;
 use App\Services\Greplio\GoogleMapsCidService;
 use App\Services\Greplio\LocationOnboardingService;
@@ -64,6 +69,71 @@ class LocationOnboardingServiceTest extends FeatureTest
         $this->assertSame('https://maps.google.com/?cid=1234567890', $identity->metadata['google_maps_url']);
         $this->assertSame('Greplio Coffee Downtown', $identity->metadata['raw_safe_place_payload']['name']);
         $this->assertArrayNotHasKey('api_key', $identity->metadata['raw_safe_place_payload']);
+    }
+
+    public function test_first_google_location_applies_reply_style_industry_and_ai_draft_defaults(): void
+    {
+        $tenant = $this->createTenant();
+
+        app(LocationOnboardingService::class)->createOrUpdateFromGooglePlace($tenant, $this->googlePlacePayload([
+            'primaryType' => 'restaurant',
+            'types' => ['restaurant', 'food', 'establishment'],
+        ]));
+
+        $industry = IndustryOnboardingSetting::query()->where('tenant_id', $tenant->id)->firstOrFail();
+        $replyStyle = BrandVoiceSetting::query()->where('tenant_id', $tenant->id)->firstOrFail();
+        $aiDraftRules = AiReplySetting::query()->where('tenant_id', $tenant->id)->whereNull('location_id')->firstOrFail();
+
+        $this->assertSame(IndustryBusinessType::RESTAURANT, $industry->industry);
+        $this->assertSame('suggested_from_first_location', $industry->metadata['source']);
+        $this->assertSame('restaurant', $industry->metadata['detected_google_category']);
+        $this->assertSame($industry->default_brand_voice_tone, $replyStyle->tone);
+        $this->assertStringContainsString('Do not incentivize positive reviews.', $replyStyle->compliance_notes);
+        $this->assertFalse($aiDraftRules->enabled);
+        $this->assertSame(AiReplySetting::APPROVAL_ALWAYS_REVIEW, $aiDraftRules->approval_mode);
+        Http::assertNothingSent();
+    }
+
+    public function test_second_google_location_does_not_overwrite_reply_style_or_ai_draft_rules(): void
+    {
+        $tenant = $this->createTenant();
+        $service = app(LocationOnboardingService::class);
+
+        $service->createOrUpdateFromGooglePlace($tenant, $this->googlePlacePayload([
+            'primaryType' => 'restaurant',
+            'types' => ['restaurant', 'food', 'establishment'],
+        ]));
+
+        $replyStyle = BrandVoiceSetting::query()->where('tenant_id', $tenant->id)->firstOrFail();
+        $replyStyle->update([
+            'tone' => BrandVoiceTone::LUXURY,
+            'compliance_notes' => 'Custom compliance notes stay in place.',
+            'default_apology_style' => 'Custom apology style.',
+        ]);
+        $aiDraftRules = AiReplySetting::query()->where('tenant_id', $tenant->id)->whereNull('location_id')->firstOrFail();
+        $aiDraftRules->update([
+            'enabled' => true,
+            'approval_mode' => AiReplySetting::APPROVAL_HIGH_RISK_ONLY,
+            'allow_ai_for_high_risk' => false,
+        ]);
+
+        $service->createOrUpdateFromGooglePlace($tenant, $this->googlePlacePayload([
+            'place_id' => 'ChIJGreplioPlace456',
+            'name' => 'Greplio Dental Uptown',
+            'primaryType' => 'dentist',
+            'types' => ['dentist', 'health', 'establishment'],
+        ]));
+
+        $this->assertSame(2, Location::query()->where('tenant_id', $tenant->id)->count());
+        $this->assertSame(IndustryBusinessType::RESTAURANT, IndustryOnboardingSetting::query()->where('tenant_id', $tenant->id)->firstOrFail()->industry);
+        $this->assertSame(BrandVoiceTone::LUXURY, $replyStyle->refresh()->tone);
+        $this->assertSame('Custom compliance notes stay in place.', $replyStyle->compliance_notes);
+        $this->assertSame('Custom apology style.', $replyStyle->default_apology_style);
+        $this->assertTrue($aiDraftRules->refresh()->enabled);
+        $this->assertSame(AiReplySetting::APPROVAL_HIGH_RISK_ONLY, $aiDraftRules->approval_mode);
+        $this->assertFalse($aiDraftRules->allow_ai_for_high_risk);
+        $this->assertSame(1, AiReplySetting::query()->where('tenant_id', $tenant->id)->whereNull('location_id')->count());
+        Http::assertNothingSent();
     }
 
     public function test_onboarding_without_cid_stores_place_id_only(): void
