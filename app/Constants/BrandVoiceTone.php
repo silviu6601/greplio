@@ -10,6 +10,12 @@ class BrandVoiceTone
 
     public const FRIENDLY = 'friendly';
 
+    public const CALM = 'calm';
+
+    public const PREMIUM = 'premium';
+
+    public const CASUAL = 'casual';
+
     public const LUXURY = 'luxury';
 
     public const LEGAL_SAFE = 'legal-safe';
@@ -25,12 +31,35 @@ class BrandVoiceTone
     {
         return [
             self::PROFESSIONAL => __('Professional'),
-            self::WARM => __('Warm'),
             self::FRIENDLY => __('Friendly'),
+            self::WARM => __('Warm'),
+            self::CALM => __('Calm'),
+            self::PREMIUM => __('Premium'),
+            self::CASUAL => __('Casual'),
             self::LUXURY => __('Luxury'),
             self::LEGAL_SAFE => __('Legal-safe'),
             self::HEALTHCARE_SAFE => __('Healthcare-safe'),
             self::HOSPITALITY_STYLE => __('Hospitality-style'),
         ];
+    }
+
+    public static function normalize(?string $tone): string
+    {
+        $tone = trim((string) $tone);
+
+        if (array_key_exists($tone, self::options())) {
+            return $tone;
+        }
+
+        $lower = str($tone)->lower();
+
+        return match (true) {
+            $lower->contains('premium') || $lower->contains('luxury') => self::PREMIUM,
+            $lower->contains('friendly') => self::FRIENDLY,
+            $lower->contains('warm') || $lower->contains('hospitality') => self::WARM,
+            $lower->contains('calm') => self::CALM,
+            $lower->contains('casual') => self::CASUAL,
+            default => self::PROFESSIONAL,
+        };
     }
 }

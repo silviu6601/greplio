@@ -227,6 +227,68 @@ class BrandVoiceSettingsTest extends FeatureTest
         $this->assertSame([], $aiRules->forbidden_phrases);
     }
 
+    public function test_brand_voice_edit_page_loads_with_valid_tone(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+        $brandVoice = BrandVoiceSetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'tone' => BrandVoiceTone::FRIENDLY,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(EditBrandVoiceSetting::class, ['record' => $brandVoice->id])
+            ->assertOk()
+            ->assertSchemaStateSet([
+                'tone' => BrandVoiceTone::FRIENDLY,
+            ]);
+    }
+
+    public function test_brand_voice_edit_page_normalizes_legacy_custom_tone_and_preserves_other_fields(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+        IndustryOnboardingSetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'industry' => IndustryBusinessType::RESTAURANT,
+        ]);
+        $brandVoice = BrandVoiceSetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'tone' => 'Friendly, calm, professional, premium...',
+            'approved_phrases' => ['Thank you for visiting'],
+            'forbidden_phrases' => ['No problem'],
+            'compliance_notes' => 'Avoid guarantees.',
+            'default_apology_style' => 'Acknowledge concerns without admitting fault.',
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(EditBrandVoiceSetting::class, ['record' => $brandVoice->id])
+            ->assertOk()
+            ->assertSchemaStateSet([
+                'tone' => BrandVoiceTone::PREMIUM,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $brandVoice->refresh();
+
+        $this->assertSame(BrandVoiceTone::PREMIUM, $brandVoice->tone);
+        $this->assertSame(['Thank you for visiting'], $brandVoice->approved_phrases);
+        $this->assertSame(['No problem'], $brandVoice->forbidden_phrases);
+        $this->assertSame('Avoid guarantees.', $brandVoice->compliance_notes);
+        $this->assertSame('Acknowledge concerns without admitting fault.', $brandVoice->default_apology_style);
+        $this->assertSame(IndustryBusinessType::RESTAURANT, IndustryOnboardingSetting::query()->where('tenant_id', $tenant->id)->firstOrFail()->industry);
+    }
+
     public function test_unauthorized_user_cannot_manage_brand_voice(): void
     {
         $tenant = $this->createTenant();

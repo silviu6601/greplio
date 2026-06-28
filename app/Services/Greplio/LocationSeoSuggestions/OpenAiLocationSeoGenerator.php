@@ -5,6 +5,7 @@ namespace App\Services\Greplio\LocationSeoSuggestions;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class OpenAiLocationSeoGenerator implements LocationSeoAiGeneratorInterface
@@ -66,6 +67,7 @@ class OpenAiLocationSeoGenerator implements LocationSeoAiGeneratorInterface
     {
         $apiKey = $this->apiKey();
         $model = $this->model();
+        $startedAt = microtime(true);
 
         if (blank($apiKey)) {
             throw new \RuntimeException('OpenAI API key is not configured.');
@@ -96,6 +98,8 @@ PROMPT,
         ]);
 
         if ($response->failed()) {
+            $this->logGeneration($input, $model, $startedAt, false, $this->reasonForResponse($response), $this->diagnostics($response));
+
             throw new OpenAiLocationSeoException($this->reasonForResponse($response), $this->diagnostics($response));
         }
 
@@ -103,6 +107,8 @@ PROMPT,
         $reason = $this->incompleteOrRefusalReason($response);
 
         if ($reason !== null) {
+            $this->logGeneration($input, $model, $startedAt, false, $reason, $diagnostics);
+
             throw new OpenAiLocationSeoException($reason, $diagnostics);
         }
 
@@ -111,6 +117,8 @@ PROMPT,
         $diagnostics['output_text_present'] = filled($text);
 
         if (blank($text)) {
+            $this->logGeneration($input, $model, $startedAt, false, 'openai_empty_response', $diagnostics);
+
             throw new OpenAiLocationSeoException('openai_empty_response', $diagnostics);
         }
 
@@ -121,6 +129,7 @@ PROMPT,
             $diagnostics['json_parse_error_category'] = $this->jsonErrorCategory(json_last_error());
             $diagnostics['starts_with'] = Str::of($text)->substr(0, 5)->toString();
             $diagnostics['ends_with'] = Str::of($text)->substr(-5)->toString();
+            $this->logGeneration($input, $model, $startedAt, false, 'openai_invalid_json', $diagnostics);
 
             throw new OpenAiLocationSeoException('openai_invalid_json', $diagnostics);
         }
@@ -128,8 +137,12 @@ PROMPT,
         $suggestions = (array) ($decoded['suggestions'] ?? []);
 
         if ($suggestions === []) {
+            $this->logGeneration($input, $model, $startedAt, false, 'openai_empty_response', $diagnostics);
+
             throw new OpenAiLocationSeoException('openai_empty_response', $diagnostics);
         }
+
+        $this->logGeneration($input, $model, $startedAt, true, null, $diagnostics);
 
         return $suggestions;
     }
@@ -166,7 +179,7 @@ PROMPT,
 
     public function maxOutputTokens(): int
     {
-        return max(500, min(2500, (int) config('services.greplio.location_seo_openai_max_output_tokens', 2500)));
+        return max(500, min(2000, (int) config('services.greplio.location_seo_openai_max_output_tokens', 1800)));
     }
 
     public function reasoningEffort(): string
@@ -453,7 +466,46 @@ PROMPT,
             'max_output_tokens_sent' => $this->maxOutputTokens(),
             'reasoning_effort' => $this->reasoningEffort(),
             'request_suggestion_limit' => 5,
+            'token_usage' => [
+                'input_tokens' => $this->integerOrNull(data_get($json, 'usage.input_tokens') ?? data_get($json, 'usage.prompt_tokens')),
+                'output_tokens' => $this->integerOrNull(data_get($json, 'usage.output_tokens') ?? data_get($json, 'usage.completion_tokens')),
+                'total_tokens' => $this->integerOrNull(data_get($json, 'usage.total_tokens')),
+            ],
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $diagnostics
+     */
+    private function logGeneration(array $input, string $model, float $startedAt, bool $success, ?string $failureReason, array $diagnostics): void
+    {
+        $context = [
+            'feature' => 'location_seo_suggestions',
+            'provider' => 'openai',
+            'model' => $model,
+            'tenant_id' => data_get($input, 'tenant_id'),
+            'location_id' => data_get($input, 'location.id'),
+            'max_output_tokens' => $this->maxOutputTokens(),
+            'reasoning_effort' => $this->reasoningEffort(),
+            'latency_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            'success' => $success,
+            'failure_reason' => $failureReason,
+            'token_usage' => $diagnostics['token_usage'] ?? null,
+        ];
+
+        if ($success) {
+            Log::info('AI location SEO suggestions generated.', $context);
+
+            return;
+        }
+
+        Log::warning('AI location SEO suggestion generation failed.', $context);
+    }
+
+    private function integerOrNull(mixed $value): ?int
+    {
+        return is_numeric($value) ? (int) $value : null;
     }
 
     private function jsonErrorCategory(int $error): string

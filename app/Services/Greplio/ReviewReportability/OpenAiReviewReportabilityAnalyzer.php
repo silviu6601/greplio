@@ -5,6 +5,7 @@ namespace App\Services\Greplio\ReviewReportability;
 use App\Models\Review;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -21,6 +22,10 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
             throw new RuntimeException('openai_reportability_not_configured');
         }
 
+        $startedAt = microtime(true);
+        $maxOutputTokens = $this->maxOutputTokens();
+        $reasoningEffort = $this->reasoningEffort();
+
         try {
             $response = Http::withToken($this->apiKey())
                 ->acceptJson()
@@ -36,11 +41,18 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
                         'safe_policy_summaries' => $context['policy_summaries'] ?? [],
                         'prompt_version' => (string) ($context['prompt_version'] ?? 'v1'),
                     ], JSON_THROW_ON_ERROR),
-                    'max_output_tokens' => 1600,
+                    'reasoning' => [
+                        'effort' => $reasoningEffort,
+                    ],
+                    'max_output_tokens' => $maxOutputTokens,
                 ]);
         } catch (ConnectionException) {
+            $this->logGeneration($review, $startedAt, $maxOutputTokens, $reasoningEffort, false, 'openai_reportability_network_error');
+
             throw new RuntimeException('openai_reportability_network_error');
         } catch (Throwable) {
+            $this->logGeneration($review, $startedAt, $maxOutputTokens, $reasoningEffort, false, 'openai_reportability_request_failed');
+
             throw new RuntimeException('openai_reportability_request_failed');
         }
 
@@ -48,6 +60,8 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
         $payload = is_array($payload) ? $payload : null;
 
         if ($response->failed()) {
+            $this->logGeneration($review, $startedAt, $maxOutputTokens, $reasoningEffort, false, 'openai_reportability_http_'.$response->status(), $payload);
+
             throw new RuntimeException('openai_reportability_http_'.$response->status());
         }
 
@@ -55,6 +69,8 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
         $decoded = json_decode($json, true);
 
         if (! is_array($decoded)) {
+            $this->logGeneration($review, $startedAt, $maxOutputTokens, $reasoningEffort, false, 'openai_reportability_invalid_json', $payload);
+
             throw new RuntimeException('openai_reportability_invalid_json');
         }
 
@@ -62,6 +78,8 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
             'analyzer' => 'openai_v1',
             'model' => $this->model(),
         ]);
+
+        $this->logGeneration($review, $startedAt, $maxOutputTokens, $reasoningEffort, true, null, $payload);
 
         return $decoded;
     }
@@ -79,6 +97,18 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
     private function model(): string
     {
         return (string) config('services.greplio.review_reportability_model');
+    }
+
+    public function maxOutputTokens(): int
+    {
+        return max(500, min(1000, (int) config('services.greplio.review_reportability_max_output_tokens', 900)));
+    }
+
+    public function reasoningEffort(): string
+    {
+        $effort = (string) config('services.greplio.review_reportability_reasoning_effort', 'low');
+
+        return in_array($effort, ['minimal', 'low', 'medium'], true) ? $effort : 'low';
     }
 
     private function endpoint(string $path): string
@@ -108,8 +138,8 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
         return [
             'rating' => (int) $review->rating,
             'rating_max' => (int) $review->rating_max,
-            'review_text' => Str::limit((string) $review->review_text, 3000, ''),
-            'original_review_text' => Str::limit((string) $review->original_review_text, 3000, ''),
+            'review_text' => Str::limit((string) $review->review_text, 1200, ''),
+            'original_review_text' => Str::limit((string) $review->original_review_text, 1200, ''),
             'original_language' => $review->original_language,
             'owner_answer_present' => filled($review->owner_answer ?? $review->owner_reply_text) || (bool) $review->has_owner_answer || (bool) $review->is_answered,
             'review_url_present' => filled($review->review_url),
@@ -148,5 +178,43 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
         $chatCompletionText = data_get($payload, 'choices.0.message.content');
 
         return is_string($chatCompletionText) ? trim($chatCompletionText) : '';
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $payload
+     */
+    private function logGeneration(Review $review, float $startedAt, int $maxOutputTokens, string $reasoningEffort, bool $success, ?string $failureReason = null, ?array $payload = null): void
+    {
+        $context = [
+            'feature' => 'review_reportability',
+            'provider' => 'openai',
+            'model' => $this->model(),
+            'tenant_id' => $review->tenant_id,
+            'location_id' => $review->location_id,
+            'review_id' => $review->id,
+            'max_output_tokens' => $maxOutputTokens,
+            'reasoning_effort' => $reasoningEffort,
+            'latency_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            'success' => $success,
+            'failure_reason' => $failureReason,
+            'token_usage' => [
+                'input_tokens' => $this->integerOrNull(data_get($payload, 'usage.input_tokens') ?? data_get($payload, 'usage.prompt_tokens')),
+                'output_tokens' => $this->integerOrNull(data_get($payload, 'usage.output_tokens') ?? data_get($payload, 'usage.completion_tokens')),
+                'total_tokens' => $this->integerOrNull(data_get($payload, 'usage.total_tokens')),
+            ],
+        ];
+
+        if ($success) {
+            Log::info('AI review reportability analysis completed.', $context);
+
+            return;
+        }
+
+        Log::warning('AI review reportability analysis failed.', $context);
+    }
+
+    private function integerOrNull(mixed $value): ?int
+    {
+        return is_numeric($value) ? (int) $value : null;
     }
 }

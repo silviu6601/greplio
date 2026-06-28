@@ -58,8 +58,8 @@ class BrandVoiceSettingResource extends Resource
                                 Select::make('tone')
                                     ->label(__('Tone'))
                                     ->helperText(__('Choose the overall style for review reply drafts.'))
-                                    ->placeholder(__('Friendly, calm, professional, premium...'))
                                     ->options(BrandVoiceTone::options())
+                                    ->default(BrandVoiceTone::PROFESSIONAL)
                                     ->required(),
                                 Select::make('response_length_preference')
                                     ->label(__('Response length'))

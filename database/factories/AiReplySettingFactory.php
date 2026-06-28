@@ -26,7 +26,7 @@ class AiReplySettingFactory extends Factory
             'model' => 'gpt-test',
             'prompt_version' => 'v-test',
             'reasoning_effort' => 'low',
-            'max_output_tokens' => 3000,
+            'max_output_tokens' => 800,
             'max_length' => 900,
             'seo_mode' => AiReplySetting::SEO_BALANCED,
             'tone' => null,

@@ -21,7 +21,7 @@ class BrandVoiceSettingsService
         return BrandVoiceSetting::query()->updateOrCreate([
             'tenant_id' => $tenant->id,
         ], [
-            'tone' => $data['tone'] ?? $existingSetting?->tone ?? BrandVoiceTone::PROFESSIONAL,
+            'tone' => BrandVoiceTone::normalize($data['tone'] ?? $existingSetting?->tone ?? BrandVoiceTone::PROFESSIONAL),
             'response_length_preference' => $data['response_length_preference'] ?? $existingSetting?->response_length_preference ?? BrandVoiceResponseLength::MEDIUM,
             'approved_phrases' => $this->cleanPhrases($data['approved_phrases'] ?? $existingSetting?->approved_phrases ?? []),
             'forbidden_phrases' => $this->cleanPhrases($data['forbidden_phrases'] ?? $existingSetting?->forbidden_phrases ?? []),

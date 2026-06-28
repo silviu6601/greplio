@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages;
 
+use App\Constants\BrandVoiceTone;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
 use App\Models\AiReplySetting;
 use App\Services\Greplio\IndustryOnboardingPackService;
@@ -64,6 +65,7 @@ class EditBrandVoiceSetting extends EditRecord
         $aiReplySetting = BrandVoiceSettingResource::aiReplySettingForCurrentTenant();
 
         $data['industry'] = BrandVoiceSettingResource::industryForCurrentTenant();
+        $data['tone'] = BrandVoiceTone::normalize($data['tone'] ?? null);
         $data['approved_phrases'] = $this->mergePhrases($data['approved_phrases'] ?? [], $aiReplySetting->approved_phrases ?? []);
         $data['forbidden_phrases'] = $this->mergePhrases($data['forbidden_phrases'] ?? [], $aiReplySetting->forbidden_phrases ?? []);
         $data['ai_enabled'] = $aiReplySetting->enabled;
@@ -81,6 +83,7 @@ class EditBrandVoiceSetting extends EditRecord
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $data['tone'] = BrandVoiceTone::normalize($data['tone'] ?? null);
         $this->industry = $data['industry'] ?? null;
         $this->aiReplySettings = $this->extractAiReplySettings($data);
 

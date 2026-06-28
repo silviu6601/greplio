@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages;
 
+use App\Constants\BrandVoiceTone;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
 use App\Models\AiReplySetting;
 use App\Services\Greplio\IndustryOnboardingPackService;
@@ -56,6 +57,7 @@ class CreateBrandVoiceSetting extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $data['tenant_id'] = Filament::getTenant()->id;
+        $data['tone'] = BrandVoiceTone::normalize($data['tone'] ?? null);
         $this->industry = $data['industry'] ?? null;
         $this->aiReplySettings = $this->extractAiReplySettings($data);
 

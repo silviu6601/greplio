@@ -33,7 +33,7 @@ class AiReplySettingsTest extends FeatureTest
         config()->set('services.greplio.ai_reply_prompt_version', 'v-test');
         config()->set('services.greplio.ai_reply_max_length', 900);
         config()->set('services.greplio.openai_reasoning_effort', 'low');
-        config()->set('services.greplio.openai_reply_max_output_tokens', 3000);
+        config()->set('services.greplio.openai_reply_max_output_tokens', 800);
     }
 
     public function test_tenant_level_settings_resolve(): void

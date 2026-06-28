@@ -148,6 +148,9 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
         Log::info('AI review reply draft generated.', $this->logContext($input, $model, $promptVersion, $startedAt, [
             'success' => true,
+            'max_output_tokens' => $maxOutputTokens,
+            'reasoning_effort' => $reasoningEffort,
+            'token_usage' => $this->tokenUsage(is_array($payload) ? $payload : null),
         ]));
 
         return new ReviewReplyGenerationResult(
@@ -188,9 +191,9 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     private function maxOutputTokens(ReviewReplyGenerationInput $input): int
     {
-        $configuredTokens = $input->aiMaxOutputTokens ?? (int) config('services.greplio.openai_reply_max_output_tokens', 3000);
+        $configuredTokens = $input->aiMaxOutputTokens ?? (int) config('services.greplio.openai_reply_max_output_tokens', 800);
 
-        return max(1000, min(6000, $configuredTokens > 0 ? $configuredTokens : 3000));
+        return max(300, min(900, $configuredTokens > 0 ? $configuredTokens : 800));
     }
 
     private function reasoningEffort(ReviewReplyGenerationInput $input): string
@@ -394,6 +397,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
     private function logContext(ReviewReplyGenerationInput $input, string $model, string $promptVersion, float $startedAt, array $extra = []): array
     {
         return array_merge([
+            'feature' => 'review_reply_draft',
             'provider' => $this->providerSlug(),
             'model' => $model,
             'tenant_id' => $input->tenantId,
@@ -403,6 +407,24 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             'prompt_version' => $promptVersion,
             'latency_ms' => (int) round((microtime(true) - $startedAt) * 1000),
         ], $extra);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $payload
+     * @return array<string, int|null>
+     */
+    private function tokenUsage(?array $payload): array
+    {
+        return [
+            'input_tokens' => $this->integerOrNull(data_get($payload, 'usage.input_tokens') ?? data_get($payload, 'usage.prompt_tokens')),
+            'output_tokens' => $this->integerOrNull(data_get($payload, 'usage.output_tokens') ?? data_get($payload, 'usage.completion_tokens')),
+            'total_tokens' => $this->integerOrNull(data_get($payload, 'usage.total_tokens')),
+        ];
+    }
+
+    private function integerOrNull(mixed $value): ?int
+    {
+        return is_numeric($value) ? (int) $value : null;
     }
 
     /**

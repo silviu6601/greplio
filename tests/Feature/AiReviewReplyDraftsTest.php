@@ -257,8 +257,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $payload = $request->data();
             $json = json_encode($payload, JSON_THROW_ON_ERROR);
 
-            $this->assertSame(3000, $payload['max_output_tokens']);
-            $this->assertGreaterThanOrEqual(3000, $payload['max_output_tokens']);
+            $this->assertSame(800, $payload['max_output_tokens']);
+            $this->assertLessThanOrEqual(900, $payload['max_output_tokens']);
             $this->assertSame('low', data_get($payload, 'reasoning.effort'));
             $this->assertStringContainsString('2-4 sentences max', $payload['instructions']);
             $this->assertStringContainsString('You may include 1-2 natural SEO/local terms only if they are grounded in the allowed context.', $payload['instructions']);

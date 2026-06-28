@@ -142,7 +142,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
     public function test_command_dry_run_writes_nothing_and_prints_safe_counts(): void
     {
-        $review = $this->review(1, 'Wrong business.');
+        $review = $this->review(1, 'Wrong business. '.str_repeat('Long detail. ', 180).'do-not-send-tail');
 
         $this->artisan('greplio:analyze-review-reportability', [
             '--tenant-id' => $review->tenant_id,
@@ -251,11 +251,16 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $this->assertSame(ReviewReportabilityCategory::OFF_TOPIC, $analysis->recommended_policy_category);
 
         Http::assertSent(function (Request $request): bool {
-            $body = json_encode($request->data());
+            $payload = $request->data();
+            $body = json_encode($payload);
+
+            $this->assertSame(900, $payload['max_output_tokens']);
+            $this->assertSame('low', data_get($payload, 'reasoning.effort'));
 
             return ! str_contains($body, 'do-not-send')
                 && ! str_contains($body, 'profiles.example')
                 && ! str_contains($body, 'images.example')
+                && ! str_contains($body, 'do-not-send-tail')
                 && str_contains($body, 'safe_review_context');
         });
     }

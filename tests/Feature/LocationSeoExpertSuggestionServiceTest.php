@@ -29,7 +29,7 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
         config()->set('services.greplio.location_seo_openai_timeout', 60);
         config()->set('services.greplio.location_seo_openai_connect_timeout', 10);
         config()->set('services.greplio.location_seo_openai_retries', 1);
-        config()->set('services.greplio.location_seo_openai_max_output_tokens', 2500);
+        config()->set('services.greplio.location_seo_openai_max_output_tokens', 1800);
 
         Http::preventStrayRequests();
         Http::fake([
@@ -65,7 +65,7 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
         $inputJson = null;
         Http::assertSent(function ($request) use (&$inputJson): bool {
             $inputJson = json_encode($request->data()['input'][1]['content'] ?? '');
-            $this->assertSame(2500, $request->data()['max_output_tokens']);
+            $this->assertSame(1800, $request->data()['max_output_tokens']);
             $this->assertSame('low', $request->data()['reasoning']['effort']);
             $this->assertSame('json_schema', $request->data()['text']['format']['type']);
             $this->assertSame('location_seo_suggestions', $request->data()['text']['format']['name']);
@@ -108,7 +108,7 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
         $this->assertSame(25, $generator->timeout());
         $this->assertSame(5, $generator->connectTimeout());
         $this->assertSame(1, $generator->retries());
-        $this->assertSame(2500, $generator->maxOutputTokens());
+        $this->assertSame(2000, $generator->maxOutputTokens());
         $this->assertSame('low', $generator->reasoningEffort());
     }
 

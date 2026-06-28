@@ -66,7 +66,7 @@ class GreplioDocumentationPageTest extends FeatureTest
             app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/ReviewRequestCampaignResource.php') => 'Customers selected for this request.',
             app_path('Filament/Dashboard/Resources/ReputationTasks/ReputationTaskResource.php') => 'When the task should be completed.',
             app_path('Filament/Dashboard/Resources/BusinessProfileSnapshots/Tables/BusinessProfileSnapshotsTable.php') => 'When Greplio last imported data for this item.',
-            app_path('Filament/Dashboard/Resources/BrandVoiceSettings/BrandVoiceSettingResource.php') => 'Friendly, calm, professional, premium...',
+            app_path('Filament/Dashboard/Resources/BrandVoiceSettings/BrandVoiceSettingResource.php') => 'Choose the overall style for review reply drafts.',
             app_path('Filament/Dashboard/Resources/IndustryOnboardingSettings/IndustryOnboardingSettingResource.php') => 'Industry changes risk words, reply examples, tasks, and review request language.',
             app_path('Filament/Dashboard/Resources/ReviewRequestAssets/ReviewRequestAssetResource.php') => 'Creates printable signs or cards for honest feedback.',
             app_path('Filament/Dashboard/Resources/LocationMonitoringSettings/Schemas/LocationMonitoringSettingForm.php') => 'Greplio monitors active locations daily by default.',
