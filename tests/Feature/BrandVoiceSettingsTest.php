@@ -9,6 +9,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages\CreateBrandVoiceSetting;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages\EditBrandVoiceSetting;
+use App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages\ListBrandVoiceSettings;
 use App\Models\AiReplySetting;
 use App\Models\BrandVoiceSetting;
 use App\Models\IndustryOnboardingSetting;
@@ -132,6 +133,54 @@ class BrandVoiceSettingsTest extends FeatureTest
 
         $this->assertSame(1, substr_count($text, 'Approved phrases'));
         $this->assertSame(1, substr_count($text, 'Forbidden phrases'));
+    }
+
+    public function test_brand_voice_navigation_url_points_to_index_page(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+        BrandVoiceSetting::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $navigationUrl = BrandVoiceSettingResource::getNavigationUrl();
+
+        $this->assertStringEndsWith('/brand-voice-settings', $navigationUrl);
+        $this->assertStringNotContainsString('/edit', $navigationUrl);
+
+        $this->get($navigationUrl)
+            ->assertSuccessful()
+            ->assertSee('Brand Voice');
+    }
+
+    public function test_brand_voice_table_edit_action_points_to_edit_page(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+        $brandVoice = BrandVoiceSetting::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $editUrl = BrandVoiceSettingResource::getUrl('edit', ['record' => $brandVoice], true, 'dashboard', tenant: $tenant);
+
+        Livewire::test(ListBrandVoiceSettings::class)
+            ->assertTableActionExists('edit', fn ($action): bool => $action->getUrl() === $editUrl, $brandVoice);
+
+        $this->assertStringEndsWith("/brand-voice-settings/{$brandVoice->id}/edit", $editUrl);
+
+        $this->get($editUrl)
+            ->assertSuccessful()
+            ->assertSee('Brand Voice');
     }
 
     public function test_authorized_tenant_admin_can_create_brand_voice_and_ai_draft_rules_together(): void

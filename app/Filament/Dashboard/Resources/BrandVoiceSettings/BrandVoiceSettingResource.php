@@ -14,6 +14,7 @@ use App\Models\BrandVoiceSetting;
 use App\Models\IndustryOnboardingSetting;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
@@ -155,6 +156,9 @@ class BrandVoiceSettingResource extends Resource
                     ->dateTime(config('app.datetime_format'))
                     ->sortable(),
             ])
+            ->recordActions([
+                EditAction::make(),
+            ])
             ->emptyStateHeading(__('No Brand Voice saved yet'))
             ->emptyStateDescription(__('Brand Voice tells Greplio what kind of business this is, how reply drafts should sound, and when AI draft replies are allowed.'));
     }
@@ -195,29 +199,6 @@ class BrandVoiceSettingResource extends Resource
     public static function canAccess(): bool
     {
         return self::canManageBrandVoice();
-    }
-
-    public static function getNavigationUrl(): string
-    {
-        $tenant = Filament::getTenant();
-
-        if ($tenant === null) {
-            return parent::getNavigationUrl();
-        }
-
-        $record = BrandVoiceSetting::query()
-            ->where('tenant_id', $tenant->id)
-            ->first();
-
-        if ($record !== null) {
-            return self::getUrl('edit', ['record' => $record], true, 'dashboard', tenant: $tenant);
-        }
-
-        if (self::canCreate()) {
-            return self::getUrl('create', [], true, 'dashboard', tenant: $tenant);
-        }
-
-        return parent::getNavigationUrl();
     }
 
     public static function getNavigationGroup(): ?string
