@@ -7,6 +7,9 @@ use App\Constants\BrandVoiceTone;
 use App\Constants\IndustryBusinessType;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
+use App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages\CreateBrandVoiceSetting;
+use App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages\EditBrandVoiceSetting;
+use App\Models\AiReplySetting;
 use App\Models\BrandVoiceSetting;
 use App\Models\IndustryOnboardingSetting;
 use App\Models\Location;
@@ -14,6 +17,7 @@ use App\Models\Review;
 use App\Services\Greplio\BrandVoiceSettingsService;
 use App\Services\Greplio\ReviewReplyDraftService;
 use Filament\Facades\Filament;
+use Livewire\Livewire;
 
 class BrandVoiceSettingsTest extends FeatureTest
 {
@@ -75,7 +79,7 @@ class BrandVoiceSettingsTest extends FeatureTest
         $this->assertSame(1, $settingIds->count());
     }
 
-    public function test_reply_style_page_shows_safe_fields_and_hides_platform_controls(): void
+    public function test_brand_voice_page_shows_merged_safe_fields_and_hides_platform_controls(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [
@@ -92,24 +96,152 @@ class BrandVoiceSettingsTest extends FeatureTest
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
 
-        $this->get(BrandVoiceSettingResource::getUrl('create', [], true, 'dashboard', tenant: $tenant))
+        $response = $this->get(BrandVoiceSettingResource::getUrl('create', [], true, 'dashboard', tenant: $tenant))
             ->assertSuccessful()
-            ->assertSee('Reply Style')
-            ->assertSee('Tell Greplio what kind of business this is and how review replies should sound.')
+            ->assertSee('Brand Voice')
+            ->assertSee('Tell Greplio what kind of business this is, how replies should sound, and when AI draft replies are allowed.')
+            ->assertSee('Business &amp; reply style', false)
+            ->assertSee('AI draft rules')
+            ->assertSee('Publishing safety')
             ->assertSee('Business type')
-            ->assertSee('Greplio uses this to choose safer reply examples, risk keywords, and review request language.')
-            ->assertSee('Suggested from first Google location')
+            ->assertSee('Greplio uses this to choose safer reply examples and review language.')
             ->assertSee('Tone')
-            ->assertSee('Response Length')
-            ->assertSee('Approved Phrases')
-            ->assertSee('Forbidden Phrases')
-            ->assertSee('Compliance Notes')
-            ->assertSee('Default Apology Style')
+            ->assertSee('Response length')
+            ->assertSee('Approved phrases')
+            ->assertSee('Forbidden phrases')
+            ->assertSee('Compliance notes')
+            ->assertSee('Default apology style')
+            ->assertSee('Enable AI draft replies')
+            ->assertSee('Approval mode')
+            ->assertSee('Require approval for ratings at or below')
+            ->assertSee('Allow AI for high-risk reviews')
+            ->assertSee('Allow AI for critical-risk reviews')
+            ->assertSee('AI drafts are never auto-posted. A person must review and publish replies manually.')
             ->assertDontSeeText('Provider')
             ->assertDontSeeText('Model')
             ->assertDontSeeText('Prompt Version')
+            ->assertDontSeeText('Reasoning Effort')
             ->assertDontSeeText('Max Output Tokens')
-            ->assertDontSeeText('Platform Secret');
+            ->assertDontSeeText('SEO Mode')
+            ->assertDontSeeText('Platform Secret')
+            ->assertDontSeeText('OpenAI API key configured')
+            ->assertDontSeeText('Reply Style')
+            ->assertDontSeeText('AI Draft Rules');
+
+        $text = preg_replace('/\s+/', ' ', strip_tags($response->baseResponse->getContent()));
+
+        $this->assertSame(1, substr_count($text, 'Approved phrases'));
+        $this->assertSame(1, substr_count($text, 'Forbidden phrases'));
+    }
+
+    public function test_authorized_tenant_admin_can_create_brand_voice_and_ai_draft_rules_together(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(CreateBrandVoiceSetting::class)
+            ->fillForm([
+                'industry' => IndustryBusinessType::RESTAURANT,
+                'tone' => BrandVoiceTone::WARM,
+                'response_length_preference' => BrandVoiceResponseLength::SHORT,
+                'approved_phrases' => ['Thank you for visiting'],
+                'forbidden_phrases' => ['No problem'],
+                'compliance_notes' => 'Avoid guarantees.',
+                'default_apology_style' => 'Acknowledge the concern and invite a direct follow-up.',
+                'ai_enabled' => true,
+                'ai_approval_mode' => AiReplySetting::APPROVAL_ALWAYS_REVIEW,
+                'ai_require_approval_for_rating_lte' => 2,
+                'ai_allow_ai_for_high_risk' => true,
+                'ai_allow_ai_for_critical_risk' => false,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $brandVoice = BrandVoiceSetting::query()->where('tenant_id', $tenant->id)->firstOrFail();
+        $aiRules = AiReplySetting::query()->where('tenant_id', $tenant->id)->whereNull('location_id')->firstOrFail();
+
+        $this->assertSame(BrandVoiceTone::WARM, $brandVoice->tone);
+        $this->assertSame(['Thank you for visiting'], $brandVoice->approved_phrases);
+        $this->assertTrue($aiRules->enabled);
+        $this->assertSame(AiReplySetting::APPROVAL_ALWAYS_REVIEW, $aiRules->approval_mode);
+        $this->assertSame(2, $aiRules->require_approval_for_rating_lte);
+        $this->assertTrue($aiRules->allow_ai_for_high_risk);
+        $this->assertFalse($aiRules->allow_ai_for_critical_risk);
+    }
+
+    public function test_authorized_tenant_admin_can_edit_brand_voice_and_ai_draft_rules_together(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+        $brandVoice = BrandVoiceSetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'tone' => BrandVoiceTone::PROFESSIONAL,
+        ]);
+        AiReplySetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => null,
+            'enabled' => false,
+            'approved_phrases' => ['Legacy approved'],
+            'forbidden_phrases' => ['Legacy forbidden'],
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(EditBrandVoiceSetting::class, ['record' => $brandVoice->id])
+            ->fillForm([
+                'industry' => IndustryBusinessType::OTHER,
+                'tone' => BrandVoiceTone::LUXURY,
+                'response_length_preference' => BrandVoiceResponseLength::MEDIUM,
+                'approved_phrases' => ['We appreciate your visit'],
+                'forbidden_phrases' => ['Cheap'],
+                'compliance_notes' => 'Use polished language.',
+                'default_apology_style' => 'Offer a direct follow-up.',
+                'ai_enabled' => true,
+                'ai_approval_mode' => AiReplySetting::APPROVAL_HIGH_RISK_ONLY,
+                'ai_require_approval_for_rating_lte' => 4,
+                'ai_allow_ai_for_high_risk' => false,
+                'ai_allow_ai_for_critical_risk' => false,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $aiRules = AiReplySetting::query()->where('tenant_id', $tenant->id)->whereNull('location_id')->firstOrFail();
+
+        $this->assertSame(BrandVoiceTone::LUXURY, $brandVoice->refresh()->tone);
+        $this->assertSame(['Cheap'], $brandVoice->forbidden_phrases);
+        $this->assertTrue($aiRules->enabled);
+        $this->assertSame(AiReplySetting::APPROVAL_HIGH_RISK_ONLY, $aiRules->approval_mode);
+        $this->assertSame(4, $aiRules->require_approval_for_rating_lte);
+        $this->assertFalse($aiRules->allow_ai_for_high_risk);
+        $this->assertSame([], $aiRules->approved_phrases);
+        $this->assertSame([], $aiRules->forbidden_phrases);
+    }
+
+    public function test_unauthorized_user_cannot_manage_brand_voice(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $this->assertFalse(BrandVoiceSettingResource::canAccess());
+
+        $this->withExceptionHandling()
+            ->get(BrandVoiceSettingResource::getUrl('create', [], true, 'dashboard', tenant: $tenant))
+            ->assertForbidden();
     }
 
     public function test_forbidden_phrases_are_stored(): void

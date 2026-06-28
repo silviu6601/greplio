@@ -378,7 +378,7 @@ class GreplioOnboardingUxTest extends FeatureTest
             app_path('Filament/Dashboard/Resources/ReviewRequestAssets/Pages/ListReviewRequestAssets.php') => 'Create QR signs and cards that ask customers for honest feedback.',
             app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/Pages/ListReviewRequestCampaigns.php') => 'Optional and safe to skip while you use QR assets first.',
             app_path('Filament/Dashboard/Resources/ReputationTasks/Pages/ListReputationTasks.php') => 'Assign and track reputation, review, and Google profile tasks for your team.',
-            app_path('Filament/Dashboard/Resources/BrandVoiceSettings/Pages/ListBrandVoiceSettings.php') => 'Tell Greplio what kind of business this is and how review replies should sound.',
+            app_path('Filament/Dashboard/Resources/BrandVoiceSettings/Pages/ListBrandVoiceSettings.php') => 'Tell Greplio what kind of business this is, how replies should sound, and when AI draft replies are allowed.',
             app_path('Filament/Dashboard/Resources/IndustryOnboardingSettings/Pages/ListIndustryOnboardingSettings.php') => 'Choose your business type so templates, risks, tasks, and wording fit your industry.',
             app_path('Filament/Dashboard/Resources/AiReplySettings/Pages/ListAiReplySettings.php') => 'Control when Greplio creates AI reply drafts. Drafts are never auto-posted.',
         ];
@@ -397,7 +397,7 @@ class GreplioOnboardingUxTest extends FeatureTest
             (new ReflectionClass(ReviewResource::class))->getFileName() => 'Reviews appear after you add a location',
             (new ReflectionClass(ReviewRequestCampaignResource::class))->getFileName() => 'Configure sender settings and compliance first',
             app_path('Filament/Dashboard/Resources/ReputationTasks/ReputationTaskResource.php') => 'Staff tasks turn reviews, risk alerts, and follow-up work into clear assignments',
-            app_path('Filament/Dashboard/Resources/BrandVoiceSettings/BrandVoiceSettingResource.php') => 'Reply Style tells Greplio what kind of business this is',
+            app_path('Filament/Dashboard/Resources/BrandVoiceSettings/BrandVoiceSettingResource.php') => 'Brand Voice tells Greplio what kind of business this is',
             (new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName() => 'Add or sync a location first',
             app_path('Filament/Dashboard/Resources/ReviewRequestAssets/ReviewRequestAssetResource.php') => 'QR assets give customers a simple scan-to-review link',
             app_path('Filament/Dashboard/Resources/WeeklyReports/Tables/WeeklyReportsTable.php') => 'HQ reports summarize review volume',

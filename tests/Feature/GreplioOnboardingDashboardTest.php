@@ -30,7 +30,7 @@ class GreplioOnboardingDashboardTest extends FeatureTest
             ->assertSee('Next: Add Location')
             ->assertSee('Confirm location')
             ->assertSee('Choose business type')
-            ->assertSee('Set reply style')
+            ->assertSee('Set Brand Voice')
             ->assertSee('Create QR assets')
             ->assertSee('Configure requests/team')
             ->assertSee('Google profile data = official Google rating and total review count.')

@@ -56,28 +56,33 @@ class GreplioNavigationSmokeTest extends FeatureTest
         $this->assertSame('QR Review Assets', ReviewRequestAssetResource::getNavigationLabel());
     }
 
-    public function test_settings_navigation_uses_reply_style_and_ai_draft_rules(): void
+    public function test_settings_navigation_uses_brand_voice_and_hides_legacy_reply_settings(): void
     {
         $this->assertTrue($this->shouldRegisterNavigation(BrandVoiceSettingResource::class));
-        $this->assertTrue($this->shouldRegisterNavigation(AiReplySettingResource::class));
+        $this->assertFalse($this->shouldRegisterNavigation(AiReplySettingResource::class));
         $this->assertTrue($this->shouldRegisterNavigation(AlertNotificationPreferenceResource::class));
         $this->assertTrue($this->shouldRegisterNavigation(LocationMonitoringSettingResource::class));
         $this->assertFalse($this->shouldRegisterNavigation(IndustryOnboardingSettingResource::class));
 
         $navigationLabels = implode(' ', [
             BrandVoiceSettingResource::getNavigationLabel(),
-            AiReplySettingResource::getNavigationLabel(),
             AlertNotificationPreferenceResource::getNavigationLabel(),
             LocationMonitoringSettingResource::getNavigationLabel(),
+            IndustryOnboardingSettingResource::getNavigationLabel(),
         ]);
 
-        $this->assertStringContainsString('Reply Style', $navigationLabels);
-        $this->assertStringContainsString('AI Draft Rules', $navigationLabels);
+        $this->assertStringContainsString('Brand Voice', $navigationLabels);
         $this->assertStringContainsString('Notification Preferences', $navigationLabels);
         $this->assertStringContainsString('Advanced Monitoring', $navigationLabels);
-        $this->assertStringNotContainsString('Brand Voice', $navigationLabels);
+        $this->assertStringNotContainsString('Reply Style', $navigationLabels);
+        $this->assertStringNotContainsString('AI Draft Rules', $navigationLabels);
         $this->assertStringNotContainsString('AI Replies', $navigationLabels);
         $this->assertStringNotContainsString('Industry Setup', $navigationLabels);
+        $this->assertStringNotContainsString('Business Type Defaults', implode(' ', [
+            BrandVoiceSettingResource::getNavigationLabel(),
+            AlertNotificationPreferenceResource::getNavigationLabel(),
+            LocationMonitoringSettingResource::getNavigationLabel(),
+        ]));
     }
 
     public function test_sync_history_navigation_lives_under_advanced_monitoring(): void

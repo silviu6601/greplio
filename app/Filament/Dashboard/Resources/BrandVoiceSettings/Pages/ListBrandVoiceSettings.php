@@ -10,15 +10,21 @@ class ListBrandVoiceSettings extends ListRecords
 {
     protected static string $resource = BrandVoiceSettingResource::class;
 
+    public function getTitle(): string
+    {
+        return __('Brand Voice');
+    }
+
     public function getSubheading(): ?string
     {
-        return __('Tell Greplio what kind of business this is and how review replies should sound.');
+        return __('Tell Greplio what kind of business this is, how replies should sound, and when AI draft replies are allowed.');
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            CreateAction::make()
+                ->label(__('New Brand Voice')),
         ];
     }
 }

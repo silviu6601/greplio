@@ -292,8 +292,8 @@ class GreplioDemoSeederTest extends FeatureTest
             ],
             BrandVoiceSettingResource::class => [
                 'group' => 'Settings',
-                'label' => 'Reply Style',
-                'plural' => 'Reply Style',
+                'label' => 'Brand Voice',
+                'plural' => 'Brand Voice',
             ],
             IndustryOnboardingSettingResource::class => [
                 'group' => 'Settings',

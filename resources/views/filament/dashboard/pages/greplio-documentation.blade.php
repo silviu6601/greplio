@@ -24,7 +24,7 @@
                     __('Synced reviews are used for recent activity, unanswered reviews, risks, and AI drafts.'),
                     __('Confirm location details.'),
                     __('Choose business type.'),
-                    __('Set reply style.'),
+                    __('Set Brand Voice.'),
                     __('Create QR review assets first if you want a simple growth tool.'),
                     __('Configure email/SMS review requests later if needed.'),
                     __('Invite your team when you are ready.'),
