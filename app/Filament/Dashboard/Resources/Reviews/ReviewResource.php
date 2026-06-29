@@ -2,19 +2,24 @@
 
 namespace App\Filament\Dashboard\Resources\Reviews;
 
+use App\Constants\ReviewReplyDraftStatus;
+use App\Constants\ReviewReplyPublishStatus;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewSentiment;
 use App\Constants\TenancyPermissionConstants;
-use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ViewReview;
 use App\Filament\Dashboard\Resources\Reviews\Schemas\ReviewInfolist;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
+use App\Filament\Dashboard\Support\ReviewManagementLocationColumn;
 use App\Models\Review;
 use App\Models\ReviewAnalysisSource;
+use App\Models\ReviewReplyDraft;
 use App\Services\Greplio\ReviewIntelligenceService;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\Greplio\ReviewReplyDraftService;
+use App\Services\Greplio\ReviewReplyPublishPreparationService;
+use App\Services\Greplio\ReviewReportabilityService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -25,6 +30,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -64,11 +70,7 @@ class ReviewResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('location.name')
-                    ->label(__('Location'))
-                    ->tooltip(__('The monitored location this item belongs to.'))
-                    ->searchable()
-                    ->sortable(),
+                ReviewManagementLocationColumn::make(),
                 TextColumn::make('provider_slug')
                     ->label(__('Source'))
                     ->badge()
@@ -95,11 +97,16 @@ class ReviewResource extends Resource
                         : __('No written review'))
                     ->limit(80)
                     ->searchable(),
-                TextColumn::make('reviewed_at')
-                    ->label(__('Reviewed At'))
-                    ->dateTime(config('app.datetime_format'))
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('suggested_reply')
+                    ->label(__('Suggested Reply'))
+                    ->state(fn (Review $record): string => self::suggestedReplyPreview($record))
+                    ->tooltip(fn (Review $record): string => self::suggestedReplyPreview($record, 300))
+                    ->limit(100),
+                TextColumn::make('reply_status')
+                    ->label(__('Reply Status'))
+                    ->state(fn (Review $record): string => self::replyStatusLabel($record))
+                    ->badge()
+                    ->color(fn (Review $record): string => self::replyStatusColor($record)),
                 IconColumn::make('is_answered')
                     ->label(__('Answered'))
                     ->boolean()
@@ -122,9 +129,10 @@ class ReviewResource extends Resource
                     ->tooltip(__('AI risk level based on review content and business impact.'))
                     ->state(fn (Review $record): string => self::analysisRiskLabel($record->latestAnalysisResult?->risk_level))
                     ->badge()
-                    ->color(fn (Review $record): string => self::analysisRiskColor($record->latestAnalysisResult?->risk_level)),
+                    ->color(fn (Review $record): string => self::analysisRiskColor($record->latestAnalysisResult?->risk_level))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('latestReportabilityAnalysis.status')
-                    ->label(__('Reportability'))
+                    ->label(__('Report'))
                     ->tooltip(__('Shows whether this review may need Google policy review.'))
                     ->state(fn (Review $record): string => self::reportabilityLabel($record->latestReportabilityAnalysis?->status))
                     ->badge()
@@ -134,7 +142,12 @@ class ReviewResource extends Resource
                     ->tooltip(__('Shows whether this review may need a public reply.'))
                     ->state(fn (Review $record): string => self::replyNeededLabel($record))
                     ->badge()
-                    ->color(fn (Review $record): string => self::replyNeededColor($record)),
+                    ->color(fn (Review $record): string => self::replyNeededColor($record))
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('reviewed_at')
+                    ->label(__('Reviewed At'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable(),
                 TextColumn::make('latestAnalysisResult.analyzed_at')
                     ->label(__('Analyzed At'))
                     ->dateTime(config('app.datetime_format'))
@@ -181,6 +194,10 @@ class ReviewResource extends Resource
             ->recordActions([
                 ActionGroup::make([
                     ViewAction::make(),
+                    self::editSuggestedReplyAction(),
+                    self::generateSuggestedReplyAction(),
+                    self::blockReplyAction(),
+                    self::unblockReplyAction(),
                     Action::make('openOriginalReview')
                         ->label(__('Open Original Review'))
                         ->icon('heroicon-o-arrow-top-right-on-square')
@@ -188,11 +205,7 @@ class ReviewResource extends Resource
                         ->openUrlInNewTab()
                         ->extraAttributes(['rel' => 'noopener noreferrer'])
                         ->visible(fn (Review $record): bool => app(ReviewOriginalUrlService::class)->hasSafeUrl($record)),
-                    Action::make('viewReplyDrafts')
-                        ->label(__('View Reply Drafts'))
-                        ->icon('heroicon-o-chat-bubble-left-right')
-                        ->url(fn (): string => ReviewReplyDraftResource::getUrl('index'))
-                        ->visible(fn (Review $record): bool => $record->replyDrafts()->exists()),
+                    self::checkReportabilityAction(),
                     DeleteAction::make()
                         ->visible(fn (Review $record): bool => auth()->user()?->can('delete', $record) ?? false),
                 ])
@@ -237,8 +250,8 @@ class ReviewResource extends Resource
                         })
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('generateReplyDrafts')
-                        ->label(__('Generate Reply Drafts'))
-                        ->tooltip(__('Create draft replies for selected reviews. Drafts are not posted publicly.'))
+                        ->label(__('Generate Suggested Replies'))
+                        ->tooltip(__('Create suggested replies for selected reviews. Suggested replies are not posted publicly.'))
                         ->icon('heroicon-o-chat-bubble-left-right')
                         ->requiresConfirmation()
                         ->action(function (Collection $records, ReviewReplyDraftService $reviewReplyDraftService): void {
@@ -261,7 +274,7 @@ class ReviewResource extends Resource
                             }
 
                             Notification::make()
-                                ->title(__('Reply drafts generated: :generated. Skipped: :skipped.', [
+                                ->title(__('Suggested replies generated: :generated. Skipped: :skipped.', [
                                     'generated' => $generated,
                                     'skipped' => $skipped,
                                 ]))
@@ -274,6 +287,184 @@ class ReviewResource extends Resource
                 ]),
             ])
             ->defaultSort('reviewed_at', 'desc');
+    }
+
+    private static function editSuggestedReplyAction(): Action
+    {
+        return Action::make('editSuggestedReply')
+            ->label(__('Edit/use suggested reply'))
+            ->icon('heroicon-o-pencil-square')
+            ->visible(fn (Review $record): bool => self::canManageReviews() && self::latestReplyDraft($record) !== null)
+            ->schema([
+                Textarea::make('draft_text')
+                    ->label(__('Suggested Reply'))
+                    ->required()
+                    ->maxLength(2000),
+            ])
+            ->fillForm(fn (Review $record): array => [
+                'draft_text' => (string) self::latestReplyDraft($record)?->draft_text,
+            ])
+            ->action(function (Review $record, ReviewReplyDraftService $service, array $data): void {
+                $draft = self::latestReplyDraft($record);
+
+                if ($draft === null) {
+                    return;
+                }
+
+                $service->updateDraftText($draft, auth()->user(), Filament::getTenant(), (string) $data['draft_text']);
+
+                Notification::make()
+                    ->title(__('Suggested reply updated. Copy it and post manually.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    private static function generateSuggestedReplyAction(): Action
+    {
+        return Action::make('generateSuggestedReply')
+            ->label(__('Generate suggested reply'))
+            ->icon('heroicon-o-chat-bubble-left-right')
+            ->visible(fn (): bool => self::canManageReviews())
+            ->requiresConfirmation()
+            ->modalDescription(__('Greplio creates a suggested reply only. It will not post to Google automatically.'))
+            ->action(function (Review $record, ReviewReplyDraftService $service): void {
+                $draft = $service->createDraftForReview($record, ['force' => true]);
+
+                Notification::make()
+                    ->title($draft === null ? __('Suggested reply was not generated.') : __('Suggested reply generated.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    private static function blockReplyAction(): Action
+    {
+        return Action::make('blockReply')
+            ->label(__('Block reply'))
+            ->icon('heroicon-o-lock-closed')
+            ->visible(fn (Review $record): bool => self::canManageReviews()
+                && ($draft = self::latestReplyDraft($record)) !== null
+                && $draft->publish_status !== ReviewReplyPublishStatus::PUBLISH_BLOCKED
+                && $draft->publish_status !== ReviewReplyPublishStatus::PUBLISHED)
+            ->schema([
+                Textarea::make('reason')
+                    ->label(__('Reason'))
+                    ->required()
+                    ->maxLength(255),
+            ])
+            ->action(function (Review $record, ReviewReplyPublishPreparationService $service, array $data): void {
+                $draft = self::latestReplyDraft($record);
+
+                if ($draft === null) {
+                    return;
+                }
+
+                $service->blockPublish($draft, (string) $data['reason'], auth()->user());
+
+                Notification::make()
+                    ->title(__('Reply blocked.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    private static function unblockReplyAction(): Action
+    {
+        return Action::make('unblockReply')
+            ->label(__('Unblock reply'))
+            ->icon('heroicon-o-lock-open')
+            ->visible(fn (Review $record): bool => self::canManageReviews()
+                && self::latestReplyDraft($record)?->publish_status === ReviewReplyPublishStatus::PUBLISH_BLOCKED)
+            ->requiresConfirmation()
+            ->action(function (Review $record, ReviewReplyPublishPreparationService $service): void {
+                $draft = self::latestReplyDraft($record);
+
+                if ($draft === null) {
+                    return;
+                }
+
+                $service->unmarkReadyToPublish($draft, auth()->user());
+
+                Notification::make()
+                    ->title(__('Reply unblocked.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    private static function checkReportabilityAction(): Action
+    {
+        return Action::make('checkReportability')
+            ->label(__('Check reportability'))
+            ->icon('heroicon-o-flag')
+            ->visible(fn (Review $record): bool => self::canManageReviews() && $record->rating <= 3)
+            ->action(function (Review $record, ReviewReportabilityService $service): void {
+                $service->analyzeReview($record, true);
+
+                Notification::make()
+                    ->title(__('Reportability checked.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    private static function suggestedReplyPreview(Review $review, int $limit = 100): string
+    {
+        $draft = self::latestReplyDraft($review);
+
+        if ($draft === null || blank($draft->draft_text)) {
+            return '-';
+        }
+
+        return str((string) $draft->draft_text)->limit($limit)->toString();
+    }
+
+    private static function replyStatusLabel(Review $review): string
+    {
+        $draft = self::latestReplyDraft($review);
+
+        if ($review->is_answered || $review->has_owner_answer || filled($review->owner_answer) || filled($review->owner_reply_text)) {
+            return __('Published');
+        }
+
+        if ($draft?->publish_status === ReviewReplyPublishStatus::PUBLISHED) {
+            return __('Published');
+        }
+
+        if ($draft?->publish_status === ReviewReplyPublishStatus::PUBLISH_BLOCKED
+            || in_array($draft?->status, [ReviewReplyDraftStatus::REJECTED, ReviewReplyDraftStatus::ARCHIVED], true)) {
+            return __('Blocked');
+        }
+
+        if ($draft !== null) {
+            return __('Ready');
+        }
+
+        if ($review->latestAnalysisResult !== null && ! $review->latestAnalysisResult->reply_needed) {
+            return __('Not needed');
+        }
+
+        return __('Needs reply');
+    }
+
+    private static function replyStatusColor(Review $review): string
+    {
+        return match (self::replyStatusLabel($review)) {
+            __('Ready') => 'info',
+            __('Published'), __('Not needed') => 'success',
+            __('Blocked') => 'danger',
+            default => 'warning',
+        };
+    }
+
+    private static function latestReplyDraft(Review $review): ?ReviewReplyDraft
+    {
+        if ($review->relationLoaded('replyDrafts')) {
+            return $review->replyDrafts->sortByDesc('id')->first();
+        }
+
+        return $review->replyDrafts()->latest('id')->first();
     }
 
     private static function sourceLabel(?string $provider): string
@@ -369,6 +560,22 @@ class ReviewResource extends Resource
         ]);
     }
 
+    private static function canManageReviews(): bool
+    {
+        if (Filament::getTenant() === null || auth()->user() === null) {
+            return false;
+        }
+
+        /** @var TenantPermissionService $tenantPermissionService */
+        $tenantPermissionService = app(TenantPermissionService::class);
+
+        return $tenantPermissionService->tenantUserHasPermissionTo(
+            Filament::getTenant(),
+            auth()->user(),
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        );
+    }
+
     public static function getPages(): array
     {
         return [
@@ -380,7 +587,7 @@ class ReviewResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['latestAnalysisResult', 'latestReportabilityAnalysis', 'location'])
+            ->with(['latestAnalysisResult', 'latestReportabilityAnalysis', 'location', 'replyDrafts'])
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 

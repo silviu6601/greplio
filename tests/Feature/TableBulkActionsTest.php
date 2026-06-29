@@ -60,7 +60,7 @@ class TableBulkActionsTest extends FeatureTest
             '->requiresConfirmation()',
             'tenant_id !== Filament::getTenant()->id',
             'Analyzed: :analyzed. Skipped: :skipped.',
-            'Reply drafts generated: :generated. Skipped: :skipped.',
+            'Suggested replies generated: :generated. Skipped: :skipped.',
         ] as $expected) {
             $this->assertStringContainsString($expected, $source);
         }

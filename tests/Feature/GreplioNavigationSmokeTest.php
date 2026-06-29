@@ -56,6 +56,25 @@ class GreplioNavigationSmokeTest extends FeatureTest
         $this->assertSame('QR Review Assets', ReviewRequestAssetResource::getNavigationLabel());
     }
 
+    public function test_review_management_navigation_stays_simplified(): void
+    {
+        $this->assertTrue($this->shouldRegisterNavigation(ReviewResource::class));
+        $this->assertTrue($this->shouldRegisterNavigation(ReviewRiskAlertResource::class));
+        $this->assertTrue($this->shouldRegisterNavigation(ReviewReportabilityAnalysisResource::class));
+        $this->assertFalse($this->shouldRegisterNavigation(ReviewReplyDraftResource::class));
+
+        $navigationLabels = implode(' ', [
+            ReviewResource::getNavigationLabel(),
+            ReviewRiskAlertResource::getNavigationLabel(),
+            ReviewReportabilityAnalysisResource::getNavigationLabel(),
+        ]);
+
+        $this->assertStringContainsString('Reviews', $navigationLabels);
+        $this->assertStringContainsString('Risk Alerts', $navigationLabels);
+        $this->assertStringContainsString('Reportable Reviews', $navigationLabels);
+        $this->assertStringNotContainsString('Reply Drafts', $navigationLabels);
+    }
+
     public function test_settings_navigation_uses_brand_voice_and_hides_legacy_reply_settings(): void
     {
         $this->assertTrue($this->shouldRegisterNavigation(BrandVoiceSettingResource::class));

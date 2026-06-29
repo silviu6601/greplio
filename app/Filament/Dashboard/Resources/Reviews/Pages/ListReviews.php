@@ -11,7 +11,7 @@ class ListReviews extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Monitor imported reviews and see which ones need a reply, review, or follow-up.');
+        return __('Monitor imported reviews and use SEO-optimized suggested replies before posting manually.');
     }
 
     protected function getHeaderActions(): array

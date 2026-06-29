@@ -15,7 +15,7 @@ class ListReviewReplyDrafts extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Review AI-assisted public reply drafts before publishing them manually.');
+        return __('Review AI-assisted suggested replies before posting them manually.');
     }
 
     protected function getHeaderActions(): array
@@ -24,7 +24,7 @@ class ListReviewReplyDrafts extends ListRecords
             Action::make('googleBusinessProfileReadiness')
                 ->label(__('Google Publishing Readiness'))
                 ->modalHeading(__('Google publishing not connected'))
-                ->modalDescription(__('Publishing to Google is not enabled yet. Ready-to-publish drafts remain local until OAuth connection and verified-location matching are implemented.'))
+                ->modalDescription(__('Publishing to Google is not enabled yet. Ready suggested replies remain local until OAuth connection and verified-location matching are implemented.'))
                 ->modalSubmitAction(false)
                 ->schema([
                     Text::make(fn (): string => $this->readinessText()),

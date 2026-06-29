@@ -9,6 +9,7 @@ use App\Filament\Dashboard\Resources\ReviewReplyDrafts\Pages\ListReviewReplyDraf
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\Pages\ViewReviewReplyDraft;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\Schemas\ReviewReplyDraftInfolist;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
+use App\Filament\Dashboard\Support\ReviewManagementLocationColumn;
 use App\Models\ReviewReplyDraft;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\Greplio\ReviewReplyDraftService;
@@ -48,6 +49,8 @@ class ReviewReplyDraftResource extends Resource
 
     protected static ?int $navigationSort = 20;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -63,11 +66,7 @@ class ReviewReplyDraftResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('location.name')
-                    ->label(__('Location'))
-                    ->tooltip(__('The monitored location this item belongs to.'))
-                    ->searchable()
-                    ->sortable(),
+                ReviewManagementLocationColumn::make(),
                 TextColumn::make('review.rating')
                     ->label(__('Rating'))
                     ->tooltip(__('Google star rating for the review.'))
@@ -84,10 +83,10 @@ class ReviewReplyDraftResource extends Resource
                         : __('No written review'))
                     ->searchable(),
                 TextColumn::make('draft_text')
-                    ->label(__('Draft'))
+                    ->label(__('Suggested Reply'))
                     ->tooltip(fn (ReviewReplyDraft $record): string => filled($record->draft_text)
                         ? str((string) $record->draft_text)->limit(300)->toString()
-                        : __('No draft text available yet.'))
+                        : __('No suggested reply available yet.'))
                     ->limit(100)
                     ->searchable(),
                 TextColumn::make('source')
@@ -98,7 +97,7 @@ class ReviewReplyDraftResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')
                     ->label(__('Status'))
-                    ->tooltip(__('Shows the current review state for this AI-assisted reply draft.'))
+                    ->tooltip(__('Shows the current review state for this AI-assisted suggested reply.'))
                     ->badge()
                     ->color(fn (string $state): string => self::draftStatusColor($state))
                     ->formatStateUsing(fn (string $state): string => self::draftStatusLabel($state))
@@ -108,7 +107,8 @@ class ReviewReplyDraftResource extends Resource
                     ->badge()
                     ->color(fn (?string $state): string => self::publishStatusColor($state))
                     ->formatStateUsing(fn (?string $state): string => $state === null ? __('Not Ready') : __(str($state)->headline()->toString()))
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
                     ->label(__('Updated'))
                     ->dateTime(config('app.datetime_format'))
@@ -119,14 +119,18 @@ class ReviewReplyDraftResource extends Resource
                     ->dateTime(config('app.datetime_format'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('review.reviewed_at')
+                    ->label(__('Reviewed At'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('status')
                     ->label(__('Status'))
                     ->options([
-                        ReviewReplyDraftStatus::DRAFT => __('Draft'),
+                        ReviewReplyDraftStatus::DRAFT => __('Ready'),
                         ReviewReplyDraftStatus::PENDING_REVIEW => __('Pending Review'),
-                        ReviewReplyDraftStatus::NEEDS_APPROVAL => __('Needs Approval'),
+                        ReviewReplyDraftStatus::NEEDS_APPROVAL => __('Ready'),
                         ReviewReplyDraftStatus::APPROVED => __('Approved'),
                         ReviewReplyDraftStatus::REJECTED => __('Rejected'),
                         ReviewReplyDraftStatus::NEEDS_CHANGES => __('Needs Changes'),
@@ -153,7 +157,7 @@ class ReviewReplyDraftResource extends Resource
                     ...self::primaryRowActions(),
                     ...self::secondaryRowActions(),
                     DeleteAction::make()
-                        ->label(__('Delete Draft'))
+                        ->label(__('Delete Suggested Reply'))
                         ->visible(fn (ReviewReplyDraft $record): bool => auth()->user()?->can('delete', $record) ?? false),
                 ])
                     ->label(__('Actions'))
@@ -301,8 +305,8 @@ class ReviewReplyDraftResource extends Resource
                         ->modalHeading(__('Delete selected records?')),
                 ]),
             ])
-            ->emptyStateHeading(__('No reply drafts yet'))
-            ->emptyStateDescription(__('Reply drafts appear after reviews are synced and you generate drafts. Drafts are safe to review first: Greplio does not post to Google automatically, and a person must approve any reply before it is used.'))
+            ->emptyStateHeading(__('No suggested replies yet'))
+            ->emptyStateDescription(__('Suggested replies appear after reviews are synced and you generate them. Greplio does not post to Google automatically, and a person must review any reply before it is used.'))
             ->defaultSort('created_at', 'desc');
     }
 
@@ -335,7 +339,7 @@ class ReviewReplyDraftResource extends Resource
                     || $record->publish_status === ReviewReplyPublishStatus::READY_TO_PUBLISH
                 ))
                 ->requiresConfirmation()
-                ->modalDescription(__('Confirm you already pasted this reply manually in Google. If you edited the draft here, save it first. Greplio will only mark it as published locally.'))
+                ->modalDescription(__('Confirm you already pasted this reply manually in Google. If you edited the suggested reply here, save it first. Greplio will only mark it as published locally.'))
                 ->action(function (ReviewReplyDraft $record, ReviewReplyManualPublishService $service): void {
                     $service->markManuallyPublished($record, auth()->user());
 
@@ -345,18 +349,18 @@ class ReviewReplyDraftResource extends Resource
                         ->send();
                 }),
             Action::make('markReadyToPublish')
-                ->label(__('Mark Ready to Publish'))
+                ->label(__('Mark Ready'))
                 ->icon('heroicon-o-paper-airplane')
                 ->visible(fn (ReviewReplyDraft $record): bool => $record->publish_status !== ReviewReplyPublishStatus::READY_TO_PUBLISH && self::canManageReviewDrafts())
                 ->requiresConfirmation()
-                ->modalDescription(__('Publishing to Google is not enabled yet. This only marks the draft ready for publishing.'))
+                ->modalDescription(__('Publishing to Google is not enabled yet. This only marks the suggested reply ready.'))
                 ->action(fn (ReviewReplyDraft $record, ReviewReplyPublishPreparationService $service) => $service->markReadyToPublish($record, auth()->user())),
             Action::make('unmarkReadyToPublish')
                 ->label(__('Unmark Ready'))
                 ->icon('heroicon-o-no-symbol')
                 ->visible(fn (ReviewReplyDraft $record): bool => $record->publish_status === ReviewReplyPublishStatus::READY_TO_PUBLISH && self::canManageReviewDrafts())
                 ->requiresConfirmation()
-                ->modalDescription(__('Publishing to Google is not enabled yet. This only removes the ready-for-publishing marker.'))
+                ->modalDescription(__('Publishing to Google is not enabled yet. This only removes the ready marker.'))
                 ->action(fn (ReviewReplyDraft $record, ReviewReplyPublishPreparationService $service) => $service->unmarkReadyToPublish($record, auth()->user())),
             Action::make('blockPublish')
                 ->label(__('Block Publish'))
@@ -380,7 +384,7 @@ class ReviewReplyDraftResource extends Resource
                 ])
                 ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service, array $data) => $service->markNeedsChanges($record, auth()->user(), Filament::getTenant(), $data['rejection_reason'] ?? null)),
             Action::make('regenerate')
-                ->label(__('Regenerate Draft'))
+                ->label(__('Regenerate Suggested Reply'))
                 ->icon('heroicon-o-arrow-path')
                 ->visible(fn (): bool => self::canManageReviewDrafts())
                 ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service) => $service->regenerate($record, auth()->user(), Filament::getTenant())),
@@ -400,12 +404,12 @@ class ReviewReplyDraftResource extends Resource
                 ])
                 ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service, array $data) => $service->reject($record, auth()->user(), Filament::getTenant(), $data['rejection_reason'] ?? null)),
             Action::make('reset')
-                ->label(__('Reset to Draft'))
+                ->label(__('Reset to Ready'))
                 ->icon('heroicon-o-arrow-uturn-left')
                 ->visible(fn (ReviewReplyDraft $record): bool => $record->status === ReviewReplyDraftStatus::REJECTED && self::canManageReviewDrafts())
                 ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service) => $service->resetRejectedToDraft($record, auth()->user(), Filament::getTenant())),
             Action::make('needsApproval')
-                ->label(__('Request Approval'))
+                ->label(__('Mark Ready'))
                 ->icon('heroicon-o-shield-check')
                 ->visible(fn (ReviewReplyDraft $record): bool => $record->status !== ReviewReplyDraftStatus::NEEDS_APPROVAL && self::canManageReviewDrafts())
                 ->action(fn (ReviewReplyDraft $record, ReviewReplyDraftService $service) => $service->markNeedsApproval($record, auth()->user(), Filament::getTenant())),
@@ -441,13 +445,13 @@ class ReviewReplyDraftResource extends Resource
 
     private static function viewFullDraftAction(): Action
     {
-        return self::manualReplyAction('viewFullDraft', __('View Full Draft'), 'heroicon-o-eye');
+        return self::manualReplyAction('viewFullDraft', __('View Suggested Reply'), 'heroicon-o-eye');
     }
 
     private static function copyDraftAction(string $name): Action
     {
         return Action::make($name)
-            ->label(__('Copy Draft'))
+            ->label(__('Copy Suggested Reply'))
             ->icon('heroicon-o-clipboard-document')
             ->color('primary')
             ->extraAttributes(fn (ReviewReplyDraft $record): array => [
@@ -457,7 +461,7 @@ class ReviewReplyDraftResource extends Resource
                 $service->markCopied($record, auth()->user());
 
                 Notification::make()
-                    ->title(__('Draft copied. Open the original review and paste it manually.'))
+                    ->title(__('Suggested reply copied. Open the original review and paste it manually.'))
                     ->success()
                     ->send();
             });
@@ -469,7 +473,7 @@ class ReviewReplyDraftResource extends Resource
             ->label($label)
             ->icon($icon)
             ->modalHeading(__('Manual Reply'))
-            ->modalSubmitActionLabel(__('Save Draft'))
+            ->modalSubmitActionLabel(__('Save Suggested Reply'))
             ->modalCancelActionLabel(__('Cancel'))
             ->extraModalFooterActions(self::manualReplyModalActions())
             ->schema(self::manualReplySchema())
@@ -481,7 +485,7 @@ class ReviewReplyDraftResource extends Resource
 
                 if (! self::canInlineEditDraft($latestDraft)) {
                     Notification::make()
-                        ->title(__('This draft cannot be edited.'))
+                        ->title(__('This suggested reply cannot be edited.'))
                         ->warning()
                         ->send();
 
@@ -491,7 +495,7 @@ class ReviewReplyDraftResource extends Resource
                 $service->updateDraftText($latestDraft, auth()->user(), Filament::getTenant(), (string) ($data['draft_text'] ?? ''));
 
                 Notification::make()
-                    ->title(__('Draft updated.'))
+                    ->title(__('Suggested reply updated.'))
                     ->success()
                     ->send();
             })
@@ -518,12 +522,12 @@ class ReviewReplyDraftResource extends Resource
     private static function editDraftAction(string $name = 'editDraft'): Action
     {
         return Action::make($name)
-            ->label(__('Edit Draft'))
+            ->label(__('Edit Suggested Reply'))
             ->icon('heroicon-o-pencil-square')
             ->visible(fn (): bool => self::canManageReviewDrafts())
             ->schema([
                 Textarea::make('draft_text')
-                    ->label(__('Draft'))
+                    ->label(__('Suggested Reply'))
                     ->required()
                     ->maxLength(2000),
             ])
@@ -535,7 +539,7 @@ class ReviewReplyDraftResource extends Resource
                 $record->refresh();
 
                 Notification::make()
-                    ->title(__('Draft updated. The page will refresh with the latest draft.'))
+                    ->title(__('Suggested reply updated. The page will refresh with the latest suggestion.'))
                     ->success()
                     ->send();
             })
@@ -574,15 +578,15 @@ class ReviewReplyDraftResource extends Resource
             : app(ReviewOriginalUrlService::class)->safeUrlForReview($record->review);
 
         return array_values(array_filter([
-            ['name' => 'viewFullDraft', 'label' => __('View Full Draft'), 'icon' => 'heroicon-o-eye'],
-            ['name' => 'copyDraft', 'label' => __('Copy Draft'), 'icon' => 'heroicon-o-clipboard-document', 'color' => 'primary', 'copies_draft' => true],
+            ['name' => 'viewFullDraft', 'label' => __('View Suggested Reply'), 'icon' => 'heroicon-o-eye'],
+            ['name' => 'copyDraft', 'label' => __('Copy Suggested Reply'), 'icon' => 'heroicon-o-clipboard-document', 'color' => 'primary', 'copies_draft' => true],
             $safeOriginalReviewUrl === null ? null : ['name' => 'openOriginalReview', 'label' => __('Open Original Review'), 'icon' => 'heroicon-o-arrow-top-right-on-square', 'url' => $safeOriginalReviewUrl],
-            self::canManageReviewDrafts() ? ['name' => 'editDraft', 'label' => __('Edit Draft'), 'icon' => 'heroicon-o-pencil-square'] : null,
+            self::canManageReviewDrafts() ? ['name' => 'editDraft', 'label' => __('Edit Suggested Reply'), 'icon' => 'heroicon-o-pencil-square'] : null,
             self::canManageReviewDrafts() && ($record->status === ReviewReplyDraftStatus::APPROVED || $record->publish_status === ReviewReplyPublishStatus::READY_TO_PUBLISH)
                 ? ['name' => 'markManuallyPublished', 'label' => __('Mark Manually Published'), 'icon' => 'heroicon-o-check-circle', 'color' => 'success']
                 : null,
             self::canManageReviewDrafts() && $record->publish_status !== ReviewReplyPublishStatus::READY_TO_PUBLISH
-                ? ['name' => 'markReadyToPublish', 'label' => __('Mark Ready to Publish'), 'icon' => 'heroicon-o-paper-airplane']
+                ? ['name' => 'markReadyToPublish', 'label' => __('Mark Ready'), 'icon' => 'heroicon-o-paper-airplane']
                 : null,
             self::canManageReviewDrafts() && $record->publish_status === ReviewReplyPublishStatus::READY_TO_PUBLISH
                 ? ['name' => 'unmarkReadyToPublish', 'label' => __('Unmark Ready'), 'icon' => 'heroicon-o-no-symbol']
@@ -591,7 +595,7 @@ class ReviewReplyDraftResource extends Resource
             self::canManageReviewDrafts() && $record->status !== ReviewReplyDraftStatus::NEEDS_CHANGES
                 ? ['name' => 'needsChanges', 'label' => __('Needs Changes'), 'icon' => 'heroicon-o-exclamation-triangle']
                 : null,
-            self::canManageReviewDrafts() ? ['name' => 'regenerate', 'label' => __('Regenerate Draft'), 'icon' => 'heroicon-o-arrow-path'] : null,
+            self::canManageReviewDrafts() ? ['name' => 'regenerate', 'label' => __('Regenerate Suggested Reply'), 'icon' => 'heroicon-o-arrow-path'] : null,
             self::canManageReviewDrafts() && $record->status !== ReviewReplyDraftStatus::APPROVED
                 ? ['name' => 'approve', 'label' => __('Approve'), 'icon' => 'heroicon-o-hand-thumb-up']
                 : null,
@@ -599,10 +603,10 @@ class ReviewReplyDraftResource extends Resource
                 ? ['name' => 'reject', 'label' => __('Reject'), 'icon' => 'heroicon-o-x-circle']
                 : null,
             self::canManageReviewDrafts() && $record->status === ReviewReplyDraftStatus::REJECTED
-                ? ['name' => 'reset', 'label' => __('Reset to Draft'), 'icon' => 'heroicon-o-arrow-uturn-left']
+                ? ['name' => 'reset', 'label' => __('Reset to Ready'), 'icon' => 'heroicon-o-arrow-uturn-left']
                 : null,
             self::canManageReviewDrafts() && $record->status !== ReviewReplyDraftStatus::NEEDS_APPROVAL
-                ? ['name' => 'needsApproval', 'label' => __('Request Approval'), 'icon' => 'heroicon-o-shield-check']
+                ? ['name' => 'needsApproval', 'label' => __('Mark Ready'), 'icon' => 'heroicon-o-shield-check']
                 : null,
             self::canManageReviewDrafts() && $record->status !== ReviewReplyDraftStatus::ARCHIVED
                 ? ['name' => 'archive', 'label' => __('Archive'), 'icon' => 'heroicon-o-archive-box']
@@ -624,7 +628,7 @@ class ReviewReplyDraftResource extends Resource
                         'rating' => $record->review === null ? '-' : "{$record->review->rating}/{$record->review->rating_max}",
                     ]),
                     (string) ($record->review?->review_text ?: __('No review text available.')),
-                    __('Status: :status', ['status' => str((string) self::latestDraft($record)->status)->headline()->toString()]),
+                    __('Status: :status', ['status' => self::draftStatusLabel((string) self::latestDraft($record)->status)]),
                     __('Publish status: :status', ['status' => str((string) (self::latestDraft($record)->publish_status ?: ReviewReplyPublishStatus::NOT_READY))->headline()->toString()]),
                     __('Original review link: :status', [
                         'status' => $record->review !== null && app(ReviewOriginalUrlService::class)->hasSafeUrl($record->review)
@@ -633,7 +637,7 @@ class ReviewReplyDraftResource extends Resource
                     ]),
                 ]))),
             Textarea::make('draft_text')
-                ->label(__('Reply Draft'))
+                ->label(__('Suggested Reply'))
                 ->required()
                 ->maxLength(2000)
                 ->readOnly(fn (ReviewReplyDraft $record): bool => ! self::canInlineEditDraft(self::latestDraft($record)))
@@ -655,7 +659,7 @@ class ReviewReplyDraftResource extends Resource
                 ->label(__('Manual Steps'))
                 ->content(implode("\n", [
                     __('1. Review or edit the reply.'),
-                    __('2. Save the draft if you made changes.'),
+                    __('2. Save the suggested reply if you made changes.'),
                     __('3. Copy the reply from the Copy/Paste Reply field.'),
                     __('4. Open the original review in Google.'),
                     __('5. Paste the reply manually.'),
@@ -689,7 +693,7 @@ class ReviewReplyDraftResource extends Resource
                     || $record->publish_status === ReviewReplyPublishStatus::READY_TO_PUBLISH
                 ))
                 ->requiresConfirmation()
-                ->modalDescription(__('Confirm you already pasted this reply manually in Google. If you edited the draft here, save it first. Greplio will only mark it as published locally.'))
+                ->modalDescription(__('Confirm you already pasted this reply manually in Google. If you edited the suggested reply here, save it first. Greplio will only mark it as published locally.'))
                 ->action(function (ReviewReplyDraft $record, ReviewReplyManualPublishService $service): void {
                     $service->markManuallyPublished($record, auth()->user());
 
@@ -743,7 +747,7 @@ class ReviewReplyDraftResource extends Resource
             ReviewReplyDraftStatus::REJECTED => __('Needs edit'),
             ReviewReplyDraftStatus::PENDING_REVIEW,
             ReviewReplyDraftStatus::NEEDS_APPROVAL,
-            ReviewReplyDraftStatus::DRAFT => __('Needs approval'),
+            ReviewReplyDraftStatus::DRAFT => __('Ready'),
             default => __(str($status)->headline()->toString()),
         };
     }

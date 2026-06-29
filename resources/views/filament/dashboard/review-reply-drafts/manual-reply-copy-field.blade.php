@@ -10,7 +10,7 @@
             data-copy-textarea-id="{{ $copyTextareaId }}"
             data-editable-textarea-id="{{ $editableTextareaId }}"
             data-default-text="{{ __('Copy') }}"
-            data-copied-text="{{ __('Draft copied') }}"
+            data-copied-text="{{ __('Suggested reply copied') }}"
             data-manual-text="{{ __('Text selected. Press Ctrl+C / Cmd+C to copy.') }}"
             onclick="
                 (async (button) => {
@@ -42,7 +42,7 @@
                     try {
                         if (navigator.clipboard && window.isSecureContext) {
                             await navigator.clipboard.writeText(copyField.value || '');
-                            setLabel(button.dataset.copiedText || 'Draft copied');
+                            setLabel(button.dataset.copiedText || 'Suggested reply copied');
                             restoreLabel();
 
                             return;
@@ -51,7 +51,7 @@
                         selectCopyField();
 
                         if (document.execCommand('copy')) {
-                            setLabel(button.dataset.copiedText || 'Draft copied');
+                            setLabel(button.dataset.copiedText || 'Suggested reply copied');
                             restoreLabel();
 
                             return;

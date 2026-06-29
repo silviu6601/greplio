@@ -108,17 +108,18 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $columnsSource = explode('->filters([', explode('->columns([', $source)[1])[0];
 
         $this->assertMatchesRegularExpression(
-            "/TextColumn::make\\('location\\.name'\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('confidence_level'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*ActionGroup::make/s",
+            "/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('confidence_level'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s",
             $source,
         );
 
         foreach ([
+            "->label(__('Review'))",
+            "->label(__('Report Status'))",
             "->label(__('Policy Reason'))",
             "->label(__('Manual Status'))",
-            'Address not available yet',
-            'locationAddressTooltip',
-            'formatted_address',
-            'address_line_1',
+            'ReviewManagementLocationColumn',
+            "TextColumn::make('review.reviewed_at')",
+            "->label(__('Reviewed At'))",
             'No written review',
             "->recordAction('viewReportabilityDetails')",
             "->label(__('View Details'))",
@@ -212,7 +213,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->assertStringNotContainsString('api_key', $viewSource);
     }
 
-    public function test_reviews_resource_keeps_reportability_filter_but_not_reportability_row_actions(): void
+    public function test_reviews_resource_keeps_reportability_filter_and_compact_check_action(): void
     {
         $source = file_get_contents((new ReflectionClass(ReviewResource::class))->getFileName());
 
@@ -220,9 +221,9 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->assertStringContainsString('latestReportabilityAnalysis', $source);
         $this->assertStringContainsString('Possible issue', $source);
         $this->assertStringContainsString('Not reportable', $source);
-        $this->assertStringNotContainsString("Action::make('checkReportability')", $source);
+        $this->assertStringContainsString("Action::make('checkReportability')", $source);
+        $this->assertStringContainsString('ReviewReportabilityService $service', $source);
         $this->assertStringNotContainsString("Action::make('viewReportability')", $source);
-        $this->assertStringNotContainsString('ReviewReportabilityService $service', $source);
         $this->assertStringNotContainsString('Reportability: possible', $source);
     }
 

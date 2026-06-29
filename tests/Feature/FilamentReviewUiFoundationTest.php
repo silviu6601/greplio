@@ -10,7 +10,9 @@ use App\Constants\ReviewRiskSeverity;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\Pages\ListReviewReplyDrafts;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
+use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages\ListReviewReportabilityAnalyses;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
+use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages\ListReviewRiskAlerts;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
@@ -40,7 +42,11 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $location = Location::factory()->create([
             'tenant_id' => $tenant->id,
             'name' => 'Downtown Office',
+            'formatted_address' => '123 Long Market Street, Suite 400, Austin, TX 78701, USA',
+            'city' => 'Austin',
+            'postal_code' => '78701',
         ]);
+        $newerReviewedAt = now()->subHour();
         $olderReview = Review::factory()->create([
             'location_id' => $location->id,
             'provider_slug' => 'dataforseo',
@@ -57,7 +63,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             'reviewer_name' => 'Hidden Customer',
             'review_text' => 'Newest visible review text.',
             'rating' => 5,
-            'reviewed_at' => now(),
+            'reviewed_at' => $newerReviewedAt,
         ]);
 
         ReviewAnalysisResult::factory()->create([
@@ -76,6 +82,11 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             'review_id' => $newerReview->id,
             'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
         ]);
+        ReviewReplyDraft::factory()->create([
+            'review_id' => $newerReview->id,
+            'status' => ReviewReplyDraftStatus::NEEDS_APPROVAL,
+            'draft_text' => 'Thank you for visiting Downtown Office. We appreciate your feedback.',
+        ]);
 
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
@@ -84,24 +95,32 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSee('Location')
             ->assertSee('Rating')
             ->assertSee('Review')
-            ->assertSee('Analysis Risk')
-            ->assertSee('Reportability')
-            ->assertSee('Reply Needed')
+            ->assertSee('Suggested Reply')
+            ->assertSee('Reply Status')
+            ->assertSee('Report')
+            ->assertSee('Reviewed At')
             ->assertSee('Actions')
             ->assertSee('Downtown Office')
+            ->assertSee('Austin 78701')
+            ->assertDontSee('123 Long Market Street, Suite 400, Austin, TX 78701, USA')
+            ->assertSeeHtml('truncate text-xs text-gray-500 dark:text-gray-400')
+            ->assertSeeHtml('tabindex="0"')
             ->assertSee('Newest visible review text.')
+            ->assertSee('Thank you for visiting Downtown Office.')
             ->assertSee('No written review')
-            ->assertSee('Medium')
-            ->assertSee('Critical')
+            ->assertSee($newerReviewedAt->format(config('app.datetime_format')))
             ->assertSee('Possible issue')
             ->assertSee('Not checked')
-            ->assertSee('Yes')
-            ->assertSee('No')
+            ->assertSee('Ready')
+            ->assertSee('Published')
+            ->assertSeeInOrder(['Location', 'Rating', 'Review', 'Suggested Reply', 'Reply Status', 'Report', 'Reviewed At', 'Actions'])
             ->assertSeeInOrder(['Newest visible review text.', 'No written review'])
             ->assertDontSee('Private Reviewer')
             ->assertDontSee('Hidden Customer')
             ->assertDontSee('dataforseo')
-            ->assertDontSee('Check reportability')
+            ->assertDontSee('DataForSEO')
+            ->assertDontSee('Provider')
+            ->assertDontSee('Needs approval')
             ->assertDontSee('Reportability: possible');
 
         Http::assertNothingSent();
@@ -110,11 +129,24 @@ class FilamentReviewUiFoundationTest extends FeatureTest
     public function test_reviews_table_columns_badges_and_actions_are_configured_for_default_inbox(): void
     {
         $source = file_get_contents((new ReflectionClass(ReviewResource::class))->getFileName());
+        $locationColumnSource = file_get_contents(app_path('Filament/Dashboard/Support/ReviewManagementLocationColumn.php'));
 
         $this->assertMatchesRegularExpression(
-            "/TextColumn::make\\('location\\.name'\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('latestAnalysisResult\\.risk_level'\\).*TextColumn::make\\('latestReportabilityAnalysis\\.status'\\).*TextColumn::make\\('reply_needed_display'\\).*ActionGroup::make/s",
+            "/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('suggested_reply'\\).*TextColumn::make\\('reply_status'\\).*TextColumn::make\\('latestReportabilityAnalysis\\.status'\\).*TextColumn::make\\('reviewed_at'\\).*ActionGroup::make/s",
             $source,
         );
+
+        foreach ([
+            "->tooltip(__('The monitored location this item belongs to.'))",
+            'formatStateUsing(fn (Model $record): HtmlString => self::render',
+            'tabindex="0"',
+            'title="',
+            'aria-label="',
+            'truncate text-xs text-gray-500 dark:text-gray-400',
+            'locality',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $locationColumnSource);
+        }
 
         foreach ([
             "->label(__('Source'))",
@@ -125,8 +157,14 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "IconColumn::make('is_risky')",
             "TextColumn::make('risk_score')",
             "TextColumn::make('sentiment')",
+            "TextColumn::make('suggested_reply')",
+            "->label(__('Suggested Reply'))",
+            "TextColumn::make('reply_status')",
+            "->label(__('Reply Status'))",
+            'self::replyStatusLabel',
             "TextColumn::make('latestAnalysisResult.analyzed_at')",
             "defaultSort('reviewed_at', 'desc')",
+            "->label(__('Reviewed At'))",
             'No written review',
             'self::analysisRiskLabel',
             'self::analysisRiskColor',
@@ -139,14 +177,17 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             'Checked',
             'Not checked',
             'Not reportable',
-            'self::replyNeededLabel',
             'ActionGroup::make',
             "->label(__('Actions'))",
             "->icon('heroicon-o-ellipsis-vertical')",
             '->iconButton()',
             'ViewAction::make()',
+            "Action::make('editSuggestedReply')",
+            "Action::make('generateSuggestedReply')",
+            "Action::make('blockReply')",
+            "Action::make('unblockReply')",
             "Action::make('openOriginalReview')",
-            "Action::make('viewReplyDrafts')",
+            "Action::make('checkReportability')",
             'DeleteAction::make()',
             "auth()->user()?->can('delete', \$record)",
         ] as $expected) {
@@ -154,14 +195,15 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         }
 
         foreach ([
-            "Action::make('checkReportability')",
             "Action::make('viewReportability')",
-            'ReviewReportabilityService $service',
             'Reportability: possible',
             'Possible policy issue',
             'Human review needed',
             "TextColumn::make('status')",
             "->label(__('Provider'))",
+            'View Reply Drafts',
+            'Needs approval',
+            "TextColumn::make('reviewed_at')\n                    ->label(__('Reviewed At'))\n                    ->dateTime(config('app.datetime_format'))\n                    ->sortable()\n                    ->toggleable(isToggledHiddenByDefault: true)",
         ] as $unexpected) {
             $this->assertStringNotContainsString($unexpected, $source);
         }
@@ -278,27 +320,42 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertMatchesRegularExpression('/ReviewRiskAlertResource.*navigationSort = 30/s', $riskAlertsSource);
         $this->assertMatchesRegularExpression('/ReviewReportabilityAnalysisResource.*navigationSort = 40/s', $reportabilitySource);
 
-        $this->assertMatchesRegularExpression("/TextColumn::make\\('location\\.name'\\).*TextColumn::make\\('review\\.rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('draft_text'\\).*TextColumn::make\\('status'\\).*ActionGroup::make/s", $replyDraftsSource);
+        $this->assertStringContainsString('protected static bool $shouldRegisterNavigation = false;', $replyDraftsSource);
+        $this->assertStringContainsString('Reviews', ReviewResource::getNavigationLabel());
+        $this->assertStringContainsString('Risk Alerts', ReviewRiskAlertResource::getNavigationLabel());
+        $this->assertStringContainsString('Reportable Reviews', ReviewReportabilityAnalysisResource::getNavigationLabel());
+
+        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('suggested_reply'\\).*TextColumn::make\\('reply_status'\\).*TextColumn::make\\('latestReportabilityAnalysis\\.status'\\).*TextColumn::make\\('reviewed_at'\\).*ActionGroup::make/s", $reviewsSource);
+        $this->assertStringContainsString('Monitor imported reviews and use SEO-optimized suggested replies before posting manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
+        $this->assertStringContainsString('Ready', $reviewsSource);
+        $this->assertStringContainsString('Needs reply', $reviewsSource);
+        $this->assertStringContainsString('Blocked', $reviewsSource);
+        $this->assertStringContainsString('Published', $reviewsSource);
+        $this->assertStringContainsString('Not needed', $reviewsSource);
+        $this->assertStringNotContainsString('Needs approval', $reviewsSource);
+
+        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('review\\.rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('draft_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $replyDraftsSource);
         $this->assertStringContainsString('No written review', $replyDraftsSource);
-        $this->assertStringContainsString('Shows the current review state for this AI-assisted reply draft.', $replyDraftsSource);
-        $this->assertStringContainsString('Needs approval', $replyDraftsSource);
+        $this->assertStringContainsString('Shows the current review state for this AI-assisted suggested reply.', $replyDraftsSource);
+        $this->assertStringNotContainsString('Needs approval', $replyDraftsSource);
         $this->assertStringContainsString('Ready', $replyDraftsSource);
         $this->assertStringContainsString('Reviewed', $replyDraftsSource);
         $this->assertStringContainsString('Needs edit', $replyDraftsSource);
         $this->assertStringContainsString("->label(__('Actions'))", $replyDraftsSource);
-        $this->assertStringContainsString('Delete Draft', $replyDraftsSource);
+        $this->assertStringContainsString('Delete Suggested Reply', $replyDraftsSource);
 
-        $this->assertMatchesRegularExpression("/TextColumn::make\\('location\\.name'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('category'\\).*TextColumn::make\\('severity'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('created_at'\\).*ActionGroup::make/s", $riskAlertsSource);
+        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('category'\\).*TextColumn::make\\('severity'\\).*TextColumn::make\\('matched_keyword'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('created_at'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $riskAlertsSource);
         $this->assertStringContainsString('No review text available', $riskAlertsSource);
         $this->assertStringContainsString('Severity estimates how urgently this issue may need attention.', $riskAlertsSource);
         $this->assertStringContainsString('Brand risk', $riskAlertsSource);
         $this->assertStringContainsString('Compliance concern', $riskAlertsSource);
         $this->assertStringContainsString('Keyword match', $riskAlertsSource);
         $this->assertStringContainsString("Action::make('openOriginalReview')", $riskAlertsSource);
-        $this->assertStringContainsString("Action::make('viewReplyDrafts')", $riskAlertsSource);
+        $this->assertStringNotContainsString("Action::make('viewReplyDrafts')", $riskAlertsSource);
         $this->assertStringContainsString("->label(__('Actions'))", $riskAlertsSource);
 
-        $this->assertMatchesRegularExpression("/TextColumn::make\\('location\\.name'\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('confidence_level'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*ActionGroup::make/s", $reportabilitySource);
+        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('confidence_level'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $reportabilitySource);
+        $this->assertStringContainsString("->label(__('Report Status'))", $reportabilitySource);
         $this->assertStringContainsString('Google Reason', $reportabilitySource);
         $this->assertStringContainsString('The Google policy reason that may apply.', $reportabilitySource);
         $this->assertStringContainsString('Manual Status', $reportabilitySource);
@@ -313,6 +370,65 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringContainsString('Mark Resolved', $reportabilitySource);
         $this->assertStringContainsString("->label(__('Actions'))", $reportabilitySource);
         $this->assertStringContainsString('toggleable(isToggledHiddenByDefault: true)', $reportabilitySource);
+    }
+
+    public function test_review_management_related_tables_show_location_address_and_review_date_before_actions(): void
+    {
+        Http::fake();
+
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'North Clinic',
+            'formatted_address' => '987 Long Patient Avenue, Floor 6, Chicago, IL 60601, USA',
+            'city' => 'Chicago',
+            'postal_code' => '60601',
+        ]);
+        $reviewedAt = now()->subDays(4)->setTime(9, 30);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => 'A review that appears across review management tables.',
+            'reviewed_at' => $reviewedAt,
+        ]);
+
+        ReviewReplyDraft::factory()->create(['review_id' => $review->id]);
+        ReviewRiskAlert::factory()->create([
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::RISKY_KEYWORD,
+            'severity' => ReviewRiskSeverity::HIGH,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+        ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => $review->id,
+            'rating' => 1,
+            'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        foreach ([ListReviewReplyDrafts::class, ListReviewRiskAlerts::class, ListReviewReportabilityAnalyses::class] as $listPage) {
+            Livewire::test($listPage)
+                ->assertSee('North Clinic')
+                ->assertSee('Chicago 60601')
+                ->assertDontSee('987 Long Patient Avenue, Floor 6, Chicago, IL 60601, USA')
+                ->assertSeeHtml('truncate text-xs text-gray-500 dark:text-gray-400')
+                ->assertSeeHtml('tabindex="0"')
+                ->assertSee('Reviewed At')
+                ->assertSee($reviewedAt->format(config('app.datetime_format')))
+                ->assertSeeInOrder(['Reviewed At', 'Actions'])
+                ->assertDontSee('DataForSEO')
+                ->assertDontSee('Provider');
+        }
+
+        Http::assertNothingSent();
     }
 
     private function createTenantIsolationFixture(array $tenantPermissions): array

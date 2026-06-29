@@ -14,7 +14,7 @@ class ReviewReplyDraftInfolist
     {
         return $schema
             ->components([
-                Section::make(__('Reply Draft'))
+                Section::make(__('Suggested Reply'))
                     ->schema([
                         TextEntry::make('location.name')
                             ->label(__('Location'))
@@ -51,7 +51,7 @@ class ReviewReplyDraftInfolist
                             ->placeholder('-')
                             ->columnSpanFull(),
                         TextEntry::make('draft_text')
-                            ->label(__('Draft Text'))
+                            ->label(__('Suggested Reply'))
                             ->placeholder('-')
                             ->columnSpanFull(),
                     ])

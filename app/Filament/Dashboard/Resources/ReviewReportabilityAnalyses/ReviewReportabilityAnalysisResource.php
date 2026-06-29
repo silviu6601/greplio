@@ -10,6 +10,7 @@ use App\Constants\ReviewReportStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages\ListReviewReportabilityAnalyses;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
+use App\Filament\Dashboard\Support\ReviewManagementLocationColumn;
 use App\Models\ReviewReportabilityAnalysis;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\Greplio\ReviewReportabilityService;
@@ -56,18 +57,14 @@ class ReviewReportabilityAnalysisResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('location.name')
-                    ->label(__('Location'))
-                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => self::locationAddressTooltip($record))
-                    ->searchable()
-                    ->sortable(),
+                ReviewManagementLocationColumn::make(),
                 TextColumn::make('rating')
                     ->label(__('Rating'))
                     ->tooltip(__('Google star rating for the review.'))
                     ->sortable()
                     ->formatStateUsing(fn (int $state): string => "{$state}/5"),
                 TextColumn::make('review.review_text')
-                    ->label(__('Review Preview'))
+                    ->label(__('Review'))
                     ->state(fn (ReviewReportabilityAnalysis $record): string => filled($record->review?->review_text)
                         ? (string) $record->review?->review_text
                         : __('No written review'))
@@ -77,7 +74,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->limit(90)
                     ->searchable(),
                 TextColumn::make('status')
-                    ->label(__('Status'))
+                    ->label(__('Report Status'))
                     ->tooltip(__('Current Google policy review workflow state.'))
                     ->badge()
                     ->state(fn (ReviewReportabilityAnalysis $record): string => self::workflowStatusLabel($record))
@@ -122,6 +119,10 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->label(__('Original Link'))
                     ->boolean()
                     ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('review.reviewed_at')
+                    ->label(__('Reviewed At'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('rating')

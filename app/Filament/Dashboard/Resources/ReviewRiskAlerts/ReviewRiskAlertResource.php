@@ -6,11 +6,11 @@ use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewRiskCategory;
 use App\Constants\ReviewRiskSeverity;
 use App\Constants\TenancyPermissionConstants;
-use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages\ListReviewRiskAlerts;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages\ViewReviewRiskAlert;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Schemas\ReviewRiskAlertInfolist;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
+use App\Filament\Dashboard\Support\ReviewManagementLocationColumn;
 use App\Models\ReviewRiskAlert;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\TenantPermissionService;
@@ -57,11 +57,7 @@ class ReviewRiskAlertResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('location.name')
-                    ->label(__('Location'))
-                    ->tooltip(__('The monitored location this item belongs to.'))
-                    ->searchable()
-                    ->sortable(),
+                ReviewManagementLocationColumn::make(),
                 TextColumn::make('review.review_text')
                     ->label(__('Review'))
                     ->state(fn (ReviewRiskAlert $record): string => filled($record->review?->review_text)
@@ -95,6 +91,11 @@ class ReviewRiskAlertResource extends Resource
                     ->sortable(),
                 TextColumn::make('created_at')
                     ->label(__('Created At'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('review.reviewed_at')
+                    ->label(__('Reviewed At'))
                     ->dateTime(config('app.datetime_format'))
                     ->sortable(),
             ])
@@ -166,11 +167,6 @@ class ReviewRiskAlertResource extends Resource
                         ->openUrlInNewTab()
                         ->extraAttributes(['rel' => 'noopener noreferrer'])
                         ->visible(fn (ReviewRiskAlert $record): bool => $record->review !== null && app(ReviewOriginalUrlService::class)->hasSafeUrl($record->review)),
-                    Action::make('viewReplyDrafts')
-                        ->label(__('View Reply Drafts'))
-                        ->icon('heroicon-o-chat-bubble-left-right')
-                        ->url(fn (): string => ReviewReplyDraftResource::getUrl('index'))
-                        ->visible(fn (ReviewRiskAlert $record): bool => $record->review?->replyDrafts()->exists() ?? false),
                     DeleteAction::make()
                         ->visible(fn (ReviewRiskAlert $record): bool => auth()->user()?->can('delete', $record) ?? false),
                 ])

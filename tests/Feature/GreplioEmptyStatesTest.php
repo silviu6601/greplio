@@ -14,7 +14,7 @@ class GreplioEmptyStatesTest extends FeatureTest
             app_path('Filament/Dashboard/Resources/ReputationTasks/ReputationTaskResource.php') => 'No staff tasks yet',
             app_path('Filament/Dashboard/Resources/AlertNotificationDeliveries/Tables/AlertNotificationDeliveriesTable.php') => 'No notifications yet',
             app_path('Filament/Dashboard/Resources/WeeklyReports/Tables/WeeklyReportsTable.php') => 'No HQ reports yet',
-            app_path('Filament/Dashboard/Resources/ReviewReplyDrafts/ReviewReplyDraftResource.php') => 'No reply drafts yet',
+            app_path('Filament/Dashboard/Resources/ReviewReplyDrafts/ReviewReplyDraftResource.php') => 'No suggested replies yet',
             app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/ReviewRiskAlertResource.php') => 'No risk alerts yet',
             resource_path('views/filament/dashboard/pages/overview.blade.php') => 'No at-risk locations in your accessible locations.',
         ];

@@ -95,7 +95,7 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
         $source = file_get_contents((new ReflectionClass(ReviewResource::class))->getFileName());
 
         $this->assertStringContainsString('Open Original Review', $source);
-        $this->assertStringContainsString('View Reply Drafts', $source);
+        $this->assertStringContainsString('Edit/use suggested reply', $source);
         $this->assertStringNotContainsString('reviewer_profile_url', $source);
         $this->assertStringNotContainsString('reviewer_profile_image_url', $source);
         $this->assertStringNotContainsString('raw_payload', $source);
@@ -106,14 +106,14 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
     {
         $source = file_get_contents((new ReflectionClass(ReviewReplyDraftResource::class))->getFileName());
 
-        $this->assertStringContainsString('View Full Draft', $source);
-        $this->assertStringContainsString('Reply Draft', $source);
+        $this->assertStringContainsString('View Suggested Reply', $source);
+        $this->assertStringContainsString('Suggested Reply', $source);
         $this->assertStringContainsString('Manual Steps', $source);
         $this->assertStringNotContainsString('Copyable Draft', $source);
         $this->assertStringNotContainsString('copyableState', $source);
         $this->assertStringNotContainsString("TextInput::make('copy_reply')", $source);
         $this->assertStringNotContainsString("Textarea::make('full_draft_text')", $source);
-        $this->assertStringContainsString('Draft copied. Open the original review and paste it manually.', $source);
+        $this->assertStringContainsString('Suggested reply copied. Open the original review and paste it manually.', $source);
         $this->assertStringContainsString('latestDraftText($record)', $source);
         $this->assertStringContainsString('greplio-reply-draft-text-', $source);
         $this->assertStringContainsString('greplio-reply-draft-copy-', $source);
@@ -146,7 +146,7 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
         $source = file_get_contents((new ReflectionClass(ReviewReplyDraftResource::class))->getFileName());
 
         $this->assertStringContainsString('1. Review or edit the reply.', $source);
-        $this->assertStringContainsString('2. Save the draft if you made changes.', $source);
+        $this->assertStringContainsString('2. Save the suggested reply if you made changes.', $source);
         $this->assertStringContainsString('3. Copy the reply from the Copy/Paste Reply field.', $source);
         $this->assertStringContainsString('4. Open the original review in Google.', $source);
         $this->assertStringContainsString('5. Paste the reply manually.', $source);
@@ -212,7 +212,7 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
             'self::viewFullDraftAction()',
             'self::editDraftAction()',
             'DeleteAction::make()',
-            'Delete Draft',
+            'Delete Suggested Reply',
             'Mark Reviewed',
         ] as $expected) {
             $this->assertStringContainsString($expected, $resourceSource);
@@ -238,12 +238,12 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
         $copyFieldSource = file_get_contents(resource_path('views/filament/dashboard/review-reply-drafts/manual-reply-copy-field.blade.php'));
 
         $this->assertStringContainsString("->modalHeading(__('Manual Reply'))", $source);
-        $this->assertStringContainsString("->modalSubmitActionLabel(__('Save Draft'))", $source);
+        $this->assertStringContainsString("->modalSubmitActionLabel(__('Save Suggested Reply'))", $source);
         $this->assertStringContainsString("->modalCancelActionLabel(__('Cancel'))", $source);
         $this->assertStringContainsString('->extraModalFooterActions(self::manualReplyModalActions())', $source);
         $this->assertStringContainsString('->schema(self::manualReplySchema())', $source);
         $this->assertStringContainsString("Textarea::make('draft_text')", $source);
-        $this->assertStringContainsString("->label(__('Reply Draft'))", $source);
+        $this->assertStringContainsString("->label(__('Suggested Reply'))", $source);
         $this->assertStringContainsString('->fillForm(fn (ReviewReplyDraft $record): array => [', $source);
         $this->assertStringContainsString("'draft_text' => self::latestDraftText(\$record),", $source);
         $this->assertStringContainsString('updateDraftText($latestDraft, auth()->user(), Filament::getTenant()', $source);
@@ -252,7 +252,7 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
         $this->assertStringContainsString("Action::make('markManuallyPublishedFromManualReply')", $source);
         $this->assertStringContainsString('latestDraftText($record)', $source);
         $this->assertStringContainsString('Copy/Paste Reply', $source);
-        $this->assertStringContainsString('If you edited the draft here, save it first.', $source);
+        $this->assertStringContainsString('If you edited the suggested reply here, save it first.', $source);
 
         $this->assertFileDoesNotExist(resource_path('views/filament/dashboard/review-reply-drafts/copy-draft-script.blade.php'));
         $this->assertFileDoesNotExist(resource_path('views/filament/dashboard/review-reply-drafts/manual-reply-copy-script.blade.php'));
@@ -272,7 +272,7 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
         $this->assertStringContainsString('navigator.clipboard.writeText(copyField.value || \'\')', $copyFieldSource);
         $this->assertStringContainsString("document.execCommand('copy')", $copyFieldSource);
         $this->assertStringContainsString('Text selected. Press Ctrl+C / Cmd+C to copy.', $copyFieldSource);
-        $this->assertStringContainsString('Draft copied', $copyFieldSource);
+        $this->assertStringContainsString('Suggested reply copied', $copyFieldSource);
         $this->assertStringNotContainsString('window.greplioCopyReviewReplyDraftFromElement', $source);
         $this->assertStringNotContainsString('window.greplioCopyReviewReplyDraftFromElement', $copyFieldSource);
         $this->assertStringContainsString('data-copy-label', $copyFieldSource);
@@ -567,7 +567,7 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
     {
         $source = file_get_contents((new ReflectionClass(ReviewReplyDraftResource::class))->getFileName());
 
-        $this->assertStringContainsString('Confirm you already pasted this reply manually in Google. If you edited the draft here, save it first. Greplio will only mark it as published locally.', $source);
+        $this->assertStringContainsString('Confirm you already pasted this reply manually in Google. If you edited the suggested reply here, save it first. Greplio will only mark it as published locally.', $source);
     }
 
     public function test_unapproved_draft_cannot_be_manually_published_unless_forced(): void
