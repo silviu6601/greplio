@@ -84,10 +84,12 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             'review_id' => $newerReview->id,
             'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
         ]);
+        $fullSuggestedReply = 'Thank you for visiting Downtown Office. We appreciate your detailed feedback about our team and service, and we will use it while continuing to improve the experience for every customer.';
+
         ReviewReplyDraft::factory()->create([
             'review_id' => $newerReview->id,
             'status' => ReviewReplyDraftStatus::NEEDS_APPROVAL,
-            'draft_text' => 'Thank you for visiting Downtown Office. We appreciate your detailed feedback about our team and service.',
+            'draft_text' => $fullSuggestedReply,
         ]);
 
         $this->assertSame(
@@ -110,9 +112,10 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSee('Downtown Office')
             ->assertSee('Austin 78701')
             ->assertSeeHtml('truncate text-xs text-gray-500 dark:text-gray-400')
+            ->assertSeeHtml('min-h-[3.75rem] items-center justify-center')
             ->assertSeeHtml('tabindex="0"')
             ->assertSee('Newest visible review text.')
-            ->assertSee('Thank you for visiting Downtown Office. We appreciate your detailed feedback about our team and service.')
+            ->assertSee($fullSuggestedReply)
             ->assertDontSee('No written review')
             ->assertSee($newerReviewedAt->format(config('app.datetime_format')))
             ->assertSee('Ready')
@@ -164,6 +167,8 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "TextColumn::make('suggested_reply')",
             "->label(__('Suggested Reply'))",
             '->wrap()',
+            '->lineClamp(3)',
+            'self::tableTextPreview',
             "TextColumn::make('reply_status')",
             "->label(__('Reply Status'))",
             'self::replyStatusLabel',
@@ -189,6 +194,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "->icon('heroicon-o-ellipsis-vertical')",
             '->iconButton()',
             'ViewAction::make()',
+            "Action::make('editSuggestedReply')",
             "Action::make('copySuggestedReply')",
             "Action::make('openOriginalReview')",
             'DeleteAction::make()',
@@ -207,7 +213,6 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             'View Reply Drafts',
             'Needs approval',
             'No written review',
-            "Action::make('editSuggestedReply')",
             "Action::make('generateSuggestedReply')",
             "Action::make('blockReply')",
             "Action::make('unblockReply')",
@@ -240,22 +245,35 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             'review_url' => null,
         ]);
 
-        ReviewReplyDraft::factory()->create([
+        $draft = ReviewReplyDraft::factory()->create([
             'review_id' => $reviewWithSuggestionAndUrl->id,
-            'draft_text' => 'Suggested reply ready to copy.',
+            'draft_text' => 'Suggested reply ready to copy with the full text preserved for the clipboard action.',
         ]);
 
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
 
         Livewire::test(ListReviews::class)
+            ->assertTableActionVisible('editSuggestedReply', $reviewWithSuggestionAndUrl)
+            ->assertTableActionHidden('editSuggestedReply', $reviewWithoutSuggestionOrUrl)
             ->assertTableActionVisible('copySuggestedReply', $reviewWithSuggestionAndUrl)
             ->assertTableActionHidden('copySuggestedReply', $reviewWithoutSuggestionOrUrl)
             ->assertTableActionVisible('openOriginalReview', $reviewWithSuggestionAndUrl)
             ->assertTableActionHidden('openOriginalReview', $reviewWithoutSuggestionOrUrl)
+            ->callTableAction('copySuggestedReply', $reviewWithSuggestionAndUrl)
+            ->assertNotified('Suggested reply copied. Review it before posting manually.')
+            ->callTableAction('editSuggestedReply', $reviewWithSuggestionAndUrl, [
+                'draft_text' => 'Edited suggested reply saved from the merged Reviews table.',
+            ])
+            ->assertNotified('Suggested reply saved. Review it before posting manually.')
             ->assertSee('-')
             ->assertDontSee('No written review')
             ->assertDontSee('Needs approval');
+
+        $this->assertSame(
+            'Edited suggested reply saved from the merged Reviews table.',
+            $draft->refresh()->draft_text,
+        );
 
         Http::assertNothingSent();
     }
@@ -339,6 +357,9 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSee('Reviewed At')
             ->assertSee('Analyzed At')
             ->assertSee('Full review text appears on the review view page.')
+            ->assertActionVisible('editSuggestedReply')
+            ->assertActionVisible('copySuggestedReply')
+            ->assertActionVisible('openOriginalReview')
             ->assertDontSee('Draft')
             ->assertDontSee('Needs approval')
             ->assertDontSee('No written review')
@@ -472,6 +493,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringContainsString('Published', $reviewsSource);
         $this->assertStringContainsString('Not needed', $reviewsSource);
         $this->assertStringNotContainsString('Needs approval', $reviewsSource);
+        $this->assertStringContainsString('copySuggestedReplyBrowserHandler($record)', $reviewsSource);
 
         $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('review\\.rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('draft_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $replyDraftsSource);
         $this->assertStringContainsString('No written review', $replyDraftsSource);

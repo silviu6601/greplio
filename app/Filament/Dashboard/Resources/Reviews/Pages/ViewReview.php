@@ -14,6 +14,7 @@ class ViewReview extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            ReviewResource::editSuggestedReplyAction(),
             ReviewResource::copySuggestedReplyAction(),
             ReviewResource::openOriginalReviewAction(),
             DeleteAction::make()

@@ -29,6 +29,8 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -41,6 +43,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Throwable;
 
@@ -91,17 +94,21 @@ class ReviewResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('review_text')
                     ->label(__('Review'))
-                    ->tooltip(__('Customer review text imported from Google.'))
-                    ->state(fn (Review $record): string => filled($record->review_text)
-                        ? (string) $record->review_text
-                        : '-')
+                    ->tooltip(fn (Review $record): string => self::reviewText($record) === '-' ? __('No review text available.') : self::reviewText($record))
+                    ->state(fn (Review $record): string => self::reviewText($record))
+                    ->formatStateUsing(fn (string $state): HtmlString => self::tableTextPreview($state))
                     ->wrap()
+                    ->lineClamp(3)
                     ->searchable(),
                 TextColumn::make('suggested_reply')
                     ->label(__('Suggested Reply'))
-                    ->tooltip(__('Suggested replies are drafts to review, copy, and post manually. Greplio never auto-posts them.'))
+                    ->tooltip(fn (Review $record): string => self::suggestedReplyText($record) === '-'
+                        ? __('No suggested reply has been generated yet.')
+                        : self::suggestedReplyText($record))
                     ->state(fn (Review $record): string => self::suggestedReplyText($record))
-                    ->wrap(),
+                    ->formatStateUsing(fn (string $state): HtmlString => self::tableTextPreview($state))
+                    ->wrap()
+                    ->lineClamp(3),
                 TextColumn::make('reply_status')
                     ->label(__('Reply Status'))
                     ->tooltip(__('Current manual reply workflow status for this review.'))
@@ -198,6 +205,7 @@ class ReviewResource extends Resource
                 ActionGroup::make([
                     ViewAction::make()
                         ->tooltip(__('Open the full review details.')),
+                    self::editSuggestedReplyAction(),
                     self::copySuggestedReplyAction(),
                     self::openOriginalReviewAction(),
                     DeleteAction::make()
@@ -284,6 +292,66 @@ class ReviewResource extends Resource
             ->defaultSort('reviewed_at', 'desc');
     }
 
+    public static function editSuggestedReplyAction(): Action
+    {
+        return Action::make('editSuggestedReply')
+            ->label(__('Edit suggested reply'))
+            ->icon('heroicon-o-pencil-square')
+            ->tooltip(__('Review, edit, and save the suggested reply before posting it manually.'))
+            ->modalHeading(__('Edit Suggested Reply'))
+            ->modalSubmitActionLabel(__('Save'))
+            ->visible(fn (Review $record): bool => self::hasSuggestedReply($record))
+            ->schema([
+                Placeholder::make('review')
+                    ->label(__('Review'))
+                    ->content(fn (Review $record): string => self::reviewText($record))
+                    ->columnSpanFull(),
+                Textarea::make('draft_text')
+                    ->label(__('Suggested Reply'))
+                    ->helperText(__('Edit the suggested reply, then copy and post it manually. Greplio never auto-posts.'))
+                    ->required()
+                    ->maxLength(2000)
+                    ->rows(10)
+                    ->columnSpanFull(),
+            ])
+            ->fillForm(fn (Review $record): array => [
+                'draft_text' => self::suggestedReplyText($record),
+            ])
+            ->extraModalFooterActions([
+                Action::make('copySuggestedReplyFromEdit')
+                    ->label(__('Copy suggested reply'))
+                    ->icon('heroicon-o-clipboard-document')
+                    ->extraAttributes(fn (Review $record): array => [
+                        'x-on:click' => self::copySuggestedReplyBrowserHandler($record),
+                    ])
+                    ->action(function (): void {
+                        Notification::make()
+                            ->title(__('Suggested reply copied. Review it before posting manually.'))
+                            ->success()
+                            ->send();
+                    }),
+            ])
+            ->action(function (Review $record, ReviewReplyDraftService $service, array $data): void {
+                $draft = self::latestReplyDraft($record);
+
+                if ($draft === null) {
+                    Notification::make()
+                        ->title(__('No suggested reply is available to edit.'))
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
+
+                $service->updateDraftText($draft, auth()->user(), Filament::getTenant(), (string) $data['draft_text']);
+
+                Notification::make()
+                    ->title(__('Suggested reply saved. Review it before posting manually.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
     public static function copySuggestedReplyAction(): Action
     {
         return Action::make('copySuggestedReply')
@@ -314,6 +382,11 @@ class ReviewResource extends Resource
             ->visible(fn (Review $record): bool => app(ReviewOriginalUrlService::class)->hasSafeUrl($record));
     }
 
+    public static function reviewText(Review $review): string
+    {
+        return filled($review->review_text) ? (string) $review->review_text : '-';
+    }
+
     public static function suggestedReplyText(Review $review): string
     {
         $draft = self::latestReplyDraft($review);
@@ -328,6 +401,15 @@ class ReviewResource extends Resource
     public static function hasSuggestedReply(Review $review): bool
     {
         return self::suggestedReplyText($review) !== '-';
+    }
+
+    public static function tableTextPreview(string $state): HtmlString
+    {
+        if ($state === '-') {
+            return new HtmlString('<div class="flex min-h-[3.75rem] items-center justify-center text-gray-500 dark:text-gray-400">-</div>');
+        }
+
+        return new HtmlString('<div class="max-w-[32rem] min-h-[3.75rem] whitespace-normal break-words text-sm leading-5">'.e($state).'</div>');
     }
 
     public static function replyStatusLabel(Review $review): string
