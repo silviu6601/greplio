@@ -12,14 +12,13 @@ use App\Filament\Dashboard\Resources\Reviews\Pages\ViewReview;
 use App\Filament\Dashboard\Resources\Reviews\Schemas\ReviewInfolist;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Filament\Dashboard\Support\ReviewManagementLocationColumn;
+use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewAnalysisSource;
 use App\Models\ReviewReplyDraft;
 use App\Services\Greplio\ReviewIntelligenceService;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\Greplio\ReviewReplyDraftService;
-use App\Services\Greplio\ReviewReplyPublishPreparationService;
-use App\Services\Greplio\ReviewReportabilityService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -30,7 +29,6 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -43,6 +41,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Js;
 use Throwable;
 
 class ReviewResource extends Resource
@@ -70,7 +69,8 @@ class ReviewResource extends Resource
     {
         return $table
             ->columns([
-                ReviewManagementLocationColumn::make(),
+                ReviewManagementLocationColumn::make()
+                    ->tooltip(fn (Review $record): string => self::locationTooltip($record->location)),
                 TextColumn::make('provider_slug')
                     ->label(__('Source'))
                     ->badge()
@@ -94,16 +94,17 @@ class ReviewResource extends Resource
                     ->tooltip(__('Customer review text imported from Google.'))
                     ->state(fn (Review $record): string => filled($record->review_text)
                         ? (string) $record->review_text
-                        : __('No written review'))
-                    ->limit(80)
+                        : '-')
+                    ->wrap()
                     ->searchable(),
                 TextColumn::make('suggested_reply')
                     ->label(__('Suggested Reply'))
-                    ->state(fn (Review $record): string => self::suggestedReplyPreview($record))
-                    ->tooltip(fn (Review $record): string => self::suggestedReplyPreview($record, 300))
-                    ->limit(100),
+                    ->tooltip(__('Suggested replies are drafts to review, copy, and post manually. Greplio never auto-posts them.'))
+                    ->state(fn (Review $record): string => self::suggestedReplyText($record))
+                    ->wrap(),
                 TextColumn::make('reply_status')
                     ->label(__('Reply Status'))
+                    ->tooltip(__('Current manual reply workflow status for this review.'))
                     ->state(fn (Review $record): string => self::replyStatusLabel($record))
                     ->badge()
                     ->color(fn (Review $record): string => self::replyStatusColor($record)),
@@ -136,7 +137,8 @@ class ReviewResource extends Resource
                     ->tooltip(__('Shows whether this review may need Google policy review.'))
                     ->state(fn (Review $record): string => self::reportabilityLabel($record->latestReportabilityAnalysis?->status))
                     ->badge()
-                    ->color(fn (Review $record): string => self::reportabilityColor($record->latestReportabilityAnalysis?->status)),
+                    ->color(fn (Review $record): string => self::reportabilityColor($record->latestReportabilityAnalysis?->status))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('reply_needed_display')
                     ->label(__('Reply Needed'))
                     ->tooltip(__('Shows whether this review may need a public reply.'))
@@ -146,6 +148,7 @@ class ReviewResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('reviewed_at')
                     ->label(__('Reviewed At'))
+                    ->tooltip(__('When Google shows the review was originally left.'))
                     ->dateTime(config('app.datetime_format'))
                     ->sortable(),
                 TextColumn::make('latestAnalysisResult.analyzed_at')
@@ -193,21 +196,13 @@ class ReviewResource extends Resource
             ])
             ->recordActions([
                 ActionGroup::make([
-                    ViewAction::make(),
-                    self::editSuggestedReplyAction(),
-                    self::generateSuggestedReplyAction(),
-                    self::blockReplyAction(),
-                    self::unblockReplyAction(),
-                    Action::make('openOriginalReview')
-                        ->label(__('Open Original Review'))
-                        ->icon('heroicon-o-arrow-top-right-on-square')
-                        ->url(fn (Review $record): ?string => app(ReviewOriginalUrlService::class)->safeUrlForReview($record))
-                        ->openUrlInNewTab()
-                        ->extraAttributes(['rel' => 'noopener noreferrer'])
-                        ->visible(fn (Review $record): bool => app(ReviewOriginalUrlService::class)->hasSafeUrl($record)),
-                    self::checkReportabilityAction(),
+                    ViewAction::make()
+                        ->tooltip(__('Open the full review details.')),
+                    self::copySuggestedReplyAction(),
+                    self::openOriginalReviewAction(),
                     DeleteAction::make()
-                        ->visible(fn (Review $record): bool => auth()->user()?->can('delete', $record) ?? false),
+                        ->tooltip(__('Delete this imported review record from Greplio.'))
+                        ->visible(fn (Review $record): bool => static::canDelete($record)),
                 ])
                     ->label(__('Actions'))
                     ->icon('heroicon-o-ellipsis-vertical')
@@ -289,127 +284,37 @@ class ReviewResource extends Resource
             ->defaultSort('reviewed_at', 'desc');
     }
 
-    private static function editSuggestedReplyAction(): Action
+    public static function copySuggestedReplyAction(): Action
     {
-        return Action::make('editSuggestedReply')
-            ->label(__('Edit/use suggested reply'))
-            ->icon('heroicon-o-pencil-square')
-            ->visible(fn (Review $record): bool => self::canManageReviews() && self::latestReplyDraft($record) !== null)
-            ->schema([
-                Textarea::make('draft_text')
-                    ->label(__('Suggested Reply'))
-                    ->required()
-                    ->maxLength(2000),
+        return Action::make('copySuggestedReply')
+            ->label(__('Copy suggested reply'))
+            ->icon('heroicon-o-clipboard-document')
+            ->tooltip(__('Copy the suggested reply so it can be reviewed and posted manually.'))
+            ->visible(fn (Review $record): bool => self::hasSuggestedReply($record))
+            ->extraAttributes(fn (Review $record): array => [
+                'x-on:click' => self::copySuggestedReplyBrowserHandler($record),
             ])
-            ->fillForm(fn (Review $record): array => [
-                'draft_text' => (string) self::latestReplyDraft($record)?->draft_text,
-            ])
-            ->action(function (Review $record, ReviewReplyDraftService $service, array $data): void {
-                $draft = self::latestReplyDraft($record);
-
-                if ($draft === null) {
-                    return;
-                }
-
-                $service->updateDraftText($draft, auth()->user(), Filament::getTenant(), (string) $data['draft_text']);
-
+            ->action(function (): void {
                 Notification::make()
-                    ->title(__('Suggested reply updated. Copy it and post manually.'))
+                    ->title(__('Suggested reply copied. Review it before posting manually.'))
                     ->success()
                     ->send();
             });
     }
 
-    private static function generateSuggestedReplyAction(): Action
+    public static function openOriginalReviewAction(): Action
     {
-        return Action::make('generateSuggestedReply')
-            ->label(__('Generate suggested reply'))
-            ->icon('heroicon-o-chat-bubble-left-right')
-            ->visible(fn (): bool => self::canManageReviews())
-            ->requiresConfirmation()
-            ->modalDescription(__('Greplio creates a suggested reply only. It will not post to Google automatically.'))
-            ->action(function (Review $record, ReviewReplyDraftService $service): void {
-                $draft = $service->createDraftForReview($record, ['force' => true]);
-
-                Notification::make()
-                    ->title($draft === null ? __('Suggested reply was not generated.') : __('Suggested reply generated.'))
-                    ->success()
-                    ->send();
-            });
+        return Action::make('openOriginalReview')
+            ->label(__('Open Original Review'))
+            ->icon('heroicon-o-arrow-top-right-on-square')
+            ->tooltip(__('Open the original Google review in a new tab.'))
+            ->url(fn (Review $record): ?string => app(ReviewOriginalUrlService::class)->safeUrlForReview($record))
+            ->openUrlInNewTab()
+            ->extraAttributes(['rel' => 'noopener noreferrer'])
+            ->visible(fn (Review $record): bool => app(ReviewOriginalUrlService::class)->hasSafeUrl($record));
     }
 
-    private static function blockReplyAction(): Action
-    {
-        return Action::make('blockReply')
-            ->label(__('Block reply'))
-            ->icon('heroicon-o-lock-closed')
-            ->visible(fn (Review $record): bool => self::canManageReviews()
-                && ($draft = self::latestReplyDraft($record)) !== null
-                && $draft->publish_status !== ReviewReplyPublishStatus::PUBLISH_BLOCKED
-                && $draft->publish_status !== ReviewReplyPublishStatus::PUBLISHED)
-            ->schema([
-                Textarea::make('reason')
-                    ->label(__('Reason'))
-                    ->required()
-                    ->maxLength(255),
-            ])
-            ->action(function (Review $record, ReviewReplyPublishPreparationService $service, array $data): void {
-                $draft = self::latestReplyDraft($record);
-
-                if ($draft === null) {
-                    return;
-                }
-
-                $service->blockPublish($draft, (string) $data['reason'], auth()->user());
-
-                Notification::make()
-                    ->title(__('Reply blocked.'))
-                    ->success()
-                    ->send();
-            });
-    }
-
-    private static function unblockReplyAction(): Action
-    {
-        return Action::make('unblockReply')
-            ->label(__('Unblock reply'))
-            ->icon('heroicon-o-lock-open')
-            ->visible(fn (Review $record): bool => self::canManageReviews()
-                && self::latestReplyDraft($record)?->publish_status === ReviewReplyPublishStatus::PUBLISH_BLOCKED)
-            ->requiresConfirmation()
-            ->action(function (Review $record, ReviewReplyPublishPreparationService $service): void {
-                $draft = self::latestReplyDraft($record);
-
-                if ($draft === null) {
-                    return;
-                }
-
-                $service->unmarkReadyToPublish($draft, auth()->user());
-
-                Notification::make()
-                    ->title(__('Reply unblocked.'))
-                    ->success()
-                    ->send();
-            });
-    }
-
-    private static function checkReportabilityAction(): Action
-    {
-        return Action::make('checkReportability')
-            ->label(__('Check reportability'))
-            ->icon('heroicon-o-flag')
-            ->visible(fn (Review $record): bool => self::canManageReviews() && $record->rating <= 3)
-            ->action(function (Review $record, ReviewReportabilityService $service): void {
-                $service->analyzeReview($record, true);
-
-                Notification::make()
-                    ->title(__('Reportability checked.'))
-                    ->success()
-                    ->send();
-            });
-    }
-
-    private static function suggestedReplyPreview(Review $review, int $limit = 100): string
+    public static function suggestedReplyText(Review $review): string
     {
         $draft = self::latestReplyDraft($review);
 
@@ -417,10 +322,15 @@ class ReviewResource extends Resource
             return '-';
         }
 
-        return str((string) $draft->draft_text)->limit($limit)->toString();
+        return (string) $draft->draft_text;
     }
 
-    private static function replyStatusLabel(Review $review): string
+    public static function hasSuggestedReply(Review $review): bool
+    {
+        return self::suggestedReplyText($review) !== '-';
+    }
+
+    public static function replyStatusLabel(Review $review): string
     {
         $draft = self::latestReplyDraft($review);
 
@@ -448,7 +358,7 @@ class ReviewResource extends Resource
         return __('Needs reply');
     }
 
-    private static function replyStatusColor(Review $review): string
+    public static function replyStatusColor(Review $review): string
     {
         return match (self::replyStatusLabel($review)) {
             __('Ready') => 'info',
@@ -458,7 +368,7 @@ class ReviewResource extends Resource
         };
     }
 
-    private static function latestReplyDraft(Review $review): ?ReviewReplyDraft
+    public static function latestReplyDraft(Review $review): ?ReviewReplyDraft
     {
         if ($review->relationLoaded('replyDrafts')) {
             return $review->replyDrafts->sortByDesc('id')->first();
@@ -467,7 +377,7 @@ class ReviewResource extends Resource
         return $review->replyDrafts()->latest('id')->first();
     }
 
-    private static function sourceLabel(?string $provider): string
+    public static function sourceLabel(?string $provider): string
     {
         return match ($provider) {
             'dataforseo', 'google-business-profile' => __('Google'),
@@ -477,7 +387,7 @@ class ReviewResource extends Resource
         };
     }
 
-    private static function analysisRiskLabel(?string $riskLevel): string
+    public static function analysisRiskLabel(?string $riskLevel): string
     {
         return match ($riskLevel) {
             'low' => __('Low'),
@@ -487,7 +397,7 @@ class ReviewResource extends Resource
         };
     }
 
-    private static function analysisRiskColor(?string $riskLevel): string
+    public static function analysisRiskColor(?string $riskLevel): string
     {
         return match ($riskLevel) {
             'low' => 'success',
@@ -497,7 +407,7 @@ class ReviewResource extends Resource
         };
     }
 
-    private static function reportabilityLabel(?string $status): string
+    public static function reportabilityLabel(?string $status): string
     {
         return match ($status) {
             ReviewReportabilityStatus::LIKELY_REPORTABLE,
@@ -509,7 +419,7 @@ class ReviewResource extends Resource
         };
     }
 
-    private static function reportabilityColor(?string $status): string
+    public static function reportabilityColor(?string $status): string
     {
         return match ($status) {
             ReviewReportabilityStatus::LIKELY_REPORTABLE,
@@ -533,6 +443,80 @@ class ReviewResource extends Resource
     private static function replyNeededColor(Review $review): string
     {
         return self::replyNeededLabel($review) === __('Yes') ? 'warning' : 'gray';
+    }
+
+    public static function replyPublishState(Review $review): string
+    {
+        $draft = self::latestReplyDraft($review);
+
+        return match ($draft?->publish_status) {
+            ReviewReplyPublishStatus::READY_TO_PUBLISH => __('Ready'),
+            ReviewReplyPublishStatus::PUBLISH_BLOCKED => __('Blocked'),
+            ReviewReplyPublishStatus::PUBLISHED => __('Published'),
+            ReviewReplyPublishStatus::FAILED => __('Blocked'),
+            default => '-',
+        };
+    }
+
+    public static function locationTooltip(?Location $location): string
+    {
+        $address = self::fullAddress($location);
+
+        return filled($address) ? $address : __('The monitored location this review belongs to.');
+    }
+
+    private static function fullAddress(?Location $location): string
+    {
+        if ($location === null) {
+            return '';
+        }
+
+        if (filled($location->formatted_address)) {
+            return (string) $location->formatted_address;
+        }
+
+        return collect([
+            $location->address_line_1,
+            $location->address_line_2,
+            $location->city,
+            $location->state,
+            $location->postal_code,
+            $location->country,
+        ])
+            ->filter(fn (?string $part): bool => filled($part))
+            ->unique()
+            ->implode(', ');
+    }
+
+    private static function copySuggestedReplyBrowserHandler(Review $review): string
+    {
+        return '(async () => {
+            const text = '.Js::from(self::suggestedReplyText($review)).';
+            const fallbackCopy = () => {
+                const textarea = document.createElement("textarea");
+                textarea.value = text || "";
+                textarea.setAttribute("readonly", "readonly");
+                textarea.style.position = "fixed";
+                textarea.style.opacity = "0";
+                textarea.style.pointerEvents = "none";
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                document.execCommand("copy");
+                textarea.remove();
+            };
+
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text || "");
+                    return;
+                }
+
+                fallbackCopy();
+            } catch (error) {
+                fallbackCopy();
+            }
+        })()';
     }
 
     private static function analysisSourceForReview(Review $review): ReviewAnalysisSource
@@ -598,7 +582,7 @@ class ReviewResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return $record->tenant_id === Filament::getTenant()?->id && self::canManageReviews();
     }
 
     public static function canDeleteAny(): bool

@@ -95,7 +95,7 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
         $source = file_get_contents((new ReflectionClass(ReviewResource::class))->getFileName());
 
         $this->assertStringContainsString('Open Original Review', $source);
-        $this->assertStringContainsString('Edit/use suggested reply', $source);
+        $this->assertStringContainsString('Copy suggested reply', $source);
         $this->assertStringNotContainsString('reviewer_profile_url', $source);
         $this->assertStringNotContainsString('reviewer_profile_image_url', $source);
         $this->assertStringNotContainsString('raw_payload', $source);

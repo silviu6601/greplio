@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Constants\ReviewReplyDraftStatus;
+use App\Constants\ReviewReplyPublishStatus;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewRiskCategory;
@@ -15,6 +16,7 @@ use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabi
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages\ListReviewRiskAlerts;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
+use App\Filament\Dashboard\Resources\Reviews\Pages\ViewReview;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Models\Location;
 use App\Models\Review;
@@ -85,8 +87,13 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         ReviewReplyDraft::factory()->create([
             'review_id' => $newerReview->id,
             'status' => ReviewReplyDraftStatus::NEEDS_APPROVAL,
-            'draft_text' => 'Thank you for visiting Downtown Office. We appreciate your feedback.',
+            'draft_text' => 'Thank you for visiting Downtown Office. We appreciate your detailed feedback about our team and service.',
         ]);
+
+        $this->assertSame(
+            '123 Long Market Street, Suite 400, Austin, TX 78701, USA',
+            ReviewResource::locationTooltip($location),
+        );
 
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
@@ -97,24 +104,21 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSee('Review')
             ->assertSee('Suggested Reply')
             ->assertSee('Reply Status')
-            ->assertSee('Report')
+            ->assertDontSee('Report')
             ->assertSee('Reviewed At')
             ->assertSee('Actions')
             ->assertSee('Downtown Office')
             ->assertSee('Austin 78701')
-            ->assertDontSee('123 Long Market Street, Suite 400, Austin, TX 78701, USA')
             ->assertSeeHtml('truncate text-xs text-gray-500 dark:text-gray-400')
             ->assertSeeHtml('tabindex="0"')
             ->assertSee('Newest visible review text.')
-            ->assertSee('Thank you for visiting Downtown Office.')
-            ->assertSee('No written review')
+            ->assertSee('Thank you for visiting Downtown Office. We appreciate your detailed feedback about our team and service.')
+            ->assertDontSee('No written review')
             ->assertSee($newerReviewedAt->format(config('app.datetime_format')))
-            ->assertSee('Possible issue')
-            ->assertSee('Not checked')
             ->assertSee('Ready')
             ->assertSee('Published')
-            ->assertSeeInOrder(['Location', 'Rating', 'Review', 'Suggested Reply', 'Reply Status', 'Report', 'Reviewed At', 'Actions'])
-            ->assertSeeInOrder(['Newest visible review text.', 'No written review'])
+            ->assertSeeInOrder(['Location', 'Rating', 'Review', 'Suggested Reply', 'Reply Status', 'Reviewed At', 'Actions'])
+            ->assertSeeInOrder(['Newest visible review text.', '-'])
             ->assertDontSee('Private Reviewer')
             ->assertDontSee('Hidden Customer')
             ->assertDontSee('dataforseo')
@@ -159,13 +163,16 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "TextColumn::make('sentiment')",
             "TextColumn::make('suggested_reply')",
             "->label(__('Suggested Reply'))",
+            '->wrap()',
             "TextColumn::make('reply_status')",
             "->label(__('Reply Status'))",
             'self::replyStatusLabel',
+            "TextColumn::make('latestReportabilityAnalysis.status')",
+            "->label(__('Report'))",
+            '->toggleable(isToggledHiddenByDefault: true)',
             "TextColumn::make('latestAnalysisResult.analyzed_at')",
             "defaultSort('reviewed_at', 'desc')",
             "->label(__('Reviewed At'))",
-            'No written review',
             'self::analysisRiskLabel',
             'self::analysisRiskColor',
             "'low' => 'success'",
@@ -182,14 +189,10 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "->icon('heroicon-o-ellipsis-vertical')",
             '->iconButton()',
             'ViewAction::make()',
-            "Action::make('editSuggestedReply')",
-            "Action::make('generateSuggestedReply')",
-            "Action::make('blockReply')",
-            "Action::make('unblockReply')",
+            "Action::make('copySuggestedReply')",
             "Action::make('openOriginalReview')",
-            "Action::make('checkReportability')",
             'DeleteAction::make()',
-            "auth()->user()?->can('delete', \$record)",
+            'static::canDelete($record)',
         ] as $expected) {
             $this->assertStringContainsString($expected, $source);
         }
@@ -203,10 +206,146 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "->label(__('Provider'))",
             'View Reply Drafts',
             'Needs approval',
+            'No written review',
+            "Action::make('editSuggestedReply')",
+            "Action::make('generateSuggestedReply')",
+            "Action::make('blockReply')",
+            "Action::make('unblockReply')",
+            "Action::make('checkReportability')",
             "TextColumn::make('reviewed_at')\n                    ->label(__('Reviewed At'))\n                    ->dateTime(config('app.datetime_format'))\n                    ->sortable()\n                    ->toggleable(isToggledHiddenByDefault: true)",
         ] as $unexpected) {
             $this->assertStringNotContainsString($unexpected, $source);
         }
+    }
+
+    public function test_reviews_table_actions_are_available_only_when_useful(): void
+    {
+        Http::fake();
+
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $reviewWithSuggestionAndUrl = Review::factory()->create([
+            'location_id' => $location->id,
+            'review_text' => 'Review with a suggested reply and original URL.',
+            'review_url' => 'https://www.google.com/maps?cid=12345678901234567890',
+        ]);
+        $reviewWithoutSuggestionOrUrl = Review::factory()->create([
+            'location_id' => $location->id,
+            'review_text' => '',
+            'review_url' => null,
+        ]);
+
+        ReviewReplyDraft::factory()->create([
+            'review_id' => $reviewWithSuggestionAndUrl->id,
+            'draft_text' => 'Suggested reply ready to copy.',
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(ListReviews::class)
+            ->assertTableActionVisible('copySuggestedReply', $reviewWithSuggestionAndUrl)
+            ->assertTableActionHidden('copySuggestedReply', $reviewWithoutSuggestionOrUrl)
+            ->assertTableActionVisible('openOriginalReview', $reviewWithSuggestionAndUrl)
+            ->assertTableActionHidden('openOriginalReview', $reviewWithoutSuggestionOrUrl)
+            ->assertSee('-')
+            ->assertDontSee('No written review')
+            ->assertDontSee('Needs approval');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_review_view_page_uses_merged_review_and_suggested_reply_wording(): void
+    {
+        Http::fake();
+
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'South Office',
+            'city' => 'Denver',
+            'postal_code' => '80202',
+        ]);
+        $review = Review::factory()->create([
+            'location_id' => $location->id,
+            'reviewer_name' => 'Visible Reviewer',
+            'review_text' => 'Full review text appears on the review view page.',
+            'owner_reply_text' => 'Owner reply already posted manually.',
+            'review_url' => 'https://www.google.com/maps?cid=12345678901234567890',
+            'provider_slug' => 'dataforseo',
+            'rating' => 4,
+            'is_answered' => true,
+            'has_owner_answer' => true,
+            'sentiment' => 'positive',
+            'reviewed_at' => now()->subDay()->setTime(8, 15),
+        ]);
+
+        ReviewAnalysisResult::factory()->create([
+            'review_id' => $review->id,
+            'risk_level' => 'medium',
+            'reply_needed' => false,
+            'analyzed_at' => now()->subHour(),
+        ]);
+        ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => $review->id,
+            'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
+        ]);
+        ReviewReplyDraft::factory()->create([
+            'review_id' => $review->id,
+            'status' => ReviewReplyDraftStatus::NEEDS_APPROVAL,
+            'publish_status' => ReviewReplyPublishStatus::PUBLISH_BLOCKED,
+            'draft_text' => 'Suggested reply shown on the merged review page.',
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(ViewReview::class, ['record' => $review->id])
+            ->assertSee('Location')
+            ->assertSee('South Office Denver 80202')
+            ->assertSee('Rating')
+            ->assertSee('4/5')
+            ->assertSee('Reviewer')
+            ->assertSee('Visible Reviewer')
+            ->assertSee('Review Date')
+            ->assertSee('Source')
+            ->assertSee('Google')
+            ->assertSee('Original Review Link')
+            ->assertSee('Answered')
+            ->assertSee('Owner Reply')
+            ->assertSee('Owner reply already posted manually.')
+            ->assertSee('Suggested Reply')
+            ->assertSee('Suggested reply shown on the merged review page.')
+            ->assertSee('Reply Status')
+            ->assertSee('Published')
+            ->assertSee('Published / Blocked State')
+            ->assertSee('Blocked')
+            ->assertSee('Reportability Status')
+            ->assertSee('Not reportable')
+            ->assertSee('Risk')
+            ->assertSee('Medium')
+            ->assertSee('Sentiment')
+            ->assertSee('Positive')
+            ->assertSee('Reviewed At')
+            ->assertSee('Analyzed At')
+            ->assertSee('Full review text appears on the review view page.')
+            ->assertDontSee('Draft')
+            ->assertDontSee('Needs approval')
+            ->assertDontSee('No written review')
+            ->assertDontSee('raw_payload')
+            ->assertDontSee('DataForSEO');
+
+        Http::assertNothingSent();
     }
 
     public function test_review_resource_query_is_tenant_scoped_for_ui(): void

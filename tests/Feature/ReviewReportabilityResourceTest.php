@@ -213,7 +213,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->assertStringNotContainsString('api_key', $viewSource);
     }
 
-    public function test_reviews_resource_keeps_reportability_filter_and_compact_check_action(): void
+    public function test_reviews_resource_keeps_reportability_filter_but_not_reportability_row_actions(): void
     {
         $source = file_get_contents((new ReflectionClass(ReviewResource::class))->getFileName());
 
@@ -221,9 +221,9 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->assertStringContainsString('latestReportabilityAnalysis', $source);
         $this->assertStringContainsString('Possible issue', $source);
         $this->assertStringContainsString('Not reportable', $source);
-        $this->assertStringContainsString("Action::make('checkReportability')", $source);
-        $this->assertStringContainsString('ReviewReportabilityService $service', $source);
+        $this->assertStringNotContainsString("Action::make('checkReportability')", $source);
         $this->assertStringNotContainsString("Action::make('viewReportability')", $source);
+        $this->assertStringNotContainsString('ReviewReportabilityService $service', $source);
         $this->assertStringNotContainsString('Reportability: possible', $source);
     }
 
