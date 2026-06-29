@@ -33,7 +33,7 @@ class ReviewInfolist
                             ->label(__('Reviewer'))
                             ->placeholder('-'),
                         TextEntry::make('reviewed_at')
-                            ->label(__('Review Date'))
+                            ->label(__('Received'))
                             ->dateTime(config('app.datetime_format'))
                             ->placeholder('-'),
                         TextEntry::make('provider_slug')
@@ -59,10 +59,6 @@ class ReviewInfolist
                             ->state(fn (Review $record): string => ReviewResource::replyStatusLabel($record))
                             ->badge()
                             ->color(fn (Review $record): string => ReviewResource::replyStatusColor($record)),
-                        TextEntry::make('publish_state')
-                            ->label(__('Published / Blocked State'))
-                            ->state(fn (Review $record): string => ReviewResource::replyPublishState($record))
-                            ->badge(),
                         TextEntry::make('latestReportabilityAnalysis.status')
                             ->label(__('Reportability Status'))
                             ->state(fn (Review $record): string => ReviewResource::reportabilityLabel($record->latestReportabilityAnalysis?->status))
@@ -78,17 +74,13 @@ class ReviewInfolist
                             ->badge()
                             ->placeholder('-')
                             ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
-                        TextEntry::make('reviewed_at_detail')
-                            ->label(__('Reviewed At'))
-                            ->state(fn (Review $record): ?string => $record->reviewed_at?->format(config('app.datetime_format')))
-                            ->placeholder('-'),
                         TextEntry::make('latestAnalysisResult.analyzed_at')
                             ->label(__('Analyzed At'))
                             ->dateTime(config('app.datetime_format'))
                             ->placeholder('-'),
                         TextEntry::make('review_text')
                             ->label(__('Review Text'))
-                            ->state(fn (Review $record): string => filled($record->review_text) ? (string) $record->review_text : '-')
+                            ->state(fn (Review $record): string => ReviewResource::reviewText($record))
                             ->columnSpanFull(),
                         TextEntry::make('suggested_reply')
                             ->label(__('Suggested Reply'))

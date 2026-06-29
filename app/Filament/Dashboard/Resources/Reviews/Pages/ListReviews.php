@@ -3,11 +3,15 @@
 namespace App\Filament\Dashboard\Resources\Reviews\Pages;
 
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Support\Enums\Width;
 
 class ListReviews extends ListRecords
 {
     protected static string $resource = ReviewResource::class;
+
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     public function getSubheading(): ?string
     {
@@ -16,6 +20,24 @@ class ListReviews extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [];
+        $readyCount = ReviewResource::readySuggestedRepliesCount();
+
+        if ($readyCount === 0) {
+            return [];
+        }
+
+        return [
+            Action::make('readySuggestedReplies')
+                ->label(__(':count suggested replies ready — review and post manually.', ['count' => $readyCount]))
+                ->icon('heroicon-o-sparkles')
+                ->color('primary')
+                ->url(ReviewResource::getUrl('index', [
+                    'tableFilters' => [
+                        'reply_status' => [
+                            'value' => 'ready',
+                        ],
+                    ],
+                ])),
+        ];
     }
 }

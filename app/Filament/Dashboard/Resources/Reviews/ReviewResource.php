@@ -73,6 +73,7 @@ class ReviewResource extends Resource
         return $table
             ->columns([
                 ReviewManagementLocationColumn::make()
+                    ->width('14rem')
                     ->tooltip(fn (Review $record): string => self::locationTooltip($record->location)),
                 TextColumn::make('provider_slug')
                     ->label(__('Source'))
@@ -85,6 +86,7 @@ class ReviewResource extends Resource
                 TextColumn::make('rating')
                     ->label(__('Rating'))
                     ->tooltip(__('Google star rating for the review.'))
+                    ->width('5rem')
                     ->sortable()
                     ->formatStateUsing(fn (int $state, Review $record): string => "{$state}/{$record->rating_max}"),
                 TextColumn::make('reviewer_name')
@@ -94,11 +96,12 @@ class ReviewResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('review_text')
                     ->label(__('Review'))
-                    ->tooltip(fn (Review $record): string => self::reviewText($record) === '-' ? __('No review text available.') : self::reviewText($record))
+                    ->tooltip(fn (Review $record): string => self::hasReviewText($record) ? self::reviewText($record) : __('Rating only'))
                     ->state(fn (Review $record): string => self::reviewText($record))
-                    ->formatStateUsing(fn (string $state): HtmlString => self::tableTextPreview($state))
+                    ->formatStateUsing(fn (string $state, Review $record): HtmlString => self::tableTextPreview($state, ! self::hasReviewText($record)))
                     ->wrap()
                     ->lineClamp(3)
+                    ->width('32rem')
                     ->searchable(),
                 TextColumn::make('suggested_reply')
                     ->label(__('Suggested Reply'))
@@ -106,14 +109,16 @@ class ReviewResource extends Resource
                         ? __('No suggested reply has been generated yet.')
                         : self::suggestedReplyText($record))
                     ->state(fn (Review $record): string => self::suggestedReplyText($record))
-                    ->formatStateUsing(fn (string $state): HtmlString => self::tableTextPreview($state))
+                    ->formatStateUsing(fn (string $state): HtmlString => self::tableTextPreview($state, $state === '-'))
                     ->wrap()
-                    ->lineClamp(3),
+                    ->lineClamp(3)
+                    ->width('32rem'),
                 TextColumn::make('reply_status')
                     ->label(__('Reply Status'))
                     ->tooltip(__('Current manual reply workflow status for this review.'))
                     ->state(fn (Review $record): string => self::replyStatusLabel($record))
                     ->badge()
+                    ->width('8rem')
                     ->color(fn (Review $record): string => self::replyStatusColor($record)),
                 IconColumn::make('is_answered')
                     ->label(__('Answered'))
@@ -154,9 +159,10 @@ class ReviewResource extends Resource
                     ->color(fn (Review $record): string => self::replyNeededColor($record))
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('reviewed_at')
-                    ->label(__('Reviewed At'))
-                    ->tooltip(__('When Google shows the review was originally left.'))
+                    ->label(__('Received'))
+                    ->tooltip(__('Date the customer review was received.'))
                     ->dateTime(config('app.datetime_format'))
+                    ->width('11rem')
                     ->sortable(),
                 TextColumn::make('latestAnalysisResult.analyzed_at')
                     ->label(__('Analyzed At'))
@@ -195,6 +201,16 @@ class ReviewResource extends Resource
                         ReviewSentiment::NEUTRAL => __('Neutral'),
                         ReviewSentiment::NEGATIVE => __('Negative'),
                     ]),
+                SelectFilter::make('reply_status')
+                    ->label(__('Reply Status'))
+                    ->options([
+                        'ready' => __('Ready'),
+                        'needs_reply' => __('Needs reply'),
+                        'blocked' => __('Blocked'),
+                        'published' => __('Published'),
+                        'not_needed' => __('Not needed'),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => self::scopeReplyStatusFilter($query, $data['value'] ?? null)),
                 Filter::make('low_rating_reportability_needed')
                     ->label(__('Low rating reportability needed'))
                     ->query(fn (Builder $query): Builder => $query
@@ -384,7 +400,12 @@ class ReviewResource extends Resource
 
     public static function reviewText(Review $review): string
     {
-        return filled($review->review_text) ? (string) $review->review_text : '-';
+        return self::hasReviewText($review) ? (string) $review->review_text : __('Rating only');
+    }
+
+    public static function hasReviewText(Review $review): bool
+    {
+        return filled($review->review_text);
     }
 
     public static function suggestedReplyText(Review $review): string
@@ -403,10 +424,14 @@ class ReviewResource extends Resource
         return self::suggestedReplyText($review) !== '-';
     }
 
-    public static function tableTextPreview(string $state): HtmlString
+    public static function tableTextPreview(string $state, bool $isEmpty = false): HtmlString
     {
-        if ($state === '-') {
+        if ($isEmpty && $state === '-') {
             return new HtmlString('<div class="flex min-h-[3.75rem] items-center justify-center text-gray-500 dark:text-gray-400">-</div>');
+        }
+
+        if ($isEmpty) {
+            return new HtmlString('<div class="flex min-h-[3.75rem] items-center text-sm text-gray-500 dark:text-gray-400">'.e($state).'</div>');
         }
 
         return new HtmlString('<div class="max-w-[32rem] min-h-[3.75rem] whitespace-normal break-words text-sm leading-5">'.e($state).'</div>');
@@ -443,11 +468,71 @@ class ReviewResource extends Resource
     public static function replyStatusColor(Review $review): string
     {
         return match (self::replyStatusLabel($review)) {
-            __('Ready') => 'info',
-            __('Published'), __('Not needed') => 'success',
+            __('Ready') => 'primary',
+            __('Published'), __('Not needed') => 'gray',
             __('Blocked') => 'danger',
             default => 'warning',
         };
+    }
+
+    public static function readySuggestedRepliesCount(): int
+    {
+        return self::scopeReadySuggestedReplies(
+            Review::query()->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
+        )->count();
+    }
+
+    private static function scopeReplyStatusFilter(Builder $query, ?string $status): Builder
+    {
+        return match ($status) {
+            'ready' => self::scopeReadySuggestedReplies($query),
+            'published' => $query->where(function (Builder $query): void {
+                $query
+                    ->where('is_answered', true)
+                    ->orWhere('has_owner_answer', true)
+                    ->orWhereNotNull('owner_answer')
+                    ->orWhereNotNull('owner_reply_text')
+                    ->orWhereHas('replyDrafts', fn (Builder $query): Builder => $query->where('publish_status', ReviewReplyPublishStatus::PUBLISHED));
+            }),
+            'blocked' => $query->whereHas('replyDrafts', fn (Builder $query): Builder => $query
+                ->where('publish_status', ReviewReplyPublishStatus::PUBLISH_BLOCKED)
+                ->orWhereIn('status', [ReviewReplyDraftStatus::REJECTED, ReviewReplyDraftStatus::ARCHIVED])),
+            'not_needed' => $query
+                ->whereDoesntHave('replyDrafts')
+                ->whereHas('latestAnalysisResult', fn (Builder $query): Builder => $query->where('reply_needed', false)),
+            'needs_reply' => $query
+                ->where('is_answered', false)
+                ->where('has_owner_answer', false)
+                ->whereNull('owner_answer')
+                ->whereNull('owner_reply_text')
+                ->whereDoesntHave('replyDrafts')
+                ->where(function (Builder $query): void {
+                    $query
+                        ->whereDoesntHave('latestAnalysisResult')
+                        ->orWhereHas('latestAnalysisResult', fn (Builder $query): Builder => $query->where('reply_needed', true));
+                }),
+            default => $query,
+        };
+    }
+
+    private static function scopeReadySuggestedReplies(Builder $query): Builder
+    {
+        return $query
+            ->where('is_answered', false)
+            ->where('has_owner_answer', false)
+            ->whereNull('owner_answer')
+            ->whereNull('owner_reply_text')
+            ->whereHas('replyDrafts', fn (Builder $query): Builder => $query
+                ->whereNotIn('status', [ReviewReplyDraftStatus::REJECTED, ReviewReplyDraftStatus::ARCHIVED])
+                ->where(function (Builder $query): void {
+                    $query
+                        ->whereNull('publish_status')
+                        ->orWhereNotIn('publish_status', [
+                            ReviewReplyPublishStatus::PUBLISHED,
+                            ReviewReplyPublishStatus::PUBLISH_BLOCKED,
+                            ReviewReplyPublishStatus::FAILED,
+                        ]);
+                }));
     }
 
     public static function latestReplyDraft(Review $review): ?ReviewReplyDraft

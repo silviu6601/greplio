@@ -101,14 +101,22 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->setDashboardTenant($tenant);
 
         Livewire::test(ListReviews::class)
+            ->assertTableColumnVisible('location.name')
+            ->assertTableColumnVisible('rating')
+            ->assertTableColumnVisible('review_text')
+            ->assertTableColumnVisible('suggested_reply')
+            ->assertTableColumnVisible('reply_status')
+            ->assertTableColumnVisible('reviewed_at')
             ->assertSee('Location')
             ->assertSee('Rating')
             ->assertSee('Review')
             ->assertSee('Suggested Reply')
             ->assertSee('Reply Status')
             ->assertDontSee('Report')
-            ->assertSee('Reviewed At')
+            ->assertSee('Received')
+            ->assertDontSee('Reviewed At')
             ->assertSee('Actions')
+            ->assertSee('1 suggested replies ready — review and post manually.')
             ->assertSee('Downtown Office')
             ->assertSee('Austin 78701')
             ->assertSeeHtml('truncate text-xs text-gray-500 dark:text-gray-400')
@@ -116,12 +124,13 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSeeHtml('tabindex="0"')
             ->assertSee('Newest visible review text.')
             ->assertSee($fullSuggestedReply)
+            ->assertSee('Rating only')
             ->assertDontSee('No written review')
             ->assertSee($newerReviewedAt->format(config('app.datetime_format')))
             ->assertSee('Ready')
             ->assertSee('Published')
-            ->assertSeeInOrder(['Location', 'Rating', 'Review', 'Suggested Reply', 'Reply Status', 'Reviewed At', 'Actions'])
-            ->assertSeeInOrder(['Newest visible review text.', '-'])
+            ->assertSeeInOrder(['Location', 'Rating', 'Review', 'Suggested Reply', 'Reply Status', 'Received', 'Actions'])
+            ->assertSeeInOrder(['Newest visible review text.', 'Rating only', '-'])
             ->assertDontSee('Private Reviewer')
             ->assertDontSee('Hidden Customer')
             ->assertDontSee('dataforseo')
@@ -177,7 +186,8 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             '->toggleable(isToggledHiddenByDefault: true)',
             "TextColumn::make('latestAnalysisResult.analyzed_at')",
             "defaultSort('reviewed_at', 'desc')",
-            "->label(__('Reviewed At'))",
+            "->label(__('Received'))",
+            'Date the customer review was received.',
             'self::analysisRiskLabel',
             'self::analysisRiskColor',
             "'low' => 'success'",
@@ -213,6 +223,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             'View Reply Drafts',
             'Needs approval',
             'No written review',
+            "->label(__('Reviewed At'))",
             "Action::make('generateSuggestedReply')",
             "Action::make('blockReply')",
             "Action::make('unblockReply')",
@@ -267,6 +278,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ])
             ->assertNotified('Suggested reply saved. Review it before posting manually.')
             ->assertSee('-')
+            ->assertSee('Rating only')
             ->assertDontSee('No written review')
             ->assertDontSee('Needs approval');
 
@@ -335,7 +347,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSee('4/5')
             ->assertSee('Reviewer')
             ->assertSee('Visible Reviewer')
-            ->assertSee('Review Date')
+            ->assertSee('Received')
             ->assertSee('Source')
             ->assertSee('Google')
             ->assertSee('Original Review Link')
@@ -346,15 +358,12 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSee('Suggested reply shown on the merged review page.')
             ->assertSee('Reply Status')
             ->assertSee('Published')
-            ->assertSee('Published / Blocked State')
-            ->assertSee('Blocked')
             ->assertSee('Reportability Status')
             ->assertSee('Not reportable')
             ->assertSee('Risk')
             ->assertSee('Medium')
             ->assertSee('Sentiment')
             ->assertSee('Positive')
-            ->assertSee('Reviewed At')
             ->assertSee('Analyzed At')
             ->assertSee('Full review text appears on the review view page.')
             ->assertActionVisible('editSuggestedReply')
@@ -363,6 +372,9 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertDontSee('Draft')
             ->assertDontSee('Needs approval')
             ->assertDontSee('No written review')
+            ->assertDontSee('Review Date')
+            ->assertDontSee('Reviewed At')
+            ->assertDontSee('Published / Blocked State')
             ->assertDontSee('raw_payload')
             ->assertDontSee('DataForSEO');
 
@@ -484,15 +496,22 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringContainsString('Reviews', ReviewResource::getNavigationLabel());
         $this->assertStringContainsString('Risk Alerts', ReviewRiskAlertResource::getNavigationLabel());
         $this->assertStringContainsString('Reportable Reviews', ReviewReportabilityAnalysisResource::getNavigationLabel());
+        $this->assertStringNotContainsString('Reply Drafts', implode(' ', [
+            ReviewResource::getNavigationLabel(),
+            ReviewRiskAlertResource::getNavigationLabel(),
+            ReviewReportabilityAnalysisResource::getNavigationLabel(),
+        ]));
 
         $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('suggested_reply'\\).*TextColumn::make\\('reply_status'\\).*TextColumn::make\\('latestReportabilityAnalysis\\.status'\\).*TextColumn::make\\('reviewed_at'\\).*ActionGroup::make/s", $reviewsSource);
         $this->assertStringContainsString('Monitor imported reviews and use SEO-optimized suggested replies before posting manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
+        $this->assertStringContainsString('suggested replies ready — review and post manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
         $this->assertStringContainsString('Ready', $reviewsSource);
         $this->assertStringContainsString('Needs reply', $reviewsSource);
         $this->assertStringContainsString('Blocked', $reviewsSource);
         $this->assertStringContainsString('Published', $reviewsSource);
         $this->assertStringContainsString('Not needed', $reviewsSource);
         $this->assertStringNotContainsString('Needs approval', $reviewsSource);
+        $this->assertStringContainsString('Rating only', $reviewsSource);
         $this->assertStringContainsString('copySuggestedReplyBrowserHandler($record)', $reviewsSource);
 
         $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('review\\.rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('draft_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $replyDraftsSource);
