@@ -27,12 +27,12 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -45,6 +45,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
+use Illuminate\Support\Str;
 use Throwable;
 
 class ReviewResource extends Resource
@@ -96,23 +97,19 @@ class ReviewResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('review_text')
                     ->label(__('Review'))
-                    ->tooltip(fn (Review $record): string => self::hasReviewText($record) ? self::reviewText($record) : __('Rating only'))
                     ->state(fn (Review $record): string => self::reviewText($record))
                     ->formatStateUsing(fn (string $state, Review $record): HtmlString => self::tableTextPreview($state, ! self::hasReviewText($record)))
                     ->wrap()
-                    ->lineClamp(3)
-                    ->width('32rem')
+                    ->lineClamp(2)
+                    ->width('24rem')
                     ->searchable(),
                 TextColumn::make('suggested_reply')
                     ->label(__('Suggested Reply'))
-                    ->tooltip(fn (Review $record): string => self::suggestedReplyText($record) === '-'
-                        ? __('No suggested reply has been generated yet.')
-                        : self::suggestedReplyText($record))
                     ->state(fn (Review $record): string => self::suggestedReplyText($record))
                     ->formatStateUsing(fn (string $state): HtmlString => self::tableTextPreview($state, $state === '-'))
                     ->wrap()
-                    ->lineClamp(3)
-                    ->width('32rem'),
+                    ->lineClamp(2)
+                    ->width('24rem'),
                 TextColumn::make('reply_status')
                     ->label(__('Reply Status'))
                     ->tooltip(__('Current manual reply workflow status for this review.'))
@@ -219,8 +216,7 @@ class ReviewResource extends Resource
             ])
             ->recordActions([
                 ActionGroup::make([
-                    ViewAction::make()
-                        ->tooltip(__('Open the full review details.')),
+                    self::readAndReplyAction(),
                     self::editSuggestedReplyAction(),
                     self::copySuggestedReplyAction(),
                     self::openOriginalReviewAction(),
@@ -308,6 +304,98 @@ class ReviewResource extends Resource
             ->defaultSort('reviewed_at', 'desc');
     }
 
+    public static function readAndReplyAction(): Action
+    {
+        return Action::make('readAndReply')
+            ->label(fn (Review $record): string => self::hasSuggestedReply($record) ? __('Read & reply') : __('View'))
+            ->icon('heroicon-o-eye')
+            ->tooltip(__('Open the full review details.'))
+            ->slideOver()
+            ->modalWidth('4xl')
+            ->modalHeading(fn (Review $record): string => __('Review from :reviewer · :location', [
+                'reviewer' => self::reviewerLabel($record),
+                'location' => self::locationLabel($record->location),
+            ]))
+            ->modalSubmitAction(fn (Action $action, Review $record): Action => $action
+                ->label(__('Save'))
+                ->visible(self::hasSuggestedReply($record)))
+            ->modalCancelActionLabel(__('Close'))
+            ->extraModalFooterActions([
+                self::copySuggestedReplyAction('copySuggestedReplyFromDetails')->hiddenLabel(),
+                self::openOriginalReviewAction('openOriginalReviewFromDetails')->hiddenLabel(),
+            ])
+            ->schema([
+                Section::make(__('Review'))
+                    ->schema([
+                        Placeholder::make('review_rating')
+                            ->label(__('Rating'))
+                            ->content(fn (Review $record): string => self::ratingLabel($record)),
+                        Placeholder::make('review_received')
+                            ->label(__('Received'))
+                            ->content(fn (Review $record): string => $record->reviewed_at?->format(config('app.datetime_format')) ?? '-'),
+                        Placeholder::make('review_source')
+                            ->label(__('Source'))
+                            ->content(fn (Review $record): string => self::sourceLabel($record->provider_slug)),
+                        Placeholder::make('review_original_link')
+                            ->label(__('Original Review'))
+                            ->content(fn (Review $record): HtmlString => self::originalReviewLinkHtml($record)),
+                        Placeholder::make('review_text_full')
+                            ->label(__('Full review text'))
+                            ->content(fn (Review $record): HtmlString => self::detailTextBlock(self::reviewText($record), ! self::hasReviewText($record)))
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(3),
+                Section::make(__('Suggested Reply'))
+                    ->schema([
+                        Textarea::make('draft_text')
+                            ->label(__('Suggested Reply'))
+                            ->helperText(__('Suggested replies are SEO-optimized drafts. They are never posted automatically.'))
+                            ->rows(12)
+                            ->maxLength(2000)
+                            ->disabled(fn (Review $record): bool => ! self::hasSuggestedReply($record))
+                            ->placeholder('-')
+                            ->columnSpanFull(),
+                    ]),
+                Section::make(__('Status'))
+                    ->schema([
+                        Placeholder::make('status_reply_status')
+                            ->label(__('Reply Status'))
+                            ->content(fn (Review $record): string => self::replyStatusLabel($record)),
+                        Placeholder::make('status_answered')
+                            ->label(__('Answered'))
+                            ->content(fn (Review $record): string => self::answeredLabel($record)),
+                        Placeholder::make('status_reportability')
+                            ->label(__('Reportability'))
+                            ->content(fn (Review $record): string => self::reportabilityLabel($record->latestReportabilityAnalysis?->status)),
+                        Placeholder::make('status_risk')
+                            ->label(__('Risk'))
+                            ->content(fn (Review $record): string => self::riskSummaryLabel($record)),
+                        Placeholder::make('status_owner_reply')
+                            ->label(__('Owner reply'))
+                            ->content(fn (Review $record): HtmlString => self::detailTextBlock(self::ownerReplyText($record), self::ownerReplyText($record) === '-'))
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2),
+            ])
+            ->fillForm(fn (Review $record): array => [
+                'draft_text' => self::hasSuggestedReply($record) ? self::suggestedReplyText($record) : '',
+            ])
+            ->action(function (Review $record, ReviewReplyDraftService $service, array $data): void {
+                $draft = self::latestReplyDraft($record);
+
+                if ($draft === null) {
+                    return;
+                }
+
+                $service->updateDraftText($draft, auth()->user(), Filament::getTenant(), (string) $data['draft_text']);
+
+                Notification::make()
+                    ->title(__('Suggested reply saved. Review it before posting manually.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
     public static function editSuggestedReplyAction(): Action
     {
         return Action::make('editSuggestedReply')
@@ -368,9 +456,9 @@ class ReviewResource extends Resource
             });
     }
 
-    public static function copySuggestedReplyAction(): Action
+    public static function copySuggestedReplyAction(string $name = 'copySuggestedReply'): Action
     {
-        return Action::make('copySuggestedReply')
+        return Action::make($name)
             ->label(__('Copy suggested reply'))
             ->icon('heroicon-o-clipboard-document')
             ->tooltip(__('Copy the suggested reply so it can be reviewed and posted manually.'))
@@ -386,9 +474,9 @@ class ReviewResource extends Resource
             });
     }
 
-    public static function openOriginalReviewAction(): Action
+    public static function openOriginalReviewAction(string $name = 'openOriginalReview'): Action
     {
-        return Action::make('openOriginalReview')
+        return Action::make($name)
             ->label(__('Open Original Review'))
             ->icon('heroicon-o-arrow-top-right-on-square')
             ->tooltip(__('Open the original Google review in a new tab.'))
@@ -427,14 +515,14 @@ class ReviewResource extends Resource
     public static function tableTextPreview(string $state, bool $isEmpty = false): HtmlString
     {
         if ($isEmpty && $state === '-') {
-            return new HtmlString('<div class="flex min-h-[3.75rem] items-center justify-center text-gray-500 dark:text-gray-400">-</div>');
+            return new HtmlString('<div class="flex min-h-[3.5rem] items-center justify-center text-sm text-gray-500 dark:text-gray-400">-</div>');
         }
 
         if ($isEmpty) {
-            return new HtmlString('<div class="flex min-h-[3.75rem] items-center text-sm text-gray-500 dark:text-gray-400">'.e($state).'</div>');
+            return new HtmlString('<div class="flex min-h-[3.5rem] items-center text-sm text-gray-500 dark:text-gray-400">'.e($state).'</div>');
         }
 
-        return new HtmlString('<div class="max-w-[32rem] min-h-[3.75rem] whitespace-normal break-words text-sm leading-5">'.e($state).'</div>');
+        return new HtmlString('<div class="line-clamp-2 max-w-[24rem] min-h-[3.5rem] whitespace-normal break-words text-sm leading-5">'.e(self::previewText($state)).'</div>');
     }
 
     public static function replyStatusLabel(Review $review): string
@@ -610,6 +698,80 @@ class ReviewResource extends Resource
     private static function replyNeededColor(Review $review): string
     {
         return self::replyNeededLabel($review) === __('Yes') ? 'warning' : 'gray';
+    }
+
+    private static function reviewerLabel(Review $review): string
+    {
+        return filled($review->reviewer_name) ? (string) $review->reviewer_name : __('Customer');
+    }
+
+    private static function locationLabel(?Location $location): string
+    {
+        $name = (string) ($location?->name ?: __('Unknown location'));
+        $locality = ReviewManagementLocationColumn::locality($location);
+
+        return filled($locality) ? "{$name} {$locality}" : $name;
+    }
+
+    private static function ratingLabel(Review $review): string
+    {
+        return "{$review->rating}/{$review->rating_max}";
+    }
+
+    private static function previewText(string $text): string
+    {
+        return Str::limit(Str::squish($text), 160);
+    }
+
+    private static function originalReviewLinkHtml(Review $review): HtmlString
+    {
+        $url = app(ReviewOriginalUrlService::class)->safeUrlForReview($review);
+
+        if (blank($url)) {
+            return new HtmlString('<span class="text-sm text-gray-500 dark:text-gray-400">-</span>');
+        }
+
+        return new HtmlString('<a href="'.e($url).'" target="_blank" rel="noopener noreferrer" class="text-sm font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400">'.e(__('Open original review')).'</a>');
+    }
+
+    private static function detailTextBlock(string $text, bool $isMuted = false): HtmlString
+    {
+        $classes = $isMuted
+            ? 'rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-500 ring-1 ring-gray-950/10 dark:bg-white/5 dark:text-gray-400 dark:ring-white/10'
+            : 'rounded-lg bg-gray-50 px-4 py-3 text-sm leading-6 text-gray-950 ring-1 ring-gray-950/10 dark:bg-white/5 dark:text-gray-100 dark:ring-white/10';
+
+        return new HtmlString('<div class="'.$classes.'">'.nl2br(e($text)).'</div>');
+    }
+
+    private static function ownerReplyText(Review $review): string
+    {
+        if (filled($review->owner_reply_text)) {
+            return (string) $review->owner_reply_text;
+        }
+
+        if (filled($review->owner_answer)) {
+            return (string) $review->owner_answer;
+        }
+
+        return '-';
+    }
+
+    private static function answeredLabel(Review $review): string
+    {
+        return ($review->is_answered || $review->has_owner_answer || self::ownerReplyText($review) !== '-') ? __('Yes') : __('No');
+    }
+
+    private static function riskSummaryLabel(Review $review): string
+    {
+        $parts = [
+            self::analysisRiskLabel($review->latestAnalysisResult?->risk_level),
+        ];
+
+        if ($review->is_risky) {
+            $parts[] = __('Needs attention');
+        }
+
+        return implode(' · ', array_unique(array_filter($parts)));
     }
 
     public static function replyPublishState(Review $review): string

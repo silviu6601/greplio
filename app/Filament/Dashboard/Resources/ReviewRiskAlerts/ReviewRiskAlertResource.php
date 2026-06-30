@@ -21,10 +21,11 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Placeholder;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -33,6 +34,8 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 class ReviewRiskAlertResource extends Resource
 {
@@ -62,9 +65,12 @@ class ReviewRiskAlertResource extends Resource
                     ->label(__('Review'))
                     ->state(fn (ReviewRiskAlert $record): string => filled($record->review?->review_text)
                         ? (string) $record->review?->review_text
-                        : __('No review text available'))
+                        : __('Rating only'))
                     ->tooltip(__('Customer review text or alert context.'))
-                    ->limit(80)
+                    ->formatStateUsing(fn (string $state): HtmlString => self::reviewPreview($state))
+                    ->wrap()
+                    ->lineClamp(2)
+                    ->width('24rem')
                     ->searchable(),
                 TextColumn::make('category')
                     ->label(__('Category'))
@@ -118,7 +124,7 @@ class ReviewRiskAlertResource extends Resource
             ->emptyStateDescription(__('Risk alerts appear after reviews are synced and analyzed for urgent language, low ratings, or sensitive issues. Add a location and sync reviews first; Greplio will then show alerts that need attention.'))
             ->recordActions([
                 ActionGroup::make([
-                    ViewAction::make(),
+                    self::viewAlertDetailsAction(),
                     Action::make('resolve')
                         ->label(__('Mark Resolved'))
                         ->icon('heroicon-o-check-circle')
@@ -234,6 +240,78 @@ class ReviewRiskAlertResource extends Resource
             ->defaultSort('created_at', 'desc');
     }
 
+    private static function viewAlertDetailsAction(): Action
+    {
+        return Action::make('viewAlertDetails')
+            ->label(__('View'))
+            ->icon('heroicon-o-eye')
+            ->slideOver()
+            ->modalWidth('4xl')
+            ->modalHeading(fn (ReviewRiskAlert $record): string => __('Risk alert · :location', [
+                'location' => self::locationLabel($record),
+            ]))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'))
+            ->extraModalFooterActions([
+                Action::make('openOriginalReviewFromAlertDetails')
+                    ->label(__('Open Original Review'))
+                    ->icon('heroicon-o-arrow-top-right-on-square')
+                    ->url(fn (ReviewRiskAlert $record): ?string => $record->review === null ? null : app(ReviewOriginalUrlService::class)->safeUrlForReview($record->review))
+                    ->openUrlInNewTab()
+                    ->extraAttributes(['rel' => 'noopener noreferrer'])
+                    ->visible(fn (ReviewRiskAlert $record): bool => $record->review !== null && app(ReviewOriginalUrlService::class)->hasSafeUrl($record->review)),
+            ])
+            ->schema([
+                Section::make(__('Review'))
+                    ->schema([
+                        Placeholder::make('review_rating')
+                            ->label(__('Rating'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->review === null ? '-' : "{$record->review->rating}/{$record->review->rating_max}"),
+                        Placeholder::make('review_received')
+                            ->label(__('Received'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->review?->reviewed_at?->format(config('app.datetime_format')) ?? '-'),
+                        Placeholder::make('review_source')
+                            ->label(__('Source'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->review === null ? '-' : self::sourceLabel($record->review->provider_slug)),
+                        Placeholder::make('review_text_full')
+                            ->label(__('Full review text'))
+                            ->content(fn (ReviewRiskAlert $record): HtmlString => self::detailTextBlock(
+                                filled($record->review?->review_text) ? (string) $record->review?->review_text : __('Rating only'),
+                                blank($record->review?->review_text),
+                            ))
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(3),
+                Section::make(__('Alert Details'))
+                    ->schema([
+                        Placeholder::make('alert_category')
+                            ->label(__('Category'))
+                            ->content(fn (ReviewRiskAlert $record): string => self::categoryLabel($record->category)),
+                        Placeholder::make('alert_severity')
+                            ->label(__('Severity'))
+                            ->content(fn (ReviewRiskAlert $record): string => self::severityLabel($record->severity)),
+                        Placeholder::make('alert_status')
+                            ->label(__('Status'))
+                            ->content(fn (ReviewRiskAlert $record): string => self::statusLabel($record->status)),
+                        Placeholder::make('alert_matched_keyword')
+                            ->label(__('Matched Keyword'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->matched_keyword ?: '-'),
+                        Placeholder::make('alert_summary')
+                            ->label(__('Summary'))
+                            ->content(fn (ReviewRiskAlert $record): HtmlString => self::detailTextBlock($record->summary ?: '-', blank($record->summary)))
+                            ->columnSpanFull(),
+                        Placeholder::make('alert_recommended_action')
+                            ->label(__('Recommended Action'))
+                            ->content(fn (ReviewRiskAlert $record): HtmlString => self::detailTextBlock(
+                                filled($record->recommended_action) ? __(str($record->recommended_action)->headline()->toString()) : '-',
+                                blank($record->recommended_action),
+                            ))
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2),
+            ]);
+    }
+
     private static function categoryLabel(string $category): string
     {
         return match ($category) {
@@ -277,6 +355,38 @@ class ReviewRiskAlertResource extends Resource
             ReviewRiskAlertStatus::OPEN => 'warning',
             ReviewRiskAlertStatus::RESOLVED => 'success',
             default => 'info',
+        };
+    }
+
+    private static function reviewPreview(string $text): HtmlString
+    {
+        return new HtmlString('<div class="line-clamp-2 max-w-[24rem] min-h-[3.5rem] whitespace-normal break-words text-sm leading-5">'.e(Str::limit(Str::squish($text), 160)).'</div>');
+    }
+
+    private static function detailTextBlock(string $text, bool $isMuted = false): HtmlString
+    {
+        $classes = $isMuted
+            ? 'rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-500 ring-1 ring-gray-950/10 dark:bg-white/5 dark:text-gray-400 dark:ring-white/10'
+            : 'rounded-lg bg-gray-50 px-4 py-3 text-sm leading-6 text-gray-950 ring-1 ring-gray-950/10 dark:bg-white/5 dark:text-gray-100 dark:ring-white/10';
+
+        return new HtmlString('<div class="'.$classes.'">'.nl2br(e($text)).'</div>');
+    }
+
+    private static function locationLabel(ReviewRiskAlert $record): string
+    {
+        $name = (string) ($record->location?->name ?: __('Unknown location'));
+        $locality = ReviewManagementLocationColumn::locality($record->location);
+
+        return filled($locality) ? "{$name} {$locality}" : $name;
+    }
+
+    private static function sourceLabel(?string $provider): string
+    {
+        return match ($provider) {
+            'dataforseo', 'google-business-profile' => __('Google'),
+            'fake' => __('Demo'),
+            null, '' => __('Unknown'),
+            default => __(str($provider)->replace(['-', '_'], ' ')->headline()->toString()),
         };
     }
 

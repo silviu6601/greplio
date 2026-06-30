@@ -26,6 +26,7 @@ use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewRiskAlert;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use ReflectionClass;
 
@@ -84,7 +85,14 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             'review_id' => $newerReview->id,
             'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
         ]);
-        $fullSuggestedReply = 'Thank you for visiting Downtown Office. We appreciate your detailed feedback about our team and service, and we will use it while continuing to improve the experience for every customer.';
+        $fullReviewText = 'Newest visible review text with enough extra detail to force a compact preview in the table while keeping the full review available inside the detail workflow for a human reviewer.';
+        $fullSuggestedReply = 'Thank you for visiting Downtown Office. We appreciate your detailed feedback about our team and service. We are sharing your comments with the local team, and we will keep refining the customer experience at this location.';
+        $reviewPreview = Str::limit(Str::squish($fullReviewText), 160);
+        $suggestedReplyPreview = Str::limit(Str::squish($fullSuggestedReply), 160);
+
+        $newerReview->update([
+            'review_text' => $fullReviewText,
+        ]);
 
         ReviewReplyDraft::factory()->create([
             'review_id' => $newerReview->id,
@@ -120,17 +128,19 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSee('Downtown Office')
             ->assertSee('Austin 78701')
             ->assertSeeHtml('truncate text-xs text-gray-500 dark:text-gray-400')
-            ->assertSeeHtml('min-h-[3.75rem] items-center justify-center')
+            ->assertSeeHtml('min-h-[3.5rem] items-center justify-center')
             ->assertSeeHtml('tabindex="0"')
-            ->assertSee('Newest visible review text.')
-            ->assertSee($fullSuggestedReply)
+            ->assertSee($reviewPreview)
+            ->assertSee($suggestedReplyPreview)
+            ->assertDontSee($fullReviewText)
+            ->assertDontSee($fullSuggestedReply)
             ->assertSee('Rating only')
             ->assertDontSee('No written review')
             ->assertSee($newerReviewedAt->format(config('app.datetime_format')))
             ->assertSee('Ready')
             ->assertSee('Published')
             ->assertSeeInOrder(['Location', 'Rating', 'Review', 'Suggested Reply', 'Reply Status', 'Received', 'Actions'])
-            ->assertSeeInOrder(['Newest visible review text.', 'Rating only', '-'])
+            ->assertSeeInOrder([$reviewPreview, 'Rating only', '-'])
             ->assertDontSee('Private Reviewer')
             ->assertDontSee('Hidden Customer')
             ->assertDontSee('dataforseo')
@@ -176,7 +186,8 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "TextColumn::make('suggested_reply')",
             "->label(__('Suggested Reply'))",
             '->wrap()',
-            '->lineClamp(3)',
+            '->lineClamp(2)',
+            'line-clamp-2 max-w-[24rem]',
             'self::tableTextPreview',
             "TextColumn::make('reply_status')",
             "->label(__('Reply Status'))",
@@ -203,12 +214,15 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "->label(__('Actions'))",
             "->icon('heroicon-o-ellipsis-vertical')",
             '->iconButton()',
-            'ViewAction::make()',
+            "Action::make('readAndReply')",
             "Action::make('editSuggestedReply')",
-            "Action::make('copySuggestedReply')",
-            "Action::make('openOriginalReview')",
+            "copySuggestedReplyAction('copySuggestedReplyFromDetails')",
+            "openOriginalReviewAction('openOriginalReviewFromDetails')",
             'DeleteAction::make()',
             'static::canDelete($record)',
+            'Suggested replies are SEO-optimized drafts. They are never posted automatically.',
+            'Review from :reviewer · :location',
+            '->slideOver()',
         ] as $expected) {
             $this->assertStringContainsString($expected, $source);
         }
@@ -265,18 +279,37 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->setDashboardTenant($tenant);
 
         Livewire::test(ListReviews::class)
+            ->assertTableActionVisible('readAndReply', $reviewWithSuggestionAndUrl)
+            ->assertTableActionVisible('readAndReply', $reviewWithoutSuggestionOrUrl)
             ->assertTableActionVisible('editSuggestedReply', $reviewWithSuggestionAndUrl)
             ->assertTableActionHidden('editSuggestedReply', $reviewWithoutSuggestionOrUrl)
             ->assertTableActionVisible('copySuggestedReply', $reviewWithSuggestionAndUrl)
             ->assertTableActionHidden('copySuggestedReply', $reviewWithoutSuggestionOrUrl)
             ->assertTableActionVisible('openOriginalReview', $reviewWithSuggestionAndUrl)
             ->assertTableActionHidden('openOriginalReview', $reviewWithoutSuggestionOrUrl)
-            ->callTableAction('copySuggestedReply', $reviewWithSuggestionAndUrl)
-            ->assertNotified('Suggested reply copied. Review it before posting manually.')
-            ->callTableAction('editSuggestedReply', $reviewWithSuggestionAndUrl, [
+            ->mountTableAction('readAndReply', $reviewWithSuggestionAndUrl)
+            ->assertTableActionDataSet([
+                'draft_text' => 'Suggested reply ready to copy with the full text preserved for the clipboard action.',
+            ])
+            ->assertMountedActionModalSee([
+                'Review with a suggested reply and original URL.',
+                'Suggested replies are SEO-optimized drafts. They are never posted automatically.',
+                'Reply Status',
+            ])
+            ->setTableActionData([
                 'draft_text' => 'Edited suggested reply saved from the merged Reviews table.',
             ])
+            ->callMountedTableAction()
             ->assertNotified('Suggested reply saved. Review it before posting manually.')
+            ->mountTableAction('readAndReply', $reviewWithoutSuggestionOrUrl)
+            ->assertMountedActionModalSee([
+                'Rating only',
+                'Full review text',
+            ])
+            ->assertMountedActionModalDontSee('Needs approval')
+            ->unmountTableAction()
+            ->callTableAction('copySuggestedReply', $reviewWithSuggestionAndUrl)
+            ->assertNotified('Suggested reply copied. Review it before posting manually.')
             ->assertSee('-')
             ->assertSee('Rating only')
             ->assertDontSee('No written review')
@@ -525,7 +558,10 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringContainsString('Delete Suggested Reply', $replyDraftsSource);
 
         $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('category'\\).*TextColumn::make\\('severity'\\).*TextColumn::make\\('matched_keyword'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('created_at'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $riskAlertsSource);
-        $this->assertStringContainsString('No review text available', $riskAlertsSource);
+        $this->assertStringContainsString("Action::make('viewAlertDetails')", $riskAlertsSource);
+        $this->assertStringContainsString('line-clamp-2 max-w-[24rem]', $riskAlertsSource);
+        $this->assertStringContainsString('Risk alert · :location', $riskAlertsSource);
+        $this->assertStringContainsString('Rating only', $riskAlertsSource);
         $this->assertStringContainsString('Severity estimates how urgently this issue may need attention.', $riskAlertsSource);
         $this->assertStringContainsString('Brand risk', $riskAlertsSource);
         $this->assertStringContainsString('Compliance concern', $riskAlertsSource);

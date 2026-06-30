@@ -145,12 +145,12 @@ class GreplioRecordDetailPagesTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(ListReviews::class)
-            ->assertTableActionVisible('view', $visibleReview)
+            ->assertTableActionVisible('readAndReply', $visibleReview)
             ->assertSee('Visible table review')
             ->assertDontSee('Hidden table review');
 
         Livewire::test(ListReviewRiskAlerts::class)
-            ->assertTableActionVisible('view', $visibleAlert);
+            ->assertTableActionVisible('viewAlertDetails', $visibleAlert);
 
         $this->assertFalse(ReviewResource::getEloquentQuery()->whereKey($hiddenReview->id)->exists());
     }
