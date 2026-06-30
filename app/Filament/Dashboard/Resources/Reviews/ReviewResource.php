@@ -34,6 +34,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -74,7 +75,7 @@ class ReviewResource extends Resource
         return $table
             ->columns([
                 ReviewManagementLocationColumn::make()
-                    ->width('14rem')
+                    ->width('13rem')
                     ->tooltip(fn (Review $record): string => self::locationTooltip($record->location)),
                 TextColumn::make('provider_slug')
                     ->label(__('Source'))
@@ -87,7 +88,7 @@ class ReviewResource extends Resource
                 TextColumn::make('rating')
                     ->label(__('Rating'))
                     ->tooltip(__('Google star rating for the review.'))
-                    ->width('5rem')
+                    ->width('4.5rem')
                     ->sortable()
                     ->formatStateUsing(fn (int $state, Review $record): string => "{$state}/{$record->rating_max}"),
                 TextColumn::make('reviewer_name')
@@ -97,19 +98,23 @@ class ReviewResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('review_text')
                     ->label(__('Review'))
+                    ->tooltip(fn (Review $record): string => self::reviewText($record))
                     ->state(fn (Review $record): string => self::reviewText($record))
                     ->formatStateUsing(fn (string $state, Review $record): HtmlString => self::tableTextPreview($state, ! self::hasReviewText($record)))
                     ->wrap()
                     ->lineClamp(2)
-                    ->width('24rem')
+                    ->width('30rem')
                     ->searchable(),
                 TextColumn::make('suggested_reply')
                     ->label(__('Suggested Reply'))
+                    ->tooltip(fn (Review $record): string => self::hasSuggestedReply($record)
+                        ? self::suggestedReplyText($record)
+                        : __('-'))
                     ->state(fn (Review $record): string => self::suggestedReplyText($record))
                     ->formatStateUsing(fn (string $state): HtmlString => self::tableTextPreview($state, $state === '-'))
                     ->wrap()
                     ->lineClamp(2)
-                    ->width('24rem'),
+                    ->width('30rem'),
                 TextColumn::make('reply_status')
                     ->label(__('Reply Status'))
                     ->tooltip(__('Current manual reply workflow status for this review.'))
@@ -214,9 +219,11 @@ class ReviewResource extends Resource
                         ->where('rating', '<=', 3)
                         ->whereDoesntHave('latestReportabilityAnalysis')),
             ])
+            ->recordAction('readAndReply')
             ->recordActions([
+                self::readAndReplyAction()->extraAttributes(['class' => 'hidden']),
                 ActionGroup::make([
-                    self::readAndReplyAction(),
+                    self::viewAction(),
                     self::editSuggestedReplyAction(),
                     self::copySuggestedReplyAction(),
                     self::openOriginalReviewAction(),
@@ -228,6 +235,7 @@ class ReviewResource extends Resource
                     ->icon('heroicon-o-ellipsis-vertical')
                     ->iconButton(),
             ])
+            ->recordActionsAlignment(Alignment::End->value)
             ->emptyStateHeading(__('No reviews synced yet'))
             ->emptyStateDescription(__('Reviews appear after you add a location and sync its review data. Start with Locations, connect the profile, then run Sync Reviews Now or wait for monitoring. Greplio will analyze reviews and prepare safe next steps after sync.'))
             ->bulkActions([
@@ -321,6 +329,7 @@ class ReviewResource extends Resource
                 ->visible(self::hasSuggestedReply($record)))
             ->modalCancelActionLabel(__('Close'))
             ->extraModalFooterActions([
+                self::editSuggestedReplyAction('editSuggestedReplyFromDetails'),
                 self::copySuggestedReplyAction('copySuggestedReplyFromDetails')->hiddenLabel(),
                 self::openOriginalReviewAction('openOriginalReviewFromDetails')->hiddenLabel(),
             ])
@@ -396,9 +405,18 @@ class ReviewResource extends Resource
             });
     }
 
-    public static function editSuggestedReplyAction(): Action
+    public static function viewAction(): Action
     {
-        return Action::make('editSuggestedReply')
+        return Action::make('view')
+            ->label(__('View'))
+            ->icon('heroicon-o-eye')
+            ->tooltip(__('Open the full review record page.'))
+            ->url(fn (Review $record): string => static::getUrl('view', ['record' => $record]));
+    }
+
+    public static function editSuggestedReplyAction(string $name = 'editSuggestedReply'): Action
+    {
+        return Action::make($name)
             ->label(__('Edit suggested reply'))
             ->icon('heroicon-o-pencil-square')
             ->tooltip(__('Review, edit, and save the suggested reply before posting it manually.'))
@@ -522,7 +540,7 @@ class ReviewResource extends Resource
             return new HtmlString('<div class="flex min-h-[3.5rem] items-center text-sm text-gray-500 dark:text-gray-400">'.e($state).'</div>');
         }
 
-        return new HtmlString('<div class="line-clamp-2 max-w-[24rem] min-h-[3.5rem] whitespace-normal break-words text-sm leading-5">'.e(self::previewText($state)).'</div>');
+        return new HtmlString('<div class="line-clamp-2 max-w-[30rem] min-h-[3.5rem] whitespace-normal break-words text-sm leading-5">'.e(self::previewText($state)).'</div>');
     }
 
     public static function replyStatusLabel(Review $review): string

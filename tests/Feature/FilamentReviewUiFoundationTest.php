@@ -132,8 +132,6 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSeeHtml('tabindex="0"')
             ->assertSee($reviewPreview)
             ->assertSee($suggestedReplyPreview)
-            ->assertDontSee($fullReviewText)
-            ->assertDontSee($fullSuggestedReply)
             ->assertSee('Rating only')
             ->assertDontSee('No written review')
             ->assertSee($newerReviewedAt->format(config('app.datetime_format')))
@@ -187,7 +185,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "->label(__('Suggested Reply'))",
             '->wrap()',
             '->lineClamp(2)',
-            'line-clamp-2 max-w-[24rem]',
+            'line-clamp-2 max-w-[30rem]',
             'self::tableTextPreview',
             "TextColumn::make('reply_status')",
             "->label(__('Reply Status'))",
@@ -214,8 +212,10 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "->label(__('Actions'))",
             "->icon('heroicon-o-ellipsis-vertical')",
             '->iconButton()',
+            "->recordAction('readAndReply')",
             "Action::make('readAndReply')",
-            "Action::make('editSuggestedReply')",
+            "Action::make('view')",
+            "editSuggestedReplyAction('editSuggestedReplyFromDetails')",
             "copySuggestedReplyAction('copySuggestedReplyFromDetails')",
             "openOriginalReviewAction('openOriginalReviewFromDetails')",
             'DeleteAction::make()',
@@ -281,6 +281,9 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         Livewire::test(ListReviews::class)
             ->assertTableActionVisible('readAndReply', $reviewWithSuggestionAndUrl)
             ->assertTableActionVisible('readAndReply', $reviewWithoutSuggestionOrUrl)
+            ->assertTableActionVisible('view', $reviewWithSuggestionAndUrl)
+            ->assertTableActionVisible('view', $reviewWithoutSuggestionOrUrl)
+            ->assertTableActionHasUrl('view', ReviewResource::getUrl('view', ['record' => $reviewWithSuggestionAndUrl]), $reviewWithSuggestionAndUrl)
             ->assertTableActionVisible('editSuggestedReply', $reviewWithSuggestionAndUrl)
             ->assertTableActionHidden('editSuggestedReply', $reviewWithoutSuggestionOrUrl)
             ->assertTableActionVisible('copySuggestedReply', $reviewWithSuggestionAndUrl)
@@ -545,6 +548,8 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringContainsString('Not needed', $reviewsSource);
         $this->assertStringNotContainsString('Needs approval', $reviewsSource);
         $this->assertStringContainsString('Rating only', $reviewsSource);
+        $this->assertStringContainsString("Action::make('view')", $reviewsSource);
+        $this->assertStringContainsString("->recordAction('readAndReply')", $reviewsSource);
         $this->assertStringContainsString('copySuggestedReplyBrowserHandler($record)', $reviewsSource);
 
         $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('review\\.rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('draft_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $replyDraftsSource);

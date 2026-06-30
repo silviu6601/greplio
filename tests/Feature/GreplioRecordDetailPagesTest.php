@@ -145,7 +145,10 @@ class GreplioRecordDetailPagesTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(ListReviews::class)
-            ->assertTableActionVisible('readAndReply', $visibleReview)
+            ->assertTableActionVisible('view', $visibleReview)
+            ->assertTableActionHasUrl('view', ReviewResource::getUrl('view', ['record' => $visibleReview]), $visibleReview)
+            ->mountTableAction('readAndReply', $visibleReview)
+            ->assertMountedActionModalSee('Visible table review')
             ->assertSee('Visible table review')
             ->assertDontSee('Hidden table review');
 
