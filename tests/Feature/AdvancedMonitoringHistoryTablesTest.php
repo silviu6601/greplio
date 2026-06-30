@@ -12,6 +12,8 @@ use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
 use App\Models\Location;
 use App\Models\LocationSeoProviderTask;
+use App\Models\ProviderRawPayload;
+use App\Models\Review;
 use App\Models\ReviewSyncRun;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Http;
@@ -318,6 +320,7 @@ class AdvancedMonitoringHistoryTablesTest extends FeatureTest
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
             'status' => ReviewSyncStatus::COMPLETED,
+            'raw_task_id' => 'review-json-task',
             'reviews_found' => 10,
             'new_reviews_count' => 2,
             'metadata' => [
@@ -326,6 +329,45 @@ class AdvancedMonitoringHistoryTablesTest extends FeatureTest
                 'safe_value' => 'visible',
                 'long_value' => str_repeat('a', 2100),
             ],
+        ]);
+        ProviderRawPayload::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'payload_type' => 'reviews_task_get_response',
+            'source_type' => 'ReviewSyncRun',
+            'source_id' => $syncRun->id,
+            'external_task_id' => 'review-json-task',
+            'payload_json' => [
+                'tasks' => [[
+                    'data' => ['sort_by' => 'newest'],
+                    'result' => [[
+                        'items' => [
+                            ['review_id' => 'review-from-response', 'review_text' => 'Stored response review'],
+                        ],
+                    ]],
+                ]],
+            ],
+        ]);
+        $itemPayload = ProviderRawPayload::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'payload_type' => 'review_item',
+            'source_type' => 'Review',
+            'source_id' => null,
+            'external_task_id' => 'review-json-task',
+            'external_object_id' => 'review-from-response',
+            'payload_hash' => 'review-json-hash',
+            'payload_json' => [
+                'review_id' => 'review-from-response',
+                'review_text' => 'Stored item payload',
+            ],
+        ]);
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'provider_slug' => 'dataforseo',
+            'external_review_id' => 'review-from-response',
+            'source_payload_hash' => $itemPayload->payload_hash,
         ]);
 
         $this->actingAs($user);
@@ -342,8 +384,13 @@ class AdvancedMonitoringHistoryTablesTest extends FeatureTest
         $content = $response->getContent();
         $this->assertStringContainsString('"location": "JSON Review Location"', $content);
         $this->assertStringContainsString('"type": "review_import_history"', $content);
-        $this->assertStringContainsString('"parent": {', $content);
-        $this->assertStringContainsString('"related": {', $content);
+        $this->assertStringContainsString('"parent_record": {', $content);
+        $this->assertStringContainsString('"related_records": {', $content);
+        $this->assertStringContainsString('"response_json": {', $content);
+        $this->assertStringContainsString('"response_data": {', $content);
+        $this->assertStringContainsString('Stored response review', $content);
+        $this->assertStringContainsString('review-from-response', $content);
+        $this->assertStringContainsString('"imported_reviews": {', $content);
         $this->assertStringContainsString('[redacted]', $content);
         $this->assertStringContainsString('[truncated]', $content);
         $this->assertStringContainsString('visible', $content);
@@ -370,8 +417,27 @@ class AdvancedMonitoringHistoryTablesTest extends FeatureTest
             ],
         ]);
         $syncRun = BusinessProfileSyncRun::factory()->forSnapshot($snapshot)->create([
+            'raw_task_id' => 'profile-json-task',
             'metadata' => [
                 'credential' => 'private-credential',
+            ],
+        ]);
+        ProviderRawPayload::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'payload_type' => 'business_profile_task_get_response',
+            'source_type' => 'BusinessProfileSyncRun',
+            'source_id' => $syncRun->id,
+            'external_task_id' => 'profile-json-task',
+            'payload_json' => [
+                'tasks' => [[
+                    'data' => ['function' => 'my_business_info'],
+                    'result' => [[
+                        'items' => [
+                            ['title' => 'Stored Profile', 'phone' => '+15555550123'],
+                        ],
+                    ]],
+                ]],
             ],
         ]);
 
@@ -386,9 +452,14 @@ class AdvancedMonitoringHistoryTablesTest extends FeatureTest
             ->getContent();
 
         $this->assertStringContainsString('"type": "google_profile_data_update"', $content);
+        $this->assertStringContainsString('"parent_record": {', $content);
+        $this->assertStringContainsString('"response_json": {', $content);
+        $this->assertStringContainsString('"response_data": {', $content);
         $this->assertStringContainsString('"profile_snapshot": {', $content);
         $this->assertStringContainsString('"rating": 4.6', $content);
         $this->assertStringContainsString('"review_count": 1200', $content);
+        $this->assertStringContainsString('Stored Profile', $content);
+        $this->assertStringContainsString('stored_profile_fields', $content);
         $this->assertStringContainsString('"public_metric": 44', $content);
         $this->assertStringContainsString('[redacted]', $content);
         $this->assertStringNotContainsString('secret-refresh', $content);
@@ -407,10 +478,27 @@ class AdvancedMonitoringHistoryTablesTest extends FeatureTest
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
             'status' => 'completed',
+            'task_id' => 'live-json-task',
             'last_checked_at' => now(),
             'metadata' => [
                 'result_count' => 2,
                 'access_token' => 'secret-access',
+            ],
+        ]);
+        ProviderRawPayload::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'payload_type' => 'location_seo_event_search_task_get_response',
+            'external_task_id' => 'live-json-task',
+            'payload_json' => [
+                'tasks' => [[
+                    'data' => ['keyword' => 'events near location'],
+                    'result' => [[
+                        'items' => [
+                            ['title' => 'Stored live event', 'url' => 'https://example.test/event'],
+                        ],
+                    ]],
+                ]],
             ],
         ]);
         $foreignLiveCheck = LocationSeoProviderTask::factory()->create();
@@ -426,8 +514,11 @@ class AdvancedMonitoringHistoryTablesTest extends FeatureTest
             ->getContent();
 
         $this->assertStringContainsString('"type": "google_live_check"', $content);
-        $this->assertStringContainsString('"parent": {', $content);
+        $this->assertStringContainsString('"parent_record": {', $content);
+        $this->assertStringContainsString('"response_json": {', $content);
+        $this->assertStringContainsString('"response_data": {', $content);
         $this->assertStringContainsString('"result_summary": "Google data found"', $content);
+        $this->assertStringContainsString('Stored live event', $content);
         $this->assertStringContainsString('[redacted]', $content);
         $this->assertStringNotContainsString('secret-access', $content);
 
@@ -438,6 +529,65 @@ class AdvancedMonitoringHistoryTablesTest extends FeatureTest
                 'record' => $foreignLiveCheck->id,
             ]))
             ->assertNotFound();
+    }
+
+    public function test_advanced_monitoring_json_reports_when_full_response_payload_is_not_stored(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $syncRun = ReviewSyncRun::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'raw_task_id' => 'missing-response-task',
+        ]);
+
+        $this->actingAs($user);
+
+        $content = $this->get(route('dashboard.advanced-monitoring.json', [
+            'tenant' => $tenant->uuid,
+            'type' => 'review-sync-run',
+            'record' => $syncRun->id,
+        ]))
+            ->assertSuccessful()
+            ->getContent();
+
+        $this->assertStringContainsString('No stored full response JSON found for this record.', $content);
+    }
+
+    public function test_advanced_monitoring_json_route_requires_authentication_and_authorization(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $syncRun = ReviewSyncRun::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+        ]);
+
+        $this->withExceptionHandling()
+            ->get(route('dashboard.advanced-monitoring.json', [
+                'tenant' => $tenant->uuid,
+                'type' => 'review-sync-run',
+                'record' => $syncRun->id,
+            ]))
+            ->assertRedirect();
+
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+
+        $this->actingAs($user);
+
+        $this->withExceptionHandling()
+            ->get(route('dashboard.advanced-monitoring.json', [
+                'tenant' => $tenant->uuid,
+                'type' => 'review-sync-run',
+                'record' => $syncRun->id,
+            ]))
+            ->assertForbidden();
     }
 
     /**

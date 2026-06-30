@@ -3,10 +3,11 @@
 ## Branch Status
 
 - Branch: `greplio/fix-review-request-non-livewire-csv-upload`
-- Latest verified pre-handoff commit: `95f0f84`
+- Latest documented commit: `021d971`
 - Before opening or merging the PR, confirm the current tip with `git rev-parse --short HEAD`.
 - Remote: `origin/greplio/fix-review-request-non-livewire-csv-upload`
 - Full suite at release-candidate handoff: `1228 passed`.
+- Living technical reference: `docs/greplio-technical-reference.md`. Update it with each Greplio behavior, navigation, permission, queue, provider, diagnostic, deployment, or UX change.
 
 ## Feature Summary
 
@@ -18,9 +19,13 @@
 - Orders, Subscriptions, and Payments live under the `Billing` navigation group below `Settings`.
 - Tenant-facing product help lives under `Documentation` > `How Greplio Works`. Keep it current when modules, setup order, safety copy, or navigation labels change.
 - Tenant dashboard UI conventions live in `docs/greplio-ui-conventions.md`; keep primary, secondary, tertiary, and danger actions consistent when changing Greplio pages.
+- Greplio technical implementation details live in `docs/greplio-technical-reference.md`; keep this current when adding or changing models, services, jobs, resources, commands, scheduler entries, safety rules, tests, or operational runbooks.
 - Connecting a Google location dispatches `BootstrapLocationMonitoringJob`, which bootstraps monitoring through `LocationBootstrapService`: latest 10 reviews, Google profile data import, SEO checks, local event discovery, SEO suggestions, notification defaults, review request templates, growth plan state, and recommended task generation where existing data supports it.
 - Monitoring settings are advanced and hidden from normal tenant navigation. Greplio monitors active connected locations daily by default.
 - DataForSEO review/profile processing is safe when pingbacks and `tasks_ready` polling overlap: jobs lock per task/run, skip completed runs, skip non-forced failed runs, and avoid duplicate automatic reply drafts for the same review.
+- Advanced Monitoring is an authorized settings page that links to Review Import History and Google Profile Data Updates; sync-history resources should not be surfaced as normal customer navigation.
+- Locations table focuses on operational status, latest Google profile rating, risk level, unanswered reviews, open alerts, and optional SEO/growth columns. Manual refresh actions are grouped, permission-aware, customer-safe, and rate-limited.
+- Reportable Reviews supports the manual Google policy workflow: details modal, original review link, suggested report note, suggested public response, CSV export, manual report status, mark reported, mark resolved, and bulk analyze/re-analyze/status actions.
 - Staging commands available: `greplio:staging-smoke-test` and `greplio:seed-demo-data`.
 - Billing docs: `docs/greplio-location-based-billing-audit.md` and `docs/greplio-location-based-pricing.md`.
 - Billing readiness command: `php artisan greplio:billing-readiness` and `php artisan greplio:billing-readiness --tenant=TENANT`.
@@ -99,6 +104,7 @@ Provider secrets and Lemon Squeezy variant IDs must be configured manually in ad
 - From address must not be `hello@example.com` in staging. If a mail job is DONE but not received, check SMTP provider logs, spam/junk, allowed sender/from address, SPF/DKIM/DMARC, port/encryption, and sender-domain alignment.
 - Review-request support resources remain intentionally hidden from primary navigation and are reached through campaign/settings flows.
 - Manual browser verification is still recommended for Filament table action menus, modal copy, and responsive layouts.
+- Keep `docs/greplio-technical-reference.md` updated in the same change set as any future Greplio implementation change.
 - Manual browser verification should confirm missing Google profile data shows `Waiting for Google profile data`, review rows are labeled as synced review data, SEO suggestions are advisory, and AI reply text is presented as a draft requiring human review.
 
 ## Manual QA Checklist

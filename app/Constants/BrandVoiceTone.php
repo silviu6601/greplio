@@ -6,6 +6,8 @@ class BrandVoiceTone
 {
     public const PROFESSIONAL = 'professional';
 
+    public const CALM_WARM_CASUAL_PROFESSIONAL = 'calm-warm-casual-professional';
+
     public const WARM = 'warm';
 
     public const FRIENDLY = 'friendly';
@@ -30,6 +32,7 @@ class BrandVoiceTone
     public static function options(): array
     {
         return [
+            self::CALM_WARM_CASUAL_PROFESSIONAL => __('Calm, warm, casual, professional'),
             self::PROFESSIONAL => __('Professional'),
             self::FRIENDLY => __('Friendly'),
             self::WARM => __('Warm'),
@@ -54,6 +57,7 @@ class BrandVoiceTone
         $lower = str($tone)->lower();
 
         return match (true) {
+            $lower->contains('calm') && $lower->contains('warm') && $lower->contains('casual') && $lower->contains('professional') => self::CALM_WARM_CASUAL_PROFESSIONAL,
             $lower->contains('premium') || $lower->contains('luxury') => self::PREMIUM,
             $lower->contains('friendly') => self::FRIENDLY,
             $lower->contains('warm') || $lower->contains('hospitality') => self::WARM,

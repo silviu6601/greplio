@@ -2,6 +2,8 @@
 
 Greplio tenant dashboard UI should reuse Filament and local SaaSykit patterns before adding page-specific styles. SaaSykit public Blade components are useful references for headings, button links, pills, layouts, and reusable sections, but most tenant dashboard screens should remain Filament-native so Livewire forms, tables, validation, actions, and authorization continue to behave consistently.
 
+Maintenance rule: when a Greplio UI change alters navigation, actions, table columns, labels, empty states, modal workflows, safety wording, or permission visibility, update this document and `docs/greplio-technical-reference.md` in the same change set.
+
 ## Component Reuse
 
 - Prefer Filament fields, sections, tables, actions, filters, and modals inside the tenant dashboard.

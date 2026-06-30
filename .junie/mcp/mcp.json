@@ -1,9 +1,9 @@
 {
     "mcpServers": {
         "laravel-boost": {
-            "command": "/Users/swilam/Library/Application Support/Herd/bin/php84",
+            "command": "/usr/bin/php8.5",
             "args": [
-                "/Users/swilam/Herd/saasykit/artisan",
+                "/root/project/greplio/artisan",
                 "boost:mcp"
             ]
         }

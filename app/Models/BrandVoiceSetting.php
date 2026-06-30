@@ -25,7 +25,7 @@ class BrandVoiceSetting extends Model
     ];
 
     protected $attributes = [
-        'tone' => BrandVoiceTone::PROFESSIONAL,
+        'tone' => BrandVoiceTone::CALM_WARM_CASUAL_PROFESSIONAL,
         'response_length_preference' => BrandVoiceResponseLength::MEDIUM,
     ];
 

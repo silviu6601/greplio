@@ -11,7 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('industry_onboarding_settings', function (Blueprint $table) {
+        if (Schema::hasColumn('industry_onboarding_settings', 'metadata')) {
+            return;
+        }
+
+        Schema::table('industry_onboarding_settings', function (Blueprint $table): void {
             $table->json('metadata')->nullable()->after('applied_at');
         });
     }
@@ -21,7 +25,11 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('industry_onboarding_settings', function (Blueprint $table) {
+        if (! Schema::hasColumn('industry_onboarding_settings', 'metadata')) {
+            return;
+        }
+
+        Schema::table('industry_onboarding_settings', function (Blueprint $table): void {
             $table->dropColumn('metadata');
         });
     }

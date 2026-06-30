@@ -18,6 +18,7 @@ use App\Models\Review;
 use App\Services\Greplio\BrandVoiceSettingsService;
 use App\Services\Greplio\ReviewReplyDraftService;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 class BrandVoiceSettingsTest extends FeatureTest
@@ -107,6 +108,7 @@ class BrandVoiceSettingsTest extends FeatureTest
             ->assertSee('Business type')
             ->assertSee('Greplio uses this to choose safer reply examples and review language.')
             ->assertSee('Tone')
+            ->assertSee('Calm, warm, casual, professional')
             ->assertSee('Response length')
             ->assertSee('Approved phrases')
             ->assertSee('Forbidden phrases')
@@ -181,6 +183,40 @@ class BrandVoiceSettingsTest extends FeatureTest
         $this->get($editUrl)
             ->assertSuccessful()
             ->assertSee('Brand Voice');
+    }
+
+    public function test_brand_voice_create_page_defaults_to_calm_warm_casual_professional_tone(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $this->assertArrayHasKey(BrandVoiceTone::CALM_WARM_CASUAL_PROFESSIONAL, BrandVoiceTone::options());
+
+        Livewire::test(CreateBrandVoiceSetting::class)
+            ->assertSchemaStateSet([
+                'tone' => BrandVoiceTone::CALM_WARM_CASUAL_PROFESSIONAL,
+            ]);
+    }
+
+    public function test_industry_onboarding_settings_support_metadata(): void
+    {
+        $tenant = $this->createTenant();
+
+        $this->assertTrue(Schema::hasColumn('industry_onboarding_settings', 'metadata'));
+
+        $setting = IndustryOnboardingSetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'metadata' => [
+                'source' => 'manually_selected',
+            ],
+        ]);
+
+        $this->assertSame(['source' => 'manually_selected'], $setting->refresh()->metadata);
     }
 
     public function test_authorized_tenant_admin_can_create_brand_voice_and_ai_draft_rules_together(): void

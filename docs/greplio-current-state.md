@@ -1,12 +1,12 @@
 # Greplio Current State
 
-Last inspected: 2026-06-08.
+Last inspected: 2026-06-25.
 
 Repository: `/root/project/greplio`
 
-Current branch: `greplio/project-status-docs`
+Current branch: `greplio/fix-review-request-non-livewire-csv-upload`
 
-Important state note: this repository has many uncommitted and untracked application changes. Treat this document as a snapshot of the working tree, not only the last committed code.
+Important state note: the working tree was clean when this document was refreshed. Treat `docs/greplio-technical-reference.md` as the living technical reference and update it whenever Greplio behavior, navigation, background processing, provider safety, permissions, diagnostics, or deployment steps change.
 
 ## 1. Product Summary
 
@@ -43,6 +43,15 @@ Important product areas already represented in code:
 - Industry onboarding settings.
 - Dashboard overview page and review operations widget.
 - Location SEO Growth Suggestions with AI/rule-based post packages, seasonal opportunities, local event discovery, growth plans, and diagnostics.
+
+Latest documented implementation update, 2026-06-25:
+
+- Locations table was simplified around customer-safe monitoring signals: location status, risk level, latest Google profile rating, unanswered reviews, open alerts, optional SEO/growth columns, and grouped row actions.
+- Location row actions now expose safe manual refresh actions for review monitoring and Google profile data, protected by tenant permissions and daily rate limiting.
+- Review Management navigation was tightened around Reviews, Reply Drafts, Risk Alerts, and Reportable Reviews.
+- Reportable Reviews now has a fuller manual workflow: details modal, policy reason, confidence, manual status, suggested report note, suggested public response, original review link, CSV export, bulk analyze/re-analyze, mark reported, mark resolved, and status update actions.
+- Review, risk alert, and reply draft tables now use customer-safe labels, safer empty states, grouped actions, and explicit reminders that drafts/suggestions are not posted publicly.
+- Advanced Monitoring is an authorized settings page that links to Review Import History and Google Profile Data Updates instead of exposing sync-history resources directly in the normal navigation.
 
 ## 2. SaaSykit Foundation Reused
 
@@ -633,7 +642,7 @@ Status: partial/skeleton.
 Evidence:
 
 - Twilio config exists in `config/services.php`.
-- `resources/views/emails/greplio/` and `app/Mail/Greplio/` are untracked in the working tree.
+- `resources/views/emails/greplio/` and `app/Mail/Greplio/` contain the current Greplio email foundations.
 - Review request assets exist.
 
 Known limitations:
@@ -1123,7 +1132,7 @@ php artisan test --compact
 Current known full-suite status:
 
 - Not run for this documentation-only inspection.
-- Because the working tree has extensive uncommitted/untracked code and migrations, run focused tests before building on any module and run the full suite before merging.
+- Run focused tests before building on any module and run the full suite before merging release-candidate work.
 
 ## 9. Configuration and Environment Variables
 
@@ -1330,61 +1339,55 @@ Security rule:
 
 ## 11. Recommended Next Build Order
 
-1. Stabilize the working tree into reviewable commits.
-   - Goal: separate already-built Greplio modules into safe commits/PRs.
-   - Likely affected: no code changes required, but review all dirty/untracked files.
-   - Tests: run focused tests by module before each commit.
-   - Why next: the current working tree is large and contains untracked migrations/code. Future implementation is risky until the baseline is committed or intentionally split.
-
-2. Verify migrations and tests in a disposable database.
-   - Goal: prove all untracked migrations apply cleanly and models/resources load.
+1. Verify migrations and tests in a disposable database.
+   - Goal: prove current migrations apply cleanly and models/resources load.
    - Likely affected: database migrations, factories, feature tests.
    - Tests: `php artisan test --compact` after focused failures are fixed.
-   - Why next: several core modules depend on untracked migrations.
+   - Why next: several core Greplio modules depend on the current database shape.
 
-3. Harden DataForSEO operational sync.
+2. Harden DataForSEO operational sync.
    - Goal: make pending/not-ready task handling production-observable.
    - Likely affected: `DataForSeoClient`, sync jobs, check commands, sync run resources, provider task tracking.
    - Tests: DataForSEO provider/job/sync tests.
    - Why next: most live data depends on DataForSEO until official Google integration exists.
 
-4. Add granular permissions for SEO, alerts, reportability, and growth plans.
+3. Add granular permissions for SEO, alerts, reportability, and growth plans.
    - Goal: avoid overloading `view locations`, `view reviews`, and `manage reviews`.
    - Likely affected: `TenancyPermissionConstants`, seeder, policies/resources, tests.
    - Tests: policy and Filament access tests.
    - Why next: current permissions are coarse and could block role design.
 
-5. Production QA for Location SEO OpenAI generation.
+4. Production QA for Location SEO OpenAI generation.
    - Goal: validate structured Responses API extraction, fallback reasons, provider upgrade behavior, and safe post packages.
    - Likely affected: `OpenAiLocationSeoGenerator`, `LocationSeoSuggestionService`, SEO commands/resources.
    - Tests: Location SEO service/expert/resource tests.
    - Why next: this is an active live issue area and user-facing growth value.
 
-6. Finish review request campaign workflow.
+5. Finish review request campaign workflow.
    - Goal: move from QR/assets foundation to real email/SMS request campaigns with compliance controls.
    - Likely affected: review request assets, mail classes/views, Twilio config/services, notification preferences.
    - Tests: request template, opt-out, send/dry-run tests with mocked providers.
    - Why next: it completes reputation growth loops without requiring Google write APIs.
 
-7. Add scheduled report delivery.
+6. Add scheduled report delivery.
    - Goal: email weekly/HQ reports to configured recipients.
    - Likely affected: weekly reports, mail views, scheduler, notification preferences.
    - Tests: report generation/export/mail tests.
    - Why next: HQ reporting is present but should become operational.
 
-8. Build official Google integration read-only first.
+7. Build official Google integration read-only first.
    - Goal: OAuth, account/location mapping, read-only sync diagnostics.
    - Likely affected: new provider classes, OAuth/Socialite if applicable, external identities, readiness resources.
    - Tests: mocked Google OAuth/API tests.
    - Why next: read-only official sync de-risks future publishing.
 
-9. Add optional manual-to-official reply publishing only after approval workflow is stable.
+8. Add optional manual-to-official reply publishing only after approval workflow is stable.
    - Goal: publish approved replies through official Google API when explicitly triggered.
    - Likely affected: reply provider capability service, manual publish workflow, Google provider, audit events.
    - Tests: no auto-publish tests, explicit publish tests with mocked Google API.
    - Why next: keep current safety guarantee while preparing future automation.
 
-10. Add dashboard performance/caching pass.
+9. Add dashboard performance/caching pass.
     - Goal: prevent N+1 and heavy aggregate queries on tenant dashboards.
     - Likely affected: Overview page, widgets, location table, scorecard service.
     - Tests: query-count/performance-oriented feature tests where practical.
@@ -1395,144 +1398,32 @@ Security rule:
 Current branch:
 
 ```text
-greplio/project-status-docs
+greplio/fix-review-request-non-livewire-csv-upload
 ```
 
 Latest commits:
 
 ```text
-34e1217 Fix OpenAI structured output for location SEO
-314f8a0 Fix location SEO AI generation and event fallback
-6686188 Generate full location SEO post packages
-86734a0 Handle mixed Greplio alert metadata safely
-cc29582 Harden review reportability events migration
-0b89fc6 Polish review reportability workflow
-579ada0 Fix reply draft quick actions and copy workflow
-b0a66e7 Improve manual review reply workflow UX
-b425fb0 Add review reply publish preparation workflow
-c147a6e Add tenant AI reply settings
-0add3bf Make AI reply grounding category agnostic
-f82ad6b Ground AI reply drafts in review context
+021d971 Refine Greplio reportable reviews UX
+60aba07 Refine Greplio review management UX
+4aafdbb Simplify Greplio locations table
+35e6604 Fix Greplio advanced monitoring navigation
+22071be Move Greplio sync history into advanced monitoring
 ```
 
-Dirty tracked files before this documentation file was added:
+Working tree state at refresh:
 
 ```text
-M app/Console/Commands/GreplioDoctorAiReplyCommand.php
-M app/Console/Commands/GreplioDoctorAiReplySettingsCommand.php
-M app/Console/Commands/GreplioTestAiReplyDraftCommand.php
-M app/Filament/Dashboard/Resources/BusinessProfileSnapshots/Pages/ListBusinessProfileSnapshots.php
-M app/Filament/Dashboard/Resources/BusinessProfileSnapshots/Tables/BusinessProfileSnapshotsTable.php
-M app/Filament/Dashboard/Resources/BusinessProfileSyncRuns/BusinessProfileSyncRunResource.php
-M app/Filament/Dashboard/Resources/LocationSeoSuggestions/LocationSeoSuggestionResource.php
-M app/Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php
-M app/Filament/Dashboard/Resources/ReviewReplyDrafts/Pages/ListReviewReplyDrafts.php
-M app/Filament/Dashboard/Resources/ReviewReplyDrafts/ReviewReplyDraftResource.php
-M app/Filament/Dashboard/Resources/ReviewRiskAlerts/ReviewRiskAlertResource.php
-M app/Filament/Dashboard/Resources/ReviewSyncRuns/ReviewSyncRunResource.php
-M app/Filament/Dashboard/Resources/WeeklyReports/Pages/ViewWeeklyReport.php
-M app/Filament/Dashboard/Resources/WeeklyReports/Schemas/WeeklyReportInfolist.php
-M app/Filament/Dashboard/Resources/WeeklyReports/Tables/WeeklyReportsTable.php
-M app/Models/BusinessProfileSnapshot.php
-M app/Models/Location.php
-M app/Models/Review.php
-M app/Models/Tenant.php
-M app/Providers/AppServiceProvider.php
-M app/Services/Greplio/AiReplySettingsResolver.php
-M app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php
-M app/Services/Greplio/ReviewReplyDraftService.php
-M app/Services/Greplio/ReviewReplyProviderCapabilityService.php
-M app/Services/Greplio/ReviewReplyPublishPreparationService.php
-M package-lock.json
-M resources/views/filament/dashboard/location-seo-suggestions/details.blade.php
-M resources/views/filament/dashboard/review-reply-drafts/quick-actions.blade.php
-M routes/console.php
-M tests/Feature/AiReplyDraftDiagnosticsTest.php
-M tests/Feature/AiReplySettingsTest.php
-M tests/Feature/DataForSeoReviewProviderTest.php
-M tests/Feature/ManualReviewReplyWorkflowTest.php
-M tests/Feature/ReviewReplyPublishPreparationTest.php
+Clean before this documentation update.
 ```
-
-Untracked files before this documentation file was added:
-
-```text
-app/Console/Commands/GreplioDoctorGoogleBusinessProfileCommand.php
-app/Console/Commands/GreplioDoctorGoogleReviewPoliciesCommand.php
-app/Console/Commands/GreplioMarkReviewReplyManuallyPublishedCommand.php
-app/Console/Commands/GreplioRefreshGoogleReviewPolicySourcesCommand.php
-app/Console/Commands/GreplioSeedLocationGrowthPlansCommand.php
-app/Console/Commands/GreplioSyncLocationSeoDataCommand.php
-app/Constants/ReviewReportStatus.php
-app/Constants/ReviewReportabilityCategory.php
-app/Constants/ReviewReportabilityConfidence.php
-app/Constants/ReviewReportabilityEventType.php
-app/Constants/ReviewReportabilityStatus.php
-app/Filament/Dashboard/Pages/Overview.php
-app/Filament/Dashboard/Resources/LocationGrowthPlans/
-app/Filament/Dashboard/Resources/LocationSeoEventOpportunities/
-app/Filament/Dashboard/Resources/LocationSeoSuggestions/Pages/
-app/Filament/Dashboard/Resources/ReviewReportabilityAnalyses/Pages/
-app/Mail/Greplio/
-app/Models/LocationBusinessPost.php
-app/Models/LocationGrowthPlan.php
-app/Models/LocationSeoEventOpportunity.php
-app/Models/LocationSeoProviderTask.php
-app/Models/LocationSeoSnapshot.php
-app/Models/LocationSeoSuggestionEvent.php
-app/Models/ReviewReportabilityAnalysis.php
-app/Models/ReviewReportabilityEvent.php
-app/Services/Greplio/BusinessProfileProviders/DataForSeoBusinessUpdatesProvider.php
-app/Services/Greplio/GoogleBusinessProfileReadinessService.php
-app/Services/Greplio/GoogleReviewPolicySourceService.php
-app/Services/Greplio/LocationSeoEvents/
-app/Services/Greplio/LocationSeoSnapshotService.php
-app/Services/Greplio/LocationSeoSuggestions/LocationSeoAiGeneratorInterface.php
-app/Services/Greplio/ReviewOriginalUrlService.php
-app/Services/Greplio/ReviewReplies/OpenAiReviewReplyDiagnostics.php
-app/Services/Greplio/ReviewReplyManualPublishService.php
-app/Services/Greplio/ReviewReportability/DeterministicReviewReportabilityAnalyzer.php
-app/Services/Greplio/ReviewReportability/ReviewReportabilityAnalyzerInterface.php
-database/factories/LocationBusinessPostFactory.php
-database/factories/LocationGrowthPlanFactory.php
-database/factories/LocationSeoEventOpportunityFactory.php
-database/factories/LocationSeoProviderTaskFactory.php
-database/factories/LocationSeoSnapshotFactory.php
-database/factories/LocationSeoSuggestionEventFactory.php
-database/factories/ReviewReportabilityAnalysisFactory.php
-database/factories/ReviewReportabilityEventFactory.php
-database/migrations/2026_06_07_200903_create_review_reportability_analyses_table.php
-database/migrations/2026_06_08_030000_create_location_seo_growth_suggestions_tables.php
-database/migrations/2026_06_08_094014_create_location_seo_provider_tasks_table.php
-resources/views/emails/greplio/
-resources/views/filament/dashboard/pages/overview.blade.php
-resources/views/filament/dashboard/review-reply-drafts/manual-reply-copy-field.blade.php
-resources/views/filament/dashboard/review-reportability/details.blade.php
-resources/views/greplio/hq-reports/
-tests/Feature/DailySyncScheduleTest.php
-tests/Feature/GoogleBusinessProfileReadinessTest.php
-tests/Feature/GoogleReviewPolicySourceTest.php
-tests/Feature/HqReportExportTest.php
-tests/Feature/LocationSeoSnapshotServiceTest.php
-tests/Feature/OverviewPageTest.php
-tests/Feature/TableBulkActionsTest.php
-```
-
-After this task, `docs/greplio-current-state.md` is also an untracked documentation file unless it is staged/committed later.
-
-Warnings:
-
-- There are extensive uncommitted application changes.
-- `package-lock.json` is modified and appears unrelated to this documentation task.
-- Several migrations and models are untracked. Do not run production migrations until these are reviewed, tested, and committed intentionally.
 
 ## 13. Developer Handoff Summary
 
 Safe to build next:
 
-- Stabilize and commit the current Greplio working tree in small module-based slices.
+- Keep `docs/greplio-technical-reference.md` current as the canonical implementation reference.
 - Run focused tests for the module being touched.
-- Continue hardening DataForSEO async sync, Location SEO OpenAI generation, reportability, manual reply workflows, and dashboard reporting.
+- Continue hardening DataForSEO async sync, reportability, manual reply workflows, review requests, Location SEO, and dashboard reporting.
 
 Do not touch casually:
 
@@ -1561,4 +1452,4 @@ Security reminders:
 
 Recommended immediate next implementation slice:
 
-Stabilize the current working tree and run focused tests around Location SEO, review reportability, and manual reply publishing. These modules have many untracked files and recent live fixes; proving their migrations, factories, resources, commands, and tests work together should come before adding another large feature.
+Run the focused tests for the next touched module before adding another large feature. The highest-value next checks are around reportability, manual reply workflows, review requests, Location SEO, and dashboard performance because these are the most customer-visible operational surfaces.
