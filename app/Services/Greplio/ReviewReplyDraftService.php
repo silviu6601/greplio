@@ -49,6 +49,19 @@ class ReviewReplyDraftService
         'artificial intelligence',
     ];
 
+    /**
+     * @var array<int, string>
+     */
+    private array $genericReplyDetailTerms = [
+        'experience',
+        'feedback',
+        'general',
+        'overall',
+        'review',
+        'visit',
+        'your experience',
+    ];
+
     public function __construct(
         private BrandVoiceSettingsService $brandVoiceSettingsService,
         private ReviewReplyGeneratorResolver $reviewReplyGeneratorResolver,
@@ -342,6 +355,38 @@ class ReviewReplyDraftService
         return $this->createDraftForReview($draft->review, ['force' => true]) ?? $draft->refresh();
     }
 
+    public function shouldRegenerateLowQualityDraft(ReviewReplyDraft $draft): bool
+    {
+        $draft->loadMissing(['review', 'events']);
+
+        if ($draft->review === null || $draft->publish_status === ReviewReplyPublishStatus::PUBLISHED) {
+            return false;
+        }
+
+        if ($draft->events->contains(fn (ReviewReplyDraftEvent $event): bool => $event->event_type === ReviewReplyDraftEventType::DRAFT_EDITED)) {
+            return false;
+        }
+
+        $draftText = mb_strtolower(trim((string) $draft->draft_text));
+
+        if ($draftText === '') {
+            return true;
+        }
+
+        foreach ([
+            "we're glad you enjoyed your experience",
+            'we are sorry the experience affected your visit',
+            'the general',
+            'needs approval',
+        ] as $pattern) {
+            if (str_contains($draftText, $pattern)) {
+                return true;
+            }
+        }
+
+        return $this->isNearDuplicateForLocation($draft->draft_text, $draft->review);
+    }
+
     /**
      * @throws AuthorizationException
      */
@@ -564,6 +609,7 @@ class ReviewReplyDraftService
             $groundingDiagnostics = $result->provider === 'openai_v2'
                 ? $this->groundingDiagnostics($draftText, $input)
                 : $this->emptyGroundingDiagnostics();
+            $qualityFailures = $this->qualityFailures($draftText, $review, $input, $groundingDiagnostics);
 
             if (
                 $result->provider === 'openai_v2'
@@ -571,13 +617,16 @@ class ReviewReplyDraftService
                     $this->aiDraftShouldFallback($result->draftText, $input)
                     || $this->aiDraftShouldFallback($draftText, $input)
                     || count($groundingDiagnostics['unsupported_terms']) > 0
+                    || $qualityFailures !== []
                 )
             ) {
                 throw new OpenAiReviewReplyGenerationException(
-                    fallbackReason: count($groundingDiagnostics['unsupported_terms']) > 0 ? 'openai_unsupported_details' : 'openai_unsafe_response',
+                    fallbackReason: count($groundingDiagnostics['unsupported_terms']) > 0
+                        ? 'openai_unsupported_details'
+                        : (in_array('near_duplicate', $qualityFailures, true) ? 'openai_near_duplicate' : 'openai_unsafe_response'),
                     safeMessage: count($groundingDiagnostics['unsupported_terms']) > 0
                         ? 'OpenAI returned text with unsupported business details.'
-                        : 'OpenAI returned text that failed reply draft safety checks.',
+                        : 'OpenAI returned text that failed reply draft quality checks.',
                     unsupportedTerms: $groundingDiagnostics['unsupported_terms'],
                 );
             }
@@ -608,6 +657,11 @@ class ReviewReplyDraftService
             $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
             $aiAttempted = $aiAttempted || $provider->providerSlug() !== 'rule_based_v1';
             $fallbackUsed = true;
+            $fallbackGrounding = $this->groundingDiagnostics($draftText, $input);
+
+            if ($this->qualityFailures($draftText, $review, $input, $fallbackGrounding) !== []) {
+                $draftText = $this->sanitize($this->safeSimpleFallbackDraft($input), $brandVoice, $aiReplySettings);
+            }
         }
 
         return [
@@ -703,6 +757,13 @@ class ReviewReplyDraftService
                 'seo_terms' => [],
             ]
             : $this->reviewReplySeoContextService->contextFor($review->location, $analysisResult, $review);
+        $detailSupport = $this->supportedReplyDetails($review, $analysisResult);
+        $hasWrittenReview = $this->hasWrittenReview($review);
+        $filteredTopics = $this->filterGroundedReplyTerms($analysisResult?->topics ?? [], $detailSupport['grounding_text'], $detailSupport['highlight_text']);
+        $filteredComplaintCategories = $this->filterGroundedReplyTerms($analysisResult?->complaint_categories ?? [], $detailSupport['grounding_text'], $detailSupport['highlight_text']);
+        $filteredPraiseCategories = $this->filterGroundedReplyTerms($analysisResult?->praise_categories ?? [], $detailSupport['grounding_text'], $detailSupport['highlight_text']);
+        $reviewMode = $this->reviewMode($review, $analysisResult, $hasWrittenReview, $detailSupport['positive'], $detailSupport['negative']);
+        $preserveTerms = $this->preserveTerms($review, $seoContext);
 
         return new ReviewReplyGenerationInput(
             tenantId: (int) $review->tenant_id,
@@ -724,10 +785,14 @@ class ReviewReplyDraftService
             groundedReviewTerms: $seoContext['grounded_review_terms'],
             safeBusinessTerms: $seoContext['safe_business_terms'],
             seoTerms: $seoContext['seo_terms'],
+            supportedDetails: $detailSupport['all'],
+            supportedPositiveDetails: $detailSupport['positive'],
+            supportedNegativeDetails: $detailSupport['negative'],
+            preserveTerms: $preserveTerms,
             replyNeeded: (bool) ($analysisResult?->reply_needed ?? true),
-            topics: $this->safeStringList($analysisResult?->topics ?? []),
-            complaintCategories: $this->safeStringList($analysisResult?->complaint_categories ?? []),
-            praiseCategories: $this->safeStringList($analysisResult?->praise_categories ?? []),
+            topics: $filteredTopics,
+            complaintCategories: $filteredComplaintCategories,
+            praiseCategories: $filteredPraiseCategories,
             reviewHighlights: $this->safeArray($analysisResult?->review_highlights ?? []),
             hasOwnerAnswer: $this->reviewHasOwnerAnswer($review),
             recommendedAction: $this->safeText($analysisResult?->recommended_action),
@@ -743,6 +808,8 @@ class ReviewReplyDraftService
             aiMaxLength: $aiReplySettings->maxLength,
             seoMode: $aiReplySettings->seoMode,
             language: $this->safeText($analysisResult?->detected_language ?? $review->original_language),
+            hasWrittenReview: $hasWrittenReview,
+            reviewMode: $reviewMode,
             requiresApproval: $requiresApproval,
             replyStrategy: $strategy,
         );
@@ -788,6 +855,17 @@ class ReviewReplyDraftService
         $value = preg_replace('/\s+/', ' ', $value) ?? $value;
 
         return trim(Str::limit($value, 1200, ''));
+    }
+
+    private function hasWrittenReview(Review $review): bool
+    {
+        $text = trim((string) ($review->review_text ?: $review->original_review_text ?: ''));
+
+        if ($text === '') {
+            return false;
+        }
+
+        return preg_match('/\p{L}|\p{N}/u', $text) === 1;
     }
 
     /**
@@ -1260,11 +1338,11 @@ class ReviewReplyDraftService
 
     private function normalizedWordsText(string $value): string
     {
+        $value = mb_strtolower($value);
         $value = Str::of($value)
-            ->lower()
             ->replace('_', ' ')
             ->replaceMatches('/https?:\/\/\S+/i', ' ')
-            ->replaceMatches('/[^a-z0-9]+/', ' ')
+            ->replaceMatches('/[^\p{L}\p{N}]+/u', ' ')
             ->squish()
             ->toString();
 
@@ -1276,18 +1354,336 @@ class ReviewReplyDraftService
      */
     private function wordSet(string $value): array
     {
-        preg_match_all('/[a-z0-9]+/', $value, $matches);
+        preg_match_all('/[\p{L}\p{N}]+/u', $value, $matches);
 
         return array_fill_keys($matches[0] ?? [], true);
     }
 
     private function simpleStem(string $word): string
     {
-        if (strlen($word) > 3 && str_ends_with($word, 's')) {
-            return substr($word, 0, -1);
+        if (mb_strlen($word) > 3 && str_ends_with($word, 's')) {
+            return mb_substr($word, 0, -1);
         }
 
         return $word;
+    }
+
+    /**
+     * @return array{all: array<int, string>, positive: array<int, string>, negative: array<int, string>, grounding_text: string, highlight_text: string}
+     */
+    private function supportedReplyDetails(Review $review, ?ReviewAnalysisResult $analysisResult): array
+    {
+        $groundingText = $this->normalizedWordsText(implode(' ', array_filter([
+            $review->review_text,
+            $review->original_review_text,
+        ])));
+        $highlightText = $this->normalizedWordsText(implode(' ', $this->flattenStringValues($analysisResult?->review_highlights ?? [])));
+        $positive = array_merge(
+            $this->highlightTermsByAssessment($analysisResult?->review_highlights ?? [], ['positive']),
+            $this->filterGroundedReplyTerms($analysisResult?->praise_categories ?? [], $groundingText, $highlightText),
+            $this->filterGroundedReplyTerms($analysisResult?->topics ?? [], $groundingText, $highlightText),
+        );
+        $negative = array_merge(
+            $this->highlightTermsByAssessment($analysisResult?->review_highlights ?? [], ['negative', 'mixed']),
+            $this->filterGroundedReplyTerms($analysisResult?->complaint_categories ?? [], $groundingText, $highlightText),
+            (($analysisResult?->sentiment ?? $review->sentiment) === 'negative' || in_array($analysisResult?->risk_level, ['medium', 'high', 'critical'], true))
+                ? $this->filterGroundedReplyTerms($analysisResult?->topics ?? [], $groundingText, $highlightText)
+                : [],
+        );
+        $all = array_merge(
+            $positive,
+            $negative,
+            $this->filterGroundedReplyTerms(
+                $this->highlightTermsByAssessment($analysisResult?->review_highlights ?? [], ['positive', 'negative', 'mixed']),
+                $groundingText,
+                $highlightText,
+                false,
+            ),
+        );
+
+        return [
+            'all' => $this->uniqueReplyTerms($all),
+            'positive' => $this->uniqueReplyTerms($positive),
+            'negative' => $this->uniqueReplyTerms($negative),
+            'grounding_text' => $groundingText,
+            'highlight_text' => $highlightText,
+        ];
+    }
+
+    /**
+     * @param  array<int, mixed>  $terms
+     * @return array<int, string>
+     */
+    private function filterGroundedReplyTerms(array $terms, string $groundingText, string $highlightText, bool $requireGrounding = true): array
+    {
+        $filtered = [];
+
+        foreach ($terms as $term) {
+            $cleaned = $this->cleanReplyDetailTerm(is_scalar($term) ? (string) $term : null);
+
+            if ($cleaned === null) {
+                continue;
+            }
+
+            if ($requireGrounding && ! $this->replyTermIsGrounded($cleaned, $groundingText, $highlightText)) {
+                continue;
+            }
+
+            $filtered[] = $cleaned;
+        }
+
+        return $this->uniqueReplyTerms($filtered);
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $highlights
+     * @param  array<int, string>  $assessments
+     * @return array<int, string>
+     */
+    private function highlightTermsByAssessment(array $highlights, array $assessments): array
+    {
+        $terms = [];
+
+        foreach ($highlights as $highlight) {
+            if (! is_array($highlight)) {
+                continue;
+            }
+
+            $assessment = isset($highlight['assessment']) ? mb_strtolower((string) $highlight['assessment']) : null;
+
+            if ($assessment === null || ! in_array($assessment, $assessments, true)) {
+                continue;
+            }
+
+            foreach (['feature', 'topic', 'category'] as $key) {
+                $cleaned = $this->cleanReplyDetailTerm(isset($highlight[$key]) ? (string) $highlight[$key] : null);
+
+                if ($cleaned !== null) {
+                    $terms[] = $cleaned;
+                }
+            }
+        }
+
+        return $this->uniqueReplyTerms($terms);
+    }
+
+    private function cleanReplyDetailTerm(?string $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        $term = str($value)
+            ->replace('_', ' ')
+            ->replaceMatches('/https?:\/\/\S+/i', '')
+            ->replaceMatches('/[^\p{L}\p{N}& \'-]/u', ' ')
+            ->squish()
+            ->toString();
+
+        preg_match_all('/[\p{L}\p{N}]+/u', $term, $matches);
+
+        if (! filled($term) || count($matches[0] ?? []) > 4) {
+            return null;
+        }
+
+        $lower = mb_strtolower($term);
+
+        if (in_array($lower, $this->genericReplyDetailTerms, true) || str_contains($lower, 'profile') || str_contains($lower, 'token')) {
+            return null;
+        }
+
+        return $term;
+    }
+
+    private function replyTermIsGrounded(string $term, string $groundingText, string $highlightText): bool
+    {
+        $normalizedTerm = $this->normalizedWordsText($term);
+
+        if ($normalizedTerm === '') {
+            return false;
+        }
+
+        if (str_contains($groundingText, $normalizedTerm) || str_contains($highlightText, $normalizedTerm)) {
+            return true;
+        }
+
+        $termWords = array_keys($this->wordSet($normalizedTerm));
+        $groundingWords = $this->wordSet($groundingText.' '.$highlightText);
+
+        foreach ($termWords as $termWord) {
+            if (! isset($groundingWords[$termWord])) {
+                return false;
+            }
+        }
+
+        return $termWords !== [];
+    }
+
+    /**
+     * @param  array<int, string>  $terms
+     * @return array<int, string>
+     */
+    private function uniqueReplyTerms(array $terms): array
+    {
+        $unique = [];
+
+        foreach ($terms as $term) {
+            $key = mb_strtolower(trim($term));
+
+            if ($key === '' || array_key_exists($key, $unique)) {
+                continue;
+            }
+
+            $unique[$key] = $term;
+        }
+
+        return array_values($unique);
+    }
+
+    /**
+     * @param  array<int, string>  $positiveDetails
+     * @param  array<int, string>  $negativeDetails
+     */
+    private function reviewMode(Review $review, ?ReviewAnalysisResult $analysisResult, bool $hasWrittenReview, array $positiveDetails, array $negativeDetails): string
+    {
+        if (! $hasWrittenReview) {
+            return (int) ($review->rating ?? 0) >= 4 ? 'rating_only_positive' : 'rating_only_negative';
+        }
+
+        if ($positiveDetails !== [] && $negativeDetails !== [] && (int) ($review->rating ?? 0) >= 3) {
+            return 'mixed_written';
+        }
+
+        if (($analysisResult?->sentiment ?? $review->sentiment) === 'positive' || (int) ($review->rating ?? 0) >= 4) {
+            return 'positive_written';
+        }
+
+        return 'negative_written';
+    }
+
+    /**
+     * @param  array{business_name: ?string, city: ?string, state: ?string, country: ?string, business_categories: array<int, string>, grounded_review_terms: array<int, string>, safe_business_terms: array<int, string>, seo_terms: array<int, string>}  $seoContext
+     * @return array<int, string>
+     */
+    private function preserveTerms(Review $review, array $seoContext): array
+    {
+        return $this->uniqueReplyTerms(array_values(array_filter([
+            $review->location?->name,
+            $seoContext['business_name'],
+            $seoContext['city'],
+            $seoContext['state'],
+            $seoContext['country'],
+        ], fn (?string $value): bool => filled($value))));
+    }
+
+    /**
+     * @param  array{unsupported_terms: array<int, string>, seo_terms_used: array<int, string>, soft_unsupported_terms: array<int, string>, grounding_warnings: array<int, string>}  $groundingDiagnostics
+     * @return array<int, string>
+     */
+    private function qualityFailures(string $draftText, Review $review, ReviewReplyGenerationInput $input, array $groundingDiagnostics): array
+    {
+        $failures = [];
+
+        if (preg_match('/\bthe general\b/i', $draftText) === 1 || preg_match('/\bneeds approval\b/i', $draftText) === 1) {
+            $failures[] = 'broken_placeholder';
+        }
+
+        if ($groundingDiagnostics['unsupported_terms'] !== []) {
+            $failures[] = 'unsupported_terms';
+        }
+
+        if ($this->hasDiacriticsPreservationIssue($draftText, $input->preserveTerms)) {
+            $failures[] = 'diacritics';
+        }
+
+        if ($this->isNearDuplicateForLocation($draftText, $review)) {
+            $failures[] = 'near_duplicate';
+        }
+
+        return array_values(array_unique($failures));
+    }
+
+    /**
+     * @param  array<int, string>  $preserveTerms
+     */
+    private function hasDiacriticsPreservationIssue(string $draftText, array $preserveTerms): bool
+    {
+        foreach ($preserveTerms as $term) {
+            if (Str::ascii($term) === $term) {
+                continue;
+            }
+
+            if (stripos($draftText, $term) !== false) {
+                continue;
+            }
+
+            if (stripos($draftText, Str::ascii($term)) !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isNearDuplicateForLocation(string $draftText, Review $review): bool
+    {
+        $normalizedCurrent = $this->normalizedDuplicateText($draftText);
+
+        if ($normalizedCurrent === '') {
+            return false;
+        }
+
+        $recentDrafts = ReviewReplyDraft::query()
+            ->where('tenant_id', $review->tenant_id)
+            ->where('location_id', $review->location_id)
+            ->where('review_id', '!=', $review->id)
+            ->latest('id')
+            ->limit(15)
+            ->pluck('draft_text');
+
+        foreach ($recentDrafts as $recentDraft) {
+            $normalizedRecent = $this->normalizedDuplicateText((string) $recentDraft);
+
+            if ($normalizedRecent === '') {
+                continue;
+            }
+
+            similar_text($normalizedCurrent, $normalizedRecent, $percent);
+
+            if ($percent >= 92.0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function normalizedDuplicateText(string $value): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($value)) ?? ''));
+    }
+
+    private function safeSimpleFallbackDraft(ReviewReplyGenerationInput $input): string
+    {
+        $isRomanian = str_starts_with(strtolower((string) ($input->language ?? $input->originalLanguage ?? '')), 'ro');
+
+        return match ($input->reviewMode) {
+            'rating_only_positive' => $isRomanian
+                ? 'Mulțumim pentru recenzie și pentru nota oferită.'
+                : 'Thank you for the review and for taking the time to rate us.',
+            'rating_only_negative' => $isRomanian
+                ? 'Vă mulțumim pentru feedback. Ne pare rău că nu a fost o experiență mai bună. Dacă doriți, ne puteți trimite mai multe detalii.'
+                : 'Thank you for the feedback. We are sorry we did not earn a better experience. If you are open to it, please share a few more details with our team.',
+            'mixed_written' => $isRomanian
+                ? 'Mulțumim pentru feedback. Ne bucurăm pentru aspectele apreciate și ne pare rău pentru partea care nu a fost la nivelul așteptărilor.'
+                : 'Thank you for the feedback. We appreciate the positive note and are sorry part of the experience did not meet expectations.',
+            'positive_written' => $isRomanian
+                ? 'Mulțumim pentru recenzie și pentru cuvintele frumoase.'
+                : 'Thank you for the kind review. We appreciate you taking the time to share it.',
+            default => $isRomanian
+                ? 'Mulțumim pentru feedback. Ne pare rău că nu a fost o experiență mai bună.'
+                : 'Thank you for the feedback. We are sorry we did not earn a better experience.',
+        };
     }
 
     private function reviewHasOwnerAnswer(Review $review): bool

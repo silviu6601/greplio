@@ -6,6 +6,17 @@ use App\Services\Greplio\ReviewReplies\Contracts\ReviewReplyGeneratorInterface;
 
 class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
 {
+    /**
+     * @var array<int, string>
+     */
+    private array $genericTerms = [
+        'experience',
+        'feedback',
+        'general',
+        'review',
+        'visit',
+    ];
+
     public function providerSlug(): string
     {
         return 'rule_based_v1';
@@ -13,20 +24,26 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     public function generate(ReviewReplyGenerationInput $input): ReviewReplyGenerationResult
     {
-        $topic = $this->humanizedFirst($input->topics);
-        $complaint = $this->humanizedFirst($input->complaintCategories);
-        $praise = $this->humanizedFirst($input->praiseCategories);
-        $highlight = $this->humanizedFirst($this->highlightTopics($input->reviewHighlights));
-        $safeTopic = $praise ?: $complaint ?: $topic ?: $highlight;
         $businessName = $this->safeBusinessName($input->businessName ?? $input->locationName);
+        $positiveDetails = $this->cleanDetails($input->supportedPositiveDetails);
+        $negativeDetails = $this->cleanDetails($input->supportedNegativeDetails);
+        $allDetails = $this->cleanDetails($input->supportedDetails);
+        $variant = $input->reviewId % 3;
+        $isRomanian = str_starts_with(strtolower((string) ($input->language ?? $input->originalLanguage ?? '')), 'ro');
 
         $draft = match ($input->replyStrategy) {
-            'deescalate_risk' => 'Thank you for bringing this to our attention. We are sorry to hear about your experience. We would like the right team to review this carefully and follow up through the appropriate channel.',
-            'address_complaint' => $this->negativeDraft($safeTopic, $businessName),
-            'thank_positive' => $this->positiveDraft($safeTopic, $businessName),
-            'invite_follow_up' => 'Thank you for taking the time to share your feedback. We appreciate hearing about your experience and will share it with the local team.',
-            'acknowledge_owner_replied' => 'Thank you again for sharing your feedback. Our team has already responded and appreciates the opportunity to follow up.',
-            default => 'Thank you for taking the time to share your feedback. We appreciate hearing about your experience.',
+            'deescalate_risk' => $isRomanian
+                ? 'Vă mulțumim că ne-ați semnalat acest lucru. Ne pare rău pentru situația descrisă. Echipa potrivită poate analiza mesajul și continua discuția pe canalul adecvat.'
+                : 'Thank you for bringing this to our attention. We are sorry to hear about this experience. We would like the right team to review it carefully and follow up through the appropriate channel.',
+            'address_complaint' => $this->negativeDraft($input, $businessName, $positiveDetails, $negativeDetails, $allDetails, $variant, $isRomanian),
+            'thank_positive' => $this->positiveDraft($input, $businessName, $positiveDetails, $allDetails, $variant, $isRomanian),
+            'invite_follow_up' => $this->followUpDraft($input, $businessName, $variant, $isRomanian),
+            'acknowledge_owner_replied' => $isRomanian
+                ? 'Vă mulțumim încă o dată pentru feedback. Echipa noastră a răspuns deja și apreciază ocazia de a continua discuția.'
+                : 'Thank you again for sharing your feedback. Our team has already responded and appreciates the opportunity to follow up.',
+            default => $isRomanian
+                ? 'Vă mulțumim că v-ați făcut timp să ne scrieți.'
+                : 'Thank you for taking the time to share your feedback.',
         };
 
         return new ReviewReplyGenerationResult(
@@ -42,77 +59,118 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
     }
 
     /**
-     * @param  array<int, mixed>  $values
+     * @param  array<int, string>  $positiveDetails
+     * @param  array<int, string>  $allDetails
      */
-    private function humanizedFirst(array $values): ?string
+    private function positiveDraft(ReviewReplyGenerationInput $input, ?string $businessName, array $positiveDetails, array $allDetails, int $variant, bool $isRomanian): string
     {
-        $value = collect($values)->first(fn (mixed $item): bool => filled($item));
+        if (! $input->hasWrittenReview) {
+            return $this->ratingOnlyPositiveDraft($businessName, $variant, $isRomanian);
+        }
 
-        return filled($value) ? str((string) $value)->replace('_', ' ')->lower()->toString() : null;
+        $details = array_slice($positiveDetails !== [] ? $positiveDetails : $allDetails, 0, 2);
+        $detailText = $this->joinDetails($details, $isRomanian ? 'și' : 'and');
+
+        if ($isRomanian) {
+            return match (true) {
+                $businessName !== null && $detailText !== null && $variant === 0 => "Mulțumim pentru recenzia frumoasă despre {$businessName}. Ne bucurăm că v-au plăcut {$detailText}.",
+                $businessName !== null && $detailText !== null => "Vă mulțumim că ați ales {$businessName}. Apreciem că ați menționat {$detailText}.",
+                $detailText !== null => "Mulțumim pentru recenzie. Ne bucurăm că v-au plăcut {$detailText}.",
+                $businessName !== null => "Mulțumim pentru recenzie și pentru vizita la {$businessName}.",
+                default => 'Mulțumim pentru recenzie și pentru cuvintele frumoase.',
+            };
+        }
+
+        return match (true) {
+            $businessName !== null && $detailText !== null && $variant === 0 => "Thank you for the kind review of {$businessName}. We are glad the {$detailText} stood out.",
+            $businessName !== null && $detailText !== null => "Thank you for choosing {$businessName}. We appreciate your note about the {$detailText}.",
+            $detailText !== null => "Thank you for the kind review. We are glad the {$detailText} stood out.",
+            $businessName !== null => "Thank you for the kind review of {$businessName}. We appreciate you taking the time to share it.",
+            default => 'Thank you for the kind review. We appreciate you taking the time to share it.',
+        };
     }
 
     /**
-     * @param  array<int, mixed>  $highlights
-     * @return array<int, string>
+     * @param  array<int, string>  $positiveDetails
+     * @param  array<int, string>  $negativeDetails
+     * @param  array<int, string>  $allDetails
      */
-    private function highlightTopics(array $highlights): array
+    private function negativeDraft(ReviewReplyGenerationInput $input, ?string $businessName, array $positiveDetails, array $negativeDetails, array $allDetails, int $variant, bool $isRomanian): string
     {
-        $topics = [];
+        if (! $input->hasWrittenReview) {
+            return $this->ratingOnlyNegativeDraft($businessName, $variant, $isRomanian);
+        }
 
-        foreach ($highlights as $highlight) {
-            if (! is_array($highlight)) {
-                continue;
+        $negativeDetail = $negativeDetails[0] ?? $allDetails[0] ?? null;
+        $positiveDetail = $positiveDetails[0] ?? null;
+        $isMixed = $positiveDetail !== null && $negativeDetail !== null && $positiveDetail !== $negativeDetail && (int) ($input->rating ?? 0) >= 3;
+
+        if ($isRomanian) {
+            if ($isMixed) {
+                return "Mulțumim că ați menționat {$positiveDetail}. Ne pare rău că {$negativeDetail} nu a fost la același nivel. Dacă doriți, ne puteți trimite mai multe detalii.";
             }
 
-            foreach (['feature', 'topic', 'category'] as $key) {
-                if (filled($highlight[$key] ?? null)) {
-                    $topics[] = (string) $highlight[$key];
-                }
+            if ($negativeDetail !== null) {
+                return match (true) {
+                    $businessName !== null && $variant === 0 => "Vă mulțumim pentru feedback despre {$businessName}. Ne pare rău pentru {$negativeDetail}. Dacă doriți, ne puteți trimite mai multe detalii pentru a înțelege mai bine situația.",
+                    default => "Mulțumim pentru feedback. Ne pare rău pentru {$negativeDetail}. Dacă doriți, ne puteți trimite mai multe detalii pentru a înțelege mai bine situația.",
+                };
             }
+
+            return 'Mulțumim pentru feedback. Ne pare rău că experiența nu a fost cea dorită. Dacă doriți, ne puteți trimite mai multe detalii.';
         }
 
-        return $topics;
+        if ($isMixed) {
+            return "Thank you for mentioning the {$positiveDetail}. We are sorry the {$negativeDetail} did not meet expectations. If you are open to it, please share a few more details with our team.";
+        }
+
+        if ($negativeDetail !== null) {
+            return match (true) {
+                $businessName !== null && $variant === 0 => "Thank you for sharing this feedback about {$businessName}. We are sorry the {$negativeDetail} missed the mark. If you are open to it, please share a few more details with our team.",
+                default => "Thank you for sharing this feedback. We are sorry the {$negativeDetail} missed the mark. If you are open to it, please share a few more details with our team.",
+            };
+        }
+
+        return 'Thank you for sharing this feedback. We are sorry we missed the mark. If you are open to it, please share a few more details with our team.';
     }
 
-    private function positiveDraft(?string $topic, ?string $businessName): string
+    private function followUpDraft(ReviewReplyGenerationInput $input, ?string $businessName, int $variant, bool $isRomanian): string
     {
-        $enjoyedPhrase = $this->positiveEnjoyedPhrase($topic);
-
-        if ($topic !== null && $businessName !== null) {
-            return "Thank you for the kind review. We're glad you enjoyed {$enjoyedPhrase} at {$businessName}, and we appreciate you sharing your experience.";
+        if ($input->hasWrittenReview) {
+            return $this->negativeDraft($input, $businessName, [], [], $this->cleanDetails($input->supportedDetails), $variant, $isRomanian);
         }
 
-        if ($businessName !== null) {
-            return "Thank you for the kind review. We're glad you enjoyed your visit to {$businessName}, and we appreciate you taking the time to share it.";
-        }
-
-        if ($topic !== null) {
-            return "Thank you for the kind review. We're glad you enjoyed {$enjoyedPhrase}, and we appreciate you sharing your experience.";
-        }
-
-        return "Thank you for the kind review. We're glad you enjoyed your visit, and we appreciate you taking the time to share it.";
+        return $this->ratingOnlyNegativeDraft($businessName, $variant, $isRomanian);
     }
 
-    private function negativeDraft(?string $topic, ?string $businessName): string
+    private function ratingOnlyPositiveDraft(?string $businessName, int $variant, bool $isRomanian): string
     {
-        if ($topic !== null && $businessName !== null) {
-            return "Thank you for sharing your feedback. We are sorry {$topic} affected your visit to {$businessName}. We will share this with the local team so they can keep improving the experience.";
+        if ($isRomanian) {
+            return match (true) {
+                $businessName !== null && $variant === 0 => "Mulțumim pentru recenzie și pentru nota oferită {$businessName}.",
+                default => 'Mulțumim pentru recenzie și pentru nota oferită.',
+            };
         }
 
-        if ($topic !== null) {
-            return "Thank you for sharing your feedback. We are sorry {$topic} affected your visit. We will share this with the local team so they can keep improving the experience.";
-        }
-
-        return 'Thank you for sharing your feedback. We are sorry the experience affected your visit. We will share this with the local team so they can keep improving the experience.';
+        return match (true) {
+            $businessName !== null && $variant === 0 => "Thank you for the review and for choosing {$businessName}.",
+            default => 'Thank you for the review and for taking the time to rate us.',
+        };
     }
 
-    private function positiveEnjoyedPhrase(?string $topic): string
+    private function ratingOnlyNegativeDraft(?string $businessName, int $variant, bool $isRomanian): string
     {
-        if ($topic === null || in_array($topic, ['service', 'atmosphere'], true)) {
-            return 'your experience';
+        if ($isRomanian) {
+            return match (true) {
+                $businessName !== null && $variant === 0 => "Vă mulțumim pentru feedback despre {$businessName}. Ne pare rău că nu a fost o experiență mai bună. Dacă doriți, ne puteți trimite mai multe detalii.",
+                default => 'Vă mulțumim pentru feedback. Ne pare rău că nu a fost o experiență mai bună. Dacă doriți, ne puteți trimite mai multe detalii.',
+            };
         }
 
-        return 'the '.$topic;
+        return match (true) {
+            $businessName !== null && $variant === 0 => "Thank you for the feedback about {$businessName}. We are sorry we did not earn a better experience. If you are open to it, please share a few more details with our team.",
+            default => 'Thank you for the feedback. We are sorry we did not earn a better experience. If you are open to it, please share a few more details with our team.',
+        };
     }
 
     private function safeBusinessName(?string $value): ?string
@@ -123,11 +181,48 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
         $name = str((string) $value)
             ->replaceMatches('/https?:\/\/\S+/i', '')
-            ->replaceMatches('/[^A-Za-z0-9& .,\'-]/', ' ')
+            ->replaceMatches('/[^\p{L}\p{N}& .,\'-]/u', ' ')
             ->squish()
             ->limit(60, '')
             ->toString();
 
         return filled($name) ? $name : null;
+    }
+
+    /**
+     * @param  array<int, string>  $details
+     * @return array<int, string>
+     */
+    private function cleanDetails(array $details): array
+    {
+        $cleaned = [];
+
+        foreach ($details as $detail) {
+            $normalized = mb_strtolower(trim($detail));
+
+            if ($normalized === '' || in_array($normalized, $this->genericTerms, true) || array_key_exists($normalized, $cleaned)) {
+                continue;
+            }
+
+            $cleaned[$normalized] = $detail;
+        }
+
+        return array_values($cleaned);
+    }
+
+    /**
+     * @param  array<int, string>  $details
+     */
+    private function joinDetails(array $details, string $conjunction): ?string
+    {
+        if ($details === []) {
+            return null;
+        }
+
+        if (count($details) === 1) {
+            return $details[0];
+        }
+
+        return implode(' '.$conjunction.' ', [$details[0], $details[1]]);
     }
 }

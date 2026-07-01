@@ -6,7 +6,6 @@ use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewAnalysisResult;
-use Illuminate\Support\Str;
 
 class ReviewReplySeoContextService
 {
@@ -126,7 +125,7 @@ class ReviewReplySeoContextService
                 continue;
             }
 
-            foreach (['feature', 'assessment', 'topic', 'category'] as $key) {
+            foreach (['feature', 'topic', 'category'] as $key) {
                 if (isset($highlight[$key])) {
                     $terms[] = $highlight[$key];
                 }
@@ -142,18 +141,18 @@ class ReviewReplySeoContextService
     private function reviewTextTerms(?string $reviewText, ?string $originalReviewText): array
     {
         $text = str(implode(' ', array_filter([$reviewText, $originalReviewText])))
-            ->lower()
             ->replaceMatches('/https?:\/\/\S+/i', ' ')
             ->replaceMatches('/\b(authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|token|cookie|session[_-]?id|csrf[_-]?token|password)\s*[:=]\s*\S+/i', ' ')
-            ->replaceMatches('/[^a-z0-9 ]+/', ' ')
+            ->replaceMatches('/[^\p{L}\p{N} ]+/u', ' ')
             ->squish()
             ->toString();
+        $text = mb_strtolower($text);
 
         if (! filled($text)) {
             return [];
         }
 
-        preg_match_all('/\b[a-z0-9]{4,}\b/', $text, $matches);
+        preg_match_all('/\b[\p{L}\p{N}]{4,}\b/u', $text, $matches);
 
         return $this->safeTerms(array_values(array_filter(
             array_unique($matches[0] ?? []),
@@ -216,7 +215,7 @@ class ReviewReplySeoContextService
                 continue;
             }
 
-            $dedupeKey = Str::of($term)->lower()->toString();
+            $dedupeKey = mb_strtolower($term);
 
             if (array_key_exists($dedupeKey, $terms)) {
                 continue;
@@ -242,16 +241,18 @@ class ReviewReplySeoContextService
             ->replace('_', ' ')
             ->replaceMatches('/https?:\/\/\S+/i', '')
             ->replaceMatches('/\b(authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|token|cookie|session[_-]?id|csrf[_-]?token|password)\s*[:=]\s*\S+/i', '')
-            ->replaceMatches('/[^A-Za-z0-9& .,\'-]/', ' ')
+            ->replaceMatches('/[^\p{L}\p{N}& .,\'-]/u', ' ')
             ->squish()
             ->limit(60, '')
             ->toString();
 
-        if (! filled($term) || str_word_count($term) > 5) {
+        preg_match_all('/[\p{L}\p{N}]+/u', $term, $matches);
+
+        if (! filled($term) || count($matches[0] ?? []) > 5) {
             return null;
         }
 
-        $lower = Str::of($term)->lower()->toString();
+        $lower = mb_strtolower($term);
 
         foreach ($this->blockedTerms as $blockedTerm) {
             if ($lower === $blockedTerm || str_contains($lower, $blockedTerm)) {

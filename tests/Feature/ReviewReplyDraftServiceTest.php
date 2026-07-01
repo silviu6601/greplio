@@ -118,9 +118,9 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $this->assertSame('thank_positive', $draft->reply_strategy);
         $this->assertSame(ReviewReplyDraftStatus::PENDING_REVIEW, $draft->status);
-        $this->assertStringContainsString('kind review', $draft->draft_text);
-        $this->assertStringContainsString("We're glad you enjoyed your experience", $draft->draft_text);
-        $this->assertStringNotContainsString('enjoyed service', $draft->draft_text);
+        $this->assertStringContainsString('service', strtolower($draft->draft_text));
+        $this->assertStringContainsString('atmosphere', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('your experience', strtolower($draft->draft_text));
     }
 
     public function test_rule_based_fallback_uses_safe_seo_context_naturally(): void
@@ -143,7 +143,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
         $this->assertSame('thank_positive', $draft->reply_strategy);
-        $this->assertStringContainsString('friendly service at Greplio Coffee Bar', $draft->draft_text);
+        $this->assertStringContainsString('Greplio Coffee Bar', $draft->draft_text);
+        $this->assertStringContainsString('friendly service', strtolower($draft->draft_text));
         $this->assertStringNotContainsString('Austin', $draft->draft_text);
     }
 
@@ -168,10 +169,10 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
         $this->assertSame('thank_positive', $draft->reply_strategy);
-        $this->assertStringContainsString("We're glad you enjoyed your visit to Greplio Coffee Bar", $draft->draft_text);
+        $this->assertStringContainsString('Greplio Coffee Bar', $draft->draft_text);
         $this->assertStringNotContainsString('Austin', $draft->draft_text);
         $this->assertStringNotContainsString('Restaurant', $draft->draft_text);
-        $this->assertStringNotContainsString('enjoyed service', $draft->draft_text);
+        $this->assertStringNotContainsString('service', strtolower($draft->draft_text));
     }
 
     public function test_complaint_categories_and_topics_are_reflected_safely(): void
@@ -184,7 +185,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
             'reply_needed' => true,
         ], [
             'rating' => 2,
-            'review_text' => 'They overcharged me. https://profiles.example/private',
+            'review_text' => 'Billing was confusing and I think they overcharged me. https://profiles.example/private',
         ]);
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
@@ -239,12 +240,91 @@ class ReviewReplyDraftServiceTest extends FeatureTest
             'topics' => ['wait_time'],
             'complaint_categories' => ['wait_time'],
         ]);
+        $result->review->update([
+            'review_text' => 'The wait time was too long.',
+        ]);
 
         $updatedDraft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh(), force: true);
 
         $this->assertSame($draft->id, $updatedDraft->id);
         $this->assertStringContainsString('wait time', $updatedDraft->draft_text);
         $this->assertStringNotContainsString('Old draft text', $updatedDraft->draft_text);
+    }
+
+    public function test_rating_only_five_star_reply_stays_simple(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['service'],
+            'praise_categories' => ['service'],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertStringNotContainsString('service', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('wait', strtolower($draft->draft_text));
+    }
+
+    public function test_rating_only_one_star_reply_invites_more_detail_without_guessing_issue(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'negative',
+            'risk_level' => 'medium',
+            'risk_score' => 45,
+            'topics' => ['price'],
+            'complaint_categories' => ['price'],
+        ], [
+            'rating' => 1,
+            'review_text' => null,
+            'original_review_text' => null,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertStringContainsString('details', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('price', strtolower($draft->draft_text));
+    }
+
+    public function test_romanian_names_keep_diacritics_in_reply(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => 'ro',
+            'topics' => ['terasă'],
+            'praise_categories' => ['terasă'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Mi-a plăcut terasa.',
+            'original_language' => 'ro',
+        ]);
+        $result->location->update([
+            'name' => 'Berăria Veche',
+            'city' => 'Iași',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertStringContainsString('Berăria Veche', $draft->draft_text);
+        $this->assertStringNotContainsString('Beraria Veche', $draft->draft_text);
+        $this->assertStringNotContainsString('Iasi', $draft->draft_text);
+    }
+
+    public function test_reply_draft_never_uses_needs_approval_phrase_or_auto_posts(): void
+    {
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
+
+        $this->assertStringNotContainsString('Needs approval', $draft->draft_text);
+        $this->assertNull($draft->published_at);
+        $this->assertNotSame('published', $draft->publish_status);
     }
 
     public function test_command_dry_run_writes_nothing(): void

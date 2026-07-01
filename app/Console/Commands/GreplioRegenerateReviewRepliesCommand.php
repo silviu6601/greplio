@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Constants\ReviewReplyDraftEventType;
+use App\Constants\ReviewReplyDraftStatus;
+use App\Constants\ReviewReplyPublishStatus;
+use App\Models\ReviewReplyDraft;
+use App\Services\Greplio\ReviewReplyDraftService;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
+
+#[Signature('greplio:regenerate-review-replies {--tenant=} {--location-id=} {--dry-run}')]
+#[Description('Regenerate low-quality AI review reply drafts without touching published or manually edited drafts.')]
+class GreplioRegenerateReviewRepliesCommand extends Command
+{
+    public function handle(ReviewReplyDraftService $reviewReplyDraftService): int
+    {
+        $query = ReviewReplyDraft::query()
+            ->with(['review', 'analysisResult', 'events'])
+            ->whereIn('status', [
+                ReviewReplyDraftStatus::DRAFT,
+                ReviewReplyDraftStatus::PENDING_REVIEW,
+                ReviewReplyDraftStatus::NEEDS_APPROVAL,
+                ReviewReplyDraftStatus::APPROVED,
+                ReviewReplyDraftStatus::NEEDS_CHANGES,
+            ])
+            ->where(function ($query): void {
+                $query->where('source', 'openai_v2')
+                    ->orWhere('generator_slug', 'openai_v2')
+                    ->orWhere('metadata->ai_attempted', true);
+            })
+            ->where(function ($query): void {
+                $query->whereNull('publish_status')
+                    ->orWhere('publish_status', '!=', ReviewReplyPublishStatus::PUBLISHED);
+            })
+            ->whereDoesntHave('events', function ($query): void {
+                $query->where('event_type', ReviewReplyDraftEventType::DRAFT_EDITED);
+            })
+            ->orderBy('id');
+
+        if (filled($this->option('tenant'))) {
+            $query->where('tenant_id', (int) $this->option('tenant'));
+        }
+
+        if (filled($this->option('location-id'))) {
+            $query->where('location_id', (int) $this->option('location-id'));
+        }
+
+        $considered = 0;
+        $matched = 0;
+        $regenerated = 0;
+        $skipped = 0;
+
+        $query->chunkById(100, function ($drafts) use ($reviewReplyDraftService, &$considered, &$matched, &$regenerated, &$skipped): void {
+            foreach ($drafts as $draft) {
+                $considered++;
+
+                if (! $reviewReplyDraftService->shouldRegenerateLowQualityDraft($draft)) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                $matched++;
+
+                if ($this->option('dry-run')) {
+                    continue;
+                }
+
+                $review = $draft->review;
+
+                if ($review === null) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                if ($draft->analysisResult !== null) {
+                    $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($draft->analysisResult, true);
+                } else {
+                    $reviewReplyDraftService->createDraftForReview($review, ['force' => true]);
+                }
+
+                $regenerated++;
+            }
+        });
+
+        $this->info("Drafts considered: {$considered}");
+        $this->info("Low-quality drafts matched: {$matched}");
+        $this->info("Drafts regenerated: {$regenerated}");
+        $this->info("Drafts skipped: {$skipped}");
+
+        return self::SUCCESS;
+    }
+}

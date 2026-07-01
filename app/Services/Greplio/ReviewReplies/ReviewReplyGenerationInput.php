@@ -13,6 +13,10 @@ readonly class ReviewReplyGenerationInput
      * @param  array<int, string>  $groundedReviewTerms
      * @param  array<int, string>  $safeBusinessTerms
      * @param  array<int, string>  $seoTerms
+     * @param  array<int, string>  $supportedDetails
+     * @param  array<int, string>  $supportedPositiveDetails
+     * @param  array<int, string>  $supportedNegativeDetails
+     * @param  array<int, string>  $preserveTerms
      * @param  array<int, string>  $settingForbiddenPhrases
      * @param  array<int, string>  $settingApprovedPhrases
      */
@@ -36,6 +40,10 @@ readonly class ReviewReplyGenerationInput
         public array $groundedReviewTerms,
         public array $safeBusinessTerms,
         public array $seoTerms,
+        public array $supportedDetails,
+        public array $supportedPositiveDetails,
+        public array $supportedNegativeDetails,
+        public array $preserveTerms,
         public bool $replyNeeded,
         public array $topics,
         public array $complaintCategories,
@@ -55,6 +63,8 @@ readonly class ReviewReplyGenerationInput
         public ?int $aiMaxLength,
         public string $seoMode,
         public ?string $language,
+        public bool $hasWrittenReview,
+        public string $reviewMode,
         public bool $requiresApproval,
         public string $replyStrategy,
     ) {}
@@ -88,7 +98,11 @@ readonly class ReviewReplyGenerationInput
                 'grounded_review_terms' => $this->groundedReviewTerms,
                 'safe_business_terms' => $this->safeBusinessTerms,
                 'seo_terms' => $this->seoTerms,
+                'preserve_terms' => $this->preserveTerms,
             ],
+            'supported_details' => $this->supportedDetails,
+            'supported_positive_details' => $this->supportedPositiveDetails,
+            'supported_negative_details' => $this->supportedNegativeDetails,
             'reply_needed' => $this->replyNeeded,
             'topics' => $this->topics,
             'complaint_categories' => $this->complaintCategories,
@@ -103,6 +117,8 @@ readonly class ReviewReplyGenerationInput
             'setting_approved_phrases' => $this->settingApprovedPhrases,
             'seo_mode' => $this->seoMode,
             'language' => $this->language,
+            'has_written_review' => $this->hasWrittenReview,
+            'review_mode' => $this->reviewMode,
             'requires_approval' => $this->requiresApproval,
             'reply_strategy' => $this->replyStrategy,
         ];
