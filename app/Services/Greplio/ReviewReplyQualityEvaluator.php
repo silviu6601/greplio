@@ -9,6 +9,15 @@ use Illuminate\Support\Str;
 class ReviewReplyQualityEvaluator
 {
     /**
+     * @var array<string, array<int, string>>
+     */
+    private array $languageSignals = [
+        'ro' => ['mulțumim', 'multumim', 'ne pare rău', 'vă', 'că', 'și', 'pentru'],
+        'en' => ['thank you', 'we appreciate', 'we are sorry', 'please', 'feedback', 'visit'],
+        'es' => ['gracias', 'lamentamos', 'sentimos', 'por favor', 'comentario', 'visita'],
+    ];
+
+    /**
      * @var array<int, string>
      */
     private array $staleTemplatePatterns = [
@@ -44,8 +53,15 @@ class ReviewReplyQualityEvaluator
         $score = 100;
         $normalizedReply = Str::lower($reply);
         $wordCount = str_word_count(Str::ascii($reply));
+        $expectedLanguage = $this->normalizeLanguageCode($input->language ?? $input->originalLanguage);
+        $detectedLanguage = $this->detectReplyLanguage($reply, $expectedLanguage);
+        $groundedTermsUsed = $this->groundedTermsUsed($reply, $input);
+        $unsupportedTermsFound = array_values(array_unique(array_merge(
+            (array) ($metadata['unsupported_terms'] ?? []),
+            (array) ($metadata['soft_unsupported_terms'] ?? []),
+        )));
 
-        if (($metadata['language_issue'] ?? false) === true) {
+        if (($metadata['language_issue'] ?? false) === true || ($expectedLanguage !== null && $detectedLanguage !== null && $expectedLanguage !== $detectedLanguage)) {
             $score -= 20;
             $reasons[] = 'language_mismatch';
         }
@@ -60,7 +76,7 @@ class ReviewReplyQualityEvaluator
             $reasons[] = 'unsupported_topics';
         }
 
-        if (($metadata['near_duplicate'] ?? false) === true) {
+        if (($metadata['near_duplicate'] ?? false) === true || ($metadata['repetitive_opening'] ?? false) === true || ($metadata['repetitive_closing'] ?? false) === true) {
             $score -= 18;
             $reasons[] = 'repetitive_template';
         }
@@ -68,6 +84,11 @@ class ReviewReplyQualityEvaluator
         if ($this->matchesStaleTemplate($normalizedReply)) {
             $score -= 30;
             $reasons[] = 'generic_stale_template';
+        }
+
+        if (str_contains($normalizedReply, 'needs approval')) {
+            $score -= 35;
+            $reasons[] = 'contains_needs_approval';
         }
 
         if ($this->containsReviewChangeRequest($normalizedReply)) {
@@ -105,6 +126,11 @@ class ReviewReplyQualityEvaluator
             $reasons[] = 'missing_business_name';
         }
 
+        if ($this->lacksNaturalLocalValue($input, $groundedTermsUsed)) {
+            $score -= 8;
+            $reasons[] = 'weak_local_value';
+        }
+
         if (
             $input->hasWrittenReview
             && in_array($input->reviewMode, ['positive_written', 'mixed_written'], true)
@@ -137,6 +163,7 @@ class ReviewReplyQualityEvaluator
             'unsupported_topics',
             'repetitive_template',
             'generic_stale_template',
+            'contains_needs_approval',
             'asks_for_review_change',
             'offers_compensation',
             'unsafe_follow_up_claim',
@@ -153,7 +180,72 @@ class ReviewReplyQualityEvaluator
             score: $score,
             reasons: $reasons,
             rewriteInstruction: $passed ? null : $this->rewriteInstruction($input, $reasons, $metadata),
+            languageDetected: $detectedLanguage,
+            languageExpected: $expectedLanguage,
+            groundedTermsUsed: $groundedTermsUsed,
+            unsupportedTermsFound: $unsupportedTermsFound,
         );
+    }
+
+    private function normalizeLanguageCode(?string $language): ?string
+    {
+        if (! filled($language)) {
+            return null;
+        }
+
+        $language = Str::lower((string) $language);
+
+        return match (true) {
+            str_starts_with($language, 'ro') => 'ro',
+            str_starts_with($language, 'es') => 'es',
+            str_starts_with($language, 'en') => 'en',
+            default => null,
+        };
+    }
+
+    private function detectReplyLanguage(string $reply, ?string $fallback): ?string
+    {
+        if (trim($reply) === '') {
+            return $fallback;
+        }
+
+        $normalizedReply = ' '.Str::lower($reply).' ';
+        $scores = [];
+
+        foreach ($this->languageSignals as $language => $signals) {
+            $scores[$language] = 0;
+
+            foreach ($signals as $signal) {
+                $scores[$language] += substr_count($normalizedReply, ' '.Str::lower($signal).' ');
+            }
+        }
+
+        arsort($scores);
+        $language = array_key_first($scores);
+
+        return ($scores[$language] ?? 0) > 0 ? $language : $fallback;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function groundedTermsUsed(string $reply, ReviewReplyGenerationInput $input): array
+    {
+        $terms = array_filter(array_merge(
+            [$input->businessName, $input->city],
+            $input->supportedDetails,
+            (array) data_get($input->localKeywordPlan, 'safe_service_terms', []),
+            (array) data_get($input->localKeywordPlan, 'safe_location_terms', []),
+        ));
+        $groundedTerms = [];
+
+        foreach ($terms as $term) {
+            if (is_string($term) && $term !== '' && $this->containsExactTerm($reply, $term)) {
+                $groundedTerms[] = $term;
+            }
+        }
+
+        return array_values(array_unique($groundedTerms));
     }
 
     private function matchesStaleTemplate(string $normalizedReply): bool
@@ -216,6 +308,10 @@ class ReviewReplyQualityEvaluator
             return true;
         }
 
+        if (str_contains($normalizedReply, 'we will share this with the local team')) {
+            return true;
+        }
+
         if (($input->reviewMode === 'rating_only_negative' || $input->reviewMode === 'negative_written') && str_contains($normalizedReply, 'we will follow up')) {
             return true;
         }
@@ -231,6 +327,7 @@ class ReviewReplyQualityEvaluator
             'best in town',
             'guaranteed',
             'we guarantee',
+            'seo optimized',
         ] as $pattern) {
             if (str_contains($normalizedReply, $pattern)) {
                 return true;
@@ -275,6 +372,15 @@ class ReviewReplyQualityEvaluator
         return $wordCount > $maxWords || $sentenceCount > 4;
     }
 
+    private function lacksNaturalLocalValue(ReviewReplyGenerationInput $input, array $groundedTermsUsed): bool
+    {
+        if (str_starts_with($input->reviewMode, 'rating_only') || $input->businessName === null) {
+            return false;
+        }
+
+        return ! in_array($input->businessName, $groundedTermsUsed, true) || count($groundedTermsUsed) < 2;
+    }
+
     private function ignoresWrittenReviewDetails(string $reply, ReviewReplyGenerationInput $input): bool
     {
         $details = $input->reviewMode === 'negative_written'
@@ -298,11 +404,7 @@ class ReviewReplyQualityEvaluator
 
     private function ignoresNegativeComplaint(string $reply, ReviewReplyGenerationInput $input): bool
     {
-        if ($input->replyStrategy === 'deescalate_risk') {
-            return false;
-        }
-
-        if ($input->supportedNegativeDetails === []) {
+        if ($input->replyStrategy === 'deescalate_risk' || $input->supportedNegativeDetails === []) {
             return false;
         }
 
@@ -324,11 +426,7 @@ class ReviewReplyQualityEvaluator
             return false;
         }
 
-        if ($wordCount > 30) {
-            return true;
-        }
-
-        if (($metadata['unsupported_terms'] ?? []) !== []) {
+        if ($wordCount > 30 || ($metadata['unsupported_terms'] ?? []) !== []) {
             return true;
         }
 
@@ -350,12 +448,13 @@ class ReviewReplyQualityEvaluator
             static fn (mixed $value): string => Str::lower((string) $value),
             (array) ($metadata['unsupported_terms'] ?? []),
         );
+        $softUnsupportedTerms = array_map(
+            static fn (mixed $value): string => Str::lower((string) $value),
+            (array) ($metadata['soft_unsupported_terms'] ?? []),
+        );
 
         foreach ($this->sensitiveUngroundedTerms as $term) {
-            if (
-                in_array($term, $unsupportedTerms, true)
-                || in_array(Str::lower($term), array_map('strtolower', (array) ($metadata['soft_unsupported_terms'] ?? [])), true)
-            ) {
+            if (in_array($term, $unsupportedTerms, true) || in_array(Str::lower($term), $softUnsupportedTerms, true)) {
                 return true;
             }
 
@@ -394,11 +493,15 @@ class ReviewReplyQualityEvaluator
         $instructions = [
             'Rewrite the reply from scratch and fix every issue below.',
             'Keep it concise, human, and natural.',
-            'Use the exact review language and preserve all business/location names and diacritics exactly.',
+            'Use the exact review language and preserve all business, location, staff, and local names with diacritics exactly.',
         ];
 
         if ($input->businessName !== null) {
             $instructions[] = "Mention {$input->businessName} naturally once.";
+        }
+
+        if (in_array('language_mismatch', $reasons, true)) {
+            $instructions[] = 'Write the full reply only in the expected review language.';
         }
 
         if (in_array('missing_review_details', $reasons, true) || in_array('ignores_negative_complaint', $reasons, true)) {
@@ -412,35 +515,36 @@ class ReviewReplyQualityEvaluator
         }
 
         if (in_array('overexplains_rating_only', $reasons, true)) {
-            $instructions[] = 'This is a rating-only review, so keep the reply short and do not mention service, wait time, price, food, or other visit details.';
+            $instructions[] = 'This is a rating-only review, so keep the reply short and do not invent visit details.';
         }
 
         if (in_array('invented_topic', $reasons, true) || in_array('unsupported_topics', $reasons, true)) {
             $unsupportedTerms = array_values(array_unique((array) ($metadata['unsupported_terms'] ?? [])));
-
-            if ($unsupportedTerms !== []) {
-                $instructions[] = 'Do not mention these unsupported topics: '.implode(', ', $unsupportedTerms).'.';
-            } else {
-                $instructions[] = 'Remove invented or unsupported topics.';
-            }
+            $instructions[] = $unsupportedTerms !== []
+                ? 'Do not mention these unsupported topics: '.implode(', ', $unsupportedTerms).'.'
+                : 'Remove invented or unsupported topics.';
         }
 
         if (in_array('generic_stale_template', $reasons, true) || in_array('repetitive_template', $reasons, true)) {
-            $instructions[] = 'Avoid generic templates and vary the wording.';
+            $instructions[] = 'Avoid generic templates and vary the opening, middle, and closing phrasing.';
         }
 
         if (in_array('unsafe_follow_up_claim', $reasons, true)) {
-            $instructions[] = 'Do not promise investigation or follow-up; if needed, invite the customer to share more detail in a safe way.';
+            $instructions[] = 'Do not promise investigation or follow-up; invite the customer to share more detail only in a safe way.';
         }
 
         if (in_array('unsafe_promotional_claim', $reasons, true)) {
-            $instructions[] = 'Remove promotional claims, guarantees, or superlatives.';
+            $instructions[] = 'Remove promotional claims, guarantees, and superlatives.';
+        }
+
+        if (in_array('contains_needs_approval', $reasons, true)) {
+            $instructions[] = 'Never mention internal workflow phrases such as Needs approval.';
         }
 
         if (in_array('asks_for_review_change', $reasons, true) || in_array('offers_compensation', $reasons, true)) {
             $instructions[] = 'Do not ask for review changes or offer incentives, discounts, refunds, or compensation.';
         }
 
-        return implode(' ', $instructions);
+        return implode(' ', array_values(array_unique($instructions)));
     }
 }

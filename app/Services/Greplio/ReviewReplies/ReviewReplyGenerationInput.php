@@ -19,6 +19,10 @@ readonly class ReviewReplyGenerationInput
      * @param  array<int, string>  $preserveTerms
      * @param  array<int, string>  $forbiddenPhrases
      * @param  array<int, string>  $approvedPhrases
+     * @param  array<string, mixed>  $reviewAnalysis
+     * @param  array<string, mixed>  $trustedContext
+     * @param  array<string, mixed>  $localKeywordPlan
+     * @param  array<string, mixed>  $styleHints
      */
     public function __construct(
         public int $tenantId,
@@ -56,6 +60,10 @@ readonly class ReviewReplyGenerationInput
         public ?string $settingTone,
         public array $forbiddenPhrases,
         public array $approvedPhrases,
+        public array $reviewAnalysis,
+        public array $trustedContext,
+        public array $localKeywordPlan,
+        public array $styleHints,
         public ?string $complianceNotes,
         public ?string $defaultApologyStyle,
         public ?string $aiReplyModel,
@@ -119,6 +127,10 @@ readonly class ReviewReplyGenerationInput
             'setting_tone' => $this->settingTone,
             'forbidden_phrases' => $this->forbiddenPhrases,
             'approved_phrases' => $this->approvedPhrases,
+            'review_analysis' => $this->reviewAnalysis,
+            'trusted_context' => $this->trustedContext,
+            'local_keyword_plan' => $this->localKeywordPlan,
+            'style_hints' => $this->styleHints,
             'compliance_notes' => $this->complianceNotes,
             'default_apology_style' => $this->defaultApologyStyle,
             'seo_mode' => $this->seoMode,
@@ -170,6 +182,10 @@ readonly class ReviewReplyGenerationInput
             settingTone: $this->settingTone,
             forbiddenPhrases: $this->forbiddenPhrases,
             approvedPhrases: $this->approvedPhrases,
+            reviewAnalysis: $this->reviewAnalysis,
+            trustedContext: $this->trustedContext,
+            localKeywordPlan: $this->localKeywordPlan,
+            styleHints: $this->styleHints,
             complianceNotes: $this->complianceNotes,
             defaultApologyStyle: $this->defaultApologyStyle,
             aiReplyModel: $this->aiReplyModel,

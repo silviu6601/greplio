@@ -87,6 +87,15 @@ class ReviewIntelligenceService
         'worst',
     ];
 
+    /**
+     * @var array<string, array<int, string>>
+     */
+    private array $languageSignals = [
+        'ro' => ['mulțumim', 'multumim', 'și', 'pentru', 'foarte', 'mâncare', 'servire', 'ă', 'â', 'î', 'ș', 'ț'],
+        'en' => ['the', 'and', 'very', 'thank', 'great', 'service', 'food', 'was'],
+        'es' => ['gracias', 'muy', 'servicio', 'comida', 'fue', 'por', 'para', 'la', 'el'],
+    ];
+
     public function __construct(
         private IndustryOnboardingPackService $industryOnboardingPackService,
         private ReviewRiskAlertService $reviewRiskAlertService,
@@ -184,7 +193,16 @@ class ReviewIntelligenceService
     {
         $language = $input['original_language'] ?? null;
 
-        return filled($language) ? (string) $language : null;
+        if (filled($language)) {
+            return (string) $language;
+        }
+
+        $text = implode(' ', array_filter([
+            $input['review_text'] ?? null,
+            $input['original_review_text'] ?? null,
+        ]));
+
+        return $this->detectLanguageFromText($text);
     }
 
     /**
@@ -384,7 +402,7 @@ class ReviewIntelligenceService
             }
         }
 
-        return array_values(array_unique($topics ?: ['general']));
+        return array_values(array_unique($topics));
     }
 
     /**
@@ -481,6 +499,33 @@ class ReviewIntelligenceService
             ->all();
 
         return $needles !== [] && Str::contains($text, $needles);
+    }
+
+    private function detectLanguageFromText(string $text): ?string
+    {
+        if (blank($text)) {
+            return null;
+        }
+
+        $normalized = ' '.Str::of($text)->lower()->toString().' ';
+        $scores = [];
+
+        foreach ($this->languageSignals as $language => $signals) {
+            $scores[$language] = 0;
+
+            foreach ($signals as $signal) {
+                $scores[$language] += mb_strlen($signal) === 1
+                    ? substr_count($normalized, $signal) * 2
+                    : substr_count($normalized, ' '.$signal.' ');
+            }
+        }
+
+        arsort($scores);
+        $topLanguage = array_key_first($scores);
+        $topScore = $scores[$topLanguage] ?? 0;
+        $runnerUpScore = count($scores) > 1 ? array_values($scores)[1] : 0;
+
+        return $topScore >= 2 && $topScore !== $runnerUpScore ? $topLanguage : null;
     }
 
     /**

@@ -60,9 +60,10 @@ class GreplioRegenerateReviewRepliesCommand extends Command
         $query->chunkById(100, function ($drafts) use ($reviewReplyDraftService, &$considered, &$matched, &$regenerated, &$skipped): void {
             foreach ($drafts as $draft) {
                 $considered++;
+                $qualityEvaluation = $reviewReplyDraftService->qualityEvaluationForDraft($draft);
 
                 $shouldRegenerate = (bool) $this->option('only-failing-quality')
-                    ? ($reviewReplyDraftService->qualityEvaluationForDraft($draft)?->passed === false)
+                    ? ($qualityEvaluation?->passed === false)
                     : $reviewReplyDraftService->shouldRegenerateLowQualityDraft($draft);
 
                 if (! $shouldRegenerate) {
@@ -72,6 +73,14 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 }
 
                 $matched++;
+                $reasonText = $qualityEvaluation === null
+                    ? 'legacy low-quality match'
+                    : implode(', ', $qualityEvaluation->reasons);
+                $this->line(sprintf(
+                    'Review %d selected: %s',
+                    $draft->review_id,
+                    $reasonText !== '' ? $reasonText : 'quality threshold failed'
+                ));
 
                 if ($this->option('dry-run')) {
                     continue;

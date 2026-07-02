@@ -89,6 +89,7 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             '--limit' => 10,
         ])->expectsOutputToContain('Total checked: 1')
             ->expectsOutputToContain('Failed: 1')
+            ->expectsOutputToContain('Average score:')
             ->expectsOutputToContain('generic_stale_template')
             ->assertSuccessful();
 

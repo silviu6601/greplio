@@ -147,6 +147,42 @@ class AiReviewReplyDraftsTest extends FeatureTest
         });
     }
 
+    public function test_generation_retries_when_ai_reply_uses_wrong_language(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push([
+                    'output_text' => 'Thank you for the kind review of Berăria Veche. We are glad the food stood out.',
+                ])
+                ->push([
+                    'output_text' => 'Mulțumim pentru recenzia despre Berăria Veche. Ne bucurăm că mâncarea v-a plăcut.',
+                ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => 'ro',
+            'topics' => ['mâncare'],
+            'praise_categories' => ['mâncare'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Mâncarea a fost foarte bună.',
+            'original_language' => 'ro',
+        ]);
+        $result->location->update(['name' => 'Berăria Veche']);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('ro', $draft->language);
+        $this->assertTrue($draft->metadata['quality_retry_used']);
+        $this->assertSame('ro', $draft->metadata['quality_evaluation']['language_expected']);
+        $this->assertSame('ro', $draft->metadata['quality_evaluation']['language_detected']);
+        $this->assertStringContainsString('Mulțumim', $draft->draft_text);
+        Http::assertSentCount(2);
+    }
+
     public function test_ai_failure_falls_back_to_rule_based_draft(): void
     {
         $this->enableAi();
@@ -354,7 +390,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $this->assertLessThanOrEqual(900, $payload['max_output_tokens']);
             $this->assertSame('low', data_get($payload, 'reasoning.effort'));
             $this->assertStringContainsString('2-4 sentences max', $payload['instructions']);
-            $this->assertStringContainsString('You may include 1-2 natural SEO/local terms only if they are grounded in the allowed context.', $payload['instructions']);
+            $this->assertStringContainsString('You may include 1-2 natural SEO/local terms only if local_keyword_plan says they are safe and grounded.', $payload['instructions']);
             $this->assertStringContainsString('Natural human tone is more important than keyword usage.', $payload['instructions']);
             $this->assertStringContainsString('Never ask for review removal, review changes, or offer compensation, discounts, incentives, or gifts.', $payload['instructions']);
             $this->assertStringContainsString('Do not invent services, products, amenities, staff roles, treatments, menu items, events, awards, offers, or locations.', $payload['instructions']);

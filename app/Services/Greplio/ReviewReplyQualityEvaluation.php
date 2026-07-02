@@ -12,10 +12,14 @@ readonly class ReviewReplyQualityEvaluation
         public int $score,
         public array $reasons,
         public ?string $rewriteInstruction,
+        public ?string $languageDetected = null,
+        public ?string $languageExpected = null,
+        public array $groundedTermsUsed = [],
+        public array $unsupportedTermsFound = [],
     ) {}
 
     /**
-     * @return array{passed: bool, score: int, reasons: array<int, string>, rewrite_instruction: ?string}
+     * @return array{passed: bool, score: int, reasons: array<int, string>, rewrite_instruction: ?string, language_detected: ?string, language_expected: ?string, grounded_terms_used: array<int, string>, unsupported_terms_found: array<int, string>}
      */
     public function toArray(): array
     {
@@ -24,6 +28,10 @@ readonly class ReviewReplyQualityEvaluation
             'score' => $this->score,
             'reasons' => $this->reasons,
             'rewrite_instruction' => $this->rewriteInstruction,
+            'language_detected' => $this->languageDetected,
+            'language_expected' => $this->languageExpected,
+            'grounded_terms_used' => $this->groundedTermsUsed,
+            'unsupported_terms_found' => $this->unsupportedTermsFound,
         ];
     }
 }

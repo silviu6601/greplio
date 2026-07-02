@@ -68,6 +68,7 @@ class ReviewReplyDraftService
         private ReviewReplySeoContextService $reviewReplySeoContextService,
         private AiReplySettingsResolver $aiReplySettingsResolver,
         private ReviewReplyQualityEvaluator $reviewReplyQualityEvaluator,
+        private ReviewReplyContextAnalyzer $reviewReplyContextAnalyzer,
     ) {}
 
     /**
@@ -520,7 +521,7 @@ class ReviewReplyDraftService
                 'generator_slug' => $generationResult->provider,
                 'source' => $generationResult->provider,
                 'tone' => $brandVoice?->tone,
-                'language' => $analysisResult?->detected_language ?? $review->original_language,
+                'language' => $generation['metadata']['expected_language'] ?? $analysisResult?->detected_language ?? $review->original_language,
                 'risk_level' => $analysisResult?->risk_level,
                 'sentiment' => $analysisResult?->sentiment ?? $review->sentiment,
                 'reply_strategy' => $strategy,
@@ -689,7 +690,7 @@ class ReviewReplyDraftService
                 throw new OpenAiReviewReplyGenerationException(
                     fallbackReason: count($groundingDiagnostics['unsupported_terms']) > 0
                         ? 'openai_unsupported_details'
-                        : (in_array('near_duplicate', $qualityFailures, true) ? 'openai_near_duplicate' : 'openai_unsafe_response'),
+                        : (in_array('repetitive_template', $qualityFailures, true) ? 'openai_near_duplicate' : 'openai_unsafe_response'),
                     safeMessage: count($groundingDiagnostics['unsupported_terms']) > 0
                         ? 'OpenAI returned text with unsupported business details.'
                         : 'OpenAI returned text that failed reply draft quality checks.',
@@ -759,6 +760,7 @@ class ReviewReplyDraftService
                 'ai_reply_settings' => $aiReplySettings->safeMetadata(),
                 'quality_retry_used' => $qualityRetryUsed,
                 'quality_evaluation' => $qualityEvaluation?->toArray(),
+                'expected_language' => $input->language,
             ],
         ];
     }
@@ -842,6 +844,7 @@ class ReviewReplyDraftService
         $reviewMode = $this->reviewMode($review, $analysisResult, $hasWrittenReview, $detailSupport['positive'], $detailSupport['negative']);
         $preserveTerms = $this->preserveTerms($review, $seoContext);
         $trustedReviewHighlights = $this->trustedReviewHighlights($analysisResult?->review_highlights ?? [], $detailSupport['grounding_text'], $detailSupport['highlight_text']);
+        $contextAnalysis = $this->reviewReplyContextAnalyzer->analyze($review, $analysisResult, $seoContext, $detailSupport);
         $forbiddenPhrases = $this->safeStringList(array_merge(
             $brandVoice?->forbidden_phrases ?? [],
             $aiReplySettings->forbiddenPhrases,
@@ -850,6 +853,7 @@ class ReviewReplyDraftService
             $brandVoice?->approved_phrases ?? [],
             $aiReplySettings->approvedPhrases,
         ));
+        $language = $this->safeText((string) ($contextAnalysis['review_analysis']['language'] ?? ($analysisResult?->detected_language ?? $review->original_language ?? 'en')));
 
         return new ReviewReplyGenerationInput(
             tenantId: (int) $review->tenant_id,
@@ -887,6 +891,10 @@ class ReviewReplyDraftService
             settingTone: $this->safeText($aiReplySettings->tone),
             forbiddenPhrases: $forbiddenPhrases,
             approvedPhrases: $approvedPhrases,
+            reviewAnalysis: $this->safeArray($contextAnalysis['review_analysis']),
+            trustedContext: $this->safeArray($contextAnalysis['trusted_context']),
+            localKeywordPlan: $this->safeArray($contextAnalysis['local_keyword_plan']),
+            styleHints: $this->safeArray($this->manualReplyStyleHints($review, $language)),
             complianceNotes: $this->safeText($brandVoice?->compliance_notes),
             defaultApologyStyle: $this->safeText($brandVoice?->default_apology_style),
             aiReplyModel: $this->safeText($aiReplySettings->model),
@@ -895,7 +903,7 @@ class ReviewReplyDraftService
             aiMaxOutputTokens: $aiReplySettings->maxOutputTokens,
             aiMaxLength: $aiReplySettings->maxLength,
             seoMode: $aiReplySettings->seoMode,
-            language: $this->safeText($analysisResult?->detected_language ?? $review->original_language),
+            language: $language,
             hasWrittenReview: $hasWrittenReview,
             reviewMode: $reviewMode,
             requiresApproval: $requiresApproval,
@@ -1750,6 +1758,8 @@ class ReviewReplyDraftService
             'soft_unsupported_terms' => $groundingDiagnostics['soft_unsupported_terms'],
             'grounding_warnings' => $groundingDiagnostics['grounding_warnings'],
             'near_duplicate' => $this->isNearDuplicateForLocation($draftText, $review),
+            'repetitive_opening' => $this->repeatsRecentOpening($draftText, $review),
+            'repetitive_closing' => $this->repeatsRecentClosing($draftText, $review),
             'broken_diacritics' => $this->hasDiacriticsPreservationIssue($draftText, $input->preserveTerms),
             'language_issue' => $this->hasLanguageMismatch($draftText, $input),
             'compensation_allowed' => false,
@@ -1782,15 +1792,14 @@ class ReviewReplyDraftService
     {
         $language = Str::lower((string) ($input->language ?? $input->originalLanguage ?? ''));
 
-        if (! str_starts_with($language, 'ro')) {
-            return false;
-        }
-
-        if (preg_match('/\b(thank you|we appreciate|we are sorry|please share)\b/i', $draftText) === 1) {
-            return true;
-        }
-
-        return preg_match('/\b(mulțumim|va? ?multumim|ne pare rău|dacă doriți|va? rugăm)\b/ui', $draftText) !== 1;
+        return match (true) {
+            str_starts_with($language, 'ro') => preg_match('/\b(thank you|we appreciate|we are sorry|please share|gracias|lamentamos)\b/i', $draftText) === 1
+                || preg_match('/\b(mulțumim|va? ?multumim|ne pare rău|dacă doriți|va? rugăm)\b/ui', $draftText) !== 1,
+            str_starts_with($language, 'es') => preg_match('/\b(thank you|we appreciate|we are sorry|mulțumim|ne pare rău)\b/i', $draftText) === 1
+                || preg_match('/\b(gracias|lamentamos|sentimos|si desea|si quieres|compartir más detalles)\b/ui', $draftText) !== 1,
+            str_starts_with($language, 'en') => preg_match('/\b(mulțumim|ne pare rău|gracias|lamentamos|sentimos)\b/ui', $draftText) === 1,
+            default => false,
+        };
     }
 
     private function isNearDuplicateForLocation(string $draftText, Review $review): bool
@@ -1862,27 +1871,92 @@ class ReviewReplyDraftService
         return trim((string) preg_replace('/\s+/', ' ', preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($value)) ?? ''));
     }
 
+    private function repeatsRecentOpening(string $draftText, Review $review): bool
+    {
+        $opening = $this->normalizedReplyFragment(Str::before($draftText, '.'));
+
+        if ($opening === '') {
+            return false;
+        }
+
+        return $this->recentReplyFragments($review, 'opening')->filter(fn (string $fragment): bool => $fragment === $opening)->count() >= 2;
+    }
+
+    private function repeatsRecentClosing(string $draftText, Review $review): bool
+    {
+        $closing = $this->normalizedReplyFragment(Str::afterLast($draftText, '.'));
+
+        if ($closing === '') {
+            return false;
+        }
+
+        return $this->recentReplyFragments($review, 'closing')->filter(fn (string $fragment): bool => $fragment === $closing)->count() >= 2;
+    }
+
+    private function normalizedReplyFragment(string $fragment): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($fragment)) ?? ''));
+    }
+
+    private function recentReplyFragments(Review $review, string $segment)
+    {
+        return ReviewReplyDraft::query()
+            ->where('tenant_id', $review->tenant_id)
+            ->where('location_id', $review->location_id)
+            ->where('review_id', '!=', $review->id)
+            ->latest('id')
+            ->limit(12)
+            ->pluck('draft_text')
+            ->map(function (?string $draftText) use ($segment): string {
+                $draftText = (string) $draftText;
+                $fragment = $segment === 'opening' ? Str::before($draftText, '.') : Str::afterLast($draftText, '.');
+
+                return $this->normalizedReplyFragment($fragment);
+            })
+            ->filter();
+    }
+
     private function safeSimpleFallbackDraft(ReviewReplyGenerationInput $input): string
     {
-        $isRomanian = str_starts_with(strtolower((string) ($input->language ?? $input->originalLanguage ?? '')), 'ro');
+        $language = strtolower((string) ($input->language ?? $input->originalLanguage ?? 'en'));
+        $isRomanian = str_starts_with($language, 'ro');
+        $isSpanish = str_starts_with($language, 'es');
         $businessName = $input->businessName ?? $input->locationName;
+        $positiveDetail = $input->supportedPositiveDetails[0] ?? $input->supportedDetails[0] ?? null;
+        $negativeDetail = $input->supportedNegativeDetails[0] ?? $input->supportedDetails[0] ?? null;
 
         return match ($input->reviewMode) {
             'rating_only_positive' => $isRomanian
-                ? ($businessName !== null ? "Mulțumim pentru recenzie și pentru nota oferită {$businessName}." : 'Mulțumim pentru recenzie și pentru nota oferită.')
-                : ($businessName !== null ? "Thank you for the review and for rating {$businessName}." : 'Thank you for the review and for taking the time to rate us.'),
+                ? ($businessName !== null ? 'Mulțumim pentru evaluarea de 5 stele. Apreciem sprijinul acordat pentru '.$businessName.'.' : 'Mulțumim pentru evaluarea de 5 stele.')
+                : ($isSpanish
+                    ? ($businessName !== null ? 'Gracias por la calificación de 5 estrellas. Agradecemos su apoyo a '.$businessName.'.' : 'Gracias por la calificación de 5 estrellas.')
+                    : ($businessName !== null ? 'Thank you for the 5-star rating. We appreciate your support of '.$businessName.'.' : 'Thank you for the 5-star rating.')),
             'rating_only_negative' => $isRomanian
-                ? ($businessName !== null ? "Vă mulțumim pentru feedback despre {$businessName}. Ne pare rău că nu am lăsat o impresie mai bună. Dacă doriți, ne puteți trimite mai multe detalii." : 'Vă mulțumim pentru feedback. Ne pare rău că nu am lăsat o impresie mai bună. Dacă doriți, ne puteți trimite mai multe detalii.')
-                : ($businessName !== null ? "Thank you for the feedback about {$businessName}. We are sorry we did not leave a better impression. If you are open to it, please share a few more details with our team." : 'Thank you for the feedback. We are sorry we did not leave a better impression. If you are open to it, please share a few more details with our team.'),
+                ? ($businessName !== null ? 'Ne pare rău că vizita la '.$businessName.' nu s-a ridicat la nivelul așteptărilor. Dacă doriți să ne oferiți mai multe detalii, ne-ar ajuta să înțelegem ce s-a întâmplat.' : 'Ne pare rău că vizita nu s-a ridicat la nivelul așteptărilor. Dacă doriți să ne oferiți mai multe detalii, ne-ar ajuta să înțelegem ce s-a întâmplat.')
+                : ($isSpanish
+                    ? ($businessName !== null ? 'Lamentamos que su visita a '.$businessName.' no haya cumplido con las expectativas. Si desea compartir más detalles, nos ayudaría a entender lo ocurrido.' : 'Lamentamos que su visita no haya cumplido con las expectativas. Si desea compartir más detalles, nos ayudaría a entender lo ocurrido.')
+                    : ($businessName !== null ? "We're sorry your visit to ".$businessName." did not meet expectations. If you're open to sharing more details, we'd appreciate the chance to understand what happened." : "We're sorry your visit did not meet expectations. If you're open to sharing more details, we'd appreciate the chance to understand what happened.")),
             'mixed_written' => $isRomanian
-                ? ($businessName !== null ? "Mulțumim pentru feedback despre {$businessName}. Ne bucurăm pentru aspectele apreciate și ne pare rău pentru partea care nu a fost la nivelul așteptărilor." : 'Mulțumim pentru feedback. Ne bucurăm pentru aspectele apreciate și ne pare rău pentru partea care nu a fost la nivelul așteptărilor.')
-                : ($businessName !== null ? "Thank you for the feedback about {$businessName}. We appreciate the positive note and are sorry part of the experience did not meet expectations." : 'Thank you for the feedback. We appreciate the positive note and are sorry part of the experience did not meet expectations.'),
+                ? ($positiveDetail !== null && $negativeDetail !== null
+                    ? 'Mulțumim pentru feedback despre '.($businessName ?? 'noi').'. Ne bucurăm că ați apreciat '.$positiveDetail.', iar pentru '.$negativeDetail.' ne pare rău că nu a fost la nivelul așteptărilor.'
+                    : ($businessName !== null ? 'Mulțumim pentru feedback despre '.$businessName.'. Ne bucurăm pentru partea apreciată și ne pare rău pentru partea care nu a fost la nivelul așteptărilor.' : 'Mulțumim pentru feedback. Ne bucurăm pentru partea apreciată și ne pare rău pentru partea care nu a fost la nivelul așteptărilor.'))
+                : ($isSpanish
+                    ? ($positiveDetail !== null && $negativeDetail !== null
+                        ? 'Gracias por sus comentarios sobre '.($businessName ?? 'nosotros').'. Nos alegra saber que '.$positiveDetail.' le gustó, y lamentamos que '.$negativeDetail.' no haya estado a la altura.'
+                        : ($businessName !== null ? 'Gracias por sus comentarios sobre '.$businessName.'. Agradecemos la parte positiva y lamentamos la parte que no cumplió con las expectativas.' : 'Gracias por sus comentarios. Agradecemos la parte positiva y lamentamos la parte que no cumplió con las expectativas.'))
+                    : ($positiveDetail !== null && $negativeDetail !== null
+                        ? 'Thank you for the feedback about '.($businessName ?? 'us').'. We appreciate your note about '.$positiveDetail.', and we are sorry that '.$negativeDetail.' did not meet expectations.'
+                        : ($businessName !== null ? 'Thank you for the feedback about '.$businessName.'. We appreciate the positive note and are sorry for the part that did not meet expectations.' : 'Thank you for the feedback. We appreciate the positive note and are sorry for the part that did not meet expectations.'))),
             'positive_written' => $isRomanian
-                ? ($businessName !== null ? "Mulțumim pentru recenzie și pentru cuvintele frumoase despre {$businessName}." : 'Mulțumim pentru recenzie și pentru cuvintele frumoase.')
-                : ($businessName !== null ? "Thank you for the kind review of {$businessName}. We appreciate you taking the time to share it." : 'Thank you for the kind review. We appreciate you taking the time to share it.'),
+                ? ($positiveDetail !== null && $businessName !== null ? 'Mulțumim pentru recenzie. Ne bucurăm că '.$positiveDetail.' de la '.$businessName.' v-a plăcut.' : ($businessName !== null ? 'Mulțumim pentru recenzie și pentru cuvintele frumoase despre '.$businessName.'.' : 'Mulțumim pentru recenzie și pentru cuvintele frumoase.'))
+                : ($isSpanish
+                    ? ($positiveDetail !== null && $businessName !== null ? 'Gracias por su reseña. Nos alegra saber que '.$positiveDetail.' de '.$businessName.' le gustó.' : ($businessName !== null ? 'Gracias por su reseña sobre '.$businessName.'.' : 'Gracias por su reseña.'))
+                    : ($positiveDetail !== null && $businessName !== null ? 'Thank you for the kind review of '.$businessName.'. We are glad the '.$positiveDetail.' stood out.' : ($businessName !== null ? 'Thank you for the kind review of '.$businessName.'.' : 'Thank you for the kind review.'))),
             default => $isRomanian
-                ? ($businessName !== null ? "Mulțumim pentru feedback despre {$businessName}. Ne pare rău că nu am lăsat o impresie mai bună." : 'Mulțumim pentru feedback. Ne pare rău că nu am lăsat o impresie mai bună.')
-                : ($businessName !== null ? "Thank you for the feedback about {$businessName}. We are sorry we did not leave a better impression." : 'Thank you for the feedback. We are sorry we did not leave a better impression.'),
+                ? ($negativeDetail !== null && $businessName !== null ? 'Mulțumim pentru feedback despre '.$businessName.'. Ne pare rău pentru '.$negativeDetail.'.' : ($businessName !== null ? 'Mulțumim pentru feedback despre '.$businessName.'. Ne pare rău că nu am lăsat o impresie mai bună.' : 'Mulțumim pentru feedback. Ne pare rău că nu am lăsat o impresie mai bună.'))
+                : ($isSpanish
+                    ? ($negativeDetail !== null && $businessName !== null ? 'Gracias por sus comentarios sobre '.$businessName.'. Lamentamos lo ocurrido con '.$negativeDetail.'.' : ($businessName !== null ? 'Gracias por sus comentarios sobre '.$businessName.'. Lamentamos no haber dejado una mejor impresión.' : 'Gracias por sus comentarios. Lamentamos no haber dejado una mejor impresión.'))
+                    : ($negativeDetail !== null && $businessName !== null ? 'Thank you for the feedback about '.$businessName.'. We are sorry about the '.$negativeDetail.'.' : ($businessName !== null ? 'Thank you for the feedback about '.$businessName.'. We are sorry we did not leave a better impression.' : 'Thank you for the feedback. We are sorry we did not leave a better impression.'))),
         };
     }
 
@@ -1897,6 +1971,46 @@ class ReviewReplyDraftService
             $review->location?->state,
             $review->location?->country,
         ], fn (?string $value): bool => filled($value))));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function manualReplyStyleHints(Review $review, ?string $language): array
+    {
+        $recentManualReplies = ReviewReplyDraft::query()
+            ->where('tenant_id', $review->tenant_id)
+            ->where('location_id', $review->location_id)
+            ->when(filled($language), fn ($query) => $query->where('language', $language))
+            ->whereHas('events', fn ($query) => $query->where('event_type', ReviewReplyDraftEventType::DRAFT_EDITED))
+            ->latest('id')
+            ->limit(5)
+            ->pluck('draft_text')
+            ->filter(fn (?string $draftText): bool => filled($draftText));
+
+        if ($recentManualReplies->isEmpty()) {
+            return [
+                'preferred_length' => 'short',
+                'example_openings' => [],
+                'sign_off_style' => null,
+            ];
+        }
+
+        $averageWords = (int) round($recentManualReplies
+            ->map(fn (string $draftText): int => str_word_count(Str::ascii($draftText)))
+            ->avg() ?? 0);
+        $openings = $recentManualReplies
+            ->map(fn (string $draftText): string => trim((string) Str::before($draftText, '.')))
+            ->filter()
+            ->take(2)
+            ->values()
+            ->all();
+
+        return [
+            'preferred_length' => $averageWords <= 20 ? 'short' : ($averageWords <= 40 ? 'medium' : 'long'),
+            'example_openings' => $openings,
+            'sign_off_style' => null,
+        ];
     }
 
     private function reviewHasOwnerAnswer(Review $review): bool

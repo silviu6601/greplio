@@ -60,7 +60,7 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
         $this->enableAi();
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
-                'output_text' => 'Thank you for sharing your feedback. We will share this with the local team.',
+                'output_text' => 'Thank you for bringing this to our attention. We are sorry for what you described at Greplio Diagnostics Location. The right team can review it carefully.',
             ]),
         ]);
         $result = $this->analysisResult();
@@ -85,7 +85,7 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
                             [
                                 'type' => 'output_text',
                                 'text' => [
-                                    'value' => 'Thank you for sharing your feedback. We will share this with the local team.',
+                                    'value' => 'Thank you for bringing this to our attention. We are sorry for what you described at Greplio Diagnostics Location. The right team can review it carefully.',
                                 ],
                             ],
                         ],
@@ -199,7 +199,7 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
         config()->set('services.openai.api_key', 'fallback-openai-key');
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
-                'output_text' => 'Thank you for sharing your feedback. We will share this with the local team.',
+                'output_text' => 'Thank you for bringing this to our attention. We are sorry for what you described at Greplio Diagnostics Location. The right team can review it carefully.',
             ]),
         ]);
         $result = $this->analysisResult([], [
@@ -242,7 +242,7 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
                 'output' => [
                     [
                         'content' => [
-                            ['text' => 'Thank you for sharing your feedback. We will share this with the local team.'],
+                            ['text' => 'Thank you for bringing this to our attention. We are sorry for what you described at Greplio Diagnostics Location. The right team can review it carefully.'],
                         ],
                     ],
                 ],
@@ -335,7 +335,7 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
         config()->set('services.greplio.ai_reply_provider', 'local');
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
-                'output_text' => 'Thank you for sharing your feedback. We will share this with the local team.',
+                'output_text' => 'Thank you for bringing this to our attention. We are sorry for what you described at Greplio Diagnostics Location. The right team can review it carefully.',
             ]),
         ]);
         $result = $this->analysisResult();
