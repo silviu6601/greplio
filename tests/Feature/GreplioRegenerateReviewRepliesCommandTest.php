@@ -74,6 +74,83 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
         $this->assertEquals($originalUpdatedAt, $draft->fresh()->updated_at);
     }
 
+    public function test_audit_command_reports_failures_without_writing_changes(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $draft = $this->lowQualityDraft($tenant->id, $location->id);
+        $originalUpdatedAt = $draft->updated_at;
+
+        $this->artisan('greplio:audit-review-reply-quality', [
+            '--tenant' => $tenant->id,
+            '--limit' => 10,
+        ])->expectsOutputToContain('Total checked: 1')
+            ->expectsOutputToContain('Failed: 1')
+            ->expectsOutputToContain('generic_stale_template')
+            ->assertSuccessful();
+
+        $this->assertSame(
+            "Thank you for the kind review. We're glad you enjoyed your experience.",
+            $draft->fresh()->draft_text,
+        );
+        $this->assertEquals($originalUpdatedAt, $draft->fresh()->updated_at);
+    }
+
+    public function test_regeneration_only_failing_quality_skips_published_and_manual_replies(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+
+        $candidate = $this->lowQualityDraft($tenant->id, $location->id, [
+            'publish_status' => ReviewReplyPublishStatus::READY_TO_PUBLISH,
+        ]);
+        $published = $this->lowQualityDraft($tenant->id, $location->id, [
+            'publish_status' => ReviewReplyPublishStatus::PUBLISHED,
+            'published_at' => now(),
+        ]);
+        $manual = $this->lowQualityDraft($tenant->id, $location->id, [
+            'publish_status' => ReviewReplyPublishStatus::READY_TO_PUBLISH,
+        ]);
+        ReviewReplyDraftEvent::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_reply_draft_id' => $manual->id,
+            'review_id' => $manual->review_id,
+            'event_type' => ReviewReplyDraftEventType::DRAFT_EDITED,
+        ]);
+        $notReady = $this->lowQualityDraft($tenant->id, $location->id, [
+            'publish_status' => ReviewReplyPublishStatus::NOT_READY,
+        ]);
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--only-failing-quality' => true,
+        ])->assertSuccessful();
+
+        $this->assertNotSame(
+            "Thank you for the kind review. We're glad you enjoyed your experience.",
+            $candidate->fresh()->draft_text,
+        );
+        $this->assertSame(
+            "Thank you for the kind review. We're glad you enjoyed your experience.",
+            $published->fresh()->draft_text,
+        );
+        $this->assertSame(
+            "Thank you for the kind review. We're glad you enjoyed your experience.",
+            $manual->fresh()->draft_text,
+        );
+        $this->assertSame(
+            "Thank you for the kind review. We're glad you enjoyed your experience.",
+            $notReady->fresh()->draft_text,
+        );
+    }
+
     private function lowQualityDraft(int $tenantId, int $locationId, array $draftOverrides = []): ReviewReplyDraft
     {
         $review = Review::factory()->create([

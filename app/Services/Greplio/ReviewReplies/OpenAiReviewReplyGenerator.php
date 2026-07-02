@@ -199,6 +199,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             'If review_mode is mixed_written, thank them for the positive point and acknowledge the issue in the same reply.',
             'Never use the phrase "Needs approval".',
             'For risky or negative reviews, acknowledge the feedback without admitting fault and suggest the right team or channel can review it.',
+            'If rewrite_instruction is present, treat it as a strict quality fix list and correct every issue in a fresh rewrite.',
         ]);
     }
 

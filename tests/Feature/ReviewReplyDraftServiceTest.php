@@ -327,6 +327,156 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertNotSame('published', $draft->publish_status);
     }
 
+    public function test_evaluator_fails_generic_stale_reply(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['coffee'],
+            'praise_categories' => ['coffee'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great coffee.',
+        ]);
+        $result->location->update(['name' => 'Greplio Cafe']);
+
+        $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
+            $result->review->refresh(),
+            $result->refresh(),
+            "Thank you for the kind review. We're glad you enjoyed your experience.",
+        );
+
+        $this->assertFalse($evaluation->passed);
+        $this->assertContains('generic_stale_template', $evaluation->reasons);
+    }
+
+    public function test_evaluator_fails_unsupported_topic(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['coffee'],
+            'praise_categories' => ['coffee'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great coffee.',
+        ]);
+        $result->location->update(['name' => 'Greplio Cafe']);
+
+        $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
+            $result->review->refresh(),
+            $result->refresh(),
+            'Thank you for visiting Greplio Cafe. We are glad the price stood out.',
+        );
+
+        $this->assertFalse($evaluation->passed);
+        $this->assertContains('invented_topic', $evaluation->reasons);
+    }
+
+    public function test_evaluator_fails_broken_diacritics(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => 'ro',
+            'topics' => ['terasă'],
+            'praise_categories' => ['terasă'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Mi-a plăcut terasa.',
+            'original_language' => 'ro',
+        ]);
+        $result->location->update([
+            'name' => 'Berăria Veche',
+            'city' => 'Iași',
+        ]);
+
+        $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
+            $result->review->refresh(),
+            $result->refresh(),
+            'Mulțumim pentru recenzie la Beraria Veche din Iasi.',
+        );
+
+        $this->assertFalse($evaluation->passed);
+        $this->assertContains('broken_diacritics', $evaluation->reasons);
+    }
+
+    public function test_evaluator_passes_specific_positive_reply(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['coffee'],
+            'praise_categories' => ['coffee'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great coffee.',
+        ]);
+        $result->location->update(['name' => 'Greplio Cafe']);
+
+        $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
+            $result->review->refresh(),
+            $result->refresh(),
+            'Thank you for the kind review of Greplio Cafe. We are glad the coffee stood out.',
+        );
+
+        $this->assertTrue($evaluation->passed);
+        $this->assertGreaterThanOrEqual(75, $evaluation->score);
+    }
+
+    public function test_evaluator_passes_safe_rating_only_reply(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+        ]);
+        $result->location->update(['name' => 'Greplio Cafe']);
+
+        $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
+            $result->review->refresh(),
+            $result->refresh(),
+            'Thank you for the review and for rating Greplio Cafe.',
+        );
+
+        $this->assertTrue($evaluation->passed);
+    }
+
+    public function test_evaluator_fails_negative_reply_that_ignores_complaint(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'negative',
+            'risk_level' => 'medium',
+            'risk_score' => 45,
+            'topics' => ['wait_time'],
+            'complaint_categories' => ['wait_time'],
+        ], [
+            'rating' => 2,
+            'review_text' => 'The wait time was too long.',
+        ]);
+        $result->location->update(['name' => 'Greplio Cafe']);
+
+        $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
+            $result->review->refresh(),
+            $result->refresh(),
+            'Thank you for sharing this feedback about Greplio Cafe. We appreciate you taking the time to write it.',
+        );
+
+        $this->assertFalse($evaluation->passed);
+        $this->assertContains('ignores_negative_complaint', $evaluation->reasons);
+    }
+
     public function test_command_dry_run_writes_nothing(): void
     {
         $result = $this->analysisResult();

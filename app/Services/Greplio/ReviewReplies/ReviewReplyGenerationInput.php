@@ -69,6 +69,8 @@ readonly class ReviewReplyGenerationInput
         public string $reviewMode,
         public bool $requiresApproval,
         public string $replyStrategy,
+        public ?string $rewriteInstruction = null,
+        public int $generationAttempt = 1,
     ) {}
 
     /**
@@ -125,6 +127,64 @@ readonly class ReviewReplyGenerationInput
             'review_mode' => $this->reviewMode,
             'requires_approval' => $this->requiresApproval,
             'reply_strategy' => $this->replyStrategy,
+            'rewrite_instruction' => $this->rewriteInstruction,
+            'generation_attempt' => $this->generationAttempt,
         ];
+    }
+
+    public function withRewriteInstruction(?string $rewriteInstruction, int $generationAttempt): self
+    {
+        return new self(
+            tenantId: $this->tenantId,
+            locationId: $this->locationId,
+            reviewId: $this->reviewId,
+            locationName: $this->locationName,
+            rating: $this->rating,
+            reviewText: $this->reviewText,
+            originalReviewText: $this->originalReviewText,
+            originalLanguage: $this->originalLanguage,
+            sentiment: $this->sentiment,
+            riskLevel: $this->riskLevel,
+            riskScore: $this->riskScore,
+            businessName: $this->businessName,
+            city: $this->city,
+            state: $this->state,
+            country: $this->country,
+            businessCategories: $this->businessCategories,
+            groundedReviewTerms: $this->groundedReviewTerms,
+            safeBusinessTerms: $this->safeBusinessTerms,
+            seoTerms: $this->seoTerms,
+            supportedDetails: $this->supportedDetails,
+            supportedPositiveDetails: $this->supportedPositiveDetails,
+            supportedNegativeDetails: $this->supportedNegativeDetails,
+            preserveTerms: $this->preserveTerms,
+            replyNeeded: $this->replyNeeded,
+            topics: $this->topics,
+            complaintCategories: $this->complaintCategories,
+            praiseCategories: $this->praiseCategories,
+            reviewHighlights: $this->reviewHighlights,
+            hasOwnerAnswer: $this->hasOwnerAnswer,
+            recommendedAction: $this->recommendedAction,
+            brandVoiceTone: $this->brandVoiceTone,
+            brandVoiceStyle: $this->brandVoiceStyle,
+            settingTone: $this->settingTone,
+            forbiddenPhrases: $this->forbiddenPhrases,
+            approvedPhrases: $this->approvedPhrases,
+            complianceNotes: $this->complianceNotes,
+            defaultApologyStyle: $this->defaultApologyStyle,
+            aiReplyModel: $this->aiReplyModel,
+            aiPromptVersion: $this->aiPromptVersion,
+            aiReasoningEffort: $this->aiReasoningEffort,
+            aiMaxOutputTokens: $this->aiMaxOutputTokens,
+            aiMaxLength: $this->aiMaxLength,
+            seoMode: $this->seoMode,
+            language: $this->language,
+            hasWrittenReview: $this->hasWrittenReview,
+            reviewMode: $this->reviewMode,
+            requiresApproval: $this->requiresApproval,
+            replyStrategy: $this->replyStrategy,
+            rewriteInstruction: $rewriteInstruction,
+            generationAttempt: $generationAttempt,
+        );
     }
 }

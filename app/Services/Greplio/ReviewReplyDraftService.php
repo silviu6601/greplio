@@ -67,6 +67,7 @@ class ReviewReplyDraftService
         private ReviewReplyGeneratorResolver $reviewReplyGeneratorResolver,
         private ReviewReplySeoContextService $reviewReplySeoContextService,
         private AiReplySettingsResolver $aiReplySettingsResolver,
+        private ReviewReplyQualityEvaluator $reviewReplyQualityEvaluator,
     ) {}
 
     /**
@@ -396,7 +397,46 @@ class ReviewReplyDraftService
             return true;
         }
 
+        $qualityEvaluation = $this->qualityEvaluationForDraft($draft);
+
+        if ($qualityEvaluation !== null && ! $qualityEvaluation->passed) {
+            return true;
+        }
+
         return $this->isNearDuplicateForLocation($draft->draft_text, $draft->review);
+    }
+
+    public function qualityEvaluationForDraft(ReviewReplyDraft $draft): ?ReviewReplyQualityEvaluation
+    {
+        $draft->loadMissing(['review.location', 'analysisResult', 'review.tenant']);
+
+        if ($draft->review === null) {
+            return null;
+        }
+
+        return $this->evaluateReplyQuality(
+            review: $draft->review,
+            analysisResult: $draft->analysisResult,
+            draftText: (string) $draft->draft_text,
+        );
+    }
+
+    public function evaluateReplyQuality(Review $review, ?ReviewAnalysisResult $analysisResult, string $draftText): ReviewReplyQualityEvaluation
+    {
+        $review->loadMissing(['tenant', 'location']);
+        $brandVoice = $this->brandVoiceSetting($review, []);
+        $aiReplySettings = $this->aiReplySettingsResolver->resolveForReview($review);
+        $input = $this->generationInput(
+            review: $review,
+            analysisResult: $analysisResult,
+            brandVoice: $brandVoice,
+            strategy: $this->replyStrategy($review, $analysisResult),
+            requiresApproval: $this->requiresApproval($review, $analysisResult, $aiReplySettings),
+            aiReplySettings: $aiReplySettings,
+        );
+        $groundingDiagnostics = $this->groundingDiagnostics($draftText, $input);
+
+        return $this->qualityEvaluation($draftText, $review, $input, $groundingDiagnostics);
     }
 
     /**
@@ -604,6 +644,8 @@ class ReviewReplyDraftService
         $fallbackUsed = $preflightFailureReason !== null;
         $failureDiagnostics = $this->safeFailureDiagnostics(null);
         $groundingDiagnostics = $this->emptyGroundingDiagnostics();
+        $qualityEvaluation = null;
+        $qualityRetryUsed = false;
 
         if ($preflightFailureReason !== null) {
             $failureDiagnostics['failure_reason'] = $preflightFailureReason;
@@ -616,22 +658,34 @@ class ReviewReplyDraftService
         }
 
         try {
-            $result = $provider->generate($input);
-            $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
-            $groundingDiagnostics = $result->provider === 'openai_v2'
-                ? $this->groundingDiagnostics($draftText, $input)
-                : $this->emptyGroundingDiagnostics();
-            $qualityFailures = $this->qualityFailures($draftText, $review, $input, $groundingDiagnostics);
+            $attempt = $this->providerDraftAttempt($provider, $input, $review, $brandVoice, $aiReplySettings);
+            $result = $attempt['result'];
+            $draftText = $attempt['draft_text'];
+            $groundingDiagnostics = $attempt['grounding_diagnostics'];
+            $qualityEvaluation = $attempt['quality_evaluation'];
+            $activeInput = $attempt['input'];
+
+            if ($this->shouldRetryQualityRewrite($result, $qualityEvaluation)) {
+                $qualityRetryUsed = true;
+                $retryInput = $input->withRewriteInstruction($qualityEvaluation->rewriteInstruction, 2);
+                $attempt = $this->providerDraftAttempt($provider, $retryInput, $review, $brandVoice, $aiReplySettings);
+                $result = $attempt['result'];
+                $draftText = $attempt['draft_text'];
+                $groundingDiagnostics = $attempt['grounding_diagnostics'];
+                $qualityEvaluation = $attempt['quality_evaluation'];
+                $activeInput = $attempt['input'];
+            }
 
             if (
                 $result->provider === 'openai_v2'
                 && (
-                    $this->aiDraftShouldFallback($result->draftText, $input)
-                    || $this->aiDraftShouldFallback($draftText, $input)
-                    || count($groundingDiagnostics['unsupported_terms']) > 0
-                    || $qualityFailures !== []
+                    $this->aiDraftShouldFallback($result->draftText, $activeInput)
+                    || $this->aiDraftShouldFallback($draftText, $activeInput)
+                    || ! $qualityEvaluation->passed
                 )
             ) {
+                $qualityFailures = $qualityEvaluation->reasons;
+
                 throw new OpenAiReviewReplyGenerationException(
                     fallbackReason: count($groundingDiagnostics['unsupported_terms']) > 0
                         ? 'openai_unsupported_details'
@@ -641,6 +695,13 @@ class ReviewReplyDraftService
                         : 'OpenAI returned text that failed reply draft quality checks.',
                     unsupportedTerms: $groundingDiagnostics['unsupported_terms'],
                 );
+            }
+
+            if ($result->provider !== 'openai_v2' && ! $qualityEvaluation->passed) {
+                $draftText = $this->sanitize($this->safeSimpleFallbackDraft($activeInput), $brandVoice, $aiReplySettings);
+                $groundingDiagnostics = $this->groundingDiagnostics($draftText, $activeInput);
+                $qualityEvaluation = $this->qualityEvaluation($draftText, $review, $activeInput, $groundingDiagnostics);
+                $fallbackUsed = true;
             }
         } catch (Throwable $exception) {
             $failureDiagnostics = $this->safeFailureDiagnostics($exception);
@@ -670,9 +731,11 @@ class ReviewReplyDraftService
             $aiAttempted = $aiAttempted || $provider->providerSlug() !== 'rule_based_v1';
             $fallbackUsed = true;
             $fallbackGrounding = $this->groundingDiagnostics($draftText, $input);
+            $qualityEvaluation = $this->qualityEvaluation($draftText, $review, $input, $fallbackGrounding);
 
-            if ($this->qualityFailures($draftText, $review, $input, $fallbackGrounding) !== []) {
+            if (! $qualityEvaluation->passed) {
                 $draftText = $this->sanitize($this->safeSimpleFallbackDraft($input), $brandVoice, $aiReplySettings);
+                $qualityEvaluation = $this->qualityEvaluation($draftText, $review, $input, $this->groundingDiagnostics($draftText, $input));
             }
         }
 
@@ -694,6 +757,8 @@ class ReviewReplyDraftService
                 'soft_unsupported_terms' => $groundingDiagnostics['soft_unsupported_terms'],
                 'grounding_warnings' => $groundingDiagnostics['grounding_warnings'],
                 'ai_reply_settings' => $aiReplySettings->safeMetadata(),
+                'quality_retry_used' => $qualityRetryUsed,
+                'quality_evaluation' => $qualityEvaluation?->toArray(),
             ],
         ];
     }
@@ -852,6 +917,34 @@ class ReviewReplyDraftService
         $draft = preg_replace('/\s+/', ' ', $draft) ?? $draft;
 
         return trim(Str::limit($draft, (int) config('services.greplio.ai_reply_max_length', 900), ''));
+    }
+
+    /**
+     * @return array{result: ReviewReplyGenerationResult, draft_text: string, grounding_diagnostics: array{unsupported_terms: array<int, string>, seo_terms_used: array<int, string>, soft_unsupported_terms: array<int, string>, grounding_warnings: array<int, string>}, quality_evaluation: ReviewReplyQualityEvaluation, input: ReviewReplyGenerationInput}
+     */
+    private function providerDraftAttempt(ReviewReplyGeneratorInterface $provider, ReviewReplyGenerationInput $input, Review $review, ?BrandVoiceSetting $brandVoice, ?AiReplyResolvedSettings $aiReplySettings): array
+    {
+        $result = $provider->generate($input);
+        $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
+        $groundingDiagnostics = $result->provider === 'openai_v2'
+            ? $this->groundingDiagnostics($draftText, $input)
+            : $this->emptyGroundingDiagnostics();
+        $qualityEvaluation = $this->qualityEvaluation($draftText, $review, $input, $groundingDiagnostics);
+
+        return [
+            'result' => $result,
+            'draft_text' => $draftText,
+            'grounding_diagnostics' => $groundingDiagnostics,
+            'quality_evaluation' => $qualityEvaluation,
+            'input' => $input,
+        ];
+    }
+
+    private function shouldRetryQualityRewrite(ReviewReplyGenerationResult $result, ReviewReplyQualityEvaluation $qualityEvaluation): bool
+    {
+        return $result->provider === 'openai_v2'
+            && ! $qualityEvaluation->passed
+            && filled($qualityEvaluation->rewriteInstruction);
     }
 
     /**
@@ -1644,36 +1737,23 @@ class ReviewReplyDraftService
      */
     private function qualityFailures(string $draftText, Review $review, ReviewReplyGenerationInput $input, array $groundingDiagnostics): array
     {
-        $failures = [];
+        return $this->qualityEvaluation($draftText, $review, $input, $groundingDiagnostics)->reasons;
+    }
 
-        if (preg_match('/\bthe general\b/i', $draftText) === 1 || preg_match('/\bneeds approval\b/i', $draftText) === 1) {
-            $failures[] = 'broken_placeholder';
-        }
-
-        if ($groundingDiagnostics['unsupported_terms'] !== []) {
-            $failures[] = 'unsupported_terms';
-        }
-
-        if ($this->hasUnsupportedInferredTopics($input, $groundingDiagnostics['soft_unsupported_terms'])) {
-            $failures[] = 'unsupported_inferred_topics';
-        }
-
-        if ($this->hasDiacriticsPreservationIssue($draftText, $input->preserveTerms)) {
-            $failures[] = 'diacritics';
-        }
-
-        if (
-            str_starts_with($input->reviewMode, 'rating_only')
-            && preg_match('/\byour experience\b/i', $draftText) === 1
-        ) {
-            $failures[] = 'rating_only_generic_experience';
-        }
-
-        if ($this->isNearDuplicateForLocation($draftText, $review)) {
-            $failures[] = 'near_duplicate';
-        }
-
-        return array_values(array_unique($failures));
+    /**
+     * @param  array{unsupported_terms: array<int, string>, seo_terms_used: array<int, string>, soft_unsupported_terms: array<int, string>, grounding_warnings: array<int, string>}  $groundingDiagnostics
+     */
+    private function qualityEvaluation(string $draftText, Review $review, ReviewReplyGenerationInput $input, array $groundingDiagnostics): ReviewReplyQualityEvaluation
+    {
+        return $this->reviewReplyQualityEvaluator->evaluate($review, $draftText, $input, [
+            'unsupported_terms' => $groundingDiagnostics['unsupported_terms'],
+            'soft_unsupported_terms' => $groundingDiagnostics['soft_unsupported_terms'],
+            'grounding_warnings' => $groundingDiagnostics['grounding_warnings'],
+            'near_duplicate' => $this->isNearDuplicateForLocation($draftText, $review),
+            'broken_diacritics' => $this->hasDiacriticsPreservationIssue($draftText, $input->preserveTerms),
+            'language_issue' => $this->hasLanguageMismatch($draftText, $input),
+            'compensation_allowed' => false,
+        ]);
     }
 
     /**
@@ -1696,6 +1776,21 @@ class ReviewReplyDraftService
         }
 
         return false;
+    }
+
+    private function hasLanguageMismatch(string $draftText, ReviewReplyGenerationInput $input): bool
+    {
+        $language = Str::lower((string) ($input->language ?? $input->originalLanguage ?? ''));
+
+        if (! str_starts_with($language, 'ro')) {
+            return false;
+        }
+
+        if (preg_match('/\b(thank you|we appreciate|we are sorry|please share)\b/i', $draftText) === 1) {
+            return true;
+        }
+
+        return preg_match('/\b(mulțumim|va? ?multumim|ne pare rău|dacă doriți|va? rugăm)\b/ui', $draftText) !== 1;
     }
 
     private function isNearDuplicateForLocation(string $draftText, Review $review): bool
@@ -1770,23 +1865,24 @@ class ReviewReplyDraftService
     private function safeSimpleFallbackDraft(ReviewReplyGenerationInput $input): string
     {
         $isRomanian = str_starts_with(strtolower((string) ($input->language ?? $input->originalLanguage ?? '')), 'ro');
+        $businessName = $input->businessName ?? $input->locationName;
 
         return match ($input->reviewMode) {
             'rating_only_positive' => $isRomanian
-                ? 'Mulțumim pentru recenzie și pentru nota oferită.'
-                : 'Thank you for the review and for taking the time to rate us.',
+                ? ($businessName !== null ? "Mulțumim pentru recenzie și pentru nota oferită {$businessName}." : 'Mulțumim pentru recenzie și pentru nota oferită.')
+                : ($businessName !== null ? "Thank you for the review and for rating {$businessName}." : 'Thank you for the review and for taking the time to rate us.'),
             'rating_only_negative' => $isRomanian
-                ? 'Vă mulțumim pentru feedback. Ne pare rău că nu am lăsat o impresie mai bună. Dacă doriți, ne puteți trimite mai multe detalii.'
-                : 'Thank you for the feedback. We are sorry we did not leave a better impression. If you are open to it, please share a few more details with our team.',
+                ? ($businessName !== null ? "Vă mulțumim pentru feedback despre {$businessName}. Ne pare rău că nu am lăsat o impresie mai bună. Dacă doriți, ne puteți trimite mai multe detalii." : 'Vă mulțumim pentru feedback. Ne pare rău că nu am lăsat o impresie mai bună. Dacă doriți, ne puteți trimite mai multe detalii.')
+                : ($businessName !== null ? "Thank you for the feedback about {$businessName}. We are sorry we did not leave a better impression. If you are open to it, please share a few more details with our team." : 'Thank you for the feedback. We are sorry we did not leave a better impression. If you are open to it, please share a few more details with our team.'),
             'mixed_written' => $isRomanian
-                ? 'Mulțumim pentru feedback. Ne bucurăm pentru aspectele apreciate și ne pare rău pentru partea care nu a fost la nivelul așteptărilor.'
-                : 'Thank you for the feedback. We appreciate the positive note and are sorry part of the experience did not meet expectations.',
+                ? ($businessName !== null ? "Mulțumim pentru feedback despre {$businessName}. Ne bucurăm pentru aspectele apreciate și ne pare rău pentru partea care nu a fost la nivelul așteptărilor." : 'Mulțumim pentru feedback. Ne bucurăm pentru aspectele apreciate și ne pare rău pentru partea care nu a fost la nivelul așteptărilor.')
+                : ($businessName !== null ? "Thank you for the feedback about {$businessName}. We appreciate the positive note and are sorry part of the experience did not meet expectations." : 'Thank you for the feedback. We appreciate the positive note and are sorry part of the experience did not meet expectations.'),
             'positive_written' => $isRomanian
-                ? 'Mulțumim pentru recenzie și pentru cuvintele frumoase.'
-                : 'Thank you for the kind review. We appreciate you taking the time to share it.',
+                ? ($businessName !== null ? "Mulțumim pentru recenzie și pentru cuvintele frumoase despre {$businessName}." : 'Mulțumim pentru recenzie și pentru cuvintele frumoase.')
+                : ($businessName !== null ? "Thank you for the kind review of {$businessName}. We appreciate you taking the time to share it." : 'Thank you for the kind review. We appreciate you taking the time to share it.'),
             default => $isRomanian
-                ? 'Mulțumim pentru feedback. Ne pare rău că nu am lăsat o impresie mai bună.'
-                : 'Thank you for the feedback. We are sorry we did not leave a better impression.',
+                ? ($businessName !== null ? "Mulțumim pentru feedback despre {$businessName}. Ne pare rău că nu am lăsat o impresie mai bună." : 'Mulțumim pentru feedback. Ne pare rău că nu am lăsat o impresie mai bună.')
+                : ($businessName !== null ? "Thank you for the feedback about {$businessName}. We are sorry we did not leave a better impression." : 'Thank you for the feedback. We are sorry we did not leave a better impression.'),
         };
     }
 
@@ -1835,6 +1931,8 @@ class ReviewReplyDraftService
             'seo_terms_used' => $generationMetadata['seo_terms_used'],
             'soft_unsupported_terms' => $generationMetadata['soft_unsupported_terms'],
             'grounding_warnings' => $generationMetadata['grounding_warnings'],
+            'quality_retry_used' => $generationMetadata['quality_retry_used'],
+            'quality_evaluation' => $generationMetadata['quality_evaluation'],
             'ai_reply_setting_source' => $aiReplySettings->source,
             'seo_mode' => $aiReplySettings->seoMode,
             'approval_mode' => $aiReplySettings->approvalMode,

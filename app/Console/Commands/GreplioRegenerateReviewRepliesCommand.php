@@ -11,7 +11,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('greplio:regenerate-review-replies {--tenant=} {--location-id=} {--dry-run}')]
+#[Signature('greplio:regenerate-review-replies {--tenant=} {--location-id=} {--only-failing-quality} {--dry-run}')]
 #[Description('Regenerate low-quality AI review reply drafts without touching published or manually edited drafts.')]
 class GreplioRegenerateReviewRepliesCommand extends Command
 {
@@ -48,6 +48,10 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             $query->where('location_id', (int) $this->option('location-id'));
         }
 
+        if ((bool) $this->option('only-failing-quality')) {
+            $query->where('publish_status', ReviewReplyPublishStatus::READY_TO_PUBLISH);
+        }
+
         $considered = 0;
         $matched = 0;
         $regenerated = 0;
@@ -57,7 +61,11 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             foreach ($drafts as $draft) {
                 $considered++;
 
-                if (! $reviewReplyDraftService->shouldRegenerateLowQualityDraft($draft)) {
+                $shouldRegenerate = (bool) $this->option('only-failing-quality')
+                    ? ($reviewReplyDraftService->qualityEvaluationForDraft($draft)?->passed === false)
+                    : $reviewReplyDraftService->shouldRegenerateLowQualityDraft($draft);
+
+                if (! $shouldRegenerate) {
                     $skipped++;
 
                     continue;

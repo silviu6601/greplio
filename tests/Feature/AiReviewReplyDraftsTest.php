@@ -75,7 +75,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
                 'choices' => [
                     [
                         'message' => [
-                            'content' => 'Thank you for sharing your feedback. We are sorry the wait time affected your visit and will share this with the local team.',
+                            'content' => 'Thank you for sharing this feedback about Greplio Test Location. We are sorry the wait time was longer than expected.',
                         ],
                     ],
                 ],
@@ -86,6 +86,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
             'risk_level' => 'medium',
             'topics' => ['wait_time'],
             'complaint_categories' => ['wait_time'],
+        ], [
+            'review_text' => 'The wait time was too long.',
         ]));
 
         $this->assertSame('openai_v2', $draft->source);
@@ -96,6 +98,53 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertFalse($draft->metadata['fallback_used']);
         $this->assertStringContainsString('wait time', $draft->draft_text);
         Http::assertSentCount(1);
+    }
+
+    public function test_generation_retries_once_when_quality_evaluator_fails(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push([
+                    'output_text' => "Thank you for the kind review. We're glad you enjoyed your experience.",
+                ])
+                ->push([
+                    'output_text' => 'Thank you for the kind review of Greplio Cafe. We are glad the coffee stood out.',
+                ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['coffee'],
+            'praise_categories' => ['coffee'],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great coffee.',
+        ]);
+        $result->location->update(['name' => 'Greplio Cafe']);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('openai_v2', $draft->source);
+        $this->assertFalse($draft->metadata['fallback_used']);
+        $this->assertTrue($draft->metadata['quality_retry_used']);
+        $this->assertTrue($draft->metadata['quality_evaluation']['passed']);
+        $this->assertStringContainsString('Greplio Cafe', $draft->draft_text);
+        $this->assertStringContainsString('coffee', strtolower($draft->draft_text));
+        Http::assertSentCount(2);
+        Http::assertSent(function (Request $request): bool {
+            $input = json_decode((string) $request->data()['input'], true, 512, JSON_THROW_ON_ERROR);
+
+            if (data_get($input, 'safe_input.generation_attempt') !== 2) {
+                return false;
+            }
+
+            $this->assertStringContainsString('Rewrite the reply from scratch', (string) data_get($input, 'safe_input.rewrite_instruction'));
+
+            return true;
+        });
     }
 
     public function test_ai_failure_falls_back_to_rule_based_draft(): void
@@ -120,6 +169,42 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertStringContainsString('right team', $draft->draft_text);
     }
 
+    public function test_generation_falls_back_safely_if_quality_retry_still_fails(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push([
+                    'output_text' => "Thank you for the kind review. We're glad you enjoyed your experience.",
+                ])
+                ->push([
+                    'output_text' => 'Thank you for visiting Greplio Cafe. We are glad the price stood out.',
+                ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['coffee'],
+            'praise_categories' => ['coffee'],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great coffee.',
+        ]);
+        $result->location->update(['name' => 'Greplio Cafe']);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertTrue($draft->metadata['fallback_used']);
+        $this->assertTrue($draft->metadata['quality_retry_used']);
+        $this->assertSame('openai_unsafe_response', $draft->metadata['failure_reason']);
+        $this->assertStringContainsString('Greplio Cafe', $draft->draft_text);
+        $this->assertStringNotContainsString('price', strtolower($draft->draft_text));
+        Http::assertSentCount(2);
+    }
+
     public function test_high_and_critical_ai_drafts_require_approval(): void
     {
         $this->enableAi();
@@ -128,7 +213,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
                 'choices' => [
                     [
                         'message' => [
-                            'content' => 'Thank you for bringing this to our attention. We are sorry to hear about your experience and would like the right team to review this carefully.',
+                            'content' => 'Thank you for bringing this to our attention. We are sorry for what you described at Greplio Test Location, and the right team can review it carefully.',
                         ],
                     ],
                 ],
@@ -361,7 +446,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->enableAi();
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
-                'output_text' => 'Thank you for the kind review. We are glad you enjoyed the cocktail and appreciate you sharing your experience.',
+                'output_text' => 'Thank you for the kind review of Greplio Test Location. We are glad the cocktail stood out.',
             ]),
         ]);
 
@@ -387,7 +472,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->enableAi();
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
-                'output_text' => 'Thank you for the kind review. We are glad you enjoyed the cocktails and skyline, and appreciate you sharing your experience.',
+                'output_text' => 'Thank you for the kind review of Greplio Bar. We are glad the cocktails and skyline stood out.',
             ]),
         ]);
         $result = $this->analysisResult([
@@ -603,7 +688,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->enableAi();
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
-                'output_text' => 'Thank you for the kind review. We appreciate you visiting Greplio Cafe in Austin and sharing your experience.',
+                'output_text' => 'Thank you for the kind review of Greplio Cafe. We appreciate you visiting us in Austin.',
             ]),
         ]);
         $result = $this->analysisResult([
@@ -802,7 +887,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
                 'choices' => [
                     [
                         'message' => [
-                            'content' => 'Thank you for sharing your feedback. We will share this with the local team.',
+                            'content' => 'Thank you for sharing this feedback about Greplio Test Location. We are sorry the service missed the mark.',
                         ],
                     ],
                 ],
