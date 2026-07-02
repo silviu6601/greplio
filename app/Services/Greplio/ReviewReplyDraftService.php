@@ -357,7 +357,7 @@ class ReviewReplyDraftService
 
     public function shouldRegenerateLowQualityDraft(ReviewReplyDraft $draft): bool
     {
-        $draft->loadMissing(['review', 'events']);
+        $draft->loadMissing(['review.location', 'events']);
 
         if ($draft->review === null || $draft->publish_status === ReviewReplyPublishStatus::PUBLISHED) {
             return false;
@@ -374,14 +374,26 @@ class ReviewReplyDraftService
         }
 
         foreach ([
+            'thank you for the kind review',
             "we're glad you enjoyed your experience",
+            'we are glad you enjoyed your experience',
             'we are sorry the experience affected your visit',
             'the general',
             'needs approval',
+            'your experience',
+            'affected your visit',
         ] as $pattern) {
             if (str_contains($draftText, $pattern)) {
                 return true;
             }
+        }
+
+        if (($draft->metadata['unsupported_terms'] ?? []) !== []) {
+            return true;
+        }
+
+        if ($this->hasDiacriticsPreservationIssue($draft->draft_text, $this->basicPreserveTerms($draft->review))) {
+            return true;
         }
 
         return $this->isNearDuplicateForLocation($draft->draft_text, $draft->review);
@@ -764,6 +776,15 @@ class ReviewReplyDraftService
         $filteredPraiseCategories = $this->filterGroundedReplyTerms($analysisResult?->praise_categories ?? [], $detailSupport['grounding_text'], $detailSupport['highlight_text']);
         $reviewMode = $this->reviewMode($review, $analysisResult, $hasWrittenReview, $detailSupport['positive'], $detailSupport['negative']);
         $preserveTerms = $this->preserveTerms($review, $seoContext);
+        $trustedReviewHighlights = $this->trustedReviewHighlights($analysisResult?->review_highlights ?? [], $detailSupport['grounding_text'], $detailSupport['highlight_text']);
+        $forbiddenPhrases = $this->safeStringList(array_merge(
+            $brandVoice?->forbidden_phrases ?? [],
+            $aiReplySettings->forbiddenPhrases,
+        ));
+        $approvedPhrases = $this->safeStringList(array_merge(
+            $brandVoice?->approved_phrases ?? [],
+            $aiReplySettings->approvedPhrases,
+        ));
 
         return new ReviewReplyGenerationInput(
             tenantId: (int) $review->tenant_id,
@@ -793,14 +814,16 @@ class ReviewReplyDraftService
             topics: $filteredTopics,
             complaintCategories: $filteredComplaintCategories,
             praiseCategories: $filteredPraiseCategories,
-            reviewHighlights: $this->safeArray($analysisResult?->review_highlights ?? []),
+            reviewHighlights: $trustedReviewHighlights,
             hasOwnerAnswer: $this->reviewHasOwnerAnswer($review),
             recommendedAction: $this->safeText($analysisResult?->recommended_action),
             brandVoiceTone: $this->safeText($brandVoice?->tone),
             brandVoiceStyle: $this->safeText($brandVoice?->summary()),
             settingTone: $this->safeText($aiReplySettings->tone),
-            settingForbiddenPhrases: $this->safeStringList($aiReplySettings->forbiddenPhrases),
-            settingApprovedPhrases: $this->safeStringList($aiReplySettings->approvedPhrases),
+            forbiddenPhrases: $forbiddenPhrases,
+            approvedPhrases: $approvedPhrases,
+            complianceNotes: $this->safeText($brandVoice?->compliance_notes),
+            defaultApologyStyle: $this->safeText($brandVoice?->default_apology_style),
             aiReplyModel: $this->safeText($aiReplySettings->model),
             aiPromptVersion: $this->safeText($aiReplySettings->promptVersion),
             aiReasoningEffort: $this->safeText($aiReplySettings->reasoningEffort),
@@ -933,6 +956,45 @@ class ReviewReplyDraftService
         }
 
         return $safe;
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $highlights
+     * @return array<int, array<string, string>>
+     */
+    private function trustedReviewHighlights(array $highlights, string $groundingText, string $highlightText): array
+    {
+        $trustedHighlights = [];
+
+        foreach ($highlights as $highlight) {
+            if (! is_array($highlight)) {
+                continue;
+            }
+
+            $trustedHighlight = [];
+
+            foreach (['feature', 'topic', 'category'] as $key) {
+                $cleaned = $this->cleanReplyDetailTerm(isset($highlight[$key]) ? (string) $highlight[$key] : null);
+
+                if ($cleaned === null || ! $this->replyTermIsGrounded($cleaned, $groundingText, $highlightText)) {
+                    continue;
+                }
+
+                $trustedHighlight[$key] = $cleaned;
+            }
+
+            if ($trustedHighlight === []) {
+                continue;
+            }
+
+            if (isset($highlight['assessment']) && filled((string) $highlight['assessment'])) {
+                $trustedHighlight['assessment'] = Str::lower((string) $highlight['assessment']);
+            }
+
+            $trustedHighlights[] = $trustedHighlight;
+        }
+
+        return $trustedHighlights;
     }
 
     /**
@@ -1592,8 +1654,19 @@ class ReviewReplyDraftService
             $failures[] = 'unsupported_terms';
         }
 
+        if ($this->hasUnsupportedInferredTopics($input, $groundingDiagnostics['soft_unsupported_terms'])) {
+            $failures[] = 'unsupported_inferred_topics';
+        }
+
         if ($this->hasDiacriticsPreservationIssue($draftText, $input->preserveTerms)) {
             $failures[] = 'diacritics';
+        }
+
+        if (
+            str_starts_with($input->reviewMode, 'rating_only')
+            && preg_match('/\byour experience\b/i', $draftText) === 1
+        ) {
+            $failures[] = 'rating_only_generic_experience';
         }
 
         if ($this->isNearDuplicateForLocation($draftText, $review)) {
@@ -1658,6 +1731,37 @@ class ReviewReplyDraftService
         return false;
     }
 
+    /**
+     * @param  array<int, string>  $softUnsupportedTerms
+     */
+    private function hasUnsupportedInferredTopics(ReviewReplyGenerationInput $input, array $softUnsupportedTerms): bool
+    {
+        if ($softUnsupportedTerms === []) {
+            return false;
+        }
+
+        if (str_starts_with($input->reviewMode, 'rating_only')) {
+            return true;
+        }
+
+        $sensitiveTerms = [
+            'service',
+            'wait time',
+            'price',
+            'prices',
+            'pricing',
+            'atmosphere',
+        ];
+
+        foreach ($softUnsupportedTerms as $term) {
+            if (in_array(mb_strtolower($term), $sensitiveTerms, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function normalizedDuplicateText(string $value): string
     {
         return trim((string) preg_replace('/\s+/', ' ', preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($value)) ?? ''));
@@ -1672,8 +1776,8 @@ class ReviewReplyDraftService
                 ? 'Mulțumim pentru recenzie și pentru nota oferită.'
                 : 'Thank you for the review and for taking the time to rate us.',
             'rating_only_negative' => $isRomanian
-                ? 'Vă mulțumim pentru feedback. Ne pare rău că nu a fost o experiență mai bună. Dacă doriți, ne puteți trimite mai multe detalii.'
-                : 'Thank you for the feedback. We are sorry we did not earn a better experience. If you are open to it, please share a few more details with our team.',
+                ? 'Vă mulțumim pentru feedback. Ne pare rău că nu am lăsat o impresie mai bună. Dacă doriți, ne puteți trimite mai multe detalii.'
+                : 'Thank you for the feedback. We are sorry we did not leave a better impression. If you are open to it, please share a few more details with our team.',
             'mixed_written' => $isRomanian
                 ? 'Mulțumim pentru feedback. Ne bucurăm pentru aspectele apreciate și ne pare rău pentru partea care nu a fost la nivelul așteptărilor.'
                 : 'Thank you for the feedback. We appreciate the positive note and are sorry part of the experience did not meet expectations.',
@@ -1681,9 +1785,22 @@ class ReviewReplyDraftService
                 ? 'Mulțumim pentru recenzie și pentru cuvintele frumoase.'
                 : 'Thank you for the kind review. We appreciate you taking the time to share it.',
             default => $isRomanian
-                ? 'Mulțumim pentru feedback. Ne pare rău că nu a fost o experiență mai bună.'
-                : 'Thank you for the feedback. We are sorry we did not earn a better experience.',
+                ? 'Mulțumim pentru feedback. Ne pare rău că nu am lăsat o impresie mai bună.'
+                : 'Thank you for the feedback. We are sorry we did not leave a better impression.',
         };
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function basicPreserveTerms(Review $review): array
+    {
+        return $this->uniqueReplyTerms(array_values(array_filter([
+            $review->location?->name,
+            $review->location?->city,
+            $review->location?->state,
+            $review->location?->country,
+        ], fn (?string $value): bool => filled($value))));
     }
 
     private function reviewHasOwnerAnswer(Review $review): bool

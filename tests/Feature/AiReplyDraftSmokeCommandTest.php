@@ -173,7 +173,7 @@ class AiReplyDraftSmokeCommandTest extends FeatureTest
             $payload = json_encode($request->data(), JSON_THROW_ON_ERROR);
 
             $this->assertStringContainsString('Bad wait', $payload);
-            $this->assertStringContainsString('wait_time', $payload);
+            $this->assertStringContainsString('wait time', $payload);
             $this->assertStringNotContainsString('provider_raw_payloads', $payload);
             $this->assertStringNotContainsString('payload_json', $payload);
             $this->assertStringNotContainsString('profiles.example', $payload);

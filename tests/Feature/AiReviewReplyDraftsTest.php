@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Constants\ReviewReplyDraftStatus;
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
+use App\Models\BrandVoiceSetting;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\ProviderRawPayload;
@@ -239,6 +240,13 @@ class AiReviewReplyDraftsTest extends FeatureTest
             'state' => 'TX',
             'country' => 'US',
         ]);
+        BrandVoiceSetting::factory()->create([
+            'tenant_id' => $result->tenant_id,
+            'approved_phrases' => ['Thank you for visiting Greplio Cafe'],
+            'forbidden_phrases' => ['No worries'],
+            'compliance_notes' => 'Do not offer incentives or ask for review changes.',
+            'default_apology_style' => 'Acknowledge the concern without admitting fault.',
+        ]);
         BusinessProfileSnapshot::factory()->create([
             'tenant_id' => $result->tenant_id,
             'location_id' => $result->location_id,
@@ -263,12 +271,18 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $this->assertStringContainsString('2-4 sentences max', $payload['instructions']);
             $this->assertStringContainsString('You may include 1-2 natural SEO/local terms only if they are grounded in the allowed context.', $payload['instructions']);
             $this->assertStringContainsString('Natural human tone is more important than keyword usage.', $payload['instructions']);
+            $this->assertStringContainsString('Never ask for review removal, review changes, or offer compensation, discounts, incentives, or gifts.', $payload['instructions']);
             $this->assertStringContainsString('Do not invent services, products, amenities, staff roles, treatments, menu items, events, awards, offers, or locations.', $payload['instructions']);
             $this->assertStringContainsString('Greplio Cafe', $json);
             $this->assertStringContainsString('Austin', $json);
             $this->assertStringContainsString('Restaurant', $json);
             $this->assertStringContainsString('brunch', $json);
             $this->assertStringContainsString('friendly service', $json);
+            $this->assertStringContainsString('Thank you for visiting Greplio Cafe', $json);
+            $this->assertStringContainsString('No worries', $json);
+            $this->assertStringContainsString('Do not offer incentives or ask for review changes.', $json);
+            $this->assertStringContainsString('Acknowledge the concern without admitting fault.', $json);
+            $this->assertStringContainsString('patio seating', $json);
             $this->assertStringNotContainsString('food poisoning', $json);
             $this->assertStringNotContainsString('refund help', $json);
             $this->assertStringNotContainsString('raw DataForSEO JSON', $json);
@@ -277,6 +291,41 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
             return true;
         });
+    }
+
+    public function test_rating_only_ai_draft_falls_back_when_service_is_only_category_inference(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the 5-star rating. We are glad the service stood out at Greplio Cafe.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+        ]);
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $result->tenant_id,
+            'location_id' => $result->location_id,
+            'business_name' => 'Greplio Cafe',
+            'primary_category' => 'Restaurant',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertTrue($draft->metadata['fallback_used']);
+        $this->assertSame('openai_unsafe_response', $draft->metadata['failure_reason']);
+        $this->assertStringNotContainsString('service', strtolower($draft->draft_text));
     }
 
     public function test_ai_draft_falls_back_when_cocktail_is_not_grounded(): void
@@ -579,6 +628,41 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertFalse($draft->metadata['fallback_used']);
         $this->assertStringContainsString('Greplio Cafe', $draft->draft_text);
         $this->assertStringContainsString('Austin', $draft->draft_text);
+    }
+
+    public function test_ai_draft_falls_back_when_business_name_loses_diacritics(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Mulțumim pentru recenzie. Ne bucurăm că v-a plăcut terasa la Beraria Veche din Iasi.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => 'ro',
+            'topics' => ['terasă'],
+            'praise_categories' => ['terasă'],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Mi-a plăcut terasa.',
+            'original_language' => 'ro',
+        ]);
+        $result->location->update([
+            'name' => 'Berăria Veche',
+            'city' => 'Iași',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertTrue($draft->metadata['fallback_used']);
+        $this->assertStringContainsString('Berăria Veche', $draft->draft_text);
+        $this->assertStringNotContainsString('Beraria Veche', $draft->draft_text);
+        $this->assertStringNotContainsString('Iasi', $draft->draft_text);
     }
 
     public function test_ai_prompt_limits_seo_terms_to_two_and_prefers_grounded_terms(): void

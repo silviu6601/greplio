@@ -34,7 +34,7 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
         $draft = match ($input->replyStrategy) {
             'deescalate_risk' => $isRomanian
                 ? 'Vă mulțumim că ne-ați semnalat acest lucru. Ne pare rău pentru situația descrisă. Echipa potrivită poate analiza mesajul și continua discuția pe canalul adecvat.'
-                : 'Thank you for bringing this to our attention. We are sorry to hear about this experience. We would like the right team to review it carefully and follow up through the appropriate channel.',
+                : 'Thank you for bringing this to our attention. We are sorry for what you described. We would like the right team to review it carefully and follow up through the appropriate channel.',
             'address_complaint' => $this->negativeDraft($input, $businessName, $positiveDetails, $negativeDetails, $allDetails, $variant, $isRomanian),
             'thank_positive' => $this->positiveDraft($input, $businessName, $positiveDetails, $allDetails, $variant, $isRomanian),
             'invite_follow_up' => $this->followUpDraft($input, $businessName, $variant, $isRomanian),
@@ -117,7 +117,7 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
                 };
             }
 
-            return 'Mulțumim pentru feedback. Ne pare rău că experiența nu a fost cea dorită. Dacă doriți, ne puteți trimite mai multe detalii.';
+            return 'Mulțumim pentru feedback. Ne pare rău că vizita nu a lăsat impresia dorită. Dacă doriți, ne puteți trimite mai multe detalii.';
         }
 
         if ($isMixed) {
@@ -131,7 +131,7 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
             };
         }
 
-        return 'Thank you for sharing this feedback. We are sorry we missed the mark. If you are open to it, please share a few more details with our team.';
+        return 'Thank you for sharing this feedback. We are sorry we fell short here. If you are open to it, please share a few more details with our team.';
     }
 
     private function followUpDraft(ReviewReplyGenerationInput $input, ?string $businessName, int $variant, bool $isRomanian): string
@@ -163,13 +163,13 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
         if ($isRomanian) {
             return match (true) {
                 $businessName !== null && $variant === 0 => "Vă mulțumim pentru feedback despre {$businessName}. Ne pare rău că nu a fost o experiență mai bună. Dacă doriți, ne puteți trimite mai multe detalii.",
-                default => 'Vă mulțumim pentru feedback. Ne pare rău că nu a fost o experiență mai bună. Dacă doriți, ne puteți trimite mai multe detalii.',
+                default => 'Vă mulțumim pentru feedback. Ne pare rău că nu am lăsat o impresie mai bună. Dacă doriți, ne puteți trimite mai multe detalii.',
             };
         }
 
         return match (true) {
-            $businessName !== null && $variant === 0 => "Thank you for the feedback about {$businessName}. We are sorry we did not earn a better experience. If you are open to it, please share a few more details with our team.",
-            default => 'Thank you for the feedback. We are sorry we did not earn a better experience. If you are open to it, please share a few more details with our team.',
+            $businessName !== null && $variant === 0 => "Thank you for the feedback about {$businessName}. We are sorry we did not leave a better impression. If you are open to it, please share a few more details with our team.",
+            default => 'Thank you for the feedback. We are sorry we did not leave a better impression. If you are open to it, please share a few more details with our team.',
         };
     }
 

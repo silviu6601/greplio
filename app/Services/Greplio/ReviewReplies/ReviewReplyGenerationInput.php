@@ -17,8 +17,8 @@ readonly class ReviewReplyGenerationInput
      * @param  array<int, string>  $supportedPositiveDetails
      * @param  array<int, string>  $supportedNegativeDetails
      * @param  array<int, string>  $preserveTerms
-     * @param  array<int, string>  $settingForbiddenPhrases
-     * @param  array<int, string>  $settingApprovedPhrases
+     * @param  array<int, string>  $forbiddenPhrases
+     * @param  array<int, string>  $approvedPhrases
      */
     public function __construct(
         public int $tenantId,
@@ -54,8 +54,10 @@ readonly class ReviewReplyGenerationInput
         public ?string $brandVoiceTone,
         public ?string $brandVoiceStyle,
         public ?string $settingTone,
-        public array $settingForbiddenPhrases,
-        public array $settingApprovedPhrases,
+        public array $forbiddenPhrases,
+        public array $approvedPhrases,
+        public ?string $complianceNotes,
+        public ?string $defaultApologyStyle,
         public ?string $aiReplyModel,
         public ?string $aiPromptVersion,
         public ?string $aiReasoningEffort,
@@ -113,8 +115,10 @@ readonly class ReviewReplyGenerationInput
             'brand_voice_tone' => $this->brandVoiceTone,
             'brand_voice_style' => $this->brandVoiceStyle,
             'setting_tone' => $this->settingTone,
-            'setting_forbidden_phrases' => $this->settingForbiddenPhrases,
-            'setting_approved_phrases' => $this->settingApprovedPhrases,
+            'forbidden_phrases' => $this->forbiddenPhrases,
+            'approved_phrases' => $this->approvedPhrases,
+            'compliance_notes' => $this->complianceNotes,
+            'default_apology_style' => $this->defaultApologyStyle,
             'seo_mode' => $this->seoMode,
             'language' => $this->language,
             'has_written_review' => $this->hasWrittenReview,
