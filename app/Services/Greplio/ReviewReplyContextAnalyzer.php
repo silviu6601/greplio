@@ -4,18 +4,12 @@ namespace App\Services\Greplio;
 
 use App\Models\Review;
 use App\Models\ReviewAnalysisResult;
-use Illuminate\Support\Str;
 
 class ReviewReplyContextAnalyzer
 {
-    /**
-     * @var array<string, array<int, string>>
-     */
-    private array $languageSignals = [
-        'ro' => ['și', 'pentru', 'foarte', 'mulțumim', 'mâncare', 'servire', 'a fost', 'recomand', 'ne pare rău', 'ă', 'â', 'î', 'ș', 'ț'],
-        'en' => ['the', 'and', 'very', 'thank', 'great', 'good', 'service', 'food', 'was', 'were', 'really'],
-        'es' => ['gracias', 'muy', 'servicio', 'comida', 'fue', 'estaba', 'porque', 'para', 'una', 'el', 'la'],
-    ];
+    public function __construct(
+        private ReviewReplyLanguageResolver $reviewReplyLanguageResolver,
+    ) {}
 
     /**
      * @var array<string, array{keywords: array<int, string>, aliases: array<int, string>}>
@@ -48,16 +42,17 @@ class ReviewReplyContextAnalyzer
 
         $text = trim((string) ($review->review_text ?: $review->original_review_text ?: ''));
         $ratingOnly = $text === '';
-        $expectedLanguage = $this->expectedLanguage($review, $analysisResult, $text);
+        $expectedLanguage = $this->reviewReplyLanguageResolver->expectedLanguage($review, $analysisResult, $text);
         $groundedTopics = $this->groundedTopics($text, $analysisResult, $detailSupport);
         $trustedHighlights = $this->trustedHighlights($analysisResult?->review_highlights ?? []);
         $localMentions = $this->localMentions($text, $review, $seoContext);
+        $allowCityMention = $this->allowCityMention($text, $groundedTopics, $localMentions);
 
         return [
             'review_analysis' => [
                 'language' => $expectedLanguage,
                 'dominant_language' => $expectedLanguage,
-                'original_language' => $this->normalizeLanguageCode($review->original_language ?? $analysisResult?->detected_language),
+                'original_language' => $this->reviewReplyLanguageResolver->normalizeLocale($review->original_language ?? $analysisResult?->detected_language),
                 'rating' => $review->rating === null ? null : (int) $review->rating,
                 'sentiment' => $this->analysisSentiment($review, $analysisResult, $ratingOnly),
                 'review_topics' => $groundedTopics,
@@ -83,90 +78,10 @@ class ReviewReplyContextAnalyzer
                 'approved_local_keywords' => array_values(array_unique(array_merge($localMentions, array_slice($seoContext['safe_business_terms'], 0, 4)))),
                 'trusted_highlights' => $trustedHighlights,
                 'language_locale' => $expectedLanguage,
+                'allow_city_mention' => $allowCityMention,
             ],
-            'local_keyword_plan' => $this->localKeywordPlan($seoContext, $detailSupport, $localMentions),
+            'local_keyword_plan' => $this->localKeywordPlan($seoContext, $detailSupport, $localMentions, $allowCityMention),
         ];
-    }
-
-    private function expectedLanguage(Review $review, ?ReviewAnalysisResult $analysisResult, string $text): string
-    {
-        $dominantTextLanguage = $this->dominantLanguageFromText($text);
-        $hintLanguage = $this->normalizeLanguageCode($review->original_language ?? $analysisResult?->detected_language);
-
-        if ($dominantTextLanguage !== null) {
-            return $dominantTextLanguage;
-        }
-
-        if ($hintLanguage !== null) {
-            return $hintLanguage;
-        }
-
-        return $this->defaultLanguageFromLocation($review);
-    }
-
-    private function defaultLanguageFromLocation(Review $review): string
-    {
-        $country = mb_strtolower((string) $review->location?->country);
-
-        return match (true) {
-            in_array($country, ['ro', 'rou'], true) || str_contains($country, 'romania') => 'ro',
-            in_array($country, ['es', 'mx', 'co', 'ar', 'cl', 'pe'], true)
-                || str_contains($country, 'spain')
-                || str_contains($country, 'mexico')
-                || str_contains($country, 'colombia')
-                || str_contains($country, 'argentina')
-                || str_contains($country, 'chile')
-                || str_contains($country, 'peru') => 'es',
-            default => 'en',
-        };
-    }
-
-    private function dominantLanguageFromText(string $text): ?string
-    {
-        if ($text === '') {
-            return null;
-        }
-
-        $normalized = ' '.mb_strtolower($text).' ';
-        $scores = [];
-
-        foreach ($this->languageSignals as $language => $signals) {
-            $scores[$language] = 0;
-
-            foreach ($signals as $signal) {
-                $scores[$language] += substr_count($normalized, ' '.mb_strtolower($signal).' ');
-                if (mb_strlen($signal) === 1) {
-                    $scores[$language] += substr_count($normalized, $signal) * 2;
-                }
-            }
-        }
-
-        arsort($scores);
-        $topLanguage = array_key_first($scores);
-        $topScore = $scores[$topLanguage] ?? 0;
-        $runnerUpScore = count($scores) > 1 ? array_values($scores)[1] : 0;
-
-        if ($topScore < 2 || $topScore === $runnerUpScore) {
-            return null;
-        }
-
-        return $topLanguage;
-    }
-
-    private function normalizeLanguageCode(?string $language): ?string
-    {
-        if (! filled($language)) {
-            return null;
-        }
-
-        $language = Str::lower(trim((string) $language));
-
-        return match (true) {
-            str_starts_with($language, 'ro') => 'ro',
-            str_starts_with($language, 'es') => 'es',
-            str_starts_with($language, 'en') => 'en',
-            default => null,
-        };
     }
 
     private function analysisSentiment(Review $review, ?ReviewAnalysisResult $analysisResult, bool $ratingOnly): string
@@ -297,7 +212,7 @@ class ReviewReplyContextAnalyzer
      * @param  array<int, string>  $localMentions
      * @return array<string, mixed>
      */
-    private function localKeywordPlan(array $seoContext, array $detailSupport, array $localMentions): array
+    private function localKeywordPlan(array $seoContext, array $detailSupport, array $localMentions, bool $allowCityMention): array
     {
         $safeBusinessTerms = array_values(array_filter([
             $seoContext['business_name'],
@@ -325,10 +240,51 @@ class ReviewReplyContextAnalyzer
 
         return [
             'safe_business_terms' => $safeBusinessTerms,
-            'safe_location_terms' => $safeLocationTerms,
+            'safe_location_terms' => $allowCityMention ? $safeLocationTerms : [],
             'safe_service_terms' => $safeServiceTerms,
             'terms_to_avoid' => $termsToAvoid,
             'allowed_reasons' => $allowedReasons,
+            'allow_city_mention' => $allowCityMention,
         ];
+    }
+
+    /**
+     * @param  array<int, string>  $groundedTopics
+     * @param  array<int, string>  $localMentions
+     */
+    private function allowCityMention(string $text, array $groundedTopics, array $localMentions): bool
+    {
+        if ($localMentions !== []) {
+            return true;
+        }
+
+        if (array_intersect($groundedTopics, ['location', 'view']) !== []) {
+            return true;
+        }
+
+        foreach ([
+            'visited',
+            'travel',
+            'trip',
+            'vacation',
+            'destination',
+            'downtown',
+            'in town',
+            'iasi',
+            'iași',
+            'visitat',
+            'oraș',
+            'oras',
+            'călătorie',
+            'calatorie',
+            'viaje',
+            'ciudad',
+        ] as $signal) {
+            if ($text !== '' && stripos($text, $signal) !== false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -184,7 +184,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             'Follow brand_voice_style, compliance_notes, default_apology_style, approved_phrases, and forbidden_phrases when present.',
             'You may use an approved phrase naturally at most once when it fits. Never use a forbidden phrase.',
             'Do not treat generic or category-only topics as facts. Ignore placeholders such as general, experience, visit, price, wait time, service, atmosphere, food, drinks, or staff unless the review text, supported details, or trusted highlights clearly support them.',
-            'Use the business name naturally at most once. Mention the city or locality only when it reads naturally.',
+            'Use the business name naturally at most once. Mention the city or locality only when local_keyword_plan.allow_city_mention is true and it reads naturally.',
             'You may include 1-2 natural SEO/local terms only if local_keyword_plan says they are safe and grounded.',
             "SEO mode: {$input->seoMode}.",
             'Natural human tone is more important than keyword usage. Do not force keywords into every reply.',

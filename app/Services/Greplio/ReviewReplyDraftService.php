@@ -69,6 +69,7 @@ class ReviewReplyDraftService
         private AiReplySettingsResolver $aiReplySettingsResolver,
         private ReviewReplyQualityEvaluator $reviewReplyQualityEvaluator,
         private ReviewReplyContextAnalyzer $reviewReplyContextAnalyzer,
+        private ReviewReplyLanguageResolver $reviewReplyLanguageResolver,
     ) {}
 
     /**
@@ -1790,16 +1791,12 @@ class ReviewReplyDraftService
 
     private function hasLanguageMismatch(string $draftText, ReviewReplyGenerationInput $input): bool
     {
-        $language = Str::lower((string) ($input->language ?? $input->originalLanguage ?? ''));
+        $expectedLanguage = $this->reviewReplyLanguageResolver->normalizeLocale($input->language ?? $input->originalLanguage);
+        $detectedLanguage = $this->reviewReplyLanguageResolver->detectDominantLanguage($draftText);
 
-        return match (true) {
-            str_starts_with($language, 'ro') => preg_match('/\b(thank you|we appreciate|we are sorry|please share|gracias|lamentamos)\b/i', $draftText) === 1
-                || preg_match('/\b(mulțumim|va? ?multumim|ne pare rău|dacă doriți|va? rugăm)\b/ui', $draftText) !== 1,
-            str_starts_with($language, 'es') => preg_match('/\b(thank you|we appreciate|we are sorry|mulțumim|ne pare rău)\b/i', $draftText) === 1
-                || preg_match('/\b(gracias|lamentamos|sentimos|si desea|si quieres|compartir más detalles)\b/ui', $draftText) !== 1,
-            str_starts_with($language, 'en') => preg_match('/\b(mulțumim|ne pare rău|gracias|lamentamos|sentimos)\b/ui', $draftText) === 1,
-            default => false,
-        };
+        return $expectedLanguage !== null
+            && $detectedLanguage !== null
+            && $expectedLanguage !== $detectedLanguage;
     }
 
     private function isNearDuplicateForLocation(string $draftText, Review $review): bool

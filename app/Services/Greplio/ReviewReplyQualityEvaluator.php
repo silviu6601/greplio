@@ -9,15 +9,6 @@ use Illuminate\Support\Str;
 class ReviewReplyQualityEvaluator
 {
     /**
-     * @var array<string, array<int, string>>
-     */
-    private array $languageSignals = [
-        'ro' => ['mulțumim', 'multumim', 'ne pare rău', 'vă', 'că', 'și', 'pentru'],
-        'en' => ['thank you', 'we appreciate', 'we are sorry', 'please', 'feedback', 'visit'],
-        'es' => ['gracias', 'lamentamos', 'sentimos', 'por favor', 'comentario', 'visita'],
-    ];
-
-    /**
      * @var array<int, string>
      */
     private array $staleTemplatePatterns = [
@@ -44,6 +35,10 @@ class ReviewReplyQualityEvaluator
         'drinks',
     ];
 
+    public function __construct(
+        private ReviewReplyLanguageResolver $reviewReplyLanguageResolver,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $metadata
      */
@@ -53,8 +48,8 @@ class ReviewReplyQualityEvaluator
         $score = 100;
         $normalizedReply = Str::lower($reply);
         $wordCount = str_word_count(Str::ascii($reply));
-        $expectedLanguage = $this->normalizeLanguageCode($input->language ?? $input->originalLanguage);
-        $detectedLanguage = $this->detectReplyLanguage($reply, $expectedLanguage);
+        $expectedLanguage = $this->reviewReplyLanguageResolver->normalizeLocale($input->language ?? $input->originalLanguage);
+        $detectedLanguage = $this->reviewReplyLanguageResolver->detectDominantLanguage($reply) ?? $expectedLanguage;
         $groundedTermsUsed = $this->groundedTermsUsed($reply, $input);
         $unsupportedTermsFound = array_values(array_unique(array_merge(
             (array) ($metadata['unsupported_terms'] ?? []),
@@ -106,7 +101,7 @@ class ReviewReplyQualityEvaluator
             $reasons[] = 'unsafe_follow_up_claim';
         }
 
-        if ($this->containsPromotionalOrUnsafeClaim($normalizedReply)) {
+        if ($this->containsPromotionalOrUnsafeClaim($normalizedReply, $reply, $input)) {
             $score -= 28;
             $reasons[] = 'unsafe_promotional_claim';
         }
@@ -124,6 +119,16 @@ class ReviewReplyQualityEvaluator
         if ($input->businessName !== null && ! $this->containsExactTerm($reply, $input->businessName)) {
             $score -= 12;
             $reasons[] = 'missing_business_name';
+        }
+
+        if ($this->businessNameRepeatedUnnaturally($reply, $input)) {
+            $score -= 16;
+            $reasons[] = 'business_name_repeated';
+        }
+
+        if ($this->forcesCityUnnaturally($reply, $input)) {
+            $score -= 20;
+            $reasons[] = 'forced_location';
         }
 
         if ($this->lacksNaturalLocalValue($input, $groundedTermsUsed)) {
@@ -168,10 +173,13 @@ class ReviewReplyQualityEvaluator
             'offers_compensation',
             'unsafe_follow_up_claim',
             'unsafe_promotional_claim',
+            'forced_location',
+            'business_name_repeated',
             'missing_review_details',
             'ignores_negative_complaint',
             'overexplains_rating_only',
             'invented_topic',
+            'keyword_stuffing',
         ];
         $passed = $score >= 75 && array_intersect($reasons, $hardFailureReasons) === [];
 
@@ -185,67 +193,6 @@ class ReviewReplyQualityEvaluator
             groundedTermsUsed: $groundedTermsUsed,
             unsupportedTermsFound: $unsupportedTermsFound,
         );
-    }
-
-    private function normalizeLanguageCode(?string $language): ?string
-    {
-        if (! filled($language)) {
-            return null;
-        }
-
-        $language = Str::lower((string) $language);
-
-        return match (true) {
-            str_starts_with($language, 'ro') => 'ro',
-            str_starts_with($language, 'es') => 'es',
-            str_starts_with($language, 'en') => 'en',
-            default => null,
-        };
-    }
-
-    private function detectReplyLanguage(string $reply, ?string $fallback): ?string
-    {
-        if (trim($reply) === '') {
-            return $fallback;
-        }
-
-        $normalizedReply = ' '.Str::lower($reply).' ';
-        $scores = [];
-
-        foreach ($this->languageSignals as $language => $signals) {
-            $scores[$language] = 0;
-
-            foreach ($signals as $signal) {
-                $scores[$language] += substr_count($normalizedReply, ' '.Str::lower($signal).' ');
-            }
-        }
-
-        arsort($scores);
-        $language = array_key_first($scores);
-
-        return ($scores[$language] ?? 0) > 0 ? $language : $fallback;
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function groundedTermsUsed(string $reply, ReviewReplyGenerationInput $input): array
-    {
-        $terms = array_filter(array_merge(
-            [$input->businessName, $input->city],
-            $input->supportedDetails,
-            (array) data_get($input->localKeywordPlan, 'safe_service_terms', []),
-            (array) data_get($input->localKeywordPlan, 'safe_location_terms', []),
-        ));
-        $groundedTerms = [];
-
-        foreach ($terms as $term) {
-            if (is_string($term) && $term !== '' && $this->containsExactTerm($reply, $term)) {
-                $groundedTerms[] = $term;
-            }
-        }
-
-        return array_values(array_unique($groundedTerms));
     }
 
     private function matchesStaleTemplate(string $normalizedReply): bool
@@ -312,14 +259,11 @@ class ReviewReplyQualityEvaluator
             return true;
         }
 
-        if (($input->reviewMode === 'rating_only_negative' || $input->reviewMode === 'negative_written') && str_contains($normalizedReply, 'we will follow up')) {
-            return true;
-        }
-
-        return false;
+        return ($input->reviewMode === 'rating_only_negative' || $input->reviewMode === 'negative_written')
+            && str_contains($normalizedReply, 'we will follow up');
     }
 
-    private function containsPromotionalOrUnsafeClaim(string $normalizedReply): bool
+    private function containsPromotionalOrUnsafeClaim(string $normalizedReply, string $reply, ReviewReplyGenerationInput $input): bool
     {
         foreach ([
             'award-winning',
@@ -332,6 +276,10 @@ class ReviewReplyQualityEvaluator
             if (str_contains($normalizedReply, $pattern)) {
                 return true;
             }
+        }
+
+        if ($input->city !== null && preg_match('/best\s+\w+\s+in\s+'.preg_quote($input->city, '/').'/iu', $reply) === 1) {
+            return true;
         }
 
         return false;
@@ -348,6 +296,7 @@ class ReviewReplyQualityEvaluator
             $input->seoTerms,
             $input->supportedDetails,
         ));
+        $repeatedTerms = 0;
 
         foreach ($needleTerms as $term) {
             $normalizedTerm = Str::lower((string) $term);
@@ -356,12 +305,18 @@ class ReviewReplyQualityEvaluator
                 continue;
             }
 
-            if (substr_count($normalizedReply, $normalizedTerm) > 2) {
+            $count = substr_count($normalizedReply, $normalizedTerm);
+
+            if ($count > 2) {
                 return true;
+            }
+
+            if ($count > 1) {
+                $repeatedTerms++;
             }
         }
 
-        return false;
+        return $repeatedTerms >= 2;
     }
 
     private function isTooLongOrRobotic(ReviewReplyGenerationInput $input, int $wordCount, string $reply): bool
@@ -485,6 +440,52 @@ class ReviewReplyQualityEvaluator
     }
 
     /**
+     * @return array<int, string>
+     */
+    private function groundedTermsUsed(string $reply, ReviewReplyGenerationInput $input): array
+    {
+        $terms = array_filter(array_merge(
+            [$input->businessName, $input->city],
+            $input->supportedDetails,
+            (array) data_get($input->localKeywordPlan, 'safe_service_terms', []),
+            (array) data_get($input->localKeywordPlan, 'safe_location_terms', []),
+        ));
+        $groundedTerms = [];
+
+        foreach ($terms as $term) {
+            if (is_string($term) && $term !== '' && $this->containsExactTerm($reply, $term)) {
+                $groundedTerms[] = $term;
+            }
+        }
+
+        return array_values(array_unique($groundedTerms));
+    }
+
+    private function businessNameRepeatedUnnaturally(string $reply, ReviewReplyGenerationInput $input): bool
+    {
+        if ($input->businessName === null) {
+            return false;
+        }
+
+        $count = preg_match_all('/'.preg_quote($input->businessName, '/').'/iu', $reply);
+
+        return $count > 1;
+    }
+
+    private function forcesCityUnnaturally(string $reply, ReviewReplyGenerationInput $input): bool
+    {
+        if ($input->city === null || ! $this->containsExactTerm($reply, $input->city)) {
+            return false;
+        }
+
+        if ((bool) data_get($input->localKeywordPlan, 'allow_city_mention', false)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * @param  array<int, string>  $reasons
      * @param  array<string, mixed>  $metadata
      */
@@ -492,16 +493,24 @@ class ReviewReplyQualityEvaluator
     {
         $instructions = [
             'Rewrite the reply from scratch and fix every issue below.',
-            'Keep it concise, human, and natural.',
+            'Write for the customer first and keep it concise, human, and natural.',
             'Use the exact review language and preserve all business, location, staff, and local names with diacritics exactly.',
         ];
 
         if ($input->businessName !== null) {
-            $instructions[] = "Mention {$input->businessName} naturally once.";
+            $instructions[] = "Mention {$input->businessName} naturally no more than once.";
         }
 
         if (in_array('language_mismatch', $reasons, true)) {
             $instructions[] = 'Write the full reply only in the expected review language.';
+        }
+
+        if (in_array('forced_location', $reasons, true)) {
+            $instructions[] = 'Do not force the city or local area into the reply unless the review clearly makes it natural.';
+        }
+
+        if (in_array('business_name_repeated', $reasons, true)) {
+            $instructions[] = 'Do not repeat the business name; use we or our team naturally after the first mention.';
         }
 
         if (in_array('missing_review_details', $reasons, true) || in_array('ignores_negative_complaint', $reasons, true)) {
@@ -533,8 +542,8 @@ class ReviewReplyQualityEvaluator
             $instructions[] = 'Do not promise investigation or follow-up; invite the customer to share more detail only in a safe way.';
         }
 
-        if (in_array('unsafe_promotional_claim', $reasons, true)) {
-            $instructions[] = 'Remove promotional claims, guarantees, and superlatives.';
+        if (in_array('unsafe_promotional_claim', $reasons, true) || in_array('keyword_stuffing', $reasons, true)) {
+            $instructions[] = 'Remove exaggerated search-style claims, business-plus-city repetition, and any keyword-stuffed phrasing.';
         }
 
         if (in_array('contains_needs_approval', $reasons, true)) {

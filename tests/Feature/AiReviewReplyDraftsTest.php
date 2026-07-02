@@ -467,7 +467,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
             'complaint_categories' => [],
         ], [
             'rating' => 5,
-            'review_text' => 'Great visit.',
+            'review_text' => 'Great visit in Austin.',
         ]));
 
         $this->assertSame('rule_based_v1', $draft->source);
@@ -724,19 +724,19 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->enableAi();
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
-                'output_text' => 'Thank you for the kind review of Greplio Cafe. We appreciate you visiting us in Austin.',
+                'output_text' => 'Thank you for visiting Greplio Cafe during your Austin trip. We are glad the coffee stood out.',
             ]),
         ]);
         $result = $this->analysisResult([
             'sentiment' => 'positive',
             'risk_level' => 'none',
             'risk_score' => 5,
-            'topics' => [],
-            'praise_categories' => [],
+            'topics' => ['coffee', 'location'],
+            'praise_categories' => ['coffee'],
             'complaint_categories' => [],
         ], [
             'rating' => 5,
-            'review_text' => 'Great visit.',
+            'review_text' => 'Great coffee during our Austin trip.',
         ]);
         $result->location->update([
             'name' => 'Greplio Cafe',

@@ -362,6 +362,116 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertStringContainsString('Thank you', $draft->draft_text);
     }
 
+    public function test_spanish_review_gets_spanish_reply(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => 'es',
+            'topics' => ['food', 'service'],
+            'praise_categories' => ['food'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Muy buena comida y servicio.',
+            'original_language' => 'es',
+        ]);
+        $result->location->update(['name' => 'Greplio Bistro']);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('es', $draft->language);
+        $this->assertStringContainsString('gracias', mb_strtolower($draft->draft_text));
+    }
+
+    public function test_french_review_gets_french_reply(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => 'fr',
+            'topics' => ['food'],
+            'praise_categories' => ['food'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Très bonne nourriture.',
+            'original_language' => 'fr',
+        ]);
+        $result->location->update(['name' => 'Greplio Bistro']);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('fr', $draft->language);
+        $this->assertStringContainsString('Merci', $draft->draft_text);
+    }
+
+    public function test_german_review_gets_german_reply(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => 'de',
+            'topics' => ['food'],
+            'praise_categories' => ['food'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Sehr gutes Essen.',
+            'original_language' => 'de',
+        ]);
+        $result->location->update(['name' => 'Greplio Bistro']);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('de', $draft->language);
+        $this->assertStringContainsString('Vielen Dank', $draft->draft_text);
+    }
+
+    public function test_italian_review_gets_italian_reply(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => 'it',
+            'topics' => ['food'],
+            'praise_categories' => ['food'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Cibo molto buono.',
+            'original_language' => 'it',
+        ]);
+        $result->location->update(['name' => 'Greplio Bistro']);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('it', $draft->language);
+        $this->assertStringContainsString('Grazie', $draft->draft_text);
+    }
+
+    public function test_portuguese_review_gets_portuguese_reply(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => 'pt',
+            'topics' => ['food'],
+            'praise_categories' => ['food'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Comida muito boa.',
+            'original_language' => 'pt',
+        ]);
+        $result->location->update(['name' => 'Greplio Bistro']);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('pt', $draft->language);
+        $this->assertStringContainsString('obrigado', mb_strtolower($draft->draft_text));
+    }
+
     public function test_rating_only_review_uses_location_locale_fallback(): void
     {
         $result = $this->analysisResult([
@@ -412,6 +522,83 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $this->assertSame('ro', $draft->language);
         $this->assertStringContainsString('mulțumim', mb_strtolower($draft->draft_text));
+    }
+
+    public function test_unknown_language_safely_falls_back_to_english(): void
+    {
+        config()->set('app.locale', 'zz');
+
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => null,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+            'original_language' => null,
+        ]);
+        $result->location->update([
+            'name' => 'Greplio Cafe',
+            'country' => 'ZZ',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('en', $draft->language);
+        $this->assertStringContainsString('Thank you', $draft->draft_text);
+    }
+
+    public function test_city_is_not_forced_into_every_reply(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => 'en',
+            'topics' => ['coffee'],
+            'praise_categories' => ['coffee'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great coffee.',
+            'original_language' => 'en',
+        ]);
+        $result->location->update([
+            'name' => 'Greplio Cafe',
+            'city' => 'Austin',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertStringNotContainsString('Austin', $draft->draft_text);
+    }
+
+    public function test_city_is_used_when_review_naturally_mentions_visiting_location(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => 'ro',
+            'topics' => ['food', 'location'],
+            'praise_categories' => ['food'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Am vizitat Iași și mâncarea tradițională a fost minunată.',
+            'original_language' => 'ro',
+        ]);
+        $result->location->update([
+            'name' => 'Berăria Veche',
+            'city' => 'Iași',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertStringContainsString('Iași', $draft->draft_text);
     }
 
     public function test_reply_draft_never_uses_needs_approval_phrase_or_auto_posts(): void
@@ -571,6 +758,62 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $this->assertFalse($evaluation->passed);
         $this->assertContains('ignores_negative_complaint', $evaluation->reasons);
+    }
+
+    public function test_evaluator_fails_keyword_stuffed_reply(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['food', 'location'],
+            'praise_categories' => ['food'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great traditional food in Iași.',
+            'original_language' => 'en',
+        ]);
+        $result->location->update([
+            'name' => 'Berăria Veche',
+            'city' => 'Iași',
+        ]);
+
+        $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
+            $result->review->refresh(),
+            $result->refresh(),
+            'Thank you for visiting Berăria Veche in Iași, the best traditional food restaurant in Iași. Berăria Veche in Iași is the best restaurant in Iași.',
+        );
+
+        $this->assertFalse($evaluation->passed);
+        $this->assertContains('keyword_stuffing', $evaluation->reasons);
+    }
+
+    public function test_evaluator_fails_forced_city_usage(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['coffee'],
+            'praise_categories' => ['coffee'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great coffee.',
+            'original_language' => 'en',
+        ]);
+        $result->location->update([
+            'name' => 'Greplio Cafe',
+            'city' => 'Austin',
+        ]);
+
+        $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
+            $result->review->refresh(),
+            $result->refresh(),
+            'Thank you for the kind review of Greplio Cafe in Austin. We are glad the coffee stood out.',
+        );
+
+        $this->assertFalse($evaluation->passed);
+        $this->assertContains('forced_location', $evaluation->reasons);
     }
 
     public function test_evaluator_fails_wrong_language_and_returns_rewrite_instruction(): void
