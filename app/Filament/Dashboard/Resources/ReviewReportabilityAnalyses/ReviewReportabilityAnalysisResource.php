@@ -46,7 +46,7 @@ class ReviewReportabilityAnalysisResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFlag;
 
-    protected static ?int $navigationSort = 40;
+    protected static ?int $navigationSort = 30;
 
     public static function form(Schema $schema): Schema
     {

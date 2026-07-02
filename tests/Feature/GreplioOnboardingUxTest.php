@@ -511,14 +511,11 @@ class GreplioOnboardingUxTest extends FeatureTest
         $this->assertStringContainsString('tomtoe6600@gmail.com', $doc);
     }
 
-    public function test_start_here_navigation_precedes_team_management(): void
+    public function test_start_here_navigation_group_is_removed_and_documentation_stays_grouped_late_in_sidebar(): void
     {
         $source = file_get_contents(app_path('Providers/Filament/DashboardPanelProvider.php'));
 
-        $this->assertLessThan(
-            strpos($source, "->label(__('Team Management'))"),
-            strpos($source, "->label(__('Start Here'))"),
-        );
+        $this->assertStringNotContainsString("->label(__('Start Here'))", $source);
         $this->assertStringContainsString("->label(__('Locations'))", $source);
         $this->assertLessThan(
             strpos($source, "->label(__('Billing'))"),
@@ -530,15 +527,26 @@ class GreplioOnboardingUxTest extends FeatureTest
         );
     }
 
-    public function test_setup_breadcrumbs_include_start_here(): void
+    public function test_setup_breadcrumbs_and_navigation_are_under_documentation(): void
     {
         [$tenant, $user] = $this->ownerWithSubscription(1);
         $this->actingAsDashboardUser($user, $tenant);
 
         $breadcrumbs = (new SetupGreplio)->getBreadcrumbs();
 
-        $this->assertContains('Start Here', $breadcrumbs);
+        $this->assertSame('Documentation', SetupGreplio::getNavigationGroup());
+        $this->assertContains('Documentation', $breadcrumbs);
         $this->assertContains('Setup Greplio', $breadcrumbs);
+    }
+
+    public function test_setup_greplio_route_still_works_after_documentation_move(): void
+    {
+        [$tenant, $user] = $this->ownerWithSubscription(1);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $this->get(SetupGreplio::getUrl([], true, 'dashboard', tenant: $tenant))
+            ->assertSuccessful()
+            ->assertSee('Set up Greplio');
     }
 
     private function ownerWithSubscription(int $maxLocations): array

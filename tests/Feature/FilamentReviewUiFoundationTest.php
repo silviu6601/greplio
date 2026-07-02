@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
 use App\Constants\ReviewReportabilityStatus;
+use App\Constants\ReviewReportStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewRiskCategory;
 use App\Constants\ReviewRiskSeverity;
@@ -525,21 +526,31 @@ class FilamentReviewUiFoundationTest extends FeatureTest
 
         $this->assertMatchesRegularExpression('/ReviewResource.*navigationSort = 10/s', $reviewsSource);
         $this->assertMatchesRegularExpression('/ReviewReplyDraftResource.*navigationSort = 20/s', $replyDraftsSource);
-        $this->assertMatchesRegularExpression('/ReviewRiskAlertResource.*navigationSort = 30/s', $riskAlertsSource);
-        $this->assertMatchesRegularExpression('/ReviewReportabilityAnalysisResource.*navigationSort = 40/s', $reportabilitySource);
+        $this->assertMatchesRegularExpression('/ReviewRiskAlertResource.*navigationSort = 40/s', $riskAlertsSource);
+        $this->assertMatchesRegularExpression('/ReviewReportabilityAnalysisResource.*navigationSort = 30/s', $reportabilitySource);
 
         $this->assertStringContainsString('protected static bool $shouldRegisterNavigation = false;', $replyDraftsSource);
-        $this->assertStringContainsString('Reviews', ReviewResource::getNavigationLabel());
-        $this->assertStringContainsString('Risk Alerts', ReviewRiskAlertResource::getNavigationLabel());
+        $this->assertStringContainsString('Review Replies', ReviewResource::getNavigationLabel());
         $this->assertStringContainsString('Reportable Reviews', ReviewReportabilityAnalysisResource::getNavigationLabel());
+        $this->assertStringContainsString('Risk Alerts', ReviewRiskAlertResource::getNavigationLabel());
+        $this->assertSame([
+            'Review Replies',
+            'Reportable Reviews',
+            'Risk Alerts',
+        ], [
+            ReviewResource::getNavigationLabel(),
+            ReviewReportabilityAnalysisResource::getNavigationLabel(),
+            ReviewRiskAlertResource::getNavigationLabel(),
+        ]);
         $this->assertStringNotContainsString('Reply Drafts', implode(' ', [
             ReviewResource::getNavigationLabel(),
-            ReviewRiskAlertResource::getNavigationLabel(),
             ReviewReportabilityAnalysisResource::getNavigationLabel(),
+            ReviewRiskAlertResource::getNavigationLabel(),
         ]));
+        $this->assertSame('Reviews & Suggested Replies', (new ListReviews)->getTitle());
 
         $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('suggested_reply'\\).*TextColumn::make\\('reply_status'\\).*TextColumn::make\\('latestReportabilityAnalysis\\.status'\\).*TextColumn::make\\('reviewed_at'\\).*ActionGroup::make/s", $reviewsSource);
-        $this->assertStringContainsString('Monitor imported reviews and use SEO-optimized suggested replies before posting manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
+        $this->assertStringContainsString('Monitor imported reviews and use suggested replies before posting manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
         $this->assertStringContainsString('suggested replies ready — review and post manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
         $this->assertStringContainsString('Ready', $reviewsSource);
         $this->assertStringContainsString('Needs reply', $reviewsSource);
@@ -591,6 +602,50 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringContainsString('Mark Resolved', $reportabilitySource);
         $this->assertStringContainsString("->label(__('Actions'))", $reportabilitySource);
         $this->assertStringContainsString('toggleable(isToggledHiddenByDefault: true)', $reportabilitySource);
+    }
+
+    public function test_review_management_navigation_badges_still_render_for_visible_items(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'is_answered' => false,
+            'rating' => 1,
+        ]);
+
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'status' => ReviewRiskAlertStatus::OPEN,
+            'category' => ReviewRiskCategory::RISKY_KEYWORD,
+            'severity' => ReviewRiskSeverity::HIGH,
+        ]);
+        ReviewReportabilityAnalysis::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'rating' => 1,
+            'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            'report_status' => ReviewReportStatus::NOT_REPORTED,
+            'manually_reported_at' => null,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        $this->assertSame('1', ReviewResource::getNavigationBadge());
+        $this->assertSame('1', ReviewReportabilityAnalysisResource::getNavigationBadge());
+        $this->assertSame('1', ReviewRiskAlertResource::getNavigationBadge());
     }
 
     public function test_review_management_related_tables_show_location_address_and_review_date_before_actions(): void

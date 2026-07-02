@@ -247,7 +247,7 @@ class GreplioDemoSeederTest extends FeatureTest
             ],
             ReviewResource::class => [
                 'group' => 'Review Management',
-                'label' => 'Reviews',
+                'label' => 'Review Replies',
                 'plural' => 'Reviews',
             ],
             ReviewRiskAlertResource::class => [

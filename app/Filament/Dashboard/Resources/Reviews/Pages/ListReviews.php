@@ -13,9 +13,14 @@ class ListReviews extends ListRecords
 
     protected Width|string|null $maxContentWidth = Width::Full;
 
+    public function getTitle(): string
+    {
+        return __('Reviews & Suggested Replies');
+    }
+
     public function getSubheading(): ?string
     {
-        return __('Monitor imported reviews and use SEO-optimized suggested replies before posting manually.');
+        return __('Monitor imported reviews and use suggested replies before posting manually.');
     }
 
     protected function getHeaderActions(): array

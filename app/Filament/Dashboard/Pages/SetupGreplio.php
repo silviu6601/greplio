@@ -13,9 +13,9 @@ class SetupGreplio extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Start Here';
+    protected static string|UnitEnum|null $navigationGroup = 'Documentation';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 0;
 
     protected string $view = 'filament.dashboard.pages.setup-greplio';
 
@@ -40,7 +40,7 @@ class SetupGreplio extends Page
     public function getBreadcrumbs(): array
     {
         return [
-            self::getUrl() => __('Start Here'),
+            GreplioDocumentation::getUrl() => __('Documentation'),
             __('Setup Greplio'),
         ];
     }

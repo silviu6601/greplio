@@ -124,16 +124,18 @@ class AiReplySettingsTest extends FeatureTest
         $this->enableAi(null);
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
-                'output_text' => 'Thank you for the kind review. We appreciate you sharing your visit with us.',
+                'output_text' => 'Thank you for the review of Greplio Test Location. We are glad the coffee stood out.',
             ]),
         ]);
         $result = $this->analysisResult([
             'risk_level' => 'none',
             'risk_score' => 5,
             'sentiment' => 'positive',
+            'topics' => ['coffee'],
+            'praise_categories' => ['coffee'],
         ], [
             'rating' => 5,
-            'review_text' => 'Great visit.',
+            'review_text' => 'Great coffee.',
         ]);
         AiReplySetting::factory()->create([
             'tenant_id' => $result->tenant_id,

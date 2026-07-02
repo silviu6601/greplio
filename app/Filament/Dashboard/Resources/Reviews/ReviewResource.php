@@ -994,7 +994,7 @@ class ReviewResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Reviews');
+        return __('Review Replies');
     }
 
     public static function getPluralModelLabel(): string
