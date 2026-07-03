@@ -183,18 +183,24 @@ class ReviewIntelligenceService
      */
     private function detectedLanguage(array $input): ?string
     {
+        $text = implode(' ', array_filter([
+            $input['review_text'] ?? null,
+            $input['original_review_text'] ?? null,
+        ]));
+
+        $detectedFromText = $this->reviewReplyLanguageResolver->detectDominantLanguage($text);
+
+        if ($detectedFromText !== null) {
+            return $detectedFromText;
+        }
+
         $language = $input['original_language'] ?? null;
 
         if (filled($language)) {
             return $this->reviewReplyLanguageResolver->normalizeLocale((string) $language) ?? (string) $language;
         }
 
-        $text = implode(' ', array_filter([
-            $input['review_text'] ?? null,
-            $input['original_review_text'] ?? null,
-        ]));
-
-        return $this->reviewReplyLanguageResolver->detectDominantLanguage($text);
+        return null;
     }
 
     /**

@@ -153,6 +153,20 @@ class ReviewIntelligenceServiceTest extends FeatureTest
         $this->assertStringNotContainsString('images.example', (string) $result->summary);
     }
 
+    public function test_review_text_language_wins_over_conflicting_original_language_hint(): void
+    {
+        $source = $this->analysisSource([
+            'review_text' => 'Mâncarea a fost foarte bună și servirea atentă.',
+            'original_language' => 'en',
+            'rating_value' => 5,
+            'has_owner_answer' => false,
+        ]);
+
+        $result = app(ReviewIntelligenceService::class)->analyze($source);
+
+        $this->assertSame('ro', $result->detected_language);
+    }
+
     public function test_command_analyzes_pending_sources(): void
     {
         $source = $this->analysisSource([

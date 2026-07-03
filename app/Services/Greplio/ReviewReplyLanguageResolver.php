@@ -127,7 +127,6 @@ class ReviewReplyLanguageResolver
         }
 
         foreach ([
-            $review->original_language,
             $analysisResult?->detected_language,
             $this->inferFromLocation($review->location),
         ] as $candidate) {

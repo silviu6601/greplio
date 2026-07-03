@@ -15,12 +15,12 @@ class ListReviews extends ListRecords
 
     public function getTitle(): string
     {
-        return __('Reviews & Suggested Replies');
+        return __('Reviews & A.I. Suggested Replies');
     }
 
     public function getSubheading(): ?string
     {
-        return __('Monitor imported reviews and use suggested replies before posting manually.');
+        return __('Monitor imported reviews and use SEO-friendly A.I. suggested replies before posting manually.');
     }
 
     protected function getHeaderActions(): array

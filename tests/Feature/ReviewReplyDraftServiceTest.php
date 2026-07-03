@@ -634,6 +634,31 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertContains('generic_stale_template', $evaluation->reasons);
     }
 
+    public function test_evaluator_fails_human_sounding_but_generic_template_reply(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['coffee'],
+            'praise_categories' => ['coffee'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great coffee.',
+            'original_language' => 'en',
+        ]);
+        $result->location->update(['name' => 'Greplio Cafe']);
+
+        $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
+            $result->review->refresh(),
+            $result->refresh(),
+            'Thank you for visiting Greplio Cafe. We appreciate you taking the time to write this review.',
+        );
+
+        $this->assertFalse($evaluation->passed);
+        $this->assertContains('generic_stale_template', $evaluation->reasons);
+    }
+
     public function test_evaluator_fails_unsupported_topic(): void
     {
         $result = $this->analysisResult([

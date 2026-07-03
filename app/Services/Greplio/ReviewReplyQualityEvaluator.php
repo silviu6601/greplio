@@ -19,6 +19,8 @@ class ReviewReplyQualityEvaluator
         'your experience',
         'the general',
         'seo optimized',
+        'we appreciate you taking the time to write',
+        'we appreciate you sharing your experience',
     ];
 
     /**
@@ -76,7 +78,7 @@ class ReviewReplyQualityEvaluator
             $reasons[] = 'repetitive_template';
         }
 
-        if ($this->matchesStaleTemplate($normalizedReply)) {
+        if ($this->matchesStaleTemplate($normalizedReply) || $this->soundsLikeGenericTemplate($normalizedReply, $input, $groundedTermsUsed)) {
             $score -= 30;
             $reasons[] = 'generic_stale_template';
         }
@@ -116,7 +118,7 @@ class ReviewReplyQualityEvaluator
             $reasons[] = 'not_concise_human';
         }
 
-        if ($input->businessName !== null && ! $this->containsExactTerm($reply, $input->businessName)) {
+        if ($this->requiresBusinessName($input) && $input->businessName !== null && ! $this->containsExactTerm($reply, $input->businessName)) {
             $score -= 12;
             $reasons[] = 'missing_business_name';
         }
@@ -198,6 +200,35 @@ class ReviewReplyQualityEvaluator
     private function matchesStaleTemplate(string $normalizedReply): bool
     {
         foreach ($this->staleTemplatePatterns as $pattern) {
+            if (str_contains($normalizedReply, $pattern)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<int, string>  $groundedTermsUsed
+     */
+    private function soundsLikeGenericTemplate(string $normalizedReply, ReviewReplyGenerationInput $input, array $groundedTermsUsed): bool
+    {
+        if (! $input->hasWrittenReview) {
+            return false;
+        }
+
+        if (count($groundedTermsUsed) >= 2) {
+            return false;
+        }
+
+        foreach ([
+            'thank you for visiting',
+            'thank you for your review',
+            'thank you for sharing this feedback',
+            'we appreciate your feedback',
+            'we appreciate you taking the time',
+            'we appreciate you sharing',
+        ] as $pattern) {
             if (str_contains($normalizedReply, $pattern)) {
                 return true;
             }
@@ -329,11 +360,16 @@ class ReviewReplyQualityEvaluator
 
     private function lacksNaturalLocalValue(ReviewReplyGenerationInput $input, array $groundedTermsUsed): bool
     {
-        if (str_starts_with($input->reviewMode, 'rating_only') || $input->businessName === null) {
+        if (str_starts_with($input->reviewMode, 'rating_only') || $input->businessName === null || ! $this->requiresBusinessName($input)) {
             return false;
         }
 
         return ! in_array($input->businessName, $groundedTermsUsed, true) || count($groundedTermsUsed) < 2;
+    }
+
+    private function requiresBusinessName(ReviewReplyGenerationInput $input): bool
+    {
+        return $input->replyStrategy !== 'deescalate_risk';
     }
 
     private function ignoresWrittenReviewDetails(string $reply, ReviewReplyGenerationInput $input): bool

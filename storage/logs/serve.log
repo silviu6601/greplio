@@ -1,0 +1,261 @@
+
+   INFO  Server running on [http://127.0.0.1:8000].  
+
+  Press Ctrl+C to stop the server
+
+
+   INFO  Server running on [http://127.0.0.1:8000].  
+
+  Press Ctrl+C to stop the server
+
+
+   INFO  Server running on [http://127.0.0.1:8000].  
+
+  Press Ctrl+C to stop the server
+
+
+   INFO  Server running on [http://127.0.0.1:8000].  
+
+  Press Ctrl+C to stop the server
+
+  2026-07-02 11:57:23 /horizon/api/jobs/failed ................... ~ 500.50ms
+  2026-07-02 20:41:29 /horizon/api/jobs/failed ................... ~ 500.48ms
+  2026-07-02 20:48:16 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 2s
+  2026-07-02 20:48:18 /fonts/filament/filament/inter/index.css?v=5.6.6.0  ~ 0.09ms
+  2026-07-02 20:48:18 /fonts/filament/filament/inter/inter-latin-wght-normal-NRMW37G5.woff2  ~ 0.02ms
+  2026-07-02 20:48:18 /build/assets/theme-Bdd5M2Fl.css ............. ~ 0.02ms
+  2026-07-02 20:48:18 /js/filament/notifications/notifications.js?v=5.6.6.0  ~ 0.02ms
+  2026-07-02 20:48:18 /js/filament/actions/actions.js?v=5.6.6.0 .... ~ 0.02ms
+  2026-07-02 20:48:18 /js/filament/schemas/schemas.js?v=5.6.6.0 .... ~ 0.02ms
+  2026-07-02 20:48:18 /js/filament/support/support.js?v=5.6.6.0 .... ~ 0.02ms
+  2026-07-02 20:48:18 /js/app/components-script.js?v=5.6.6.0 ....... ~ 0.03ms
+  2026-07-02 20:48:18 /js/app/filament-breezy.js?v=5.6.6.0 ......... ~ 0.12ms
+  2026-07-02 20:48:18 /js/filament/tables/tables.js?v=5.6.6.0 ...... ~ 0.02ms
+  2026-07-02 20:48:18 /js/filament/filament/app.js?v=5.6.6.0 ....... ~ 0.02ms
+  2026-07-02 20:48:18 /js/filament/filament/echo.js?v=5.6.6.0 ...... ~ 0.02ms
+  2026-07-02 20:48:18 /_debugbar/assets .......................... ~ 500.68ms
+  2026-07-02 20:48:18 /_debugbar/assets .......................... ~ 501.61ms
+  2026-07-02 20:48:18 /fonts/filament/filament/inter/inter-latin-ext-wght-normal-HA22NDSG.woff2  ~ 0.70ms
+  2026-07-02 20:48:19 /livewire-7ac45295/update .................... ~ 0.15ms
+  2026-07-02 20:48:19 /images/favicon.ico .......................... ~ 0.06ms
+  2026-07-02 20:48:19 /_debugbar/open .............................. ~ 0.05ms
+  2026-07-02 20:48:31 /livewire-7ac45295/update ........................ ~ 6s
+  2026-07-02 20:48:37 /_debugbar/open .............................. ~ 0.19ms
+  2026-07-02 20:54:55 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts  ~ 1s
+  2026-07-02 20:54:58 /livewire-7ac45295/update .................... ~ 0.21ms
+  2026-07-02 20:54:58 /_debugbar/open .............................. ~ 0.06ms
+  2026-07-02 20:55:18 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts/99  ~ 0.18ms
+  2026-07-02 20:55:19 /livewire-7ac45295/update .................. ~ 500.53ms
+  2026-07-02 20:55:19 /_debugbar/open .............................. ~ 0.07ms
+  2026-07-02 20:55:24 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts  ~ 1s
+  2026-07-02 20:55:26 /livewire-7ac45295/update .................. ~ 500.54ms
+  2026-07-02 20:55:26 /_debugbar/open .............................. ~ 0.06ms
+  2026-07-02 20:55:38 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 2s
+  2026-07-02 20:55:41 /js/filament/forms/components/select.js?v=5.6.6.0  ~ 0.17ms
+  2026-07-02 20:55:41 /livewire-7ac45295/update .................... ~ 0.06ms
+  2026-07-02 20:55:41 /_debugbar/open .............................. ~ 0.07ms
+  2026-07-02 20:55:47 /livewire-7ac45295/update .................. ~ 500.50ms
+  2026-07-02 20:55:47 /_debugbar/open .............................. ~ 0.09ms
+  2026-07-02 20:55:49 /livewire-7ac45295/update .................... ~ 0.13ms
+  2026-07-02 20:55:49 /_debugbar/open .............................. ~ 0.18ms
+  2026-07-02 20:55:50 /livewire-7ac45295/update ........................ ~ 2s
+  2026-07-02 20:55:52 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-02 20:55:52 /livewire-7ac45295/update .................... ~ 0.02ms
+  2026-07-02 20:55:53 /_debugbar/open .............................. ~ 0.11ms
+  2026-07-02 20:55:54 /livewire-7ac45295/update ........................ ~ 2s
+  2026-07-02 20:55:56 /_debugbar/open .............................. ~ 0.05ms
+  2026-07-02 20:56:31 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-02 20:57:18 /livewire-7ac45295/update .................. ~ 500.35ms
+  2026-07-02 20:57:18 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-02 21:22:21 /horizon/api/jobs/failed ..................... ~ 0.22ms
+  2026-07-02 21:37:42 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-02 21:37:50 /_debugbar/assets ............................ ~ 0.19ms
+  2026-07-02 21:37:50 /livewire-7ac45295/livewire.js ............... ~ 0.09ms
+  2026-07-02 21:37:50 /_debugbar/assets ............................ ~ 0.65ms
+  2026-07-02 21:37:51 /livewire-7ac45295/update .................... ~ 0.11ms
+  2026-07-02 21:37:51 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-02 22:10:32 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-02 22:10:40 /livewire-7ac45295/update .................... ~ 0.18ms
+  2026-07-02 22:10:40 /_debugbar/open .............................. ~ 0.06ms
+  2026-07-02 22:18:25 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-02 22:18:34 /livewire-7ac45295/update .................... ~ 0.12ms
+  2026-07-02 22:18:34 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-02 22:22:21 /horizon/api/jobs/failed ..................... ~ 0.17ms
+  2026-07-02 22:43:07 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-02 22:43:21 /livewire-7ac45295/update .................... ~ 0.24ms
+  2026-07-02 22:43:21 /_debugbar/open .............................. ~ 0.12ms
+  2026-07-02 22:43:40 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-02 22:43:48 /livewire-7ac45295/update .................... ~ 0.25ms
+  2026-07-02 22:43:49 /_debugbar/open .............................. ~ 0.05ms
+  2026-07-02 22:48:00 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-02 22:48:58 /livewire-7ac45295/update .................... ~ 4.55ms
+  2026-07-02 22:48:58 /_debugbar/open .............................. ~ 0.17ms
+  2026-07-02 23:05:07 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-02 23:05:16 /livewire-7ac45295/update .................... ~ 0.17ms
+  2026-07-02 23:05:16 /_debugbar/open .............................. ~ 0.17ms
+  2026-07-02 23:05:28 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-02 23:05:35 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 2s
+  2026-07-02 23:05:35 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts  ~ 3s
+  2026-07-02 23:05:39 /livewire-7ac45295/update .................... ~ 0.13ms
+  2026-07-02 23:05:39 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-02 23:15:30 / ............................................ ~ 0.18ms
+  2026-07-02 23:15:31 /images/logo-light.png ....................... ~ 0.15ms
+  2026-07-02 23:15:31 /build/assets/app-ULp-0IPk.css ............... ~ 0.76ms
+  2026-07-02 23:15:31 /build/assets/app-izXhmdCQ.js ................ ~ 0.10ms
+  2026-07-02 23:15:31 /_debugbar/assets ............................ ~ 0.19ms
+  2026-07-02 23:15:31 /_debugbar/assets ............................ ~ 0.07ms
+  2026-07-02 23:15:31 /images/features/plans.png ................... ~ 1.11ms
+  2026-07-02 23:15:31 /images/features/payments.png ................ ~ 0.83ms
+  2026-07-02 23:15:31 /images/tech-stack/filament.avif ............. ~ 0.82ms
+  2026-07-02 23:15:31 /images/payment-providers/stripe.png ......... ~ 1.05ms
+  2026-07-02 23:15:31 /images/features/hero-image.png .............. ~ 0.97ms
+  2026-07-02 23:15:31 /images/features/checkout.png ................ ~ 1.26ms
+  2026-07-02 23:15:31 /images/tech-stack/laravel.svg ............... ~ 0.91ms
+  2026-07-02 23:15:31 /images/payment-providers/paddle.png ......... ~ 0.95ms
+  2026-07-02 23:15:31 /images/features/colors.png .................. ~ 1.64ms
+  2026-07-02 23:15:31 /images/tech-stack/alpinejs.svg .............. ~ 1.42ms
+  2026-07-02 23:15:31 /images/tech-stack/livewire.png .............. ~ 1.35ms
+  2026-07-02 23:15:31 /images/features/faqs-component.png .......... ~ 1.50ms
+  2026-07-02 23:15:31 /images/features/testimonials.png ............ ~ 1.28ms
+  2026-07-02 23:15:31 /images/features/hero-component.png .......... ~ 2.42ms
+  2026-07-02 23:15:31 /images/tech-stack/tailwindcss.svg ........... ~ 2.18ms
+  2026-07-02 23:15:31 /images/features/stats.png ................... ~ 2.42ms
+  2026-07-02 23:15:31 /images/features/plans-component.png ......... ~ 2.93ms
+  2026-07-02 23:15:31 /images/features/tab-slider-component.png .... ~ 1.55ms
+  2026-07-02 23:15:31 /images/features/email.png ................... ~ 1.42ms
+  2026-07-02 23:15:31 /images/features/blog.png .................... ~ 3.49ms
+  2026-07-02 23:15:31 /images/features/login.png ................... ~ 1.14ms
+  2026-07-02 23:15:31 /images/features/call-to-action-component.png  ~ 1.86ms
+  2026-07-02 23:15:31 /images/features/admin-panel.png ............. ~ 1.95ms
+  2026-07-02 23:15:32 /livewire-7ac45295/update .................... ~ 0.26ms
+  2026-07-02 23:15:32 /_debugbar/open .............................. ~ 0.24ms
+  2026-07-02 23:15:44 /login ..................................... ~ 500.56ms
+  2026-07-02 23:15:44 /images/logo-dark.png ........................ ~ 0.11ms
+  2026-07-02 23:15:47 /login ....................................... ~ 0.13ms
+  2026-07-02 23:15:48 /dashboard ................................... ~ 0.17ms
+  2026-07-02 23:15:48 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8  ~ 500.41ms
+  2026-07-02 23:15:49 /fonts/filament/filament/inter/index.css?v=5.6.6.0  ~ 0.11ms
+  2026-07-02 23:15:49 /fonts/filament/filament/inter/inter-latin-wght-normal-NRMW37G5.woff2  ~ 0.02ms
+  2026-07-02 23:15:49 /js/filament/actions/actions.js?v=5.6.6.0 .... ~ 0.02ms
+  2026-07-02 23:15:49 /build/assets/theme-Bdd5M2Fl.css ............. ~ 0.20ms
+  2026-07-02 23:15:49 /js/filament/notifications/notifications.js?v=5.6.6.0  ~ 0.03ms
+  2026-07-02 23:15:49 /js/filament/schemas/schemas.js?v=5.6.6.0 .... ~ 0.02ms
+  2026-07-02 23:15:49 /js/filament/support/support.js?v=5.6.6.0 .... ~ 0.04ms
+  2026-07-02 23:15:49 /js/filament/tables/tables.js?v=5.6.6.0 ...... ~ 0.01ms
+  2026-07-02 23:15:49 /js/filament/filament/echo.js?v=5.6.6.0 ...... ~ 0.02ms
+  2026-07-02 23:15:49 /js/filament/filament/app.js?v=5.6.6.0 ....... ~ 0.07ms
+  2026-07-02 23:15:49 /js/app/components-script.js?v=5.6.6.0 ....... ~ 0.02ms
+  2026-07-02 23:15:49 /js/app/filament-breezy.js?v=5.6.6.0 ......... ~ 0.02ms
+  2026-07-02 23:15:50 /livewire-7ac45295/update .................... ~ 0.17ms
+  2026-07-02 23:15:50 /_debugbar/open ............................ ~ 500.52ms
+  2026-07-02 23:15:50 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8  ~ 500.56ms
+  2026-07-02 23:15:50 /login ....................................... ~ 0.05ms
+  2026-07-02 23:16:05 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations  ~ 2s
+  2026-07-02 23:16:08 /fonts/filament/filament/inter/inter-latin-ext-wght-normal-HA22NDSG.woff2  ~ 0.07ms
+  2026-07-02 23:16:08 /livewire-7ac45295/update .................... ~ 0.12ms
+  2026-07-02 23:16:08 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-02 23:16:09 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations  ~ 0.18ms
+  2026-07-02 23:16:09 /login ....................................... ~ 0.05ms
+  2026-07-02 23:16:27 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations/b9a84173-03f7-462b-91b0-e3c6230eb875  ~ 500.43ms
+  2026-07-02 23:16:27 /livewire-7ac45295/update .................. ~ 500.52ms
+  2026-07-02 23:16:27 /_debugbar/open .............................. ~ 0.07ms
+  2026-07-02 23:16:28 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations/b9a84173-03f7-462b-91b0-e3c6230eb875  ~ 0.17ms
+  2026-07-02 23:16:28 /login ..................................... ~ 500.49ms
+  2026-07-02 23:16:29 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations  ~ 2s
+  2026-07-02 23:16:32 /livewire-7ac45295/update .................... ~ 0.11ms
+  2026-07-02 23:16:32 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-02 23:16:37 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 2s
+  2026-07-02 23:16:39 /livewire-7ac45295/update .................... ~ 0.09ms
+  2026-07-02 23:16:39 /_debugbar/open .............................. ~ 0.17ms
+  2026-07-02 23:16:40 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 0.19ms
+  2026-07-02 23:16:40 /login ....................................... ~ 0.16ms
+  2026-07-02 23:17:02 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews/131  ~ 0.21ms
+  2026-07-02 23:17:03 /livewire-7ac45295/update .................... ~ 0.10ms
+  2026-07-02 23:17:03 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-02 23:17:03 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews/131  ~ 0.17ms
+  2026-07-02 23:17:04 /login ....................................... ~ 0.04ms
+  2026-07-02 23:17:06 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 1s
+  2026-07-02 23:17:22 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations  ~ 2s
+  2026-07-02 23:17:26 /livewire-7ac45295/update .................... ~ 0.11ms
+  2026-07-02 23:17:26 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-02 23:22:13 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations/add-from-google  ~ 500.43ms
+  2026-07-02 23:22:13 /livewire-7ac45295/update .................. ~ 500.50ms
+  2026-07-02 23:22:14 /_debugbar/open .............................. ~ 0.06ms
+  2026-07-02 23:22:15 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations/add-from-google  ~ 0.11ms
+  2026-07-02 23:22:15 /login ....................................... ~ 0.18ms
+  2026-07-02 23:22:27 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations  ~ 2s
+  2026-07-02 23:57:26 /horizon/api/jobs/failed ..................... ~ 0.11ms
+  2026-07-03 03:00:14 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.10ms
+  2026-07-03 03:00:17 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.21ms
+  2026-07-03 03:00:22 /api/greplio/dataforseo/reviews/pingback ... ~ 500.45ms
+  2026-07-03 03:00:23 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.05ms
+  2026-07-03 03:00:23 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.04ms
+  2026-07-03 03:00:24 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.13ms
+  2026-07-03 03:00:29 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.16ms
+  2026-07-03 03:00:31 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.17ms
+  2026-07-03 05:57:25 /horizon/api/jobs/failed ..................... ~ 0.18ms
+  2026-07-03 08:57:24 /horizon/api/jobs/failed ..................... ~ 0.20ms
+  2026-07-03 11:57:23 /horizon/api/jobs/failed ................... ~ 500.50ms
+  2026-07-03 14:57:25 /horizon/api/jobs/failed ..................... ~ 0.22ms
+  2026-07-03 20:51:53 /horizon/api/jobs/failed ..................... ~ 0.12ms
+  2026-07-03 21:13:32 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts  ~ 1s
+  2026-07-03 21:13:48 /admin/plans/8/edit .......................... ~ 0.21ms
+  2026-07-03 21:13:51 /fonts/filament/filament/inter/index.css?v=5.6.6.0  ~ 0.19ms
+  2026-07-03 21:13:51 /build/assets/theme-DMqZZXeJ.css ............. ~ 0.19ms
+  2026-07-03 21:13:52 /fonts/filament/filament/inter/inter-latin-wght-normal-NRMW37G5.woff2  ~ 0.05ms
+  2026-07-03 21:13:52 /js/filament/actions/actions.js?v=5.6.6.0 .... ~ 0.04ms
+  2026-07-03 21:13:52 /js/filament/notifications/notifications.js?v=5.6.6.0  ~ 0.04ms
+  2026-07-03 21:13:52 /js/filament/schemas/schemas.js?v=5.6.6.0 .... ~ 0.21ms
+  2026-07-03 21:13:52 /js/filament/support/support.js?v=5.6.6.0 .... ~ 0.10ms
+  2026-07-03 21:13:52 /js/filament/tables/tables.js?v=5.6.6.0 ...... ~ 0.11ms
+  2026-07-03 21:13:52 /js/app/filament-breezy.js?v=5.6.6.0 ......... ~ 0.13ms
+  2026-07-03 21:13:52 /js/app/components-script.js?v=5.6.6.0 ....... ~ 0.20ms
+  2026-07-03 21:13:52 /js/filament/filament/echo.js?v=5.6.6.0 ...... ~ 0.05ms
+  2026-07-03 21:13:52 /js/filament/filament/app.js?v=5.6.6.0 ....... ~ 0.04ms
+  2026-07-03 21:13:53 /_debugbar/assets ............................ ~ 0.04ms
+  2026-07-03 21:13:53 /_debugbar/assets ............................ ~ 0.04ms
+  2026-07-03 21:13:54 /js/filament/forms/components/rich-editor.js?v=5.6.6.0  ~ 0.21ms
+  2026-07-03 21:13:54 /images/favicon.ico .......................... ~ 0.21ms
+  2026-07-03 21:14:20 /_debugbar/assets .......................... ~ 500.52ms
+  2026-07-03 21:14:20 /build/assets/theme-Bdd5M2Fl.css ............. ~ 0.09ms
+  2026-07-03 21:14:21 /_debugbar/assets ............................ ~ 0.21ms
+  2026-07-03 21:14:28 /horizon/failed .............................. ~ 0.19ms
+  2026-07-03 21:14:29 /horizon/api/jobs/failed ..................... ~ 0.16ms
+  2026-07-03 21:15:53 /livewire-7ac45295/update .................. ~ 500.59ms
+  2026-07-03 21:15:53 /_debugbar/open .............................. ~ 0.08ms
+  2026-07-03 21:15:54 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 8s
+  2026-07-03 21:16:03 /fonts/filament/filament/inter/inter-latin-ext-wght-normal-HA22NDSG.woff2  ~ 0.18ms
+  2026-07-03 21:16:04 /livewire-7ac45295/update .................... ~ 0.09ms
+  2026-07-03 21:16:04 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-03 21:16:16 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 2s
+  2026-07-03 21:16:19 /js/filament/forms/components/select.js?v=5.6.6.0  ~ 0.11ms
+  2026-07-03 21:16:19 /livewire-7ac45295/update .................. ~ 500.59ms
+  2026-07-03 21:16:19 /_debugbar/open .............................. ~ 0.07ms
+  2026-07-03 21:16:32 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-03 21:16:40 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-03 21:16:49 /livewire-7ac45295/update .................... ~ 0.17ms
+  2026-07-03 21:16:49 /_debugbar/open .............................. ~ 0.09ms
+  2026-07-03 21:20:37 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-03 21:20:45 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-03 21:20:52 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/advanced-monitoring  ~ 0.03ms
+  2026-07-03 21:20:52 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/advanced-monitoring  ~ 500.49ms
+  2026-07-03 21:20:53 /livewire-7ac45295/update .................... ~ 0.17ms
+  2026-07-03 21:20:53 /_debugbar/open .............................. ~ 0.09ms
+  2026-07-03 21:20:54 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-sync-runs  ~ 1s
+  2026-07-03 21:20:56 /livewire-7ac45295/update .................. ~ 500.53ms
+  2026-07-03 21:20:57 /_debugbar/open .............................. ~ 0.09ms
+  2026-07-03 21:21:05 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-03 21:21:12 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 2s
+  2026-07-03 21:21:15 /livewire-7ac45295/update .................... ~ 2.38ms
+  2026-07-03 21:21:15 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-03 21:21:17 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts  ~ 1s
+  2026-07-03 21:21:18 /livewire-7ac45295/update .................... ~ 0.16ms
+  2026-07-03 21:21:19 /_debugbar/open .............................. ~ 0.19ms
+  2026-07-03 21:21:22 /livewire-7ac45295/update ........................ ~ 4s
+  2026-07-03 21:21:26 /_debugbar/open .............................. ~ 0.06ms
+  2026-07-03 21:22:56 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 7s
+  2026-07-03 21:23:04 /livewire-7ac45295/update .................... ~ 0.15ms
+  2026-07-03 21:23:04 /_debugbar/open .............................. ~ 0.22ms
+  2026-07-03 22:00:34 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts  ~ 5s
+  2026-07-03 22:00:40 /livewire-7ac45295/update .................... ~ 0.21ms
+  2026-07-03 22:00:40 /_debugbar/open .............................. ~ 0.06ms
