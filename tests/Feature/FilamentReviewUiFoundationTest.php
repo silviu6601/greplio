@@ -530,11 +530,11 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertMatchesRegularExpression('/ReviewReportabilityAnalysisResource.*navigationSort = 30/s', $reportabilitySource);
 
         $this->assertStringContainsString('protected static bool $shouldRegisterNavigation = false;', $replyDraftsSource);
-        $this->assertStringContainsString('Review Replies', ReviewResource::getNavigationLabel());
+        $this->assertStringContainsString('Reviews & A.I. Replies', ReviewResource::getNavigationLabel());
         $this->assertStringContainsString('Reportable Reviews', ReviewReportabilityAnalysisResource::getNavigationLabel());
         $this->assertStringContainsString('Risk Alerts', ReviewRiskAlertResource::getNavigationLabel());
         $this->assertSame([
-            'Review Replies',
+            'Reviews & A.I. Replies',
             'Reportable Reviews',
             'Risk Alerts',
         ], [
@@ -547,10 +547,10 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ReviewReportabilityAnalysisResource::getNavigationLabel(),
             ReviewRiskAlertResource::getNavigationLabel(),
         ]));
-        $this->assertSame('Reviews & Suggested Replies', (new ListReviews)->getTitle());
+        $this->assertSame('Reviews & A.I. Suggested Replies', (new ListReviews)->getTitle());
 
         $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('suggested_reply'\\).*TextColumn::make\\('reply_status'\\).*TextColumn::make\\('latestReportabilityAnalysis\\.status'\\).*TextColumn::make\\('reviewed_at'\\).*ActionGroup::make/s", $reviewsSource);
-        $this->assertStringContainsString('Monitor imported reviews and use suggested replies before posting manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
+        $this->assertStringContainsString('Monitor imported reviews and use SEO-friendly A.I. suggested replies before posting manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
         $this->assertStringContainsString('suggested replies ready — review and post manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
         $this->assertStringContainsString('Ready', $reviewsSource);
         $this->assertStringContainsString('Needs reply', $reviewsSource);
