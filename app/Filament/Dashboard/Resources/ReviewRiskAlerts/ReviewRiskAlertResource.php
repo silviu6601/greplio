@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Resources\ReviewRiskAlerts;
 
+use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewRiskCategory;
 use App\Constants\ReviewRiskSeverity;
@@ -30,6 +31,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -63,12 +66,67 @@ class ReviewRiskAlertResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => self::scopeTableQuery($query))
             ->columns([
-                ReviewManagementLocationColumn::make(),
+                Stack::make([
+                    Split::make([
+                        TextColumn::make('mobile_priority')
+                            ->label(__('Priority'))
+                            ->state(fn (ReviewRiskAlert $record): string => self::overallSeverity($record))
+                            ->badge()
+                            ->color(fn (string $state): string => self::severityColor($state))
+                            ->formatStateUsing(fn (string $state): string => self::severityLabel($state)),
+                        TextColumn::make('mobile_status')
+                            ->label(__('Status'))
+                            ->state(fn (ReviewRiskAlert $record): string => self::overallStatus($record))
+                            ->badge()
+                            ->color(fn (string $state): string => self::overallStatusColor($state))
+                            ->formatStateUsing(fn (string $state): string => self::overallStatusLabel($state)),
+                    ]),
+                    TextColumn::make('mobile_location')
+                        ->label(__('Location'))
+                        ->state(fn (ReviewRiskAlert $record): string => self::locationLabel($record))
+                        ->weight('semibold'),
+                    Split::make([
+                        TextColumn::make('mobile_rating')
+                            ->label(__('Rating'))
+                            ->state(fn (ReviewRiskAlert $record): string => self::ratingLabel($record))
+                            ->color('gray'),
+                        TextColumn::make('mobile_received')
+                            ->label(__('Received'))
+                            ->state(fn (ReviewRiskAlert $record): ?string => $record->review?->reviewed_at?->format(config('app.datetime_format')))
+                            ->color('gray'),
+                    ]),
+                    TextColumn::make('mobile_review')
+                        ->label(__('Review'))
+                        ->state(fn (ReviewRiskAlert $record): string => self::reviewText($record))
+                        ->formatStateUsing(fn (string $state): HtmlString => self::reviewPreview($state))
+                        ->html(),
+                    TextColumn::make('mobile_issues')
+                        ->label(__('Issues'))
+                        ->state(fn (ReviewRiskAlert $record): HtmlString => self::issueBadges($record))
+                        ->html(),
+                    TextColumn::make('mobile_recommended_action')
+                        ->label(__('Recommended Action'))
+                        ->state(fn (ReviewRiskAlert $record): string => self::recommendedActionLabel($record))
+                        ->color('gray'),
+                ])
+                    ->space(2)
+                    ->hiddenFrom('md'),
+                TextColumn::make('priority')
+                    ->label(__('Priority'))
+                    ->tooltip(__('Highest severity across the issues shown for this review.'))
+                    ->state(fn (ReviewRiskAlert $record): string => self::overallSeverity($record))
+                    ->badge()
+                    ->color(fn (string $state): string => self::severityColor($state))
+                    ->formatStateUsing(fn (string $state): string => self::severityLabel($state))
+                    ->visibleFrom('md'),
+                ReviewManagementLocationColumn::make()
+                    ->visibleFrom('md'),
                 TextColumn::make('review.rating')
                     ->label(__('Rating'))
                     ->tooltip(__('Google star rating for the review.'))
                     ->state(fn (ReviewRiskAlert $record): string => self::ratingLabel($record))
-                    ->sortable(false),
+                    ->sortable(false)
+                    ->visibleFrom('md'),
                 TextColumn::make('review.review_text')
                     ->label(__('Review'))
                     ->state(fn (ReviewRiskAlert $record): string => self::reviewText($record))
@@ -78,35 +136,39 @@ class ReviewRiskAlertResource extends Resource
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas(
                         'review',
                         fn (Builder $reviewQuery): Builder => $reviewQuery->where('review_text', 'like', "%{$search}%"),
-                    )),
+                    ))
+                    ->visibleFrom('md'),
                 TextColumn::make('issues')
                     ->label(__('Issues'))
                     ->state(fn (ReviewRiskAlert $record): HtmlString => self::issueBadges($record))
-                    ->html(),
-                TextColumn::make('severity')
-                    ->label(__('Severity'))
-                    ->tooltip(__('Highest severity across the issues shown for this review.'))
-                    ->state(fn (ReviewRiskAlert $record): string => self::overallSeverity($record))
-                    ->badge()
-                    ->color(fn (string $state): string => self::severityColor($state))
-                    ->formatStateUsing(fn (string $state): string => self::severityLabel($state)),
+                    ->html()
+                    ->visibleFrom('md'),
+                TextColumn::make('recommended_action')
+                    ->label(__('Recommended Action'))
+                    ->tooltip(__('The next calm, customer-facing step for this review.'))
+                    ->state(fn (ReviewRiskAlert $record): string => self::recommendedActionLabel($record))
+                    ->wrap()
+                    ->visibleFrom('md'),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->tooltip(__('Overall status for this risky review.'))
                     ->state(fn (ReviewRiskAlert $record): string => self::overallStatus($record))
                     ->badge()
                     ->color(fn (string $state): string => self::overallStatusColor($state))
-                    ->formatStateUsing(fn (string $state): string => self::overallStatusLabel($state)),
+                    ->formatStateUsing(fn (string $state): string => self::overallStatusLabel($state))
+                    ->visibleFrom('md'),
                 TextColumn::make('review_received_at')
                     ->label(__('Received'))
                     ->tooltip(__('Date the customer review was received.'))
                     ->dateTime(config('app.datetime_format'))
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('md'),
             ])
             ->recordAction('viewAlertDetails')
             ->recordActions([
+                self::viewAlertDetailsAction()->extraAttributes(['class' => 'hidden']),
                 ActionGroup::make([
-                    self::viewAlertDetailsAction(),
+                    self::viewRecordPageAction(),
                     self::openOriginalReviewAction(),
                     self::markHandledAction(),
                     self::checkReportabilityAction(),
@@ -138,23 +200,60 @@ class ReviewRiskAlertResource extends Resource
 
         $issues = self::issueEntries($record);
         $reportability = $record->review?->latestReportabilityAnalysis;
-        $suggestedReply = self::latestSuggestedReply($record);
+        $severity = self::overallSeverity($record);
+        $status = self::overallStatus($record);
+        $recommendedAction = self::recommendedActionLabel($record);
 
         return [
-            'summaryRows' => [
+            'customerReviewRows' => [
                 ['label' => __('Location'), 'value' => self::locationLabel($record)],
                 ['label' => __('Rating'), 'value' => self::ratingLabel($record)],
                 ['label' => __('Received'), 'value' => $record->review?->reviewed_at?->format(config('app.datetime_format')) ?? '-'],
-                ['label' => __('Status'), 'value' => self::overallStatusLabel(self::overallStatus($record)), 'badge' => self::overallStatusColor(self::overallStatus($record))],
-                ['label' => __('Severity'), 'value' => self::severityLabel(self::overallSeverity($record)), 'badge' => self::severityColor(self::overallSeverity($record))],
-                ['label' => __('Reportability Status'), 'value' => self::reportabilityStatusLabel($reportability)],
             ],
             'reviewText' => self::reviewText($record),
             'reviewTextMuted' => ! self::hasReviewText($record),
             'issues' => $issues->all(),
-            'suggestedNextAction' => self::suggestedNextAction($record),
-            'suggestedReply' => $suggestedReply?->draft_text,
+            'highestSeverityLabel' => self::severityLabel($severity),
+            'highestSeverityColor' => self::severityColor($severity),
+            'statusLabel' => self::overallStatusLabel($status),
+            'statusColor' => self::overallStatusColor($status),
+            'recommendedAction' => $recommendedAction,
+            'recommendedActionGuidance' => self::recommendedActionGuidance($record),
+            'matchedKeywords' => self::matchedKeywords($record)->all(),
+            'reportabilityStatus' => self::reportabilityStatusLabel($reportability),
+            'suggestedReply' => self::latestSuggestedReply($record)?->draft_text,
+            'ownerReply' => self::ownerReplyText($record),
             'originalReviewUrl' => self::originalReviewUrl($record),
+        ];
+    }
+
+    /**
+     * @return array{critical_open: int, high_open: int, needs_attention: int, handled: int}
+     */
+    public static function triageSummaryStats(): array
+    {
+        $severityRankSql = "MAX(CASE
+            WHEN severity = '".ReviewRiskSeverity::CRITICAL."' THEN 4
+            WHEN severity = '".ReviewRiskSeverity::HIGH."' THEN 3
+            WHEN severity = '".ReviewRiskSeverity::MEDIUM."' THEN 2
+            WHEN severity = 'low' THEN 1
+            ELSE 0
+        END)";
+
+        $summaryRows = ReviewRiskAlert::query()
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
+            ->selectRaw('review_id')
+            ->selectRaw('MAX(CASE WHEN status = ? THEN 1 ELSE 0 END) as has_open', [ReviewRiskAlertStatus::OPEN])
+            ->selectRaw('MAX(CASE WHEN status = ? THEN 1 ELSE 0 END) as has_acknowledged', [ReviewRiskAlertStatus::ACKNOWLEDGED])
+            ->selectRaw("{$severityRankSql} as severity_rank")
+            ->groupBy('review_id')
+            ->get();
+
+        return [
+            'critical_open' => $summaryRows->where('has_open', 1)->where('severity_rank', 4)->count(),
+            'high_open' => $summaryRows->where('has_open', 1)->where('severity_rank', 3)->count(),
+            'needs_attention' => $summaryRows->where('has_open', 1)->count(),
+            'handled' => $summaryRows->where('has_open', 0)->count(),
         ];
     }
 
@@ -282,14 +381,21 @@ class ReviewRiskAlertResource extends Resource
             ]);
     }
 
+    private static function viewRecordPageAction(): Action
+    {
+        return Action::make('view')
+            ->label(__('View details'))
+            ->icon('heroicon-o-eye')
+            ->url(fn (ReviewRiskAlert $record): string => static::getUrl('view', ['record' => $record]));
+    }
+
     private static function viewAlertDetailsAction(): Action
     {
         return Action::make('viewAlertDetails')
-            ->label(__('View details'))
-            ->icon('heroicon-o-eye')
+            ->label(__('Open triage'))
             ->slideOver()
             ->modalWidth('5xl')
-            ->modalHeading(fn (ReviewRiskAlert $record): string => __('Risk review · :location', [
+            ->modalHeading(fn (ReviewRiskAlert $record): string => __('Risk alert · :location', [
                 'location' => self::locationLabel($record),
             ]))
             ->modalSubmitAction(false)
@@ -562,6 +668,67 @@ class ReviewRiskAlertResource extends Resource
         };
     }
 
+    private static function recommendedActionLabel(ReviewRiskAlert $record): string
+    {
+        $status = self::overallStatus($record);
+
+        if ($status === ReviewRiskAlertStatus::ACKNOWLEDGED) {
+            return __('Marked handled');
+        }
+
+        if ($status === ReviewRiskAlertStatus::RESOLVED) {
+            return __('No action');
+        }
+
+        $displayableAlerts = self::displayableAlerts($record);
+        $categories = $displayableAlerts->pluck('category');
+        $reportabilityStatus = $record->review?->latestReportabilityAnalysis?->status;
+
+        if (in_array($reportabilityStatus, [
+            ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+        ], true)) {
+            return __('Check reportability');
+        }
+
+        if ($categories->contains(ReviewRiskCategory::INDUSTRY_KEYWORD)) {
+            return __('Check reportability');
+        }
+
+        if (self::overallSeverity($record) === ReviewRiskSeverity::CRITICAL) {
+            return __('Escalate internally');
+        }
+
+        if (
+            $categories->contains(ReviewRiskCategory::REVIEW_INTELLIGENCE)
+            || $categories->contains(ReviewRiskCategory::RISKY_KEYWORD)
+            || $categories->contains(ReviewRiskCategory::UNANSWERED_NEGATIVE)
+        ) {
+            return __('Reply carefully');
+        }
+
+        if ($categories->contains(ReviewRiskCategory::LOW_RATING)) {
+            return (int) ($record->review?->rating ?? 0) <= 2
+                ? __('Reply carefully')
+                : __('Monitor only');
+        }
+
+        return __('Monitor only');
+    }
+
+    private static function recommendedActionGuidance(ReviewRiskAlert $record): string
+    {
+        return match (self::recommendedActionLabel($record)) {
+            __('Check reportability') => __('Review the reportability workflow before posting a public response.'),
+            __('Escalate internally') => __('Share this review with the right manager before responding publicly.'),
+            __('Reply carefully') => __('A calm, specific reply is likely the safest next step.'),
+            __('Monitor only') => __('Track the review and respond only if the team decides it adds value.'),
+            __('Marked handled') => __('This review has already been handled by your team.'),
+            default => __('This alert has been dismissed and does not need more follow-up right now.'),
+        };
+    }
+
     private static function categoryLabel(string $category): string
     {
         return match ($category) {
@@ -584,7 +751,7 @@ class ReviewRiskAlertResource extends Resource
         return match ($severity) {
             'low' => 'gray',
             ReviewRiskSeverity::MEDIUM => 'warning',
-            ReviewRiskSeverity::HIGH => 'danger',
+            ReviewRiskSeverity::HIGH,
             ReviewRiskSeverity::CRITICAL => 'danger',
             default => 'gray',
         };
@@ -636,16 +803,16 @@ class ReviewRiskAlertResource extends Resource
             ->map(fn (array $issue): string => '<span class="inline-flex items-center rounded-md bg-gray-50 px-2 py-1 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-200 dark:bg-white/5 dark:text-gray-200 dark:ring-white/10">'.e($issue['category']).'</span>')
             ->implode(' <span class="text-gray-300 dark:text-gray-600">&middot;</span> ');
 
-        return new HtmlString('<div class="flex max-w-[24rem] flex-wrap gap-1.5">'.$badges.'</div>');
+        return new HtmlString('<div class="flex max-w-[26rem] flex-wrap gap-1.5">'.$badges.'</div>');
     }
 
     private static function reviewPreview(string $text): HtmlString
     {
         $classes = $text === __('Rating only')
-            ? 'line-clamp-2 max-w-[24rem] min-h-[3.5rem] whitespace-normal break-words text-sm leading-5 text-gray-500 dark:text-gray-400'
-            : 'line-clamp-2 max-w-[24rem] min-h-[3.5rem] whitespace-normal break-words text-sm leading-5';
+            ? 'line-clamp-2 max-w-[28rem] min-h-[3.5rem] whitespace-normal break-words text-sm leading-5 text-gray-500 dark:text-gray-400'
+            : 'line-clamp-2 max-w-[28rem] min-h-[3.5rem] whitespace-normal break-words text-sm leading-5';
 
-        return new HtmlString('<div class="'.$classes.'">'.e(Str::limit(Str::squish($text), 160)).'</div>');
+        return new HtmlString('<div class="'.$classes.'">'.e(Str::limit(Str::squish($text), 180)).'</div>');
     }
 
     private static function flagReason(ReviewRiskAlert $alert): string
@@ -669,27 +836,16 @@ class ReviewRiskAlertResource extends Resource
         return '-';
     }
 
-    private static function suggestedNextAction(ReviewRiskAlert $record): string
+    /**
+     * @return Collection<int, string>
+     */
+    private static function matchedKeywords(ReviewRiskAlert $record): Collection
     {
-        $actions = self::displayableAlerts($record)
-            ->pluck('recommended_action')
-            ->filter()
+        return self::displayableAlerts($record)
+            ->pluck('matched_keyword')
+            ->filter(fn (?string $keyword): bool => filled($keyword))
             ->unique()
             ->values();
-
-        if ($actions->contains('escalate_to_manager')) {
-            return __('Escalate this review to a manager and capture any follow-up notes.');
-        }
-
-        if ($actions->contains('reply_now')) {
-            return __('Review the feedback, prepare a careful reply, and decide whether escalation is needed.');
-        }
-
-        if (self::displayableAlerts($record)->contains(fn (ReviewRiskAlert $alert): bool => $alert->category === ReviewRiskCategory::LOW_RATING)) {
-            return __('Review the low rating, decide whether it needs a response, and check reportability if the content seems unsafe or off-topic.');
-        }
-
-        return '-';
     }
 
     private static function latestSuggestedReply(ReviewRiskAlert $record): ?ReviewReplyDraft
@@ -705,6 +861,19 @@ class ReviewRiskAlertResource extends Resource
         return $record->review->replyDrafts()->latest('updated_at')->first();
     }
 
+    private static function ownerReplyText(ReviewRiskAlert $record): ?string
+    {
+        if (filled($record->review?->owner_reply_text)) {
+            return (string) $record->review?->owner_reply_text;
+        }
+
+        if (filled($record->review?->owner_answer)) {
+            return (string) $record->review?->owner_answer;
+        }
+
+        return null;
+    }
+
     private static function reportabilityStatusLabel(?ReviewReportabilityAnalysis $analysis): string
     {
         if ($analysis === null) {
@@ -714,10 +883,12 @@ class ReviewRiskAlertResource extends Resource
         return match (true) {
             filled($analysis->report_status) && in_array($analysis->report_status, ['removed', 'no_action'], true) => __('Removed / resolved'),
             $analysis->manually_reported_at !== null || $analysis->report_status === 'reported_manually' => __('Reported manually'),
-            $analysis->status === 'likely_reportable' => __('Likely reportable'),
-            $analysis->status === 'possibly_reportable' => __('Possibly reportable'),
-            $analysis->status === 'needs_human_review' => __('Human review'),
-            $analysis->status === 'not_reportable' => __('Not reportable'),
+            $analysis->status === ReviewReportabilityStatus::LIKELY_REPORTABLE => __('Likely reportable'),
+            $analysis->status === ReviewReportabilityStatus::POSSIBLY_REPORTABLE => __('Possibly reportable'),
+            $analysis->status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => __('Human review'),
+            $analysis->status === ReviewReportabilityStatus::UNLIKELY_REPORTABLE => __('Unlikely reportable'),
+            $analysis->status === ReviewReportabilityStatus::NOT_REPORTABLE => __('Not reportable'),
+            $analysis->status === ReviewReportabilityStatus::NOT_CHECKED => __('Not checked'),
             default => __('Needs review'),
         };
     }

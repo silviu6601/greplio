@@ -522,6 +522,8 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $reviewsSource = file_get_contents((new ReflectionClass(ReviewResource::class))->getFileName());
         $replyDraftsSource = file_get_contents((new ReflectionClass(ReviewReplyDraftResource::class))->getFileName());
         $riskAlertsSource = file_get_contents((new ReflectionClass(ReviewRiskAlertResource::class))->getFileName());
+        $riskAlertsListPageSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Pages/ListReviewRiskAlerts.php'));
+        $riskAlertsWidgetSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Widgets/ReviewRiskAlertTriageOverview.php'));
         $reportabilitySource = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
 
         $this->assertMatchesRegularExpression('/ReviewResource.*navigationSort = 10/s', $reviewsSource);
@@ -573,15 +575,28 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringContainsString("->label(__('Actions'))", $replyDraftsSource);
         $this->assertStringContainsString('Delete Suggested Reply', $replyDraftsSource);
 
-        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('review\\.rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('issues'\\).*TextColumn::make\\('severity'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('review_received_at'\\).*ActionGroup::make/s", $riskAlertsSource);
+        $this->assertMatchesRegularExpression("/Stack::make\\(.*TextColumn::make\\('priority'\\).*ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('review\\.rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('issues'\\).*TextColumn::make\\('recommended_action'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('review_received_at'\\).*ActionGroup::make/s", $riskAlertsSource);
+        $this->assertStringContainsString('Review customer feedback that may need attention, escalation, or a careful response.', $riskAlertsListPageSource);
+        $this->assertStringContainsString('ReviewRiskAlertTriageOverview::class', $riskAlertsListPageSource);
+        $this->assertStringContainsString('Critical open', $riskAlertsWidgetSource);
+        $this->assertStringContainsString('High open', $riskAlertsWidgetSource);
+        $this->assertStringContainsString('Needs attention', $riskAlertsWidgetSource);
+        $this->assertStringContainsString('Handled', $riskAlertsWidgetSource);
         $this->assertStringContainsString("Action::make('viewAlertDetails')", $riskAlertsSource);
-        $this->assertStringContainsString('line-clamp-2 max-w-[24rem]', $riskAlertsSource);
-        $this->assertStringContainsString('Risk review · :location', $riskAlertsSource);
+        $this->assertStringContainsString("Action::make('view')", $riskAlertsSource);
+        $this->assertStringContainsString('line-clamp-2 max-w-[28rem]', $riskAlertsSource);
+        $this->assertStringContainsString('Risk alert · :location', $riskAlertsSource);
         $this->assertStringContainsString('Rating only', $riskAlertsSource);
         $this->assertStringContainsString('Highest severity across the issues shown for this review.', $riskAlertsSource);
         $this->assertStringContainsString('Brand risk', $riskAlertsSource);
         $this->assertStringContainsString('Compliance concern', $riskAlertsSource);
         $this->assertStringContainsString('Keyword match', $riskAlertsSource);
+        $this->assertStringContainsString('Recommended Action', $riskAlertsSource);
+        $this->assertStringContainsString('Reply carefully', $riskAlertsSource);
+        $this->assertStringContainsString('Escalate internally', $riskAlertsSource);
+        $this->assertStringContainsString('Check reportability', $riskAlertsSource);
+        $this->assertStringContainsString('Marked handled', $riskAlertsSource);
+        $this->assertStringContainsString('No action', $riskAlertsSource);
         $this->assertStringContainsString('openOriginalReviewAction(', $riskAlertsSource);
         $this->assertStringContainsString('markHandledAction(', $riskAlertsSource);
         $this->assertStringContainsString('dismissAction(', $riskAlertsSource);
