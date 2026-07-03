@@ -86,7 +86,6 @@ class GreplioBulkDeleteActionsTest extends FeatureTest
         return [
             app_path('Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php') => 'DeleteBulkAction::make',
             app_path('Filament/Dashboard/Resources/Reviews/ReviewResource.php') => 'DeleteBulkAction::make',
-            app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/ReviewRiskAlertResource.php') => 'DeleteBulkAction::make',
             app_path('Filament/Dashboard/Resources/ReviewReplyDrafts/ReviewReplyDraftResource.php') => 'DeleteBulkAction::make',
             app_path('Filament/Dashboard/Resources/ReviewReportabilityAnalyses/ReviewReportabilityAnalysisResource.php') => 'Delete selected records?',
             app_path('Filament/Dashboard/Resources/ReviewRequestAssets/ReviewRequestAssetResource.php') => 'DeleteBulkAction::make',

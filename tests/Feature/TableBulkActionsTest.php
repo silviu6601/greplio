@@ -69,24 +69,20 @@ class TableBulkActionsTest extends FeatureTest
         $this->assertStringContainsString('public static function canDeleteAny(): bool', $source);
     }
 
-    public function test_risk_alerts_have_safe_resolve_reopen_and_delete_actions(): void
+    public function test_risk_alerts_have_safe_grouped_handle_and_dismiss_actions(): void
     {
         $source = $this->source(ReviewRiskAlertResource::class);
 
         foreach ([
-            "Action::make('resolve')",
-            "Action::make('reopen')",
-            "BulkAction::make('resolveSelected')",
-            "BulkAction::make('reopenSelected')",
-            'DeleteAction::make',
-            'DeleteBulkAction::make',
-            'Delete selected records?',
+            'markHandledAction(',
+            'dismissAction(',
+            'checkReportabilityAction(',
+            "BulkAction::make('markHandledSelected')",
+            "BulkAction::make('dismissSelected')",
             '->requiresConfirmation()',
-            'tenant_id !== Filament::getTenant()->id',
-            'Risk alert resolved.',
-            'Risk alert reopened.',
-            'Resolved :count selected risk alerts.',
-            'Reopened :count selected risk alerts.',
+            "->where('review_id', \$record->review_id)",
+            'Handled :count related risk alerts.',
+            'Dismissed :count related risk alerts.',
         ] as $expected) {
             $this->assertStringContainsString($expected, $source);
         }

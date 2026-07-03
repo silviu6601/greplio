@@ -11,7 +11,7 @@ class ListReviewRiskAlerts extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Track reviews and issues that may create brand, legal, safety, or compliance risk.');
+        return __('Review customer feedback that may need attention, escalation, or a careful response.');
     }
 
     protected function getHeaderActions(): array
