@@ -530,11 +530,11 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertMatchesRegularExpression('/ReviewReportabilityAnalysisResource.*navigationSort = 30/s', $reportabilitySource);
 
         $this->assertStringContainsString('protected static bool $shouldRegisterNavigation = false;', $replyDraftsSource);
-        $this->assertStringContainsString('Reviews & A.I. Replies', ReviewResource::getNavigationLabel());
+        $this->assertStringContainsString('Review Replies', ReviewResource::getNavigationLabel());
         $this->assertStringContainsString('Reportable Reviews', ReviewReportabilityAnalysisResource::getNavigationLabel());
         $this->assertStringContainsString('Risk Alerts', ReviewRiskAlertResource::getNavigationLabel());
         $this->assertSame([
-            'Reviews & A.I. Replies',
+            'Review Replies',
             'Reportable Reviews',
             'Risk Alerts',
         ], [
@@ -547,10 +547,10 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ReviewReportabilityAnalysisResource::getNavigationLabel(),
             ReviewRiskAlertResource::getNavigationLabel(),
         ]));
-        $this->assertSame('Reviews & A.I. Suggested Replies', (new ListReviews)->getTitle());
+        $this->assertSame('Reviews & Suggested Replies', (new ListReviews)->getTitle());
 
         $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('suggested_reply'\\).*TextColumn::make\\('reply_status'\\).*TextColumn::make\\('latestReportabilityAnalysis\\.status'\\).*TextColumn::make\\('reviewed_at'\\).*ActionGroup::make/s", $reviewsSource);
-        $this->assertStringContainsString('Monitor imported reviews and use SEO-friendly A.I. suggested replies before posting manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
+        $this->assertStringContainsString('Monitor imported reviews and use suggested replies before posting manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
         $this->assertStringContainsString('suggested replies ready — review and post manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
         $this->assertStringContainsString('Ready', $reviewsSource);
         $this->assertStringContainsString('Needs reply', $reviewsSource);
@@ -573,18 +573,16 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringContainsString("->label(__('Actions'))", $replyDraftsSource);
         $this->assertStringContainsString('Delete Suggested Reply', $replyDraftsSource);
 
-        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('review\\.rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('issues'\\).*TextColumn::make\\('severity'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('review_received_at'\\).*ActionGroup::make/s", $riskAlertsSource);
+        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('category'\\).*TextColumn::make\\('severity'\\).*TextColumn::make\\('matched_keyword'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('created_at'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $riskAlertsSource);
         $this->assertStringContainsString("Action::make('viewAlertDetails')", $riskAlertsSource);
         $this->assertStringContainsString('line-clamp-2 max-w-[24rem]', $riskAlertsSource);
-        $this->assertStringContainsString('Risk review · :location', $riskAlertsSource);
+        $this->assertStringContainsString('Risk alert · :location', $riskAlertsSource);
         $this->assertStringContainsString('Rating only', $riskAlertsSource);
-        $this->assertStringContainsString('Highest severity across the issues shown for this review.', $riskAlertsSource);
+        $this->assertStringContainsString('Severity estimates how urgently this issue may need attention.', $riskAlertsSource);
         $this->assertStringContainsString('Brand risk', $riskAlertsSource);
         $this->assertStringContainsString('Compliance concern', $riskAlertsSource);
         $this->assertStringContainsString('Keyword match', $riskAlertsSource);
-        $this->assertStringContainsString('openOriginalReviewAction(', $riskAlertsSource);
-        $this->assertStringContainsString('markHandledAction(', $riskAlertsSource);
-        $this->assertStringContainsString('dismissAction(', $riskAlertsSource);
+        $this->assertStringContainsString("Action::make('openOriginalReview')", $riskAlertsSource);
         $this->assertStringNotContainsString("Action::make('viewReplyDrafts')", $riskAlertsSource);
         $this->assertStringContainsString("->label(__('Actions'))", $riskAlertsSource);
 
@@ -693,26 +691,17 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->setDashboardTenant($tenant);
 
         foreach ([ListReviewReplyDrafts::class, ListReviewRiskAlerts::class, ListReviewReportabilityAnalyses::class] as $listPage) {
-            $component = Livewire::test($listPage)
+            Livewire::test($listPage)
                 ->assertSee('North Clinic')
                 ->assertSee('Chicago 60601')
                 ->assertDontSee('987 Long Patient Avenue, Floor 6, Chicago, IL 60601, USA')
                 ->assertSeeHtml('truncate text-xs text-gray-500 dark:text-gray-400')
                 ->assertSeeHtml('tabindex="0"')
+                ->assertSee('Reviewed At')
                 ->assertSee($reviewedAt->format(config('app.datetime_format')))
+                ->assertSeeInOrder(['Reviewed At', 'Actions'])
                 ->assertDontSee('DataForSEO')
                 ->assertDontSee('Provider');
-
-            if ($listPage === ListReviewRiskAlerts::class) {
-                $component
-                    ->assertSee('Received')
-                    ->assertDontSee('Reviewed At')
-                    ->assertSeeInOrder(['Received', 'Actions']);
-            } else {
-                $component
-                    ->assertSee('Reviewed At')
-                    ->assertSeeInOrder(['Reviewed At', 'Actions']);
-            }
         }
 
         Http::assertNothingSent();
