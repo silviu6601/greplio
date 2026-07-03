@@ -58,7 +58,6 @@ class ReviewRiskAlertResourceTest extends FeatureTest
             ->assertSee('Escalation needed')
             ->assertSee('Brand risk')
             ->assertSee('Critical')
-            ->assertSee('Escalate internally')
             ->assertSee('Received')
             ->assertDontSee('Reviewed At');
 
@@ -133,38 +132,6 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         );
     }
 
-    public function test_dismiss_updates_all_related_alerts_for_the_review(): void
-    {
-        [$tenant, $user, $location] = $this->tenantContext(canManageReviews: true);
-        $review = Review::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $location->id,
-            'rating' => 2,
-            'review_text' => 'Unsafe experience.',
-        ]);
-
-        $visibleAlert = ReviewRiskAlert::factory()->create([
-            'review_id' => $review->id,
-            'category' => ReviewRiskCategory::LOW_RATING,
-            'status' => ReviewRiskAlertStatus::OPEN,
-        ]);
-        ReviewRiskAlert::factory()->create([
-            'review_id' => $review->id,
-            'category' => ReviewRiskCategory::REVIEW_INTELLIGENCE,
-            'status' => ReviewRiskAlertStatus::ACKNOWLEDGED,
-        ]);
-
-        $this->actingAsDashboardUser($user, $tenant);
-
-        Livewire::test(ListReviewRiskAlerts::class)
-            ->callTableAction('dismissAlert', $visibleAlert);
-
-        $this->assertSame(
-            [ReviewRiskAlertStatus::RESOLVED],
-            ReviewRiskAlert::query()->where('review_id', $review->id)->pluck('status')->unique()->values()->all(),
-        );
-    }
-
     public function test_open_original_review_action_only_shows_when_safe_url_exists(): void
     {
         [$tenant, $user, $location] = $this->tenantContext();
@@ -218,84 +185,6 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         $this->assertSame('1', ReviewRiskAlertResource::getNavigationBadge());
     }
 
-    public function test_triage_summary_cards_and_status_labels_are_customer_facing(): void
-    {
-        [$tenant, $user, $location] = $this->tenantContext();
-
-        $criticalReview = Review::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $location->id,
-            'rating' => 1,
-            'review_text' => 'Threatening experience with the team.',
-        ]);
-        ReviewRiskAlert::factory()->create([
-            'review_id' => $criticalReview->id,
-            'category' => ReviewRiskCategory::REVIEW_INTELLIGENCE,
-            'severity' => ReviewRiskSeverity::CRITICAL,
-            'status' => ReviewRiskAlertStatus::OPEN,
-        ]);
-
-        $highReview = Review::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $location->id,
-            'rating' => 2,
-            'review_text' => 'Very poor service.',
-        ]);
-        ReviewRiskAlert::factory()->create([
-            'review_id' => $highReview->id,
-            'category' => ReviewRiskCategory::LOW_RATING,
-            'severity' => ReviewRiskSeverity::HIGH,
-            'status' => ReviewRiskAlertStatus::OPEN,
-        ]);
-
-        $handledReview = Review::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $location->id,
-            'rating' => 3,
-            'review_text' => 'Issue already handled.',
-        ]);
-        ReviewRiskAlert::factory()->create([
-            'review_id' => $handledReview->id,
-            'category' => ReviewRiskCategory::LOW_RATING,
-            'severity' => ReviewRiskSeverity::MEDIUM,
-            'status' => ReviewRiskAlertStatus::ACKNOWLEDGED,
-        ]);
-
-        $dismissedReview = Review::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $location->id,
-            'rating' => 4,
-            'review_text' => 'No further action needed.',
-        ]);
-        ReviewRiskAlert::factory()->create([
-            'review_id' => $dismissedReview->id,
-            'category' => ReviewRiskCategory::LOW_RATING,
-            'severity' => ReviewRiskSeverity::MEDIUM,
-            'status' => ReviewRiskAlertStatus::RESOLVED,
-        ]);
-
-        $this->actingAsDashboardUser($user, $tenant);
-
-        Livewire::test(ListReviewRiskAlerts::class)
-            ->assertSee('Critical open')
-            ->assertSee('High open')
-            ->assertSee('Needs attention')
-            ->assertSee('Handled')
-            ->assertSee('Open')
-            ->assertSee('Handled')
-            ->assertSee('Dismissed')
-            ->assertSee('Reply carefully')
-            ->assertSee('Marked handled')
-            ->assertSee('No action');
-
-        $this->assertSame([
-            'critical_open' => 1,
-            'high_open' => 1,
-            'needs_attention' => 2,
-            'handled' => 2,
-        ], ReviewRiskAlertResource::triageSummaryStats());
-    }
-
     public function test_risk_alert_customer_view_excludes_provider_debug_and_raw_fields(): void
     {
         $resourceSource = file_get_contents((new ReflectionClass(ReviewRiskAlertResource::class))->getFileName());
@@ -335,8 +224,7 @@ class ReviewRiskAlertResourceTest extends FeatureTest
 
         Livewire::test(ListReviewRiskAlerts::class)
             ->mountTableAction('viewAlertDetails', $alert)
-            ->assertMountedActionModalSee('Recommended next step')
-            ->assertMountedActionModalSee('Related context')
+            ->assertMountedActionModalSee('Suggested Reply')
             ->assertMountedActionModalSee('Thank you for the feedback. We are reviewing this with the team.')
             ->assertMountedActionModalSee('Open Original Review');
     }

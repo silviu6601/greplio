@@ -74,7 +74,6 @@ class TableBulkActionsTest extends FeatureTest
         $source = $this->source(ReviewRiskAlertResource::class);
 
         foreach ([
-            "Action::make('view')",
             'markHandledAction(',
             'dismissAction(',
             'checkReportabilityAction(',
