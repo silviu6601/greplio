@@ -25,7 +25,8 @@ class GoogleReviewPolicySourceTest extends FeatureTest
         $this->assertTrue($result['skipped']);
         $this->assertSame(0, $result['refreshed']);
         $this->assertCount(4, app(GoogleReviewPolicySourceService::class)->sources());
-        $this->assertArrayHasKey('fake_engagement_or_spam', app(GoogleReviewPolicySourceService::class)->safePolicySummaries());
+        $this->assertArrayHasKey('low_quality_information', app(GoogleReviewPolicySourceService::class)->safePolicySummaries());
+        $this->assertArrayHasKey('personal_information', app(GoogleReviewPolicySourceService::class)->safePolicyRulePack());
         $this->assertSame('static_fallback', app(GoogleReviewPolicySourceService::class)->snapshot()['policy_source_status']);
     }
 

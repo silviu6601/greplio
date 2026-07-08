@@ -117,7 +117,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
         foreach ([
             "->label(__('Review'))",
             "->label(__('Report Status'))",
-            "->label(__('Policy Reason'))",
+            "->label(__('Google Report Category'))",
             "->label(__('Manual Status'))",
             "->label(__('Evidence'))",
             'ReviewManagementLocationColumn',
@@ -126,7 +126,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'No written review',
             "->recordAction('viewReportabilityDetails')",
             "->label(__('View analysis'))",
-            "->label(__('Re-check with Google policy AI'))",
+            "->label(__('Re-check with current Google categories'))",
             "->label(__('Refresh Google policy cache'))",
             "->label(__('Open Original Review'))",
             "->label(__('Copy Report Note'))",
@@ -138,7 +138,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
             "->label(__('Delete'))",
             "auth()->user()?->can('delete', \$record)",
             "->color('danger')",
-            'ReviewReportabilityCategory::options()',
+            'GoogleReviewReportCategory::options()',
             'recommended_google_reason',
             '->toggleable(isToggledHiddenByDefault: true)',
         ] as $expected) {
@@ -199,6 +199,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'Review',
             'Google policy analysis',
             'Evidence',
+            'Google report category',
             '<table',
             'Suggested Manual Report Note',
             'Suggested Public Response',
@@ -218,6 +219,8 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->assertStringNotContainsString('reviewer_profile_url', $viewSource);
         $this->assertStringNotContainsString('reviewer_profile_image_url', $viewSource);
         $this->assertStringNotContainsString('api_key', $viewSource);
+        $this->assertStringNotContainsString('fake_engagement_or_spam', $resourceSource.$viewSource);
+        $this->assertStringNotContainsString('dangerous_or_illegal_content', $resourceSource.$viewSource);
     }
 
     public function test_reviews_resource_keeps_reportability_filter_but_not_reportability_row_actions(): void

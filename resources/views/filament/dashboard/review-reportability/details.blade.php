@@ -101,7 +101,7 @@
             <table class="min-w-full divide-y divide-gray-950/10 text-sm dark:divide-white/10">
                 <thead class="bg-gray-50 dark:bg-white/5">
                     <tr>
-                        <th class="px-3 py-2 text-left font-medium text-gray-700 dark:text-gray-300">{{ __('Signal') }}</th>
+                        <th class="px-3 py-2 text-left font-medium text-gray-700 dark:text-gray-300">{{ __('Google report category') }}</th>
                         <th class="px-3 py-2 text-left font-medium text-gray-700 dark:text-gray-300">{{ __('Evidence snippet') }}</th>
                         <th class="px-3 py-2 text-left font-medium text-gray-700 dark:text-gray-300">{{ __('Why it matters') }}</th>
                         <th class="px-3 py-2 text-left font-medium text-gray-700 dark:text-gray-300">{{ __('Missing evidence / what to verify') }}</th>
@@ -110,7 +110,7 @@
                 <tbody class="divide-y divide-gray-950/10 dark:divide-white/10">
                     @foreach ($evidenceRows as $row)
                         <tr>
-                            <td class="px-3 py-2 align-top text-gray-950 dark:text-gray-100">{{ $row['signal'] }}</td>
+                            <td class="px-3 py-2 align-top text-gray-950 dark:text-gray-100">{{ $row['category'] }}</td>
                             <td class="px-3 py-2 align-top text-gray-700 dark:text-gray-300">{{ $row['snippet'] }}</td>
                             <td class="px-3 py-2 align-top text-gray-700 dark:text-gray-300">{{ $row['why'] }}</td>
                             <td class="px-3 py-2 align-top text-gray-700 dark:text-gray-300">{{ $row['missing'] }}</td>

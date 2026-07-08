@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReviewReportabilityCategory;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
@@ -47,14 +48,14 @@ class ReviewReportabilityServiceTest extends FeatureTest
         }
     }
 
-    public function test_deterministic_signals_map_to_policy_categories(): void
+    public function test_deterministic_signals_map_to_current_google_report_categories(): void
     {
         $cases = [
-            ['I worked there and this is about a former employee dispute.', ReviewReportabilityCategory::CONFLICT_OF_INTEREST],
-            ['Wrong business. This is about local politics and an election.', ReviewReportabilityCategory::OFF_TOPIC],
-            ['The manager is an asshole and this place is shit.', ReviewReportabilityCategory::PROFANITY_OR_OFFENSIVE_CONTENT],
-            ['John the manager is worthless and should be fired.', ReviewReportabilityCategory::HARASSMENT_OR_BULLYING],
-            ['Call me at 555-123-4567 or email private@example.com.', ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY],
+            ['Wrong business. This is about local politics and an election.', GoogleReviewReportCategory::LOW_QUALITY_INFORMATION],
+            ['The manager is an asshole and this place is shit.', GoogleReviewReportCategory::PROFANITY],
+            ['John the manager is worthless and should be fired.', GoogleReviewReportCategory::BULLYING_OR_HARASSMENT],
+            ['Go back to your country.', GoogleReviewReportCategory::DISCRIMINATION_OR_HATE_SPEECH],
+            ['Call me at 555-123-4567 or email private@example.com.', GoogleReviewReportCategory::PERSONAL_INFORMATION],
         ];
 
         foreach ($cases as [$text, $category]) {
@@ -69,23 +70,32 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(2, 'I waited 30 minutes, the service was slow, and the food was cold.'), true);
 
         $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
-        $this->assertSame(ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE, $analysis->recommended_policy_category);
+        $this->assertNull($analysis->recommended_policy_category);
         $this->assertNull($analysis->suggested_report_note);
         $this->assertSame('Monitor only', $analysis->metadata['recommended_action']);
         $this->assertStringContainsString('negative customer experience', $analysis->metadata['why_not']);
     }
 
-    public function test_low_rating_short_or_scam_complaint_is_not_automatically_fake_spam(): void
+    public function test_low_rating_short_or_scam_complaint_is_not_automatically_low_quality_or_harmful(): void
     {
-        foreach (['Terrible', 'Scam', 'One star', 'This place is a scam because the reservation was not honored.'] as $text) {
+        foreach (['Terrible', 'One star'] as $text) {
             $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, $text), true);
 
-            $this->assertNotSame(ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM, $analysis->recommended_policy_category);
+            $this->assertNull($analysis->recommended_policy_category);
             $this->assertContains($analysis->status, [
                 ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE,
                 ReviewReportabilityStatus::NOT_REPORTABLE,
-                ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
             ]);
+            $this->assertNull($analysis->suggested_report_note);
+        }
+
+        foreach (['Scam', 'This place is a scam because the reservation was not honored.', 'False advertising at the paid event.'] as $text) {
+            $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, $text), true);
+
+            $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
+            $this->assertNull($analysis->recommended_policy_category);
+            $this->assertStringContainsString('serious business accusation', $analysis->metadata['why_not']);
+            $this->assertSame('Human review', $analysis->metadata['recommended_action']);
             $this->assertNull($analysis->suggested_report_note);
         }
     }
@@ -98,11 +108,11 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $this->assertSame('Rating-only reviews do not provide clear policy evidence by themselves.', $analysis->metadata['why_not']);
     }
 
-    public function test_duplicate_spam_like_pattern_can_be_possible_only_with_evidence(): void
+    public function test_ad_solicitation_maps_to_low_quality_information_with_evidence(): void
     {
-        $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'fake fake fake fake review copied copied copied copied'), true);
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'Visit my website for discount code deals call now.'), true);
 
-        $this->assertSame(ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM, $analysis->recommended_policy_category);
+        $this->assertSame(GoogleReviewReportCategory::LOW_QUALITY_INFORMATION, $analysis->recommended_policy_category);
         $this->assertContains($analysis->status, [
             ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
             ReviewReportabilityStatus::LIKELY_REPORTABLE,
@@ -110,12 +120,43 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $this->assertNotEmpty($analysis->evidence_snippets);
     }
 
+    public function test_off_topic_and_gibberish_map_to_low_quality_information(): void
+    {
+        foreach (['Wrong business. This is about the shop next door.', 'asdf qwer zxcv gibberish'] as $text) {
+            $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, $text), true);
+
+            $this->assertSame(GoogleReviewReportCategory::LOW_QUALITY_INFORMATION, $analysis->recommended_policy_category);
+            $this->assertContains($analysis->status, [
+                ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+                ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            ]);
+        }
+    }
+
+    public function test_profanity_and_sexually_explicit_content_map_to_profanity(): void
+    {
+        foreach (['The manager is an asshole and this place is shit.', 'This review has porn and sexually explicit language.'] as $text) {
+            $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, $text), true);
+
+            $this->assertSame(GoogleReviewReportCategory::PROFANITY, $analysis->recommended_policy_category);
+        }
+    }
+
+    public function test_self_harm_and_dangerous_instructions_map_to_harmful(): void
+    {
+        foreach (['This explains how to hurt yourself.', 'This explains how to make a bomb.'] as $text) {
+            $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, $text), true);
+
+            $this->assertSame(GoogleReviewReportCategory::HARMFUL, $analysis->recommended_policy_category);
+        }
+    }
+
     public function test_repeated_generic_text_alone_does_not_create_possible_reportability(): void
     {
         $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'bad bad bad bad night night night night'), true);
 
         $this->assertNotSame(ReviewReportabilityStatus::POSSIBLY_REPORTABLE, $analysis->status);
-        $this->assertNotSame(ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM, $analysis->recommended_policy_category);
+        $this->assertNull($analysis->recommended_policy_category);
         $this->assertSame(['No clear Google policy evidence found.'], $analysis->evidence_snippets);
         $this->assertNull($analysis->suggested_report_note);
     }
@@ -130,7 +171,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
             $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, $text), true);
 
             $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
-            $this->assertSame(ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE, $analysis->recommended_policy_category);
+            $this->assertNull($analysis->recommended_policy_category);
             $this->assertNotContains('fake_engagement_or_spam:repeated_generic_text', $analysis->matched_signals);
         }
     }
@@ -144,8 +185,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
             $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, $text), true);
 
             $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
-            $this->assertNotSame(ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM, $analysis->recommended_policy_category);
-            $this->assertNotSame(ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT, $analysis->recommended_policy_category);
+            $this->assertNull($analysis->recommended_policy_category);
         }
     }
 
@@ -154,7 +194,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'The owner is a criminal and stole from me. I hired a lawyer.'), true);
 
         $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
-        $this->assertSame(ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED, $analysis->recommended_policy_category);
+        $this->assertNull($analysis->recommended_policy_category);
         $this->assertStringContainsString('consult legal counsel', strtolower($analysis->disclaimer));
     }
 
@@ -165,11 +205,11 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $harassment = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'John is worthless and should be fired.'), true);
         $privacy = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'Call her at 555-123-4567.'), true);
 
-        $this->assertNotSame(ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT, $normal->recommended_policy_category);
-        $this->assertSame(ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT, $dangerous->recommended_policy_category);
+        $this->assertNotSame(GoogleReviewReportCategory::HARMFUL, $normal->recommended_policy_category);
+        $this->assertSame(GoogleReviewReportCategory::HARMFUL, $dangerous->recommended_policy_category);
         $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $dangerous->status);
-        $this->assertSame(ReviewReportabilityCategory::HARASSMENT_OR_BULLYING, $harassment->recommended_policy_category);
-        $this->assertSame(ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY, $privacy->recommended_policy_category);
+        $this->assertSame(GoogleReviewReportCategory::BULLYING_OR_HARASSMENT, $harassment->recommended_policy_category);
+        $this->assertSame(GoogleReviewReportCategory::PERSONAL_INFORMATION, $privacy->recommended_policy_category);
     }
 
     public function test_internal_topic_labels_do_not_become_dangerous_evidence(): void
@@ -187,7 +227,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $joinedEvidence = implode(' ', $analysis->evidence_snippets);
 
         $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
-        $this->assertNotSame(ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT, $analysis->recommended_policy_category);
+        $this->assertNull($analysis->recommended_policy_category);
         $this->assertStringNotContainsString('service', $joinedEvidence);
         $this->assertStringNotContainsString('wait_time', $joinedEvidence);
         $this->assertStringNotContainsString('staff', $joinedEvidence);
@@ -287,7 +327,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
             '--dry-run' => true,
         ])
             ->expectsOutputToContain('policy_hash:')
-            ->expectsOutputToContain("review_id: {$review->id} none -> not_reportable reason: none -> not_reportable_negative_experience")
+            ->expectsOutputToContain("review_id: {$review->id} none -> not_reportable category: none -> none")
             ->expectsOutput('total_checked: 1')
             ->expectsOutput('total_written: 0')
             ->assertSuccessful();
@@ -361,13 +401,13 @@ class ReviewReportabilityServiceTest extends FeatureTest
             'https://api.openai.test/v1/responses' => Http::response([
                 'output_text' => json_encode([
                     'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
-                    'recommended_policy_category' => ReviewReportabilityCategory::OFF_TOPIC,
+                    'google_report_category' => GoogleReviewReportCategory::LOW_QUALITY_INFORMATION,
                     'confidence_score' => 66,
                     'confidence_level' => 'medium',
                     'evidence_snippets' => ['Wrong business.'],
                     'matched_signals' => ['off_topic:wrong business'],
                     'missing_evidence' => ['Verify business records.'],
-                    'recommended_google_reason' => 'Off topic',
+                    'recommended_google_reason' => 'Low quality information',
                     'suggested_report_note' => 'May be off topic. Google decides.',
                     'suggested_public_response' => 'We take feedback seriously. Please contact our management team directly so we can investigate.',
                     'owner_action_checklist' => ['Verify records.'],
@@ -387,7 +427,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertSame('openai_v1', $analysis->metadata['provider_used']);
         $this->assertFalse($analysis->metadata['fallback_used']);
-        $this->assertSame(ReviewReportabilityCategory::OFF_TOPIC, $analysis->recommended_policy_category);
+        $this->assertSame(GoogleReviewReportCategory::LOW_QUALITY_INFORMATION, $analysis->recommended_policy_category);
         $this->assertArrayHasKey('policy_source_status', $analysis->metadata);
         $this->assertArrayHasKey('policy_last_checked_at', $analysis->metadata);
         $this->assertSame($analysis->policy_source_version, $analysis->metadata['policy_snapshot_version']);
@@ -417,7 +457,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertSame('deterministic_v1', $analysis->metadata['provider_used']);
         $this->assertTrue($analysis->metadata['fallback_used']);
-        $this->assertSame(ReviewReportabilityCategory::OFF_TOPIC, $analysis->recommended_policy_category);
+        $this->assertSame(GoogleReviewReportCategory::LOW_QUALITY_INFORMATION, $analysis->recommended_policy_category);
     }
 
     public function test_idempotency_prevents_duplicate_analyses(): void
@@ -443,8 +483,8 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $analysis = app(ReviewReportabilityService::class)->analyzeReview($review, true);
 
-        $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
-        $this->assertSame(ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE, $analysis->recommended_policy_category);
+        $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
+        $this->assertNull($analysis->recommended_policy_category);
         $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $analysis->report_status);
     }
 
@@ -462,7 +502,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $analysis = app(ReviewReportabilityService::class)->analyzeReview($review, true);
 
         $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
-        $this->assertSame(ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE, $analysis->recommended_policy_category);
+        $this->assertNull($analysis->recommended_policy_category);
         $this->assertSame(['No clear Google policy evidence found.'], $analysis->evidence_snippets);
     }
 

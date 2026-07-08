@@ -54,12 +54,12 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
                     ->where('analysis_version', 'v1')
                     ->first();
                 $oldStatus = $existing?->status ?? 'none';
-                $oldReason = $existing?->recommended_policy_category ?: 'none';
+                $oldCategory = $existing?->recommended_policy_category ?: 'none';
 
                 if ((bool) $this->option('dry-run')) {
                     $analysis = $reportabilityService->previewReviewAnalysis($review);
 
-                    $this->writeAnalysisLine($review->id, $oldStatus, $oldReason, $analysis);
+                    $this->writeAnalysisLine($review->id, $oldStatus, $oldCategory, $analysis);
 
                     continue;
                 }
@@ -67,7 +67,7 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
                 $analysis = $reportabilityService->analyzeReview($review, (bool) $this->option('force') || filled($this->option('review')));
                 $written++;
 
-                $this->writeAnalysisLine($review->id, $oldStatus, $oldReason, $analysis->toArray());
+                $this->writeAnalysisLine($review->id, $oldStatus, $oldCategory, $analysis->toArray());
             }
         });
 
@@ -82,16 +82,16 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
     /**
      * @param  array<string, mixed>  $analysis
      */
-    private function writeAnalysisLine(int $reviewId, string $oldStatus, string $oldReason, array $analysis): void
+    private function writeAnalysisLine(int $reviewId, string $oldStatus, string $oldCategory, array $analysis): void
     {
         $status = (string) ($analysis['status'] ?? 'none');
-        $reason = (string) ($analysis['recommended_policy_category'] ?? 'none');
+        $category = (string) (($analysis['recommended_policy_category'] ?? null) ?: 'none');
         $confidence = (int) ($analysis['confidence_score'] ?? 0);
         $evidence = implode(' | ', (array) ($analysis['evidence_snippets'] ?? ['No clear Google policy evidence found.']));
         $whyNot = (string) data_get($analysis, 'metadata.why_not', '-');
         $policy = (string) ($analysis['policy_source_version'] ?? data_get($analysis, 'metadata.policy_source_version', '-'));
         $policyStatus = (string) ($analysis['policy_source_status'] ?? data_get($analysis, 'metadata.policy_source_status', '-'));
 
-        $this->line("review_id: {$reviewId} {$oldStatus} -> {$status} reason: {$oldReason} -> {$reason} confidence: {$confidence} evidence: {$evidence} why_not: {$whyNot} policy: {$policy} source_status: {$policyStatus}");
+        $this->line("review_id: {$reviewId} {$oldStatus} -> {$status} category: {$oldCategory} -> {$category} confidence: {$confidence} evidence: {$evidence} why_not: {$whyNot} policy: {$policy} source_status: {$policyStatus}");
     }
 }

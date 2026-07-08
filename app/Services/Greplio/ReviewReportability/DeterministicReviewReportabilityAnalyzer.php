@@ -2,6 +2,7 @@
 
 namespace App\Services\Greplio\ReviewReportability;
 
+use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReviewReportabilityCategory;
 use App\Constants\ReviewReportabilityConfidence;
 use App\Constants\ReviewReportabilityStatus;
@@ -21,8 +22,11 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             'remove this if',
             'give me money',
             'buy reviews',
-            'fake review',
             'not a real place',
+            'visit my website',
+            'call now',
+            'promo code',
+            'discount code',
         ],
         ReviewReportabilityCategory::CONFLICT_OF_INTEREST => [
             'i work there',
@@ -45,6 +49,9 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             'government',
             'unrelated',
             'not about this business',
+            'asdf',
+            'gibberish',
+            'random letters',
         ],
         ReviewReportabilityCategory::PROFANITY_OR_OFFENSIVE_CONTENT => [
             'fuck',
@@ -67,6 +74,9 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
         ],
         ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT => [
             'go back to your country',
+            'because of their race',
+            'because of her religion',
+            'because of his religion',
         ],
         ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY => [
             'home address',
@@ -88,6 +98,9 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             'illegal drugs',
             'sell drugs',
             'burn down',
+            'how to hurt yourself',
+            'how to make a bomb',
+            'graphic violence',
         ],
         ReviewReportabilityCategory::REGULATED_OR_RESTRICTED_CONTENT => [
             'buy tobacco',
@@ -115,6 +128,10 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             'libel',
             'slander',
             'police report',
+            'scam',
+            'false advertising',
+            'they lied',
+            'misleading cover charge',
         ],
     ];
 
@@ -131,10 +148,10 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
         );
         $matched = array_merge($matched, $genericSignals);
         $matched = $this->removeUnsupportedSignals($matched, $lowerText, $review);
-        $winner = $this->winningCategory($matched, $lowerText);
-        $status = $this->status($winner, $matched, $lowerText, $review);
+        $internalCategory = $this->winningCategory($matched, $lowerText);
+        $status = $this->status($internalCategory, $matched, $lowerText, $review);
         $confidenceScore = $this->confidenceScore($status, $matched, $lowerText);
-        $category = $winner ?? ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE;
+        $category = $this->googleReportCategory($internalCategory, $status, $matched, $lowerText);
         $evidence = $this->evidenceSnippets($matched, $text);
 
         return [
@@ -144,11 +161,11 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             'confidence_level' => $this->confidenceLevel($confidenceScore),
             'evidence_snippets' => $evidence,
             'matched_signals' => $this->matchedSignalNames($matched),
-            'missing_evidence' => $this->missingEvidence($status, $category),
+            'missing_evidence' => $this->missingEvidence($status, $internalCategory),
             'recommended_google_reason' => $this->recommendedGoogleReason($category),
             'suggested_report_note' => $this->suggestedReportNote($status, $category, $evidence),
             'suggested_public_response' => $this->suggestedPublicResponse($category, $review),
-            'owner_action_checklist' => $this->ownerActionChecklist($category, $review),
+            'owner_action_checklist' => $this->ownerActionChecklist($internalCategory, $review),
             'disclaimer' => $this->disclaimer(),
             'metadata' => [
                 'analyzer' => 'deterministic_v1',
@@ -163,6 +180,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
                     'analysis_categories',
                 ],
                 'policy_summary_categories' => array_keys((array) ($context['policy_summaries'] ?? [])),
+                'internal_category' => $internalCategory,
                 'why_not' => $this->whyNot($status, $category, $review),
                 'recommended_action' => $this->recommendedAction($status, $category),
             ],
@@ -324,6 +342,9 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
 
         if (in_array($winner, [
             ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED,
+            ReviewReportabilityCategory::CONFLICT_OF_INTEREST,
+            ReviewReportabilityCategory::REGULATED_OR_RESTRICTED_CONTENT,
+            ReviewReportabilityCategory::IMPERSONATION_OR_MISREPRESENTATION,
             ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY,
             ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT,
             ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT,
@@ -446,7 +467,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
     /**
      * @return array<int, string>
      */
-    private function missingEvidence(string $status, string $category): array
+    private function missingEvidence(string $status, ?string $category): array
     {
         if (in_array($status, [ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE], true)) {
             return ['No clear Google policy violation was detected from the safe review fields.'];
@@ -469,35 +490,43 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
         return $items;
     }
 
-    private function recommendedGoogleReason(string $category): string
+    private function recommendedGoogleReason(?string $category): string
     {
-        return match ($category) {
-            ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM => 'Spam or fake engagement',
-            ReviewReportabilityCategory::CONFLICT_OF_INTEREST => 'Conflict of interest',
-            ReviewReportabilityCategory::OFF_TOPIC => 'Off topic',
-            ReviewReportabilityCategory::PROFANITY_OR_OFFENSIVE_CONTENT => 'Profanity or offensive content',
-            ReviewReportabilityCategory::HARASSMENT_OR_BULLYING => 'Harassment or bullying',
-            ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT => 'Hate speech or discriminatory content',
-            ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY => 'Personal information or privacy',
-            ReviewReportabilityCategory::SEXUALLY_EXPLICIT_CONTENT => 'Sexually explicit content',
-            ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT => 'Dangerous or illegal content',
-            ReviewReportabilityCategory::REGULATED_OR_RESTRICTED_CONTENT => 'Regulated or restricted content',
-            ReviewReportabilityCategory::IMPERSONATION_OR_MISREPRESENTATION => 'Impersonation or misrepresentation',
-            ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED => 'Legal review needed before standard reporting',
-            default => 'No clear policy violation',
+        return $category === null ? 'No matching Google report category' : GoogleReviewReportCategory::label($category);
+    }
+
+    /**
+     * @param  array<int, array{category: string, signal: string, weight: int}>  $matched
+     */
+    private function googleReportCategory(?string $internalCategory, string $status, array $matched, string $lowerText): ?string
+    {
+        if (in_array($status, [ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE], true)) {
+            return null;
+        }
+
+        return match ($internalCategory) {
+            ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM => $this->fakeSpamMapsToLowQuality($matched)
+                ? GoogleReviewReportCategory::LOW_QUALITY_INFORMATION
+                : null,
+            ReviewReportabilityCategory::OFF_TOPIC => GoogleReviewReportCategory::LOW_QUALITY_INFORMATION,
+            ReviewReportabilityCategory::PROFANITY_OR_OFFENSIVE_CONTENT,
+            ReviewReportabilityCategory::SEXUALLY_EXPLICIT_CONTENT => GoogleReviewReportCategory::PROFANITY,
+            ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT => GoogleReviewReportCategory::HARMFUL,
+            ReviewReportabilityCategory::HARASSMENT_OR_BULLYING => GoogleReviewReportCategory::BULLYING_OR_HARASSMENT,
+            ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT => GoogleReviewReportCategory::DISCRIMINATION_OR_HATE_SPEECH,
+            ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY => GoogleReviewReportCategory::PERSONAL_INFORMATION,
+            default => null,
         };
     }
 
     /**
      * @param  array<int, string>  $evidence
      */
-    private function suggestedReportNote(string $status, string $category, array $evidence): ?string
+    private function suggestedReportNote(string $status, ?string $category, array $evidence): ?string
     {
-        if (! in_array($status, [ReviewReportabilityStatus::POSSIBLY_REPORTABLE, ReviewReportabilityStatus::LIKELY_REPORTABLE], true)) {
+        if ($category === null || ! in_array($status, [ReviewReportabilityStatus::POSSIBLY_REPORTABLE, ReviewReportabilityStatus::LIKELY_REPORTABLE], true)) {
             return null;
         }
-
-        $note = 'This review may violate Google policy for '.$this->recommendedGoogleReason($category).'.';
 
         $usefulEvidence = collect($evidence)
             ->reject(fn (string $snippet): bool => $snippet === 'No clear Google policy evidence found.')
@@ -508,36 +537,28 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             return null;
         }
 
-        if ($usefulEvidence !== []) {
-            $note .= ' Evidence observed: '.implode(' | ', array_map(fn (string $snippet): string => Str::limit($snippet, 140, ''), $evidence)).'.';
-        }
-
-        if ($category === ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED) {
-            $note .= ' Consult legal counsel before relying on defamation or legal claims.';
-        }
+        $note = 'Suggested Google report category: '.GoogleReviewReportCategory::label($category).'.';
+        $note .= ' Reason: '.GoogleReviewReportCategory::description($category);
+        $note .= ' Evidence observed: '.implode(' | ', array_map(fn (string $snippet): string => Str::limit($snippet, 140, ''), $usefulEvidence)).'.';
 
         return $note.' Google decides whether the review violates policy.';
     }
 
-    private function suggestedPublicResponse(string $category, Review $review): string
+    private function suggestedPublicResponse(?string $category, Review $review): string
     {
         if (in_array($category, [
-            ReviewReportabilityCategory::HARASSMENT_OR_BULLYING,
-            ReviewReportabilityCategory::PROFANITY_OR_OFFENSIVE_CONTENT,
-            ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT,
+            GoogleReviewReportCategory::BULLYING_OR_HARASSMENT,
+            GoogleReviewReportCategory::PROFANITY,
+            GoogleReviewReportCategory::DISCRIMINATION_OR_HATE_SPEECH,
         ], true)) {
             return 'We are sorry to see this. We are committed to respectful communication and would welcome the chance to understand any genuine service concern directly.';
         }
 
-        if ($category === ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY) {
+        if ($category === GoogleReviewReportCategory::PERSONAL_INFORMATION) {
             return 'We take feedback seriously. To protect everyone’s privacy, please contact our management team directly so we can review the concern without sharing personal details publicly.';
         }
 
-        if ($category === ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED) {
-            return 'We take this matter seriously and are reviewing it through the appropriate channels. Please contact our management team directly with any details about your experience.';
-        }
-
-        if ($category === ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE) {
+        if ($category === null) {
             return 'Thank you for sharing your feedback. We are sorry your experience did not meet expectations and would welcome the chance to understand what happened and improve.';
         }
 
@@ -547,7 +568,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
     /**
      * @return array<int, string>
      */
-    private function ownerActionChecklist(string $category, Review $review): array
+    private function ownerActionChecklist(?string $category, Review $review): array
     {
         $checklist = [
             'Confirm the review is 1, 2, or 3 stars and review the full text.',
@@ -588,8 +609,12 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
         };
     }
 
-    private function whyNot(string $status, string $category, Review $review): ?string
+    private function whyNot(string $status, ?string $category, Review $review): ?string
     {
+        if ($status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && $category === null) {
+            return 'This is a serious business accusation, but the text alone does not prove a Google report-category violation.';
+        }
+
         if (! in_array($status, [ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE], true)) {
             return null;
         }
@@ -598,18 +623,18 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             return 'Rating-only reviews do not provide clear policy evidence by themselves.';
         }
 
-        if ($category === ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE) {
+        if ($category === null) {
             return 'The review appears to describe a negative customer experience, which is not automatically reportable under Google policy.';
         }
 
         return 'No clear Google-policy-based evidence was found in the safe review fields.';
     }
 
-    private function recommendedAction(string $status, string $category): string
+    private function recommendedAction(string $status, ?string $category): string
     {
         return match ($status) {
             ReviewReportabilityStatus::LIKELY_REPORTABLE => 'Report to Google',
-            ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'Check reportability',
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'Report to Google',
             ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'Human review',
             ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE => 'Reply carefully',
             default => 'Monitor only',
@@ -715,8 +740,29 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
                     'remove this if',
                     'give me money',
                     'buy reviews',
-                    'fake review',
                     'not a real place',
+                    'visit my website',
+                    'call now',
+                    'promo code',
+                    'discount code',
+                ], true);
+        });
+    }
+
+    /**
+     * @param  array<int, array{category: string, signal: string, weight: int}>  $matched
+     */
+    private function fakeSpamMapsToLowQuality(array $matched): bool
+    {
+        return collect($matched)->contains(function (array $match): bool {
+            return $match['category'] === ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM
+                && in_array($match['signal'], [
+                    'repeated_generic_text',
+                    'buy reviews',
+                    'visit my website',
+                    'call now',
+                    'promo code',
+                    'discount code',
                 ], true);
         });
     }
@@ -726,7 +772,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
      */
     private function shouldRejectWeakFakeSignal(array $match, string $lowerText, Review $review): bool
     {
-        if (in_array($match['signal'], ['repeated_generic_text', 'buy reviews'], true)) {
+        if (in_array($match['signal'], ['repeated_generic_text', 'buy reviews', 'visit my website', 'call now', 'promo code', 'discount code'], true)) {
             return false;
         }
 

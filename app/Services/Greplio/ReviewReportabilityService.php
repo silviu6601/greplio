@@ -2,6 +2,7 @@
 
 namespace App\Services\Greplio;
 
+use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReviewReportabilityEventType;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
@@ -373,7 +374,7 @@ class ReviewReportabilityService
 
         return [
             'status' => $status,
-            'recommended_policy_category' => $this->safeString($analysis['recommended_policy_category'] ?? $analysis['category'] ?? null),
+            'recommended_policy_category' => $this->safeGoogleReportCategory($analysis['google_report_category'] ?? $analysis['recommended_policy_category'] ?? $analysis['category'] ?? null),
             'confidence_score' => max(0, min(100, (int) ($analysis['confidence_score'] ?? $analysis['confidence'] ?? 0))),
             'confidence_level' => $this->safeString($analysis['confidence_level'] ?? null),
             'evidence_snippets' => $this->safeStringList($analysis['evidence_snippets'] ?? $analysis['evidence'] ?? []),
@@ -466,6 +467,17 @@ class ReviewReportabilityService
         }
 
         return str((string) $value)->squish()->limit(1200, '')->toString();
+    }
+
+    private function safeGoogleReportCategory(mixed $value): ?string
+    {
+        if (! is_scalar($value) || blank((string) $value)) {
+            return null;
+        }
+
+        $category = (string) $value;
+
+        return array_key_exists($category, GoogleReviewReportCategory::options()) ? $category : null;
     }
 
     private function authorizeTenantUser(ReviewReportabilityAnalysis $analysis, User $user): void

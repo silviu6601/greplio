@@ -28,9 +28,12 @@ class ReportableReviewResourceTest extends FeatureTest
         foreach ([
             "TextColumn::make('evidence_snippets')",
             "->label(__('Received'))",
-            "->label(__('Re-check with Google policy AI'))",
+            "->label(__('Re-check with current Google categories'))",
+            "->label(__('Google Report Category'))",
+            'Category description',
             "->label(__('Mark not reportable'))",
-            '->visible(fn (ReviewReportabilityAnalysis $record): bool => filled($record->suggested_report_note))',
+            '$record->recommended_policy_category !== null',
+            'ReviewReportabilityStatus::POSSIBLY_REPORTABLE',
             'policy_summary_categories',
             'Google decides',
         ] as $expected) {
@@ -43,6 +46,8 @@ class ReportableReviewResourceTest extends FeatureTest
             'DataForSEO',
             'api_key',
             'system_prompt',
+            'fake_engagement_or_spam',
+            'dangerous_or_illegal_content',
         ] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $resourceSource.$viewSource);
         }

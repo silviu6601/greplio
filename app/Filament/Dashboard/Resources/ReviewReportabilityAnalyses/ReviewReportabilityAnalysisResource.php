@@ -2,7 +2,7 @@
 
 namespace App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses;
 
-use App\Constants\ReviewReportabilityCategory;
+use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReviewReportabilityConfidence;
 use App\Constants\ReviewReportabilityEventType;
 use App\Constants\ReviewReportabilityStatus;
@@ -82,16 +82,18 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->color(fn (ReviewReportabilityAnalysis $record): string => self::workflowStatusColor($record))
                     ->sortable(),
                 TextColumn::make('recommended_policy_category')
-                    ->label(__('Policy Reason'))
-                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => filled($record->recommended_google_reason)
-                        ? (string) $record->recommended_google_reason
-                        : __('The Google policy reason that may apply.'))
+                    ->label(__('Google Report Category'))
+                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => GoogleReviewReportCategory::description($record->recommended_policy_category))
                     ->badge()
                     ->state(fn (ReviewReportabilityAnalysis $record): string => in_array($record->status, [
                         ReviewReportabilityStatus::LIKELY_REPORTABLE,
                         ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
                         ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
-                    ], true) ? self::optionLabel(ReviewReportabilityCategory::options(), $record->recommended_policy_category) : '-')
+                    ], true)
+                        ? ($record->recommended_policy_category === null && $record->status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW
+                            ? __('No matching Google report category yet')
+                            : GoogleReviewReportCategory::label($record->recommended_policy_category))
+                        : __('No matching Google report category'))
                     ->sortable(),
                 TextColumn::make('evidence_snippets')
                     ->label(__('Evidence'))
@@ -108,8 +110,8 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->color(fn (?string $state): string => self::confidenceColor($state))
                     ->sortable(),
                 TextColumn::make('recommended_google_reason')
-                    ->label(__('Google Reason'))
-                    ->tooltip(__('The Google policy reason that may apply.'))
+                    ->label(__('Category Description'))
+                    ->tooltip(__('Description of the Google report category that may apply.'))
                     ->state(fn (ReviewReportabilityAnalysis $record): string => filled($record->recommended_google_reason)
                         ? str((string) $record->recommended_google_reason)->limit(90)->toString()
                         : '-')
@@ -149,8 +151,8 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->label(__('Status'))
                     ->options(ReviewReportabilityStatus::options()),
                 SelectFilter::make('recommended_policy_category')
-                    ->label(__('Category'))
-                    ->options(ReviewReportabilityCategory::options()),
+                    ->label(__('Google Report Category'))
+                    ->options(GoogleReviewReportCategory::options()),
                 SelectFilter::make('confidence_level')
                     ->label(__('Confidence'))
                     ->options(ReviewReportabilityConfidence::options()),
@@ -408,7 +410,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function analyzeAction(string $name): Action
     {
         return Action::make($name)
-            ->label(__('Re-check with Google policy AI'))
+            ->label(__('Re-check with current Google categories'))
             ->icon('heroicon-o-sparkles')
             ->requiresConfirmation()
             ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
@@ -511,7 +513,12 @@ class ReviewReportabilityAnalysisResource extends Resource
             ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
                 $service->recordCopyEvent($record, ReviewReportabilityEventType::NOTE_COPIED, auth()->user());
             })
-            ->visible(fn (ReviewReportabilityAnalysis $record): bool => filled($record->suggested_report_note));
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => filled($record->suggested_report_note)
+                && $record->recommended_policy_category !== null
+                && in_array($record->status, [
+                    ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+                    ReviewReportabilityStatus::LIKELY_REPORTABLE,
+                ], true));
     }
 
     private static function copySuggestedPublicResponseAction(): Action
@@ -665,11 +672,14 @@ class ReviewReportabilityAnalysisResource extends Resource
     {
         return [
             ['label' => __('Reportability status'), 'value' => self::optionLabel(ReviewReportabilityStatus::options(), $record->status), 'badge' => self::statusColor($record->status)],
-            ['label' => __('Recommended policy category'), 'value' => self::optionLabel(ReviewReportabilityCategory::options(), $record->recommended_policy_category)],
-            ['label' => __('Recommended Google reason'), 'value' => (string) ($record->recommended_google_reason ?: '-')],
+            ['label' => __('Google report category'), 'value' => GoogleReviewReportCategory::label($record->recommended_policy_category)],
+            ['label' => __('Category description'), 'value' => GoogleReviewReportCategory::description($record->recommended_policy_category)],
             ['label' => __('Confidence level / score'), 'value' => self::optionLabel(ReviewReportabilityConfidence::options(), $record->confidence_level).' / '.$record->confidence_score, 'badge' => self::confidenceColor($record->confidence_level)],
             ['label' => __('Recommended action'), 'value' => (string) ($record->metadata['recommended_action'] ?? '-')],
             ['label' => __('Why this may/may not be reportable'), 'value' => (string) ($record->metadata['why_not'] ?? '-')],
+            ['label' => __('Policy hash'), 'value' => (string) ($record->policy_source_version ?: '-')],
+            ['label' => __('Policy checked'), 'value' => (string) ($record->metadata['policy_last_checked_at'] ?? '-')],
+            ['label' => __('Policy source status'), 'value' => (string) ($record->metadata['policy_source_status'] ?? '-')],
             ['label' => __('Manual status'), 'value' => self::reportStatusLabel($record->report_status)],
             ['label' => __('Related risk alerts'), 'value' => self::relatedRiskAlertsSummary($record)],
             ['label' => __('Suggested reply'), 'value' => self::suggestedReplySummary($record)],
@@ -677,20 +687,19 @@ class ReviewReportabilityAnalysisResource extends Resource
     }
 
     /**
-     * @return array<int, array{signal: string, snippet: string, why: string, missing: string}>
+     * @return array<int, array{category: string, snippet: string, why: string, missing: string}>
      */
     private static function evidenceRows(ReviewReportabilityAnalysis $record): array
     {
-        $signals = array_values($record->matched_signals ?? []);
         $snippets = array_values($record->evidence_snippets ?? []);
         $missing = array_values($record->missing_evidence ?? []);
-        $max = max(count($signals), count($snippets), count($missing), 1);
+        $max = max(count($snippets), count($missing), 1);
 
         return collect(range(0, $max - 1))
             ->map(fn (int $index): array => [
-                'signal' => (string) ($signals[$index] ?? ($signals[0] ?? __('No specific signal'))),
+                'category' => GoogleReviewReportCategory::label($record->recommended_policy_category),
                 'snippet' => (string) ($snippets[$index] ?? __('No clear policy evidence')),
-                'why' => self::whySignalMatters((string) ($signals[$index] ?? $record->recommended_policy_category ?? '')),
+                'why' => GoogleReviewReportCategory::description($record->recommended_policy_category),
                 'missing' => (string) ($missing[$index] ?? __('Verify against business records before manual reporting.')),
             ])
             ->values()
@@ -826,19 +835,6 @@ class ReviewReportabilityAnalysisResource extends Resource
             ReviewReportabilityConfidence::MEDIUM => 'warning',
             ReviewReportabilityConfidence::LOW => 'gray',
             default => 'gray',
-        };
-    }
-
-    private static function whySignalMatters(string $signal): string
-    {
-        return match (true) {
-            str($signal)->contains('fake_engagement_or_spam') => __('May indicate spam, fake engagement, or no concrete customer experience.'),
-            str($signal)->contains('conflict_of_interest') => __('May indicate a competitor, employee, vendor, or personal conflict.'),
-            str($signal)->contains('off_topic') => __('May not describe a real experience with this business.'),
-            str($signal)->contains('privacy') => __('May expose private personal information.'),
-            str($signal)->contains('harassment') => __('May target a person with abuse, insults, or threats.'),
-            str($signal)->contains('legal') => __('May need legal review rather than ordinary Google reporting.'),
-            default => __('Verify whether this is a plausible Google policy violation.'),
         };
     }
 

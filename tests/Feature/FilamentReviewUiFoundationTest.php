@@ -588,8 +588,8 @@ class FilamentReviewUiFoundationTest extends FeatureTest
 
         $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('confidence_level'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $reportabilitySource);
         $this->assertStringContainsString("->label(__('Report Status'))", $reportabilitySource);
-        $this->assertStringContainsString('Google Reason', $reportabilitySource);
-        $this->assertStringContainsString('The Google policy reason that may apply.', $reportabilitySource);
+        $this->assertStringContainsString('Google Report Category', $reportabilitySource);
+        $this->assertStringContainsString('Category Description', $reportabilitySource);
         $this->assertStringContainsString('Manual Status', $reportabilitySource);
         $this->assertStringContainsString('Tracks whether your team has reported or resolved this item.', $reportabilitySource);
         $this->assertStringContainsString('Likely reportable', $reportabilitySource);
