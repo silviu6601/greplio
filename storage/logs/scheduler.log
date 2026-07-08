@@ -88936,3 +88936,35 @@
   2026-07-08 14:30:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  393.45ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
+
+  2026-07-08 14:47:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  352.68ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-08 14:48:44 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.10ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-08 14:49:44 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  418.25ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-08 14:50:46 Running ['artisan' greplio:check-dataforseo-review-tasks]  629.02ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-08 14:50:46 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  524.52ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-08 14:50:47 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  416.47ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-08 14:51:47 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  406.43ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-08 14:52:48 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  375.91ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-08 14:53:48 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  402.72ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
