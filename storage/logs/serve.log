@@ -259,3 +259,158 @@
   2026-07-03 22:00:34 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts  ~ 5s
   2026-07-03 22:00:40 /livewire-7ac45295/update .................... ~ 0.21ms
   2026-07-03 22:00:40 /_debugbar/open .............................. ~ 0.06ms
+
+   INFO  Server running on [http://127.0.0.1:8000].  
+
+  Press Ctrl+C to stop the server
+
+  2026-07-05 03:00:10 /api/greplio/dataforseo/reviews/pingback ... ~ 500.52ms
+  2026-07-05 03:00:19 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.16ms
+  2026-07-05 03:00:20 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.15ms
+  2026-07-05 03:00:21 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.13ms
+  2026-07-05 03:00:23 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.17ms
+  2026-07-05 03:00:24 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.16ms
+  2026-07-05 03:00:25 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.16ms
+  2026-07-05 03:00:25 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.04ms
+  2026-07-05 03:00:35 /api/greplio/dataforseo/reviews/pingback ... ~ 500.90ms
+  2026-07-05 03:00:35 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.06ms
+  2026-07-05 03:00:42 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.20ms
+  2026-07-05 03:00:42 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.05ms
+  2026-07-05 03:01:04 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.22ms
+  2026-07-05 03:02:41 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.19ms
+  2026-07-05 12:25:03 / .......................................... ~ 500.48ms
+  2026-07-05 12:25:04 / ............................................ ~ 0.22ms
+  2026-07-05 12:25:05 /images/favicon.ico .......................... ~ 0.17ms
+  2026-07-05 14:23:37 /admin/plans/8/edit ........................ ~ 500.58ms
+  2026-07-05 20:38:11 / ............................................ ~ 0.18ms
+  2026-07-06 03:00:14 /api/greplio/dataforseo/reviews/pingback ... ~ 500.54ms
+  2026-07-06 03:00:26 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.16ms
+  2026-07-06 03:00:27 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.16ms
+  2026-07-06 03:00:28 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.21ms
+  2026-07-06 03:00:29 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.17ms
+  2026-07-06 03:00:29 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.16ms
+  2026-07-06 03:00:30 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.15ms
+  2026-07-06 03:00:47 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.16ms
+  2026-07-06 15:25:55 /admin/plans/8/edit .......................... ~ 0.16ms
+  2026-07-06 16:25:57 /horizon/api/jobs/failed ................... ~ 500.55ms
+  2026-07-06 17:25:57 /horizon/api/jobs/failed ..................... ~ 0.11ms
+  2026-07-06 18:25:57 /horizon/api/jobs/failed ..................... ~ 0.12ms
+  2026-07-06 19:25:57 /horizon/api/jobs/failed ................... ~ 500.64ms
+  2026-07-06 20:25:57 /horizon/api/jobs/failed ..................... ~ 0.20ms
+  2026-07-06 21:25:57 /horizon/api/jobs/failed ..................... ~ 0.21ms
+  2026-07-06 23:33:30 /admin/plans/8/edit .......................... ~ 0.21ms
+  2026-07-07 03:00:03 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.17ms
+  2026-07-07 03:00:06 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.17ms
+  2026-07-07 03:00:06 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.15ms
+  2026-07-07 03:00:08 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.15ms
+  2026-07-07 03:00:08 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.14ms
+  2026-07-07 03:00:14 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.08ms
+  2026-07-07 03:00:18 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.22ms
+  2026-07-07 03:00:28 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.23ms
+  2026-07-07 20:07:46 /admin/plans/8/edit ........................ ~ 500.43ms
+  2026-07-07 23:57:28 /horizon/api/jobs/failed ..................... ~ 0.24ms
+  2026-07-08 00:57:26 /horizon/api/jobs/failed ................... ~ 500.56ms
+  2026-07-08 01:57:26 /horizon/api/jobs/failed ..................... ~ 0.14ms
+  2026-07-08 03:00:07 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.14ms
+  2026-07-08 03:00:08 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.17ms
+  2026-07-08 03:00:12 /api/greplio/dataforseo/reviews/pingback ... ~ 500.55ms
+  2026-07-08 03:00:15 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.17ms
+  2026-07-08 03:00:15 /api/greplio/dataforseo/reviews/pingback ... ~ 500.49ms
+  2026-07-08 03:00:16 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.15ms
+  2026-07-08 03:00:17 /api/greplio/dataforseo/business-profiles/pingback  ~ 500.58ms
+  2026-07-08 03:00:17 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.11ms
+  2026-07-08 04:57:26 /horizon/api/jobs/failed ..................... ~ 0.21ms
+  2026-07-08 06:36:00 /horizon/api/jobs/failed ................... ~ 500.54ms
+  2026-07-08 07:07:48 /horizon/api/jobs/failed ..................... ~ 0.21ms
+  2026-07-08 08:07:49 /horizon/api/jobs/failed ..................... ~ 0.23ms
+  2026-07-08 09:07:48 /horizon/api/jobs/failed ................... ~ 500.53ms
+  2026-07-08 10:07:48 /horizon/api/jobs/failed ..................... ~ 0.16ms
+  2026-07-08 16:04:04 /admin/plans/8/edit .......................... ~ 0.20ms
+  2026-07-08 17:23:24 / ............................................ ~ 0.21ms
+  2026-07-08 17:23:26 /build/assets/app-ULp-0IPk.css ............... ~ 0.13ms
+  2026-07-08 17:23:26 /build/assets/app-izXhmdCQ.js ................ ~ 0.25ms
+  2026-07-08 17:23:26 /images/logo-light.png ....................... ~ 0.28ms
+  2026-07-08 17:23:27 /_debugbar/assets ............................ ~ 0.19ms
+  2026-07-08 17:23:27 /_debugbar/assets ............................ ~ 0.09ms
+  2026-07-08 17:23:27 /images/payment-providers/stripe.png ......... ~ 0.06ms
+  2026-07-08 17:23:27 /images/features/hero-image.png .............. ~ 0.78ms
+  2026-07-08 17:23:27 /images/payment-providers/paddle.png ......... ~ 0.04ms
+  2026-07-08 17:23:27 /images/features/colors.png .................. ~ 0.15ms
+  2026-07-08 17:23:27 /images/features/payments.png ................ ~ 0.04ms
+  2026-07-08 17:23:27 /images/features/plans.png ................... ~ 0.03ms
+  2026-07-08 17:23:28 /images/features/checkout.png ................ ~ 0.04ms
+  2026-07-08 17:23:28 /images/tech-stack/laravel.svg ............... ~ 0.25ms
+  2026-07-08 17:23:28 /livewire-7ac45295/update .................... ~ 0.18ms
+  2026-07-08 17:23:29 /login ..................................... ~ 500.55ms
+  2026-07-08 17:23:29 /images/tech-stack/filament.avif ............. ~ 0.06ms
+  2026-07-08 17:23:29 /images/tech-stack/tailwindcss.svg ........... ~ 0.07ms
+  2026-07-08 17:23:29 /_debugbar/open .............................. ~ 0.23ms
+  2026-07-08 17:23:29 /images/tech-stack/livewire.png .............. ~ 0.05ms
+  2026-07-08 17:23:29 /images/tech-stack/alpinejs.svg .............. ~ 0.08ms
+  2026-07-08 17:23:29 /images/features/testimonials.png ............ ~ 0.33ms
+  2026-07-08 17:23:30 /images/logo-dark.png ........................ ~ 0.17ms
+  2026-07-08 17:23:32 /login ..................................... ~ 500.28ms
+  2026-07-08 17:23:32 /admin ....................................... ~ 0.02ms
+  2026-07-08 17:23:33 /fonts/filament/filament/inter/index.css?v=5.6.6.0  ~ 0.19ms
+  2026-07-08 17:23:33 /js/filament/actions/actions.js?v=5.6.6.0 .... ~ 0.10ms
+  2026-07-08 17:23:33 /fonts/filament/filament/inter/inter-latin-wght-normal-NRMW37G5.woff2  ~ 0.05ms
+  2026-07-08 17:23:33 /build/assets/theme-DMqZZXeJ.css ............. ~ 0.05ms
+  2026-07-08 17:23:33 /js/filament/notifications/notifications.js?v=5.6.6.0  ~ 0.04ms
+  2026-07-08 17:23:33 /js/app/filament-breezy.js?v=5.6.6.0 ......... ~ 0.05ms
+  2026-07-08 17:23:33 /js/filament/schemas/schemas.js?v=5.6.6.0 .... ~ 0.05ms
+  2026-07-08 17:23:33 /js/filament/tables/tables.js?v=5.6.6.0 ...... ~ 0.05ms
+  2026-07-08 17:23:33 /js/app/components-script.js?v=5.6.6.0 ....... ~ 0.04ms
+  2026-07-08 17:23:33 /js/filament/support/support.js?v=5.6.6.0 .... ~ 0.05ms
+  2026-07-08 17:23:33 /js/filament/filament/echo.js?v=5.6.6.0 ...... ~ 0.05ms
+  2026-07-08 17:23:33 /js/filament/filament/app.js?v=5.6.6.0 ....... ~ 0.05ms
+  2026-07-08 17:23:33 /livewire-7ac45295/update .................... ~ 0.13ms
+  2026-07-08 17:23:33 /livewire-7ac45295/update .................... ~ 0.08ms
+  2026-07-08 17:23:33 /livewire-7ac45295/update .................... ~ 0.47ms
+  2026-07-08 17:23:33 /livewire-7ac45295/update .................. ~ 500.81ms
+  2026-07-08 17:23:34 /livewire-7ac45295/update .................. ~ 500.90ms
+  2026-07-08 17:23:34 /livewire-7ac45295/update .................... ~ 0.30ms
+  2026-07-08 17:23:34 /_debugbar/open .............................. ~ 0.30ms
+  2026-07-08 17:23:34 /_debugbar/open .............................. ~ 0.05ms
+  2026-07-08 17:23:34 /_debugbar/open .............................. ~ 0.36ms
+  2026-07-08 17:23:34 /_debugbar/open .............................. ~ 0.44ms
+  2026-07-08 17:23:34 /js/filament/widgets/components/chart.js?v=5.6.6.0  ~ 1.49ms
+  2026-07-08 17:23:34 /_debugbar/open .............................. ~ 0.13ms
+  2026-07-08 17:23:34 /js/filament/widgets/components/stats-overview/stat/chart.js?v=5.6.6.0  ~ 1.04ms
+  2026-07-08 17:23:34 /_debugbar/open .............................. ~ 0.04ms
+  2026-07-08 17:23:37 /admin/logout ................................ ~ 0.15ms
+  2026-07-08 17:23:37 /admin ....................................... ~ 0.04ms
+  2026-07-08 17:23:38 /login ....................................... ~ 0.03ms
+  2026-07-08 17:23:45 /login ..................................... ~ 500.46ms
+  2026-07-08 17:23:45 /admin ....................................... ~ 0.11ms
+  2026-07-08 17:23:46 /images/dog.png .............................. ~ 0.12ms
+  2026-07-08 17:23:49 / ............................................ ~ 0.21ms
+  2026-07-08 17:23:50 /images/features/plans-component.png ......... ~ 0.25ms
+  2026-07-08 17:23:50 /images/features/hero-component.png .......... ~ 0.06ms
+  2026-07-08 17:23:50 /livewire-7ac45295/update .................... ~ 0.09ms
+  2026-07-08 17:23:50 /_debugbar/open .............................. ~ 0.18ms
+  2026-07-08 17:23:50 /images/features/faqs-component.png .......... ~ 0.07ms
+  2026-07-08 17:23:50 /images/features/call-to-action-component.png  ~ 0.12ms
+  2026-07-08 17:23:50 /images/features/tab-slider-component.png .... ~ 0.06ms
+  2026-07-08 17:23:50 /images/features/stats.png ................... ~ 0.05ms
+  2026-07-08 17:23:50 /images/features/email.png ................... ~ 0.04ms
+  2026-07-08 17:23:50 /images/features/blog.png .................... ~ 0.24ms
+  2026-07-08 17:23:51 /images/features/login.png ................... ~ 0.20ms
+  2026-07-08 17:23:51 /images/features/admin-panel.png ............. ~ 0.05ms
+  2026-07-08 17:23:56 /dashboard ................................... ~ 0.23ms
+  2026-07-08 17:23:56 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8 .. ~ 1s
+  2026-07-08 17:23:58 /build/assets/theme-Bdd5M2Fl.css ............. ~ 0.20ms
+  2026-07-08 17:23:58 /livewire-7ac45295/update .................... ~ 0.19ms
+  2026-07-08 17:23:58 /_debugbar/open .............................. ~ 0.25ms
+  2026-07-08 17:24:03 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 1s
+  2026-07-08 17:24:05 /fonts/filament/filament/inter/inter-latin-ext-wght-normal-HA22NDSG.woff2  ~ 0.20ms
+  2026-07-08 17:24:05 /livewire-7ac45295/update .................... ~ 0.11ms
+  2026-07-08 17:24:05 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 17:24:38 /livewire-7ac45295/update ........................ ~ 7s
+  2026-07-08 17:24:45 /_debugbar/open ............................ ~ 500.54ms
+  2026-07-08 17:27:07 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 2s
+  2026-07-08 17:27:11 /js/filament/forms/components/select.js?v=5.6.6.0  ~ 0.14ms
+  2026-07-08 17:27:11 /livewire-7ac45295/update .................... ~ 0.05ms
+  2026-07-08 17:27:11 /_debugbar/open .............................. ~ 0.04ms
+  2026-07-08 17:27:22 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts  ~ 1s
+  2026-07-08 17:27:24 /livewire-7ac45295/update .................... ~ 0.17ms
+  2026-07-08 17:27:24 /_debugbar/open .............................. ~ 0.05ms

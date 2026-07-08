@@ -7438,3 +7438,659 @@
 #38 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
 #39 {main}
 "} 
+[2026-07-04 00:00:22] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":20307,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1087,"output_tokens":2000,"total_tokens":3087}} 
+[2026-07-04 00:00:47] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":10,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":24831,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1082,"output_tokens":2000,"total_tokens":3082}} 
+[2026-07-04 00:01:08] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":11,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":21203,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1086,"output_tokens":2000,"total_tokens":3086}} 
+[2026-07-04 00:01:28] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":12,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":18785,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1282,"output_tokens":2000,"total_tokens":3282}} 
+[2026-07-04 00:01:49] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":21177,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1087,"output_tokens":2000,"total_tokens":3087}} 
+[2026-07-04 03:00:06] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":9,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-04 03:00:08] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":10,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-04 03:00:09] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":11,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-04 03:00:11] local.WARNING: location_seo.business_updates.failed {"tenant_id":3,"location_id":13,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-04 03:00:12] local.WARNING: location_seo.business_updates.failed {"tenant_id":4,"location_id":14,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-04 03:00:12] local.WARNING: location_seo.business_updates.failed {"tenant_id":5,"location_id":15,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-04 03:00:39] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":9,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-04 03:00:39] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":10,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-04 03:00:39] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":11,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-04 03:00:40] local.INFO: location_seo.business_updates.not_ready {"tenant_id":2,"location_id":12,"task_id":"07040600-1121-0243-0000-a911d149ed9f"} 
+[2026-07-04 03:00:40] local.WARNING: location_seo.business_updates.failed {"tenant_id":3,"location_id":13,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-04 03:00:40] local.WARNING: location_seo.business_updates.failed {"tenant_id":4,"location_id":14,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-04 03:00:40] local.WARNING: location_seo.business_updates.failed {"tenant_id":5,"location_id":15,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-04 03:40:26] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":21949,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1087,"output_tokens":2000,"total_tokens":3087}} 
+[2026-07-04 03:40:48] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":10,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":21327,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1085,"output_tokens":2000,"total_tokens":3085}} 
+[2026-07-04 03:41:08] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":11,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":19641,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1086,"output_tokens":2000,"total_tokens":3086}} 
+[2026-07-04 03:41:27] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":12,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":18634,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1282,"output_tokens":2000,"total_tokens":3282}} 
+[2026-07-04 03:41:46] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":3,"location_id":13,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":19165,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1257,"output_tokens":2000,"total_tokens":3257}} 
+[2026-07-04 03:42:08] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":4,"location_id":14,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":21313,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1261,"output_tokens":2000,"total_tokens":3261}} 
+[2026-07-04 03:42:27] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":5,"location_id":15,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":19398,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1242,"output_tokens":2000,"total_tokens":3242}} 
+[2026-07-04 03:43:12] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":43988,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1087,"output_tokens":2000,"total_tokens":3087}} 
+[2026-07-04 03:43:31] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":10,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":18949,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1085,"output_tokens":2000,"total_tokens":3085}} 
+[2026-07-05 00:00:18] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":13968,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1083,"output_tokens":2000,"total_tokens":3083}} 
+[2026-07-05 00:00:36] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":10,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":17788,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1085,"output_tokens":2000,"total_tokens":3085}} 
+[2026-07-05 00:00:51] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":11,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":14531,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1082,"output_tokens":2000,"total_tokens":3082}} 
+[2026-07-05 00:01:33] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":12,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":41930,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1367,"output_tokens":2000,"total_tokens":3367}} 
+[2026-07-05 03:00:06] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":9,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-05 03:00:06] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":10,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-05 03:00:09] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":11,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-05 03:00:14] local.WARNING: location_seo.business_updates.failed {"tenant_id":3,"location_id":13,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-05 03:00:14] local.WARNING: location_seo.business_updates.failed {"tenant_id":4,"location_id":14,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-05 03:00:14] local.WARNING: location_seo.business_updates.failed {"tenant_id":5,"location_id":15,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-05 03:00:38] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":9,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-05 03:00:38] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":10,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-05 03:00:38] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":11,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-05 03:00:39] local.INFO: location_seo.business_updates.not_ready {"tenant_id":2,"location_id":12,"task_id":"07050600-1121-0243-0000-a99b0b16a735"} 
+[2026-07-05 03:00:39] local.WARNING: location_seo.business_updates.failed {"tenant_id":3,"location_id":13,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-05 03:00:39] local.WARNING: location_seo.business_updates.failed {"tenant_id":4,"location_id":14,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-05 03:00:39] local.WARNING: location_seo.business_updates.failed {"tenant_id":5,"location_id":15,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-05 03:43:43] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":3,"location_id":13,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":18467,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1224,"output_tokens":2000,"total_tokens":3224}} 
+[2026-07-05 03:44:00] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":4,"location_id":14,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":16407,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1277,"output_tokens":2000,"total_tokens":3277}} 
+[2026-07-05 03:44:14] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":5,"location_id":15,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":13910,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1283,"output_tokens":2000,"total_tokens":3283}} 
+[2026-07-05 03:44:30] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":15572,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1083,"output_tokens":2000,"total_tokens":3083}} 
+[2026-07-06 00:02:09] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":11,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":23806,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1082,"output_tokens":2000,"total_tokens":3082}} 
+[2026-07-06 00:03:48] local.INFO: AI location SEO suggestions generated. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":48579,"success":true,"failure_reason":null,"token_usage":{"input_tokens":1083,"output_tokens":1839,"total_tokens":2922}} 
+[2026-07-06 03:00:05] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":9,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-06 03:00:08] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":10,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-06 03:00:08] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":11,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-06 03:00:09] local.WARNING: location_seo.business_updates.failed {"tenant_id":3,"location_id":13,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-06 03:00:14] local.WARNING: location_seo.business_updates.failed {"tenant_id":4,"location_id":14,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-06 03:00:19] local.WARNING: location_seo.business_updates.failed {"tenant_id":5,"location_id":15,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-06 03:00:37] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":9,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-06 03:00:37] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":10,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-06 03:00:38] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":11,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-06 03:00:38] local.INFO: location_seo.business_updates.not_ready {"tenant_id":2,"location_id":12,"task_id":"07060600-1121-0243-0000-2a76a0242b3d"} 
+[2026-07-06 03:00:38] local.WARNING: location_seo.business_updates.failed {"tenant_id":3,"location_id":13,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-06 03:00:38] local.WARNING: location_seo.business_updates.failed {"tenant_id":4,"location_id":14,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-06 03:00:38] local.WARNING: location_seo.business_updates.failed {"tenant_id":5,"location_id":15,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-06 03:40:22] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":20411,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1083,"output_tokens":2000,"total_tokens":3083}} 
+[2026-07-06 03:40:38] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":10,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":15464,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1078,"output_tokens":2000,"total_tokens":3078}} 
+[2026-07-06 03:40:57] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":11,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":19428,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1082,"output_tokens":2000,"total_tokens":3082}} 
+[2026-07-06 03:41:11] local.INFO: AI location SEO suggestions generated. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":12,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":13520,"success":true,"failure_reason":null,"token_usage":{"input_tokens":1408,"output_tokens":2000,"total_tokens":3408}} 
+[2026-07-06 03:41:27] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":3,"location_id":13,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":15448,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1213,"output_tokens":2000,"total_tokens":3213}} 
+[2026-07-06 03:41:40] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":4,"location_id":14,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":12842,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1291,"output_tokens":2000,"total_tokens":3291}} 
+[2026-07-06 03:41:57] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":5,"location_id":15,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":16934,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1293,"output_tokens":2000,"total_tokens":3293}} 
+[2026-07-06 03:42:14] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":16985,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1083,"output_tokens":2000,"total_tokens":3083}} 
+[2026-07-06 03:42:27] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":10,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":12796,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1078,"output_tokens":2000,"total_tokens":3078}} 
+[2026-07-06 11:31:14] local.ERROR: cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/reviews/tasks_ready {"exception":"[object] (Illuminate\\Http\\Client\\ConnectionException(code: 0): cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/reviews/tasks_ready at /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:1822)
+[stacktrace]
+#0 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1081): Illuminate\\Http\\Client\\PendingRequest->marshalConnectionException()
+#1 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Support/helpers.php(328): Illuminate\\Http\\Client\\PendingRequest->{closure:Illuminate\\Http\\Client\\PendingRequest::send():1041}()
+#2 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1041): retry()
+#3 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(849): Illuminate\\Http\\Client\\PendingRequest->send()
+#4 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(89): Illuminate\\Http\\Client\\PendingRequest->get()
+#5 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(23): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->request()
+#6 /root/project/greplio/app/Console/Commands/GreplioCheckDataForSeoReviewTasksCommand.php(28): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->getGoogleReviewsTasksReady()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): App\\Console\\Commands\\GreplioCheckDataForSeoReviewTasksCommand->handle()
+#8 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#10 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#11 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#12 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#13 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#14 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#15 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#16 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#17 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#18 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#19 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#20 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#21 {main}
+
+[previous exception] [object] (GuzzleHttp\\Exception\\ConnectException(code: 0): cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/reviews/tasks_ready at /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php:360)
+[stacktrace]
+#0 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php(290): GuzzleHttp\\Handler\\CurlFactory::createRejection()
+#1 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php(242): GuzzleHttp\\Handler\\CurlFactory::finishError()
+#2 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlHandler.php(47): GuzzleHttp\\Handler\\CurlFactory::finish()
+#3 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/Proxy.php(28): GuzzleHttp\\Handler\\CurlHandler->__invoke()
+#4 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/Proxy.php(48): GuzzleHttp\\Handler\\Proxy::{closure:GuzzleHttp\\Handler\\Proxy::wrapSync():27}()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1540): GuzzleHttp\\Handler\\Proxy::{closure:GuzzleHttp\\Handler\\Proxy::wrapStreaming():47}()
+#6 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1497): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildStubHandler():1522}:1523}()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1483): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildRecorderHandler():1495}:1496}()
+#8 /root/project/greplio/vendor/guzzlehttp/guzzle/src/PrepareBodyMiddleware.php(35): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildBeforeSendingHandler():1481}:1482}()
+#9 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Middleware.php(38): GuzzleHttp\\PrepareBodyMiddleware->__invoke()
+#10 /root/project/greplio/vendor/guzzlehttp/guzzle/src/RedirectMiddleware.php(71): GuzzleHttp\\Middleware::{closure:{closure:GuzzleHttp\\Middleware::cookies():28}:29}()
+#11 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Middleware.php(63): GuzzleHttp\\RedirectMiddleware->__invoke()
+#12 /root/project/greplio/vendor/guzzlehttp/guzzle/src/HandlerStack.php(75): GuzzleHttp\\Middleware::{closure:{closure:GuzzleHttp\\Middleware::httpErrors():60}:61}()
+#13 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(342): GuzzleHttp\\HandlerStack->__invoke()
+#14 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(173): GuzzleHttp\\Client->transfer()
+#15 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(193): GuzzleHttp\\Client->requestAsync()
+#16 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1323): GuzzleHttp\\Client->request()
+#17 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1043): Illuminate\\Http\\Client\\PendingRequest->sendRequest()
+#18 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Support/helpers.php(328): Illuminate\\Http\\Client\\PendingRequest->{closure:Illuminate\\Http\\Client\\PendingRequest::send():1041}()
+#19 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1041): retry()
+#20 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(849): Illuminate\\Http\\Client\\PendingRequest->send()
+#21 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(89): Illuminate\\Http\\Client\\PendingRequest->get()
+#22 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(23): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->request()
+#23 /root/project/greplio/app/Console/Commands/GreplioCheckDataForSeoReviewTasksCommand.php(28): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->getGoogleReviewsTasksReady()
+#24 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): App\\Console\\Commands\\GreplioCheckDataForSeoReviewTasksCommand->handle()
+#25 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#26 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#27 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#28 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#29 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#30 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#31 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#32 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#33 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#34 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#35 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#36 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#37 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#38 {main}
+"} 
+[2026-07-06 11:31:14] local.ERROR: Scheduled command ['/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks] failed with exit code [1]. {"exception":"[object] (Exception(code: 0): Scheduled command ['/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks] failed with exit code [1]. at /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php:215)
+[stacktrace]
+#0 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/View/Components/Task.php(43): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->{closure:Illuminate\\Console\\Scheduling\\ScheduleRunCommand::runEvent():199}()
+#1 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/View/Components/Factory.php(59): Illuminate\\Console\\View\\Components\\Task->render()
+#2 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php(199): Illuminate\\Console\\View\\Components\\Factory->__call()
+#3 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php(142): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->runEvent()
+#4 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->handle()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#6 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#8 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#10 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#11 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#12 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#13 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#14 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#15 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#16 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#17 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#18 {main}
+"} 
+[2026-07-06 13:20:33] local.ERROR: cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/my_business_info/tasks_ready {"exception":"[object] (Illuminate\\Http\\Client\\ConnectionException(code: 0): cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/my_business_info/tasks_ready at /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:1822)
+[stacktrace]
+#0 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1081): Illuminate\\Http\\Client\\PendingRequest->marshalConnectionException()
+#1 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Support/helpers.php(328): Illuminate\\Http\\Client\\PendingRequest->{closure:Illuminate\\Http\\Client\\PendingRequest::send():1041}()
+#2 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1041): retry()
+#3 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(849): Illuminate\\Http\\Client\\PendingRequest->send()
+#4 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(89): Illuminate\\Http\\Client\\PendingRequest->get()
+#5 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(43): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->request()
+#6 /root/project/greplio/app/Console/Commands/GreplioCheckDataForSeoBusinessProfileTasksCommand.php(24): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->getGoogleMyBusinessInfoTasksReady()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): App\\Console\\Commands\\GreplioCheckDataForSeoBusinessProfileTasksCommand->handle()
+#8 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#10 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#11 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#12 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#13 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#14 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#15 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#16 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#17 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#18 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#19 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#20 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#21 {main}
+
+[previous exception] [object] (GuzzleHttp\\Exception\\ConnectException(code: 0): cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/my_business_info/tasks_ready at /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php:360)
+[stacktrace]
+#0 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php(290): GuzzleHttp\\Handler\\CurlFactory::createRejection()
+#1 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php(242): GuzzleHttp\\Handler\\CurlFactory::finishError()
+#2 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlHandler.php(47): GuzzleHttp\\Handler\\CurlFactory::finish()
+#3 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/Proxy.php(28): GuzzleHttp\\Handler\\CurlHandler->__invoke()
+#4 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/Proxy.php(48): GuzzleHttp\\Handler\\Proxy::{closure:GuzzleHttp\\Handler\\Proxy::wrapSync():27}()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1540): GuzzleHttp\\Handler\\Proxy::{closure:GuzzleHttp\\Handler\\Proxy::wrapStreaming():47}()
+#6 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1497): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildStubHandler():1522}:1523}()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1483): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildRecorderHandler():1495}:1496}()
+#8 /root/project/greplio/vendor/guzzlehttp/guzzle/src/PrepareBodyMiddleware.php(35): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildBeforeSendingHandler():1481}:1482}()
+#9 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Middleware.php(38): GuzzleHttp\\PrepareBodyMiddleware->__invoke()
+#10 /root/project/greplio/vendor/guzzlehttp/guzzle/src/RedirectMiddleware.php(71): GuzzleHttp\\Middleware::{closure:{closure:GuzzleHttp\\Middleware::cookies():28}:29}()
+#11 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Middleware.php(63): GuzzleHttp\\RedirectMiddleware->__invoke()
+#12 /root/project/greplio/vendor/guzzlehttp/guzzle/src/HandlerStack.php(75): GuzzleHttp\\Middleware::{closure:{closure:GuzzleHttp\\Middleware::httpErrors():60}:61}()
+#13 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(342): GuzzleHttp\\HandlerStack->__invoke()
+#14 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(173): GuzzleHttp\\Client->transfer()
+#15 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(193): GuzzleHttp\\Client->requestAsync()
+#16 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1323): GuzzleHttp\\Client->request()
+#17 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1043): Illuminate\\Http\\Client\\PendingRequest->sendRequest()
+#18 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Support/helpers.php(328): Illuminate\\Http\\Client\\PendingRequest->{closure:Illuminate\\Http\\Client\\PendingRequest::send():1041}()
+#19 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1041): retry()
+#20 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(849): Illuminate\\Http\\Client\\PendingRequest->send()
+#21 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(89): Illuminate\\Http\\Client\\PendingRequest->get()
+#22 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(43): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->request()
+#23 /root/project/greplio/app/Console/Commands/GreplioCheckDataForSeoBusinessProfileTasksCommand.php(24): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->getGoogleMyBusinessInfoTasksReady()
+#24 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): App\\Console\\Commands\\GreplioCheckDataForSeoBusinessProfileTasksCommand->handle()
+#25 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#26 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#27 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#28 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#29 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#30 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#31 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#32 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#33 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#34 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#35 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#36 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#37 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#38 {main}
+"} 
+[2026-07-06 13:20:33] local.ERROR: Scheduled command ['/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks] failed with exit code [1]. {"exception":"[object] (Exception(code: 0): Scheduled command ['/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks] failed with exit code [1]. at /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php:215)
+[stacktrace]
+#0 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/View/Components/Task.php(43): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->{closure:Illuminate\\Console\\Scheduling\\ScheduleRunCommand::runEvent():199}()
+#1 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/View/Components/Factory.php(59): Illuminate\\Console\\View\\Components\\Task->render()
+#2 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php(199): Illuminate\\Console\\View\\Components\\Factory->__call()
+#3 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php(142): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->runEvent()
+#4 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->handle()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#6 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#8 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#10 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#11 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#12 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#13 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#14 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#15 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#16 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#17 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#18 {main}
+"} 
+[2026-07-06 13:35:33] local.ERROR: cURL error 28: Operation timed out after 30003 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/my_business_info/tasks_ready {"exception":"[object] (Illuminate\\Http\\Client\\ConnectionException(code: 0): cURL error 28: Operation timed out after 30003 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/my_business_info/tasks_ready at /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:1822)
+[stacktrace]
+#0 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1081): Illuminate\\Http\\Client\\PendingRequest->marshalConnectionException()
+#1 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Support/helpers.php(328): Illuminate\\Http\\Client\\PendingRequest->{closure:Illuminate\\Http\\Client\\PendingRequest::send():1041}()
+#2 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1041): retry()
+#3 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(849): Illuminate\\Http\\Client\\PendingRequest->send()
+#4 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(89): Illuminate\\Http\\Client\\PendingRequest->get()
+#5 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(43): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->request()
+#6 /root/project/greplio/app/Console/Commands/GreplioCheckDataForSeoBusinessProfileTasksCommand.php(24): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->getGoogleMyBusinessInfoTasksReady()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): App\\Console\\Commands\\GreplioCheckDataForSeoBusinessProfileTasksCommand->handle()
+#8 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#10 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#11 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#12 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#13 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#14 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#15 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#16 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#17 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#18 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#19 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#20 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#21 {main}
+
+[previous exception] [object] (GuzzleHttp\\Exception\\ConnectException(code: 0): cURL error 28: Operation timed out after 30003 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/my_business_info/tasks_ready at /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php:360)
+[stacktrace]
+#0 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php(290): GuzzleHttp\\Handler\\CurlFactory::createRejection()
+#1 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php(242): GuzzleHttp\\Handler\\CurlFactory::finishError()
+#2 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlHandler.php(47): GuzzleHttp\\Handler\\CurlFactory::finish()
+#3 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/Proxy.php(28): GuzzleHttp\\Handler\\CurlHandler->__invoke()
+#4 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/Proxy.php(48): GuzzleHttp\\Handler\\Proxy::{closure:GuzzleHttp\\Handler\\Proxy::wrapSync():27}()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1540): GuzzleHttp\\Handler\\Proxy::{closure:GuzzleHttp\\Handler\\Proxy::wrapStreaming():47}()
+#6 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1497): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildStubHandler():1522}:1523}()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1483): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildRecorderHandler():1495}:1496}()
+#8 /root/project/greplio/vendor/guzzlehttp/guzzle/src/PrepareBodyMiddleware.php(35): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildBeforeSendingHandler():1481}:1482}()
+#9 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Middleware.php(38): GuzzleHttp\\PrepareBodyMiddleware->__invoke()
+#10 /root/project/greplio/vendor/guzzlehttp/guzzle/src/RedirectMiddleware.php(71): GuzzleHttp\\Middleware::{closure:{closure:GuzzleHttp\\Middleware::cookies():28}:29}()
+#11 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Middleware.php(63): GuzzleHttp\\RedirectMiddleware->__invoke()
+#12 /root/project/greplio/vendor/guzzlehttp/guzzle/src/HandlerStack.php(75): GuzzleHttp\\Middleware::{closure:{closure:GuzzleHttp\\Middleware::httpErrors():60}:61}()
+#13 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(342): GuzzleHttp\\HandlerStack->__invoke()
+#14 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(173): GuzzleHttp\\Client->transfer()
+#15 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(193): GuzzleHttp\\Client->requestAsync()
+#16 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1323): GuzzleHttp\\Client->request()
+#17 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1043): Illuminate\\Http\\Client\\PendingRequest->sendRequest()
+#18 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Support/helpers.php(328): Illuminate\\Http\\Client\\PendingRequest->{closure:Illuminate\\Http\\Client\\PendingRequest::send():1041}()
+#19 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1041): retry()
+#20 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(849): Illuminate\\Http\\Client\\PendingRequest->send()
+#21 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(89): Illuminate\\Http\\Client\\PendingRequest->get()
+#22 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(43): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->request()
+#23 /root/project/greplio/app/Console/Commands/GreplioCheckDataForSeoBusinessProfileTasksCommand.php(24): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->getGoogleMyBusinessInfoTasksReady()
+#24 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): App\\Console\\Commands\\GreplioCheckDataForSeoBusinessProfileTasksCommand->handle()
+#25 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#26 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#27 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#28 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#29 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#30 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#31 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#32 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#33 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#34 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#35 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#36 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#37 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#38 {main}
+"} 
+[2026-07-06 13:35:33] local.ERROR: Scheduled command ['/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks] failed with exit code [1]. {"exception":"[object] (Exception(code: 0): Scheduled command ['/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks] failed with exit code [1]. at /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php:215)
+[stacktrace]
+#0 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/View/Components/Task.php(43): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->{closure:Illuminate\\Console\\Scheduling\\ScheduleRunCommand::runEvent():199}()
+#1 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/View/Components/Factory.php(59): Illuminate\\Console\\View\\Components\\Task->render()
+#2 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php(199): Illuminate\\Console\\View\\Components\\Factory->__call()
+#3 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php(142): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->runEvent()
+#4 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->handle()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#6 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#8 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#10 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#11 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#12 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#13 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#14 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#15 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#16 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#17 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#18 {main}
+"} 
+[2026-07-06 13:40:32] local.ERROR: cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/my_business_info/tasks_ready {"exception":"[object] (Illuminate\\Http\\Client\\ConnectionException(code: 0): cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/my_business_info/tasks_ready at /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:1822)
+[stacktrace]
+#0 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1081): Illuminate\\Http\\Client\\PendingRequest->marshalConnectionException()
+#1 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Support/helpers.php(328): Illuminate\\Http\\Client\\PendingRequest->{closure:Illuminate\\Http\\Client\\PendingRequest::send():1041}()
+#2 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1041): retry()
+#3 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(849): Illuminate\\Http\\Client\\PendingRequest->send()
+#4 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(89): Illuminate\\Http\\Client\\PendingRequest->get()
+#5 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(43): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->request()
+#6 /root/project/greplio/app/Console/Commands/GreplioCheckDataForSeoBusinessProfileTasksCommand.php(24): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->getGoogleMyBusinessInfoTasksReady()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): App\\Console\\Commands\\GreplioCheckDataForSeoBusinessProfileTasksCommand->handle()
+#8 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#10 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#11 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#12 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#13 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#14 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#15 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#16 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#17 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#18 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#19 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#20 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#21 {main}
+
+[previous exception] [object] (GuzzleHttp\\Exception\\ConnectException(code: 0): cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/my_business_info/tasks_ready at /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php:360)
+[stacktrace]
+#0 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php(290): GuzzleHttp\\Handler\\CurlFactory::createRejection()
+#1 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php(242): GuzzleHttp\\Handler\\CurlFactory::finishError()
+#2 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlHandler.php(47): GuzzleHttp\\Handler\\CurlFactory::finish()
+#3 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/Proxy.php(28): GuzzleHttp\\Handler\\CurlHandler->__invoke()
+#4 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/Proxy.php(48): GuzzleHttp\\Handler\\Proxy::{closure:GuzzleHttp\\Handler\\Proxy::wrapSync():27}()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1540): GuzzleHttp\\Handler\\Proxy::{closure:GuzzleHttp\\Handler\\Proxy::wrapStreaming():47}()
+#6 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1497): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildStubHandler():1522}:1523}()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1483): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildRecorderHandler():1495}:1496}()
+#8 /root/project/greplio/vendor/guzzlehttp/guzzle/src/PrepareBodyMiddleware.php(35): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildBeforeSendingHandler():1481}:1482}()
+#9 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Middleware.php(38): GuzzleHttp\\PrepareBodyMiddleware->__invoke()
+#10 /root/project/greplio/vendor/guzzlehttp/guzzle/src/RedirectMiddleware.php(71): GuzzleHttp\\Middleware::{closure:{closure:GuzzleHttp\\Middleware::cookies():28}:29}()
+#11 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Middleware.php(63): GuzzleHttp\\RedirectMiddleware->__invoke()
+#12 /root/project/greplio/vendor/guzzlehttp/guzzle/src/HandlerStack.php(75): GuzzleHttp\\Middleware::{closure:{closure:GuzzleHttp\\Middleware::httpErrors():60}:61}()
+#13 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(342): GuzzleHttp\\HandlerStack->__invoke()
+#14 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(173): GuzzleHttp\\Client->transfer()
+#15 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(193): GuzzleHttp\\Client->requestAsync()
+#16 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1323): GuzzleHttp\\Client->request()
+#17 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1043): Illuminate\\Http\\Client\\PendingRequest->sendRequest()
+#18 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Support/helpers.php(328): Illuminate\\Http\\Client\\PendingRequest->{closure:Illuminate\\Http\\Client\\PendingRequest::send():1041}()
+#19 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1041): retry()
+#20 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(849): Illuminate\\Http\\Client\\PendingRequest->send()
+#21 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(89): Illuminate\\Http\\Client\\PendingRequest->get()
+#22 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(43): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->request()
+#23 /root/project/greplio/app/Console/Commands/GreplioCheckDataForSeoBusinessProfileTasksCommand.php(24): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->getGoogleMyBusinessInfoTasksReady()
+#24 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): App\\Console\\Commands\\GreplioCheckDataForSeoBusinessProfileTasksCommand->handle()
+#25 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#26 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#27 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#28 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#29 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#30 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#31 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#32 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#33 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#34 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#35 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#36 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#37 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#38 {main}
+"} 
+[2026-07-06 13:40:32] local.ERROR: Scheduled command ['/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks] failed with exit code [1]. {"exception":"[object] (Exception(code: 0): Scheduled command ['/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks] failed with exit code [1]. at /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php:215)
+[stacktrace]
+#0 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/View/Components/Task.php(43): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->{closure:Illuminate\\Console\\Scheduling\\ScheduleRunCommand::runEvent():199}()
+#1 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/View/Components/Factory.php(59): Illuminate\\Console\\View\\Components\\Task->render()
+#2 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php(199): Illuminate\\Console\\View\\Components\\Factory->__call()
+#3 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php(142): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->runEvent()
+#4 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->handle()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#6 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#8 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#10 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#11 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#12 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#13 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#14 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#15 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#16 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#17 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#18 {main}
+"} 
+[2026-07-06 16:35:32] local.ERROR: cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/my_business_info/tasks_ready {"exception":"[object] (Illuminate\\Http\\Client\\ConnectionException(code: 0): cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/my_business_info/tasks_ready at /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:1822)
+[stacktrace]
+#0 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1081): Illuminate\\Http\\Client\\PendingRequest->marshalConnectionException()
+#1 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Support/helpers.php(328): Illuminate\\Http\\Client\\PendingRequest->{closure:Illuminate\\Http\\Client\\PendingRequest::send():1041}()
+#2 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1041): retry()
+#3 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(849): Illuminate\\Http\\Client\\PendingRequest->send()
+#4 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(89): Illuminate\\Http\\Client\\PendingRequest->get()
+#5 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(43): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->request()
+#6 /root/project/greplio/app/Console/Commands/GreplioCheckDataForSeoBusinessProfileTasksCommand.php(24): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->getGoogleMyBusinessInfoTasksReady()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): App\\Console\\Commands\\GreplioCheckDataForSeoBusinessProfileTasksCommand->handle()
+#8 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#10 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#11 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#12 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#13 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#14 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#15 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#16 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#17 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#18 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#19 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#20 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#21 {main}
+
+[previous exception] [object] (GuzzleHttp\\Exception\\ConnectException(code: 0): cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/my_business_info/tasks_ready at /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php:360)
+[stacktrace]
+#0 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php(290): GuzzleHttp\\Handler\\CurlFactory::createRejection()
+#1 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php(242): GuzzleHttp\\Handler\\CurlFactory::finishError()
+#2 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlHandler.php(47): GuzzleHttp\\Handler\\CurlFactory::finish()
+#3 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/Proxy.php(28): GuzzleHttp\\Handler\\CurlHandler->__invoke()
+#4 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/Proxy.php(48): GuzzleHttp\\Handler\\Proxy::{closure:GuzzleHttp\\Handler\\Proxy::wrapSync():27}()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1540): GuzzleHttp\\Handler\\Proxy::{closure:GuzzleHttp\\Handler\\Proxy::wrapStreaming():47}()
+#6 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1497): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildStubHandler():1522}:1523}()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1483): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildRecorderHandler():1495}:1496}()
+#8 /root/project/greplio/vendor/guzzlehttp/guzzle/src/PrepareBodyMiddleware.php(35): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildBeforeSendingHandler():1481}:1482}()
+#9 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Middleware.php(38): GuzzleHttp\\PrepareBodyMiddleware->__invoke()
+#10 /root/project/greplio/vendor/guzzlehttp/guzzle/src/RedirectMiddleware.php(71): GuzzleHttp\\Middleware::{closure:{closure:GuzzleHttp\\Middleware::cookies():28}:29}()
+#11 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Middleware.php(63): GuzzleHttp\\RedirectMiddleware->__invoke()
+#12 /root/project/greplio/vendor/guzzlehttp/guzzle/src/HandlerStack.php(75): GuzzleHttp\\Middleware::{closure:{closure:GuzzleHttp\\Middleware::httpErrors():60}:61}()
+#13 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(342): GuzzleHttp\\HandlerStack->__invoke()
+#14 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(173): GuzzleHttp\\Client->transfer()
+#15 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(193): GuzzleHttp\\Client->requestAsync()
+#16 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1323): GuzzleHttp\\Client->request()
+#17 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1043): Illuminate\\Http\\Client\\PendingRequest->sendRequest()
+#18 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Support/helpers.php(328): Illuminate\\Http\\Client\\PendingRequest->{closure:Illuminate\\Http\\Client\\PendingRequest::send():1041}()
+#19 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1041): retry()
+#20 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(849): Illuminate\\Http\\Client\\PendingRequest->send()
+#21 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(89): Illuminate\\Http\\Client\\PendingRequest->get()
+#22 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(43): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->request()
+#23 /root/project/greplio/app/Console/Commands/GreplioCheckDataForSeoBusinessProfileTasksCommand.php(24): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->getGoogleMyBusinessInfoTasksReady()
+#24 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): App\\Console\\Commands\\GreplioCheckDataForSeoBusinessProfileTasksCommand->handle()
+#25 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#26 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#27 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#28 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#29 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#30 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#31 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#32 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#33 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#34 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#35 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#36 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#37 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#38 {main}
+"} 
+[2026-07-06 16:35:32] local.ERROR: Scheduled command ['/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks] failed with exit code [1]. {"exception":"[object] (Exception(code: 0): Scheduled command ['/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks] failed with exit code [1]. at /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php:215)
+[stacktrace]
+#0 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/View/Components/Task.php(43): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->{closure:Illuminate\\Console\\Scheduling\\ScheduleRunCommand::runEvent():199}()
+#1 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/View/Components/Factory.php(59): Illuminate\\Console\\View\\Components\\Task->render()
+#2 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php(199): Illuminate\\Console\\View\\Components\\Factory->__call()
+#3 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php(142): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->runEvent()
+#4 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->handle()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#6 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#8 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#10 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#11 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#12 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#13 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#14 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#15 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#16 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#17 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#18 {main}
+"} 
+[2026-07-06 16:35:40] local.ERROR: cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/reviews/tasks_ready {"exception":"[object] (Illuminate\\Http\\Client\\ConnectionException(code: 0): cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/reviews/tasks_ready at /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:1822)
+[stacktrace]
+#0 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1081): Illuminate\\Http\\Client\\PendingRequest->marshalConnectionException()
+#1 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Support/helpers.php(328): Illuminate\\Http\\Client\\PendingRequest->{closure:Illuminate\\Http\\Client\\PendingRequest::send():1041}()
+#2 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1041): retry()
+#3 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(849): Illuminate\\Http\\Client\\PendingRequest->send()
+#4 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(89): Illuminate\\Http\\Client\\PendingRequest->get()
+#5 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(23): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->request()
+#6 /root/project/greplio/app/Console/Commands/GreplioCheckDataForSeoReviewTasksCommand.php(28): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->getGoogleReviewsTasksReady()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): App\\Console\\Commands\\GreplioCheckDataForSeoReviewTasksCommand->handle()
+#8 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#10 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#11 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#12 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#13 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#14 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#15 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#16 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#17 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#18 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#19 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#20 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#21 {main}
+
+[previous exception] [object] (GuzzleHttp\\Exception\\ConnectException(code: 0): cURL error 28: Operation timed out after 30002 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://api.dataforseo.com/v3/business_data/google/reviews/tasks_ready at /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php:360)
+[stacktrace]
+#0 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php(290): GuzzleHttp\\Handler\\CurlFactory::createRejection()
+#1 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php(242): GuzzleHttp\\Handler\\CurlFactory::finishError()
+#2 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/CurlHandler.php(47): GuzzleHttp\\Handler\\CurlFactory::finish()
+#3 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/Proxy.php(28): GuzzleHttp\\Handler\\CurlHandler->__invoke()
+#4 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Handler/Proxy.php(48): GuzzleHttp\\Handler\\Proxy::{closure:GuzzleHttp\\Handler\\Proxy::wrapSync():27}()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1540): GuzzleHttp\\Handler\\Proxy::{closure:GuzzleHttp\\Handler\\Proxy::wrapStreaming():47}()
+#6 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1497): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildStubHandler():1522}:1523}()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1483): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildRecorderHandler():1495}:1496}()
+#8 /root/project/greplio/vendor/guzzlehttp/guzzle/src/PrepareBodyMiddleware.php(35): Illuminate\\Http\\Client\\PendingRequest->{closure:{closure:Illuminate\\Http\\Client\\PendingRequest::buildBeforeSendingHandler():1481}:1482}()
+#9 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Middleware.php(38): GuzzleHttp\\PrepareBodyMiddleware->__invoke()
+#10 /root/project/greplio/vendor/guzzlehttp/guzzle/src/RedirectMiddleware.php(71): GuzzleHttp\\Middleware::{closure:{closure:GuzzleHttp\\Middleware::cookies():28}:29}()
+#11 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Middleware.php(63): GuzzleHttp\\RedirectMiddleware->__invoke()
+#12 /root/project/greplio/vendor/guzzlehttp/guzzle/src/HandlerStack.php(75): GuzzleHttp\\Middleware::{closure:{closure:GuzzleHttp\\Middleware::httpErrors():60}:61}()
+#13 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(342): GuzzleHttp\\HandlerStack->__invoke()
+#14 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(173): GuzzleHttp\\Client->transfer()
+#15 /root/project/greplio/vendor/guzzlehttp/guzzle/src/Client.php(193): GuzzleHttp\\Client->requestAsync()
+#16 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1323): GuzzleHttp\\Client->request()
+#17 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1043): Illuminate\\Http\\Client\\PendingRequest->sendRequest()
+#18 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Support/helpers.php(328): Illuminate\\Http\\Client\\PendingRequest->{closure:Illuminate\\Http\\Client\\PendingRequest::send():1041}()
+#19 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(1041): retry()
+#20 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php(849): Illuminate\\Http\\Client\\PendingRequest->send()
+#21 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(89): Illuminate\\Http\\Client\\PendingRequest->get()
+#22 /root/project/greplio/app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php(23): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->request()
+#23 /root/project/greplio/app/Console/Commands/GreplioCheckDataForSeoReviewTasksCommand.php(28): App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoClient->getGoogleReviewsTasksReady()
+#24 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): App\\Console\\Commands\\GreplioCheckDataForSeoReviewTasksCommand->handle()
+#25 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#26 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#27 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#28 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#29 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#30 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#31 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#32 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#33 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#34 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#35 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#36 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#37 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#38 {main}
+"} 
+[2026-07-06 16:35:40] local.ERROR: Scheduled command ['/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks] failed with exit code [1]. {"exception":"[object] (Exception(code: 0): Scheduled command ['/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks] failed with exit code [1]. at /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php:215)
+[stacktrace]
+#0 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/View/Components/Task.php(43): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->{closure:Illuminate\\Console\\Scheduling\\ScheduleRunCommand::runEvent():199}()
+#1 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/View/Components/Factory.php(59): Illuminate\\Console\\View\\Components\\Task->render()
+#2 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php(199): Illuminate\\Console\\View\\Components\\Factory->__call()
+#3 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Scheduling/ScheduleRunCommand.php(142): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->runEvent()
+#4 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): Illuminate\\Console\\Scheduling\\ScheduleRunCommand->handle()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::{closure:Illuminate\\Container\\BoundMethod::call():35}()
+#6 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#7 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#8 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate\\Container\\BoundMethod::call()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(280): Illuminate\\Container\\Container->call()
+#10 /root/project/greplio/vendor/symfony/console/Command/Command.php(341): Illuminate\\Console\\Command->execute()
+#11 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#12 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#13 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#14 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#15 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#16 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#17 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#18 {main}
+"} 
+[2026-07-07 00:00:24] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":21836,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1079,"output_tokens":2000,"total_tokens":3079}} 
+[2026-07-07 00:00:42] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":10,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":17711,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1074,"output_tokens":2000,"total_tokens":3074}} 
+[2026-07-07 00:01:03] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":11,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":20717,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1078,"output_tokens":2000,"total_tokens":3078}} 
+[2026-07-07 00:01:23] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":12,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":19571,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1502,"output_tokens":2000,"total_tokens":3502}} 
+[2026-07-07 03:00:08] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":9,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-07 03:00:11] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":10,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-07 03:00:16] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":11,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-07 03:00:18] local.WARNING: location_seo.business_updates.failed {"tenant_id":3,"location_id":13,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-07 03:00:19] local.WARNING: location_seo.business_updates.failed {"tenant_id":4,"location_id":14,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-07 03:00:19] local.WARNING: location_seo.business_updates.failed {"tenant_id":5,"location_id":15,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-07 03:00:58] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":9,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-07 03:00:58] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":10,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-07 03:00:58] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":11,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-07 03:00:59] local.INFO: location_seo.business_updates.not_ready {"tenant_id":2,"location_id":12,"task_id":"07070600-1121-0243-0000-caa7d4392183"} 
+[2026-07-07 03:00:59] local.WARNING: location_seo.business_updates.failed {"tenant_id":3,"location_id":13,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-07 03:00:59] local.WARNING: location_seo.business_updates.failed {"tenant_id":4,"location_id":14,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-07 03:00:59] local.WARNING: location_seo.business_updates.failed {"tenant_id":5,"location_id":15,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-07 03:40:21] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":18636,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1079,"output_tokens":2000,"total_tokens":3079}} 
+[2026-07-07 03:40:40] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":10,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":18887,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1074,"output_tokens":2000,"total_tokens":3074}} 
+[2026-07-07 03:40:59] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":11,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":18461,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1078,"output_tokens":2000,"total_tokens":3078}} 
+[2026-07-07 03:41:16] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":12,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":16989,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1502,"output_tokens":2000,"total_tokens":3502}} 
+[2026-07-07 03:41:39] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":3,"location_id":13,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":22538,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1236,"output_tokens":2000,"total_tokens":3236}} 
+[2026-07-07 03:41:57] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":4,"location_id":14,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":17848,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1267,"output_tokens":2000,"total_tokens":3267}} 
+[2026-07-07 03:42:16] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":5,"location_id":15,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":19105,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1293,"output_tokens":2000,"total_tokens":3293}} 
+[2026-07-08 00:00:24] local.INFO: AI location SEO suggestions generated. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":20632,"success":true,"failure_reason":null,"token_usage":{"input_tokens":1256,"output_tokens":1992,"total_tokens":3248}} 
+[2026-07-08 00:00:46] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":10,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":21485,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1241,"output_tokens":2000,"total_tokens":3241}} 
+[2026-07-08 00:01:10] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":11,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":24448,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1288,"output_tokens":2000,"total_tokens":3288}} 
+[2026-07-08 00:01:31] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":12,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":20103,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1589,"output_tokens":2000,"total_tokens":3589}} 
+[2026-07-08 00:01:48] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":17082,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1256,"output_tokens":2000,"total_tokens":3256}} 
+[2026-07-08 03:00:07] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":9,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-08 03:00:11] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":10,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-08 03:00:17] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":11,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-08 03:00:18] local.WARNING: location_seo.business_updates.failed {"tenant_id":3,"location_id":13,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-08 03:00:18] local.WARNING: location_seo.business_updates.failed {"tenant_id":4,"location_id":14,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-08 03:00:19] local.WARNING: location_seo.business_updates.failed {"tenant_id":5,"location_id":15,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-08 03:00:25] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":9,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-08 03:00:25] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":10,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-08 03:00:25] local.WARNING: location_seo.business_updates.failed {"tenant_id":2,"location_id":11,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-08 03:00:25] local.INFO: location_seo.business_updates.not_ready {"tenant_id":2,"location_id":12,"task_id":"07080600-1121-0243-0000-d94c60657725"} 
+[2026-07-08 03:00:26] local.WARNING: location_seo.business_updates.failed {"tenant_id":3,"location_id":13,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-08 03:00:26] local.WARNING: location_seo.business_updates.failed {"tenant_id":4,"location_id":14,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-08 03:00:26] local.WARNING: location_seo.business_updates.failed {"tenant_id":5,"location_id":15,"exception_class":"App\\Services\\Greplio\\ReviewProviders\\DataForSeo\\DataForSeoException","message":"DataForSEO business updates task failed with status code 40102."} 
+[2026-07-08 03:40:26] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":22881,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1254,"output_tokens":2000,"total_tokens":3254}} 
+[2026-07-08 03:40:48] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":10,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":21924,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1241,"output_tokens":2000,"total_tokens":3241}} 
+[2026-07-08 03:41:08] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":11,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":19456,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1288,"output_tokens":2000,"total_tokens":3288}} 
+[2026-07-08 03:41:28] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":12,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":19842,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1581,"output_tokens":2000,"total_tokens":3581}} 
+[2026-07-08 03:41:48] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":3,"location_id":13,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":19513,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1213,"output_tokens":2000,"total_tokens":3213}} 
+[2026-07-08 03:42:07] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":4,"location_id":14,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":19070,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1266,"output_tokens":2000,"total_tokens":3266}} 
+[2026-07-08 03:42:28] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":5,"location_id":15,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":20340,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1257,"output_tokens":2000,"total_tokens":3257}} 
+[2026-07-08 03:42:48] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":20292,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1254,"output_tokens":2000,"total_tokens":3254}} 
