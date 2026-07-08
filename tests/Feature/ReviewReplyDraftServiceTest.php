@@ -870,6 +870,37 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertStringContainsString('expected review language', (string) $evaluation->rewriteInstruction);
     }
 
+    public function test_written_reviews_get_same_language_replies_for_major_supported_languages(): void
+    {
+        $cases = [
+            ['fr', 'Très bon café.', 'Merci'],
+            ['de', 'Sehr guter Kaffee.', 'Vielen Dank'],
+            ['pt', 'Comida muito boa.', 'obrigado'],
+        ];
+
+        foreach ($cases as [$language, $reviewText, $expectedReplyFragment]) {
+            $result = $this->analysisResult([
+                'sentiment' => 'positive',
+                'risk_level' => 'none',
+                'risk_score' => 5,
+                'detected_language' => $language,
+                'topics' => [],
+                'praise_categories' => [],
+                'complaint_categories' => [],
+            ], [
+                'rating' => 5,
+                'review_text' => $reviewText,
+                'original_language' => $language,
+            ]);
+            $result->location->update(['name' => 'Greplio Cafe']);
+
+            $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+            $this->assertStringContainsString($expectedReplyFragment, $draft->draft_text);
+            $this->assertSame($language, $draft->language);
+        }
+    }
+
     public function test_command_dry_run_writes_nothing(): void
     {
         $result = $this->analysisResult();

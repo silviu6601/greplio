@@ -1916,44 +1916,69 @@ class ReviewReplyDraftService
     private function safeSimpleFallbackDraft(ReviewReplyGenerationInput $input): string
     {
         $language = strtolower((string) ($input->language ?? $input->originalLanguage ?? 'en'));
-        $isRomanian = str_starts_with($language, 'ro');
-        $isSpanish = str_starts_with($language, 'es');
+        $languageCode = match (true) {
+            str_starts_with($language, 'ro') => 'ro',
+            str_starts_with($language, 'es') => 'es',
+            str_starts_with($language, 'fr') => 'fr',
+            str_starts_with($language, 'de') => 'de',
+            str_starts_with($language, 'pt') => 'pt',
+            default => 'en',
+        };
         $businessName = $input->businessName ?? $input->locationName;
         $positiveDetail = $input->supportedPositiveDetails[0] ?? $input->supportedDetails[0] ?? null;
         $negativeDetail = $input->supportedNegativeDetails[0] ?? $input->supportedDetails[0] ?? null;
 
-        return match ($input->reviewMode) {
-            'rating_only_positive' => $isRomanian
-                ? ($businessName !== null ? 'Mulțumim pentru evaluarea de 5 stele. Apreciem sprijinul acordat pentru '.$businessName.'.' : 'Mulțumim pentru evaluarea de 5 stele.')
-                : ($isSpanish
-                    ? ($businessName !== null ? 'Gracias por la calificación de 5 estrellas. Agradecemos su apoyo a '.$businessName.'.' : 'Gracias por la calificación de 5 estrellas.')
-                    : ($businessName !== null ? 'Thank you for the 5-star rating. We appreciate your support of '.$businessName.'.' : 'Thank you for the 5-star rating.')),
-            'rating_only_negative' => $isRomanian
-                ? ($businessName !== null ? 'Ne pare rău că vizita la '.$businessName.' nu s-a ridicat la nivelul așteptărilor. Dacă doriți să ne oferiți mai multe detalii, ne-ar ajuta să înțelegem ce s-a întâmplat.' : 'Ne pare rău că vizita nu s-a ridicat la nivelul așteptărilor. Dacă doriți să ne oferiți mai multe detalii, ne-ar ajuta să înțelegem ce s-a întâmplat.')
-                : ($isSpanish
-                    ? ($businessName !== null ? 'Lamentamos que su visita a '.$businessName.' no haya cumplido con las expectativas. Si desea compartir más detalles, nos ayudaría a entender lo ocurrido.' : 'Lamentamos que su visita no haya cumplido con las expectativas. Si desea compartir más detalles, nos ayudaría a entender lo ocurrido.')
-                    : ($businessName !== null ? "We're sorry your visit to ".$businessName." did not meet expectations. If you're open to sharing more details, we'd appreciate the chance to understand what happened." : "We're sorry your visit did not meet expectations. If you're open to sharing more details, we'd appreciate the chance to understand what happened.")),
-            'mixed_written' => $isRomanian
-                ? ($positiveDetail !== null && $negativeDetail !== null
-                    ? 'Mulțumim pentru feedback despre '.($businessName ?? 'noi').'. Ne bucurăm că ați apreciat '.$positiveDetail.', iar pentru '.$negativeDetail.' ne pare rău că nu a fost la nivelul așteptărilor.'
-                    : ($businessName !== null ? 'Mulțumim pentru feedback despre '.$businessName.'. Ne bucurăm pentru partea apreciată și ne pare rău pentru partea care nu a fost la nivelul așteptărilor.' : 'Mulțumim pentru feedback. Ne bucurăm pentru partea apreciată și ne pare rău pentru partea care nu a fost la nivelul așteptărilor.'))
-                : ($isSpanish
-                    ? ($positiveDetail !== null && $negativeDetail !== null
-                        ? 'Gracias por sus comentarios sobre '.($businessName ?? 'nosotros').'. Nos alegra saber que '.$positiveDetail.' le gustó, y lamentamos que '.$negativeDetail.' no haya estado a la altura.'
-                        : ($businessName !== null ? 'Gracias por sus comentarios sobre '.$businessName.'. Agradecemos la parte positiva y lamentamos la parte que no cumplió con las expectativas.' : 'Gracias por sus comentarios. Agradecemos la parte positiva y lamentamos la parte que no cumplió con las expectativas.'))
-                    : ($positiveDetail !== null && $negativeDetail !== null
-                        ? 'Thank you for the feedback about '.($businessName ?? 'us').'. We appreciate your note about '.$positiveDetail.', and we are sorry that '.$negativeDetail.' did not meet expectations.'
-                        : ($businessName !== null ? 'Thank you for the feedback about '.$businessName.'. We appreciate the positive note and are sorry for the part that did not meet expectations.' : 'Thank you for the feedback. We appreciate the positive note and are sorry for the part that did not meet expectations.'))),
-            'positive_written' => $isRomanian
-                ? ($positiveDetail !== null && $businessName !== null ? 'Mulțumim pentru recenzie. Ne bucurăm că '.$positiveDetail.' de la '.$businessName.' v-a plăcut.' : ($businessName !== null ? 'Mulțumim pentru recenzie și pentru cuvintele frumoase despre '.$businessName.'.' : 'Mulțumim pentru recenzie și pentru cuvintele frumoase.'))
-                : ($isSpanish
-                    ? ($positiveDetail !== null && $businessName !== null ? 'Gracias por su reseña. Nos alegra saber que '.$positiveDetail.' de '.$businessName.' le gustó.' : ($businessName !== null ? 'Gracias por su reseña sobre '.$businessName.'.' : 'Gracias por su reseña.'))
-                    : ($positiveDetail !== null && $businessName !== null ? 'Thank you for the kind review of '.$businessName.'. We are glad the '.$positiveDetail.' stood out.' : ($businessName !== null ? 'Thank you for the kind review of '.$businessName.'.' : 'Thank you for the kind review.'))),
-            default => $isRomanian
-                ? ($negativeDetail !== null && $businessName !== null ? 'Mulțumim pentru feedback despre '.$businessName.'. Ne pare rău pentru '.$negativeDetail.'.' : ($businessName !== null ? 'Mulțumim pentru feedback despre '.$businessName.'. Ne pare rău că nu am lăsat o impresie mai bună.' : 'Mulțumim pentru feedback. Ne pare rău că nu am lăsat o impresie mai bună.'))
-                : ($isSpanish
-                    ? ($negativeDetail !== null && $businessName !== null ? 'Gracias por sus comentarios sobre '.$businessName.'. Lamentamos lo ocurrido con '.$negativeDetail.'.' : ($businessName !== null ? 'Gracias por sus comentarios sobre '.$businessName.'. Lamentamos no haber dejado una mejor impresión.' : 'Gracias por sus comentarios. Lamentamos no haber dejado una mejor impresión.'))
-                    : ($negativeDetail !== null && $businessName !== null ? 'Thank you for the feedback about '.$businessName.'. We are sorry about the '.$negativeDetail.'.' : ($businessName !== null ? 'Thank you for the feedback about '.$businessName.'. We are sorry we did not leave a better impression.' : 'Thank you for the feedback. We are sorry we did not leave a better impression.'))),
+        if ($input->reviewMode === 'rating_only_positive') {
+            return match ($languageCode) {
+                'ro' => $businessName !== null ? 'Mulțumim pentru evaluarea de 5 stele. Apreciem sprijinul acordat pentru '.$businessName.'.' : 'Mulțumim pentru evaluarea de 5 stele.',
+                'es' => $businessName !== null ? 'Gracias por la calificación de 5 estrellas. Agradecemos su apoyo a '.$businessName.'.' : 'Gracias por la calificación de 5 estrellas.',
+                'fr' => $businessName !== null ? 'Merci pour cette note de 5 étoiles. Nous apprécions votre soutien à '.$businessName.'.' : 'Merci pour cette note de 5 étoiles.',
+                'de' => $businessName !== null ? 'Vielen Dank für die 5-Sterne-Bewertung. Wir schätzen Ihre Unterstützung für '.$businessName.'.' : 'Vielen Dank für die 5-Sterne-Bewertung.',
+                'pt' => $businessName !== null ? 'Obrigado pela avaliação de 5 estrelas. Agradecemos o seu apoio a '.$businessName.'.' : 'Obrigado pela avaliação de 5 estrelas.',
+                default => $businessName !== null ? 'Thank you for the 5-star rating. We appreciate your support of '.$businessName.'.' : 'Thank you for the 5-star rating.',
+            };
+        }
+
+        if ($input->reviewMode === 'rating_only_negative') {
+            return match ($languageCode) {
+                'ro' => $businessName !== null ? 'Ne pare rău că vizita la '.$businessName.' nu s-a ridicat la nivelul așteptărilor. Dacă doriți să ne oferiți mai multe detalii, ne-ar ajuta să înțelegem ce s-a întâmplat.' : 'Ne pare rău că vizita nu s-a ridicat la nivelul așteptărilor. Dacă doriți să ne oferiți mai multe detalii, ne-ar ajuta să înțelegem ce s-a întâmplat.',
+                'es' => $businessName !== null ? 'Lamentamos que su visita a '.$businessName.' no haya cumplido con las expectativas. Si desea compartir más detalles, nos ayudaría a entender lo ocurrido.' : 'Lamentamos que su visita no haya cumplido con las expectativas. Si desea compartir más detalles, nos ayudaría a entender lo ocurrido.',
+                'fr' => $businessName !== null ? "Nous sommes désolés que votre visite chez {$businessName} n'ait pas répondu aux attentes. Si vous souhaitez partager plus de détails, cela nous aiderait à comprendre ce qui s'est passé." : "Nous sommes désolés que votre visite n'ait pas répondu aux attentes. Si vous souhaitez partager plus de détails, cela nous aiderait à comprendre ce qui s'est passé.",
+                'de' => $businessName !== null ? 'Es tut uns leid, dass Ihr Besuch bei '.$businessName.' nicht den Erwartungen entsprochen hat. Wenn Sie mehr Details teilen möchten, hilft uns das zu verstehen, was passiert ist.' : 'Es tut uns leid, dass Ihr Besuch nicht den Erwartungen entsprochen hat. Wenn Sie mehr Details teilen möchten, hilft uns das zu verstehen, was passiert ist.',
+                'pt' => $businessName !== null ? 'Lamentamos que a sua visita a '.$businessName.' não tenha correspondido às expectativas. Se quiser partilhar mais detalhes, isso nos ajudará a entender o que aconteceu.' : 'Lamentamos que a sua visita não tenha correspondido às expectativas. Se quiser partilhar mais detalhes, isso nos ajudará a entender o que aconteceu.',
+                default => $businessName !== null ? "We're sorry your visit to ".$businessName." did not meet expectations. If you're open to sharing more details, we'd appreciate the chance to understand what happened." : "We're sorry your visit did not meet expectations. If you're open to sharing more details, we'd appreciate the chance to understand what happened.",
+            };
+        }
+
+        if ($input->reviewMode === 'positive_written') {
+            return match ($languageCode) {
+                'ro' => $positiveDetail !== null && $businessName !== null ? 'Mulțumim pentru recenzie. Ne bucurăm că '.$positiveDetail.' de la '.$businessName.' v-a plăcut.' : ($businessName !== null ? 'Mulțumim pentru recenzie și pentru cuvintele frumoase despre '.$businessName.'.' : 'Mulțumim pentru recenzie și pentru cuvintele frumoase.'),
+                'es' => $positiveDetail !== null && $businessName !== null ? 'Gracias por su reseña. Nos alegra saber que '.$positiveDetail.' de '.$businessName.' le gustó.' : ($businessName !== null ? 'Gracias por su reseña sobre '.$businessName.'.' : 'Gracias por su reseña.'),
+                'fr' => $positiveDetail !== null && $businessName !== null ? 'Merci pour votre avis. Nous sommes ravis que '.$positiveDetail.' chez '.$businessName.' vous ait plu.' : ($businessName !== null ? 'Merci pour votre avis sur '.$businessName.'.' : 'Merci pour votre avis.'),
+                'de' => $positiveDetail !== null && $businessName !== null ? 'Vielen Dank für Ihre Bewertung. Es freut uns, dass '.$positiveDetail.' bei '.$businessName.' positiv aufgefallen ist.' : ($businessName !== null ? 'Vielen Dank für Ihre Bewertung zu '.$businessName.'.' : 'Vielen Dank für Ihre Bewertung.'),
+                'pt' => $positiveDetail !== null && $businessName !== null ? 'Obrigado pela avaliação. Ficamos felizes em saber que '.$positiveDetail.' em '.$businessName.' se destacou.' : ($businessName !== null ? 'Obrigado pela avaliação de '.$businessName.'.' : 'Obrigado pela avaliação.'),
+                default => $positiveDetail !== null && $businessName !== null ? 'Thank you for the kind review of '.$businessName.'. We are glad the '.$positiveDetail.' stood out.' : ($businessName !== null ? 'Thank you for the kind review of '.$businessName.'.' : 'Thank you for the kind review.'),
+            };
+        }
+
+        if ($input->reviewMode === 'mixed_written') {
+            return match ($languageCode) {
+                'ro' => $positiveDetail !== null && $negativeDetail !== null ? 'Mulțumim pentru feedback despre '.($businessName ?? 'noi').'. Ne bucurăm că ați apreciat '.$positiveDetail.', iar pentru '.$negativeDetail.' ne pare rău că nu a fost la nivelul așteptărilor.' : ($businessName !== null ? 'Mulțumim pentru feedback despre '.$businessName.'. Ne bucurăm pentru partea apreciată și ne pare rău pentru partea care nu a fost la nivelul așteptărilor.' : 'Mulțumim pentru feedback. Ne bucurăm pentru partea apreciată și ne pare rău pentru partea care nu a fost la nivelul așteptărilor.'),
+                'es' => $positiveDetail !== null && $negativeDetail !== null ? 'Gracias por sus comentarios sobre '.($businessName ?? 'nosotros').'. Nos alegra saber que '.$positiveDetail.' le gustó, y lamentamos que '.$negativeDetail.' no haya estado a la altura.' : ($businessName !== null ? 'Gracias por sus comentarios sobre '.$businessName.'. Agradecemos la parte positiva y lamentamos la parte que no cumplió con las expectativas.' : 'Gracias por sus comentarios. Agradecemos la parte positiva y lamentamos la parte que no cumplió con las expectativas.'),
+                'fr' => $positiveDetail !== null && $negativeDetail !== null ? 'Merci pour votre retour sur '.($businessName ?? 'nous').'. Nous sommes ravis que '.$positiveDetail.' vous ait plu, et nous sommes désolés que '.$negativeDetail." n'ait pas été au niveau attendu." : ($businessName !== null ? 'Merci pour votre retour sur '.$businessName.'. Nous apprécions la partie positive et sommes désolés pour ce qui n’a pas répondu aux attentes.' : 'Merci pour votre retour. Nous apprécions la partie positive et sommes désolés pour ce qui n’a pas répondu aux attentes.'),
+                'de' => $positiveDetail !== null && $negativeDetail !== null ? 'Vielen Dank für Ihr Feedback zu '.($businessName ?? 'uns').'. Es freut uns, dass '.$positiveDetail.' positiv aufgefallen ist, und es tut uns leid, dass '.$negativeDetail.' nicht den Erwartungen entsprochen hat.' : ($businessName !== null ? 'Vielen Dank für Ihr Feedback zu '.$businessName.'. Wir schätzen den positiven Hinweis und bedauern, dass ein Teil nicht den Erwartungen entsprochen hat.' : 'Vielen Dank für Ihr Feedback. Wir schätzen den positiven Hinweis und bedauern, dass ein Teil nicht den Erwartungen entsprochen hat.'),
+                'pt' => $positiveDetail !== null && $negativeDetail !== null ? 'Obrigado pelo feedback sobre '.($businessName ?? 'nós').'. Ficamos felizes que '.$positiveDetail.' tenha agradado, e lamentamos que '.$negativeDetail.' não tenha correspondido às expectativas.' : ($businessName !== null ? 'Obrigado pelo feedback sobre '.$businessName.'. Agradecemos a parte positiva e lamentamos a parte que não correspondeu às expectativas.' : 'Obrigado pelo feedback. Agradecemos a parte positiva e lamentamos a parte que não correspondeu às expectativas.'),
+                default => $positiveDetail !== null && $negativeDetail !== null ? 'Thank you for the feedback about '.($businessName ?? 'us').'. We appreciate your note about '.$positiveDetail.', and we are sorry that '.$negativeDetail.' did not meet expectations.' : ($businessName !== null ? 'Thank you for the feedback about '.$businessName.'. We appreciate the positive note and are sorry for the part that did not meet expectations.' : 'Thank you for the feedback. We appreciate the positive note and are sorry for the part that did not meet expectations.'),
+            };
+        }
+
+        return match ($languageCode) {
+            'ro' => $negativeDetail !== null && $businessName !== null ? 'Mulțumim pentru feedback despre '.$businessName.'. Ne pare rău pentru '.$negativeDetail.'.' : ($businessName !== null ? 'Mulțumim pentru feedback despre '.$businessName.'. Ne pare rău că nu am lăsat o impresie mai bună.' : 'Mulțumim pentru feedback. Ne pare rău că nu am lăsat o impresie mai bună.'),
+            'es' => $negativeDetail !== null && $businessName !== null ? 'Gracias por sus comentarios sobre '.$businessName.'. Lamentamos lo ocurrido con '.$negativeDetail.'.' : ($businessName !== null ? 'Gracias por sus comentarios sobre '.$businessName.'. Lamentamos no haber dejado una mejor impresión.' : 'Gracias por sus comentarios. Lamentamos no haber dejado una mejor impresión.'),
+            'fr' => $negativeDetail !== null && $businessName !== null ? 'Merci pour votre retour sur '.$businessName.'. Nous sommes désolés pour '.$negativeDetail.'.' : ($businessName !== null ? 'Merci pour votre retour sur '.$businessName.". Nous sommes désolés de ne pas avoir laissé une meilleure impression." : "Merci pour votre retour. Nous sommes désolés de ne pas avoir laissé une meilleure impression."),
+            'de' => $negativeDetail !== null && $businessName !== null ? 'Vielen Dank für Ihr Feedback zu '.$businessName.'. Es tut uns leid wegen '.$negativeDetail.'.' : ($businessName !== null ? 'Vielen Dank für Ihr Feedback zu '.$businessName.'. Es tut uns leid, dass wir keinen besseren Eindruck hinterlassen haben.' : 'Vielen Dank für Ihr Feedback. Es tut uns leid, dass wir keinen besseren Eindruck hinterlassen haben.'),
+            'pt' => $negativeDetail !== null && $businessName !== null ? 'Obrigado pelo feedback sobre '.$businessName.'. Lamentamos o problema com '.$negativeDetail.'.' : ($businessName !== null ? 'Obrigado pelo feedback sobre '.$businessName.'. Lamentamos não ter deixado uma impressão melhor.' : 'Obrigado pelo feedback. Lamentamos não ter deixado uma impressão melhor.'),
+            default => $negativeDetail !== null && $businessName !== null ? 'Thank you for the feedback about '.$businessName.'. We are sorry about the '.$negativeDetail.'.' : ($businessName !== null ? 'Thank you for the feedback about '.$businessName.'. We are sorry we did not leave a better impression.' : 'Thank you for the feedback. We are sorry we did not leave a better impression.'),
         };
     }
 

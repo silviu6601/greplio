@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Constants\ReviewReplyDraftEventType;
+use App\Constants\ReviewReplyDraftStatus;
+use App\Constants\ReviewReplyPublishStatus;
+use App\Models\Review;
+use App\Models\ReviewReplyDraft;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
+use Illuminate\Support\Str;
+
+#[Signature('greplio:audit-review-reply-coverage {--tenant=} {--json}')]
+#[Description('Audit tenant review reply draft coverage without modifying data.')]
+class GreplioAuditReviewReplyCoverageCommand extends Command
+{
+    public function handle(): int
+    {
+        if (! filled($this->option('tenant'))) {
+            $this->error('The --tenant option is required.');
+
+            return self::INVALID;
+        }
+
+        $counts = [
+            'total_reviews' => 0,
+            'already_answered_published' => 0,
+            'ready_suggestions' => 0,
+            'missing_suggestions' => 0,
+            'blocked_skipped' => 0,
+            'generation_failures' => 0,
+        ];
+        $examples = [];
+
+        Review::query()
+            ->with(['location', 'latestAnalysisResult', 'replyDrafts.events'])
+            ->where('tenant_id', (int) $this->option('tenant'))
+            ->orderBy('id')
+            ->chunkById(100, function ($reviews) use (&$counts, &$examples): void {
+                foreach ($reviews as $review) {
+                    $counts['total_reviews']++;
+                    $draft = $review->replyDrafts->sortByDesc('id')->first();
+                    $classification = $this->classify($review, $draft);
+                    $counts[$classification['bucket']]++;
+
+                    if (in_array($classification['bucket'], ['missing_suggestions', 'blocked_skipped', 'generation_failures'], true) && count($examples) < 10) {
+                        $examples[] = [
+                            'review_id' => $review->id,
+                            'location' => $review->location?->name,
+                            'rating' => $review->rating,
+                            'review_text_preview' => Str::limit(trim((string) ($review->review_text ?: $review->original_review_text ?: '')), 120),
+                            'reason' => $classification['reason'],
+                        ];
+                    }
+                }
+            });
+
+        $report = $counts + ['examples' => $examples];
+
+        if ((bool) $this->option('json')) {
+            $this->line(json_encode($report, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+
+            return self::SUCCESS;
+        }
+
+        foreach ($counts as $label => $count) {
+            $this->info(str_replace('_', ' ', Str::headline($label)).': '.$count);
+        }
+
+        foreach ($examples as $example) {
+            $this->line(sprintf(
+                'Review %d | %s | rating %s | %s | reason: %s',
+                $example['review_id'],
+                $example['location'] ?? 'Unknown location',
+                $example['rating'] ?? 'n/a',
+                $example['review_text_preview'] !== '' ? $example['review_text_preview'] : '[rating only]',
+                $example['reason'],
+            ));
+        }
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * @return array{bucket: string, reason: string}
+     */
+    private function classify(Review $review, ?ReviewReplyDraft $draft): array
+    {
+        if ($this->reviewHasOwnerAnswer($review) || $draft?->publish_status === ReviewReplyPublishStatus::PUBLISHED) {
+            return ['bucket' => 'already_answered_published', 'reason' => 'owner reply already present or draft marked published'];
+        }
+
+        if ($draft === null) {
+            if ($review->latestAnalysisResult !== null && ! $review->latestAnalysisResult->reply_needed) {
+                return ['bucket' => 'blocked_skipped', 'reason' => 'analysis says no reply needed'];
+            }
+
+            return ['bucket' => 'missing_suggestions', 'reason' => 'unanswered review has no reply draft'];
+        }
+
+        if (($draft->metadata['ai_failed'] ?? false) === true || filled($draft->metadata['failure_reason'] ?? null) || $draft->publish_status === ReviewReplyPublishStatus::FAILED) {
+            return ['bucket' => 'generation_failures', 'reason' => (string) ($draft->metadata['failure_reason'] ?? $draft->publish_blocked_reason ?? 'generation failed or fell back')];
+        }
+
+        if (
+            in_array($draft->status, [ReviewReplyDraftStatus::REJECTED, ReviewReplyDraftStatus::ARCHIVED], true)
+            || $draft->publish_status === ReviewReplyPublishStatus::PUBLISH_BLOCKED
+            || $draft->events->contains(fn ($event): bool => $event->event_type === ReviewReplyDraftEventType::DRAFT_EDITED)
+        ) {
+            return ['bucket' => 'blocked_skipped', 'reason' => $draft->publish_blocked_reason ?: 'draft is rejected, archived, blocked, or manually edited'];
+        }
+
+        if (filled($draft->draft_text)) {
+            return ['bucket' => 'ready_suggestions', 'reason' => 'reply draft is present'];
+        }
+
+        return ['bucket' => 'missing_suggestions', 'reason' => 'reply draft exists but draft text is blank'];
+    }
+
+    private function reviewHasOwnerAnswer(Review $review): bool
+    {
+        return $review->has_owner_answer
+            || $review->is_answered
+            || filled($review->owner_answer)
+            || filled($review->owner_reply_text);
+    }
+}

@@ -152,6 +152,89 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
         );
     }
 
+    public function test_coverage_audit_detects_missing_eligible_reply(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 5,
+            'review_text' => 'Great coffee.',
+            'is_answered' => false,
+            'has_owner_answer' => false,
+        ]);
+
+        $this->artisan('greplio:audit-review-reply-coverage', [
+            '--tenant' => $tenant->id,
+        ])->expectsOutputToContain('Total Reviews: 1')
+            ->expectsOutputToContain('Missing Suggestions: 1')
+            ->expectsOutputToContain('unanswered review has no reply draft')
+            ->assertSuccessful();
+    }
+
+    public function test_regeneration_only_missing_skips_answered_published_manual_and_blocked_rows(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $missing = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 5,
+            'review_text' => 'Great coffee.',
+            'is_answered' => false,
+            'has_owner_answer' => false,
+        ]);
+        $answered = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 5,
+            'review_text' => 'Great coffee.',
+            'is_answered' => true,
+            'has_owner_answer' => true,
+            'owner_reply_text' => 'Thanks.',
+        ]);
+        $published = $this->lowQualityDraft($tenant->id, $location->id, [
+            'publish_status' => ReviewReplyPublishStatus::PUBLISHED,
+        ]);
+        $manual = $this->lowQualityDraft($tenant->id, $location->id);
+        ReviewReplyDraftEvent::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_reply_draft_id' => $manual->id,
+            'review_id' => $manual->review_id,
+            'event_type' => ReviewReplyDraftEventType::DRAFT_EDITED,
+        ]);
+        $blocked = $this->lowQualityDraft($tenant->id, $location->id, [
+            'status' => ReviewReplyDraftStatus::REJECTED,
+        ]);
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--only-missing' => true,
+        ])->expectsOutputToContain('Missing eligible reviews matched: 1')
+            ->expectsOutputToContain('Reply drafts created: 1')
+            ->assertSuccessful();
+
+        $this->assertSame(1, ReviewReplyDraft::query()->where('review_id', $missing->id)->count());
+        $this->assertSame(0, ReviewReplyDraft::query()->where('review_id', $answered->id)->count());
+        $this->assertSame(ReviewReplyPublishStatus::PUBLISHED, $published->fresh()->publish_status);
+        $this->assertSame(
+            1,
+            ReviewReplyDraftEvent::query()
+                ->where('review_reply_draft_id', $manual->id)
+                ->where('event_type', ReviewReplyDraftEventType::DRAFT_EDITED)
+                ->count(),
+        );
+        $this->assertSame(ReviewReplyDraftStatus::REJECTED, $blocked->fresh()->status);
+    }
+
     private function lowQualityDraft(int $tenantId, int $locationId, array $draftOverrides = []): ReviewReplyDraft
     {
         $review = Review::factory()->create([

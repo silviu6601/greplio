@@ -120,16 +120,18 @@ class ReviewReplyLanguageResolver
 
     public function expectedLanguage(Review $review, ?ReviewAnalysisResult $analysisResult, ?string $text = null): string
     {
-        $textLanguage = $this->detectDominantLanguage($text ?? $this->reviewText($review));
+        $reviewText = $text ?? $this->reviewText($review);
+        $textLanguage = $this->detectDominantLanguage($reviewText);
 
         if ($textLanguage !== null) {
             return $textLanguage;
         }
 
-        foreach ([
-            $analysisResult?->detected_language,
-            $this->inferFromLocation($review->location),
-        ] as $candidate) {
+        $candidates = trim((string) $reviewText) === ''
+            ? [$this->inferFromLocation($review->location)]
+            : [$review->original_language, $analysisResult?->detected_language, $this->inferFromLocation($review->location)];
+
+        foreach ($candidates as $candidate) {
             $normalized = $this->normalizeLocale($candidate);
 
             if ($normalized !== null) {
