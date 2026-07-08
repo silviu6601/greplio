@@ -89036,3 +89036,19 @@
   2026-07-08 15:06:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.17ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
+
+  2026-07-08 15:06:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  427.35ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-08 15:07:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  368.19ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-08 15:08:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  422.67ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-08 15:09:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  428.54ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
