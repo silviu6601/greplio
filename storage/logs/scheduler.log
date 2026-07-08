@@ -55467,3 +55467,11 @@
   2026-07-03 19:06:33 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  428.83ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
+
+  2026-07-03 19:47:54 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  371.52ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-03 19:48:54 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  381.16ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
