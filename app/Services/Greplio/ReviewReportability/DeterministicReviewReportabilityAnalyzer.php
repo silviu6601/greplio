@@ -89,7 +89,6 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
         ],
         ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT => [
             'bomb',
-            'shoot',
             'stab',
             'illegal drugs',
             'sell drugs',
@@ -136,6 +135,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             $review,
         );
         $matched = array_merge($matched, $genericSignals);
+        $matched = $this->removeUnsupportedSignals($matched, $lowerText, $review);
         $winner = $this->winningCategory($matched, $lowerText);
         $status = $this->status($winner, $matched, $lowerText, $review);
         $confidenceScore = $this->confidenceScore($status, $matched, $lowerText);
@@ -168,6 +168,8 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
                     'analysis_categories',
                 ],
                 'policy_summary_categories' => array_keys((array) ($context['policy_summaries'] ?? [])),
+                'why_not' => $this->whyNot($status, $category, $review),
+                'recommended_action' => $this->recommendedAction($status, $category),
             ],
         ];
     }
@@ -224,32 +226,6 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
     private function genericSignals(string $lowerText, Review $review): array
     {
         $signals = [];
-        $words = str_word_count($lowerText);
-        $hasConcreteExperience = Str::contains($lowerText, [
-            'appointment',
-            'order',
-            'visited',
-            'called',
-            'booking',
-            'reservation',
-            'staff',
-            'manager',
-            'service',
-            'food',
-            'room',
-            'price',
-            'refund',
-            'wait',
-            'delivery',
-        ]);
-
-        if ($review->rating <= 2 && $words > 0 && $words <= 6 && ! $hasConcreteExperience) {
-            $signals[] = [
-                'category' => ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM,
-                'signal' => 'very_short_no_concrete_experience',
-                'weight' => 25,
-            ];
-        }
 
         if ($review->rating <= 2 && $this->looksRepeated($lowerText)) {
             $signals[] = [
@@ -260,6 +236,32 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
         }
 
         return $signals;
+    }
+
+    /**
+     * @param  array<int, array{category: string, signal: string, weight: int}>  $matched
+     * @return array<int, array{category: string, signal: string, weight: int}>
+     */
+    private function removeUnsupportedSignals(array $matched, string $lowerText, Review $review): array
+    {
+        return collect($matched)
+            ->reject(function (array $match) use ($lowerText, $review): bool {
+                if ($match['category'] !== ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM) {
+                    return false;
+                }
+
+                if (in_array($match['signal'], ['repeated_generic_text', 'same review', 'copy paste', 'bot', 'buy reviews'], true)) {
+                    return false;
+                }
+
+                if (Str::contains($lowerText, ['never been here', 'not a real place', 'fake review', 'paid me', 'pay me', 'remove this if', 'give me money'])) {
+                    return false;
+                }
+
+                return $review->rating <= 2;
+            })
+            ->values()
+            ->all();
     }
 
     /**
@@ -301,7 +303,33 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
     private function status(?string $winner, array $matched, string $lowerText, Review $review): string
     {
         if ($winner === null) {
-            return ReviewReportabilityStatus::NOT_REPORTABLE;
+            if (blank($lowerText)) {
+                return ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE;
+            }
+
+            if (Str::contains($lowerText, [
+                'appointment',
+                'order',
+                'visited',
+                'called',
+                'booking',
+                'reservation',
+                'staff',
+                'manager',
+                'service',
+                'food',
+                'room',
+                'price',
+                'refund',
+                'wait',
+                'delivery',
+            ])) {
+                return ReviewReportabilityStatus::NOT_REPORTABLE;
+            }
+
+            return $review->rating <= 2
+                ? ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE
+                : ReviewReportabilityStatus::NOT_REPORTABLE;
         }
 
         if (in_array($winner, [
@@ -326,7 +354,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
         }
 
         if ($review->rating <= 3 && filled($lowerText)) {
-            return ReviewReportabilityStatus::UNLIKELY_REPORTABLE;
+            return ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE;
         }
 
         return ReviewReportabilityStatus::NOT_REPORTABLE;
@@ -337,7 +365,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
      */
     private function confidenceScore(string $status, array $matched, string $lowerText): int
     {
-        if ($status === ReviewReportabilityStatus::NOT_REPORTABLE) {
+        if (in_array($status, [ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE], true)) {
             return filled($lowerText) ? 75 : 50;
         }
 
@@ -347,6 +375,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             ReviewReportabilityStatus::LIKELY_REPORTABLE => max(70, $score),
             ReviewReportabilityStatus::POSSIBLY_REPORTABLE => max(45, min($score, 69)),
             ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => max(60, min($score, 85)),
+            ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE => 45,
             ReviewReportabilityStatus::UNLIKELY_REPORTABLE => max(35, min($score, 55)),
             default => min(50, $score),
         };
@@ -420,7 +449,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
      */
     private function missingEvidence(string $status, string $category): array
     {
-        if ($status === ReviewReportabilityStatus::NOT_REPORTABLE) {
+        if (in_array($status, [ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE], true)) {
             return ['No clear Google policy violation was detected from the safe review fields.'];
         }
 
@@ -463,10 +492,10 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
     /**
      * @param  array<int, string>  $evidence
      */
-    private function suggestedReportNote(string $status, string $category, array $evidence): string
+    private function suggestedReportNote(string $status, string $category, array $evidence): ?string
     {
-        if ($status === ReviewReportabilityStatus::NOT_REPORTABLE) {
-            return 'Do not report this review only because it is negative. Respond professionally unless new evidence shows a Google policy violation.';
+        if (! in_array($status, [ReviewReportabilityStatus::POSSIBLY_REPORTABLE, ReviewReportabilityStatus::LIKELY_REPORTABLE], true)) {
+            return null;
         }
 
         $note = 'This review may violate Google policy for '.$this->recommendedGoogleReason($category).'.';
@@ -533,7 +562,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
 
     private function disclaimer(): string
     {
-        return 'Greplio does not report this review automatically. Google decides whether a review violates policy. Negative feedback is not reportable only because the business disagrees. Only reviews with a plausible Google policy violation are eligible for removal. For legal or defamation issues, consult legal counsel.';
+        return 'Greplio provides guidance only. Google decides whether a review violates policy. Negative feedback, low ratings, and business disagreements are not reportable by themselves. Never assume Google will remove a review. Consult legal counsel for legal or defamation issues.';
     }
 
     private function signalWeight(string $category, string $keyword, string $originalText): int
@@ -548,6 +577,34 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             ReviewReportabilityCategory::OFF_TOPIC => 35,
             ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM => Str::contains(Str::lower($originalText), ['pay me', 'give me money', 'remove this if']) ? 45 : 30,
             default => 25,
+        };
+    }
+
+    private function whyNot(string $status, string $category, Review $review): ?string
+    {
+        if (! in_array($status, [ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE], true)) {
+            return null;
+        }
+
+        if (blank($review->review_text) && blank($review->original_review_text)) {
+            return 'Rating-only reviews do not provide clear policy evidence by themselves.';
+        }
+
+        if ($category === ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE) {
+            return 'The review appears to describe a negative customer experience, which is not automatically reportable under Google policy.';
+        }
+
+        return 'No clear Google-policy-based evidence was found in the safe review fields.';
+    }
+
+    private function recommendedAction(string $status, string $category): string
+    {
+        return match ($status) {
+            ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'Report to Google',
+            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'Human review',
+            ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE => 'Reply carefully',
+            default => 'Monitor only',
         };
     }
 

@@ -24,8 +24,9 @@ class GoogleReviewPolicySourceTest extends FeatureTest
 
         $this->assertTrue($result['skipped']);
         $this->assertSame(0, $result['refreshed']);
-        $this->assertCount(3, app(GoogleReviewPolicySourceService::class)->sources());
+        $this->assertCount(4, app(GoogleReviewPolicySourceService::class)->sources());
         $this->assertArrayHasKey('fake_engagement_or_spam', app(GoogleReviewPolicySourceService::class)->safePolicySummaries());
+        $this->assertSame('static_fallback', app(GoogleReviewPolicySourceService::class)->snapshot()['policy_source_status']);
     }
 
     public function test_policy_refresh_fetches_official_google_sources_only_when_enabled(): void
@@ -38,10 +39,46 @@ class GoogleReviewPolicySourceTest extends FeatureTest
         $result = app(GoogleReviewPolicySourceService::class)->refreshOfficialSources();
 
         $this->assertFalse($result['skipped']);
-        $this->assertSame(3, $result['refreshed']);
+        $this->assertSame(4, $result['refreshed']);
         $this->assertSame(0, $result['failed']);
         $this->assertNotNull($result['sources'][0]['last_checked_at']);
-        Http::assertSentCount(3);
+        $this->assertSame('live_cached', app(GoogleReviewPolicySourceService::class)->snapshot()['policy_source_status']);
+        Http::assertSentCount(4);
+    }
+
+    public function test_policy_refresh_dry_run_writes_nothing_and_new_command_prints_snapshot_status(): void
+    {
+        config()->set('services.greplio.google_review_policy_refresh_enabled', true);
+        Http::fake([
+            'support.google.com/*' => Http::response('<html>Official Google policy page</html>', 200),
+        ]);
+
+        $this->artisan('greplio:google-review-policy-refresh', [
+            '--dry-run' => true,
+        ])
+            ->expectsOutput('dry_run: yes')
+            ->expectsOutput('sources_checked: 4')
+            ->expectsOutputToContain('policy_hash:')
+            ->expectsOutputToContain('policy_source_status:')
+            ->assertSuccessful();
+
+        $this->assertSame('static_fallback', app(GoogleReviewPolicySourceService::class)->snapshot()['policy_source_status']);
+    }
+
+    public function test_stale_cached_policy_snapshot_reports_warning(): void
+    {
+        config()->set('services.greplio.google_review_policy_stale_days', 7);
+        Cache::forever('greplio.google_review_policy_sources.v1', collect(app(GoogleReviewPolicySourceService::class)->sources())
+            ->map(fn (array $source): array => array_merge($source, [
+                'last_checked_at' => now()->subDays(10)->toISOString(),
+                'metadata' => ['source' => 'official_google_fetch'],
+            ]))
+            ->all());
+
+        $snapshot = app(GoogleReviewPolicySourceService::class)->snapshot();
+
+        $this->assertSame('stale_cached', $snapshot['policy_source_status']);
+        $this->assertContains('Policy cache may be stale - refresh recommended.', $snapshot['warnings']);
     }
 
     public function test_doctor_command_prints_safe_policy_source_status_without_raw_html_or_secrets(): void
@@ -60,7 +97,7 @@ class GoogleReviewPolicySourceTest extends FeatureTest
         $this->artisan('greplio:refresh-google-review-policy-sources')
             ->expectsOutput('refresh_enabled: no')
             ->expectsOutput('refresh_skipped: yes')
-            ->expectsOutput('sources_configured: 3')
+            ->expectsOutput('sources_configured: 4')
             ->expectsOutput('sources_refreshed: 0')
             ->expectsOutput('sources_failed: 0')
             ->assertSuccessful();

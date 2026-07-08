@@ -58,7 +58,7 @@
     </script>
 
     <section class="space-y-2">
-        <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Review Summary') }}</h3>
+        <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Review') }}</h3>
         <div class="overflow-hidden rounded-lg ring-1 ring-gray-950/10 dark:ring-white/10">
             <table class="w-full table-fixed divide-y divide-gray-950/10 text-sm dark:divide-white/10">
                 <tbody class="divide-y divide-gray-950/10 dark:divide-white/10">
@@ -74,7 +74,7 @@
     </section>
 
     <section class="space-y-2">
-        <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Recommendation') }}</h3>
+        <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Google policy analysis') }}</h3>
         <div class="overflow-hidden rounded-lg ring-1 ring-gray-950/10 dark:ring-white/10">
             <table class="w-full table-fixed divide-y divide-gray-950/10 text-sm dark:divide-white/10">
                 <tbody class="divide-y divide-gray-950/10 dark:divide-white/10">
@@ -121,16 +121,18 @@
         </div>
     </section>
 
-    <section class="space-y-2">
-        <div class="flex items-center justify-between gap-3">
-            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Suggested Manual Report Note') }}</h3>
-            <div class="flex items-center gap-2">
-                <span id="{{ $reportNoteId }}-status" class="text-xs text-gray-500 dark:text-gray-400"></span>
-                <button type="button" class="rounded-md bg-gray-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200" onclick="greplioCopyFromVisibleElement('{{ $reportNoteId }}', '{{ $reportNoteId }}-status')">{{ __('Copy') }}</button>
+    @if (filled($record->suggested_report_note))
+        <section class="space-y-2">
+            <div class="flex items-center justify-between gap-3">
+                <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Suggested Manual Report Note') }}</h3>
+                <div class="flex items-center gap-2">
+                    <span id="{{ $reportNoteId }}-status" class="text-xs text-gray-500 dark:text-gray-400"></span>
+                    <button type="button" class="rounded-md bg-gray-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200" onclick="greplioCopyFromVisibleElement('{{ $reportNoteId }}', '{{ $reportNoteId }}-status')">{{ __('Copy') }}</button>
+                </div>
             </div>
-        </div>
-        <textarea id="{{ $reportNoteId }}" readonly class="min-h-32 w-full rounded-lg border-gray-300 bg-white text-sm text-gray-950 shadow-sm dark:border-white/10 dark:bg-gray-900 dark:text-gray-100">{{ $record->suggested_report_note }}</textarea>
-    </section>
+            <textarea id="{{ $reportNoteId }}" readonly class="min-h-32 w-full rounded-lg border-gray-300 bg-white text-sm text-gray-950 shadow-sm dark:border-white/10 dark:bg-gray-900 dark:text-gray-100">{{ $record->suggested_report_note }}</textarea>
+        </section>
+    @endif
 
     <section class="space-y-2">
         <div class="flex items-center justify-between gap-3">
@@ -145,7 +147,7 @@
 
     <section class="space-y-2">
         <div class="flex items-center justify-between gap-3">
-            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Manual Reporting Steps') }}</h3>
+            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Business workflow') }}</h3>
             <div class="flex items-center gap-2">
                 <span id="{{ $manualStepsId }}-status" class="text-xs text-gray-500 dark:text-gray-400"></span>
                 <button type="button" class="rounded-md bg-gray-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200" onclick="greplioCopyFromVisibleElement('{{ $manualStepsId }}', '{{ $manualStepsId }}-status')">{{ __('Copy') }}</button>

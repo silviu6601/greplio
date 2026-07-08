@@ -12,6 +12,7 @@ use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages\ListRevie
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Filament\Dashboard\Support\ReviewManagementLocationColumn;
 use App\Models\ReviewReportabilityAnalysis;
+use App\Services\Greplio\GooglePolicyValidationService;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\Greplio\ReviewReportabilityService;
 use App\Services\TenantPermissionService;
@@ -86,15 +87,26 @@ class ReviewReportabilityAnalysisResource extends Resource
                         ? (string) $record->recommended_google_reason
                         : __('The Google policy reason that may apply.'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => self::optionLabel(ReviewReportabilityCategory::options(), $state))
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => in_array($record->status, [
+                        ReviewReportabilityStatus::LIKELY_REPORTABLE,
+                        ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+                        ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+                    ], true) ? self::optionLabel(ReviewReportabilityCategory::options(), $record->recommended_policy_category) : '-')
                     ->sortable(),
+                TextColumn::make('evidence_snippets')
+                    ->label(__('Evidence'))
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => filled($record->evidence_snippets[0] ?? null)
+                        ? str((string) $record->evidence_snippets[0])->limit(80)->toString()
+                        : __('No clear policy evidence'))
+                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => filled($record->evidence_snippets[0] ?? null)
+                        ? (string) $record->evidence_snippets[0]
+                        : __('No clear policy evidence')),
                 TextColumn::make('confidence_level')
                     ->label(__('Confidence'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => self::optionLabel(ReviewReportabilityConfidence::options(), $state))
+                    ->formatStateUsing(fn (?string $state, ReviewReportabilityAnalysis $record): string => self::optionLabel(ReviewReportabilityConfidence::options(), $state).' / '.$record->confidence_score.'%')
                     ->color(fn (?string $state): string => self::confidenceColor($state))
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->sortable(),
                 TextColumn::make('recommended_google_reason')
                     ->label(__('Google Reason'))
                     ->tooltip(__('The Google policy reason that may apply.'))
@@ -120,7 +132,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->boolean()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('review.reviewed_at')
-                    ->label(__('Reviewed At'))
+                    ->label(__('Received'))
                     ->dateTime(config('app.datetime_format'))
                     ->sortable(),
             ])
@@ -167,10 +179,12 @@ class ReviewReportabilityAnalysisResource extends Resource
                 ActionGroup::make([
                     self::detailsAction(),
                     self::analyzeAction('reanalyze'),
+                    self::refreshPolicyCacheAction(),
                     self::openOriginalReviewAction(),
                     self::copySuggestedReportNoteAction(),
                     self::copySuggestedPublicResponseAction(),
                     self::markManuallyReportedAction(),
+                    self::markNotReportableAction(),
                     self::markRemovedResolvedAction(),
                     self::updateReportStatusAction(),
                     self::deleteAnalysisAction(),
@@ -394,7 +408,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function analyzeAction(string $name): Action
     {
         return Action::make($name)
-            ->label(__('Re-analyze'))
+            ->label(__('Re-check with current Google policy'))
             ->icon('heroicon-o-sparkles')
             ->requiresConfirmation()
             ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
@@ -411,6 +425,26 @@ class ReviewReportabilityAnalysisResource extends Resource
             });
     }
 
+    private static function refreshPolicyCacheAction(string $name = 'refreshPolicyCache'): Action
+    {
+        return Action::make($name)
+            ->label(__('Refresh Google policy cache'))
+            ->icon('heroicon-o-arrow-path')
+            ->requiresConfirmation()
+            ->action(function (ReviewReportabilityAnalysis $record, GooglePolicyValidationService $policyValidationService, ReviewReportabilityService $service): void {
+                $policyValidationService->refresh(false, true);
+
+                if ($record->tenant_id === Filament::getTenant()->id && $record->review !== null) {
+                    $service->analyzeReview($record->review, true);
+                }
+
+                Notification::make()
+                    ->success()
+                    ->title(__('Google policy cache refreshed.'))
+                    ->send();
+            });
+    }
+
     private static function detailsAction(): Action
     {
         return Action::make('viewReportabilityDetails')
@@ -423,6 +457,7 @@ class ReviewReportabilityAnalysisResource extends Resource
             ->extraModalFooterActions([
                 self::openOriginalReviewAction('openOriginalReviewFromDetails'),
                 self::markManuallyReportedAction('markManuallyReportedFromDetails'),
+                self::markNotReportableAction('markNotReportableFromDetails'),
                 self::updateReportStatusAction('updateReportStatusFromDetails'),
                 self::analyzeAction('reanalyzeFromDetails'),
             ])
@@ -475,7 +510,8 @@ class ReviewReportabilityAnalysisResource extends Resource
             ])
             ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
                 $service->recordCopyEvent($record, ReviewReportabilityEventType::NOTE_COPIED, auth()->user());
-            });
+            })
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => filled($record->suggested_report_note));
     }
 
     private static function copySuggestedPublicResponseAction(): Action
@@ -533,6 +569,21 @@ class ReviewReportabilityAnalysisResource extends Resource
             });
     }
 
+    private static function markNotReportableAction(string $name = 'markNotReportable'): Action
+    {
+        return Action::make($name)
+            ->label(__('Mark not reportable'))
+            ->icon('heroicon-o-x-circle')
+            ->requiresConfirmation()
+            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
+                $service->updateReportStatus($record, ReviewReportStatus::NO_ACTION, auth()->user(), [
+                    'reason' => 'marked_not_reportable',
+                ]);
+
+                Notification::make()->success()->title(__('Review marked not reportable.'))->send();
+            });
+    }
+
     private static function markRemovedResolvedAction(string $name = 'markRemovedResolved'): Action
     {
         return Action::make($name)
@@ -578,7 +629,7 @@ class ReviewReportabilityAnalysisResource extends Resource
             ['label' => __('Location'), 'value' => (string) ($record->location?->name ?? '-')],
             ['label' => __('Rating'), 'value' => $record->rating.'/5', 'badge' => 'gray'],
             ['label' => __('Review preview'), 'value' => str((string) $record->review?->review_text)->limit(500)->toString()],
-            ['label' => __('Review date'), 'value' => $record->review?->reviewed_at?->format(config('app.datetime_format')) ?? '-'],
+            ['label' => __('Received'), 'value' => $record->review?->reviewed_at?->format(config('app.datetime_format')) ?? '-'],
             ['label' => __('Owner reply present'), 'value' => ($record->review?->has_owner_answer || $record->review?->is_answered || filled($record->review?->owner_answer ?? $record->review?->owner_reply_text)) ? __('Yes') : __('No')],
             ['label' => __('Original review link status'), 'value' => $record->original_review_url_present ? __('Available') : __('Unavailable')],
         ];
@@ -618,9 +669,13 @@ class ReviewReportabilityAnalysisResource extends Resource
             ['label' => __('Recommended policy category'), 'value' => self::optionLabel(ReviewReportabilityCategory::options(), $record->recommended_policy_category)],
             ['label' => __('Recommended Google reason'), 'value' => (string) ($record->recommended_google_reason ?: '-')],
             ['label' => __('Confidence level / score'), 'value' => self::optionLabel(ReviewReportabilityConfidence::options(), $record->confidence_level).' / '.$record->confidence_score, 'badge' => self::confidenceColor($record->confidence_level)],
+            ['label' => __('Recommended action'), 'value' => (string) ($record->metadata['recommended_action'] ?? '-')],
+            ['label' => __('Why this may/may not be reportable'), 'value' => (string) ($record->metadata['why_not'] ?? '-')],
             ['label' => __('Report status'), 'value' => self::optionLabel(ReviewReportStatus::options(), $record->report_status)],
             ['label' => __('Analysis version'), 'value' => (string) $record->analysis_version],
             ['label' => __('Policy source version'), 'value' => (string) ($record->policy_source_version ?: '-')],
+            ['label' => __('Policy last checked'), 'value' => (string) ($record->metadata['policy_last_checked_at'] ?? '-')],
+            ['label' => __('Policy source status'), 'value' => (string) ($record->metadata['policy_source_status'] ?? '-')],
         ];
     }
 
@@ -637,7 +692,7 @@ class ReviewReportabilityAnalysisResource extends Resource
         return collect(range(0, $max - 1))
             ->map(fn (int $index): array => [
                 'signal' => (string) ($signals[$index] ?? ($signals[0] ?? __('No specific signal'))),
-                'snippet' => (string) ($snippets[$index] ?? __('No snippet stored.')),
+                'snippet' => (string) ($snippets[$index] ?? __('No clear policy evidence')),
                 'why' => self::whySignalMatters((string) ($signals[$index] ?? $record->recommended_policy_category ?? '')),
                 'missing' => (string) ($missing[$index] ?? __('Verify against business records before manual reporting.')),
             ])
@@ -674,6 +729,7 @@ class ReviewReportabilityAnalysisResource extends Resource
             ReviewReportabilityStatus::NOT_CHECKED => __('Needs review'),
             ReviewReportabilityStatus::LIKELY_REPORTABLE => __('Likely reportable'),
             ReviewReportabilityStatus::POSSIBLY_REPORTABLE => __('Possibly reportable'),
+            ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE => __('Insufficient evidence'),
             ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => __('Human review'),
             ReviewReportabilityStatus::UNLIKELY_REPORTABLE,
             ReviewReportabilityStatus::NOT_REPORTABLE => __('Not reportable'),
@@ -709,6 +765,7 @@ class ReviewReportabilityAnalysisResource extends Resource
             ReviewReportabilityStatus::NOT_CHECKED => 'warning',
             ReviewReportabilityStatus::LIKELY_REPORTABLE => 'danger',
             ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'warning',
+            ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE => 'gray',
             ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'info',
             ReviewReportabilityStatus::UNLIKELY_REPORTABLE,
             ReviewReportabilityStatus::NOT_REPORTABLE => 'gray',

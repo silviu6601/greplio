@@ -52,7 +52,8 @@ class ReviewReportabilityService
             return $existing;
         }
 
-        $policySourceVersion = $this->policySourceService->policySourceVersion();
+        $policySnapshot = $this->policySourceService->snapshot();
+        $policySourceVersion = (string) $policySnapshot['policy_snapshot_version'];
         $analysis = $this->safeAnalyze($review, $provider, $policySourceVersion);
         $reportUrl = $this->reviewOriginalUrlService->safeUrlForReview($review);
         $latestAnalysisResult = $review->latestAnalysisResult;
@@ -86,6 +87,11 @@ class ReviewReportabilityService
             'metadata' => array_merge($this->safeMetadata($analysis['metadata'] ?? []), [
                 'input_hash' => $inputHash,
                 'policy_source_version' => $policySourceVersion,
+                'policy_snapshot_version' => $policySourceVersion,
+                'policy_last_checked_at' => $policySnapshot['policy_last_checked_at'],
+                'policy_source_status' => $policySnapshot['policy_source_status'],
+                'policy_sources' => $policySnapshot['policy_sources'],
+                'policy_warnings' => $policySnapshot['warnings'],
             ]),
         ]);
 
@@ -234,6 +240,7 @@ class ReviewReportabilityService
             'skipped' => 0,
             ReviewReportabilityStatus::LIKELY_REPORTABLE => 0,
             ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 0,
+            ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE => 0,
             ReviewReportabilityStatus::UNLIKELY_REPORTABLE => 0,
             ReviewReportabilityStatus::NOT_REPORTABLE => 0,
             ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 0,
@@ -391,6 +398,7 @@ class ReviewReportabilityService
                 'prompt_version' => (string) config('services.greplio.review_reportability_prompt_version', 'v1'),
                 'input_hash' => $this->inputHash($review),
                 'skip_reason' => $reason,
+                'policy_source_status' => $this->policySourceService->snapshot()['policy_source_status'],
             ],
         ]);
     }

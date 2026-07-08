@@ -34,6 +34,8 @@ class ReviewReportabilityResourceTest extends FeatureTest
             "Action::make('copySuggestedReportNote')",
             "Action::make('copySuggestedPublicResponse')",
             "Action::make('markManuallyReported')",
+            'refreshPolicyCacheAction',
+            'markNotReportableAction',
             "Action::make('updateReportStatus')",
             "BulkAction::make('analyzeSelected')",
             "BulkAction::make('reanalyzeSelected')",
@@ -108,7 +110,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $columnsSource = explode('->filters([', explode('->columns([', $source)[1])[0];
 
         $this->assertMatchesRegularExpression(
-            "/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('confidence_level'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s",
+            "/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('evidence_snippets'\\).*TextColumn::make\\('confidence_level'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s",
             $source,
         );
 
@@ -117,17 +119,20 @@ class ReviewReportabilityResourceTest extends FeatureTest
             "->label(__('Report Status'))",
             "->label(__('Policy Reason'))",
             "->label(__('Manual Status'))",
+            "->label(__('Evidence'))",
             'ReviewManagementLocationColumn',
             "TextColumn::make('review.reviewed_at')",
-            "->label(__('Reviewed At'))",
+            "->label(__('Received'))",
             'No written review',
             "->recordAction('viewReportabilityDetails')",
             "->label(__('View Details'))",
-            "->label(__('Re-analyze'))",
+            "->label(__('Re-check with current Google policy'))",
+            "->label(__('Refresh Google policy cache'))",
             "->label(__('Open Review'))",
             "->label(__('Copy Report Note'))",
             "->label(__('Copy Public Response'))",
             "->label(__('Mark Reported'))",
+            "->label(__('Mark not reportable'))",
             "->label(__('Mark Resolved'))",
             "->label(__('Update Status'))",
             "->label(__('Delete'))",
@@ -180,6 +185,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'extraModalFooterActions',
             'openOriginalReviewFromDetails',
             'markManuallyReportedFromDetails',
+            'markNotReportableFromDetails',
             'updateReportStatusFromDetails',
             'reanalyzeFromDetails',
             'greplio-report-note-',
@@ -189,13 +195,13 @@ class ReviewReportabilityResourceTest extends FeatureTest
         }
 
         foreach ([
-            'Review Summary',
-            'Recommendation',
+            'Review',
+            'Google policy analysis',
             'Evidence',
             '<table',
             'Suggested Manual Report Note',
             'Suggested Public Response',
-            'Manual Reporting Steps',
+            'Business workflow',
             'Disclaimer',
             'navigator.clipboard.writeText',
             "document.execCommand('copy')",

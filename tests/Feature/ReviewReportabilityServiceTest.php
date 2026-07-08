@@ -49,7 +49,6 @@ class ReviewReportabilityServiceTest extends FeatureTest
     public function test_deterministic_signals_map_to_policy_categories(): void
     {
         $cases = [
-            ['Terrible', ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM],
             ['I worked there and this is about a former employee dispute.', ReviewReportabilityCategory::CONFLICT_OF_INTEREST],
             ['Wrong business. This is about local politics and an election.', ReviewReportabilityCategory::OFF_TOPIC],
             ['The manager is an asshole and this place is shit.', ReviewReportabilityCategory::PROFANITY_OR_OFFENSIVE_CONTENT],
@@ -70,7 +69,44 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
         $this->assertSame(ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE, $analysis->recommended_policy_category);
-        $this->assertStringContainsString('Do not report this review only because it is negative', $analysis->suggested_report_note);
+        $this->assertNull($analysis->suggested_report_note);
+        $this->assertSame('Monitor only', $analysis->metadata['recommended_action']);
+        $this->assertStringContainsString('negative customer experience', $analysis->metadata['why_not']);
+    }
+
+    public function test_low_rating_short_or_scam_complaint_is_not_automatically_fake_spam(): void
+    {
+        foreach (['Terrible', 'Scam', 'One star'] as $text) {
+            $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, $text), true);
+
+            $this->assertNotSame(ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM, $analysis->recommended_policy_category);
+            $this->assertContains($analysis->status, [
+                ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE,
+                ReviewReportabilityStatus::NOT_REPORTABLE,
+                ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            ]);
+            $this->assertNull($analysis->suggested_report_note);
+        }
+    }
+
+    public function test_rating_only_one_star_is_insufficient_evidence(): void
+    {
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, ''), true);
+
+        $this->assertSame(ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE, $analysis->status);
+        $this->assertSame('Rating-only reviews do not provide clear policy evidence by themselves.', $analysis->metadata['why_not']);
+    }
+
+    public function test_duplicate_spam_like_pattern_can_be_possible_only_with_evidence(): void
+    {
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'fake fake fake fake review copied copied copied copied'), true);
+
+        $this->assertSame(ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM, $analysis->recommended_policy_category);
+        $this->assertContains($analysis->status, [
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            ReviewReportabilityStatus::LIKELY_REPORTABLE,
+        ]);
+        $this->assertNotEmpty($analysis->evidence_snippets);
     }
 
     public function test_legal_defamation_issue_maps_to_needs_human_review(): void
@@ -80,6 +116,19 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
         $this->assertSame(ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED, $analysis->recommended_policy_category);
         $this->assertStringContainsString('consult legal counsel', strtolower($analysis->disclaimer));
+    }
+
+    public function test_dangerous_harassment_and_privacy_require_policy_text_support(): void
+    {
+        $normal = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'The photo shoot was late and the service was bad.'), true);
+        $dangerous = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'I will burn down this place.'), true);
+        $harassment = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'John is worthless and should be fired.'), true);
+        $privacy = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'Call her at 555-123-4567.'), true);
+
+        $this->assertNotSame(ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT, $normal->recommended_policy_category);
+        $this->assertSame(ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT, $dangerous->recommended_policy_category);
+        $this->assertSame(ReviewReportabilityCategory::HARASSMENT_OR_BULLYING, $harassment->recommended_policy_category);
+        $this->assertSame(ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY, $privacy->recommended_policy_category);
     }
 
     public function test_evidence_snippets_are_short_and_redacted(): void
@@ -113,7 +162,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
     public function test_suggested_note_and_public_response_are_safe_and_professional(): void
     {
-        $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'Terrible'), true);
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'Wrong business and not about this business.'), true);
 
         $this->assertStringContainsString('Google decides', $analysis->suggested_report_note);
         $this->assertStringNotContainsString('this is fake', strtolower($analysis->suggested_public_response));
@@ -151,6 +200,23 @@ class ReviewReportabilityServiceTest extends FeatureTest
             ->expectsOutput('total_checked: 1')
             ->expectsOutput('total_analyzed: 1')
             ->expectsOutput('total_skipped: 0')
+            ->assertSuccessful();
+
+        $this->assertSame(0, ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->count());
+    }
+
+    public function test_new_analyze_reportable_reviews_command_dry_run_writes_nothing(): void
+    {
+        $review = $this->review(1, 'Slow service and high prices.');
+
+        $this->artisan('greplio:analyze-reportable-reviews', [
+            '--tenant' => $review->tenant_id,
+            '--dry-run' => true,
+        ])
+            ->expectsOutputToContain('policy_hash:')
+            ->expectsOutputToContain("review_id: {$review->id} none -> dry_run")
+            ->expectsOutput('total_checked: 1')
+            ->expectsOutput('total_written: 0')
             ->assertSuccessful();
 
         $this->assertSame(0, ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->count());
@@ -249,6 +315,9 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $this->assertSame('openai_v1', $analysis->metadata['provider_used']);
         $this->assertFalse($analysis->metadata['fallback_used']);
         $this->assertSame(ReviewReportabilityCategory::OFF_TOPIC, $analysis->recommended_policy_category);
+        $this->assertArrayHasKey('policy_source_status', $analysis->metadata);
+        $this->assertArrayHasKey('policy_last_checked_at', $analysis->metadata);
+        $this->assertSame($analysis->policy_source_version, $analysis->metadata['policy_snapshot_version']);
 
         Http::assertSent(function (Request $request): bool {
             $payload = $request->data();

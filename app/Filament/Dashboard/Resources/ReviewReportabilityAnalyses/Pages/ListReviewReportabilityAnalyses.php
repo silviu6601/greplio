@@ -7,6 +7,7 @@ use App\Constants\ReviewReportStatus;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Review;
+use App\Services\Greplio\GooglePolicyValidationService;
 use App\Services\Greplio\ReviewReportabilityService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -22,12 +23,34 @@ class ListReviewReportabilityAnalyses extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Review items that may need reporting, escalation, or special handling.');
+        $snapshot = app(GooglePolicyValidationService::class)->currentSnapshot();
+        $checked = $snapshot['policy_last_checked_at'] ?? __('fallback policy pack');
+        $warning = match ($snapshot['policy_source_status']) {
+            'stale_cached' => __(' Policy cache may be stale - refresh recommended.'),
+            'static_fallback' => __(' Using fallback policy pack.'),
+            default => '',
+        };
+
+        return __('Check reviews against current Google policy signals before deciding whether to report them. Google policy checked :date.', [
+            'date' => $checked,
+        ]).$warning;
     }
 
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('refreshGooglePolicyCache')
+                ->label(__('Refresh Google policy cache'))
+                ->icon('heroicon-o-arrow-path')
+                ->requiresConfirmation()
+                ->action(function (GooglePolicyValidationService $policyValidationService): void {
+                    $policyValidationService->refresh(false, true);
+
+                    Notification::make()
+                        ->success()
+                        ->title(__('Google policy cache refreshed.'))
+                        ->send();
+                }),
             Action::make('analyzeLowRatingReviews')
                 ->label(__('Analyze Reportability'))
                 ->icon('heroicon-o-sparkles')

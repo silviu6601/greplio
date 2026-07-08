@@ -691,15 +691,17 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->setDashboardTenant($tenant);
 
         foreach ([ListReviewReplyDrafts::class, ListReviewRiskAlerts::class, ListReviewReportabilityAnalyses::class] as $listPage) {
+            $dateLabel = $listPage === ListReviewReportabilityAnalyses::class ? 'Received' : 'Reviewed At';
+
             Livewire::test($listPage)
                 ->assertSee('North Clinic')
                 ->assertSee('Chicago 60601')
                 ->assertDontSee('987 Long Patient Avenue, Floor 6, Chicago, IL 60601, USA')
                 ->assertSeeHtml('truncate text-xs text-gray-500 dark:text-gray-400')
                 ->assertSeeHtml('tabindex="0"')
-                ->assertSee('Reviewed At')
+                ->assertSee($dateLabel)
                 ->assertSee($reviewedAt->format(config('app.datetime_format')))
-                ->assertSeeInOrder(['Reviewed At', 'Actions'])
+                ->assertSeeInOrder([$dateLabel, 'Actions'])
                 ->assertDontSee('DataForSEO')
                 ->assertDontSee('Provider');
         }
