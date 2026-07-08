@@ -8094,3 +8094,51 @@
 [2026-07-08 03:42:07] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":4,"location_id":14,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":19070,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1266,"output_tokens":2000,"total_tokens":3266}} 
 [2026-07-08 03:42:28] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":5,"location_id":15,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":20340,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1257,"output_tokens":2000,"total_tokens":3257}} 
 [2026-07-08 03:42:48] local.WARNING: AI location SEO suggestion generation failed. {"feature":"location_seo_suggestions","provider":"openai","model":"gpt-5-mini","tenant_id":2,"location_id":9,"max_output_tokens":2000,"reasoning_effort":"low","latency_ms":20292,"success":false,"failure_reason":"openai_incomplete_max_output_tokens","token_usage":{"input_tokens":1254,"output_tokens":2000,"total_tokens":3254}} 
+[2026-07-08 15:05:21] local.ERROR: The "--only-failed" option does not exist. {"exception":"[object] (Symfony\\Component\\Console\\Exception\\RuntimeException(code: 0): The \"--only-failed\" option does not exist. at /root/project/greplio/vendor/symfony/console/Input/ArgvInput.php:226)
+[stacktrace]
+#0 /root/project/greplio/vendor/symfony/console/Input/ArgvInput.php(155): Symfony\\Component\\Console\\Input\\ArgvInput->addLongOption()
+#1 /root/project/greplio/vendor/symfony/console/Input/ArgvInput.php(88): Symfony\\Component\\Console\\Input\\ArgvInput->parseLongOption()
+#2 /root/project/greplio/vendor/symfony/console/Input/ArgvInput.php(77): Symfony\\Component\\Console\\Input\\ArgvInput->parseToken()
+#3 /root/project/greplio/vendor/symfony/console/Input/Input.php(53): Symfony\\Component\\Console\\Input\\ArgvInput->parse()
+#4 /root/project/greplio/vendor/symfony/console/Command/Command.php(295): Symfony\\Component\\Console\\Input\\Input->bind()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#6 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#7 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#8 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#10 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#11 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#12 {main}
+"} 
+[2026-07-08 15:05:22] local.ERROR: The "--only-failed" option does not exist. {"exception":"[object] (Symfony\\Component\\Console\\Exception\\RuntimeException(code: 0): The \"--only-failed\" option does not exist. at /root/project/greplio/vendor/symfony/console/Input/ArgvInput.php:226)
+[stacktrace]
+#0 /root/project/greplio/vendor/symfony/console/Input/ArgvInput.php(155): Symfony\\Component\\Console\\Input\\ArgvInput->addLongOption()
+#1 /root/project/greplio/vendor/symfony/console/Input/ArgvInput.php(88): Symfony\\Component\\Console\\Input\\ArgvInput->parseLongOption()
+#2 /root/project/greplio/vendor/symfony/console/Input/ArgvInput.php(77): Symfony\\Component\\Console\\Input\\ArgvInput->parseToken()
+#3 /root/project/greplio/vendor/symfony/console/Input/Input.php(53): Symfony\\Component\\Console\\Input\\ArgvInput->parse()
+#4 /root/project/greplio/vendor/symfony/console/Command/Command.php(295): Symfony\\Component\\Console\\Input\\Input->bind()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#6 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#7 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#8 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#10 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#11 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#12 {main}
+"} 
+[2026-07-08 15:05:24] local.ERROR: The "--only-failed" option does not exist. {"exception":"[object] (Symfony\\Component\\Console\\Exception\\RuntimeException(code: 0): The \"--only-failed\" option does not exist. at /root/project/greplio/vendor/symfony/console/Input/ArgvInput.php:226)
+[stacktrace]
+#0 /root/project/greplio/vendor/symfony/console/Input/ArgvInput.php(155): Symfony\\Component\\Console\\Input\\ArgvInput->addLongOption()
+#1 /root/project/greplio/vendor/symfony/console/Input/ArgvInput.php(88): Symfony\\Component\\Console\\Input\\ArgvInput->parseLongOption()
+#2 /root/project/greplio/vendor/symfony/console/Input/ArgvInput.php(77): Symfony\\Component\\Console\\Input\\ArgvInput->parseToken()
+#3 /root/project/greplio/vendor/symfony/console/Input/Input.php(53): Symfony\\Component\\Console\\Input\\ArgvInput->parse()
+#4 /root/project/greplio/vendor/symfony/console/Command/Command.php(295): Symfony\\Component\\Console\\Input\\Input->bind()
+#5 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Console/Command.php(249): Symfony\\Component\\Console\\Command\\Command->run()
+#6 /root/project/greplio/vendor/symfony/console/Application.php(1117): Illuminate\\Console\\Command->run()
+#7 /root/project/greplio/vendor/symfony/console/Application.php(356): Symfony\\Component\\Console\\Application->doRunCommand()
+#8 /root/project/greplio/vendor/symfony/console/Application.php(195): Symfony\\Component\\Console\\Application->doRun()
+#9 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony\\Component\\Console\\Application->run()
+#10 /root/project/greplio/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#11 /root/project/greplio/artisan(13): Illuminate\\Foundation\\Application->handleCommand()
+#12 {main}
+"} 
