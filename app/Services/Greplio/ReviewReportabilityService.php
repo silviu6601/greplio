@@ -109,6 +109,24 @@ class ReviewReportabilityService
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function previewReviewAnalysis(Review $review, ?string $provider = null): array
+    {
+        $review->loadMissing(['location', 'latestAnalysisResult']);
+
+        $policySnapshot = $this->policySourceService->snapshot();
+        $policySourceVersion = (string) $policySnapshot['policy_snapshot_version'];
+        $analysis = $this->safeAnalyze($review, $provider, $policySourceVersion);
+
+        return array_merge($analysis, [
+            'policy_source_version' => $policySourceVersion,
+            'policy_source_status' => $policySnapshot['policy_source_status'],
+            'policy_last_checked_at' => $policySnapshot['policy_last_checked_at'],
+        ]);
+    }
+
+    /**
      * @param  array<string, mixed>  $filters
      * @return array<string, int>
      */

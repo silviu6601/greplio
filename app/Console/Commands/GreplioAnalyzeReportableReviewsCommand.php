@@ -49,13 +49,17 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
         $query->chunkById(100, function ($reviews) use (&$checked, &$written, $reportabilityService): void {
             foreach ($reviews as $review) {
                 $checked++;
-                $oldStatus = ReviewReportabilityAnalysis::query()
+                $existing = ReviewReportabilityAnalysis::query()
                     ->where('review_id', $review->id)
                     ->where('analysis_version', 'v1')
-                    ->value('status') ?? 'none';
+                    ->first();
+                $oldStatus = $existing?->status ?? 'none';
+                $oldReason = $existing?->recommended_policy_category ?: 'none';
 
                 if ((bool) $this->option('dry-run')) {
-                    $this->line("review_id: {$review->id} {$oldStatus} -> dry_run");
+                    $analysis = $reportabilityService->previewReviewAnalysis($review);
+
+                    $this->writeAnalysisLine($review->id, $oldStatus, $oldReason, $analysis);
 
                     continue;
                 }
@@ -63,8 +67,7 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
                 $analysis = $reportabilityService->analyzeReview($review, (bool) $this->option('force') || filled($this->option('review')));
                 $written++;
 
-                $evidence = $analysis->evidence_snippets[0] ?? 'No clear policy evidence';
-                $this->line("review_id: {$review->id} {$oldStatus} -> {$analysis->status} reason: ".($analysis->recommended_policy_category ?: '-').' confidence: '.$analysis->confidence_score.' evidence: '.$evidence.' policy: '.$analysis->policy_source_version);
+                $this->writeAnalysisLine($review->id, $oldStatus, $oldReason, $analysis->toArray());
             }
         });
 
@@ -74,5 +77,21 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
         $this->line('insufficient_evidence_status_supported: '.(array_key_exists(ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE, ReviewReportabilityStatus::options()) ? 'yes' : 'no'));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * @param  array<string, mixed>  $analysis
+     */
+    private function writeAnalysisLine(int $reviewId, string $oldStatus, string $oldReason, array $analysis): void
+    {
+        $status = (string) ($analysis['status'] ?? 'none');
+        $reason = (string) ($analysis['recommended_policy_category'] ?? 'none');
+        $confidence = (int) ($analysis['confidence_score'] ?? 0);
+        $evidence = implode(' | ', (array) ($analysis['evidence_snippets'] ?? ['No clear Google policy evidence found.']));
+        $whyNot = (string) data_get($analysis, 'metadata.why_not', '-');
+        $policy = (string) ($analysis['policy_source_version'] ?? data_get($analysis, 'metadata.policy_source_version', '-'));
+        $policyStatus = (string) ($analysis['policy_source_status'] ?? data_get($analysis, 'metadata.policy_source_status', '-'));
+
+        $this->line("review_id: {$reviewId} {$oldStatus} -> {$status} reason: {$oldReason} -> {$reason} confidence: {$confidence} evidence: {$evidence} why_not: {$whyNot} policy: {$policy} source_status: {$policyStatus}");
     }
 }

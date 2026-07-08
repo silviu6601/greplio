@@ -7,6 +7,7 @@ use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
 use App\Models\Location;
 use App\Models\Review;
+use App\Models\ReviewAnalysisResult;
 use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewReportabilityEvent;
 use App\Services\Greplio\ReviewReportabilityService;
@@ -76,7 +77,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
     public function test_low_rating_short_or_scam_complaint_is_not_automatically_fake_spam(): void
     {
-        foreach (['Terrible', 'Scam', 'One star'] as $text) {
+        foreach (['Terrible', 'Scam', 'One star', 'This place is a scam because the reservation was not honored.'] as $text) {
             $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, $text), true);
 
             $this->assertNotSame(ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM, $analysis->recommended_policy_category);
@@ -109,6 +110,45 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $this->assertNotEmpty($analysis->evidence_snippets);
     }
 
+    public function test_repeated_generic_text_alone_does_not_create_possible_reportability(): void
+    {
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'bad bad bad bad night night night night'), true);
+
+        $this->assertNotSame(ReviewReportabilityStatus::POSSIBLY_REPORTABLE, $analysis->status);
+        $this->assertNotSame(ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM, $analysis->recommended_policy_category);
+        $this->assertSame(['No clear Google policy evidence found.'], $analysis->evidence_snippets);
+        $this->assertNull($analysis->suggested_report_note);
+    }
+
+    public function test_similar_complaints_about_same_event_are_not_automatically_fake_spam(): void
+    {
+        foreach ([
+            'The event was overbooked and our reservation was not honored after a long wait.',
+            'Our reservation was not honored because the same event was overbooked and disorganized.',
+            'Long wait at the overbooked event even though we had a reservation.',
+        ] as $text) {
+            $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, $text), true);
+
+            $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
+            $this->assertSame(ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE, $analysis->recommended_policy_category);
+            $this->assertNotContains('fake_engagement_or_spam:repeated_generic_text', $analysis->matched_signals);
+        }
+    }
+
+    public function test_normal_reservation_overbooking_service_wait_and_staff_complaints_are_not_spam_or_dangerous(): void
+    {
+        foreach ([
+            'They overbooked the room, lost our reservation, and charged a high cover.',
+            'The staff was rude, service was slow, and we waited for an hour.',
+        ] as $text) {
+            $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, $text), true);
+
+            $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
+            $this->assertNotSame(ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM, $analysis->recommended_policy_category);
+            $this->assertNotSame(ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT, $analysis->recommended_policy_category);
+        }
+    }
+
     public function test_legal_defamation_issue_maps_to_needs_human_review(): void
     {
         $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'The owner is a criminal and stole from me. I hired a lawyer.'), true);
@@ -127,8 +167,30 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertNotSame(ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT, $normal->recommended_policy_category);
         $this->assertSame(ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT, $dangerous->recommended_policy_category);
+        $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $dangerous->status);
         $this->assertSame(ReviewReportabilityCategory::HARASSMENT_OR_BULLYING, $harassment->recommended_policy_category);
         $this->assertSame(ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY, $privacy->recommended_policy_category);
+    }
+
+    public function test_internal_topic_labels_do_not_become_dangerous_evidence(): void
+    {
+        $review = $this->review(1, 'The event was disorganized and service was disappointing.');
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $review->tenant_id,
+            'location_id' => $review->location_id,
+            'review_id' => $review->id,
+            'topics' => ['service', 'wait_time', 'staff', 'safety'],
+            'complaint_categories' => ['dangerous_or_illegal_content', 'service'],
+        ]);
+
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($review->refresh(), true);
+        $joinedEvidence = implode(' ', $analysis->evidence_snippets);
+
+        $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
+        $this->assertNotSame(ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT, $analysis->recommended_policy_category);
+        $this->assertStringNotContainsString('service', $joinedEvidence);
+        $this->assertStringNotContainsString('wait_time', $joinedEvidence);
+        $this->assertStringNotContainsString('staff', $joinedEvidence);
     }
 
     public function test_evidence_snippets_are_short_and_redacted(): void
@@ -141,6 +203,15 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $this->assertStringContainsString('[redacted-email]', $joined);
         $this->assertStringNotContainsString('555-123-4567', $joined);
         $this->assertStringNotContainsString('private@example.com', $joined);
+    }
+
+    public function test_evidence_uses_exact_review_phrase_or_clear_fallback(): void
+    {
+        $offTopic = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'Wrong business. I meant the shop next door.'), true);
+        $normal = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'The reservation process was disorganized and disappointing.'), true);
+
+        $this->assertContains('Wrong business.', $offTopic->evidence_snippets);
+        $this->assertSame(['No clear Google policy evidence found.'], $normal->evidence_snippets);
     }
 
     public function test_raw_provider_payloads_profile_urls_and_images_are_not_used_or_stored(): void
@@ -163,8 +234,10 @@ class ReviewReportabilityServiceTest extends FeatureTest
     public function test_suggested_note_and_public_response_are_safe_and_professional(): void
     {
         $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'Wrong business and not about this business.'), true);
+        $normal = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'The reservation process was disorganized and disappointing.'), true);
 
         $this->assertStringContainsString('Google decides', $analysis->suggested_report_note);
+        $this->assertNull($normal->suggested_report_note);
         $this->assertStringNotContainsString('this is fake', strtolower($analysis->suggested_public_response));
         $this->assertStringNotContainsString('legal', strtolower($analysis->suggested_public_response));
         $this->assertStringContainsString('contact our management team', strtolower($analysis->suggested_public_response));
@@ -214,7 +287,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
             '--dry-run' => true,
         ])
             ->expectsOutputToContain('policy_hash:')
-            ->expectsOutputToContain("review_id: {$review->id} none -> dry_run")
+            ->expectsOutputToContain("review_id: {$review->id} none -> not_reportable reason: none -> not_reportable_negative_experience")
             ->expectsOutput('total_checked: 1')
             ->expectsOutput('total_written: 0')
             ->assertSuccessful();
@@ -354,6 +427,43 @@ class ReviewReportabilityServiceTest extends FeatureTest
         app(ReviewReportabilityService::class)->analyzeReview($review);
 
         $this->assertSame(1, ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->count());
+    }
+
+    public function test_force_reanalysis_downgrades_weak_existing_fake_spam_and_preserves_manual_report_status(): void
+    {
+        $review = $this->review(1, 'This place is a scam because our reservation was not honored.');
+        ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => $review->id,
+            'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            'recommended_policy_category' => ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM,
+            'evidence_snippets' => ['repeated_generic_text'],
+            'matched_signals' => ['fake_engagement_or_spam:repeated_generic_text'],
+            'report_status' => ReviewReportStatus::REPORTED_MANUALLY,
+        ]);
+
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($review, true);
+
+        $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
+        $this->assertSame(ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE, $analysis->recommended_policy_category);
+        $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $analysis->report_status);
+    }
+
+    public function test_force_reanalysis_downgrades_weak_existing_dangerous_illegal_rows(): void
+    {
+        $review = $this->review(1, 'The staff was rude, the wait was long, and the event was disorganized.');
+        ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => $review->id,
+            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'recommended_policy_category' => ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT,
+            'evidence_snippets' => ['service wait_time staff'],
+            'matched_signals' => ['dangerous_or_illegal_content:service'],
+        ]);
+
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview($review, true);
+
+        $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
+        $this->assertSame(ReviewReportabilityCategory::NOT_REPORTABLE_NEGATIVE_EXPERIENCE, $analysis->recommended_policy_category);
+        $this->assertSame(['No clear Google policy evidence found.'], $analysis->evidence_snippets);
     }
 
     public function test_events_migration_is_idempotent_when_table_already_exists(): void
