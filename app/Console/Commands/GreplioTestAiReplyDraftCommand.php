@@ -71,6 +71,7 @@ class GreplioTestAiReplyDraftCommand extends Command
                 'provider' => (string) $draft->source,
                 'fallback_used' => (bool) data_get($draft->metadata, 'fallback_used', false),
                 'failure_reason' => data_get($draft->metadata, 'failure_reason'),
+                'fallback_reason' => data_get($draft->metadata, 'fallback_reason'),
                 'openai_status' => data_get($draft->metadata, 'openai_status'),
                 'openai_error_code' => data_get($draft->metadata, 'openai_error_code'),
                 'openai_safe_message' => data_get($draft->metadata, 'openai_safe_message'),
@@ -85,6 +86,7 @@ class GreplioTestAiReplyDraftCommand extends Command
                 $summary['fallback_used'] = true;
                 $summary['ai_attempted'] = false;
                 $summary['failure_reason'] = 'dry_run_skips_external_ai';
+                $summary['fallback_reason'] = 'dry_run_skips_external_ai';
                 $summary['openai_status'] = null;
                 $summary['openai_error_code'] = null;
                 $summary['openai_safe_message'] = null;
@@ -99,9 +101,10 @@ class GreplioTestAiReplyDraftCommand extends Command
         $this->line('Risk level: '.($summary['risk_level'] ?: 'unknown'));
         $this->line('Provider: '.$summary['provider']);
         $this->line('Fallback used: '.($summary['fallback_used'] ? 'yes' : 'no'));
+        $fallbackReason = $summary['fallback_reason'] ?? $summary['failure_reason'] ?? null;
 
         if ($summary['fallback_used']) {
-            $this->line('Fallback reason: '.($summary['failure_reason'] ?: 'unknown'));
+            $this->line('Fallback reason: '.($fallbackReason ?: 'unknown'));
             $this->line('OpenAI status: '.($summary['openai_status'] ?: 'unknown'));
             $this->line('OpenAI error code: '.($summary['openai_error_code'] ?: 'unknown'));
             $this->line('OpenAI safe message: '.($summary['openai_safe_message'] ?: 'unknown'));
@@ -121,14 +124,14 @@ class GreplioTestAiReplyDraftCommand extends Command
             $this->line('save: '.((bool) $this->option('save') ? 'yes' : 'no'));
             $unsupportedTerms = is_array($summary['unsupported_terms'] ?? null) ? $summary['unsupported_terms'] : [];
 
-            $this->line('grounding_fallback_used: '.(($summary['failure_reason'] ?? null) === 'openai_unsupported_details' ? 'yes' : 'no'));
+            $this->line('grounding_fallback_used: '.($fallbackReason === 'openai_unsupported_details' ? 'yes' : 'no'));
 
-            if (($summary['failure_reason'] ?? null) === 'openai_unsupported_details') {
+            if ($fallbackReason === 'openai_unsupported_details') {
                 $this->line('fallback_reason: openai_unsupported_details');
                 $this->line('unsupported_terms: '.(count($unsupportedTerms) > 0 ? implode(',', $unsupportedTerms) : 'none'));
             }
 
-            if (in_array($summary['failure_reason'] ?? null, [
+            if (in_array($fallbackReason, [
                 'openai_empty_response',
                 'openai_incomplete',
                 'openai_incomplete_max_output_tokens',
@@ -136,7 +139,7 @@ class GreplioTestAiReplyDraftCommand extends Command
             ], true)) {
                 $shape = is_array($summary['openai_response_shape'] ?? null) ? $summary['openai_response_shape'] : [];
 
-                $this->line('fallback_reason: '.($summary['failure_reason'] ?? 'unknown'));
+                $this->line('fallback_reason: '.($fallbackReason ?? 'unknown'));
                 $this->line('response_has_output: '.((bool) ($shape['response_has_output'] ?? false) ? 'yes' : 'no'));
                 $this->line('output_item_count: '.(int) ($shape['output_item_count'] ?? 0));
                 $this->line('content_item_count: '.(int) ($shape['content_item_count'] ?? 0));

@@ -58,6 +58,11 @@ class ReviewReplyQualityEvaluator
             (array) ($metadata['soft_unsupported_terms'] ?? []),
         )));
 
+        if ($this->isEmptyOrUselessReply($reply)) {
+            $score -= 100;
+            $reasons[] = 'empty_useless_reply';
+        }
+
         if (($metadata['language_issue'] ?? false) === true || ($expectedLanguage !== null && $detectedLanguage !== null && $expectedLanguage !== $detectedLanguage)) {
             $score -= 20;
             $reasons[] = 'language_mismatch';
@@ -165,25 +170,19 @@ class ReviewReplyQualityEvaluator
         $score = max(0, min(100, $score));
         $reasons = array_values(array_unique($reasons));
         $hardFailureReasons = [
+            'empty_useless_reply',
             'language_mismatch',
             'broken_diacritics',
             'unsupported_topics',
-            'repetitive_template',
-            'generic_stale_template',
             'contains_needs_approval',
             'asks_for_review_change',
             'offers_compensation',
             'unsafe_follow_up_claim',
             'unsafe_promotional_claim',
-            'forced_location',
-            'business_name_repeated',
-            'missing_review_details',
-            'ignores_negative_complaint',
-            'overexplains_rating_only',
             'invented_topic',
             'keyword_stuffing',
         ];
-        $passed = $score >= 75 && array_intersect($reasons, $hardFailureReasons) === [];
+        $passed = array_intersect($reasons, $hardFailureReasons) === [];
 
         return new ReviewReplyQualityEvaluation(
             passed: $passed,
@@ -195,6 +194,17 @@ class ReviewReplyQualityEvaluator
             groundedTermsUsed: $groundedTermsUsed,
             unsupportedTermsFound: $unsupportedTermsFound,
         );
+    }
+
+    private function isEmptyOrUselessReply(string $reply): bool
+    {
+        $reply = trim($reply);
+
+        if ($reply === '') {
+            return true;
+        }
+
+        return preg_match('/\p{L}|\p{N}/u', $reply) !== 1;
     }
 
     private function matchesStaleTemplate(string $normalizedReply): bool

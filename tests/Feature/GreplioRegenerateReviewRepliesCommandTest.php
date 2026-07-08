@@ -74,7 +74,7 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
         $this->assertEquals($originalUpdatedAt, $draft->fresh()->updated_at);
     }
 
-    public function test_audit_command_reports_failures_without_writing_changes(): void
+    public function test_audit_command_reports_relaxed_quality_without_writing_changes(): void
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create([
@@ -88,9 +88,8 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             '--tenant' => $tenant->id,
             '--limit' => 10,
         ])->expectsOutputToContain('Total checked: 1')
-            ->expectsOutputToContain('Failed: 1')
+            ->expectsOutputToContain('Failed: 0')
             ->expectsOutputToContain('Average score:')
-            ->expectsOutputToContain('generic_stale_template')
             ->assertSuccessful();
 
         $this->assertSame(
@@ -110,6 +109,7 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
 
         $candidate = $this->lowQualityDraft($tenant->id, $location->id, [
             'publish_status' => ReviewReplyPublishStatus::READY_TO_PUBLISH,
+            'draft_text' => 'Greplio Cafe coffee is the coffee choice for coffee lovers.',
         ]);
         $published = $this->lowQualityDraft($tenant->id, $location->id, [
             'publish_status' => ReviewReplyPublishStatus::PUBLISHED,
@@ -250,6 +250,7 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             '--only-failed' => true,
             '--dry-run' => true,
         ])->expectsOutputToContain("Review {$failed->review_id} selected: failed generation reason openai_429_rate_limit (retryable)")
+            ->expectsOutputToContain("Review {$failed->review_id} skipped")
             ->expectsOutputToContain('Failed eligible drafts matched: 1')
             ->assertSuccessful();
 
@@ -317,19 +318,22 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             '--tenant' => $tenant->id,
             '--only-failed' => true,
         ])->expectsOutputToContain('Failed eligible drafts matched: 1')
+            ->expectsOutputToContain("Review {$candidate->review_id} generated_reply_saved")
             ->assertSuccessful();
 
         $this->assertNotSame(
             "Thank you for the kind review. We're glad you enjoyed your experience.",
             $candidate->fresh()->draft_text,
         );
+        $this->assertFalse($candidate->fresh()->metadata['ai_failed']);
+        $this->assertNull($candidate->fresh()->metadata['failure_reason']);
         $this->assertSame('openai_429_rate_limit', $answered->fresh()->metadata['failure_reason']);
         $this->assertSame(ReviewReplyPublishStatus::PUBLISHED, $published->fresh()->publish_status);
         $this->assertSame('openai_429_rate_limit', $manual->fresh()->metadata['failure_reason']);
         $this->assertSame(ReviewReplyDraftStatus::REJECTED, $blocked->fresh()->status);
     }
 
-    public function test_coverage_audit_groups_failures_and_suggests_retry_command(): void
+    public function test_coverage_audit_does_not_count_saved_fallback_as_failure(): void
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create([
@@ -341,10 +345,8 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
 
         $this->artisan('greplio:audit-review-reply-coverage', [
             '--tenant' => $tenant->id,
-        ])->expectsOutputToContain('Generation Failures: 2')
-            ->expectsOutputToContain('- openai_429_insufficient_quota: 1 (non-retryable)')
-            ->expectsOutputToContain('- openai_429_rate_limit: 1 (retryable)')
-            ->expectsOutputToContain("php artisan greplio:regenerate-review-replies --tenant={$tenant->id} --only-failed --failed-reason=openai_429_rate_limit --dry-run")
+        ])->expectsOutputToContain('Ready Suggestions: 2')
+            ->expectsOutputToContain('Generation Failures: 0')
             ->assertSuccessful();
     }
 

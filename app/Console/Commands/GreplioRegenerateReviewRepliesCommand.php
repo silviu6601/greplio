@@ -254,14 +254,14 @@ class GreplioRegenerateReviewRepliesCommand extends Command
 
                 if ($review === null) {
                     $skipped++;
-                    $this->line(sprintf('Review %d skipped: missing review record', $draft->review_id));
+                    $this->line(sprintf('Review %d skipped', $draft->review_id));
 
                     continue;
                 }
 
                 if ($this->reviewHasOwnerAnswer($review)) {
                     $skipped++;
-                    $this->line(sprintf('Review %d skipped: owner reply already present', $review->id));
+                    $this->line(sprintf('Review %d skipped', $review->id));
 
                     continue;
                 }
@@ -276,6 +276,8 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 ));
 
                 if ($this->option('dry-run')) {
+                    $this->line(sprintf('Review %d skipped', $review->id));
+
                     continue;
                 }
 
@@ -287,11 +289,13 @@ class GreplioRegenerateReviewRepliesCommand extends Command
 
                 if ($updatedDraft === null) {
                     $skipped++;
+                    $this->line(sprintf('Review %d skipped', $review->id));
 
                     continue;
                 }
 
                 $regenerated++;
+                $this->line(sprintf('Review %d %s', $review->id, $this->regenerationResult($updatedDraft)));
                 $this->batchDelay();
             }
         });
@@ -315,6 +319,23 @@ class GreplioRegenerateReviewRepliesCommand extends Command
     private function retryableFailureReason(string $reason): bool
     {
         return in_array($reason, ['openai_429_rate_limit', 'openai_429_unknown', 'openai_5xx', 'openai_timeout', 'openai_network_error'], true);
+    }
+
+    private function regenerationResult(ReviewReplyDraft $draft): string
+    {
+        if (($draft->metadata['ai_failed'] ?? false) === true || $draft->publish_status === ReviewReplyPublishStatus::FAILED) {
+            return 'still_failed';
+        }
+
+        if (($draft->metadata['fallback_used'] ?? false) === true) {
+            return 'fallback_reply_saved';
+        }
+
+        if (filled($draft->draft_text)) {
+            return 'generated_reply_saved';
+        }
+
+        return 'still_failed';
     }
 
     private function batchDelay(): void

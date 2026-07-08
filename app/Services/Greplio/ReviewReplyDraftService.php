@@ -124,6 +124,7 @@ class ReviewReplyDraftService
             'fallback_used' => (bool) $generationMetadata['fallback_used'],
             'ai_attempted' => (bool) $generationMetadata['ai_attempted'],
             'failure_reason' => $generationMetadata['failure_reason'],
+            'fallback_reason' => $generationMetadata['fallback_reason'],
             'openai_status' => $generationMetadata['openai_status'],
             'openai_error_code' => $generationMetadata['openai_error_code'],
             'openai_safe_message' => $generationMetadata['openai_safe_message'],
@@ -648,6 +649,7 @@ class ReviewReplyDraftService
         $groundingDiagnostics = $this->emptyGroundingDiagnostics();
         $qualityEvaluation = null;
         $qualityRetryUsed = false;
+        $fallbackFailureReason = null;
 
         if ($preflightFailureReason !== null) {
             $failureDiagnostics['failure_reason'] = $preflightFailureReason;
@@ -743,16 +745,23 @@ class ReviewReplyDraftService
                 $draftText = $this->sanitize($this->safeSimpleFallbackDraft($input), $brandVoice, $aiReplySettings);
                 $qualityEvaluation = $this->qualityEvaluation($draftText, $review, $input, $this->groundingDiagnostics($draftText, $input));
             }
+
+            if ($this->hasHardFallbackFailure($qualityEvaluation)) {
+                $fallbackFailureReason = 'fallback_guardrail_failed';
+            }
         }
+
+        $savedFallbackSucceeded = $fallbackUsed && $fallbackFailureReason === null;
 
         return [
             'draft_text' => $draftText,
             'result' => $result,
             'metadata' => [
                 'ai_attempted' => $aiAttempted,
-                'ai_failed' => $fallbackUsed,
+                'ai_failed' => $fallbackFailureReason !== null,
                 'fallback_used' => $fallbackUsed,
-                'failure_reason' => $failureDiagnostics['failure_reason'],
+                'failure_reason' => $fallbackFailureReason,
+                'fallback_reason' => $savedFallbackSucceeded ? $failureDiagnostics['failure_reason'] : null,
                 'openai_status' => $failureDiagnostics['openai_status'],
                 'openai_error_code' => $failureDiagnostics['openai_error_code'],
                 'openai_error_type' => $failureDiagnostics['openai_error_type'],
@@ -1819,6 +1828,23 @@ class ReviewReplyDraftService
             && $expectedLanguage !== $detectedLanguage;
     }
 
+    private function hasHardFallbackFailure(ReviewReplyQualityEvaluation $qualityEvaluation): bool
+    {
+        return array_intersect($qualityEvaluation->reasons, [
+            'empty_useless_reply',
+            'language_mismatch',
+            'broken_diacritics',
+            'unsupported_topics',
+            'contains_needs_approval',
+            'asks_for_review_change',
+            'offers_compensation',
+            'unsafe_follow_up_claim',
+            'unsafe_promotional_claim',
+            'invented_topic',
+            'keyword_stuffing',
+        ]) !== [];
+    }
+
     private function isNearDuplicateForLocation(string $draftText, Review $review): bool
     {
         $normalizedCurrent = $this->normalizedDuplicateText($draftText);
@@ -2078,6 +2104,7 @@ class ReviewReplyDraftService
             'ai_failed' => $generationMetadata['ai_failed'],
             'fallback_used' => $generationMetadata['fallback_used'],
             'failure_reason' => $generationMetadata['failure_reason'],
+            'fallback_reason' => $generationMetadata['fallback_reason'],
             'openai_status' => $generationMetadata['openai_status'],
             'openai_error_code' => $generationMetadata['openai_error_code'],
             'openai_error_type' => $generationMetadata['openai_error_type'],

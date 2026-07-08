@@ -610,7 +610,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertNotSame('published', $draft->publish_status);
     }
 
-    public function test_evaluator_fails_generic_stale_reply(): void
+    public function test_evaluator_does_not_reject_short_simple_fallback_reply(): void
     {
         $result = $this->analysisResult([
             'sentiment' => 'positive',
@@ -630,11 +630,11 @@ class ReviewReplyDraftServiceTest extends FeatureTest
             "Thank you for the kind review. We're glad you enjoyed your experience.",
         );
 
-        $this->assertFalse($evaluation->passed);
+        $this->assertTrue($evaluation->passed);
         $this->assertContains('generic_stale_template', $evaluation->reasons);
     }
 
-    public function test_evaluator_fails_human_sounding_but_generic_template_reply(): void
+    public function test_evaluator_does_not_reject_human_sounding_safe_generic_reply(): void
     {
         $result = $this->analysisResult([
             'sentiment' => 'positive',
@@ -655,7 +655,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
             'Thank you for visiting Greplio Cafe. We appreciate you taking the time to write this review.',
         );
 
-        $this->assertFalse($evaluation->passed);
+        $this->assertTrue($evaluation->passed);
         $this->assertContains('generic_stale_template', $evaluation->reasons);
     }
 
@@ -784,7 +784,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertTrue($evaluation->passed);
     }
 
-    public function test_evaluator_fails_negative_reply_that_ignores_complaint(): void
+    public function test_evaluator_flags_but_does_not_reject_negative_reply_that_ignores_complaint(): void
     {
         $result = $this->analysisResult([
             'sentiment' => 'negative',
@@ -804,7 +804,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
             'Thank you for sharing this feedback about Greplio Cafe. We appreciate you taking the time to write it.',
         );
 
-        $this->assertFalse($evaluation->passed);
+        $this->assertTrue($evaluation->passed);
         $this->assertContains('ignores_negative_complaint', $evaluation->reasons);
     }
 

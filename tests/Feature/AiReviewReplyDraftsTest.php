@@ -106,10 +106,10 @@ class AiReviewReplyDraftsTest extends FeatureTest
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::sequence()
                 ->push([
-                    'output_text' => "Thank you for the kind review. We're glad you enjoyed your experience.",
+                    'output_text' => 'Greplio Cafe coffee is the coffee choice for coffee lovers.',
                 ])
                 ->push([
-                    'output_text' => 'Thank you for the kind review of Greplio Cafe. We are glad the coffee stood out.',
+                    'output_text' => "Thanks for reviewing Greplio Cafe. We're glad the coffee stood out.",
                 ]),
         ]);
         $result = $this->analysisResult([
@@ -142,6 +142,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
             }
 
             $this->assertStringContainsString('Rewrite the reply from scratch', (string) data_get($input, 'safe_input.rewrite_instruction'));
+            $this->assertStringContainsString('keyword-stuffed', (string) data_get($input, 'safe_input.rewrite_instruction'));
 
             return true;
         });
@@ -197,12 +198,82 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('rule_based_v1', $draft->source);
         $this->assertTrue($draft->metadata['ai_attempted']);
-        $this->assertTrue($draft->metadata['ai_failed']);
+        $this->assertFalse($draft->metadata['ai_failed']);
         $this->assertTrue($draft->metadata['fallback_used']);
-        $this->assertSame('openai_5xx', $draft->metadata['failure_reason']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('openai_5xx', $draft->metadata['fallback_reason']);
         $this->assertSame(500, $draft->metadata['openai_status']);
         $this->assertSame('Synthetic failure.', $draft->metadata['openai_safe_message']);
         $this->assertStringContainsString('right team', $draft->draft_text);
+    }
+
+    public function test_fallback_is_saved_instead_of_failure_for_five_star_rating_only_review(): void
+    {
+        $draft = $this->draftAfterAiFailure([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+        ]);
+
+        $this->assertFallbackSaved($draft, 'Thank you for the 5-star rating');
+    }
+
+    public function test_fallback_is_saved_instead_of_failure_for_one_star_rating_only_review(): void
+    {
+        $draft = $this->draftAfterAiFailure([
+            'sentiment' => 'negative',
+            'risk_level' => 'medium',
+            'risk_score' => 45,
+            'topics' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 1,
+            'review_text' => null,
+            'original_review_text' => null,
+        ]);
+
+        $this->assertFallbackSaved($draft, "We're sorry your visit");
+    }
+
+    public function test_fallback_is_saved_instead_of_failure_for_written_positive_review(): void
+    {
+        $draft = $this->draftAfterAiFailure([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['coffee'],
+            'praise_categories' => ['coffee'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great coffee.',
+        ]);
+
+        $this->assertFallbackSaved($draft, 'Thank you');
+        $this->assertStringContainsString('coffee', strtolower($draft->draft_text));
+    }
+
+    public function test_fallback_is_saved_instead_of_failure_for_written_negative_review(): void
+    {
+        $draft = $this->draftAfterAiFailure([
+            'sentiment' => 'negative',
+            'risk_level' => 'medium',
+            'risk_score' => 45,
+            'topics' => ['wait_time'],
+            'complaint_categories' => ['wait_time'],
+        ], [
+            'rating' => 1,
+            'review_text' => 'The wait time was too long.',
+        ]);
+
+        $this->assertFallbackSaved($draft, 'sorry');
+        $this->assertStringContainsString('wait time', strtolower($draft->draft_text));
     }
 
     public function test_openai_429_rate_limit_is_retryable_and_uses_retry_path(): void
@@ -230,7 +301,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
 
         $this->assertSame('rule_based_v1', $draft->source);
-        $this->assertSame('openai_429_rate_limit', $draft->metadata['failure_reason']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('openai_429_rate_limit', $draft->metadata['fallback_reason']);
         $this->assertTrue($draft->metadata['openai_retryable']);
         $this->assertSame('rate_limit', $draft->metadata['openai_message_classification']);
         $this->assertSame('2', $draft->metadata['openai_retry_after']);
@@ -254,7 +326,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
 
-        $this->assertSame('openai_429_insufficient_quota', $draft->metadata['failure_reason']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('openai_429_insufficient_quota', $draft->metadata['fallback_reason']);
         $this->assertFalse($draft->metadata['openai_retryable']);
         $this->assertSame('insufficient_quota', $draft->metadata['openai_message_classification']);
         $this->assertSame(1, $draft->metadata['openai_attempts']);
@@ -277,7 +350,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
 
-        $this->assertSame('openai_429_billing_limit', $draft->metadata['failure_reason']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('openai_429_billing_limit', $draft->metadata['fallback_reason']);
         $this->assertFalse($draft->metadata['openai_retryable']);
         $this->assertSame('billing_limit', $draft->metadata['openai_message_classification']);
         $this->assertSame(1, $draft->metadata['openai_attempts']);
@@ -317,7 +391,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::sequence()
                 ->push([
-                    'output_text' => "Thank you for the kind review. We're glad you enjoyed your experience.",
+                    'output_text' => 'Greplio Cafe coffee is the coffee choice for coffee lovers.',
                 ])
                 ->push([
                     'output_text' => 'Thank you for visiting Greplio Cafe. We are glad the price stood out.',
@@ -341,7 +415,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('rule_based_v1', $draft->source);
         $this->assertTrue($draft->metadata['fallback_used']);
         $this->assertTrue($draft->metadata['quality_retry_used']);
-        $this->assertSame('openai_unsafe_response', $draft->metadata['failure_reason']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('openai_unsafe_response', $draft->metadata['fallback_reason']);
         $this->assertStringContainsString('Greplio Cafe', $draft->draft_text);
         $this->assertStringNotContainsString('price', strtolower($draft->draft_text));
         Http::assertSentCount(2);
@@ -495,11 +570,11 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $this->assertSame(500, $payload['max_output_tokens']);
             $this->assertLessThanOrEqual(700, $payload['max_output_tokens']);
             $this->assertSame('low', data_get($payload, 'reasoning.effort'));
-            $this->assertStringContainsString('Use natural sentence variation.', $payload['instructions']);
-            $this->assertStringContainsString('You may include 1-2 natural SEO/local terms only if local_keyword_plan says they are safe and grounded.', $payload['instructions']);
-            $this->assertStringContainsString('Natural human tone is more important than keyword usage.', $payload['instructions']);
+            $this->assertStringContainsString('Write a helpful public reply to this customer review.', $payload['instructions']);
+            $this->assertStringContainsString('Mention city/location only if it fits naturally.', $payload['instructions']);
+            $this->assertStringContainsString('Make the reply naturally local/SEO/AEO-friendly when appropriate, but do not keyword-stuff.', $payload['instructions']);
             $this->assertStringContainsString('Never ask for review removal, review changes, or offer compensation, discounts, incentives, or gifts.', $payload['instructions']);
-            $this->assertStringContainsString('Do not invent services, products, amenities, staff roles, treatments, menu items, events, awards, offers, or locations.', $payload['instructions']);
+            $this->assertStringContainsString('Do not invent facts, services, products, amenities, staff roles, treatments, menu items, events, awards, offers, or locations.', $payload['instructions']);
             $this->assertStringContainsString('Greplio Cafe', $json);
             $this->assertStringContainsString('Austin', $json);
             $this->assertStringContainsString('Restaurant', $json);
@@ -551,7 +626,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('rule_based_v1', $draft->source);
         $this->assertTrue($draft->metadata['fallback_used']);
-        $this->assertSame('openai_unsafe_response', $draft->metadata['failure_reason']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('openai_unsafe_response', $draft->metadata['fallback_reason']);
         $this->assertStringNotContainsString('service', strtolower($draft->draft_text));
     }
 
@@ -578,7 +654,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('rule_based_v1', $draft->source);
         $this->assertTrue($draft->metadata['fallback_used']);
-        $this->assertSame('openai_unsupported_details', $draft->metadata['failure_reason']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('openai_unsupported_details', $draft->metadata['fallback_reason']);
         $this->assertSame(['cocktails'], $draft->metadata['unsupported_terms']);
         $this->assertStringNotContainsStringIgnoringCase('cocktail', $draft->draft_text);
     }
@@ -676,7 +753,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('rule_based_v1', $draft->source);
         $this->assertTrue($draft->metadata['fallback_used']);
-        $this->assertSame('openai_unsupported_details', $draft->metadata['failure_reason']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('openai_unsupported_details', $draft->metadata['fallback_reason']);
         $this->assertContains('cocktails', $draft->metadata['unsupported_terms']);
     }
 
@@ -820,7 +898,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         ]));
 
         $this->assertSame('rule_based_v1', $draft->source);
-        $this->assertSame('openai_unsupported_details', $draft->metadata['failure_reason']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('openai_unsupported_details', $draft->metadata['fallback_reason']);
         $this->assertSame(['music'], $draft->metadata['unsupported_terms']);
         $this->assertStringNotContainsStringIgnoringCase('music', $draft->draft_text);
     }
@@ -980,7 +1059,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('rule_based_v1', $draft->source);
         $this->assertTrue($draft->metadata['fallback_used']);
-        $this->assertSame('openai_unsafe_response', $draft->metadata['failure_reason']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('openai_unsafe_response', $draft->metadata['fallback_reason']);
         $this->assertStringNotContainsString('Service service service', $draft->draft_text);
     }
 
@@ -1073,6 +1153,31 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertStringNotContainsString('profile_url', $resourceSource);
         $this->assertStringNotContainsString('profile_image_url', $resourceSource);
         $this->assertStringNotContainsString('prompt', strtolower($resourceSource));
+    }
+
+    /**
+     * @param  array<string, mixed>  $analysisOverrides
+     * @param  array<string, mixed>  $reviewOverrides
+     */
+    private function draftAfterAiFailure(array $analysisOverrides, array $reviewOverrides): ReviewReplyDraft
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response(['error' => ['message' => 'Synthetic failure.']], 500),
+        ]);
+
+        return app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult($analysisOverrides, $reviewOverrides));
+    }
+
+    private function assertFallbackSaved(ReviewReplyDraft $draft, string $expectedText): void
+    {
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertTrue($draft->metadata['ai_attempted']);
+        $this->assertFalse($draft->metadata['ai_failed']);
+        $this->assertTrue($draft->metadata['fallback_used']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('openai_5xx', $draft->metadata['fallback_reason']);
+        $this->assertStringContainsString($expectedText, $draft->draft_text);
     }
 
     private function enableAi(): void

@@ -136,7 +136,10 @@ class GreplioAuditReviewReplyCoverageCommand extends Command
             return ['bucket' => 'missing_suggestions', 'reason' => 'unanswered review has no reply draft'];
         }
 
-        if (($draft->metadata['ai_failed'] ?? false) === true || filled($draft->metadata['failure_reason'] ?? null) || $draft->publish_status === ReviewReplyPublishStatus::FAILED) {
+        if (
+            $draft->publish_status === ReviewReplyPublishStatus::FAILED
+            || (! filled($draft->draft_text) && (($draft->metadata['ai_failed'] ?? false) === true || filled($draft->metadata['failure_reason'] ?? null)))
+        ) {
             return ['bucket' => 'generation_failures', 'reason' => (string) ($draft->metadata['failure_reason'] ?? $draft->publish_blocked_reason ?? 'generation failed or fell back')];
         }
 

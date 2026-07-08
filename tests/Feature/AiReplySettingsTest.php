@@ -174,7 +174,8 @@ class AiReplySettingsTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
         $this->assertSame('rule_based_v1', $draft->source);
-        $this->assertSame('missing_model', $draft->metadata['failure_reason']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('missing_model', $draft->metadata['fallback_reason']);
         $this->assertTrue($draft->metadata['fallback_used']);
         Http::assertNothingSent();
     }
@@ -198,7 +199,8 @@ class AiReplySettingsTest extends FeatureTest
         $this->assertSame('rule_based_v1', $draft->source);
         $this->assertTrue($draft->requires_approval);
         $this->assertSame(ReviewReplyDraftStatus::NEEDS_APPROVAL, $draft->status);
-        $this->assertSame('ai_disabled_for_critical_risk', $draft->metadata['failure_reason']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('ai_disabled_for_critical_risk', $draft->metadata['fallback_reason']);
         Http::assertNothingSent();
     }
 
@@ -220,7 +222,8 @@ class AiReplySettingsTest extends FeatureTest
 
         $this->assertSame('rule_based_v1', $draft->source);
         $this->assertTrue($draft->requires_approval);
-        $this->assertSame('ai_disabled_for_high_risk', $draft->metadata['failure_reason']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame('ai_disabled_for_high_risk', $draft->metadata['fallback_reason']);
         Http::assertNothingSent();
     }
 
