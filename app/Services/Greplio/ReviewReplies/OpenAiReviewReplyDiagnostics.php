@@ -71,20 +71,30 @@ class OpenAiReviewReplyDiagnostics
 
     /**
      * @param  array<string, mixed>|null  $payload
-     * @return array{failure_reason: string, status: int, error_code: ?string, error_type: ?string, safe_message: ?string}
+     * @param  array<string, string|null>  $headers
+     * @return array{failure_reason: string, status: int, error_code: ?string, error_type: ?string, safe_message: ?string, retry_after: ?string, retryable: bool, message_classification: string}
      */
-    public function failureDiagnostics(int $status, ?array $payload): array
+    public function failureDiagnostics(int $status, ?array $payload, array $headers = []): array
     {
         $errorCode = data_get($payload, 'error.code');
         $errorType = data_get($payload, 'error.type');
         $errorMessage = data_get($payload, 'error.message');
+        $classification = $this->classifyStatusFailure(
+            $status,
+            is_string($errorCode) ? $errorCode : null,
+            is_string($errorType) ? $errorType : null,
+            is_string($errorMessage) ? $errorMessage : null,
+        );
 
         return [
-            'failure_reason' => $this->fallbackReasonForStatus($status),
+            'failure_reason' => $classification['failure_reason'],
             'status' => $status,
             'error_code' => is_string($errorCode) ? $this->safeErrorCode($errorCode) : null,
             'error_type' => is_string($errorType) ? $this->safeErrorCode($errorType) : null,
             'safe_message' => is_string($errorMessage) ? $this->safeErrorMessage($errorMessage) : null,
+            'retry_after' => $this->safeRetryAfter($headers['retry-after'] ?? $headers['Retry-After'] ?? null),
+            'retryable' => $classification['retryable'],
+            'message_classification' => $classification['message_classification'],
         ];
     }
 
@@ -120,6 +130,60 @@ class OpenAiReviewReplyDiagnostics
         };
     }
 
+    /**
+     * @return array{failure_reason: string, retryable: bool, message_classification: string}
+     */
+    public function classifyStatusFailure(int $status, ?string $errorCode = null, ?string $errorType = null, ?string $errorMessage = null): array
+    {
+        if ($status !== 429) {
+            return [
+                'failure_reason' => $this->fallbackReasonForStatus($status),
+                'retryable' => $status >= 500,
+                'message_classification' => $this->fallbackReasonForStatus($status),
+            ];
+        }
+
+        $haystack = str($errorCode.' '.$errorType.' '.$errorMessage)->lower();
+
+        if ($haystack->contains('insufficient_quota')) {
+            return [
+                'failure_reason' => 'openai_429_insufficient_quota',
+                'retryable' => false,
+                'message_classification' => 'insufficient_quota',
+            ];
+        }
+
+        if ($haystack->contains(['billing', 'usage limit', 'monthly spend', 'monthly budget', 'maximum monthly', 'run out of credits', 'consumed all your credits'])) {
+            return [
+                'failure_reason' => 'openai_429_billing_limit',
+                'retryable' => false,
+                'message_classification' => 'billing_limit',
+            ];
+        }
+
+        if ($haystack->contains(['rate_limit', 'rate limit', 'too many requests', 'requests per', 'tokens per'])) {
+            return [
+                'failure_reason' => 'openai_429_rate_limit',
+                'retryable' => true,
+                'message_classification' => 'rate_limit',
+            ];
+        }
+
+        if ($haystack->contains('quota')) {
+            return [
+                'failure_reason' => 'openai_429_insufficient_quota',
+                'retryable' => false,
+                'message_classification' => 'insufficient_quota',
+            ];
+        }
+
+        return [
+            'failure_reason' => 'openai_429_unknown',
+            'retryable' => true,
+            'message_classification' => 'unknown_429',
+        ];
+    }
+
     public function connectionFailureReason(ConnectionException $exception): string
     {
         $message = str($exception->getMessage())->lower();
@@ -149,5 +213,18 @@ class OpenAiReviewReplyDiagnostics
         $message = preg_replace('/\s+/', ' ', $message) ?? $message;
 
         return trim(str($message)->limit(200, '')->toString());
+    }
+
+    public function safeRetryAfter(?string $value): ?string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        return str($value)
+            ->replaceMatches('/[^a-zA-Z0-9,.:+\- ]/', '')
+            ->limit(80, '')
+            ->trim()
+            ->toString();
     }
 }

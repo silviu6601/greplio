@@ -14,6 +14,10 @@ class OpenAiReviewReplyGenerationException extends RuntimeException
         public readonly ?string $safeMessage = null,
         public readonly ?array $responseShape = null,
         public readonly array $unsupportedTerms = [],
+        public readonly ?string $retryAfter = null,
+        public readonly bool $retryable = false,
+        public readonly ?string $messageClassification = null,
+        public readonly int $attempts = 1,
     ) {
         parent::__construct($fallbackReason);
     }

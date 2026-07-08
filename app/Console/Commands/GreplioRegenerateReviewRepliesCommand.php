@@ -12,20 +12,30 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('greplio:regenerate-review-replies {--tenant=} {--location-id=} {--only-failing-quality} {--only-missing} {--dry-run}')]
+#[Signature('greplio:regenerate-review-replies {--tenant=} {--location-id=} {--only-failing-quality} {--only-missing} {--only-failed} {--failed-reason=} {--dry-run}')]
 #[Description('Regenerate low-quality AI review reply drafts without touching published or manually edited drafts.')]
 class GreplioRegenerateReviewRepliesCommand extends Command
 {
     public function handle(ReviewReplyDraftService $reviewReplyDraftService): int
     {
-        if ((bool) $this->option('only-failing-quality') && (bool) $this->option('only-missing')) {
-            $this->error('Use either --only-failing-quality or --only-missing, not both.');
+        $exclusiveOptions = array_filter([
+            'only-failing-quality' => (bool) $this->option('only-failing-quality'),
+            'only-missing' => (bool) $this->option('only-missing'),
+            'only-failed' => (bool) $this->option('only-failed'),
+        ]);
+
+        if (count($exclusiveOptions) > 1) {
+            $this->error('Use only one of --only-failing-quality, --only-missing, or --only-failed.');
 
             return self::INVALID;
         }
 
         if ((bool) $this->option('only-missing')) {
             return $this->regenerateMissing($reviewReplyDraftService);
+        }
+
+        if ((bool) $this->option('only-failed')) {
+            return $this->regenerateFailed($reviewReplyDraftService);
         }
 
         $query = ReviewReplyDraft::query()
@@ -112,6 +122,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 }
 
                 $regenerated++;
+                $this->batchDelay();
             }
         });
 
@@ -181,6 +192,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 }
 
                 $regenerated++;
+                $this->batchDelay();
             }
         });
 
@@ -190,5 +202,129 @@ class GreplioRegenerateReviewRepliesCommand extends Command
         $this->info("Reviews skipped: {$skipped}");
 
         return self::SUCCESS;
+    }
+
+    private function regenerateFailed(ReviewReplyDraftService $reviewReplyDraftService): int
+    {
+        $query = ReviewReplyDraft::query()
+            ->with(['review', 'analysisResult', 'events'])
+            ->where(function ($query): void {
+                $query->where('metadata->ai_failed', true)
+                    ->orWhereNotNull('metadata->failure_reason')
+                    ->orWhere('publish_status', ReviewReplyPublishStatus::FAILED);
+            })
+            ->whereNotIn('status', [
+                ReviewReplyDraftStatus::REJECTED,
+                ReviewReplyDraftStatus::ARCHIVED,
+            ])
+            ->where(function ($query): void {
+                $query->whereNull('publish_status')
+                    ->orWhereNotIn('publish_status', [
+                        ReviewReplyPublishStatus::PUBLISHED,
+                        ReviewReplyPublishStatus::PUBLISH_BLOCKED,
+                    ]);
+            })
+            ->whereDoesntHave('events', function ($query): void {
+                $query->where('event_type', ReviewReplyDraftEventType::DRAFT_EDITED);
+            })
+            ->orderBy('id');
+
+        if (filled($this->option('tenant'))) {
+            $query->where('tenant_id', (int) $this->option('tenant'));
+        }
+
+        if (filled($this->option('location-id'))) {
+            $query->where('location_id', (int) $this->option('location-id'));
+        }
+
+        if (filled($this->option('failed-reason'))) {
+            $query->where('metadata->failure_reason', (string) $this->option('failed-reason'));
+        }
+
+        $considered = 0;
+        $matched = 0;
+        $regenerated = 0;
+        $skipped = 0;
+
+        $query->chunkById(50, function ($drafts) use ($reviewReplyDraftService, &$considered, &$matched, &$regenerated, &$skipped): void {
+            foreach ($drafts as $draft) {
+                $considered++;
+                $reason = (string) ($draft->metadata['failure_reason'] ?? $draft->publish_blocked_reason ?? 'generation_failed');
+                $review = $draft->review;
+
+                if ($review === null) {
+                    $skipped++;
+                    $this->line(sprintf('Review %d skipped: missing review record', $draft->review_id));
+
+                    continue;
+                }
+
+                if ($this->reviewHasOwnerAnswer($review)) {
+                    $skipped++;
+                    $this->line(sprintf('Review %d skipped: owner reply already present', $review->id));
+
+                    continue;
+                }
+
+                $matched++;
+                $retryability = $this->retryableFailureReason($reason) ? 'retryable' : 'non-retryable';
+                $this->line(sprintf(
+                    'Review %d selected: failed generation reason %s (%s)',
+                    $review->id,
+                    $reason,
+                    $retryability,
+                ));
+
+                if ($this->option('dry-run')) {
+                    continue;
+                }
+
+                if ($draft->analysisResult !== null) {
+                    $updatedDraft = $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($draft->analysisResult, true);
+                } else {
+                    $updatedDraft = $reviewReplyDraftService->createDraftForReview($review, ['force' => true]);
+                }
+
+                if ($updatedDraft === null) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                $regenerated++;
+                $this->batchDelay();
+            }
+        });
+
+        $this->info("Failed drafts considered: {$considered}");
+        $this->info("Failed eligible drafts matched: {$matched}");
+        $this->info("Failed drafts regenerated: {$regenerated}");
+        $this->info("Failed drafts skipped: {$skipped}");
+
+        return self::SUCCESS;
+    }
+
+    private function reviewHasOwnerAnswer(Review $review): bool
+    {
+        return $review->has_owner_answer
+            || $review->is_answered
+            || filled($review->owner_answer)
+            || filled($review->owner_reply_text);
+    }
+
+    private function retryableFailureReason(string $reason): bool
+    {
+        return in_array($reason, ['openai_429_rate_limit', 'openai_429_unknown', 'openai_5xx', 'openai_timeout', 'openai_network_error'], true);
+    }
+
+    private function batchDelay(): void
+    {
+        $delayMs = (int) config('services.greplio.openai_reply_batch_delay_ms', 0);
+
+        if ($delayMs <= 0) {
+            return;
+        }
+
+        usleep(min($delayMs, 60000) * 1000);
     }
 }

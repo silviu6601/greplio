@@ -723,6 +723,10 @@ class ReviewReplyDraftService
                 'openai_error_type' => $failureDiagnostics['openai_error_type'],
                 'openai_safe_message' => $failureDiagnostics['openai_safe_message'],
                 'openai_response_shape' => $failureDiagnostics['openai_response_shape'],
+                'openai_retry_after' => $failureDiagnostics['openai_retry_after'],
+                'openai_retryable' => $failureDiagnostics['openai_retryable'],
+                'openai_message_classification' => $failureDiagnostics['openai_message_classification'],
+                'openai_attempts' => $failureDiagnostics['openai_attempts'],
                 'unsupported_terms' => $failureDiagnostics['unsupported_terms'],
                 'soft_unsupported_terms' => $groundingDiagnostics['soft_unsupported_terms'],
                 'grounding_warnings' => $groundingDiagnostics['grounding_warnings'],
@@ -754,6 +758,10 @@ class ReviewReplyDraftService
                 'openai_error_type' => $failureDiagnostics['openai_error_type'],
                 'openai_safe_message' => $failureDiagnostics['openai_safe_message'],
                 'openai_response_shape' => $failureDiagnostics['openai_response_shape'],
+                'openai_retry_after' => $failureDiagnostics['openai_retry_after'],
+                'openai_retryable' => $failureDiagnostics['openai_retryable'],
+                'openai_message_classification' => $failureDiagnostics['openai_message_classification'],
+                'openai_attempts' => $failureDiagnostics['openai_attempts'],
                 'unsupported_terms' => $failureDiagnostics['unsupported_terms'],
                 'seo_terms_used' => $groundingDiagnostics['seo_terms_used'],
                 'soft_unsupported_terms' => $groundingDiagnostics['soft_unsupported_terms'],
@@ -1100,7 +1108,7 @@ class ReviewReplyDraftService
     }
 
     /**
-     * @return array{failure_reason: ?string, openai_status: ?int, openai_error_code: ?string, openai_error_type: ?string, openai_safe_message: ?string, openai_response_shape: ?array<string, mixed>, unsupported_terms: array<int, string>}
+     * @return array{failure_reason: ?string, openai_status: ?int, openai_error_code: ?string, openai_error_type: ?string, openai_safe_message: ?string, openai_response_shape: ?array<string, mixed>, openai_retry_after: ?string, openai_retryable: bool, openai_message_classification: ?string, openai_attempts: int, unsupported_terms: array<int, string>}
      */
     private function safeFailureDiagnostics(?Throwable $exception): array
     {
@@ -1112,6 +1120,10 @@ class ReviewReplyDraftService
                 'openai_error_type' => null,
                 'openai_safe_message' => null,
                 'openai_response_shape' => null,
+                'openai_retry_after' => null,
+                'openai_retryable' => false,
+                'openai_message_classification' => null,
+                'openai_attempts' => 0,
                 'unsupported_terms' => [],
             ];
         }
@@ -1124,6 +1136,10 @@ class ReviewReplyDraftService
                 'openai_error_type' => $exception->errorType,
                 'openai_safe_message' => $exception->safeMessage,
                 'openai_response_shape' => $exception->responseShape,
+                'openai_retry_after' => $exception->retryAfter,
+                'openai_retryable' => $exception->retryable,
+                'openai_message_classification' => $exception->messageClassification,
+                'openai_attempts' => $exception->attempts,
                 'unsupported_terms' => $exception->unsupportedTerms,
             ];
         }
@@ -1139,6 +1155,10 @@ class ReviewReplyDraftService
             'openai_error_type' => null,
             'openai_safe_message' => $this->safeText($exception->getMessage()),
             'openai_response_shape' => null,
+            'openai_retry_after' => null,
+            'openai_retryable' => false,
+            'openai_message_classification' => null,
+            'openai_attempts' => 1,
             'unsupported_terms' => [],
         ];
     }
@@ -1975,7 +1995,7 @@ class ReviewReplyDraftService
         return match ($languageCode) {
             'ro' => $negativeDetail !== null && $businessName !== null ? 'Mulțumim pentru feedback despre '.$businessName.'. Ne pare rău pentru '.$negativeDetail.'.' : ($businessName !== null ? 'Mulțumim pentru feedback despre '.$businessName.'. Ne pare rău că nu am lăsat o impresie mai bună.' : 'Mulțumim pentru feedback. Ne pare rău că nu am lăsat o impresie mai bună.'),
             'es' => $negativeDetail !== null && $businessName !== null ? 'Gracias por sus comentarios sobre '.$businessName.'. Lamentamos lo ocurrido con '.$negativeDetail.'.' : ($businessName !== null ? 'Gracias por sus comentarios sobre '.$businessName.'. Lamentamos no haber dejado una mejor impresión.' : 'Gracias por sus comentarios. Lamentamos no haber dejado una mejor impresión.'),
-            'fr' => $negativeDetail !== null && $businessName !== null ? 'Merci pour votre retour sur '.$businessName.'. Nous sommes désolés pour '.$negativeDetail.'.' : ($businessName !== null ? 'Merci pour votre retour sur '.$businessName.". Nous sommes désolés de ne pas avoir laissé une meilleure impression." : "Merci pour votre retour. Nous sommes désolés de ne pas avoir laissé une meilleure impression."),
+            'fr' => $negativeDetail !== null && $businessName !== null ? 'Merci pour votre retour sur '.$businessName.'. Nous sommes désolés pour '.$negativeDetail.'.' : ($businessName !== null ? 'Merci pour votre retour sur '.$businessName.'. Nous sommes désolés de ne pas avoir laissé une meilleure impression.' : 'Merci pour votre retour. Nous sommes désolés de ne pas avoir laissé une meilleure impression.'),
             'de' => $negativeDetail !== null && $businessName !== null ? 'Vielen Dank für Ihr Feedback zu '.$businessName.'. Es tut uns leid wegen '.$negativeDetail.'.' : ($businessName !== null ? 'Vielen Dank für Ihr Feedback zu '.$businessName.'. Es tut uns leid, dass wir keinen besseren Eindruck hinterlassen haben.' : 'Vielen Dank für Ihr Feedback. Es tut uns leid, dass wir keinen besseren Eindruck hinterlassen haben.'),
             'pt' => $negativeDetail !== null && $businessName !== null ? 'Obrigado pelo feedback sobre '.$businessName.'. Lamentamos o problema com '.$negativeDetail.'.' : ($businessName !== null ? 'Obrigado pelo feedback sobre '.$businessName.'. Lamentamos não ter deixado uma impressão melhor.' : 'Obrigado pelo feedback. Lamentamos não ter deixado uma impressão melhor.'),
             default => $negativeDetail !== null && $businessName !== null ? 'Thank you for the feedback about '.$businessName.'. We are sorry about the '.$negativeDetail.'.' : ($businessName !== null ? 'Thank you for the feedback about '.$businessName.'. We are sorry we did not leave a better impression.' : 'Thank you for the feedback. We are sorry we did not leave a better impression.'),
@@ -2063,6 +2083,10 @@ class ReviewReplyDraftService
             'openai_error_type' => $generationMetadata['openai_error_type'],
             'openai_safe_message' => $generationMetadata['openai_safe_message'],
             'openai_response_shape' => $generationMetadata['openai_response_shape'],
+            'openai_retry_after' => $generationMetadata['openai_retry_after'],
+            'openai_retryable' => $generationMetadata['openai_retryable'],
+            'openai_message_classification' => $generationMetadata['openai_message_classification'],
+            'openai_attempts' => $generationMetadata['openai_attempts'],
             'unsupported_terms' => $generationMetadata['unsupported_terms'],
             'seo_terms_used' => $generationMetadata['seo_terms_used'],
             'soft_unsupported_terms' => $generationMetadata['soft_unsupported_terms'],

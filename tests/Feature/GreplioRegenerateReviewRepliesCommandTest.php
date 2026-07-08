@@ -235,6 +235,119 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
         $this->assertSame(ReviewReplyDraftStatus::REJECTED, $blocked->fresh()->status);
     }
 
+    public function test_regeneration_only_failed_selects_failed_eligible_reviews(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $failed = $this->failedDraft($tenant->id, $location->id, 'openai_429_rate_limit');
+        $notFailed = $this->lowQualityDraft($tenant->id, $location->id);
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--only-failed' => true,
+            '--dry-run' => true,
+        ])->expectsOutputToContain("Review {$failed->review_id} selected: failed generation reason openai_429_rate_limit (retryable)")
+            ->expectsOutputToContain('Failed eligible drafts matched: 1')
+            ->assertSuccessful();
+
+        $this->assertSame(
+            "Thank you for the kind review. We're glad you enjoyed your experience.",
+            $failed->fresh()->draft_text,
+        );
+        $this->assertSame(
+            "Thank you for the kind review. We're glad you enjoyed your experience.",
+            $notFailed->fresh()->draft_text,
+        );
+    }
+
+    public function test_regeneration_only_failed_filters_by_failed_reason(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $rateLimit = $this->failedDraft($tenant->id, $location->id, 'openai_429_rate_limit');
+        $quota = $this->failedDraft($tenant->id, $location->id, 'openai_429_insufficient_quota');
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--only-failed' => true,
+            '--failed-reason' => 'openai_429_rate_limit',
+            '--dry-run' => true,
+        ])->expectsOutputToContain("Review {$rateLimit->review_id} selected: failed generation reason openai_429_rate_limit (retryable)")
+            ->doesntExpectOutputToContain("Review {$quota->review_id} selected")
+            ->expectsOutputToContain('Failed eligible drafts matched: 1')
+            ->assertSuccessful();
+    }
+
+    public function test_regeneration_only_failed_skips_answered_published_manual_and_blocked_reviews(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $candidate = $this->failedDraft($tenant->id, $location->id, 'openai_429_rate_limit');
+        $answered = $this->failedDraft($tenant->id, $location->id, 'openai_429_rate_limit');
+        $answered->review->update([
+            'is_answered' => true,
+            'has_owner_answer' => true,
+            'owner_reply_text' => 'Thanks.',
+        ]);
+        $published = $this->failedDraft($tenant->id, $location->id, 'openai_429_rate_limit', [
+            'publish_status' => ReviewReplyPublishStatus::PUBLISHED,
+        ]);
+        $manual = $this->failedDraft($tenant->id, $location->id, 'openai_429_rate_limit');
+        ReviewReplyDraftEvent::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_reply_draft_id' => $manual->id,
+            'review_id' => $manual->review_id,
+            'event_type' => ReviewReplyDraftEventType::DRAFT_EDITED,
+        ]);
+        $blocked = $this->failedDraft($tenant->id, $location->id, 'openai_429_rate_limit', [
+            'status' => ReviewReplyDraftStatus::REJECTED,
+        ]);
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--only-failed' => true,
+        ])->expectsOutputToContain('Failed eligible drafts matched: 1')
+            ->assertSuccessful();
+
+        $this->assertNotSame(
+            "Thank you for the kind review. We're glad you enjoyed your experience.",
+            $candidate->fresh()->draft_text,
+        );
+        $this->assertSame('openai_429_rate_limit', $answered->fresh()->metadata['failure_reason']);
+        $this->assertSame(ReviewReplyPublishStatus::PUBLISHED, $published->fresh()->publish_status);
+        $this->assertSame('openai_429_rate_limit', $manual->fresh()->metadata['failure_reason']);
+        $this->assertSame(ReviewReplyDraftStatus::REJECTED, $blocked->fresh()->status);
+    }
+
+    public function test_coverage_audit_groups_failures_and_suggests_retry_command(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $this->failedDraft($tenant->id, $location->id, 'openai_429_rate_limit');
+        $this->failedDraft($tenant->id, $location->id, 'openai_429_insufficient_quota');
+
+        $this->artisan('greplio:audit-review-reply-coverage', [
+            '--tenant' => $tenant->id,
+        ])->expectsOutputToContain('Generation Failures: 2')
+            ->expectsOutputToContain('- openai_429_insufficient_quota: 1 (non-retryable)')
+            ->expectsOutputToContain('- openai_429_rate_limit: 1 (retryable)')
+            ->expectsOutputToContain("php artisan greplio:regenerate-review-replies --tenant={$tenant->id} --only-failed --failed-reason=openai_429_rate_limit --dry-run")
+            ->assertSuccessful();
+    }
+
     private function lowQualityDraft(int $tenantId, int $locationId, array $draftOverrides = []): ReviewReplyDraft
     {
         $review = Review::factory()->create([
@@ -269,6 +382,20 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             'generator_slug' => 'openai_v2',
             'metadata' => [
                 'ai_attempted' => true,
+            ],
+        ], $draftOverrides));
+    }
+
+    private function failedDraft(int $tenantId, int $locationId, string $reason, array $draftOverrides = []): ReviewReplyDraft
+    {
+        return $this->lowQualityDraft($tenantId, $locationId, array_merge([
+            'source' => 'rule_based_v1',
+            'generator_slug' => 'rule_based_v1',
+            'metadata' => [
+                'ai_attempted' => true,
+                'ai_failed' => true,
+                'fallback_used' => true,
+                'failure_reason' => $reason,
             ],
         ], $draftOverrides));
     }

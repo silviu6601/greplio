@@ -4,6 +4,7 @@ namespace App\Services\Greplio\ReviewReplies;
 
 use App\Services\Greplio\ReviewReplies\Contracts\ReviewReplyGeneratorInterface;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -37,41 +38,22 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         $promptVersion = (string) ($input->aiPromptVersion ?: config('services.greplio.ai_reply_prompt_version', 'v1'));
         $maxOutputTokens = $this->maxOutputTokens($input);
         $reasoningEffort = $this->reasoningEffort($input);
+        $timeout = $this->timeout();
+        $connectTimeout = $this->connectTimeout();
+        $maxAttempts = $this->maxAttempts();
+        $attemptsUsed = 0;
 
         try {
-            $response = Http::withToken((string) $this->diagnostics->apiKey())
-                ->acceptJson()
-                ->asJson()
-                ->connectTimeout(5)
-                ->timeout(20)
-                ->post($this->diagnostics->endpoint('/responses'), [
-                    'model' => $model,
-                    'instructions' => $this->systemPrompt($input),
-                    'input' => $this->userPrompt($input),
-                    'reasoning' => [
-                        'effort' => $reasoningEffort,
-                    ],
-                    'max_output_tokens' => $maxOutputTokens,
-                ]);
-
-            $payload = $response->json();
-            $payload = is_array($payload) ? $payload : null;
-
-            if ($response->failed()) {
-                $diagnostics = $this->diagnostics->failureDiagnostics($response->status(), $payload);
-                $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics);
-
-                throw new OpenAiReviewReplyGenerationException(
-                    fallbackReason: $diagnostics['failure_reason'],
-                    status: $diagnostics['status'],
-                    errorCode: $diagnostics['error_code'],
-                    errorType: $diagnostics['error_type'],
-                    safeMessage: $diagnostics['safe_message'],
-                );
-            }
+            $response = $this->postWithRetry($input, $model, $promptVersion, $startedAt, $maxOutputTokens, $reasoningEffort, $timeout, $connectTimeout, $maxAttempts, $attemptsUsed);
         } catch (ConnectionException $exception) {
             $diagnostics = $this->diagnostics->exceptionDiagnostics($exception);
-            $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics);
+            $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics, [
+                'max_output_tokens' => $maxOutputTokens,
+                'reasoning_effort' => $reasoningEffort,
+                'timeout' => $timeout,
+                'connect_timeout' => $connectTimeout,
+                'attempts' => max(1, $attemptsUsed),
+            ]);
 
             throw new OpenAiReviewReplyGenerationException(
                 fallbackReason: $diagnostics['failure_reason'],
@@ -86,7 +68,13 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             }
 
             $diagnostics = $this->diagnostics->exceptionDiagnostics($exception);
-            $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics);
+            $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics, [
+                'max_output_tokens' => $maxOutputTokens,
+                'reasoning_effort' => $reasoningEffort,
+                'timeout' => $timeout,
+                'connect_timeout' => $connectTimeout,
+                'attempts' => max(1, $attemptsUsed),
+            ]);
 
             throw new OpenAiReviewReplyGenerationException(
                 fallbackReason: $diagnostics['failure_reason'],
@@ -110,7 +98,13 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
                 'safe_message' => 'OpenAI returned an incomplete response.',
                 'response_shape' => $responseShape,
             ];
-            $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics);
+            $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics, [
+                'max_output_tokens' => $maxOutputTokens,
+                'reasoning_effort' => $reasoningEffort,
+                'timeout' => $timeout,
+                'connect_timeout' => $connectTimeout,
+                'attempts' => max(1, $attemptsUsed),
+            ]);
 
             throw new OpenAiReviewReplyGenerationException(
                 fallbackReason: $failureReason,
@@ -134,7 +128,13 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
                 'safe_message' => 'OpenAI returned an empty text response.',
                 'response_shape' => $responseShape,
             ];
-            $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics);
+            $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics, [
+                'max_output_tokens' => $maxOutputTokens,
+                'reasoning_effort' => $reasoningEffort,
+                'timeout' => $timeout,
+                'connect_timeout' => $connectTimeout,
+                'attempts' => max(1, $attemptsUsed),
+            ]);
 
             throw new OpenAiReviewReplyGenerationException(
                 fallbackReason: 'openai_empty_response',
@@ -151,6 +151,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             'max_output_tokens' => $maxOutputTokens,
             'reasoning_effort' => $reasoningEffort,
             'token_usage' => $this->tokenUsage(is_array($payload) ? $payload : null),
+            'attempts' => max(1, $attemptsUsed),
         ]));
 
         return new ReviewReplyGenerationResult(
@@ -164,6 +165,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
                 'api' => 'responses',
                 'max_output_tokens' => $maxOutputTokens,
                 'reasoning_effort' => $reasoningEffort,
+                'attempts' => max(1, $attemptsUsed),
                 'seo_mode' => $input->seoMode,
             ],
         );
@@ -176,7 +178,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         return implode("\n", [
             'You write public replies to Google reviews for a multi-location business.',
             "Write one short public reply under {$maxLength} characters.",
-            'Use 2-4 sentences max. Plain text only. No markdown.',
+            'Use natural sentence variation. Plain text only. No markdown.',
             'Sound like a real human business owner or manager: warm, concise, conversational, not marketing copy.',
             'Reply in the exact expected review language from review_analysis.language. Do not switch languages.',
             'Preserve diacritics and place names exactly as provided in preserve_terms, business name, city, and location context. If you use one of those terms, copy it exactly.',
@@ -193,10 +195,12 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             'Never ask for review removal, review changes, or offer compensation, discounts, incentives, or gifts.',
             'Do not mention SEO, AI, prompts, internal analysis, sentiment, risk scores, hashtags, URLs, refunds, compensation, guarantees, legal admissions, medical/legal advice, or private personal data.',
             'If style_hints are present, learn the preferred length and tone from them without copying any example opening verbatim.',
+            'Length guidance: rating-only positive usually 1 sentence; rating-only negative usually 1-2 sentences; positive written reviews usually 1-3 sentences; mixed or negative written reviews usually 2-4 sentences when needed.',
+            'Long detailed reviews may deserve a slightly longer reply if it helps the customer, but stay concise.',
             'If review_mode is rating_only_positive, keep the reply short and generic. Do not invent visit details.',
             'If review_mode is rating_only_negative, apologize briefly and invite the customer to share more detail. Do not guess the issue.',
             'If review_mode is positive_written, thank the customer and echo one or two supported details.',
-            'If review_mode is negative_written, acknowledge the actual complaint and invite follow-up when appropriate without promising investigation or compensation.',
+            'If review_mode is negative_written, acknowledge the actual complaint and include a polite follow-up line when appropriate without promising investigation or compensation.',
             'If review_mode is mixed_written, thank them for the positive point and acknowledge the issue in the same reply.',
             'Never use the phrase "Needs approval".',
             'For risky or negative reviews, acknowledge the feedback without admitting fault and suggest the right team or channel can review it.',
@@ -206,9 +210,24 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     private function maxOutputTokens(ReviewReplyGenerationInput $input): int
     {
-        $configuredTokens = $input->aiMaxOutputTokens ?? (int) config('services.greplio.openai_reply_max_output_tokens', 800);
+        $configuredTokens = $input->aiMaxOutputTokens ?? (int) config('services.greplio.openai_reply_max_output_tokens', 450);
 
-        return max(300, min(900, $configuredTokens > 0 ? $configuredTokens : 800));
+        return max(250, min(700, $configuredTokens > 0 ? $configuredTokens : 450));
+    }
+
+    private function timeout(): int
+    {
+        return max(5, min(60, (int) config('services.greplio.openai_reply_timeout', 20)));
+    }
+
+    private function connectTimeout(): int
+    {
+        return max(2, min(20, (int) config('services.greplio.openai_reply_connect_timeout', 5)));
+    }
+
+    private function maxAttempts(): int
+    {
+        return max(1, min(4, (int) config('services.greplio.openai_reply_max_attempts', 3)));
     }
 
     private function reasoningEffort(ReviewReplyGenerationInput $input): string
@@ -443,11 +462,12 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
     }
 
     /**
-     * @param  array{failure_reason: string, status: ?int, error_code: ?string, error_type?: ?string, safe_message: ?string, response_shape?: ?array<string, mixed>}  $diagnostics
+     * @param  array{failure_reason: string, status: ?int, error_code: ?string, error_type?: ?string, safe_message: ?string, response_shape?: ?array<string, mixed>, retry_after?: ?string, retryable?: bool, message_classification?: ?string}  $diagnostics
+     * @param  array<string, mixed>  $extra
      */
-    private function logFailure(ReviewReplyGenerationInput $input, string $model, string $promptVersion, float $startedAt, array $diagnostics): void
+    private function logFailure(ReviewReplyGenerationInput $input, string $model, string $promptVersion, float $startedAt, array $diagnostics, array $extra = []): void
     {
-        Log::warning('AI review reply draft generation failed.', $this->logContext($input, $model, $promptVersion, $startedAt, [
+        Log::warning('AI review reply draft generation failed.', $this->logContext($input, $model, $promptVersion, $startedAt, array_merge([
             'success' => false,
             'failure_reason' => $diagnostics['failure_reason'],
             'status' => $diagnostics['status'],
@@ -455,6 +475,132 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             'error_type' => $diagnostics['error_type'] ?? null,
             'safe_message' => $diagnostics['safe_message'],
             'response_shape' => $diagnostics['response_shape'] ?? null,
-        ]));
+            'retry_after' => $diagnostics['retry_after'] ?? null,
+            'retryable' => $diagnostics['retryable'] ?? false,
+            'message_classification' => $diagnostics['message_classification'] ?? null,
+        ], $extra)));
+    }
+
+    private function postWithRetry(ReviewReplyGenerationInput $input, string $model, string $promptVersion, float $startedAt, int $maxOutputTokens, string $reasoningEffort, int $timeout, int $connectTimeout, int $maxAttempts, int &$attemptsUsed): Response
+    {
+        $lastDiagnostics = null;
+
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+            $attemptsUsed = $attempt;
+            $response = Http::withToken((string) $this->diagnostics->apiKey())
+                ->acceptJson()
+                ->asJson()
+                ->connectTimeout($connectTimeout)
+                ->timeout($timeout)
+                ->post($this->diagnostics->endpoint('/responses'), [
+                    'model' => $model,
+                    'instructions' => $this->systemPrompt($input),
+                    'input' => $this->userPrompt($input),
+                    'reasoning' => [
+                        'effort' => $reasoningEffort,
+                    ],
+                    'max_output_tokens' => $maxOutputTokens,
+                ]);
+
+            $payload = $response->json();
+            $payload = is_array($payload) ? $payload : null;
+
+            if (! $response->failed()) {
+                return $response;
+            }
+
+            $diagnostics = $this->diagnostics->failureDiagnostics(
+                $response->status(),
+                $payload,
+                [
+                    'Retry-After' => $response->header('Retry-After'),
+                    'retry-after' => $response->header('retry-after'),
+                ],
+            );
+            $lastDiagnostics = $diagnostics;
+            $retryDelayMs = $this->retryDelayMs($attempt, $diagnostics['retry_after'] ?? null);
+            $willRetry = $diagnostics['retryable'] && $attempt < $maxAttempts;
+
+            $this->logFailure($input, $model, $promptVersion, $startedAt, $diagnostics, [
+                'max_output_tokens' => $maxOutputTokens,
+                'reasoning_effort' => $reasoningEffort,
+                'timeout' => $timeout,
+                'connect_timeout' => $connectTimeout,
+                'attempt' => $attempt,
+                'attempts' => $attemptsUsed,
+                'max_attempts' => $maxAttempts,
+                'retry_delay_ms' => $willRetry ? $retryDelayMs : null,
+                'will_retry' => $willRetry,
+            ]);
+
+            if (! $willRetry) {
+                break;
+            }
+
+            $this->sleepForRetry($retryDelayMs);
+        }
+
+        $diagnostics = $lastDiagnostics ?? [
+            'failure_reason' => 'openai_unknown_error',
+            'status' => null,
+            'error_code' => null,
+            'error_type' => null,
+            'safe_message' => 'OpenAI request failed.',
+            'retry_after' => null,
+            'retryable' => false,
+            'message_classification' => 'unknown',
+        ];
+
+        throw new OpenAiReviewReplyGenerationException(
+            fallbackReason: $diagnostics['failure_reason'],
+            status: $diagnostics['status'],
+            errorCode: $diagnostics['error_code'],
+            errorType: $diagnostics['error_type'],
+            safeMessage: $diagnostics['safe_message'],
+            retryAfter: $diagnostics['retry_after'],
+            retryable: $diagnostics['retryable'],
+            messageClassification: $diagnostics['message_classification'],
+            attempts: $attemptsUsed,
+        );
+    }
+
+    private function retryDelayMs(int $attempt, ?string $retryAfter): int
+    {
+        $maxDelayMs = max(1000, (int) config('services.greplio.openai_reply_retry_max_delay_ms', 30000));
+        $retryAfterSeconds = $this->retryAfterSeconds($retryAfter);
+
+        if ($retryAfterSeconds !== null) {
+            return min($maxDelayMs, max(1000, $retryAfterSeconds * 1000));
+        }
+
+        $baseDelayMs = max(100, (int) config('services.greplio.openai_reply_retry_base_delay_ms', 750));
+        $exponentialMs = $baseDelayMs * (2 ** max(0, $attempt - 1));
+        $jitterMs = random_int(0, (int) max(100, $baseDelayMs / 2));
+
+        return min($maxDelayMs, $exponentialMs + $jitterMs);
+    }
+
+    private function retryAfterSeconds(?string $retryAfter): ?int
+    {
+        if (! is_string($retryAfter) || trim($retryAfter) === '') {
+            return null;
+        }
+
+        if (is_numeric($retryAfter)) {
+            return max(0, (int) ceil((float) $retryAfter));
+        }
+
+        $timestamp = strtotime($retryAfter);
+
+        return $timestamp === false ? null : max(0, $timestamp - time());
+    }
+
+    private function sleepForRetry(int $delayMs): void
+    {
+        if (! (bool) config('services.greplio.openai_reply_retry_sleep', true)) {
+            return;
+        }
+
+        usleep($delayMs * 1000);
     }
 }

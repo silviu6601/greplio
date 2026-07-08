@@ -514,11 +514,13 @@ class ReviewReplyQualityEvaluator
             return false;
         }
 
-        if ((bool) data_get($input->localKeywordPlan, 'allow_city_mention', false)) {
+        $cityMentions = preg_match_all('/'.preg_quote($input->city, '/').'/iu', $reply);
+
+        if ($cityMentions <= 1) {
             return false;
         }
 
-        return true;
+        return ! (bool) data_get($input->localKeywordPlan, 'allow_city_mention', false);
     }
 
     /**

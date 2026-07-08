@@ -736,6 +736,29 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertGreaterThanOrEqual(75, $evaluation->score);
     }
 
+    public function test_evaluator_does_not_reject_good_reply_only_because_slightly_longer(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'negative',
+            'risk_level' => 'medium',
+            'risk_score' => 45,
+            'topics' => ['wait_time'],
+            'complaint_categories' => ['wait_time'],
+        ], [
+            'rating' => 2,
+            'review_text' => 'The wait time was too long.',
+        ]);
+        $result->location->update(['name' => 'Greplio Cafe']);
+
+        $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
+            $result->review->refresh(),
+            $result->refresh(),
+            'Thank you for sharing this feedback about Greplio Cafe. We are sorry the wait time was longer than expected. Your comments help us understand where the visit missed the mark. Please contact our team if you would like to share more detail.',
+        );
+
+        $this->assertTrue($evaluation->passed);
+    }
+
     public function test_evaluator_passes_safe_rating_only_reply(): void
     {
         $result = $this->analysisResult([
@@ -813,7 +836,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertContains('keyword_stuffing', $evaluation->reasons);
     }
 
-    public function test_evaluator_fails_forced_city_usage(): void
+    public function test_evaluator_does_not_reject_natural_city_usage_once(): void
     {
         $result = $this->analysisResult([
             'sentiment' => 'positive',
@@ -837,8 +860,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
             'Thank you for the kind review of Greplio Cafe in Austin. We are glad the coffee stood out.',
         );
 
-        $this->assertFalse($evaluation->passed);
-        $this->assertContains('forced_location', $evaluation->reasons);
+        $this->assertTrue($evaluation->passed);
+        $this->assertNotContains('forced_location', $evaluation->reasons);
     }
 
     public function test_evaluator_fails_wrong_language_and_returns_rewrite_instruction(): void

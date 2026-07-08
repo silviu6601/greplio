@@ -32,18 +32,28 @@ class GreplioAuditReviewReplyCoverageCommand extends Command
             'blocked_skipped' => 0,
             'generation_failures' => 0,
         ];
+        $failuresByReason = [];
         $examples = [];
 
         Review::query()
             ->with(['location', 'latestAnalysisResult', 'replyDrafts.events'])
             ->where('tenant_id', (int) $this->option('tenant'))
             ->orderBy('id')
-            ->chunkById(100, function ($reviews) use (&$counts, &$examples): void {
+            ->chunkById(100, function ($reviews) use (&$counts, &$failuresByReason, &$examples): void {
                 foreach ($reviews as $review) {
                     $counts['total_reviews']++;
                     $draft = $review->replyDrafts->sortByDesc('id')->first();
                     $classification = $this->classify($review, $draft);
                     $counts[$classification['bucket']]++;
+
+                    if ($classification['bucket'] === 'generation_failures') {
+                        $reason = $classification['reason'];
+                        $failuresByReason[$reason] ??= [
+                            'count' => 0,
+                            'retryable' => $this->retryableFailureReason($reason),
+                        ];
+                        $failuresByReason[$reason]['count']++;
+                    }
 
                     if (in_array($classification['bucket'], ['missing_suggestions', 'blocked_skipped', 'generation_failures'], true) && count($examples) < 10) {
                         $examples[] = [
@@ -57,7 +67,13 @@ class GreplioAuditReviewReplyCoverageCommand extends Command
                 }
             });
 
-        $report = $counts + ['examples' => $examples];
+        ksort($failuresByReason);
+
+        $report = $counts + [
+            'failures_by_reason' => $failuresByReason,
+            'suggested_next_command' => $this->suggestedNextCommand($failuresByReason),
+            'examples' => $examples,
+        ];
 
         if ((bool) $this->option('json')) {
             $this->line(json_encode($report, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
@@ -67,6 +83,26 @@ class GreplioAuditReviewReplyCoverageCommand extends Command
 
         foreach ($counts as $label => $count) {
             $this->info(str_replace('_', ' ', Str::headline($label)).': '.$count);
+        }
+
+        if ($failuresByReason !== []) {
+            $this->info('Failures By Reason:');
+
+            foreach ($failuresByReason as $reason => $details) {
+                $this->line(sprintf(
+                    '- %s: %d (%s)',
+                    $reason,
+                    $details['count'],
+                    $details['retryable'] ? 'retryable' : 'non-retryable',
+                ));
+            }
+
+            $suggestedCommand = $this->suggestedNextCommand($failuresByReason);
+
+            if ($suggestedCommand !== null) {
+                $this->info('Suggested next command:');
+                $this->line($suggestedCommand);
+            }
         }
 
         foreach ($examples as $example) {
@@ -125,5 +161,30 @@ class GreplioAuditReviewReplyCoverageCommand extends Command
             || $review->is_answered
             || filled($review->owner_answer)
             || filled($review->owner_reply_text);
+    }
+
+    /**
+     * @param  array<string, array{count: int, retryable: bool}>  $failuresByReason
+     */
+    private function suggestedNextCommand(array $failuresByReason): ?string
+    {
+        if ($failuresByReason === []) {
+            return null;
+        }
+
+        $tenant = (int) $this->option('tenant');
+
+        foreach (['openai_429_rate_limit', 'openai_429_unknown', 'openai_5xx', 'openai_timeout', 'openai_network_error'] as $reason) {
+            if (isset($failuresByReason[$reason])) {
+                return "php artisan greplio:regenerate-review-replies --tenant={$tenant} --only-failed --failed-reason={$reason} --dry-run";
+            }
+        }
+
+        return "php artisan greplio:regenerate-review-replies --tenant={$tenant} --only-failed --dry-run";
+    }
+
+    private function retryableFailureReason(string $reason): bool
+    {
+        return in_array($reason, ['openai_429_rate_limit', 'openai_429_unknown', 'openai_5xx', 'openai_timeout', 'openai_network_error'], true);
     }
 }

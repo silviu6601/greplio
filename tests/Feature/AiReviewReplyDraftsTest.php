@@ -205,6 +205,112 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertStringContainsString('right team', $draft->draft_text);
     }
 
+    public function test_openai_429_rate_limit_is_retryable_and_uses_retry_path(): void
+    {
+        $this->enableAi();
+        config()->set('services.greplio.openai_reply_max_attempts', 2);
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push([
+                    'error' => [
+                        'type' => 'rate_limit_error',
+                        'code' => 'rate_limit_exceeded',
+                        'message' => 'Rate limit reached for requests.',
+                    ],
+                ], 429, ['Retry-After' => '2'])
+                ->push([
+                    'error' => [
+                        'type' => 'rate_limit_error',
+                        'code' => 'rate_limit_exceeded',
+                        'message' => 'Rate limit reached for requests.',
+                    ],
+                ], 429, ['Retry-After' => '2']),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
+
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertSame('openai_429_rate_limit', $draft->metadata['failure_reason']);
+        $this->assertTrue($draft->metadata['openai_retryable']);
+        $this->assertSame('rate_limit', $draft->metadata['openai_message_classification']);
+        $this->assertSame('2', $draft->metadata['openai_retry_after']);
+        $this->assertSame(2, $draft->metadata['openai_attempts']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_openai_429_insufficient_quota_is_not_retried(): void
+    {
+        $this->enableAi();
+        config()->set('services.greplio.openai_reply_max_attempts', 3);
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'error' => [
+                    'type' => 'insufficient_quota',
+                    'code' => 'insufficient_quota',
+                    'message' => 'You exceeded your current quota.',
+                ],
+            ], 429),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
+
+        $this->assertSame('openai_429_insufficient_quota', $draft->metadata['failure_reason']);
+        $this->assertFalse($draft->metadata['openai_retryable']);
+        $this->assertSame('insufficient_quota', $draft->metadata['openai_message_classification']);
+        $this->assertSame(1, $draft->metadata['openai_attempts']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_openai_429_billing_limit_is_not_retried(): void
+    {
+        $this->enableAi();
+        config()->set('services.greplio.openai_reply_max_attempts', 3);
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'error' => [
+                    'type' => 'invalid_request_error',
+                    'code' => 'billing_hard_limit_reached',
+                    'message' => 'Your monthly usage limit or billing limit has been reached.',
+                ],
+            ], 429),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
+
+        $this->assertSame('openai_429_billing_limit', $draft->metadata['failure_reason']);
+        $this->assertFalse($draft->metadata['openai_retryable']);
+        $this->assertSame('billing_limit', $draft->metadata['openai_message_classification']);
+        $this->assertSame(1, $draft->metadata['openai_attempts']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_successful_retry_clears_failure_state(): void
+    {
+        $this->enableAi();
+        config()->set('services.greplio.openai_reply_max_attempts', 2);
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push([
+                    'error' => [
+                        'type' => 'rate_limit_error',
+                        'code' => 'rate_limit_exceeded',
+                        'message' => 'Rate limit reached for requests.',
+                    ],
+                ], 429)
+                ->push([
+                    'output_text' => 'Thank you for sharing this feedback about Greplio Test Location. We are sorry the service missed the mark.',
+                ]),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
+
+        $this->assertSame('openai_v2', $draft->source);
+        $this->assertFalse($draft->metadata['ai_failed']);
+        $this->assertNull($draft->metadata['failure_reason']);
+        $this->assertSame(2, $draft->metadata['generator_metadata']['attempts']);
+        Http::assertSentCount(2);
+    }
+
     public function test_generation_falls_back_safely_if_quality_retry_still_fails(): void
     {
         $this->enableAi();
@@ -386,10 +492,10 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $payload = $request->data();
             $json = json_encode($payload, JSON_THROW_ON_ERROR);
 
-            $this->assertSame(800, $payload['max_output_tokens']);
-            $this->assertLessThanOrEqual(900, $payload['max_output_tokens']);
+            $this->assertSame(500, $payload['max_output_tokens']);
+            $this->assertLessThanOrEqual(700, $payload['max_output_tokens']);
             $this->assertSame('low', data_get($payload, 'reasoning.effort'));
-            $this->assertStringContainsString('2-4 sentences max', $payload['instructions']);
+            $this->assertStringContainsString('Use natural sentence variation.', $payload['instructions']);
             $this->assertStringContainsString('You may include 1-2 natural SEO/local terms only if local_keyword_plan says they are safe and grounded.', $payload['instructions']);
             $this->assertStringContainsString('Natural human tone is more important than keyword usage.', $payload['instructions']);
             $this->assertStringContainsString('Never ask for review removal, review changes, or offer compensation, discounts, incentives, or gifts.', $payload['instructions']);
@@ -975,6 +1081,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         config()->set('services.greplio.openai_api_key', 'test-openai-key');
         config()->set('services.greplio.openai_reply_model', 'gpt-test');
         config()->set('services.greplio.ai_reply_drafts_enabled', true);
+        config()->set('services.greplio.openai_reply_retry_sleep', false);
     }
 
     /**
