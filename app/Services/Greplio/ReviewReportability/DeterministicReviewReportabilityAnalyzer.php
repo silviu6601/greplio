@@ -66,9 +66,6 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             'threat',
         ],
         ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT => [
-            'racist',
-            'nazi',
-            'terrorist',
             'go back to your country',
         ],
         ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY => [
@@ -242,19 +239,12 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
     {
         return collect($matched)
             ->reject(function (array $match) use ($lowerText, $review): bool {
-                if ($match['category'] !== ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM) {
-                    return false;
-                }
-
-                if (in_array($match['signal'], ['repeated_generic_text', 'buy reviews'], true)) {
-                    return false;
-                }
-
-                if (Str::contains($lowerText, ['never been here', 'not a real place', 'fake review', 'paid me', 'pay me', 'remove this if', 'give me money'])) {
-                    return false;
-                }
-
-                return $review->rating <= 2;
+                return match ($match['category']) {
+                    ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM => $this->shouldRejectWeakFakeSignal($match, $lowerText, $review),
+                    ReviewReportabilityCategory::HARASSMENT_OR_BULLYING => $this->shouldRejectWeakHarassmentSignal($match, $lowerText),
+                    ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT => $this->shouldRejectWeakDangerousSignal($match, $lowerText),
+                    default => false,
+                };
             })
             ->values()
             ->all();
@@ -494,7 +484,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             ReviewReportabilityCategory::REGULATED_OR_RESTRICTED_CONTENT => 'Regulated or restricted content',
             ReviewReportabilityCategory::IMPERSONATION_OR_MISREPRESENTATION => 'Impersonation or misrepresentation',
             ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED => 'Legal review needed before standard reporting',
-            default => 'No Google report reason recommended',
+            default => 'No clear policy violation',
         };
     }
 
@@ -618,8 +608,8 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
     private function recommendedAction(string $status, string $category): string
     {
         return match ($status) {
-            ReviewReportabilityStatus::LIKELY_REPORTABLE,
-            ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'Report to Google',
+            ReviewReportabilityStatus::LIKELY_REPORTABLE => 'Report to Google',
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'Check reportability',
             ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'Human review',
             ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE => 'Reply carefully',
             default => 'Monitor only',
@@ -729,5 +719,72 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
                     'not a real place',
                 ], true);
         });
+    }
+
+    /**
+     * @param  array{category: string, signal: string, weight: int}  $match
+     */
+    private function shouldRejectWeakFakeSignal(array $match, string $lowerText, Review $review): bool
+    {
+        if (in_array($match['signal'], ['repeated_generic_text', 'buy reviews'], true)) {
+            return false;
+        }
+
+        if (Str::contains($lowerText, ['never been here', 'not a real place', 'fake review', 'paid me', 'pay me', 'remove this if', 'give me money'])) {
+            return false;
+        }
+
+        return $review->rating <= 2;
+    }
+
+    /**
+     * @param  array{category: string, signal: string, weight: int}  $match
+     */
+    private function shouldRejectWeakHarassmentSignal(array $match, string $lowerText): bool
+    {
+        if (in_array($match['signal'], ['kill yourself', 'i will hurt', 'i will find', 'threat'], true)) {
+            return false;
+        }
+
+        if (Str::contains($lowerText, [
+            'food is disgusting',
+            'place is disgusting',
+            'service is disgusting',
+            'room is disgusting',
+            'bathroom is disgusting',
+            'price is disgusting',
+        ])) {
+            return true;
+        }
+
+        return ! Str::contains($lowerText, [
+            'john',
+            'jane',
+            'owner',
+            'manager',
+            'employee',
+            'staff member',
+            'server',
+            'cashier',
+            'receptionist',
+            'driver',
+            'chef',
+        ]);
+    }
+
+    /**
+     * @param  array{category: string, signal: string, weight: int}  $match
+     */
+    private function shouldRejectWeakDangerousSignal(array $match, string $lowerText): bool
+    {
+        if (in_array($match['signal'], ['bomb threat', 'i will stab', 'stab you', 'burn down'], true)) {
+            return false;
+        }
+
+        if ($match['signal'] === 'illegal drugs' || $match['signal'] === 'sell drugs') {
+            return ! Str::contains($lowerText, ['selling illegal drugs', 'sell illegal drugs', 'sold illegal drugs', 'offered illegal drugs']);
+        }
+
+        return false;
     }
 }

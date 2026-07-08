@@ -408,7 +408,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function analyzeAction(string $name): Action
     {
         return Action::make($name)
-            ->label(__('Re-check with current Google policy'))
+            ->label(__('Re-check with Google policy AI'))
             ->icon('heroicon-o-sparkles')
             ->requiresConfirmation()
             ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
@@ -448,9 +448,9 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function detailsAction(): Action
     {
         return Action::make('viewReportabilityDetails')
-            ->label(__('View Details'))
+            ->label(__('View analysis'))
             ->icon('heroicon-o-eye')
-            ->modalHeading(__('Review Reportability Details'))
+            ->modalHeading(__('Review policy analysis'))
             ->modalWidth('7xl')
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('Close'))
@@ -465,7 +465,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                 Placeholder::make('details')
                     ->label('')
                     ->content(fn (ReviewReportabilityAnalysis $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.details', [
-                        'record' => $record->loadMissing(['location', 'review']),
+                        'record' => $record->loadMissing(['location', 'review.riskAlerts', 'review.replyDrafts']),
                         'reviewSummaryRows' => self::reviewSummaryRows($record),
                         'recommendationRows' => self::recommendationRows($record),
                         'evidenceRows' => self::evidenceRows($record),
@@ -483,7 +483,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function openOriginalReviewAction(string $name = 'openOriginalReview'): Action
     {
         return Action::make($name)
-            ->label(__('Open Review'))
+            ->label(__('Open Original Review'))
             ->icon('heroicon-o-arrow-top-right-on-square')
             ->url(fn (ReviewReportabilityAnalysis $record): ?string => $record->review === null ? null : app(ReviewOriginalUrlService::class)->safeUrlForReview($record->review))
             ->openUrlInNewTab()
@@ -539,7 +539,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function markManuallyReportedAction(string $name = 'markManuallyReported'): Action
     {
         return Action::make($name)
-            ->label(__('Mark Reported'))
+            ->label(__('Mark reported manually'))
             ->icon('heroicon-o-flag')
             ->requiresConfirmation()
             ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
@@ -587,7 +587,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function markRemovedResolvedAction(string $name = 'markRemovedResolved'): Action
     {
         return Action::make($name)
-            ->label(__('Mark Resolved'))
+            ->label(__('Dismiss / resolved'))
             ->icon('heroicon-o-check-circle')
             ->color('success')
             ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->report_status !== ReviewReportStatus::REMOVED)
@@ -628,10 +628,9 @@ class ReviewReportabilityAnalysisResource extends Resource
         return [
             ['label' => __('Location'), 'value' => (string) ($record->location?->name ?? '-')],
             ['label' => __('Rating'), 'value' => $record->rating.'/5', 'badge' => 'gray'],
-            ['label' => __('Review preview'), 'value' => str((string) $record->review?->review_text)->limit(500)->toString()],
+            ['label' => __('Full review text'), 'value' => filled($record->review?->review_text) ? (string) $record->review?->review_text : __('No written review')],
             ['label' => __('Received'), 'value' => $record->review?->reviewed_at?->format(config('app.datetime_format')) ?? '-'],
-            ['label' => __('Owner reply present'), 'value' => ($record->review?->has_owner_answer || $record->review?->is_answered || filled($record->review?->owner_answer ?? $record->review?->owner_reply_text)) ? __('Yes') : __('No')],
-            ['label' => __('Original review link status'), 'value' => $record->original_review_url_present ? __('Available') : __('Unavailable')],
+            ['label' => __('Original review link'), 'value' => $record->original_review_url_present ? (string) ($record->report_url ?: __('Available')) : __('Unavailable')],
         ];
     }
 
@@ -671,11 +670,9 @@ class ReviewReportabilityAnalysisResource extends Resource
             ['label' => __('Confidence level / score'), 'value' => self::optionLabel(ReviewReportabilityConfidence::options(), $record->confidence_level).' / '.$record->confidence_score, 'badge' => self::confidenceColor($record->confidence_level)],
             ['label' => __('Recommended action'), 'value' => (string) ($record->metadata['recommended_action'] ?? '-')],
             ['label' => __('Why this may/may not be reportable'), 'value' => (string) ($record->metadata['why_not'] ?? '-')],
-            ['label' => __('Report status'), 'value' => self::optionLabel(ReviewReportStatus::options(), $record->report_status)],
-            ['label' => __('Analysis version'), 'value' => (string) $record->analysis_version],
-            ['label' => __('Policy source version'), 'value' => (string) ($record->policy_source_version ?: '-')],
-            ['label' => __('Policy last checked'), 'value' => (string) ($record->metadata['policy_last_checked_at'] ?? '-')],
-            ['label' => __('Policy source status'), 'value' => (string) ($record->metadata['policy_source_status'] ?? '-')],
+            ['label' => __('Manual status'), 'value' => self::reportStatusLabel($record->report_status)],
+            ['label' => __('Related risk alerts'), 'value' => self::relatedRiskAlertsSummary($record)],
+            ['label' => __('Suggested reply'), 'value' => self::suggestedReplySummary($record)],
         ];
     }
 
@@ -698,6 +695,31 @@ class ReviewReportabilityAnalysisResource extends Resource
             ])
             ->values()
             ->all();
+    }
+
+    private static function relatedRiskAlertsSummary(ReviewReportabilityAnalysis $record): string
+    {
+        $alerts = $record->review?->riskAlerts ?? collect();
+
+        if ($alerts->isEmpty()) {
+            return __('None');
+        }
+
+        return $alerts
+            ->take(3)
+            ->map(fn ($alert): string => str((string) ($alert->summary ?: $alert->category ?: __('Risk alert')))->limit(100)->toString())
+            ->join(' | ');
+    }
+
+    private static function suggestedReplySummary(ReviewReportabilityAnalysis $record): string
+    {
+        $draft = $record->review?->replyDrafts?->sortByDesc('created_at')->first();
+
+        if ($draft === null || blank($draft->draft_text)) {
+            return __('None');
+        }
+
+        return str((string) $draft->draft_text)->limit(180)->toString();
     }
 
     /**
@@ -740,7 +762,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function workflowStatusLabel(ReviewReportabilityAnalysis $record): string
     {
         if (in_array($record->report_status, [ReviewReportStatus::REMOVED, ReviewReportStatus::NO_ACTION], true)) {
-            return __('Removed / resolved');
+            return $record->report_status === ReviewReportStatus::REMOVED ? __('Resolved') : __('Dismissed');
         }
 
         if ($record->manually_reported_at !== null || $record->report_status === ReviewReportStatus::REPORTED_MANUALLY) {
@@ -776,11 +798,11 @@ class ReviewReportabilityAnalysisResource extends Resource
     private static function reportStatusLabel(?string $state): string
     {
         return match ($state) {
-            ReviewReportStatus::REPORTED_MANUALLY => __('Reported'),
-            ReviewReportStatus::REMOVED => __('Removed'),
+            ReviewReportStatus::REPORTED_MANUALLY => __('Reported manually'),
+            ReviewReportStatus::REMOVED => __('Resolved'),
             ReviewReportStatus::REJECTED_BY_GOOGLE => __('Rejected'),
             ReviewReportStatus::APPEALED => __('Needs follow-up'),
-            ReviewReportStatus::NO_ACTION => __('Removed / resolved'),
+            ReviewReportStatus::NO_ACTION => __('Dismissed'),
             default => __('Not reported'),
         };
     }

@@ -13,7 +13,9 @@ class GoogleReviewPolicySourceService
 {
     private const CACHE_KEY = 'greplio.google_review_policy_sources.v1';
 
-    private const STATIC_POLICY_PACK_VERSION = 'static-google-review-policy-pack:v2';
+    private const STATIC_POLICY_PACK_VERSION = 'static-google-review-policy-pack:v3';
+
+    private const STATIC_POLICY_LAST_REVIEWED = '2026-07-08';
 
     /**
      * @return array<int, array<string, mixed>>
@@ -54,6 +56,7 @@ class GoogleReviewPolicySourceService
             'policy_source_status' => $sourceStatus,
             'policy_sources' => collect($sources)->map(fn (array $source): array => Arr::only($source, ['title', 'url', 'source_type', 'last_checked_at', 'version_hash']))->values()->all(),
             'policy_categories' => array_keys($this->safePolicySummaries()),
+            'policy_rule_pack' => $this->safePolicyRulePack(),
             'stale' => $sourceStatus === 'stale_cached',
             'fallback' => $sourceStatus === 'static_fallback',
             'warnings' => array_values(array_filter([
@@ -175,17 +178,19 @@ class GoogleReviewPolicySourceService
      */
     public function safePolicySummaries(): array
     {
-        $summaries = [];
+        return collect($this->safePolicyRulePack())
+            ->mapWithKeys(fn (array $rule): array => [$rule['key'] => $rule['short_explanation']])
+            ->all();
+    }
 
-        foreach ($this->sources() as $source) {
-            foreach ((array) ($source['policy_categories'] ?? []) as $category => $summary) {
-                if (is_string($category) && is_string($summary)) {
-                    $summaries[$category] = $summary;
-                }
-            }
-        }
-
-        return $summaries;
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    public function safePolicyRulePack(): array
+    {
+        return collect($this->staticPolicyRulePack())
+            ->keyBy('key')
+            ->all();
     }
 
     /**
@@ -193,21 +198,8 @@ class GoogleReviewPolicySourceService
      */
     private function bundledSources(): array
     {
-        $summary = [
-            'fake_engagement_or_spam' => 'Reviews should reflect genuine experiences and should not be fake, spammy, repetitive, or posted to manipulate ratings.',
-            'conflict_of_interest' => 'Content can be restricted when posted by people with a conflict of interest, including competitors, current or former employees, or others with biased incentives.',
-            'off_topic' => 'Reviews should be based on a real experience with the business and should not focus on unrelated political, social, personal, or wrong-business issues.',
-            'profanity_or_offensive_content' => 'Google policies restrict obscene, profane, or offensive content when it violates user-generated content rules.',
-            'harassment_or_bullying' => 'Content that harasses, bullies, threatens, or targets individuals may violate policy.',
-            'hate_or_discriminatory_content' => 'Hate or discriminatory content targeting protected attributes may violate policy.',
-            'personal_information_or_privacy' => 'Reviews should not disclose private personal information such as phone numbers, email addresses, home addresses, payment details, or other sensitive identifiers.',
-            'sexually_explicit_content' => 'Sexually explicit content is restricted under Google Maps user-generated content policies.',
-            'dangerous_or_illegal_content' => 'Content promoting dangerous or illegal acts, violence, or serious harm may violate policy.',
-            'regulated_or_restricted_content' => 'Some regulated goods and services content is restricted.',
-            'impersonation_or_misrepresentation' => 'Content that impersonates others or misrepresents identity or affiliation may violate policy.',
-            'legal_or_defamation_review_needed' => 'Serious criminal accusations, defamation concerns, court orders, or legal disputes may require legal counsel rather than ordinary reporting.',
-            'not_reportable_negative_experience' => 'A negative customer experience, disagreement with facts, or low rating alone is generally not enough for removal.',
-        ];
+        $summary = $this->safePolicySummaries();
+        $rulePack = array_values($this->safePolicyRulePack());
 
         return [
             [
@@ -216,6 +208,7 @@ class GoogleReviewPolicySourceService
                 'last_checked_at' => null,
                 'source_type' => 'official_google_help',
                 'policy_categories' => $summary,
+                'policy_rule_pack' => $rulePack,
                 'version_hash' => 'bundled:report-inappropriate-reviews:v1',
                 'metadata' => [
                     'source' => 'bundled_safe_summary',
@@ -227,6 +220,7 @@ class GoogleReviewPolicySourceService
                 'last_checked_at' => null,
                 'source_type' => 'official_google_business_policy',
                 'policy_categories' => $summary,
+                'policy_rule_pack' => $rulePack,
                 'version_hash' => self::STATIC_POLICY_PACK_VERSION.':business-prohibited-restricted',
                 'metadata' => [
                     'source' => 'bundled_safe_summary',
@@ -238,6 +232,7 @@ class GoogleReviewPolicySourceService
                 'last_checked_at' => null,
                 'source_type' => 'official_google_policy',
                 'policy_categories' => $summary,
+                'policy_rule_pack' => $rulePack,
                 'version_hash' => 'bundled:prohibited-restricted-content:v1',
                 'metadata' => [
                     'source' => 'bundled_safe_summary',
@@ -249,11 +244,54 @@ class GoogleReviewPolicySourceService
                 'last_checked_at' => null,
                 'source_type' => 'official_google_report_fix_policy',
                 'policy_categories' => $summary,
+                'policy_rule_pack' => $rulePack,
                 'version_hash' => self::STATIC_POLICY_PACK_VERSION.':maps-report-fix',
                 'metadata' => [
                     'source' => 'bundled_safe_summary',
                 ],
             ],
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function staticPolicyRulePack(): array
+    {
+        $sourceUrl = 'https://support.google.com/contributionpolicy/answer/7400114';
+
+        return [
+            $this->rule('fake_engagement_or_spam', 'Fake / misleading content', 'Reviews should reflect genuine experiences and should not be fake, spammy, repetitive, or misleading.', ['Reviewer says they never interacted with the business.', 'Promotional spam or unrelated links.', 'Duplicate text/user pattern across locations.'], ['A 1-star rating.', 'Short or angry criticism.', 'The business disagrees with the reviewer.'], $sourceUrl),
+            $this->rule('rating_manipulation', 'Rating manipulation', 'Reviews should not be posted to manipulate a business rating or extort the business.', ['Threats to remove a review for money or benefits.', 'Coordinated review campaign evidence.'], ['A low rating.', 'Multiple customers complaining about the same real event.'], $sourceUrl),
+            $this->rule('incentivized_or_biased_reviews', 'Incentivized or biased reviews', 'Reviews should not be paid, incentivized, or posted by biased parties without a genuine customer experience.', ['Reviewer says they were paid or rewarded.', 'Employee, competitor, vendor, or family relationship evidence.'], ['The review is favorable or unfavorable.', 'The business suspects bias without supporting facts.'], $sourceUrl),
+            $this->rule('conflict_of_interest', 'Conflict of interest', 'Reviews may violate policy when posted by competitors, employees, former employees, vendors, or others with a clear conflict.', ['Reviewer identifies as an employee, former employee, competitor, vendor, or family member.'], ['A harsh customer complaint.', 'A review mentioning staff.'], $sourceUrl),
+            $this->rule('off_topic', 'Off-topic / irrelevant content', 'Reviews should describe a real experience with the correct business location.', ['Wrong business or wrong location.', 'Political, social, or unrelated commentary.'], ['Criticism of service, wait time, price, food, staff, or event management.'], $sourceUrl),
+            $this->rule('harassment_or_bullying', 'Harassment / abusive content', 'Targeted abuse, harassment, bullying, or threats toward people may violate policy.', ['Threats toward a person.', 'Targeted degrading abuse naming a person or role.'], ['Angry but service-related criticism.', 'Generic words like rude, terrible, or bad.'], $sourceUrl),
+            $this->rule('hate_or_discriminatory_content', 'Hate content', 'Hateful or discriminatory content targeting protected attributes may violate policy.', ['Slurs or dehumanizing attacks at protected groups.'], ['A customer alleging discrimination happened to them.', 'Use of words like racist as a service complaint.'], $sourceUrl),
+            $this->rule('personal_information_or_privacy', 'Personal information', 'Reviews should not expose private personal information.', ['Phone numbers, email addresses, home addresses, payment details, or sensitive identifiers.'], ['A first name or public business phone number.', 'General descriptions of staff.'], $sourceUrl),
+            $this->rule('dangerous_or_illegal_content', 'Illegal / dangerous content', 'Content that threatens harm or promotes/instructs illegal or dangerous acts may violate policy.', ['Threats of violence or property damage.', 'Instructions or promotion of illegal acts.'], ['A customer saying the business is a scam.', 'Safety complaints without threats or illegal instructions.'], $sourceUrl),
+            $this->rule('sexually_explicit_content', 'Sexually explicit content', 'Sexually explicit content may violate policy.', ['Explicit sexual descriptions, pornography, or nude content.'], ['A vague adult-theme reference without explicit content.'], $sourceUrl),
+            $this->rule('impersonation_or_misrepresentation', 'Impersonation', 'Content that impersonates others or misrepresents identity may violate policy.', ['Reviewer admits pretending to be someone else.', 'Clear false identity or affiliation claim.'], ['Anonymous reviews.', 'No profile photo.'], $sourceUrl),
+            $this->rule('misinformation', 'Misinformation where applicable', 'Demonstrably harmful misinformation may violate policy in limited contexts.', ['Clearly false harmful claims in regulated or civic contexts.'], ['Disputed customer-experience facts.', 'Business disagreement with the review.'], $sourceUrl),
+            $this->rule('not_reportable_negative_experience', 'No clear policy violation', 'Negative feedback, low ratings, and business disagreement are not reportable by themselves.', ['Review describes service, wait time, price, reservation, food, staff, or management experience.'], ['Low rating alone is not evidence.', 'Anger alone is not evidence.'], $sourceUrl),
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $evidenceExamples
+     * @param  array<int, string>  $notEnoughExamples
+     * @return array<string, mixed>
+     */
+    private function rule(string $key, string $label, string $shortExplanation, array $evidenceExamples, array $notEnoughExamples, string $sourceUrl): array
+    {
+        return [
+            'key' => $key,
+            'label' => $label,
+            'short_explanation' => $shortExplanation,
+            'evidence_examples' => $evidenceExamples,
+            'not_enough_examples' => $notEnoughExamples,
+            'source_url' => $sourceUrl,
+            'last_reviewed' => self::STATIC_POLICY_LAST_REVIEWED,
         ];
     }
 
@@ -276,6 +314,7 @@ class GoogleReviewPolicySourceService
                     'last_checked_at',
                     'source_type',
                     'policy_categories',
+                    'policy_rule_pack',
                     'version_hash',
                     'metadata',
                 ]));

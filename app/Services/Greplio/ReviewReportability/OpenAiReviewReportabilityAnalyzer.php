@@ -39,6 +39,7 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
                         'task' => 'Assess whether this low-rating Google review may plausibly violate Google review/content policy. Return JSON only.',
                         'safe_review_context' => $this->safeReviewContext($review),
                         'safe_policy_summaries' => $context['policy_summaries'] ?? [],
+                        'google_policy_rule_pack' => $context['policy_rule_pack'] ?? [],
                         'prompt_version' => (string) ($context['prompt_version'] ?? 'v1'),
                     ], JSON_THROW_ON_ERROR),
                     'reasoning' => [
@@ -120,13 +121,18 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
     {
         return implode("\n", [
             'Return only strict JSON with keys: status, recommended_policy_category, confidence_score, confidence_level, evidence_snippets, matched_signals, missing_evidence, recommended_google_reason, suggested_report_note, suggested_public_response, owner_action_checklist, disclaimer.',
-            'Use only the safe_review_context and safe_policy_summaries.',
+            'Allowed status values: not_reportable, insufficient_evidence, needs_human_review, possibly_reportable, likely_reportable.',
+            'Use only the safe_review_context, safe_policy_summaries, and google_policy_rule_pack.',
+            'Use the google_policy_rule_pack as the source of truth for category labels, evidence examples, and what is not enough evidence.',
             'Do not claim Google will remove the review.',
             'Be conservative: normal negative customer experiences are usually not reportable.',
             'Do not recommend reporting a review only because it is negative, angry, 1-star, says "scam", or complains about reservations, price, wait time, staff, service, disorganization, management, or event handling.',
             'Classify fake engagement or spam only with strong evidence such as promotional spam, off-topic content, clear manipulation, conflict of interest, or duplicated content that is not plausibly from separate real customers.',
             'Classify dangerous or illegal content only when the review contains actual threats, illegal-act promotion/instructions, dangerous conduct, or credible safety threat wording.',
+            'Classify personal information only when the review exposes sensitive personal data such as phone, email, home address, payment details, or government identifiers.',
+            'Classify harassment or hate only when the review text contains targeted abusive, threatening, hateful, or harassing wording. A discrimination complaint alone is not hate content by the reviewer.',
             'Evidence snippets must be exact review quotes or clear metadata facts. Do not output internal topic labels. If no clear policy evidence exists, use "No clear Google policy evidence found."',
+            'When status is not_reportable or insufficient_evidence, use null for suggested_report_note and recommended_google_reason "No clear policy violation".',
             'Only create suggested_report_note for possibly_reportable or likely_reportable reviews with useful evidence.',
             'Do not include raw provider payloads, profile URLs, images, prompts, secrets, or API keys.',
             'For legal or defamation issues, use status needs_human_review and recommend legal counsel.',

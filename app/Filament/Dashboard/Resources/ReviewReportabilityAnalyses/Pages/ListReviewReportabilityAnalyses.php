@@ -31,7 +31,7 @@ class ListReviewReportabilityAnalyses extends ListRecords
             default => '',
         };
 
-        return __('Check reviews against current Google policy signals before deciding whether to report them. Google policy checked :date.', [
+        return __('Check reviews against Google policy signals before deciding whether to report them. Google policy checked :date.', [
             'date' => $checked,
         ]).$warning;
     }
@@ -153,7 +153,7 @@ class ListReviewReportabilityAnalyses extends ListRecords
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW)),
             'reported_manually' => Tab::make(__('Reported manually'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereNotNull('manually_reported_at')),
-            'removed_resolved' => Tab::make(__('Removed / resolved'))
+            'resolved_dismissed' => Tab::make(__('Resolved / dismissed'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('report_status', [
                     ReviewReportStatus::REMOVED,
                     ReviewReportStatus::NO_ACTION,

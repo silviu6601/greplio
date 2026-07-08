@@ -599,7 +599,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringContainsString('Needs follow-up', $reportabilitySource);
         $this->assertStringContainsString('reportStatusColor', $reportabilitySource);
         $this->assertStringContainsString('markRemovedResolvedAction', $reportabilitySource);
-        $this->assertStringContainsString('Mark Resolved', $reportabilitySource);
+        $this->assertStringContainsString('Dismiss / resolved', $reportabilitySource);
         $this->assertStringContainsString("->label(__('Actions'))", $reportabilitySource);
         $this->assertStringContainsString('toggleable(isToggledHiddenByDefault: true)', $reportabilitySource);
     }

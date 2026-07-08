@@ -284,6 +284,7 @@ class ReviewReportabilityService
         $analyzer = $this->analyzer($requestedProvider);
         $context = [
             'policy_summaries' => $this->policySourceService->safePolicySummaries(),
+            'policy_rule_pack' => $this->policySourceService->safePolicyRulePack(),
             'prompt_version' => config('services.greplio.review_reportability_prompt_version', 'v1'),
             'policy_source_version' => $policySourceVersion,
         ];

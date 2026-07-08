@@ -16,7 +16,7 @@ class ReportableReviewResourceTest extends FeatureTest
 
         foreach ([
             'Reportable Reviews',
-            'Check reviews against current Google policy signals before deciding whether to report them.',
+            'Check reviews against Google policy signals before deciding whether to report them.',
             'Google policy checked',
             'Policy cache may be stale - refresh recommended',
             'Using fallback policy pack',
@@ -28,11 +28,10 @@ class ReportableReviewResourceTest extends FeatureTest
         foreach ([
             "TextColumn::make('evidence_snippets')",
             "->label(__('Received'))",
-            "->label(__('Re-check with current Google policy'))",
+            "->label(__('Re-check with Google policy AI'))",
             "->label(__('Mark not reportable'))",
             '->visible(fn (ReviewReportabilityAnalysis $record): bool => filled($record->suggested_report_note))',
-            'policy_last_checked_at',
-            'policy_source_status',
+            'policy_summary_categories',
             'Google decides',
         ] as $expected) {
             $this->assertStringContainsString($expected, $resourceSource.$viewSource.$analyzerSource);

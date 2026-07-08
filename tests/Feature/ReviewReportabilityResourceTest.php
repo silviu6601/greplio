@@ -56,7 +56,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'Possibly reportable',
             'Human review',
             'Reported manually',
-            'Removed / resolved',
+            'Resolved / dismissed',
             'Tab::make',
             'All locations',
         ] as $expected) {
@@ -125,15 +125,15 @@ class ReviewReportabilityResourceTest extends FeatureTest
             "->label(__('Received'))",
             'No written review',
             "->recordAction('viewReportabilityDetails')",
-            "->label(__('View Details'))",
-            "->label(__('Re-check with current Google policy'))",
+            "->label(__('View analysis'))",
+            "->label(__('Re-check with Google policy AI'))",
             "->label(__('Refresh Google policy cache'))",
-            "->label(__('Open Review'))",
+            "->label(__('Open Original Review'))",
             "->label(__('Copy Report Note'))",
             "->label(__('Copy Public Response'))",
-            "->label(__('Mark Reported'))",
+            "->label(__('Mark reported manually'))",
             "->label(__('Mark not reportable'))",
-            "->label(__('Mark Resolved'))",
+            "->label(__('Dismiss / resolved'))",
             "->label(__('Update Status'))",
             "->label(__('Delete'))",
             "auth()->user()?->can('delete', \$record)",
@@ -149,7 +149,6 @@ class ReviewReportabilityResourceTest extends FeatureTest
 
         foreach ([
             "->label(__('Manual Report Status'))",
-            "->label(__('Open Original Review'))",
             "->label(__('Copy Suggested Report Note'))",
             "->label(__('Copy Suggested Public Response'))",
             "->label(__('Mark Removed / Resolved'))",
@@ -190,6 +189,8 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'reanalyzeFromDetails',
             'greplio-report-note-',
             'greplio-report-response-',
+            'Related risk alerts',
+            'Suggested reply',
         ] as $expected) {
             $this->assertStringContainsString($expected, $resourceSource);
         }
