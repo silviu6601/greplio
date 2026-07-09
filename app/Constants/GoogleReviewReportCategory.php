@@ -52,15 +52,35 @@ class GoogleReviewReportCategory
 
     public static function label(?string $category): string
     {
+        $category = self::validValue($category);
+
         return $category === null
             ? __('No matching Google report category')
-            : (self::options()[$category] ?? str($category)->headline());
+            : self::options()[$category];
     }
 
     public static function description(?string $category): string
     {
+        $category = self::validValue($category);
+
         return $category === null
             ? __('No matching Google report category yet.')
-            : (self::descriptions()[$category] ?? __('No category description available.'));
+            : self::descriptions()[$category];
+    }
+
+    public static function validValue(mixed $category): ?string
+    {
+        if (! is_scalar($category) || blank((string) $category)) {
+            return null;
+        }
+
+        $category = (string) $category;
+
+        return array_key_exists($category, self::options()) ? $category : null;
+    }
+
+    public static function isValid(mixed $category): bool
+    {
+        return self::validValue($category) !== null;
     }
 }

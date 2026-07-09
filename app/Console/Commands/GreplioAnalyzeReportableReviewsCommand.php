@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReviewReportabilityStatus;
 use App\Models\Review;
 use App\Models\ReviewReportabilityAnalysis;
@@ -45,8 +46,13 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
 
         $checked = 0;
         $written = 0;
+        $cleanupCounts = [
+            'invalid_categories_cleaned' => 0,
+            'internal_evidence_cleaned' => 0,
+            'possibly_reportable_downgraded_without_category' => 0,
+        ];
 
-        $query->chunkById(100, function ($reviews) use (&$checked, &$written, $reportabilityService): void {
+        $query->chunkById(100, function ($reviews) use (&$checked, &$written, &$cleanupCounts, $reportabilityService): void {
             foreach ($reviews as $review) {
                 $checked++;
                 $existing = ReviewReportabilityAnalysis::query()
@@ -58,6 +64,7 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
 
                 if ((bool) $this->option('dry-run')) {
                     $analysis = $reportabilityService->previewReviewAnalysis($review);
+                    $this->countCleanup($cleanupCounts, $existing, $analysis);
 
                     $this->writeAnalysisLine($review->id, $oldStatus, $oldCategory, $analysis);
 
@@ -66,6 +73,7 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
 
                 $analysis = $reportabilityService->analyzeReview($review, (bool) $this->option('force') || filled($this->option('review')));
                 $written++;
+                $this->countCleanup($cleanupCounts, $existing, $analysis->toArray());
 
                 $this->writeAnalysisLine($review->id, $oldStatus, $oldCategory, $analysis->toArray());
             }
@@ -75,6 +83,9 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
         $this->line('total_written: '.$written);
         $this->line('manual_status_preserved: yes');
         $this->line('insufficient_evidence_status_supported: '.(array_key_exists(ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE, ReviewReportabilityStatus::options()) ? 'yes' : 'no'));
+        $this->line('invalid_categories_cleaned: '.$cleanupCounts['invalid_categories_cleaned']);
+        $this->line('internal_evidence_cleaned: '.$cleanupCounts['internal_evidence_cleaned']);
+        $this->line('possibly_reportable_downgraded_without_category: '.$cleanupCounts['possibly_reportable_downgraded_without_category']);
 
         return self::SUCCESS;
     }
@@ -85,7 +96,7 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
     private function writeAnalysisLine(int $reviewId, string $oldStatus, string $oldCategory, array $analysis): void
     {
         $status = (string) ($analysis['status'] ?? 'none');
-        $category = (string) (($analysis['recommended_policy_category'] ?? null) ?: 'none');
+        $category = (string) (GoogleReviewReportCategory::validValue($analysis['recommended_policy_category'] ?? null) ?: 'none');
         $confidence = (int) ($analysis['confidence_score'] ?? 0);
         $evidence = implode(' | ', (array) ($analysis['evidence_snippets'] ?? ['No clear Google policy evidence found.']));
         $whyNot = (string) data_get($analysis, 'metadata.why_not', '-');
@@ -93,5 +104,41 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
         $policyStatus = (string) ($analysis['policy_source_status'] ?? data_get($analysis, 'metadata.policy_source_status', '-'));
 
         $this->line("review_id: {$reviewId} {$oldStatus} -> {$status} category: {$oldCategory} -> {$category} confidence: {$confidence} evidence: {$evidence} why_not: {$whyNot} policy: {$policy} source_status: {$policyStatus}");
+    }
+
+    /**
+     * @param  array{invalid_categories_cleaned: int, internal_evidence_cleaned: int, possibly_reportable_downgraded_without_category: int}  $cleanupCounts
+     * @param  array<string, mixed>  $analysis
+     */
+    private function countCleanup(array &$cleanupCounts, ?ReviewReportabilityAnalysis $existing, array $analysis): void
+    {
+        if ($existing === null) {
+            return;
+        }
+
+        $oldCategory = $existing->recommended_policy_category;
+        $newCategory = GoogleReviewReportCategory::validValue($analysis['recommended_policy_category'] ?? null);
+        $oldInvalidCategory = filled($oldCategory) && ! GoogleReviewReportCategory::isValid($oldCategory);
+
+        if ($oldInvalidCategory && $newCategory !== $oldCategory) {
+            $cleanupCounts['invalid_categories_cleaned']++;
+        }
+
+        $oldInternalEvidence = collect($existing->evidence_snippets ?? [])
+            ->contains(fn (mixed $snippet): bool => is_scalar($snippet) && ReviewReportabilityAnalysis::isInternalEvidenceSnippet((string) $snippet));
+        $newInternalEvidence = collect((array) ($analysis['evidence_snippets'] ?? []))
+            ->contains(fn (mixed $snippet): bool => is_scalar($snippet) && ReviewReportabilityAnalysis::isInternalEvidenceSnippet((string) $snippet));
+
+        if ($oldInternalEvidence && ! $newInternalEvidence) {
+            $cleanupCounts['internal_evidence_cleaned']++;
+        }
+
+        $newStatus = (string) ($analysis['status'] ?? '');
+
+        if ($existing->status === ReviewReportabilityStatus::POSSIBLY_REPORTABLE
+            && ($oldCategory === null || $oldInvalidCategory)
+            && ! in_array($newStatus, [ReviewReportabilityStatus::POSSIBLY_REPORTABLE, ReviewReportabilityStatus::LIKELY_REPORTABLE], true)) {
+            $cleanupCounts['possibly_reportable_downgraded_without_category']++;
+        }
     }
 }

@@ -83,26 +83,14 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->sortable(),
                 TextColumn::make('recommended_policy_category')
                     ->label(__('Google Report Category'))
-                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => GoogleReviewReportCategory::description($record->recommended_policy_category))
+                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->googleReportCategoryDescription())
                     ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => in_array($record->status, [
-                        ReviewReportabilityStatus::LIKELY_REPORTABLE,
-                        ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
-                        ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
-                    ], true)
-                        ? ($record->recommended_policy_category === null && $record->status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW
-                            ? __('No matching Google report category yet')
-                            : GoogleReviewReportCategory::label($record->recommended_policy_category))
-                        : __('No matching Google report category'))
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->googleReportCategoryLabel())
                     ->sortable(),
                 TextColumn::make('evidence_snippets')
                     ->label(__('Evidence'))
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => filled($record->evidence_snippets[0] ?? null)
-                        ? str((string) $record->evidence_snippets[0])->limit(80)->toString()
-                        : __('No clear policy evidence'))
-                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => filled($record->evidence_snippets[0] ?? null)
-                        ? (string) $record->evidence_snippets[0]
-                        : __('No clear policy evidence')),
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => str($record->firstCustomerEvidenceSnippet())->limit(80)->toString())
+                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->firstCustomerEvidenceSnippet()),
                 TextColumn::make('confidence_level')
                     ->label(__('Confidence'))
                     ->badge()
@@ -514,7 +502,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                 $service->recordCopyEvent($record, ReviewReportabilityEventType::NOTE_COPIED, auth()->user());
             })
             ->visible(fn (ReviewReportabilityAnalysis $record): bool => filled($record->suggested_report_note)
-                && $record->recommended_policy_category !== null
+                && $record->validGoogleReportCategory() !== null
                 && in_array($record->status, [
                     ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
                     ReviewReportabilityStatus::LIKELY_REPORTABLE,
@@ -672,8 +660,8 @@ class ReviewReportabilityAnalysisResource extends Resource
     {
         return [
             ['label' => __('Reportability status'), 'value' => self::optionLabel(ReviewReportabilityStatus::options(), $record->status), 'badge' => self::statusColor($record->status)],
-            ['label' => __('Google report category'), 'value' => GoogleReviewReportCategory::label($record->recommended_policy_category)],
-            ['label' => __('Category description'), 'value' => GoogleReviewReportCategory::description($record->recommended_policy_category)],
+            ['label' => __('Google report category'), 'value' => $record->googleReportCategoryLabel()],
+            ['label' => __('Category description'), 'value' => $record->googleReportCategoryDescription()],
             ['label' => __('Confidence level / score'), 'value' => self::optionLabel(ReviewReportabilityConfidence::options(), $record->confidence_level).' / '.$record->confidence_score, 'badge' => self::confidenceColor($record->confidence_level)],
             ['label' => __('Recommended action'), 'value' => (string) ($record->metadata['recommended_action'] ?? '-')],
             ['label' => __('Why this may/may not be reportable'), 'value' => (string) ($record->metadata['why_not'] ?? '-')],
@@ -691,15 +679,15 @@ class ReviewReportabilityAnalysisResource extends Resource
      */
     private static function evidenceRows(ReviewReportabilityAnalysis $record): array
     {
-        $snippets = array_values($record->evidence_snippets ?? []);
+        $snippets = array_values($record->customerEvidenceSnippets());
         $missing = array_values($record->missing_evidence ?? []);
         $max = max(count($snippets), count($missing), 1);
 
         return collect(range(0, $max - 1))
             ->map(fn (int $index): array => [
-                'category' => GoogleReviewReportCategory::label($record->recommended_policy_category),
-                'snippet' => (string) ($snippets[$index] ?? __('No clear policy evidence')),
-                'why' => GoogleReviewReportCategory::description($record->recommended_policy_category),
+                'category' => $record->googleReportCategoryLabel(),
+                'snippet' => (string) ($snippets[$index] ?? ReviewReportabilityAnalysis::FALLBACK_EVIDENCE),
+                'why' => $record->googleReportCategoryDescription(),
                 'missing' => (string) ($missing[$index] ?? __('Verify against business records before manual reporting.')),
             ])
             ->values()
@@ -868,7 +856,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                     $record->location?->name,
                     $record->rating,
                     $record->status,
-                    $record->recommended_policy_category,
+                    $record->googleReportCategoryLabel(),
                     $record->confidence_level,
                     $record->recommended_google_reason,
                     $record->report_status,

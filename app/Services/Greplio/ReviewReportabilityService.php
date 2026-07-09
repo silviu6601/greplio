@@ -291,7 +291,7 @@ class ReviewReportabilityService
         ];
 
         try {
-            $analysis = $this->validatedAnalysis($analyzer->analyze($review, $context));
+            $analysis = $this->validatedAnalysis($analyzer->analyze($review, $context), $review);
             $analysis['metadata'] = array_merge($analysis['metadata'], [
                 'provider_requested' => $requestedProvider,
                 'provider_used' => $analyzer instanceof OpenAiReviewReportabilityAnalyzer ? 'openai_v1' : 'deterministic_v1',
@@ -317,7 +317,7 @@ class ReviewReportabilityService
                 'safe_failure_reason' => $safeFailureReason,
             ]);
 
-            $analysis = $this->validatedAnalysis($this->deterministicAnalyzer->analyze($review, $context));
+            $analysis = $this->validatedAnalysis($this->deterministicAnalyzer->analyze($review, $context), $review);
             $analysis['metadata'] = array_merge($analysis['metadata'], [
                 'provider_requested' => $requestedProvider,
                 'provider_used' => 'deterministic_v1',
@@ -364,7 +364,7 @@ class ReviewReportabilityService
      * @param  array<string, mixed>  $analysis
      * @return array<string, mixed>
      */
-    private function validatedAnalysis(array $analysis): array
+    private function validatedAnalysis(array $analysis, Review $review): array
     {
         $status = (string) ($analysis['status'] ?? ReviewReportabilityStatus::NOT_REPORTABLE);
 
@@ -372,16 +372,39 @@ class ReviewReportabilityService
             $status = ReviewReportabilityStatus::NOT_REPORTABLE;
         }
 
+        $category = $this->safeGoogleReportCategory($analysis['google_report_category'] ?? $analysis['recommended_policy_category'] ?? $analysis['category'] ?? null);
+        $evidence = $this->customerEvidenceSnippets($review, $status, $category, $this->safeStringList($analysis['evidence_snippets'] ?? $analysis['evidence'] ?? []));
+        $suggestedReportNote = $this->safeString($analysis['suggested_report_note'] ?? null);
+
+        if (in_array($status, [ReviewReportabilityStatus::POSSIBLY_REPORTABLE, ReviewReportabilityStatus::LIKELY_REPORTABLE], true)
+            && ($category === null || ! $this->hasUsefulEvidence($evidence) || blank($suggestedReportNote))) {
+            $status = $this->fallbackStatusWithoutValidCategory($review);
+            $category = null;
+            $suggestedReportNote = null;
+            $evidence = $this->customerEvidenceSnippets($review, $status, null, $evidence);
+        }
+
+        if (in_array($status, [ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE], true)) {
+            $category = null;
+            $suggestedReportNote = null;
+            $evidence = [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE];
+        }
+
+        if ($status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && $category === null) {
+            $suggestedReportNote = null;
+            $evidence = $this->customerEvidenceSnippets($review, $status, null, $evidence);
+        }
+
         return [
             'status' => $status,
-            'recommended_policy_category' => $this->safeGoogleReportCategory($analysis['google_report_category'] ?? $analysis['recommended_policy_category'] ?? $analysis['category'] ?? null),
+            'recommended_policy_category' => $category,
             'confidence_score' => max(0, min(100, (int) ($analysis['confidence_score'] ?? $analysis['confidence'] ?? 0))),
             'confidence_level' => $this->safeString($analysis['confidence_level'] ?? null),
-            'evidence_snippets' => $this->safeStringList($analysis['evidence_snippets'] ?? $analysis['evidence'] ?? []),
+            'evidence_snippets' => $evidence,
             'matched_signals' => $this->safeStringList($analysis['matched_signals'] ?? []),
             'missing_evidence' => $this->safeStringList($analysis['missing_evidence'] ?? []),
-            'recommended_google_reason' => $this->safeString($analysis['recommended_google_reason'] ?? $analysis['recommended_reason'] ?? null),
-            'suggested_report_note' => $this->safeString($analysis['suggested_report_note'] ?? null),
+            'recommended_google_reason' => $category === null ? GoogleReviewReportCategory::label(null) : $this->safeString($analysis['recommended_google_reason'] ?? $analysis['recommended_reason'] ?? null),
+            'suggested_report_note' => $suggestedReportNote,
             'suggested_public_response' => $this->safeString($analysis['suggested_public_response'] ?? $analysis['public_response_suggestion'] ?? null),
             'owner_action_checklist' => $this->safeStringList($analysis['owner_action_checklist'] ?? []),
             'disclaimer' => $this->safeString($analysis['disclaimer'] ?? null),
@@ -471,13 +494,152 @@ class ReviewReportabilityService
 
     private function safeGoogleReportCategory(mixed $value): ?string
     {
-        if (! is_scalar($value) || blank((string) $value)) {
+        return GoogleReviewReportCategory::validValue($value);
+    }
+
+    /**
+     * @param  array<int, string>  $evidence
+     * @return array<int, string>
+     */
+    private function customerEvidenceSnippets(Review $review, string $status, ?string $category, array $evidence): array
+    {
+        $snippets = collect($evidence)
+            ->reject(fn (string $snippet): bool => ReviewReportabilityAnalysis::isInternalEvidenceSnippet($snippet))
+            ->values()
+            ->all();
+
+        if ($status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && $category === null) {
+            $quote = $this->seriousAccusationQuote($review);
+
+            if ($quote !== null) {
+                return [$quote];
+            }
+        }
+
+        return $snippets === [] ? [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE] : $snippets;
+    }
+
+    /**
+     * @param  array<int, string>  $evidence
+     */
+    private function hasUsefulEvidence(array $evidence): bool
+    {
+        return collect($evidence)->contains(fn (string $snippet): bool => $snippet !== ReviewReportabilityAnalysis::FALLBACK_EVIDENCE);
+    }
+
+    private function fallbackStatusWithoutValidCategory(Review $review): string
+    {
+        $text = $this->normalizedReviewText($review);
+
+        if ($this->containsSeriousBusinessAccusation($text)) {
+            return ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW;
+        }
+
+        if (blank($text)) {
+            return ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE;
+        }
+
+        if ($this->containsNormalComplaint($text)) {
+            return ReviewReportabilityStatus::NOT_REPORTABLE;
+        }
+
+        return (int) $review->rating <= 2
+            ? ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE
+            : ReviewReportabilityStatus::NOT_REPORTABLE;
+    }
+
+    private function normalizedReviewText(Review $review): string
+    {
+        return Str::of((string) ($review->review_text ?: $review->original_review_text))
+            ->lower()
+            ->squish()
+            ->toString();
+    }
+
+    private function containsSeriousBusinessAccusation(string $text): bool
+    {
+        return Str::contains($text, [
+            'scam',
+            'false advertising',
+            'they lied',
+            'misleading',
+            'overbooking',
+            'overbooked',
+            'fraud',
+        ]);
+    }
+
+    private function containsNormalComplaint(string $text): bool
+    {
+        return Str::contains($text, [
+            'appointment',
+            'order',
+            'visited',
+            'called',
+            'booking',
+            'reservation',
+            'staff',
+            'manager',
+            'service',
+            'food',
+            'room',
+            'price',
+            'refund',
+            'wait',
+            'delivery',
+            'slow',
+            'rude',
+            'cold',
+            'disorganized',
+            'complaint',
+        ]);
+    }
+
+    private function seriousAccusationQuote(Review $review): ?string
+    {
+        $text = (string) ($review->review_text ?: $review->original_review_text);
+
+        if (blank($text)) {
             return null;
         }
 
-        $category = (string) $value;
+        foreach (['scam', 'false advertising', 'they lied', 'misleading', 'overbooking', 'overbooked', 'fraud'] as $needle) {
+            $position = stripos($text, $needle);
 
-        return array_key_exists($category, GoogleReviewReportCategory::options()) ? $category : null;
+            if ($position !== false) {
+                return $this->sentenceAroundPosition($text, $position);
+            }
+        }
+
+        return null;
+    }
+
+    private function sentenceAroundPosition(string $text, int $position): string
+    {
+        $start = max(
+            strrpos(substr($text, 0, $position), '.') ?: 0,
+            strrpos(substr($text, 0, $position), '!') ?: 0,
+            strrpos(substr($text, 0, $position), '?') ?: 0,
+            strrpos(substr($text, 0, $position), "\n") ?: 0,
+        );
+
+        if ($start > 0) {
+            $start++;
+        }
+
+        $endPositions = array_filter([
+            strpos($text, '.', $position),
+            strpos($text, '!', $position),
+            strpos($text, '?', $position),
+            strpos($text, "\n", $position),
+        ], fn (int|false $value): bool => $value !== false);
+
+        $end = $endPositions === [] ? strlen($text) : min($endPositions) + 1;
+
+        return Str::of(substr($text, $start, $end - $start))
+            ->squish()
+            ->limit(220, '')
+            ->toString();
     }
 
     private function authorizeTenantUser(ReviewReportabilityAnalysis $analysis, User $user): void

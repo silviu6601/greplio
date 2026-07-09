@@ -2,7 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Constants\GoogleReviewReportCategory;
+use App\Constants\ReviewReportabilityCategory;
+use App\Constants\ReviewReportabilityStatus;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
+use App\Models\Review;
+use App\Models\ReviewReportabilityAnalysis;
 use ReflectionClass;
 
 class ReportableReviewResourceTest extends FeatureTest
@@ -32,7 +37,7 @@ class ReportableReviewResourceTest extends FeatureTest
             "->label(__('Google Report Category'))",
             'Category description',
             "->label(__('Mark not reportable'))",
-            '$record->recommended_policy_category !== null',
+            '$record->validGoogleReportCategory() !== null',
             'ReviewReportabilityStatus::POSSIBLY_REPORTABLE',
             'policy_summary_categories',
             'Google decides',
@@ -51,5 +56,47 @@ class ReportableReviewResourceTest extends FeatureTest
         ] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $resourceSource.$viewSource);
         }
+    }
+
+    public function test_old_internal_categories_never_render_as_google_report_category_labels(): void
+    {
+        $this->assertSame('No matching Google report category', GoogleReviewReportCategory::label(ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM));
+        $this->assertSame('No matching Google report category', GoogleReviewReportCategory::label(ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT));
+        $this->assertNull(GoogleReviewReportCategory::validValue(ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM));
+        $this->assertNull(GoogleReviewReportCategory::validValue(ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT));
+    }
+
+    public function test_stale_table_and_detail_values_use_customer_safe_category_and_evidence(): void
+    {
+        $review = Review::factory()->create([
+            'rating' => 1,
+            'review_text' => 'This place is a scam for the 4th of July.',
+        ]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => $review->id,
+            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'recommended_policy_category' => ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM,
+            'evidence_snippets' => ['repeated_generic_text', 'suspected_spam', 'service wait_time staff'],
+            'matched_signals' => ['fake_engagement_or_spam:repeated_generic_text'],
+        ])->load('review');
+
+        $this->assertSame('No matching Google report category', $analysis->googleReportCategoryLabel());
+        $this->assertSame(['This place is a scam for the 4th of July.'], $analysis->customerEvidenceSnippets());
+        $this->assertStringNotContainsString('Fake Engagement Or Spam', $analysis->googleReportCategoryLabel());
+        $this->assertStringNotContainsString('repeated_generic_text', implode(' ', $analysis->customerEvidenceSnippets()));
+        $this->assertStringNotContainsString('suspected_spam', implode(' ', $analysis->customerEvidenceSnippets()));
+        $this->assertStringNotContainsString('wait_time', implode(' ', $analysis->customerEvidenceSnippets()));
+    }
+
+    public function test_evidence_fallback_is_customer_facing_when_no_exact_policy_evidence_exists(): void
+    {
+        $analysis = ReviewReportabilityAnalysis::factory()->make([
+            'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
+            'recommended_policy_category' => ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT,
+            'evidence_snippets' => ['dangerous_or_illegal_content:service', 'service'],
+        ]);
+
+        $this->assertSame(['No clear Google policy evidence found.'], $analysis->customerEvidenceSnippets());
     }
 }

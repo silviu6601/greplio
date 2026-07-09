@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
 use Database\Factories\ReviewReportabilityAnalysisFactory;
@@ -49,6 +50,24 @@ class ReviewReportabilityAnalysis extends Model
         'confidence_score' => 0,
         'original_review_url_present' => false,
         'report_status' => ReviewReportStatus::NOT_REPORTED,
+    ];
+
+    public const FALLBACK_EVIDENCE = 'No clear Google policy evidence found.';
+
+    private const INTERNAL_EVIDENCE_VALUES = [
+        'repeated_generic_text',
+        'suspected_spam',
+        'service',
+        'wait_time',
+        'staff',
+        'fake_engagement_or_spam',
+        'dangerous_or_illegal_content',
+        'rating_manipulation',
+        'misrepresentation',
+        'conflict_of_interest',
+        'off_topic',
+        'legal_or_defamation_review_needed',
+        'not_reportable_negative_experience',
     ];
 
     protected function casts(): array
@@ -109,5 +128,122 @@ class ReviewReportabilityAnalysis extends Model
     public function events(): HasMany
     {
         return $this->hasMany(ReviewReportabilityEvent::class);
+    }
+
+    public function validGoogleReportCategory(): ?string
+    {
+        return GoogleReviewReportCategory::validValue($this->recommended_policy_category);
+    }
+
+    public function googleReportCategoryLabel(): string
+    {
+        return GoogleReviewReportCategory::label($this->validGoogleReportCategory());
+    }
+
+    public function googleReportCategoryDescription(): string
+    {
+        return GoogleReviewReportCategory::description($this->validGoogleReportCategory());
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function customerEvidenceSnippets(): array
+    {
+        $snippets = collect($this->evidence_snippets ?? [])
+            ->filter(fn (mixed $snippet): bool => is_scalar($snippet) && filled((string) $snippet))
+            ->map(fn (mixed $snippet): string => str((string) $snippet)->squish()->toString())
+            ->reject(fn (string $snippet): bool => self::isInternalEvidenceSnippet($snippet))
+            ->values()
+            ->all();
+
+        if ($snippets === [] && $this->status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW) {
+            $quote = $this->seriousAccusationQuote();
+
+            if ($quote !== null) {
+                return [$quote];
+            }
+        }
+
+        return $snippets === [] ? [self::FALLBACK_EVIDENCE] : $snippets;
+    }
+
+    public function firstCustomerEvidenceSnippet(): string
+    {
+        return $this->customerEvidenceSnippets()[0] ?? self::FALLBACK_EVIDENCE;
+    }
+
+    public static function isInternalEvidenceSnippet(string $snippet): bool
+    {
+        $normalized = str($snippet)
+            ->lower()
+            ->squish()
+            ->replace(['-', '/', ','], '_')
+            ->toString();
+
+        if ($normalized === str(self::FALLBACK_EVIDENCE)->lower()->toString()) {
+            return false;
+        }
+
+        if (str_contains($normalized, ':')) {
+            return true;
+        }
+
+        $tokens = collect(preg_split('/\s+/', $normalized) ?: [])
+            ->filter()
+            ->values();
+
+        if ($tokens->isNotEmpty() && $tokens->every(fn (string $token): bool => in_array($token, self::INTERNAL_EVIDENCE_VALUES, true))) {
+            return true;
+        }
+
+        return in_array($normalized, self::INTERNAL_EVIDENCE_VALUES, true);
+    }
+
+    private function seriousAccusationQuote(): ?string
+    {
+        $text = (string) ($this->review?->review_text ?: $this->review?->original_review_text);
+
+        if (blank($text)) {
+            return null;
+        }
+
+        foreach (['scam', 'false advertising', 'lied', 'misleading', 'overbooking', 'overbooked'] as $needle) {
+            $position = stripos($text, $needle);
+
+            if ($position !== false) {
+                return $this->sentenceAroundPosition($text, $position);
+            }
+        }
+
+        return null;
+    }
+
+    private function sentenceAroundPosition(string $text, int $position): string
+    {
+        $start = max(
+            strrpos(substr($text, 0, $position), '.') ?: 0,
+            strrpos(substr($text, 0, $position), '!') ?: 0,
+            strrpos(substr($text, 0, $position), '?') ?: 0,
+            strrpos(substr($text, 0, $position), "\n") ?: 0,
+        );
+
+        if ($start > 0) {
+            $start++;
+        }
+
+        $endPositions = array_filter([
+            strpos($text, '.', $position),
+            strpos($text, '!', $position),
+            strpos($text, '?', $position),
+            strpos($text, "\n", $position),
+        ], fn (int|false $value): bool => $value !== false);
+
+        $end = $endPositions === [] ? strlen($text) : min($endPositions) + 1;
+
+        return str(substr($text, $start, $end - $start))
+            ->squish()
+            ->limit(220, '')
+            ->toString();
     }
 }

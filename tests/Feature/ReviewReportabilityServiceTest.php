@@ -94,6 +94,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
             $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
             $this->assertNull($analysis->recommended_policy_category);
+            $this->assertNotContains('No clear Google policy evidence found.', $analysis->evidence_snippets);
             $this->assertStringContainsString('serious business accusation', $analysis->metadata['why_not']);
             $this->assertSame('Human review', $analysis->metadata['recommended_action']);
             $this->assertNull($analysis->suggested_report_note);
@@ -118,6 +119,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
             ReviewReportabilityStatus::LIKELY_REPORTABLE,
         ]);
         $this->assertNotEmpty($analysis->evidence_snippets);
+        $this->assertNotContains('repeated_generic_text', $analysis->evidence_snippets);
     }
 
     public function test_off_topic_and_gibberish_map_to_low_quality_information(): void
@@ -447,6 +449,42 @@ class ReviewReportabilityServiceTest extends FeatureTest
         });
     }
 
+    public function test_possibly_reportable_ai_payload_requires_valid_google_category_evidence_and_note(): void
+    {
+        config()->set('services.greplio.review_reportability_ai_enabled', true);
+        config()->set('services.greplio.openai_api_key', 'sk-test');
+        config()->set('services.greplio.review_reportability_model', 'gpt-test');
+        config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
+
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => json_encode([
+                    'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+                    'google_report_category' => ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM,
+                    'confidence_score' => 66,
+                    'confidence_level' => 'medium',
+                    'evidence_snippets' => ['repeated_generic_text'],
+                    'matched_signals' => ['fake_engagement_or_spam:repeated_generic_text'],
+                    'suggested_report_note' => 'Report this as spam.',
+                    'suggested_public_response' => 'Please contact us.',
+                    'owner_action_checklist' => ['Verify records.'],
+                    'disclaimer' => 'Google decides whether the review violates policy.',
+                ]),
+            ]),
+        ]);
+
+        $analysis = app(ReviewReportabilityService::class)->analyzeReview(
+            $this->review(1, 'The staff was rude and the service was slow.'),
+            true,
+            'openai',
+        );
+
+        $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
+        $this->assertNull($analysis->recommended_policy_category);
+        $this->assertSame(['No clear Google policy evidence found.'], $analysis->evidence_snippets);
+        $this->assertNull($analysis->suggested_report_note);
+    }
+
     public function test_openai_provider_falls_back_to_deterministic_without_external_call(): void
     {
         config()->set('services.greplio.review_reportability_ai_enabled', true);
@@ -485,6 +523,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
+        $this->assertSame(['This place is a scam because our reservation was not honored.'], $analysis->evidence_snippets);
         $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $analysis->report_status);
     }
 
@@ -504,6 +543,37 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
         $this->assertSame(['No clear Google policy evidence found.'], $analysis->evidence_snippets);
+    }
+
+    public function test_new_analyze_reportable_reviews_command_reports_cleanup_counts_and_preserves_manual_status(): void
+    {
+        $review = $this->review(1, 'False advertising for July 4th sucks.');
+        ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => $review->id,
+            'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            'recommended_policy_category' => ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM,
+            'evidence_snippets' => ['repeated_generic_text'],
+            'matched_signals' => ['fake_engagement_or_spam:repeated_generic_text'],
+            'report_status' => ReviewReportStatus::REPORTED_MANUALLY,
+        ]);
+
+        $this->artisan('greplio:analyze-reportable-reviews', [
+            '--tenant' => $review->tenant_id,
+            '--refresh-policy' => true,
+            '--force' => true,
+        ])
+            ->expectsOutput('manual_status_preserved: yes')
+            ->expectsOutput('invalid_categories_cleaned: 1')
+            ->expectsOutput('internal_evidence_cleaned: 1')
+            ->expectsOutput('possibly_reportable_downgraded_without_category: 1')
+            ->assertSuccessful();
+
+        $analysis = ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->firstOrFail();
+
+        $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
+        $this->assertNull($analysis->recommended_policy_category);
+        $this->assertSame(['False advertising for July 4th sucks.'], $analysis->evidence_snippets);
+        $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $analysis->report_status);
     }
 
     public function test_events_migration_is_idempotent_when_table_already_exists(): void
