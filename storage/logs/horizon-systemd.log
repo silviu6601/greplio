@@ -747,3 +747,141 @@
   2026-07-08 03:42:49 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  20s DONE
   2026-07-08 14:55:02 Laravel\Telescope\Jobs\ProcessPendingUpdates ... RUNNING
   2026-07-08 14:55:02 Laravel\Telescope\Jobs\ProcessPendingUpdates  11.72ms DONE
+  2026-07-08 17:56:29 App\Listeners\User\UpdateUserLastSeen .......... RUNNING
+  2026-07-08 17:56:29 App\Listeners\User\UpdateUserLastSeen ..... 31.96ms DONE
+  2026-07-08 17:56:29 App\Listeners\User\UpdateUserLastSeen .......... RUNNING
+  2026-07-08 17:56:29 App\Listeners\User\UpdateUserLastSeen ..... 11.72ms DONE
+  2026-07-08 19:00:28 App\Listeners\User\UpdateUserLastSeen .......... RUNNING
+  2026-07-08 19:00:29 App\Listeners\User\UpdateUserLastSeen ..... 18.12ms DONE
+  2026-07-08 19:00:41 Laravel\Telescope\Jobs\ProcessPendingUpdates ... RUNNING
+  2026-07-08 19:00:41 Laravel\Telescope\Jobs\ProcessPendingUpdates  14.54ms DONE
+  2026-07-08 19:16:23 App\Listeners\User\UpdateUserLastSeen .......... RUNNING
+  2026-07-08 19:16:23 App\Listeners\User\UpdateUserLastSeen ..... 16.75ms DONE
+  2026-07-08 20:04:01 Laravel\Telescope\Jobs\ProcessPendingUpdates ... RUNNING
+  2026-07-08 20:04:01 Laravel\Telescope\Jobs\ProcessPendingUpdates  11.26ms DONE
+  2026-07-09 00:00:03 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... RUNNING
+  2026-07-09 00:00:04 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  RUNNING
+  2026-07-09 00:00:09 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... 5s DONE
+  2026-07-09 00:00:09 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  RUNNING
+  2026-07-09 00:00:13 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  4s DONE
+  2026-07-09 00:00:13 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... RUNNING
+  2026-07-09 00:00:13 App\Jobs\Greplio\DataForSeoReviewSyncJob . 442.02ms DONE
+  2026-07-09 00:00:13 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  RUNNING
+  2026-07-09 00:00:14 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  239.26ms DONE
+  2026-07-09 00:00:14 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... RUNNING
+  2026-07-09 00:00:14 App\Jobs\Greplio\DataForSeoReviewSyncJob . 839.00ms DONE
+  2026-07-09 00:00:14 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  RUNNING
+  2026-07-09 00:00:15 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  613.83ms DONE
+  2026-07-09 00:00:15 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... RUNNING
+  2026-07-09 00:00:17 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... 1s DONE
+  2026-07-09 00:00:17 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  RUNNING
+  2026-07-09 00:00:17 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  178.94ms DONE
+  2026-07-09 00:00:20 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... RUNNING
+  2026-07-09 00:00:21 App\Jobs\Greplio\DataForSeoReviewSyncJob . 792.45ms DONE
+  2026-07-09 00:00:21 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... RUNNING
+  2026-07-09 00:00:22 App\Jobs\Greplio\DataForSeoReviewSyncJob . 915.15ms DONE
+  2026-07-09 00:00:22 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  RUNNING
+  2026-07-09 00:00:22 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  130.91ms DONE
+  2026-07-09 00:00:22 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... RUNNING
+  2026-07-09 00:00:22 App\Jobs\Greplio\DataForSeoReviewSyncJob . 644.30ms DONE
+  2026-07-09 00:00:22 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  RUNNING
+  2026-07-09 00:00:23 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  145.15ms DONE
+  2026-07-09 00:00:23 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... RUNNING
+  2026-07-09 00:00:23 App\Jobs\Greplio\DataForSeoReviewSyncJob . 774.60ms DONE
+  2026-07-09 00:00:32 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  RUNNING
+  2026-07-09 00:00:33 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  120.58ms DONE
+  2026-07-09 00:00:36 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  RUNNING
+  2026-07-09 00:00:36 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  124.63ms DONE
+  2026-07-09 00:00:54 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  50s DONE
+  2026-07-09 00:00:54 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  RUNNING
+  2026-07-09 00:01:09 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... RUNNING
+  2026-07-09 00:01:09 App\Jobs\Greplio\DataForSeoReviewSyncJob .. 25.84ms DONE
+  2026-07-09 00:01:15 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  RUNNING
+  2026-07-09 00:01:15 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  31.61ms DONE
+  2026-07-09 00:01:15 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... RUNNING
+  2026-07-09 00:01:15 App\Jobs\Greplio\DataForSeoReviewSyncJob .. 29.30ms DONE
+  2026-07-09 00:01:15 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  RUNNING
+  2026-07-09 00:01:15 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  28.28ms DONE
+  2026-07-09 00:01:15 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... RUNNING
+  2026-07-09 00:01:15 App\Jobs\Greplio\DataForSeoReviewSyncJob .. 26.42ms DONE
+  2026-07-09 00:01:15 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  RUNNING
+  2026-07-09 00:01:15 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  26.39ms DONE
+  2026-07-09 00:01:17 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  22s DONE
+  2026-07-09 00:01:17 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  RUNNING
+  2026-07-09 00:01:18 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  RUNNING
+  2026-07-09 00:01:18 App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob  27.10ms DONE
+  2026-07-09 00:01:18 App\Jobs\Greplio\DataForSeoReviewSyncJob ....... RUNNING
+  2026-07-09 00:01:18 App\Jobs\Greplio\DataForSeoReviewSyncJob .. 25.46ms DONE
+  2026-07-09 00:02:07 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  50s DONE
+  2026-07-09 00:02:07 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  RUNNING
+  2026-07-09 00:02:57 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  50s DONE
+  2026-07-09 03:00:04 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:07 App\Jobs\Greplio\SyncLocationSeoDataJob ........ 2s DONE
+  2026-07-09 03:00:07 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:09 App\Jobs\Greplio\SyncLocationSeoDataJob ........ 2s DONE
+  2026-07-09 03:00:09 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:13 App\Jobs\Greplio\SyncLocationSeoDataJob ........ 4s DONE
+  2026-07-09 03:00:13 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:13 App\Jobs\Greplio\SyncLocationSeoDataJob .. 180.76ms DONE
+  2026-07-09 03:00:13 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:14 App\Jobs\Greplio\SyncLocationSeoDataJob .. 582.12ms DONE
+  2026-07-09 03:00:14 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:15 App\Jobs\Greplio\SyncLocationSeoDataJob ........ 1s DONE
+  2026-07-09 03:00:15 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:15 App\Jobs\Greplio\SyncLocationSeoDataJob .. 279.93ms DONE
+  2026-07-09 03:00:45 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:46 App\Jobs\Greplio\SyncLocationSeoDataJob .. 614.38ms DONE
+  2026-07-09 03:00:46 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:47 App\Jobs\Greplio\SyncLocationSeoDataJob .. 687.54ms DONE
+  2026-07-09 03:00:47 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:47 App\Jobs\Greplio\SyncLocationSeoDataJob .. 174.59ms DONE
+  2026-07-09 03:00:47 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:47 App\Jobs\Greplio\SyncLocationSeoDataJob .. 160.65ms DONE
+  2026-07-09 03:00:47 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:47 App\Jobs\Greplio\SyncLocationSeoDataJob .. 137.98ms DONE
+  2026-07-09 03:00:47 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:48 App\Jobs\Greplio\SyncLocationSeoDataJob ........ 1s DONE
+  2026-07-09 03:00:48 App\Jobs\Greplio\SyncLocationSeoDataJob ........ RUNNING
+  2026-07-09 03:00:49 App\Jobs\Greplio\SyncLocationSeoDataJob .. 113.02ms DONE
+  2026-07-09 03:20:04 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:05 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  219.49ms DONE
+  2026-07-09 03:20:05 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:05 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  196.67ms DONE
+  2026-07-09 03:20:05 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:05 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  152.20ms DONE
+  2026-07-09 03:20:05 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:05 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  228.32ms DONE
+  2026-07-09 03:20:05 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:05 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  94.38ms DONE
+  2026-07-09 03:20:05 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:05 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  133.27ms DONE
+  2026-07-09 03:20:05 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:06 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  230.58ms DONE
+  2026-07-09 03:20:54 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:54 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  152.09ms DONE
+  2026-07-09 03:20:54 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:54 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  117.32ms DONE
+  2026-07-09 03:20:54 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:54 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  83.29ms DONE
+  2026-07-09 03:20:54 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:54 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  133.60ms DONE
+  2026-07-09 03:20:54 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:54 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  178.16ms DONE
+  2026-07-09 03:20:54 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:54 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  166.81ms DONE
+  2026-07-09 03:20:54 App\Jobs\Greplio\DiscoverLocationSeoEventsJob .. RUNNING
+  2026-07-09 03:20:55 App\Jobs\Greplio\DiscoverLocationSeoEventsJob  69.78ms DONE
+  2026-07-09 03:40:04 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  RUNNING
+  2026-07-09 03:40:28 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  23s DONE
+  2026-07-09 03:40:28 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  RUNNING
+  2026-07-09 03:40:50 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  22s DONE
+  2026-07-09 03:40:50 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  RUNNING
+  2026-07-09 03:41:12 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  21s DONE
+  2026-07-09 03:41:12 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  RUNNING
+  2026-07-09 03:41:34 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  22s DONE
+  2026-07-09 03:41:34 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  RUNNING
+  2026-07-09 03:41:57 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  23s DONE
+  2026-07-09 03:41:57 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  RUNNING
+  2026-07-09 03:42:19 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  21s DONE
+  2026-07-09 03:42:19 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  RUNNING
+  2026-07-09 03:42:38 App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob  19s DONE

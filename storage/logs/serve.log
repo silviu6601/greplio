@@ -456,3 +456,218 @@
   2026-07-08 18:09:25 /_debugbar/open .............................. ~ 0.06ms
   2026-07-08 18:09:27 /livewire-7ac45295/update ........................ ~ 3s
   2026-07-08 18:09:30 /_debugbar/open .............................. ~ 0.06ms
+  2026-07-08 20:56:18 / ............................................ ~ 0.11ms
+  2026-07-08 20:56:18 /build/assets/app-ULp-0IPk.css ............... ~ 0.11ms
+  2026-07-08 20:56:18 /images/logo-light.png ....................... ~ 0.29ms
+  2026-07-08 20:56:18 /build/assets/app-izXhmdCQ.js ................ ~ 0.13ms
+  2026-07-08 20:56:19 /_debugbar/assets ............................ ~ 0.02ms
+  2026-07-08 20:56:19 /_debugbar/assets ............................ ~ 0.11ms
+  2026-07-08 20:56:19 /images/features/hero-image.png .............. ~ 0.13ms
+  2026-07-08 20:56:19 /images/payment-providers/stripe.png ......... ~ 0.05ms
+  2026-07-08 20:56:20 /livewire-7ac45295/update .................... ~ 0.25ms
+  2026-07-08 20:56:20 /images/features/plans.png ................... ~ 0.11ms
+  2026-07-08 20:56:20 /images/features/checkout.png ................ ~ 0.05ms
+  2026-07-08 20:56:20 /images/features/payments.png ................ ~ 0.15ms
+  2026-07-08 20:56:20 /images/tech-stack/alpinejs.svg .............. ~ 0.25ms
+  2026-07-08 20:56:20 /images/payment-providers/paddle.png ......... ~ 0.36ms
+  2026-07-08 20:56:20 /images/features/stats.png ................... ~ 0.43ms
+  2026-07-08 20:56:20 /images/tech-stack/filament.avif ............. ~ 0.31ms
+  2026-07-08 20:56:20 /images/features/colors.png .................. ~ 0.30ms
+  2026-07-08 20:56:20 /images/tech-stack/livewire.png .............. ~ 0.14ms
+  2026-07-08 20:56:20 /images/tech-stack/tailwindcss.svg ........... ~ 0.25ms
+  2026-07-08 20:56:20 /images/tech-stack/laravel.svg ............... ~ 0.34ms
+  2026-07-08 20:56:20 /images/features/login.png ................... ~ 0.33ms
+  2026-07-08 20:56:20 /images/features/testimonials.png ............ ~ 0.33ms
+  2026-07-08 20:56:20 /images/features/hero-component.png .......... ~ 0.25ms
+  2026-07-08 20:56:20 /images/features/call-to-action-component.png  ~ 0.25ms
+  2026-07-08 20:56:20 /images/features/faqs-component.png .......... ~ 0.21ms
+  2026-07-08 20:56:20 /images/features/plans-component.png ......... ~ 0.28ms
+  2026-07-08 20:56:20 /images/features/email.png ................... ~ 0.22ms
+  2026-07-08 20:56:20 /images/features/admin-panel.png ............. ~ 0.33ms
+  2026-07-08 20:56:20 /images/features/tab-slider-component.png .... ~ 0.37ms
+  2026-07-08 20:56:20 /images/features/blog.png .................... ~ 0.15ms
+  2026-07-08 20:56:20 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 20:56:21 /images/favicon.ico .......................... ~ 1.02ms
+  2026-07-08 20:56:26 /login ....................................... ~ 0.29ms
+  2026-07-08 20:56:26 /images/logo-dark.png ........................ ~ 0.06ms
+  2026-07-08 20:56:29 /login ..................................... ~ 500.33ms
+  2026-07-08 20:56:29 /dashboard ................................... ~ 0.02ms
+  2026-07-08 20:56:29 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8  ~ 500.39ms
+  2026-07-08 20:56:30 /fonts/filament/filament/inter/index.css?v=5.6.6.0  ~ 0.12ms
+  2026-07-08 20:56:30 /build/assets/theme-Bdd5M2Fl.css ............. ~ 0.03ms
+  2026-07-08 20:56:30 /js/filament/actions/actions.js?v=5.6.6.0 .... ~ 0.02ms
+  2026-07-08 20:56:30 /fonts/filament/filament/inter/inter-latin-wght-normal-NRMW37G5.woff2  ~ 0.02ms
+  2026-07-08 20:56:30 /js/filament/notifications/notifications.js?v=5.6.6.0  ~ 0.02ms
+  2026-07-08 20:56:30 /js/filament/schemas/schemas.js?v=5.6.6.0 .... ~ 0.02ms
+  2026-07-08 20:56:30 /js/filament/tables/tables.js?v=5.6.6.0 ...... ~ 0.02ms
+  2026-07-08 20:56:30 /js/filament/support/support.js?v=5.6.6.0 .... ~ 0.08ms
+  2026-07-08 20:56:30 /js/app/components-script.js?v=5.6.6.0 ....... ~ 0.03ms
+  2026-07-08 20:56:30 /js/app/filament-breezy.js?v=5.6.6.0 ......... ~ 0.02ms
+  2026-07-08 20:56:30 /js/filament/filament/app.js?v=5.6.6.0 ....... ~ 0.01ms
+  2026-07-08 20:56:30 /js/filament/filament/echo.js?v=5.6.6.0 ...... ~ 0.01ms
+  2026-07-08 20:56:32 /livewire-7ac45295/update .................... ~ 0.12ms
+  2026-07-08 20:56:32 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 20:56:35 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 1s
+  2026-07-08 20:56:36 /fonts/filament/filament/inter/inter-latin-ext-wght-normal-HA22NDSG.woff2  ~ 0.03ms
+  2026-07-08 20:56:36 /livewire-7ac45295/update .................... ~ 0.11ms
+  2026-07-08 20:56:37 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 21:00:23 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 2s
+  2026-07-08 21:00:26 /js/filament/forms/components/select.js?v=5.6.6.0  ~ 1.16ms
+  2026-07-08 21:00:26 /livewire-7ac45295/update .................... ~ 0.03ms
+  2026-07-08 21:00:26 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 21:00:37 /livewire-7ac45295/update ........................ ~ 3s
+  2026-07-08 21:00:40 /_debugbar/open .............................. ~ 0.10ms
+  2026-07-08 21:00:54 /livewire-7ac45295/update .................... ~ 0.12ms
+  2026-07-08 21:00:54 /_debugbar/open .............................. ~ 0.14ms
+  2026-07-08 21:00:57 /livewire-7ac45295/update ........................ ~ 3s
+  2026-07-08 21:01:00 /_debugbar/open .............................. ~ 0.04ms
+  2026-07-08 22:00:27 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 2s
+  2026-07-08 22:00:29 /livewire-7ac45295/update .................... ~ 0.12ms
+  2026-07-08 22:00:29 /_debugbar/open .............................. ~ 0.05ms
+  2026-07-08 22:00:35 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 4s
+  2026-07-08 22:00:39 /livewire-7ac45295/update .................. ~ 500.69ms
+  2026-07-08 22:00:39 /_debugbar/open .............................. ~ 0.08ms
+  2026-07-08 22:01:06 /livewire-7ac45295/update .................... ~ 1.48ms
+  2026-07-08 22:01:06 /_debugbar/open .............................. ~ 0.05ms
+  2026-07-08 22:01:09 /livewire-7ac45295/update ........................ ~ 5s
+  2026-07-08 22:01:14 /_debugbar/open .............................. ~ 0.07ms
+  2026-07-08 22:01:14 /livewire-7ac45295/update .................... ~ 0.18ms
+  2026-07-08 22:01:14 /_debugbar/open .............................. ~ 0.13ms
+  2026-07-08 22:01:23 /livewire-7ac45295/update .................... ~ 0.12ms
+  2026-07-08 22:01:23 /_debugbar/open .............................. ~ 0.65ms
+  2026-07-08 22:03:01 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 500.46ms
+  2026-07-08 22:03:02 /livewire-7ac45295/update .................... ~ 0.19ms
+  2026-07-08 22:03:02 /_debugbar/open .............................. ~ 0.13ms
+  2026-07-08 22:03:06 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 500.71ms
+  2026-07-08 22:03:07 /livewire-7ac45295/update .................. ~ 502.08ms
+  2026-07-08 22:03:07 /_debugbar/open .............................. ~ 0.08ms
+  2026-07-08 22:03:11 /livewire-7ac45295/update .................... ~ 0.09ms
+  2026-07-08 22:03:12 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 22:03:13 /livewire-7ac45295/update .................. ~ 500.55ms
+  2026-07-08 22:03:14 /_debugbar/open .............................. ~ 0.16ms
+  2026-07-08 22:03:15 /livewire-7ac45295/update .................... ~ 0.10ms
+  2026-07-08 22:03:15 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-08 22:03:16 /livewire-7ac45295/update .................... ~ 0.19ms
+  2026-07-08 22:03:17 /_debugbar/open .............................. ~ 0.17ms
+  2026-07-08 22:03:17 /livewire-7ac45295/update .................. ~ 500.48ms
+  2026-07-08 22:03:18 /_debugbar/open .............................. ~ 0.11ms
+  2026-07-08 22:03:19 /livewire-7ac45295/update .................... ~ 0.10ms
+  2026-07-08 22:03:19 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 22:03:20 /livewire-7ac45295/update .................... ~ 0.11ms
+  2026-07-08 22:03:21 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 22:03:22 /livewire-7ac45295/update ........................ ~ 6s
+  2026-07-08 22:03:28 /_debugbar/open .............................. ~ 0.06ms
+  2026-07-08 22:03:29 /livewire-7ac45295/update .................. ~ 500.70ms
+  2026-07-08 22:03:29 /_debugbar/open .............................. ~ 0.06ms
+  2026-07-08 22:03:30 /livewire-7ac45295/update .................... ~ 0.20ms
+  2026-07-08 22:03:31 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 22:03:32 /livewire-7ac45295/update ........................ ~ 6s
+  2026-07-08 22:03:39 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-08 22:03:40 /livewire-7ac45295/update .................... ~ 0.18ms
+  2026-07-08 22:03:40 /_debugbar/open .............................. ~ 0.06ms
+  2026-07-08 22:03:42 /livewire-7ac45295/update .................. ~ 500.32ms
+  2026-07-08 22:03:42 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 22:03:43 /livewire-7ac45295/update .................... ~ 0.12ms
+  2026-07-08 22:03:43 /_debugbar/open .............................. ~ 0.06ms
+  2026-07-08 22:03:45 /livewire-7ac45295/update .................... ~ 0.27ms
+  2026-07-08 22:03:45 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-08 22:03:47 /livewire-7ac45295/update .................. ~ 501.04ms
+  2026-07-08 22:03:47 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 22:03:48 /livewire-7ac45295/update .................... ~ 0.29ms
+  2026-07-08 22:03:49 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 22:03:49 /livewire-7ac45295/update .................. ~ 500.42ms
+  2026-07-08 22:03:50 /_debugbar/open .............................. ~ 0.05ms
+  2026-07-08 22:03:51 /livewire-7ac45295/update .................. ~ 500.37ms
+  2026-07-08 22:03:51 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-08 22:03:52 /livewire-7ac45295/update .................. ~ 500.34ms
+  2026-07-08 22:03:53 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 22:03:54 /livewire-7ac45295/update ........................ ~ 6s
+  2026-07-08 22:04:00 /_debugbar/open .............................. ~ 0.05ms
+  2026-07-08 22:04:01 /livewire-7ac45295/update .................. ~ 500.32ms
+  2026-07-08 22:04:01 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 22:04:59 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts  ~ 1s
+  2026-07-08 22:05:00 /livewire-7ac45295/update .................... ~ 0.27ms
+  2026-07-08 22:05:01 /_debugbar/open .............................. ~ 0.08ms
+  2026-07-08 22:05:09 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 0.67ms
+  2026-07-08 22:05:09 /livewire-7ac45295/update .................... ~ 0.27ms
+  2026-07-08 22:05:10 /_debugbar/open .............................. ~ 0.15ms
+  2026-07-08 22:07:31 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 1s
+  2026-07-08 22:07:33 /livewire-7ac45295/update .................... ~ 0.13ms
+  2026-07-08 22:07:33 /_debugbar/open .............................. ~ 0.05ms
+  2026-07-08 22:16:23 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 500.68ms
+  2026-07-08 22:16:24 /livewire-7ac45295/update .................. ~ 500.33ms
+  2026-07-08 22:16:24 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-08 22:16:26 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts  ~ 1s
+  2026-07-08 22:16:27 /livewire-7ac45295/update .................... ~ 0.03ms
+  2026-07-08 22:16:28 /_debugbar/open .............................. ~ 0.17ms
+  2026-07-08 22:16:35 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts/129  ~ 0.09ms
+  2026-07-08 22:16:35 /livewire-7ac45295/update .................... ~ 0.18ms
+  2026-07-08 22:16:35 /_debugbar/open .............................. ~ 0.05ms
+  2026-07-08 22:16:40 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts  ~ 1s
+  2026-07-08 22:16:41 /livewire-7ac45295/update .................... ~ 0.25ms
+  2026-07-08 22:16:41 /_debugbar/open .............................. ~ 0.17ms
+  2026-07-08 22:37:20 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 500.85ms
+  2026-07-08 22:37:21 /livewire-7ac45295/update .................... ~ 0.18ms
+  2026-07-08 22:37:21 /_debugbar/open .............................. ~ 0.06ms
+  2026-07-08 22:37:23 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 500.32ms
+  2026-07-08 22:37:24 /livewire-7ac45295/update .................... ~ 0.02ms
+  2026-07-08 22:37:24 /_debugbar/open ............................ ~ 500.59ms
+  2026-07-08 22:37:26 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 0.11ms
+  2026-07-08 22:37:26 /livewire-7ac45295/update .................... ~ 0.10ms
+  2026-07-08 22:37:26 /_debugbar/open .............................. ~ 0.05ms
+  2026-07-08 22:37:28 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 500.33ms
+  2026-07-08 22:37:28 /livewire-7ac45295/update .................... ~ 0.02ms
+  2026-07-08 22:37:29 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 0.12ms
+  2026-07-08 22:37:29 /_debugbar/open .............................. ~ 0.05ms
+  2026-07-08 22:37:29 /livewire-7ac45295/update .................... ~ 0.17ms
+  2026-07-08 22:37:29 /_debugbar/open .............................. ~ 0.06ms
+  2026-07-08 23:03:51 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 501.01ms
+  2026-07-08 23:03:52 /livewire-7ac45295/update .................... ~ 0.36ms
+  2026-07-08 23:03:52 /_debugbar/open .............................. ~ 0.35ms
+  2026-07-08 23:03:54 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 500.50ms
+  2026-07-08 23:03:54 /livewire-7ac45295/update .................... ~ 0.06ms
+  2026-07-08 23:03:54 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 500.27ms
+  2026-07-08 23:03:55 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-08 23:03:55 /livewire-7ac45295/update .................... ~ 0.23ms
+  2026-07-08 23:03:55 /_debugbar/open .............................. ~ 0.05ms
+  2026-07-08 23:03:55 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 500.43ms
+  2026-07-08 23:03:56 /livewire-7ac45295/update .................... ~ 0.25ms
+  2026-07-08 23:03:56 /_debugbar/open .............................. ~ 0.06ms
+  2026-07-08 23:03:59 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 0.10ms
+  2026-07-08 23:03:59 /livewire-7ac45295/update .................... ~ 0.10ms
+  2026-07-08 23:04:00 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-08 23:04:01 /livewire-7ac45295/update .................... ~ 0.16ms
+  2026-07-08 23:04:02 /_debugbar/open ............................ ~ 500.61ms
+  2026-07-08 23:04:04 /livewire-7ac45295/update .................. ~ 500.51ms
+  2026-07-08 23:04:04 /_debugbar/open .............................. ~ 0.07ms
+  2026-07-08 23:04:05 /livewire-7ac45295/update .................. ~ 500.51ms
+  2026-07-08 23:04:05 /_debugbar/open .............................. ~ 0.47ms
+  2026-07-08 23:04:06 /livewire-7ac45295/update .................. ~ 500.43ms
+  2026-07-08 23:04:07 /_debugbar/open .............................. ~ 0.26ms
+  2026-07-08 23:04:08 /livewire-7ac45295/update .................. ~ 502.48ms
+  2026-07-08 23:04:09 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-08 23:04:17 /livewire-7ac45295/update .................... ~ 0.10ms
+  2026-07-08 23:04:17 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-08 23:04:21 /livewire-7ac45295/update ........................ ~ 1s
+  2026-07-08 23:04:22 /_debugbar/open .............................. ~ 0.20ms
+  2026-07-08 23:04:22 /livewire-7ac45295/update .................... ~ 0.12ms
+  2026-07-08 23:04:22 /_debugbar/open .............................. ~ 0.08ms
+  2026-07-08 23:04:28 /livewire-7ac45295/update .................... ~ 0.10ms
+  2026-07-08 23:04:28 /_debugbar/open ............................ ~ 501.10ms
+  2026-07-08 23:04:29 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 0.11ms
+  2026-07-08 23:04:30 /livewire-7ac45295/update .................... ~ 1.01ms
+  2026-07-08 23:04:30 /_debugbar/open .............................. ~ 0.03ms
+  2026-07-08 23:16:00 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses  ~ 501.22ms
+  2026-07-08 23:16:01 /livewire-7ac45295/update .................... ~ 0.05ms
+  2026-07-08 23:16:01 /_debugbar/open .............................. ~ 0.91ms
+  2026-07-08 23:18:38 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 2s
+  2026-07-08 23:18:41 /livewire-7ac45295/update .................... ~ 0.10ms
+  2026-07-08 23:18:41 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-09 03:00:17 /api/greplio/dataforseo/reviews/pingback ... ~ 500.94ms
+  2026-07-09 03:00:18 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.19ms
+  2026-07-09 03:00:19 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.17ms
+  2026-07-09 03:00:19 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.05ms
+  2026-07-09 03:00:20 /api/greplio/dataforseo/business-profiles/pingback  ~ 500.46ms
+  2026-07-09 03:00:22 /api/greplio/dataforseo/reviews/pingback ..... ~ 0.08ms
+  2026-07-09 03:00:29 /api/greplio/dataforseo/business-profiles/pingback  ~ 0.25ms
+  2026-07-09 03:00:35 /api/greplio/dataforseo/business-profiles/pingback  ~ 500.51ms
