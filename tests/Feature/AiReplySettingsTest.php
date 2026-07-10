@@ -154,7 +154,9 @@ class AiReplySettingsTest extends FeatureTest
             $safeInput = json_decode($data['input'], true, flags: JSON_THROW_ON_ERROR);
 
             $this->assertSame('gpt-tenant', $data['model']);
-            $this->assertSame(AiReplySetting::SEO_STRICT_GROUNDED, $safeInput['safe_input']['seo_mode']);
+            $this->assertArrayNotHasKey('safe_input', $safeInput);
+            $this->assertSame('Great coffee.', data_get($safeInput, 'input.review_text'));
+            $this->assertStringNotContainsString(AiReplySetting::SEO_STRICT_GROUNDED, json_encode($safeInput, JSON_THROW_ON_ERROR));
 
             return true;
         });
@@ -279,7 +281,9 @@ class AiReplySettingsTest extends FeatureTest
             $data = $request->data();
             $safeInput = json_decode($data['input'], true, flags: JSON_THROW_ON_ERROR);
 
-            $this->assertSame(AiReplySetting::SEO_STRICT_GROUNDED, $safeInput['safe_input']['seo_mode']);
+            $this->assertArrayNotHasKey('safe_input', $safeInput);
+            $this->assertSame('Great visit.', data_get($safeInput, 'input.review_text'));
+            $this->assertStringNotContainsString(AiReplySetting::SEO_STRICT_GROUNDED, json_encode($safeInput, JSON_THROW_ON_ERROR));
 
             return true;
         });

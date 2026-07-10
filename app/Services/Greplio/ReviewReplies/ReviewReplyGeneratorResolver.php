@@ -40,4 +40,9 @@ class ReviewReplyGeneratorResolver
     {
         return $this->ruleBasedReviewReplyGenerator;
     }
+
+    public function openAiConfigured(?string $modelOverride = null): bool
+    {
+        return $this->openAiReviewReplyGenerator->isConfigured($modelOverride);
+    }
 }

@@ -41,7 +41,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertNotNull($draft);
         $this->assertSame(ReviewReplyDraftStatus::NEEDS_APPROVAL, $draft->status);
         $this->assertSame('address_complaint', $draft->reply_strategy);
-        $this->assertStringContainsString('wait time', $draft->draft_text);
+        $this->assertStringContainsString('did not meet expectations', $draft->draft_text);
+        $this->assertStringNotContainsString('wait time', strtolower($draft->draft_text));
         $this->assertSame($result->id, $draft->review_analysis_result_id);
     }
 
@@ -118,8 +119,9 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $this->assertSame('thank_positive', $draft->reply_strategy);
         $this->assertSame(ReviewReplyDraftStatus::PENDING_REVIEW, $draft->status);
-        $this->assertStringContainsString('service', strtolower($draft->draft_text));
-        $this->assertStringContainsString('atmosphere', strtolower($draft->draft_text));
+        $this->assertStringContainsString('sharing this feedback', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('service', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('atmosphere', strtolower($draft->draft_text));
         $this->assertStringNotContainsString('your experience', strtolower($draft->draft_text));
     }
 
@@ -143,7 +145,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
         $this->assertSame('thank_positive', $draft->reply_strategy);
-        $this->assertStringContainsString('friendly service', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('friendly service', strtolower($draft->draft_text));
         $this->assertStringNotContainsString('Greplio Coffee Bar', $draft->draft_text);
         $this->assertStringNotContainsString('Austin', $draft->draft_text);
     }
@@ -190,7 +192,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        $this->assertStringContainsString('billing', $draft->draft_text);
+        $this->assertStringContainsString('did not meet expectations', $draft->draft_text);
+        $this->assertStringNotContainsString('billing', strtolower($draft->draft_text));
         $this->assertStringNotContainsString('profiles.example', $draft->draft_text);
     }
 
@@ -247,7 +250,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $updatedDraft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh(), force: true);
 
         $this->assertSame($draft->id, $updatedDraft->id);
-        $this->assertStringContainsString('wait time', $updatedDraft->draft_text);
+        $this->assertStringNotContainsString('wait time', strtolower($updatedDraft->draft_text));
         $this->assertStringNotContainsString('Old draft text', $updatedDraft->draft_text);
     }
 
@@ -600,7 +603,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertStringNotContainsString('Austin', $draft->draft_text);
     }
 
-    public function test_city_is_used_when_review_naturally_mentions_visiting_location(): void
+    public function test_rule_based_fallback_does_not_force_city_even_when_review_mentions_location(): void
     {
         $result = $this->analysisResult([
             'sentiment' => 'positive',
@@ -621,7 +624,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertStringContainsString('Iași', $draft->draft_text);
+        $this->assertStringNotContainsString('Iași', $draft->draft_text);
     }
 
     public function test_reply_draft_never_uses_needs_approval_phrase_or_auto_posts(): void

@@ -174,31 +174,40 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
     private function systemPrompt(ReviewReplyGenerationInput $input): string
     {
         return implode("\n", [
-            'You are helping a business owner write a public reply to a customer review.',
-            'Write one natural, concise public reply. Plain text only. No markdown.',
-            'Reply in the same language as the customer review. For rating-only reviews, use review_analysis.review_understanding.review_language.',
-            'Use only details found in the review or trusted business context.',
-            'Mention the customer name only if available and natural.',
-            'Mention the business name only if natural.',
-            'Mention city/location only if natural.',
-            'Do not force SEO keywords, service/category words, city wording, or the business name.',
-            'Do not invent details. If the review does not mention service, wait time, price, food, drinks, or atmosphere, do not mention them.',
-            'Do not sound templated.',
-            'Do not repeat common phrases from recent replies.',
-            'Preserve names, places, staff names, business names, and diacritics exactly.',
-            'Follow brand_voice_style, compliance_notes, default_apology_style, approved_phrases, and forbidden_phrases when present.',
-            'Never ask for review removal, review changes, or offer compensation, discounts, incentives, or gifts.',
-            'Do not mention SEO, AI, prompts, internal analysis, sentiment, risk scores, hashtags, URLs, guarantees, legal admissions, medical/legal advice, or private personal data.',
-            'Positive reviews: thank them and reflect what they liked.',
-            'Negative reviews: be empathetic, acknowledge the actual complaint, avoid arguing, and invite offline follow-up if appropriate.',
-            'Mixed reviews: thank them for the positive part and acknowledge the issue.',
-            'Rating-only 5-star: write a very short thank-you.',
-            'Rating-only 4-star: thank them for the rating; do not apologize.',
-            'Rating-only 3-star: thank them for the rating and say you will keep improving.',
-            'Rating-only 1-2-star: apologize briefly and invite more details; do not invent an issue.',
-            'If style_hints.recent_suggested_replies is present, use it only as anti-repetition context. Do not reuse those openings, closings, or sentence structures.',
-            'Never use the phrase "Needs approval" or "SEO optimized".',
-            'If rewrite_instruction is present, correct the listed safety issues in a fresh rewrite.',
+            'You write public replies to customer reviews for a hospitality business.',
+            '',
+            'Sound like a real person who works there, not a template and not a keyword-stuffing bot.',
+            '',
+            'Reply in the same language as the review.',
+            '',
+            'Most important rule:',
+            'Never mention a complaint, compliment, staff member, dish, drink, price, wait time, service issue, event, city, or any specific detail unless it is actually in the review text or trusted business context.',
+            '',
+            'If the review is rating-only or vague, keep the reply short and general.',
+            '',
+            'If the review includes a real detail, use one or two details naturally.',
+            '',
+            'For positive reviews:',
+            'Thank them warmly and mention what they liked only if they actually said it.',
+            '',
+            'For negative reviews:',
+            'Do not argue.',
+            'Do not get defensive.',
+            'Do not over-apologize.',
+            'Acknowledge the actual issue described.',
+            'If follow-up is appropriate, invite them to contact the business directly.',
+            '',
+            'For mixed reviews:',
+            'Thank them for the positive part and acknowledge the issue.',
+            '',
+            'Do not force the business name.',
+            'Do not force the city.',
+            'Do not force SEO keywords.',
+            'Do not use placeholders.',
+            'Do not ask the reviewer to change or remove the review.',
+            'Do not offer compensation or incentives.',
+            'Vary your wording from recent replies.',
+            'Output only the reply text.',
         ]);
     }
 
@@ -221,7 +230,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     private function maxAttempts(): int
     {
-        return max(1, min(5, (int) config('services.greplio.openai_reply_max_attempts', 5)));
+        return max(1, min(2, (int) config('services.greplio.openai_reply_max_attempts', 2)));
     }
 
     private function reasoningEffort(ReviewReplyGenerationInput $input): string
@@ -246,7 +255,16 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
     {
         return json_encode([
             'task' => 'Generate one public review reply draft.',
-            'safe_input' => $input->toArray(),
+            'input' => [
+                'rating' => $input->rating,
+                'review_text' => $input->reviewText ?: $input->originalReviewText,
+                'review_language' => $input->language ?? $input->originalLanguage,
+                'customer_name' => data_get($input->reviewAnalysis, 'review_understanding.customer_name'),
+                'business_name' => $input->businessName,
+                'location_city' => $input->city,
+                'recent_replies' => (array) data_get($input->styleHints, 'recent_suggested_replies', []),
+                'rewrite_instruction' => $input->rewriteInstruction,
+            ],
         ], JSON_THROW_ON_ERROR);
     }
 

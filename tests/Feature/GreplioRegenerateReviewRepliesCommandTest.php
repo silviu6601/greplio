@@ -179,7 +179,7 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             $manual->fresh()->draft_text,
         );
         $this->assertSame(
-            "Thank you for the kind review. We're glad you enjoyed your experience.",
+            'Thank you for sharing your feedback. We really appreciate it.',
             $notReady->fresh()->draft_text,
         );
     }

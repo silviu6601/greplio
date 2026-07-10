@@ -134,7 +134,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertTrue($draft->metadata['fallback_used']);
         $this->assertFalse($draft->metadata['quality_retry_used']);
         $this->assertTrue($draft->metadata['quality_evaluation']['passed']);
-        $this->assertStringContainsString('coffee', strtolower($draft->draft_text));
+        $this->assertStringContainsString('really appreciate', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('coffee', strtolower($draft->draft_text));
         Http::assertSentCount(1);
     }
 
@@ -232,7 +233,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
             'original_review_text' => null,
         ]);
 
-        $this->assertFallbackSaved($draft, "We're sorry your experience");
+        $this->assertFallbackSaved($draft, 'open to sharing more details');
     }
 
     public function test_fallback_is_saved_instead_of_failure_for_written_positive_review(): void
@@ -249,7 +250,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         ]);
 
         $this->assertFallbackSaved($draft, 'Thank you');
-        $this->assertStringContainsString('coffee', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('coffee', strtolower($draft->draft_text));
     }
 
     public function test_fallback_is_saved_instead_of_failure_for_written_negative_review(): void
@@ -266,7 +267,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         ]);
 
         $this->assertFallbackSaved($draft, 'sorry');
-        $this->assertStringContainsString('wait time', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('wait time', strtolower($draft->draft_text));
     }
 
     public function test_openai_429_rate_limit_is_retryable_and_uses_retry_path(): void
@@ -410,7 +411,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertFalse($draft->metadata['quality_retry_used']);
         $this->assertNull($draft->metadata['failure_reason']);
         $this->assertSame('openai_unsafe_response', $draft->metadata['fallback_reason']);
-        $this->assertStringContainsString('coffee', strtolower($draft->draft_text));
+        $this->assertStringContainsString('really appreciate', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('coffee', strtolower($draft->draft_text));
         $this->assertStringNotContainsString('price', strtolower($draft->draft_text));
         Http::assertSentCount(1);
     }
@@ -563,21 +565,20 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $this->assertSame(500, $payload['max_output_tokens']);
             $this->assertLessThanOrEqual(700, $payload['max_output_tokens']);
             $this->assertSame('low', data_get($payload, 'reasoning.effort'));
-            $this->assertStringContainsString('You are helping a business owner write a public reply to a customer review.', $payload['instructions']);
-            $this->assertStringContainsString('Mention city/location only if natural.', $payload['instructions']);
+            $this->assertStringContainsString('You write public replies to customer reviews for a hospitality business.', $payload['instructions']);
+            $this->assertStringContainsString('Never mention a complaint, compliment, staff member, dish, drink, price, wait time, service issue, event, city, or any specific detail unless it is actually in the review text or trusted business context.', $payload['instructions']);
             $this->assertStringContainsString('Do not force SEO keywords', $payload['instructions']);
-            $this->assertStringContainsString('Never ask for review removal, review changes, or offer compensation, discounts, incentives, or gifts.', $payload['instructions']);
-            $this->assertStringContainsString('Do not invent details.', $payload['instructions']);
+            $this->assertStringContainsString('Do not ask the reviewer to change or remove the review.', $payload['instructions']);
+            $this->assertStringContainsString('Do not offer compensation or incentives.', $payload['instructions']);
             $this->assertStringContainsString('Greplio Cafe', $json);
             $this->assertStringContainsString('Austin', $json);
-            $this->assertStringContainsString('Restaurant', $json);
             $this->assertStringContainsString('brunch', $json);
             $this->assertStringContainsString('friendly service', $json);
-            $this->assertStringContainsString('Thank you for visiting Greplio Cafe', $json);
-            $this->assertStringContainsString('No worries', $json);
-            $this->assertStringContainsString('Do not offer incentives or ask for review changes.', $json);
-            $this->assertStringContainsString('Acknowledge the concern without admitting fault.', $json);
-            $this->assertStringContainsString('patio seating', $json);
+            $this->assertStringNotContainsString('Restaurant', $json);
+            $this->assertStringNotContainsString('Thank you for visiting Greplio Cafe', $json);
+            $this->assertStringNotContainsString('No worries', $json);
+            $this->assertStringNotContainsString('Acknowledge the concern without admitting fault.', $json);
+            $this->assertStringNotContainsString('patio seating', $json);
             $this->assertStringNotContainsString('food poisoning', $json);
             $this->assertStringNotContainsString('refund help', $json);
             $this->assertStringNotContainsString('raw DataForSEO JSON', $json);
@@ -1000,15 +1001,13 @@ class AiReviewReplyDraftsTest extends FeatureTest
         Http::assertSent(function (Request $request): bool {
             $payload = $request->data();
             $input = json_decode((string) $payload['input'], true, 512, JSON_THROW_ON_ERROR);
-            $seoContext = data_get($input, 'safe_input.seo_context');
 
-            $this->assertCount(2, $seoContext['seo_terms']);
-            $this->assertEmpty(array_diff($seoContext['seo_terms'], $seoContext['grounded_review_terms']));
-            $this->assertNotContains('Greplio Cafe', $seoContext['seo_terms']);
-            $this->assertNotContains('Austin', $seoContext['seo_terms']);
-            $this->assertNotContains('Restaurant', $seoContext['seo_terms']);
-            $this->assertContains('Greplio Cafe', $seoContext['safe_business_terms']);
-            $this->assertContains('Restaurant', $seoContext['safe_business_terms']);
+            $this->assertArrayNotHasKey('safe_input', $input);
+            $this->assertSame('Generate one public review reply draft.', $input['task']);
+            $this->assertSame('Greplio Cafe', data_get($input, 'input.business_name'));
+            $this->assertSame('Austin', data_get($input, 'input.location_city'));
+            $this->assertStringContainsString('brunch', (string) data_get($input, 'input.review_text'));
+            $this->assertStringNotContainsString('Restaurant', json_encode($input, JSON_THROW_ON_ERROR));
 
             return true;
         });

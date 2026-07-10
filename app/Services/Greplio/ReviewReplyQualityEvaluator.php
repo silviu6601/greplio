@@ -95,6 +95,10 @@ class ReviewReplyQualityEvaluator
         if (($metadata['near_duplicate'] ?? false) === true || ($metadata['repetitive_opening'] ?? false) === true || ($metadata['repetitive_closing'] ?? false) === true) {
             $score -= 8;
             $reasons[] = 'repetitive_template';
+
+            if (($metadata['near_duplicate'] ?? false) === true) {
+                $hardFailureReasons[] = 'repetitive_template';
+            }
         }
 
         if ($this->matchesStaleTemplate($normalizedReply)) {
@@ -145,6 +149,7 @@ class ReviewReplyQualityEvaluator
         if ($this->positiveReplyApologizes($reply, $input)) {
             $score -= 20;
             $reasons[] = 'positive_review_apology';
+            $hardFailureReasons[] = 'positive_review_apology';
         }
 
         if ($this->negativeReplyIsGeneric($reply, $input)) {

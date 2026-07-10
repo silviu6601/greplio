@@ -33,6 +33,7 @@ use Illuminate\Support\Str;
     {--review= : Review id}
     {--include-manual : Include manually edited drafts}
     {--overwrite-all-local : Dangerous admin QA mode: overwrite every tenant-local suggested reply/draft without publishing to Google}
+    {--no-provider : Force local fallback generation without calling the AI provider}
     {--force : Replace eligible existing generated suggestions}
     {--dry-run : Show what would change without writing}')]
 #[Description('Regenerate natural review reply suggestions without touching published or manually edited drafts by default.')]
@@ -182,9 +183,9 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 }
 
                 if ($draft->analysisResult !== null) {
-                    $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($draft->analysisResult, true);
+                    $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($draft->analysisResult, true, $this->generationOptions(forceAi: true));
                 } else {
-                    $reviewReplyDraftService->createDraftForReview($review, ['force' => true]);
+                    $reviewReplyDraftService->createDraftForReview($review, $this->generationOptions(forceAi: true));
                 }
 
                 $regenerated++;
@@ -258,9 +259,10 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 }
 
                 $oldSource = $draft?->resolvedGenerationSource() ?? 'unknown';
+                $options = $this->generationOptions(forceAi: true);
                 $updatedDraft = $draft?->analysisResult !== null
-                    ? $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($draft->analysisResult, true)
-                    : $reviewReplyDraftService->createDraftForReview($review, ['force' => true]);
+                    ? $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($draft->analysisResult, true, $options)
+                    : $reviewReplyDraftService->createDraftForReview($review, $options);
 
                 if ($updatedDraft === null) {
                     $this->recordSkip($summary, 'skipped', sprintf('Review %d skipped: no safe suggestion created', $review->id));
@@ -312,6 +314,10 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             $this->warn('This command does not publish to Google and does not update any public Google reply.');
         }
 
+        $this->line('Dry-run provider calls: '.((bool) $this->option('dry-run') ? 'no' : 'n/a'));
+        $this->line('Live provider calls: '.((bool) $this->option('no-provider') ? 'no (--no-provider)' : 'yes'));
+        $this->line('google_api_calls: 0');
+
         $query = Review::query()
             ->with(['location', 'latestAnalysisResult', 'replyDrafts.events', 'replyDrafts.analysisResult'])
             ->where('tenant_id', (int) $this->option('tenant'))
@@ -356,9 +362,10 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 }
 
                 $oldSource = $draft?->resolvedGenerationSource() ?? 'unknown';
+                $options = $this->generationOptions(forceAi: true);
                 $updatedDraft = $draft?->analysisResult !== null
-                    ? $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($draft->analysisResult, true, ['preserve_published_state' => true])
-                    : $reviewReplyDraftService->createDraftForReview($review, ['force' => true, 'preserve_published_state' => true]);
+                    ? $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($draft->analysisResult, true, $options)
+                    : $reviewReplyDraftService->createDraftForReview($review, $options);
 
                 if ($updatedDraft === null) {
                     $summary['blocked']++;
@@ -377,12 +384,15 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 }
 
                 $this->line(sprintf(
-                    'Review %d overwritten: %s -> %s | %s -> %s | old_status=%s',
+                    'Review %d overwritten: %s -> %s | %s -> %s | provider_attempted=%s | provider_succeeded=%s | fallback_reason=%s | old_status=%s',
                     $review->id,
                     $this->preview($draft?->draft_text ?? '[missing]'),
                     $this->preview($updatedDraft->draft_text),
                     $oldSource,
                     $updatedDraft->resolvedGenerationSource(),
+                    $this->yesNo((bool) data_get($updatedDraft->metadata, 'provider_attempted', false)),
+                    $this->yesNo((bool) data_get($updatedDraft->metadata, 'provider_succeeded', false)),
+                    data_get($updatedDraft->metadata, 'fallback_reason') ?: 'none',
                     $draft?->status ?? '[missing]',
                 ));
                 $this->batchDelay();
@@ -456,7 +466,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                     continue;
                 }
 
-                $draft = $reviewReplyDraftService->createDraftForReview($review);
+                $draft = $reviewReplyDraftService->createDraftForReview($review, $this->generationOptions(forceAi: true));
 
                 if ($draft === null) {
                     $skipped++;
@@ -566,9 +576,9 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 }
 
                 if ($draft->analysisResult !== null) {
-                    $updatedDraft = $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($draft->analysisResult, true);
+                    $updatedDraft = $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($draft->analysisResult, true, $this->generationOptions(forceAi: true));
                 } else {
-                    $updatedDraft = $reviewReplyDraftService->createDraftForReview($review, ['force' => true]);
+                    $updatedDraft = $reviewReplyDraftService->createDraftForReview($review, $this->generationOptions(forceAi: true));
                 }
 
                 if ($updatedDraft === null) {
@@ -709,7 +719,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             return;
         }
 
-        $preview = $reviewReplyDraftService->previewDraftForReview($review, ['force' => true]);
+        $preview = $reviewReplyDraftService->previewDraftForReview($review, $this->generationOptions(forceAi: false, dryRun: true));
         $oldSource = $draft?->resolvedGenerationSource() ?? 'unknown';
         $newSource = (string) ($preview['generation_source'] ?? (((bool) ($preview['fallback_used'] ?? false)) ? 'fallback' : 'ai'));
         $result = $newSource === 'ai' ? 'ai_saved' : 'fallback_saved';
@@ -720,12 +730,15 @@ class GreplioRegenerateReviewRepliesCommand extends Command
         }
 
         $this->line(sprintf(
-            'Review %d dry-run: %s -> %s | %s -> %s | %s',
+            'Review %d dry-run: %s -> %s | %s -> %s | provider_attempted=%s | provider_succeeded=%s | fallback_reason=%s | %s',
             $review->id,
             $this->preview($draft?->draft_text ?? '[missing]'),
             $this->preview((string) $preview['draft_text']),
             $oldSource,
             $newSource,
+            $this->yesNo((bool) ($preview['provider_attempted'] ?? false)),
+            $this->yesNo((bool) ($preview['provider_succeeded'] ?? false)),
+            $preview['fallback_reason'] ?: 'none',
             $result,
         ));
     }
@@ -735,7 +748,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
      */
     private function printOverwriteDryRunPreview(ReviewReplyDraftService $reviewReplyDraftService, Review $review, ?ReviewReplyDraft $draft, array &$summary): void
     {
-        $preview = $reviewReplyDraftService->previewDraftForReview($review, ['force' => true]);
+        $preview = $reviewReplyDraftService->previewDraftForReview($review, $this->generationOptions(forceAi: false, dryRun: true));
         $oldSource = $draft?->resolvedGenerationSource() ?? 'unknown';
         $newSource = (string) ($preview['generation_source'] ?? (((bool) ($preview['fallback_used'] ?? false)) ? 'fallback' : 'ai'));
         $result = $newSource === 'ai' ? 'ai_saved' : 'fallback_saved';
@@ -743,12 +756,15 @@ class GreplioRegenerateReviewRepliesCommand extends Command
         $summary[$result]++;
 
         $this->line(sprintf(
-            'Review %d dry-run overwrite: %s -> %s | %s -> %s',
+            'Review %d dry-run overwrite: %s -> %s | %s -> %s | provider_attempted=%s | provider_succeeded=%s | fallback_reason=%s',
             $review->id,
             $this->preview($draft?->draft_text ?? '[missing]'),
             $this->preview((string) $preview['draft_text']),
             $oldSource,
             $newSource,
+            $this->yesNo((bool) ($preview['provider_attempted'] ?? false)),
+            $this->yesNo((bool) ($preview['provider_succeeded'] ?? false)),
+            $preview['fallback_reason'] ?: 'none',
         ));
         $this->line(sprintf(
             'Review %d old_status: %s',
@@ -756,6 +772,24 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             $draft?->status ?? '[missing]',
         ));
         $this->line('would_overwrite: yes');
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    private function generationOptions(bool $forceAi = false, bool $dryRun = false): array
+    {
+        return [
+            'force' => true,
+            'preserve_published_state' => true,
+            'ai' => $forceAi && ! (bool) $this->option('no-provider') && ! $dryRun,
+            'no_ai' => (bool) $this->option('no-provider') || $dryRun,
+        ];
+    }
+
+    private function yesNo(bool $value): string
+    {
+        return $value ? 'yes' : 'no';
     }
 
     private function warnIfPublicReplyWouldRemainUnchanged(Review $review, ?ReviewReplyDraft $draft): void
@@ -847,7 +881,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
 
     private function regenerationResult(ReviewReplyDraft $draft): string
     {
-        if (($draft->metadata['ai_failed'] ?? false) === true || $draft->publish_status === ReviewReplyPublishStatus::FAILED) {
+        if ($draft->publish_status === ReviewReplyPublishStatus::FAILED) {
             return 'still_failed';
         }
 

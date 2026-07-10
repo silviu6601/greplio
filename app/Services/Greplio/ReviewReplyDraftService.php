@@ -123,8 +123,13 @@ class ReviewReplyDraftService
             'prompt_version' => $generationResult->promptVersion,
             'fallback_used' => (bool) $generationMetadata['fallback_used'],
             'ai_attempted' => (bool) $generationMetadata['ai_attempted'],
+            'provider_attempted' => (bool) $generationMetadata['provider_attempted'],
+            'provider_succeeded' => (bool) $generationMetadata['provider_succeeded'],
             'failure_reason' => $generationMetadata['failure_reason'],
             'fallback_reason' => $generationMetadata['fallback_reason'],
+            'provider_error_type' => $generationMetadata['provider_error_type'],
+            'validation_failed_reason' => $generationMetadata['validation_failed_reason'],
+            'generation_attempt_count' => $generationMetadata['generation_attempt_count'],
             'openai_status' => $generationMetadata['openai_status'],
             'openai_error_code' => $generationMetadata['openai_error_code'],
             'openai_safe_message' => $generationMetadata['openai_safe_message'],
@@ -682,6 +687,8 @@ class ReviewReplyDraftService
         $preflightFailureReason = $this->aiPreflightFailureReason($input, $aiReplySettings, $options);
         $provider = $this->resolveGenerator($options, $aiReplySettings, $preflightFailureReason);
         $aiAttempted = $provider->providerSlug() === 'openai_v2';
+        $providerAttempted = $aiAttempted;
+        $providerSucceeded = false;
         $fallbackUsed = $preflightFailureReason !== null;
         $failureDiagnostics = $this->safeFailureDiagnostics(null);
         $groundingDiagnostics = $this->emptyGroundingDiagnostics();
@@ -693,6 +700,8 @@ class ReviewReplyDraftService
             $failureDiagnostics['failure_reason'] = $preflightFailureReason;
             $failureDiagnostics['openai_safe_message'] = match ($preflightFailureReason) {
                 'missing_model' => 'OpenAI reply model is not configured for the resolved AI reply settings.',
+                'openai_not_configured' => 'OpenAI reply provider is not configured for the resolved AI reply settings.',
+                'provider_disabled_by_option' => 'AI provider calls were disabled by command option.',
                 'ai_disabled_for_high_risk' => 'AI replies are disabled for high-risk reviews by the resolved AI reply settings.',
                 'ai_disabled_for_critical_risk' => 'AI replies are disabled for critical-risk reviews by the resolved AI reply settings.',
                 default => null,
@@ -706,6 +715,7 @@ class ReviewReplyDraftService
             $groundingDiagnostics = $attempt['grounding_diagnostics'];
             $qualityEvaluation = $attempt['quality_evaluation'];
             $activeInput = $attempt['input'];
+            $providerSucceeded = $result->provider === 'openai_v2';
 
             if ($this->shouldRetryQualityRewrite($result, $qualityEvaluation)) {
                 $qualityRetryUsed = true;
@@ -716,6 +726,7 @@ class ReviewReplyDraftService
                 $groundingDiagnostics = $attempt['grounding_diagnostics'];
                 $qualityEvaluation = $attempt['quality_evaluation'];
                 $activeInput = $attempt['input'];
+                $providerSucceeded = $result->provider === 'openai_v2';
             }
 
             if (
@@ -775,6 +786,8 @@ class ReviewReplyDraftService
             $result = $this->reviewReplyGeneratorResolver->fallback()->generate($input);
             $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
             $aiAttempted = $aiAttempted || $provider->providerSlug() !== 'rule_based_v1';
+            $providerAttempted = $aiAttempted;
+            $providerSucceeded = false;
             $fallbackUsed = true;
             $fallbackGrounding = $this->groundingDiagnostics($draftText, $input);
             $qualityEvaluation = $this->qualityEvaluation($draftText, $review, $input, $fallbackGrounding);
@@ -796,11 +809,16 @@ class ReviewReplyDraftService
             'result' => $result,
             'metadata' => [
                 'ai_attempted' => $aiAttempted,
+                'provider_attempted' => $providerAttempted,
+                'provider_succeeded' => $providerSucceeded,
                 'ai_failed' => $fallbackFailureReason !== null,
                 'fallback_used' => $fallbackUsed,
-                'generation_source' => $fallbackUsed || $result->provider !== 'openai_v2' ? 'fallback' : 'ai',
+                'generation_source' => $result->provider === 'openai_v2' ? 'ai' : 'fallback',
                 'failure_reason' => $fallbackFailureReason,
                 'fallback_reason' => $savedFallbackSucceeded ? $failureDiagnostics['failure_reason'] : null,
+                'validation_failed_reason' => $result->provider === 'openai_v2' && $qualityEvaluation?->passed === false ? implode(',', $qualityEvaluation->reasons) : null,
+                'provider_error_type' => $failureDiagnostics['openai_error_type'],
+                'generation_attempt_count' => max(1, (int) ($result->metadata['attempts'] ?? $failureDiagnostics['openai_attempts'] ?? 1)),
                 'openai_status' => $failureDiagnostics['openai_status'],
                 'openai_error_code' => $failureDiagnostics['openai_error_code'],
                 'openai_error_type' => $failureDiagnostics['openai_error_type'],
@@ -853,13 +871,17 @@ class ReviewReplyDraftService
     private function aiPreflightFailureReason(ReviewReplyGenerationInput $input, AiReplyResolvedSettings $aiReplySettings, array $options): ?string
     {
         if ((bool) ($options['no_ai'] ?? false)) {
-            return null;
+            return 'provider_disabled_by_option';
         }
 
         $explicitAi = ($options['provider'] ?? null) === 'openai' || (bool) ($options['ai'] ?? false);
         $aiEnabled = $aiReplySettings->enabled || ($aiReplySettings->source === 'config' && $aiReplySettings->globalEnabled && $explicitAi);
 
-        if (! $aiReplySettings->globalEnabled || ! $aiEnabled) {
+        if (! $aiReplySettings->globalEnabled && ! $explicitAi) {
+            return null;
+        }
+
+        if (! $aiEnabled && ! $explicitAi) {
             return null;
         }
 
@@ -871,8 +893,12 @@ class ReviewReplyDraftService
             return 'ai_disabled_for_high_risk';
         }
 
-        if ($aiReplySettings->provider === 'openai' && ! filled($aiReplySettings->model)) {
+        if (($aiReplySettings->provider === 'openai' || $explicitAi) && ! filled($aiReplySettings->model)) {
             return 'missing_model';
+        }
+
+        if (($aiReplySettings->provider === 'openai' || $explicitAi) && ! $this->reviewReplyGeneratorResolver->openAiConfigured($aiReplySettings->model)) {
+            return 'openai_not_configured';
         }
 
         return null;
@@ -2104,50 +2130,48 @@ class ReviewReplyDraftService
             str_starts_with($language, 'es') => 'es',
             str_starts_with($language, 'fr') => 'fr',
             str_starts_with($language, 'de') => 'de',
+            str_starts_with($language, 'it') => 'it',
             str_starts_with($language, 'pt') => 'pt',
             default => 'en',
         };
-        $understanding = (array) data_get($input->reviewAnalysis, 'review_understanding', []);
-        $positiveDetail = $this->joinNaturalDetails(array_slice(array_values(array_filter(array_merge(
-            (array) ($understanding['exact_highlights'] ?? []),
-            $input->supportedPositiveDetails,
-            $input->supportedDetails,
-        ))), 0, 3), $languageCode);
-        $negativeDetail = $this->joinNaturalDetails(array_slice(array_values(array_filter(array_merge(
-            (array) ($understanding['explicit_complaints'] ?? []),
-            $input->supportedNegativeDetails,
-        ))), 0, 2), $languageCode);
         $rating = (int) ($input->rating ?? 0);
 
-        if ($input->reviewMode === 'rating_only_positive') {
-            return $this->ratingOnlyFallback($rating, $languageCode);
-        }
-
-        if ($input->reviewMode === 'rating_only_negative') {
+        if (! $input->hasWrittenReview || str_starts_with($input->reviewMode, 'rating_only')) {
             return $this->ratingOnlyFallback($rating, $languageCode);
         }
 
         if ($input->reviewMode === 'positive_written') {
             return match ($languageCode) {
-                'ro' => $positiveDetail !== null ? 'Mulțumim! Ne bucurăm că ați apreciat '.$positiveDetail.'.' : 'Mulțumim pentru recenzie și pentru cuvintele frumoase.',
-                'es' => $positiveDetail !== null ? '¡Gracias! Nos alegra saber que disfrutaste '.$positiveDetail.'.' : 'Gracias por su reseña.',
-                'fr' => $positiveDetail !== null ? 'Merci ! Nous sommes ravis que '.$positiveDetail.' vous ait plu.' : 'Merci pour votre avis.',
-                'de' => $positiveDetail !== null ? 'Vielen Dank. Es freut uns, dass '.$positiveDetail.' positiv aufgefallen ist.' : 'Vielen Dank für Ihre Bewertung.',
-                'pt' => $positiveDetail !== null ? 'Obrigado! Ficamos felizes em saber que '.$positiveDetail.' agradou.' : 'Obrigado pela avaliação.',
-                default => $positiveDetail !== null ? "Thank you! We're glad you enjoyed {$positiveDetail}." : 'Thank you for the review. We appreciate your support.',
+                'ro' => 'Mulțumim pentru feedback. Apreciem mult sprijinul dumneavoastră.',
+                'es' => 'Gracias por compartir sus comentarios. Los apreciamos mucho.',
+                'fr' => 'Merci pour votre avis. Nous l’apprécions beaucoup.',
+                'de' => 'Vielen Dank für Ihr Feedback. Wir schätzen es sehr.',
+                'it' => 'Grazie per aver condiviso il tuo feedback. Lo apprezziamo molto.',
+                'pt' => 'Obrigado por compartilhar seu feedback. Agradecemos muito.',
+                default => 'Thank you for sharing your feedback. We really appreciate it.',
             };
         }
 
         if ($input->reviewMode === 'mixed_written') {
             return match ($languageCode) {
-                'ro' => $positiveDetail !== null && $negativeDetail !== null ? 'Mulțumim pentru feedback. Ne bucurăm că ați apreciat '.$positiveDetail.', iar pentru '.$negativeDetail.' ne pare rău și vom ține cont.' : 'Mulțumim pentru feedback. Apreciem partea pozitivă și ne pare rău pentru ce nu a fost la nivelul așteptărilor.',
-                default => $positiveDetail !== null && $negativeDetail !== null ? "Thank you for the feedback. We're glad you enjoyed {$positiveDetail}, and we're sorry about {$negativeDetail}." : "Thank you for the feedback. We appreciate the positive note and we're sorry for the part that did not meet expectations.",
+                'ro' => 'Mulțumim pentru feedback. Ne bucurăm că au existat părți ale vizitei care v-au plăcut și ne pare rău că alte părți nu s-au ridicat la nivelul așteptărilor.',
+                'es' => 'Gracias por compartir estos comentarios. Nos alegra que hubiera partes de la visita que disfrutó y lamentamos que otras no estuvieran a la altura.',
+                'fr' => 'Merci pour votre retour. Nous sommes heureux que certaines parties de la visite vous aient plu et désolés que d’autres aient été décevantes.',
+                'de' => 'Vielen Dank für Ihr Feedback. Es freut uns, dass Ihnen Teile des Besuchs gefallen haben, und es tut uns leid, dass andere Teile nicht überzeugt haben.',
+                'it' => 'Grazie per aver condiviso questo feedback. Siamo felici che alcune parti della visita siano state positive e ci dispiace che altre non siano state all’altezza.',
+                'pt' => 'Obrigado por compartilhar este feedback. Ficamos felizes que algumas partes da visita tenham agradado e lamentamos que outras tenham ficado abaixo das expectativas.',
+                default => "Thank you for sharing this feedback. We're glad there were parts of the visit you enjoyed, and we're sorry other parts fell short.",
             };
         }
 
         return match ($languageCode) {
-            'ro' => $negativeDetail !== null ? 'Mulțumim pentru feedback. Ne pare rău pentru '.$negativeDetail.'.' : 'Mulțumim pentru feedback. Ne pare rău că experiența nu s-a ridicat la nivelul așteptărilor.',
-            default => $negativeDetail !== null ? "Thank you for the feedback. We're sorry about {$negativeDetail}." : "Thank you for the feedback. We're sorry your experience did not meet expectations.",
+            'ro' => 'Mulțumim pentru feedback. Ne pare rău că experiența nu s-a ridicat la nivelul așteptărilor și am aprecia ocazia să înțelegem mai bine ce s-a întâmplat.',
+            'es' => 'Gracias por compartir estos comentarios. Lamentamos que la experiencia no haya cumplido con las expectativas y agradeceríamos la oportunidad de revisarlo directamente.',
+            'fr' => 'Merci pour votre retour. Nous sommes désolés que l’expérience n’ait pas répondu aux attentes et apprécierions l’occasion de l’examiner directement.',
+            'de' => 'Vielen Dank für Ihr Feedback. Es tut uns leid, dass die Erfahrung nicht den Erwartungen entsprochen hat, und wir würden dies gern direkt prüfen.',
+            'it' => "Grazie per il feedback. Ci dispiace che l'esperienza non sia stata all'altezza delle aspettative e apprezzeremmo l'occasione di verificarla direttamente.",
+            'pt' => 'Obrigado pelo feedback. Lamentamos que a experiência não tenha correspondido às expectativas e gostaríamos de analisar o ocorrido diretamente.',
+            default => "Thank you for sharing this feedback. We're sorry the experience did not meet expectations and would appreciate the chance to review it directly.",
         };
     }
 
@@ -2178,28 +2202,48 @@ class ReviewReplyDraftService
     {
         if ($rating >= 5) {
             return match ($languageCode) {
-                'ro' => 'Mulțumim pentru evaluarea de 5 stele. Apreciem sprijinul dumneavoastră.',
-                default => 'Thank you for the 5-star rating.',
+                'ro' => 'Mulțumim pentru evaluarea de 5 stele. Apreciem mult sprijinul dumneavoastră.',
+                'es' => 'Gracias por la calificación de 5 estrellas. Agradecemos mucho su apoyo.',
+                'fr' => 'Merci pour cette note de 5 étoiles. Nous apprécions beaucoup votre soutien.',
+                'de' => 'Vielen Dank für die 5-Sterne-Bewertung. Wir wissen Ihre Unterstützung sehr zu schätzen.',
+                'it' => 'Grazie per la valutazione di 5 stelle. Apprezziamo molto il tuo supporto.',
+                'pt' => 'Obrigado pela avaliação de 5 estrelas. Agradecemos muito o seu apoio.',
+                default => 'Thank you for the 5-star rating. We really appreciate it.',
             };
         }
 
         if ($rating === 4) {
             return match ($languageCode) {
                 'ro' => 'Mulțumim pentru evaluarea de 4 stele. Apreciem feedbackul dumneavoastră.',
+                'es' => 'Gracias por la calificación de 4 estrellas. Agradecemos sus comentarios.',
+                'fr' => 'Merci pour cette note de 4 étoiles. Nous apprécions votre retour.',
+                'de' => 'Vielen Dank für die 4-Sterne-Bewertung. Wir schätzen Ihr Feedback.',
+                'it' => 'Grazie per la valutazione di 4 stelle. Apprezziamo il tuo feedback.',
+                'pt' => 'Obrigado pela avaliação de 4 estrelas. Agradecemos o seu feedback.',
                 default => 'Thank you for the 4-star rating. We appreciate your feedback.',
             };
         }
 
         if ($rating === 3) {
             return match ($languageCode) {
-                'ro' => 'Mulțumim pentru evaluare. Apreciem feedbackul dumneavoastră și vom continua să îmbunătățim lucrurile.',
-                default => 'Thank you for the rating. We appreciate your feedback and will keep working to improve.',
+                'ro' => 'Mulțumim pentru evaluare. Apreciem feedbackul dumneavoastră.',
+                'es' => 'Gracias por la calificación. Agradecemos sus comentarios.',
+                'fr' => 'Merci pour cette note. Nous apprécions votre retour.',
+                'de' => 'Vielen Dank für die Bewertung. Wir schätzen Ihr Feedback.',
+                'it' => 'Grazie per la valutazione. Apprezziamo il tuo feedback.',
+                'pt' => 'Obrigado pela avaliação. Agradecemos o seu feedback.',
+                default => 'Thank you for the rating. We appreciate your feedback.',
             };
         }
 
         return match ($languageCode) {
-            'ro' => 'Ne pare rău că experiența nu s-a ridicat la nivelul așteptărilor. Dacă doriți să ne oferiți mai multe detalii, ne-ar ajuta să înțelegem ce s-a întâmplat.',
-            default => "We're sorry your experience did not meet expectations. If you're open to sharing more details, we'd appreciate the chance to understand what happened.",
+            'ro' => 'Mulțumim pentru feedback. Dacă doriți să ne oferiți mai multe detalii, ne-ar ajuta să înțelegem mai bine ce s-a întâmplat.',
+            'es' => 'Gracias por sus comentarios. Si desea compartir más detalles, agradeceríamos la oportunidad de entender mejor lo ocurrido.',
+            'fr' => 'Merci pour votre retour. Si vous souhaitez partager plus de détails, nous apprécierions l’occasion de mieux comprendre ce qui s’est passé.',
+            'de' => 'Vielen Dank für Ihr Feedback. Wenn Sie weitere Details teilen möchten, würden wir gern besser verstehen, was passiert ist.',
+            'it' => 'Grazie per il feedback. Se vuoi condividere più dettagli, apprezzeremmo l’occasione di capire meglio cosa è successo.',
+            'pt' => 'Obrigado pelo feedback. Se quiser compartilhar mais detalhes, agradeceríamos a oportunidade de entender melhor o que aconteceu.',
+            default => "Thank you for the feedback. If you're open to sharing more details, we'd appreciate the chance to understand what happened.",
         };
     }
 
@@ -2294,11 +2338,16 @@ class ReviewReplyDraftService
             'model' => $generationResult->model,
             'prompt_version' => $generationResult->promptVersion,
             'ai_attempted' => $generationMetadata['ai_attempted'],
+            'provider_attempted' => $generationMetadata['provider_attempted'],
+            'provider_succeeded' => $generationMetadata['provider_succeeded'],
             'ai_failed' => $generationMetadata['ai_failed'],
             'fallback_used' => $generationMetadata['fallback_used'],
             'generation_source' => $generationMetadata['generation_source'],
             'failure_reason' => $generationMetadata['failure_reason'],
             'fallback_reason' => $generationMetadata['fallback_reason'],
+            'provider_error_type' => $generationMetadata['provider_error_type'],
+            'validation_failed_reason' => $generationMetadata['validation_failed_reason'],
+            'generation_attempt_count' => $generationMetadata['generation_attempt_count'],
             'openai_status' => $generationMetadata['openai_status'],
             'openai_error_code' => $generationMetadata['openai_error_code'],
             'openai_error_type' => $generationMetadata['openai_error_type'],
