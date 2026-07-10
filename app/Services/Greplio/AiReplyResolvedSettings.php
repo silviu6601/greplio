@@ -16,7 +16,6 @@ readonly class AiReplyResolvedSettings
         public string $promptVersion,
         public ?string $reasoningEffort,
         public ?int $maxOutputTokens,
-        public ?int $maxLength,
         public string $seoMode,
         public ?string $tone,
         public string $approvalMode,

@@ -30,6 +30,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         config()->set('services.greplio.ai_reply_drafts_enabled', false);
         config()->set('services.greplio.ai_reply_prompt_version', 'v-test');
         config()->set('services.greplio.ai_reply_max_length', 900);
+        config()->set('services.greplio.openai_reply_reasoning_effort', 'low');
+        config()->set('services.greplio.openai_reply_max_output_tokens', null);
     }
 
     public function test_rule_based_provider_still_works(): void
@@ -582,6 +584,47 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $this->assertStringNotContainsString('response_length', $json);
             $this->assertStringNotContainsString('profiles.example', $json);
             $this->assertStringNotContainsString('images.example', $json);
+
+            return true;
+        });
+    }
+
+    public function test_numeric_max_output_tokens_is_passed_to_provider(): void
+    {
+        $this->enableAi();
+        config()->set('services.greplio.openai_reply_max_output_tokens', 1200);
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for sharing your feedback.',
+            ]),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertSame(1200, data_get($draft->metadata, 'generator_metadata.max_output_tokens'));
+        Http::assertSent(fn (Request $request): bool => $request['max_output_tokens'] === 1200);
+    }
+
+    public function test_deprecated_max_length_does_not_affect_prompt_output_or_provider_limit(): void
+    {
+        $this->enableAi();
+        config()->set('services.greplio.ai_reply_max_length', 10);
+        $reply = 'Thank you for taking the time to share this detailed review with our team today.';
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => $reply,
+            ]),
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
+
+        $this->assertSame($reply, $draft->draft_text);
+        Http::assertSent(function (Request $request): bool {
+            $this->assertArrayNotHasKey('max_output_tokens', $request->data());
+            $payload = json_encode($request->data(), JSON_THROW_ON_ERROR);
+            $this->assertStringNotContainsString('GREPLIO_AI_REPLY_MAX_LENGTH', $payload);
+            $this->assertStringNotContainsString('ai_reply_max_length', $payload);
 
             return true;
         });

@@ -41,6 +41,8 @@ class GreplioRegenerateReviewRepliesCommand extends Command
 {
     public function handle(ReviewReplyDraftService $reviewReplyDraftService): int
     {
+        $this->printGenerationConfiguration();
+
         if ((bool) $this->option('overwrite-all-local')) {
             return $this->overwriteAllLocal($reviewReplyDraftService);
         }
@@ -854,6 +856,16 @@ class GreplioRegenerateReviewRepliesCommand extends Command
         foreach ($summary as $label => $count) {
             $this->info("{$label}: {$count}");
         }
+    }
+
+    private function printGenerationConfiguration(): void
+    {
+        $maxOutputTokens = config('services.greplio.openai_reply_max_output_tokens');
+
+        $this->line('model: '.(string) config('services.greplio.openai_reply_model', 'gpt-5.6-terra'));
+        $this->line('reasoning_effort: '.(string) config('services.greplio.openai_reply_reasoning_effort', 'low'));
+        $this->line('max_output_tokens: '.json_encode(filled($maxOutputTokens) ? (int) $maxOutputTokens : null, JSON_THROW_ON_ERROR));
+        $this->line('google_api_calls: 0');
     }
 
     /**

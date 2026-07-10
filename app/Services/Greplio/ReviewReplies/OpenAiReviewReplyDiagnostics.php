@@ -53,7 +53,7 @@ class OpenAiReviewReplyDiagnostics
     }
 
     /**
-     * @return array{ai_enabled: bool, configured_provider: string, has_api_key: bool, has_model: bool, model: string, base_url: string, prompt_version: string, max_length: int}
+     * @return array{ai_enabled: bool, configured_provider: string, has_api_key: bool, has_model: bool, model: string, base_url: string, prompt_version: string, reasoning_effort: string, max_output_tokens: ?int, deprecated_max_length_present: bool, deprecated_max_length_used: bool}
      */
     public function safeConfig(): array
     {
@@ -65,7 +65,10 @@ class OpenAiReviewReplyDiagnostics
             'model' => $this->model() ?? 'not_configured',
             'base_url' => $this->redactedBaseUrl(),
             'prompt_version' => (string) config('services.greplio.ai_reply_prompt_version', 'v1'),
-            'max_length' => (int) config('services.greplio.ai_reply_max_length', 900),
+            'reasoning_effort' => (string) config('services.greplio.openai_reply_reasoning_effort', 'low'),
+            'max_output_tokens' => filled(config('services.greplio.openai_reply_max_output_tokens')) ? (int) config('services.greplio.openai_reply_max_output_tokens') : null,
+            'deprecated_max_length_present' => config('services.greplio.ai_reply_max_length') !== null,
+            'deprecated_max_length_used' => false,
         ];
     }
 

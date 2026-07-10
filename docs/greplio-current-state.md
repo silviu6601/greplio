@@ -1166,11 +1166,23 @@ AI reply keys:
 - `OPENAI_API_KEY`
 - `GREPLIO_OPENAI_BASE_URL`
 - `GREPLIO_OPENAI_REPLY_MODEL`
-- `GREPLIO_OPENAI_REASONING_EFFORT`
+- `GREPLIO_OPENAI_REPLY_REASONING_EFFORT`
 - `GREPLIO_OPENAI_REPLY_MAX_OUTPUT_TOKENS`
 - `GREPLIO_AI_REPLY_DRAFTS_ENABLED`
 - `GREPLIO_AI_REPLY_PROMPT_VERSION`
-- `GREPLIO_AI_REPLY_MAX_LENGTH`
+- `GREPLIO_AI_REPLY_MAX_LENGTH` (deprecated and ignored)
+
+Recommended review reply configuration:
+
+```env
+GREPLIO_AI_REPLY_DRAFTS_ENABLED=true
+GREPLIO_REPLY_DRAFT_PROVIDER=openai
+GREPLIO_OPENAI_REPLY_MODEL=gpt-5.6-terra
+GREPLIO_OPENAI_REPLY_REASONING_EFFORT=low
+GREPLIO_OPENAI_REPLY_MAX_OUTPUT_TOKENS=
+```
+
+Greplio model routing options: `gpt-5.6-terra` for the production balance, `gpt-5.6-luna` for lower-cost/high-volume generation, and `gpt-5.6-sol` for best-quality manual premium regeneration. `GREPLIO_AI_REPLY_MAX_LENGTH` is retained only as a deprecated compatibility setting and is not used.
 
 Review reportability keys:
 

@@ -65,11 +65,10 @@ class AiReplySettingsResolver
             globalEnabled: $globalEnabled,
             enabled: $globalEnabled && $provider === AiReplySetting::PROVIDER_OPENAI,
             provider: $provider,
-            model: filled(config('services.greplio.openai_reply_model')) ? (string) config('services.greplio.openai_reply_model') : null,
+            model: $this->configuredModel(),
             promptVersion: (string) config('services.greplio.ai_reply_prompt_version', 'v1'),
-            reasoningEffort: filled(config('services.greplio.openai_reasoning_effort')) ? (string) config('services.greplio.openai_reasoning_effort') : 'low',
-            maxOutputTokens: filled(config('services.greplio.openai_reply_max_output_tokens')) ? (int) config('services.greplio.openai_reply_max_output_tokens') : null,
-            maxLength: filled(config('services.greplio.ai_reply_max_length')) ? (int) config('services.greplio.ai_reply_max_length') : 900,
+            reasoningEffort: $this->configuredReasoningEffort(),
+            maxOutputTokens: $this->configuredMaxOutputTokens(),
             seoMode: AiReplySetting::SEO_BALANCED,
             tone: null,
             approvalMode: AiReplySetting::APPROVAL_ALWAYS_REVIEW,
@@ -90,11 +89,10 @@ class AiReplySettingsResolver
             globalEnabled: $globalEnabled,
             enabled: $globalEnabled && $setting->enabled,
             provider: $setting->provider,
-            model: $setting->model ?: (filled(config('services.greplio.openai_reply_model')) ? (string) config('services.greplio.openai_reply_model') : null),
+            model: $this->configuredModel(),
             promptVersion: $setting->prompt_version ?: (string) config('services.greplio.ai_reply_prompt_version', 'v1'),
-            reasoningEffort: $setting->reasoning_effort ?: (filled(config('services.greplio.openai_reasoning_effort')) ? (string) config('services.greplio.openai_reasoning_effort') : 'low'),
-            maxOutputTokens: $setting->max_output_tokens,
-            maxLength: $setting->max_length,
+            reasoningEffort: $this->configuredReasoningEffort(),
+            maxOutputTokens: $this->configuredMaxOutputTokens(),
             seoMode: $setting->seo_mode ?: AiReplySetting::SEO_BALANCED,
             tone: $setting->tone,
             approvalMode: $setting->approval_mode ?: AiReplySetting::APPROVAL_ALWAYS_REVIEW,
@@ -110,6 +108,27 @@ class AiReplySettingsResolver
     private function globalEnabled(): bool
     {
         return (bool) config('services.greplio.ai_reply_drafts_enabled', false);
+    }
+
+    private function configuredModel(): ?string
+    {
+        $model = config('services.greplio.openai_reply_model', 'gpt-5.6-terra');
+
+        return filled($model) ? (string) $model : null;
+    }
+
+    private function configuredReasoningEffort(): string
+    {
+        $reasoningEffort = config('services.greplio.openai_reply_reasoning_effort', 'low');
+
+        return filled($reasoningEffort) ? (string) $reasoningEffort : 'low';
+    }
+
+    private function configuredMaxOutputTokens(): ?int
+    {
+        $maxOutputTokens = config('services.greplio.openai_reply_max_output_tokens');
+
+        return filled($maxOutputTokens) ? (int) $maxOutputTokens : null;
     }
 
     public function settingsTableExists(): bool

@@ -27,13 +27,38 @@ class AiReplySettingsTest extends FeatureTest
         config()->set('services.greplio.reply_draft_provider', 'rule_based');
         config()->set('services.greplio.openai_api_key', null);
         config()->set('services.openai.api_key', null);
-        config()->set('services.greplio.openai_reply_model', null);
+        config()->set('services.greplio.openai_reply_model', 'gpt-5.6-terra');
         config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
         config()->set('services.greplio.ai_reply_drafts_enabled', false);
         config()->set('services.greplio.ai_reply_prompt_version', 'v-test');
         config()->set('services.greplio.ai_reply_max_length', 900);
-        config()->set('services.greplio.openai_reasoning_effort', 'low');
-        config()->set('services.greplio.openai_reply_max_output_tokens', 800);
+        config()->set('services.greplio.openai_reply_reasoning_effort', 'low');
+        config()->set('services.greplio.openai_reply_max_output_tokens', null);
+    }
+
+    public function test_default_review_reply_model_and_reasoning_configuration(): void
+    {
+        $tenant = $this->createTenant();
+
+        $settings = app(AiReplySettingsResolver::class)->resolve($tenant);
+
+        $this->assertSame('gpt-5.6-terra', $settings->model);
+        $this->assertSame('low', $settings->reasoningEffort);
+        $this->assertNull($settings->maxOutputTokens);
+    }
+
+    public function test_configured_model_overrides_default_and_legacy_tenant_model(): void
+    {
+        config()->set('services.greplio.openai_reply_model', 'gpt-5.6-luna');
+        $tenant = $this->createTenant();
+        AiReplySetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'model' => 'gpt-tenant',
+        ]);
+
+        $settings = app(AiReplySettingsResolver::class)->resolve($tenant);
+
+        $this->assertSame('gpt-5.6-luna', $settings->model);
     }
 
     public function test_tenant_level_settings_resolve(): void
@@ -51,7 +76,7 @@ class AiReplySettingsTest extends FeatureTest
 
         $this->assertTrue($settings->enabled);
         $this->assertSame('tenant', $settings->source);
-        $this->assertSame('gpt-tenant', $settings->model);
+        $this->assertSame('gpt-config', $settings->model);
         $this->assertSame(AiReplySetting::SEO_STRICT_GROUNDED, $settings->seoMode);
     }
 
@@ -75,7 +100,7 @@ class AiReplySettingsTest extends FeatureTest
         $settings = app(AiReplySettingsResolver::class)->resolve($tenant, $location);
 
         $this->assertSame('location', $settings->source);
-        $this->assertSame('gpt-location', $settings->model);
+        $this->assertSame('gpt-config', $settings->model);
         $this->assertSame(AiReplySetting::SEO_LIGHT, $settings->seoMode);
     }
 
@@ -119,9 +144,9 @@ class AiReplySettingsTest extends FeatureTest
         Http::assertNothingSent();
     }
 
-    public function test_openai_enabled_uses_tenant_model(): void
+    public function test_openai_enabled_uses_configured_model(): void
     {
-        $this->enableAi(null);
+        $this->enableAi('gpt-5-mini');
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
                 'output_text' => 'Thank you for the review of Greplio Test Location. We are glad the coffee stood out.',
@@ -147,13 +172,13 @@ class AiReplySettingsTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
         $this->assertSame('openai_v2', $draft->source);
-        $this->assertSame('gpt-tenant', $draft->metadata['model']);
+        $this->assertSame('gpt-5-mini', $draft->metadata['model']);
         $this->assertFalse($draft->metadata['fallback_used']);
         Http::assertSent(function (Request $request): bool {
             $data = $request->data();
             $safeInput = json_decode($data['input'], true, flags: JSON_THROW_ON_ERROR);
 
-            $this->assertSame('gpt-tenant', $data['model']);
+            $this->assertSame('gpt-5-mini', $data['model']);
             $this->assertArrayNotHasKey('safe_input', $safeInput);
             $this->assertSame('Great coffee.', data_get($safeInput, 'review_text'));
             $this->assertStringNotContainsString(AiReplySetting::SEO_STRICT_GROUNDED, json_encode($safeInput, JSON_THROW_ON_ERROR));
@@ -338,7 +363,7 @@ class AiReplySettingsTest extends FeatureTest
             ->expectsOutputToContain('global_ai_enabled: yes')
             ->expectsOutputToContain('setting_source: tenant')
             ->expectsOutputToContain('has_platform_api_key: yes')
-            ->expectsOutputToContain('model: gpt-tenant')
+            ->expectsOutputToContain('model: gpt-config')
             ->expectsOutputToContain('seo_mode: light')
             ->doesntExpectOutputToContain('test-platform-key')
             ->doesntExpectOutputToContain('Authorization')

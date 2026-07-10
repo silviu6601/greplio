@@ -25,7 +25,10 @@ class GreplioDoctorAiReplyCommand extends Command
         $this->line('model: '.$config['model']);
         $this->line('base_url: '.$config['base_url']);
         $this->line('prompt_version: '.$config['prompt_version']);
-        $this->line('max_length: '.$config['max_length']);
+        $this->line('reasoning_effort: '.$config['reasoning_effort']);
+        $this->line('max_output_tokens: '.json_encode($config['max_output_tokens'], JSON_THROW_ON_ERROR));
+        $this->line('deprecated_max_length_present: '.($config['deprecated_max_length_present'] ? 'yes' : 'no'));
+        $this->line('deprecated_max_length_used: no');
 
         if (! (bool) $this->option('live')) {
             $this->line('live_check: skipped');
@@ -97,7 +100,7 @@ class GreplioDoctorAiReplyCommand extends Command
 
     private function reasoningEffort(): string
     {
-        $effort = str((string) config('services.greplio.openai_reasoning_effort', 'low'))
+        $effort = str((string) config('services.greplio.openai_reply_reasoning_effort', 'low'))
             ->lower()
             ->toString();
 

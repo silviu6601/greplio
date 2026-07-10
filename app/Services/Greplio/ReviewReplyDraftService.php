@@ -967,7 +967,6 @@ class ReviewReplyDraftService
             aiPromptVersion: $this->safeText($aiReplySettings->promptVersion),
             aiReasoningEffort: $this->safeText($aiReplySettings->reasoningEffort),
             aiMaxOutputTokens: $aiReplySettings->maxOutputTokens,
-            aiMaxLength: $aiReplySettings->maxLength,
             seoMode: $aiReplySettings->seoMode,
             language: $language,
             hasWrittenReview: $hasWrittenReview,

@@ -37,7 +37,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         $startedAt = microtime(true);
         $model = (string) ($input->aiReplyModel ?: $this->diagnostics->model());
         $promptVersion = (string) ($input->aiPromptVersion ?: config('services.greplio.ai_reply_prompt_version', 'v1'));
-        $maxOutputTokens = null;
+        $maxOutputTokens = $input->aiMaxOutputTokens;
         $reasoningEffort = $this->reasoningEffort($input);
         $timeout = $this->timeout();
         $connectTimeout = $this->connectTimeout();
@@ -241,7 +241,7 @@ PROMPT;
 
     private function reasoningEffort(ReviewReplyGenerationInput $input): string
     {
-        $effort = str((string) ($input->aiReasoningEffort ?: config('services.greplio.openai_reasoning_effort', 'low')))
+        $effort = str((string) ($input->aiReasoningEffort ?: config('services.greplio.openai_reply_reasoning_effort', 'low')))
             ->lower()
             ->toString();
 
@@ -534,19 +534,25 @@ PROMPT;
 
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             $attemptsUsed = $attempt;
+            $requestData = [
+                'model' => $model,
+                'instructions' => $this->systemPrompt($input),
+                'input' => $this->userPrompt($input),
+                'reasoning' => [
+                    'effort' => $reasoningEffort,
+                ],
+            ];
+
+            if ($maxOutputTokens !== null) {
+                $requestData['max_output_tokens'] = $maxOutputTokens;
+            }
+
             $response = Http::withToken((string) $this->diagnostics->apiKey())
                 ->acceptJson()
                 ->asJson()
                 ->connectTimeout($connectTimeout)
                 ->timeout($timeout)
-                ->post($this->diagnostics->endpoint('/responses'), [
-                    'model' => $model,
-                    'instructions' => $this->systemPrompt($input),
-                    'input' => $this->userPrompt($input),
-                    'reasoning' => [
-                        'effort' => $reasoningEffort,
-                    ],
-                ]);
+                ->post($this->diagnostics->endpoint('/responses'), $requestData);
 
             $payload = $response->json();
             $payload = is_array($payload) ? $payload : null;

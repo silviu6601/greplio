@@ -77,6 +77,10 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
 
     public function test_audit_command_reports_relaxed_quality_without_writing_changes(): void
     {
+        config()->set('services.greplio.openai_reply_model', 'gpt-5.6-terra');
+        config()->set('services.greplio.openai_reply_reasoning_effort', 'low');
+        config()->set('services.greplio.openai_reply_max_output_tokens', null);
+        config()->set('services.greplio.ai_reply_max_length', null);
         $tenant = $this->createTenant();
         $location = Location::factory()->create([
             'tenant_id' => $tenant->id,
@@ -89,6 +93,11 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             '--tenant' => $tenant->id,
             '--limit' => 10,
         ])->expectsOutputToContain('Total replies: 1')
+            ->expectsOutputToContain('model: gpt-5.6-terra')
+            ->expectsOutputToContain('reasoning_effort: low')
+            ->expectsOutputToContain('max_output_tokens: null')
+            ->expectsOutputToContain('deprecated_max_length_present: no')
+            ->expectsOutputToContain('deprecated_max_length_used: no')
             ->expectsOutputToContain('U count: 1')
             ->expectsOutputToContain('provider_attempted=no count: 1')
             ->expectsOutputToContain('Evaluator rejection count: 0')
@@ -99,6 +108,41 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             $draft->fresh()->draft_text,
         );
         $this->assertEquals($originalUpdatedAt, $draft->fresh()->updated_at);
+    }
+
+    public function test_regeneration_uses_configured_model_and_reports_generation_configuration(): void
+    {
+        config()->set('services.greplio.ai_reply_drafts_enabled', true);
+        config()->set('services.greplio.reply_draft_provider', 'openai');
+        config()->set('services.greplio.openai_api_key', 'test-openai-key');
+        config()->set('services.greplio.openai_reply_model', 'gpt-5.6-sol');
+        config()->set('services.greplio.openai_reply_reasoning_effort', 'low');
+        config()->set('services.greplio.openai_reply_max_output_tokens', null);
+        config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thanks for the review. We are glad the coffee and service stood out.',
+            ]),
+        ]);
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $draft = $this->lowQualityDraft($tenant->id, $location->id);
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--review' => $draft->review_id,
+        ])->expectsOutputToContain('model: gpt-5.6-sol')
+            ->expectsOutputToContain('reasoning_effort: low')
+            ->expectsOutputToContain('max_output_tokens: null')
+            ->expectsOutputToContain('google_api_calls: 0')
+            ->assertSuccessful();
+
+        Http::assertSent(fn ($request): bool => $request['model'] === 'gpt-5.6-sol' && ! isset($request['max_output_tokens']));
+        $this->assertSame('A', $draft->fresh()->generation_source_label);
+        $this->assertSame(0, (int) data_get($draft->fresh()->metadata, 'google_api_calls', 0));
     }
 
     public function test_audit_command_flags_invented_details_and_broken_diacritics(): void

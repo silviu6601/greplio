@@ -23,6 +23,8 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
         config()->set('services.greplio.ai_reply_drafts_enabled', false);
         config()->set('services.greplio.ai_reply_prompt_version', 'v-test');
         config()->set('services.greplio.ai_reply_max_length', 900);
+        config()->set('services.greplio.openai_reply_reasoning_effort', 'low');
+        config()->set('services.greplio.openai_reply_max_output_tokens', null);
         config()->set('services.greplio.ai_reply_provider', 'local');
     }
 
@@ -272,7 +274,10 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
             ->expectsOutput('model: gpt-test')
             ->expectsOutput('base_url: https://api.openai.test/[redacted]')
             ->expectsOutput('prompt_version: v-test')
-            ->expectsOutput('max_length: 900')
+            ->expectsOutput('reasoning_effort: low')
+            ->expectsOutput('max_output_tokens: null')
+            ->expectsOutput('deprecated_max_length_present: yes')
+            ->expectsOutput('deprecated_max_length_used: no')
             ->expectsOutput('live_check: skipped')
             ->doesntExpectOutputToContain('test-openai-key')
             ->assertSuccessful();

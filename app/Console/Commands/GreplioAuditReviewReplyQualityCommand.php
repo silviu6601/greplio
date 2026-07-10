@@ -62,12 +62,17 @@ class GreplioAuditReviewReplyQualityCommand extends Command
 
         $tokenValues = collect($maxOutputTokens)->unique(strict: true)->values()->all();
         $report = [
+            'model' => (string) config('services.greplio.openai_reply_model', 'gpt-5.6-terra'),
+            'reasoning_effort' => (string) config('services.greplio.openai_reply_reasoning_effort', 'low'),
+            'max_output_tokens' => filled(config('services.greplio.openai_reply_max_output_tokens')) ? (int) config('services.greplio.openai_reply_max_output_tokens') : null,
+            'deprecated_max_length_present' => config('services.greplio.ai_reply_max_length') !== null,
+            'deprecated_max_length_used' => false,
             'total_replies' => $drafts->count(),
             'source_counts' => $sourceCounts,
             'provider_attempted_no_count' => $providerAttemptedNo,
             'provider_succeeded_no_count' => $providerSucceededNo,
             'fallback_reasons' => $fallbackReasons,
-            'max_output_tokens_values' => $tokenValues === [] ? [null] : $tokenValues,
+            'observed_max_output_tokens_values' => $tokenValues === [] ? [null] : $tokenValues,
             'evaluator_rejection_count' => 0,
             'problems' => $problems,
         ];
@@ -78,6 +83,11 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             return self::SUCCESS;
         }
 
+        $this->line('model: '.$report['model']);
+        $this->line('reasoning_effort: '.$report['reasoning_effort']);
+        $this->line('max_output_tokens: '.json_encode($report['max_output_tokens'], JSON_THROW_ON_ERROR));
+        $this->line('deprecated_max_length_present: '.($report['deprecated_max_length_present'] ? 'yes' : 'no'));
+        $this->line('deprecated_max_length_used: no');
         $this->info('Total replies: '.$report['total_replies']);
         foreach ($sourceCounts as $label => $count) {
             $this->line("{$label} count: {$count}");
@@ -85,7 +95,7 @@ class GreplioAuditReviewReplyQualityCommand extends Command
         $this->line('provider_attempted=no count: '.$providerAttemptedNo);
         $this->line('provider_succeeded=no count: '.$providerSucceededNo);
         $this->line('Fallback reasons: '.($fallbackReasons === [] ? 'none' : json_encode($fallbackReasons, JSON_THROW_ON_ERROR)));
-        $this->line('max_output_tokens: '.json_encode($report['max_output_tokens_values'], JSON_THROW_ON_ERROR));
+        $this->line('observed_max_output_tokens_values: '.json_encode($report['observed_max_output_tokens_values'], JSON_THROW_ON_ERROR));
         $this->line('Evaluator rejection count: 0');
 
         foreach ($problems as $problem) {
