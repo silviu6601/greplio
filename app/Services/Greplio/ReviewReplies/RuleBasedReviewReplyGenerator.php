@@ -135,7 +135,7 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
                 'de' => 'Vielen Dank für die 5-Sterne-Bewertung. Wir wissen Ihre Unterstützung zu schätzen.',
                 'it' => 'Grazie per la valutazione di 5 stelle. Apprezziamo il tuo supporto.',
                 'pt' => 'Obrigado pela avaliação de 5 estrelas. Agradecemos o seu apoio.',
-                default => 'Thank you for the 5-star rating. We appreciate your feedback.',
+                default => 'Thank you for the 5-star rating.',
             };
         }
 
@@ -328,27 +328,13 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
     private function ratingOnlyPositiveDraft(?string $businessName, int $variant, string $language): string
     {
         return match ($language) {
-            'ro' => $businessName !== null && $variant === 0
-                ? "Mulțumim pentru evaluarea de 5 stele. Apreciem sprijinul acordat pentru {$businessName}."
-                : 'Mulțumim pentru evaluarea de 5 stele.',
-            'es' => $businessName !== null && $variant === 0
-                ? "Gracias por la calificación de 5 estrellas. Agradecemos tu apoyo a {$businessName}."
-                : 'Gracias por la calificación de 5 estrellas.',
-            'fr' => $businessName !== null && $variant === 0
-                ? "Merci pour cette note de 5 étoiles. Nous apprécions votre soutien à {$businessName}."
-                : 'Merci pour cette note de 5 étoiles.',
-            'de' => $businessName !== null && $variant === 0
-                ? "Vielen Dank für die 5-Sterne-Bewertung. Wir schätzen Ihre Unterstützung für {$businessName}."
-                : 'Vielen Dank für die 5-Sterne-Bewertung.',
-            'it' => $businessName !== null && $variant === 0
-                ? "Grazie per la valutazione di 5 stelle. Apprezziamo il tuo supporto a {$businessName}."
-                : 'Grazie per la valutazione di 5 stelle.',
-            'pt' => $businessName !== null && $variant === 0
-                ? "Obrigado pela avaliação de 5 estrelas. Agradecemos o seu apoio a {$businessName}."
-                : 'Obrigado pela avaliação de 5 estrelas.',
-            default => $businessName !== null && $variant === 0
-                ? "Thank you for the 5-star rating. We appreciate your support of {$businessName}."
-                : 'Thank you for the 5-star rating.',
+            'ro' => 'Mulțumim pentru evaluarea de 5 stele. Apreciem sprijinul dumneavoastră.',
+            'es' => 'Gracias por la calificación de 5 estrellas. Agradecemos tu apoyo.',
+            'fr' => 'Merci pour cette note de 5 étoiles. Nous apprécions votre soutien.',
+            'de' => 'Vielen Dank für die 5-Sterne-Bewertung. Wir wissen Ihre Unterstützung zu schätzen.',
+            'it' => 'Grazie per la valutazione di 5 stelle. Apprezziamo il tuo supporto.',
+            'pt' => 'Obrigado pela avaliação de 5 estrelas. Agradecemos o seu apoio.',
+            default => 'Thank you for the 5-star rating.',
         };
     }
 

@@ -115,6 +115,18 @@ class ReviewResource extends Resource
                     ->wrap()
                     ->lineClamp(2)
                     ->width('30rem'),
+                TextColumn::make('suggested_reply_source')
+                    ->label(__('Source'))
+                    ->tooltip(__('A = AI generated, F = fallback generated, M = manually edited, U = unknown/legacy'))
+                    ->state(fn (Review $record): string => self::suggestedReplySourceLabel($record))
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'A' => 'success',
+                        'F' => 'warning',
+                        'M' => 'info',
+                        default => 'gray',
+                    })
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('reply_status')
                     ->label(__('Reply Status'))
                     ->tooltip(__('Current manual reply workflow status for this review.'))
@@ -528,6 +540,11 @@ class ReviewResource extends Resource
     public static function hasSuggestedReply(Review $review): bool
     {
         return self::suggestedReplyText($review) !== '-';
+    }
+
+    public static function suggestedReplySourceLabel(Review $review): string
+    {
+        return self::latestReplyDraft($review)?->generation_source_label ?? 'U';
     }
 
     public static function tableTextPreview(string $state, bool $isEmpty = false): HtmlString

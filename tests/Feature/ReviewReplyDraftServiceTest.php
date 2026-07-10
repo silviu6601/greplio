@@ -1099,6 +1099,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
             'location_id' => $location->id,
             'rating' => 1,
             'review_text' => 'The service was disappointing.',
+            'original_language' => 'en',
             'is_answered' => false,
             'has_owner_answer' => false,
             'owner_answer' => null,

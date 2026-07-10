@@ -137,6 +137,7 @@ class ReviewReplyDraftService
             'sentiment' => $analysisResult?->sentiment ?? $review->sentiment,
             'reply_strategy' => $strategy,
             'requires_approval' => $requiresApproval,
+            'generation_source' => $generationMetadata['generation_source'],
         ];
     }
 
@@ -321,6 +322,9 @@ class ReviewReplyDraftService
         }
 
         $fromStatus = $draft->status;
+        $metadata = $draft->metadata ?? [];
+        $metadata['generation_source'] = 'manual';
+        $metadata['manually_edited'] = true;
 
         $draft->update([
             'draft_text' => $this->sanitize($draftText, null),
@@ -331,6 +335,7 @@ class ReviewReplyDraftService
             'approved_for_publish_at' => null,
             'approved_for_publish_by' => null,
             'publish_blocked_reason' => null,
+            'metadata' => $metadata,
         ]);
 
         $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_EDITED, $fromStatus, ReviewReplyDraftStatus::PENDING_REVIEW, 'Draft text updated.', $user);
@@ -760,6 +765,7 @@ class ReviewReplyDraftService
                 'ai_attempted' => $aiAttempted,
                 'ai_failed' => $fallbackFailureReason !== null,
                 'fallback_used' => $fallbackUsed,
+                'generation_source' => $fallbackUsed || $result->provider !== 'openai_v2' ? 'fallback' : 'ai',
                 'failure_reason' => $fallbackFailureReason,
                 'fallback_reason' => $savedFallbackSucceeded ? $failureDiagnostics['failure_reason'] : null,
                 'openai_status' => $failureDiagnostics['openai_status'],
@@ -871,7 +877,9 @@ class ReviewReplyDraftService
             $brandVoice?->approved_phrases ?? [],
             $aiReplySettings->approvedPhrases,
         ));
-        $language = $this->safeText((string) ($contextAnalysis['review_analysis']['language'] ?? ($analysisResult?->detected_language ?? $review->original_language ?? 'en')));
+        $language = $this->safeText((string) ($hasWrittenReview
+            ? ($contextAnalysis['review_analysis']['language'] ?? ($analysisResult?->detected_language ?? $review->original_language ?? 'en'))
+            : ($analysisResult?->detected_language ?? $review->original_language ?? ($contextAnalysis['review_analysis']['language'] ?? 'en'))));
 
         $reviewUnderstanding = $this->reviewUnderstanding($review, $analysisResult, $detailSupport, $contextAnalysis, $language, $reviewMode);
 
@@ -2138,7 +2146,7 @@ class ReviewReplyDraftService
         if ($rating >= 5) {
             return match ($languageCode) {
                 'ro' => 'Mulțumim pentru evaluarea de 5 stele. Apreciem sprijinul dumneavoastră.',
-                default => 'Thank you for the 5-star rating. We appreciate your feedback.',
+                default => 'Thank you for the 5-star rating.',
             };
         }
 
@@ -2255,6 +2263,7 @@ class ReviewReplyDraftService
             'ai_attempted' => $generationMetadata['ai_attempted'],
             'ai_failed' => $generationMetadata['ai_failed'],
             'fallback_used' => $generationMetadata['fallback_used'],
+            'generation_source' => $generationMetadata['generation_source'],
             'failure_reason' => $generationMetadata['failure_reason'],
             'fallback_reason' => $generationMetadata['fallback_reason'],
             'openai_status' => $generationMetadata['openai_status'],

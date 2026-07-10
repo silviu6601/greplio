@@ -89,6 +89,7 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             '--limit' => 10,
         ])->expectsOutputToContain('Total checked: 1')
             ->expectsOutputToContain('Failed: 1')
+            ->expectsOutputToContain('Generation source counts:')
             ->expectsOutputToContain('generic_stale_template')
             ->expectsOutputToContain('Average score:')
             ->assertSuccessful();
@@ -348,7 +349,7 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             '--tenant' => $tenant->id,
             '--only-failed' => true,
         ])->expectsOutputToContain('Failed eligible drafts matched: 1')
-            ->expectsOutputToContain("Review {$candidate->review_id} generated_reply_saved")
+            ->expectsOutputToContain("Review {$candidate->review_id} fallback_saved")
             ->assertSuccessful();
 
         $this->assertNotSame(
@@ -361,6 +362,131 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
         $this->assertSame(ReviewReplyPublishStatus::PUBLISHED, $published->fresh()->publish_status);
         $this->assertSame('openai_429_rate_limit', $manual->fresh()->metadata['failure_reason']);
         $this->assertSame(ReviewReplyDraftStatus::REJECTED, $blocked->fresh()->status);
+    }
+
+    public function test_all_eligible_dry_run_shows_source_without_writing(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $draft = $this->lowQualityDraft($tenant->id, $location->id, [
+            'metadata' => [
+                'ai_attempted' => true,
+                'fallback_used' => true,
+                'generation_source' => 'fallback',
+            ],
+        ]);
+        $originalText = $draft->draft_text;
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--all-eligible' => true,
+            '--force' => true,
+            '--dry-run' => true,
+            '--review' => $draft->review_id,
+        ])->expectsOutputToContain('fallback -> fallback')
+            ->expectsOutputToContain('fallback_saved:')
+            ->assertSuccessful();
+
+        $draft->refresh();
+        $this->assertSame($originalText, $draft->draft_text);
+        $this->assertSame('fallback', $draft->generation_source);
+    }
+
+    public function test_source_filters_regenerate_fallback_and_unknown_rows(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $fallback = $this->lowQualityDraft($tenant->id, $location->id, [
+            'metadata' => [
+                'ai_attempted' => true,
+                'fallback_used' => true,
+                'generation_source' => 'fallback',
+            ],
+        ]);
+        $unknown = $this->lowQualityDraft($tenant->id, $location->id, [
+            'metadata' => [
+                'ai_attempted' => true,
+            ],
+        ]);
+        $ai = $this->lowQualityDraft($tenant->id, $location->id, [
+            'metadata' => [
+                'ai_attempted' => true,
+                'fallback_used' => false,
+                'generation_source' => 'ai',
+            ],
+        ]);
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--only-fallback' => true,
+        ])->expectsOutputToContain('All eligible reviews matched: 1')
+            ->assertSuccessful();
+
+        $this->assertNotSame(
+            "Thank you for the kind review. We're glad you enjoyed your experience.",
+            $fallback->fresh()->draft_text,
+        );
+        $this->assertSame(
+            "Thank you for the kind review. We're glad you enjoyed your experience.",
+            $unknown->fresh()->draft_text,
+        );
+        $this->assertSame(
+            "Thank you for the kind review. We're glad you enjoyed your experience.",
+            $ai->fresh()->draft_text,
+        );
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--only-unknown' => true,
+        ])->expectsOutputToContain('unknown -> fallback')
+            ->expectsOutputToContain('unknown_source_cleaned: 1')
+            ->assertSuccessful();
+
+        $this->assertSame('fallback', $unknown->fresh()->generation_source);
+    }
+
+    public function test_force_regenerates_existing_generated_suggestions(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $draft = $this->lowQualityDraft($tenant->id, $location->id, [
+            'metadata' => [
+                'ai_attempted' => true,
+                'fallback_used' => false,
+                'generation_source' => 'ai',
+            ],
+        ]);
+        $originalText = $draft->draft_text;
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--all-eligible' => true,
+            '--review' => $draft->review_id,
+        ])->expectsOutputToContain('existing generated suggestion requires --force')
+            ->assertSuccessful();
+
+        $this->assertSame($originalText, $draft->fresh()->draft_text);
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--all-eligible' => true,
+            '--force' => true,
+            '--review' => $draft->review_id,
+        ])->expectsOutputToContain('ai -> fallback')
+            ->expectsOutputToContain('fallback_saved:')
+            ->assertSuccessful();
+
+        $this->assertNotSame($originalText, $draft->fresh()->draft_text);
+        $this->assertSame('fallback', $draft->fresh()->generation_source);
     }
 
     public function test_coverage_audit_does_not_count_saved_fallback_as_failure(): void

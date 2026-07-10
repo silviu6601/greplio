@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Constants\ReviewReplyDraftEventType;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
 use App\Constants\ReviewReportabilityStatus;
@@ -23,6 +24,7 @@ use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewAnalysisResult;
 use App\Models\ReviewReplyDraft;
+use App\Models\ReviewReplyDraftEvent;
 use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewRiskAlert;
 use Filament\Facades\Filament;
@@ -123,6 +125,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSee('Reply Status')
             ->assertDontSee('Report')
             ->assertSee('Received')
+            ->assertDontSee('Source')
             ->assertDontSee('Reviewed At')
             ->assertSee('Actions')
             ->assertSee('1 suggested replies ready — review and post manually.')
@@ -184,6 +187,8 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "TextColumn::make('sentiment')",
             "TextColumn::make('suggested_reply')",
             "->label(__('Suggested Reply'))",
+            "TextColumn::make('suggested_reply_source')",
+            'A = AI generated, F = fallback generated, M = manually edited, U = unknown/legacy',
             '->wrap()',
             '->lineClamp(2)',
             'line-clamp-2 max-w-[30rem]',
@@ -243,10 +248,61 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "Action::make('blockReply')",
             "Action::make('unblockReply')",
             "Action::make('checkReportability')",
+            'Force regenerate AI replies',
             "TextColumn::make('reviewed_at')\n                    ->label(__('Reviewed At'))\n                    ->dateTime(config('app.datetime_format'))\n                    ->sortable()\n                    ->toggleable(isToggledHiddenByDefault: true)",
         ] as $unexpected) {
             $this->assertStringNotContainsString($unexpected, $source);
         }
+    }
+
+    public function test_suggested_reply_source_column_resolves_hidden_diagnostic_labels(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $aiReview = Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $location->id]);
+        ReviewReplyDraft::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $aiReview->id,
+            'metadata' => ['generation_source' => 'ai'],
+        ]);
+
+        $fallbackReview = Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $location->id]);
+        ReviewReplyDraft::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $fallbackReview->id,
+            'metadata' => ['generation_source' => 'fallback'],
+        ]);
+
+        $manualReview = Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $location->id]);
+        $manualDraft = ReviewReplyDraft::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $manualReview->id,
+            'metadata' => ['generation_source' => 'manual'],
+        ]);
+        ReviewReplyDraftEvent::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $manualReview->id,
+            'review_reply_draft_id' => $manualDraft->id,
+            'event_type' => ReviewReplyDraftEventType::DRAFT_EDITED,
+        ]);
+
+        $legacyReview = Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $location->id]);
+        ReviewReplyDraft::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $legacyReview->id,
+            'metadata' => ['ai_attempted' => true],
+        ]);
+
+        $this->assertSame('A', ReviewResource::suggestedReplySourceLabel($aiReview));
+        $this->assertSame('F', ReviewResource::suggestedReplySourceLabel($fallbackReview));
+        $this->assertSame('M', ReviewResource::suggestedReplySourceLabel($manualReview));
+        $this->assertSame('U', ReviewResource::suggestedReplySourceLabel($legacyReview));
     }
 
     public function test_reviews_table_actions_are_available_only_when_useful(): void

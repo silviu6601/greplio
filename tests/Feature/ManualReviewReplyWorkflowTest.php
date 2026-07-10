@@ -425,6 +425,10 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
         $this->assertSame(ReviewReplyPublishStatus::NOT_READY, $draft->publish_status);
         $this->assertNull($draft->approved_for_publish_at);
         $this->assertNull($draft->approved_for_publish_by);
+        $this->assertSame('manual', $draft->generation_source);
+        $this->assertSame('M', $draft->generation_source_label);
+        $this->assertSame('manual', $draft->metadata['generation_source']);
+        $this->assertTrue($draft->metadata['manually_edited']);
         $this->assertSame(ReviewReplyDraftEventType::DRAFT_EDITED, ReviewReplyDraftEvent::query()
             ->where('review_reply_draft_id', $draft->id)
             ->latest('id')

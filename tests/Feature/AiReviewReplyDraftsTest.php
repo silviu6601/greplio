@@ -96,6 +96,9 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('v-test', $draft->metadata['prompt_version']);
         $this->assertTrue($draft->metadata['ai_attempted']);
         $this->assertFalse($draft->metadata['fallback_used']);
+        $this->assertSame('ai', $draft->generation_source);
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertSame('ai', $draft->metadata['generation_source']);
         $this->assertStringContainsString('wait time', $draft->draft_text);
         Http::assertSentCount(1);
     }
@@ -187,6 +190,9 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertTrue($draft->metadata['ai_attempted']);
         $this->assertFalse($draft->metadata['ai_failed']);
         $this->assertTrue($draft->metadata['fallback_used']);
+        $this->assertSame('fallback', $draft->generation_source);
+        $this->assertSame('F', $draft->generation_source_label);
+        $this->assertSame('fallback', $draft->metadata['generation_source']);
         $this->assertNull($draft->metadata['failure_reason']);
         $this->assertSame('openai_5xx', $draft->metadata['fallback_reason']);
         $this->assertSame(500, $draft->metadata['openai_status']);

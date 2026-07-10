@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Constants\ReviewReplyDraftEventType;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
 use Database\Factories\ReviewReplyDraftFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -130,5 +132,45 @@ class ReviewReplyDraft extends Model
     public function events(): HasMany
     {
         return $this->hasMany(ReviewReplyDraftEvent::class);
+    }
+
+    /**
+     * @return Attribute<string, never>
+     */
+    protected function generationSource(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->resolvedGenerationSource());
+    }
+
+    /**
+     * @return Attribute<string, never>
+     */
+    protected function generationSourceLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => match ($this->resolvedGenerationSource()) {
+            'ai' => 'A',
+            'fallback' => 'F',
+            'manual' => 'M',
+            default => 'U',
+        });
+    }
+
+    public function resolvedGenerationSource(): string
+    {
+        $source = (string) data_get($this->metadata, 'generation_source', '');
+
+        if (in_array($source, ['ai', 'fallback', 'manual', 'unknown'], true)) {
+            return $source;
+        }
+
+        if ($this->relationLoaded('events') && $this->events->contains(fn (ReviewReplyDraftEvent $event): bool => $event->event_type === ReviewReplyDraftEventType::DRAFT_EDITED)) {
+            return 'manual';
+        }
+
+        if ($this->exists && $this->events()->where('event_type', ReviewReplyDraftEventType::DRAFT_EDITED)->exists()) {
+            return 'manual';
+        }
+
+        return 'unknown';
     }
 }

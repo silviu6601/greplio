@@ -37,8 +37,16 @@ class GreplioAuditReviewReplyQualityCommand extends Command
         $passed = 0;
         $failed = 0;
         $scoreTotal = 0;
+        $sourceCounts = [
+            'ai' => 0,
+            'fallback' => 0,
+            'manual' => 0,
+            'unknown' => 0,
+        ];
 
         foreach ($drafts as $draft) {
+            $source = $draft->resolvedGenerationSource();
+            $sourceCounts[$source] = ($sourceCounts[$source] ?? 0) + 1;
             $evaluation = $reviewReplyDraftService->qualityEvaluationForDraft($draft);
 
             if ($evaluation === null) {
@@ -76,6 +84,7 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             'passed' => $passed,
             'failed' => $failed,
             'average_score' => ($passed + $failed) > 0 ? (int) round($scoreTotal / ($passed + $failed)) : 0,
+            'generation_source_counts' => $sourceCounts,
             'common_reasons' => $reasonCounts,
             'issues' => $rows,
         ];
@@ -90,6 +99,7 @@ class GreplioAuditReviewReplyQualityCommand extends Command
         $this->info('Passed: '.$report['passed']);
         $this->info('Failed: '.$report['failed']);
         $this->info('Average score: '.$report['average_score']);
+        $this->line('Generation source counts: '.json_encode($sourceCounts, JSON_THROW_ON_ERROR));
         $this->line('Common reasons: '.($reasonCounts === [] ? 'none' : json_encode($reasonCounts, JSON_THROW_ON_ERROR)));
 
         foreach (array_slice($rows, 0, 20) as $row) {

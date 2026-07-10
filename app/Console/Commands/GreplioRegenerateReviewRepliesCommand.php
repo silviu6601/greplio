@@ -7,6 +7,7 @@ use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
+use App\Models\ReviewReplyDraftEvent;
 use App\Services\Greplio\ReviewReplyDraftService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -21,11 +22,17 @@ use Illuminate\Support\Str;
     {--only-ready : Regenerate existing ready suggestions}
     {--only-missing : Generate missing suggestions}
     {--only-failed : Regenerate failed or fallback suggestions}
+    {--only-fallback : Regenerate fallback suggestions}
+    {--only-ai : Regenerate AI suggestions}
+    {--only-unknown : Regenerate unknown or legacy suggestions}
     {--only-rating-only : Restrict to rating-only reviews}
     {--only-written : Restrict to written reviews}
+    {--only-quality-issues : Regenerate only suggestions with audit quality issues}
     {--only-failing-quality : Backward-compatible low-quality ready filter}
     {--failed-reason= : Restrict failed drafts by metadata failure reason}
+    {--review= : Review id}
     {--include-manual : Include manually edited drafts}
+    {--force : Replace eligible existing generated suggestions}
     {--dry-run : Show what would change without writing}')]
 #[Description('Regenerate natural review reply suggestions without touching published or manually edited drafts by default.')]
 class GreplioRegenerateReviewRepliesCommand extends Command
@@ -37,10 +44,14 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             'only-ready' => (bool) $this->option('only-ready'),
             'only-missing' => (bool) $this->option('only-missing'),
             'only-failed' => (bool) $this->option('only-failed'),
+            'only-fallback' => (bool) $this->option('only-fallback'),
+            'only-ai' => (bool) $this->option('only-ai'),
+            'only-unknown' => (bool) $this->option('only-unknown'),
+            'only-quality-issues' => (bool) $this->option('only-quality-issues') || (bool) $this->option('only-failing-quality'),
         ]);
 
         if (count($exclusiveOptions) > 1) {
-            $this->error('Use only one of --all-eligible, --only-ready, --only-missing, or --only-failed.');
+            $this->error('Use only one of --all-eligible, --only-ready, --only-missing, --only-failed, --only-fallback, --only-ai, --only-unknown, or --only-quality-issues.');
 
             return self::INVALID;
         }
@@ -53,7 +64,15 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             return $this->regenerateFailed($reviewReplyDraftService);
         }
 
-        if ((bool) $this->option('all-eligible')) {
+        if (
+            (bool) $this->option('all-eligible')
+            || (bool) $this->option('only-ready')
+            || (bool) $this->option('only-fallback')
+            || (bool) $this->option('only-ai')
+            || (bool) $this->option('only-unknown')
+            || (bool) $this->option('only-quality-issues')
+            || (bool) $this->option('only-failing-quality')
+        ) {
             return $this->regenerateAllEligible($reviewReplyDraftService);
         }
 
@@ -89,6 +108,10 @@ class GreplioRegenerateReviewRepliesCommand extends Command
 
         if ($this->locationOption() !== null) {
             $query->where('location_id', $this->locationOption());
+        }
+
+        if ($this->reviewOption() !== null) {
+            $query->where('review_id', $this->reviewOption());
         }
 
         if ((bool) $this->option('only-ready') || (bool) $this->option('only-failing-quality')) {
@@ -192,28 +215,30 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             $query->where('location_id', $this->locationOption());
         }
 
+        if ($this->reviewOption() !== null) {
+            $query->whereKey($this->reviewOption());
+        }
+
         $considered = 0;
         $matched = 0;
         $regenerated = 0;
-        $skipped = 0;
+        $summary = $this->emptySummary();
 
-        $query->chunkById(100, function ($reviews) use ($reviewReplyDraftService, &$considered, &$matched, &$regenerated, &$skipped): void {
+        $query->chunkById(100, function ($reviews) use ($reviewReplyDraftService, &$considered, &$matched, &$regenerated, &$summary): void {
             foreach ($reviews as $review) {
                 $considered++;
 
                 if (! $this->matchesReviewTextFilter($review)) {
-                    $skipped++;
-                    $this->line(sprintf('Review %d skipped: review text filter', $review->id));
+                    $this->recordSkip($summary, 'skipped', sprintf('Review %d skipped: review text filter', $review->id));
 
                     continue;
                 }
 
                 $draft = $review->replyDrafts->sortByDesc('id')->first();
-                $skipReason = $this->skipReason($review, $draft);
+                $skipReason = $this->skipReason($review, $draft, $reviewReplyDraftService);
 
                 if ($skipReason !== null) {
-                    $skipped++;
-                    $this->line(sprintf('Review %d skipped: %s', $review->id, $skipReason));
+                    $this->recordSkip($summary, $this->skipBucket($skipReason), sprintf('Review %d %s: %s', $review->id, $this->skipBucket($skipReason) === 'blocked' ? 'blocked' : 'skipped', $skipReason));
 
                     continue;
                 }
@@ -222,24 +247,35 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 $this->line(sprintf('Review %d selected: %s', $review->id, $draft === null ? 'missing eligible suggestion' : 'eligible existing suggestion'));
 
                 if ($this->option('dry-run')) {
-                    $this->printDryRunPreview($reviewReplyDraftService, $review, $draft);
+                    $this->printDryRunPreview($reviewReplyDraftService, $review, $draft, $summary);
 
                     continue;
                 }
 
+                $oldSource = $draft?->resolvedGenerationSource() ?? 'unknown';
                 $updatedDraft = $draft?->analysisResult !== null
                     ? $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($draft->analysisResult, true)
                     : $reviewReplyDraftService->createDraftForReview($review, ['force' => true]);
 
                 if ($updatedDraft === null) {
-                    $skipped++;
-                    $this->line(sprintf('Review %d skipped: no safe suggestion created', $review->id));
+                    $this->recordSkip($summary, 'skipped', sprintf('Review %d skipped: no safe suggestion created', $review->id));
 
                     continue;
                 }
 
                 $regenerated++;
-                $this->line(sprintf('Review %d %s', $review->id, $this->regenerationResult($updatedDraft)));
+                $result = $this->regenerationResult($updatedDraft);
+                $summary[$result]++;
+                $summary['unknown_source_cleaned'] += $oldSource === 'unknown' && $updatedDraft->resolvedGenerationSource() !== 'unknown' ? 1 : 0;
+                $this->line(sprintf(
+                    'Review %d %s: %s -> %s | %s -> %s',
+                    $review->id,
+                    $result,
+                    $this->preview($draft?->draft_text ?? '[missing]'),
+                    $this->preview($updatedDraft->draft_text),
+                    $oldSource,
+                    $updatedDraft->resolvedGenerationSource(),
+                ));
                 $this->batchDelay();
             }
         });
@@ -247,7 +283,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
         $this->info("Reviews considered: {$considered}");
         $this->info("All eligible reviews matched: {$matched}");
         $this->info("Suggestions regenerated: {$regenerated}");
-        $this->info("Reviews skipped: {$skipped}");
+        $this->printSummary($summary);
 
         return self::SUCCESS;
     }
@@ -271,6 +307,10 @@ class GreplioRegenerateReviewRepliesCommand extends Command
 
         if ($this->locationOption() !== null) {
             $query->where('location_id', $this->locationOption());
+        }
+
+        if ($this->reviewOption() !== null) {
+            $query->whereKey($this->reviewOption());
         }
 
         $considered = 0;
@@ -454,7 +494,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             || filled($review->owner_reply_text);
     }
 
-    private function skipReason(Review $review, ?ReviewReplyDraft $draft): ?string
+    private function skipReason(Review $review, ?ReviewReplyDraft $draft, ReviewReplyDraftService $reviewReplyDraftService): ?string
     {
         if ($this->reviewHasOwnerAnswer($review)) {
             return 'already has a published Google owner reply';
@@ -476,7 +516,66 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             return 'manually edited';
         }
 
+        if (! $this->matchesSourceFilter($draft)) {
+            return 'source filter';
+        }
+
+        if (((bool) $this->option('only-quality-issues') || (bool) $this->option('only-failing-quality')) && $reviewReplyDraftService->qualityEvaluationForDraft($draft)?->passed !== false) {
+            return 'no quality issue';
+        }
+
+        if (! $this->optionImpliesRegeneration() && ! (bool) $this->option('force') && ! $this->draftIsFailedOrFallback($draft)) {
+            return 'existing generated suggestion requires --force';
+        }
+
         return null;
+    }
+
+    private function matchesSourceFilter(ReviewReplyDraft $draft): bool
+    {
+        $source = $draft->resolvedGenerationSource();
+
+        if ((bool) $this->option('only-fallback')) {
+            return $source === 'fallback';
+        }
+
+        if ((bool) $this->option('only-ai')) {
+            return $source === 'ai';
+        }
+
+        if ((bool) $this->option('only-unknown')) {
+            return $source === 'unknown';
+        }
+
+        return true;
+    }
+
+    private function draftIsFailedOrFallback(ReviewReplyDraft $draft): bool
+    {
+        return ($draft->metadata['ai_failed'] ?? false) === true
+            || filled($draft->metadata['failure_reason'] ?? null)
+            || $draft->publish_status === ReviewReplyPublishStatus::FAILED
+            || $draft->resolvedGenerationSource() === 'fallback';
+    }
+
+    private function optionImpliesRegeneration(): bool
+    {
+        return (bool) $this->option('only-ready')
+            || (bool) $this->option('only-fallback')
+            || (bool) $this->option('only-ai')
+            || (bool) $this->option('only-unknown')
+            || (bool) $this->option('only-quality-issues')
+            || (bool) $this->option('only-failing-quality');
+    }
+
+    private function skipBucket(string $reason): string
+    {
+        return match ($reason) {
+            'already has a published Google owner reply', 'suggestion already marked published' => 'google_published_skipped',
+            'manually edited' => 'manual_skipped',
+            'draft is blocked' => 'blocked',
+            default => 'skipped',
+        };
     }
 
     private function matchesReviewTextFilter(?Review $review): bool
@@ -498,17 +597,36 @@ class GreplioRegenerateReviewRepliesCommand extends Command
         return true;
     }
 
-    private function printDryRunPreview(ReviewReplyDraftService $reviewReplyDraftService, ?Review $review, ?ReviewReplyDraft $draft): void
+    private function printDryRunPreview(ReviewReplyDraftService $reviewReplyDraftService, ?Review $review, ?ReviewReplyDraft $draft, ?array &$summary = null): void
     {
         if ($review === null) {
             return;
         }
 
         $preview = $reviewReplyDraftService->previewDraftForReview($review, ['force' => true]);
-        $old = $draft === null ? '[missing]' : Str::limit(Str::squish((string) $draft->draft_text), 120, '');
-        $new = Str::limit(Str::squish((string) $preview['draft_text']), 120, '');
+        $oldSource = $draft?->resolvedGenerationSource() ?? 'unknown';
+        $newSource = (string) ($preview['generation_source'] ?? (((bool) ($preview['fallback_used'] ?? false)) ? 'fallback' : 'ai'));
+        $result = $newSource === 'ai' ? 'ai_saved' : 'fallback_saved';
 
-        $this->line(sprintf('Review %d dry-run: %s -> %s', $review->id, $old, $new));
+        if ($summary !== null) {
+            $summary[$result]++;
+            $summary['unknown_source_cleaned'] += $oldSource === 'unknown' && $newSource !== 'unknown' ? 1 : 0;
+        }
+
+        $this->line(sprintf(
+            'Review %d dry-run: %s -> %s | %s -> %s | %s',
+            $review->id,
+            $this->preview($draft?->draft_text ?? '[missing]'),
+            $this->preview((string) $preview['draft_text']),
+            $oldSource,
+            $newSource,
+            $result,
+        ));
+    }
+
+    private function preview(?string $text): string
+    {
+        return Str::limit(Str::squish((string) $text), 120, '');
     }
 
     private function locationOption(): ?int
@@ -516,6 +634,46 @@ class GreplioRegenerateReviewRepliesCommand extends Command
         $value = $this->option('location') ?: $this->option('location-id');
 
         return filled($value) ? (int) $value : null;
+    }
+
+    private function reviewOption(): ?int
+    {
+        return filled($this->option('review')) ? (int) $this->option('review') : null;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function emptySummary(): array
+    {
+        return [
+            'ai_saved' => 0,
+            'fallback_saved' => 0,
+            'skipped' => 0,
+            'blocked' => 0,
+            'manual_skipped' => 0,
+            'google_published_skipped' => 0,
+            'unknown_source_cleaned' => 0,
+        ];
+    }
+
+    /**
+     * @param  array<string, int>  $summary
+     */
+    private function recordSkip(array &$summary, string $bucket, string $message): void
+    {
+        $summary[$bucket] = ($summary[$bucket] ?? 0) + 1;
+        $this->line($message);
+    }
+
+    /**
+     * @param  array<string, int>  $summary
+     */
+    private function printSummary(array $summary): void
+    {
+        foreach ($summary as $label => $count) {
+            $this->info("{$label}: {$count}");
+        }
     }
 
     private function retryableFailureReason(string $reason): bool
@@ -529,15 +687,15 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             return 'still_failed';
         }
 
-        if (($draft->metadata['fallback_used'] ?? false) === true) {
-            return 'fallback_reply_saved';
+        if ($draft->resolvedGenerationSource() === 'fallback') {
+            return 'fallback_saved';
         }
 
-        if (filled($draft->draft_text)) {
-            return 'generated_reply_saved';
+        if ($draft->resolvedGenerationSource() === 'ai' && filled($draft->draft_text)) {
+            return 'ai_saved';
         }
 
-        return 'still_failed';
+        return filled($draft->draft_text) ? 'fallback_saved' : 'still_failed';
     }
 
     private function batchDelay(): void
