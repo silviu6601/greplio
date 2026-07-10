@@ -464,7 +464,10 @@ class ReviewReplyDraftService
         }
     }
 
-    private function recordDraftEvent(ReviewReplyDraft $draft, string $eventType, ?string $fromStatus, ?string $toStatus, ?string $message = null, ?User $user = null): void
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    private function recordDraftEvent(ReviewReplyDraft $draft, string $eventType, ?string $fromStatus, ?string $toStatus, ?string $message = null, ?User $user = null, array $metadata = []): void
     {
         ReviewReplyDraftEvent::query()->create([
             'tenant_id' => $draft->tenant_id,
@@ -476,9 +479,9 @@ class ReviewReplyDraftService
             'from_status' => $fromStatus,
             'to_status' => $toStatus,
             'message' => $message,
-            'metadata' => [
+            'metadata' => array_merge([
                 'source' => 'review_reply_draft_service',
-            ],
+            ], $metadata),
         ]);
     }
 
@@ -554,8 +557,38 @@ class ReviewReplyDraftService
                 $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_CREATED, null, $draft->status, 'Draft created.');
             } else {
                 $fromStatus = $draft->status;
+                $previousDraftText = $draft->draft_text;
+                $previousGenerationSource = $draft->resolvedGenerationSource();
+
+                if (
+                    (bool) ($options['preserve_published_state'] ?? false)
+                    && (
+                        $draft->publish_status === ReviewReplyPublishStatus::PUBLISHED
+                        || $draft->published_at !== null
+                        || filled($draft->external_publish_reference)
+                    )
+                ) {
+                    foreach ([
+                        'publish_status',
+                        'approved_for_publish_at',
+                        'approved_for_publish_by',
+                        'publish_blocked_reason',
+                        'published_at',
+                        'published_by',
+                        'external_publish_reference',
+                        'publish_metadata',
+                    ] as $field) {
+                        $attributes[$field] = $draft->{$field};
+                    }
+                }
+
                 $draft->update($attributes);
-                $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_REGENERATED, $fromStatus, $draft->status, 'Draft regenerated.');
+                $this->recordDraftEvent($draft->refresh(), ReviewReplyDraftEventType::DRAFT_REGENERATED, $fromStatus, $draft->status, 'Draft regenerated.', metadata: [
+                    'previous_draft_text' => $previousDraftText,
+                    'new_draft_text' => $draft->draft_text,
+                    'previous_generation_source' => $previousGenerationSource,
+                    'new_generation_source' => $draft->resolvedGenerationSource(),
+                ]);
             }
 
             $this->createOrUpdateTask($draft->refresh(), $analysisResult);

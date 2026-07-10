@@ -10,6 +10,7 @@ use App\Models\Review;
 use App\Models\ReviewAnalysisResult;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewReplyDraftEvent;
+use Illuminate\Support\Facades\Http;
 
 class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
 {
@@ -393,6 +394,126 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
         $draft->refresh();
         $this->assertSame($originalText, $draft->draft_text);
         $this->assertSame('fallback', $draft->generation_source);
+    }
+
+    public function test_overwrite_all_local_includes_published_and_manual_rows_without_google_calls(): void
+    {
+        Http::fake();
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $published = $this->lowQualityDraft($tenant->id, $location->id, [
+            'publish_status' => ReviewReplyPublishStatus::PUBLISHED,
+            'published_at' => now(),
+            'external_publish_reference' => 'google-review-reply-123',
+            'metadata' => ['generation_source' => 'ai', 'ai_attempted' => true],
+        ]);
+        $published->review->update([
+            'is_answered' => true,
+            'has_owner_answer' => true,
+            'owner_reply_text' => 'Old public Google reply.',
+        ]);
+        $manual = $this->lowQualityDraft($tenant->id, $location->id, [
+            'metadata' => ['generation_source' => 'manual'],
+        ]);
+        ReviewReplyDraftEvent::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_reply_draft_id' => $manual->id,
+            'review_id' => $manual->review_id,
+            'event_type' => ReviewReplyDraftEventType::DRAFT_EDITED,
+        ]);
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--overwrite-all-local' => true,
+            '--force' => true,
+        ])->expectsOutputToContain('Local record overwritten only; Google public reply was not changed.')
+            ->expectsOutputToContain('total_considered: 2')
+            ->expectsOutputToContain('total_overwritten: 2')
+            ->expectsOutputToContain('google_api_calls: 0')
+            ->assertSuccessful();
+
+        $this->assertNotSame(
+            "Thank you for the kind review. We're glad you enjoyed your experience.",
+            $published->fresh()->draft_text,
+        );
+        $this->assertSame(ReviewReplyPublishStatus::PUBLISHED, $published->fresh()->publish_status);
+        $this->assertNotNull($published->fresh()->published_at);
+        $this->assertSame('google-review-reply-123', $published->fresh()->external_publish_reference);
+        $this->assertSame('Old public Google reply.', $published->review->fresh()->owner_reply_text);
+        $this->assertSame('fallback', $published->fresh()->generation_source);
+        $this->assertSame('fallback', $manual->fresh()->generation_source);
+        Http::assertNothingSent();
+    }
+
+    public function test_overwrite_all_local_dry_run_writes_nothing_and_shows_preview(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $draft = $this->lowQualityDraft($tenant->id, $location->id, [
+            'status' => ReviewReplyDraftStatus::APPROVED,
+            'metadata' => ['generation_source' => 'ai', 'ai_attempted' => true],
+        ]);
+        $originalText = $draft->draft_text;
+        $originalUpdatedAt = $draft->updated_at;
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--overwrite-all-local' => true,
+            '--force' => true,
+            '--dry-run' => true,
+        ])->expectsOutputToContain('dry-run overwrite')
+            ->expectsOutputToContain('old_status:')
+            ->expectsOutputToContain('would_overwrite: yes')
+            ->expectsOutputToContain('google_api_calls: 0')
+            ->assertSuccessful();
+
+        $draft->refresh();
+        $this->assertSame($originalText, $draft->draft_text);
+        $this->assertEquals($originalUpdatedAt, $draft->updated_at);
+        $this->assertSame(ReviewReplyDraftStatus::APPROVED, $draft->status);
+        $this->assertSame('ai', $draft->generation_source);
+    }
+
+    public function test_overwrite_all_local_preserves_old_text_in_history(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $draft = $this->lowQualityDraft($tenant->id, $location->id, [
+            'draft_text' => 'Old local draft text.',
+            'metadata' => ['generation_source' => 'ai', 'ai_attempted' => true],
+        ]);
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--overwrite-all-local' => true,
+            '--force' => true,
+            '--review' => $draft->review_id,
+        ])->expectsOutputToContain('total_overwritten: 1')
+            ->expectsOutputToContain('google_api_calls: 0')
+            ->assertSuccessful();
+
+        $event = ReviewReplyDraftEvent::query()
+            ->where('review_reply_draft_id', $draft->id)
+            ->where('event_type', ReviewReplyDraftEventType::DRAFT_REGENERATED)
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($event);
+        $this->assertSame('Old local draft text.', $event->metadata['previous_draft_text']);
+        $this->assertSame($draft->fresh()->draft_text, $event->metadata['new_draft_text']);
+        $this->assertSame('ai', $event->metadata['previous_generation_source']);
+        $this->assertSame('fallback', $event->metadata['new_generation_source']);
     }
 
     public function test_source_filters_regenerate_fallback_and_unknown_rows(): void

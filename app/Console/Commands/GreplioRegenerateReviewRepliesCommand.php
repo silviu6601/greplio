@@ -32,6 +32,7 @@ use Illuminate\Support\Str;
     {--failed-reason= : Restrict failed drafts by metadata failure reason}
     {--review= : Review id}
     {--include-manual : Include manually edited drafts}
+    {--overwrite-all-local : Dangerous admin QA mode: overwrite every tenant-local suggested reply/draft without publishing to Google}
     {--force : Replace eligible existing generated suggestions}
     {--dry-run : Show what would change without writing}')]
 #[Description('Regenerate natural review reply suggestions without touching published or manually edited drafts by default.')]
@@ -39,6 +40,10 @@ class GreplioRegenerateReviewRepliesCommand extends Command
 {
     public function handle(ReviewReplyDraftService $reviewReplyDraftService): int
     {
+        if ((bool) $this->option('overwrite-all-local')) {
+            return $this->overwriteAllLocal($reviewReplyDraftService);
+        }
+
         $exclusiveOptions = array_filter([
             'all-eligible' => (bool) $this->option('all-eligible'),
             'only-ready' => (bool) $this->option('only-ready'),
@@ -284,6 +289,107 @@ class GreplioRegenerateReviewRepliesCommand extends Command
         $this->info("All eligible reviews matched: {$matched}");
         $this->info("Suggestions regenerated: {$regenerated}");
         $this->printSummary($summary);
+
+        return self::SUCCESS;
+    }
+
+    private function overwriteAllLocal(ReviewReplyDraftService $reviewReplyDraftService): int
+    {
+        if (! filled($this->option('tenant'))) {
+            $this->error('--overwrite-all-local requires --tenant=TENANT_ID.');
+
+            return self::INVALID;
+        }
+
+        if (! (bool) $this->option('force')) {
+            $this->error('--overwrite-all-local requires --force.');
+
+            return self::INVALID;
+        }
+
+        if (! (bool) $this->option('dry-run')) {
+            $this->warn('DANGER: overwriting all local Greplio review reply suggestions for tenant '.(int) $this->option('tenant').'.');
+            $this->warn('This command does not publish to Google and does not update any public Google reply.');
+        }
+
+        $query = Review::query()
+            ->with(['location', 'latestAnalysisResult', 'replyDrafts.events', 'replyDrafts.analysisResult'])
+            ->where('tenant_id', (int) $this->option('tenant'))
+            ->orderBy('id');
+
+        if ($this->locationOption() !== null) {
+            $query->where('location_id', $this->locationOption());
+        }
+
+        if ($this->reviewOption() !== null) {
+            $query->whereKey($this->reviewOption());
+        }
+
+        $summary = [
+            'total_considered' => 0,
+            'total_overwritten' => 0,
+            'ai_saved' => 0,
+            'fallback_saved' => 0,
+            'blocked' => 0,
+            'failed_true_safety_only' => 0,
+            'google_api_calls' => 0,
+        ];
+
+        $query->chunkById(100, function ($reviews) use ($reviewReplyDraftService, &$summary): void {
+            foreach ($reviews as $review) {
+                $summary['total_considered']++;
+
+                if (! $this->matchesReviewTextFilter($review)) {
+                    $summary['blocked']++;
+                    $this->line(sprintf('Review %d blocked: review text filter', $review->id));
+
+                    continue;
+                }
+
+                $draft = $review->replyDrafts->sortByDesc('id')->first();
+                $this->warnIfPublicReplyWouldRemainUnchanged($review, $draft);
+
+                if ($this->option('dry-run')) {
+                    $this->printOverwriteDryRunPreview($reviewReplyDraftService, $review, $draft, $summary);
+
+                    continue;
+                }
+
+                $oldSource = $draft?->resolvedGenerationSource() ?? 'unknown';
+                $updatedDraft = $draft?->analysisResult !== null
+                    ? $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($draft->analysisResult, true, ['preserve_published_state' => true])
+                    : $reviewReplyDraftService->createDraftForReview($review, ['force' => true, 'preserve_published_state' => true]);
+
+                if ($updatedDraft === null) {
+                    $summary['blocked']++;
+                    $this->line(sprintf('Review %d blocked: no safe local suggestion created', $review->id));
+
+                    continue;
+                }
+
+                $summary['total_overwritten']++;
+                $result = $this->regenerationResult($updatedDraft);
+
+                if ($result === 'still_failed') {
+                    $summary['failed_true_safety_only']++;
+                } else {
+                    $summary[$result]++;
+                }
+
+                $this->line(sprintf(
+                    'Review %d overwritten: %s -> %s | %s -> %s | old_status=%s',
+                    $review->id,
+                    $this->preview($draft?->draft_text ?? '[missing]'),
+                    $this->preview($updatedDraft->draft_text),
+                    $oldSource,
+                    $updatedDraft->resolvedGenerationSource(),
+                    $draft?->status ?? '[missing]',
+                ));
+                $this->batchDelay();
+            }
+        });
+
+        $this->printOverwriteSummary($summary);
 
         return self::SUCCESS;
     }
@@ -624,6 +730,46 @@ class GreplioRegenerateReviewRepliesCommand extends Command
         ));
     }
 
+    /**
+     * @param  array<string, int>  $summary
+     */
+    private function printOverwriteDryRunPreview(ReviewReplyDraftService $reviewReplyDraftService, Review $review, ?ReviewReplyDraft $draft, array &$summary): void
+    {
+        $preview = $reviewReplyDraftService->previewDraftForReview($review, ['force' => true]);
+        $oldSource = $draft?->resolvedGenerationSource() ?? 'unknown';
+        $newSource = (string) ($preview['generation_source'] ?? (((bool) ($preview['fallback_used'] ?? false)) ? 'fallback' : 'ai'));
+        $result = $newSource === 'ai' ? 'ai_saved' : 'fallback_saved';
+
+        $summary[$result]++;
+
+        $this->line(sprintf(
+            'Review %d dry-run overwrite: %s -> %s | %s -> %s',
+            $review->id,
+            $this->preview($draft?->draft_text ?? '[missing]'),
+            $this->preview((string) $preview['draft_text']),
+            $oldSource,
+            $newSource,
+        ));
+        $this->line(sprintf(
+            'Review %d old_status: %s',
+            $review->id,
+            $draft?->status ?? '[missing]',
+        ));
+        $this->line('would_overwrite: yes');
+    }
+
+    private function warnIfPublicReplyWouldRemainUnchanged(Review $review, ?ReviewReplyDraft $draft): void
+    {
+        if (
+            $this->reviewHasOwnerAnswer($review)
+            || $draft?->publish_status === ReviewReplyPublishStatus::PUBLISHED
+            || $draft?->published_at !== null
+            || filled($draft?->external_publish_reference)
+        ) {
+            $this->warn(sprintf('Review %d: Local record overwritten only; Google public reply was not changed.', $review->id));
+        }
+    }
+
     private function preview(?string $text): string
     {
         return Str::limit(Str::squish((string) $text), 120, '');
@@ -673,6 +819,24 @@ class GreplioRegenerateReviewRepliesCommand extends Command
     {
         foreach ($summary as $label => $count) {
             $this->info("{$label}: {$count}");
+        }
+    }
+
+    /**
+     * @param  array<string, int>  $summary
+     */
+    private function printOverwriteSummary(array $summary): void
+    {
+        foreach ([
+            'total_considered',
+            'total_overwritten',
+            'ai_saved',
+            'fallback_saved',
+            'blocked',
+            'failed_true_safety_only',
+            'google_api_calls',
+        ] as $label) {
+            $this->info("{$label}: {$summary[$label]}");
         }
     }
 
