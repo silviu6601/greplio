@@ -690,6 +690,8 @@ class ReviewReplyDraftService
         $providerAttempted = $preflightFailureReason === null;
         $aiAttempted = $providerAttempted;
         $providerSucceeded = false;
+        $languageQualityRetryUsed = false;
+        $languageQualityFlags = $this->emptyLanguageQualityFlags();
         $failureDiagnostics = $this->safeFailureDiagnostics(null);
 
         if ($preflightFailureReason !== null) {
@@ -720,6 +722,27 @@ class ReviewReplyDraftService
                     fallbackReason: $safetyFailure,
                     safeMessage: 'AI returned text that failed the final safety check.',
                 );
+            }
+
+            $languageQualityFlags = $this->languageQualityFlags($draftText, $input);
+
+            if (in_array(true, $languageQualityFlags, true)) {
+                $languageQualityRetryUsed = true;
+                $correctionInput = $input->withRewriteInstruction(
+                    $this->languageQualityCorrectionInstruction($input, $draftText),
+                    2,
+                );
+                $result = $provider->generate($correctionInput);
+                $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
+                $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
+                $correctedLanguageQualityFlags = $this->languageQualityFlags($draftText, $input);
+
+                if ($safetyFailure !== null || in_array(true, $correctedLanguageQualityFlags, true)) {
+                    throw new OpenAiReviewReplyGenerationException(
+                        fallbackReason: $safetyFailure ?? 'openai_language_quality_failed',
+                        safeMessage: 'AI correction failed the final language quality check.',
+                    );
+                }
             }
 
             $providerSucceeded = true;
@@ -771,7 +794,9 @@ class ReviewReplyDraftService
                 'fallback_reason' => $fallbackUsed ? $failureDiagnostics['failure_reason'] : null,
                 'validation_failed_reason' => null,
                 'provider_error_type' => $failureDiagnostics['openai_error_type'],
-                'generation_attempt_count' => max(1, (int) ($result->metadata['attempts'] ?? $failureDiagnostics['openai_attempts'] ?? 1)),
+                'generation_attempt_count' => $languageQualityRetryUsed
+                    ? 2
+                    : max(1, (int) ($result->metadata['attempts'] ?? $failureDiagnostics['openai_attempts'] ?? 1)),
                 'openai_status' => $failureDiagnostics['openai_status'],
                 'openai_error_code' => $failureDiagnostics['openai_error_code'],
                 'openai_error_type' => $failureDiagnostics['openai_error_type'],
@@ -788,6 +813,8 @@ class ReviewReplyDraftService
                 'ai_reply_settings' => $aiReplySettings->safeMetadata(),
                 'quality_retry_used' => false,
                 'quality_evaluation' => null,
+                'language_quality_retry_used' => $languageQualityRetryUsed,
+                ...$languageQualityFlags,
                 'expected_language' => $input->language,
             ],
         ];
@@ -811,15 +838,72 @@ class ReviewReplyDraftService
             return 'openai_unsafe_response';
         }
 
-        if ($this->hasLanguageMismatch($draftText, $input)) {
-            return 'openai_wrong_language';
-        }
-
-        if ($this->hasDiacriticsPreservationIssue($draftText, $input->preserveTerms)) {
-            return 'openai_broken_names_or_diacritics';
-        }
-
         return null;
+    }
+
+    /**
+     * @return array{language_quality_obvious_broken_grammar: bool, language_quality_mixed_language: bool, language_quality_corrupted_diacritics: bool, language_quality_placeholder: bool, romanian_missing_auxiliary: bool, romanian_broken_ne_hyphen: bool}
+     */
+    private function emptyLanguageQualityFlags(): array
+    {
+        return [
+            'language_quality_obvious_broken_grammar' => false,
+            'language_quality_mixed_language' => false,
+            'language_quality_corrupted_diacritics' => false,
+            'language_quality_placeholder' => false,
+            'romanian_missing_auxiliary' => false,
+            'romanian_broken_ne_hyphen' => false,
+        ];
+    }
+
+    /**
+     * @return array{language_quality_obvious_broken_grammar: bool, language_quality_mixed_language: bool, language_quality_corrupted_diacritics: bool, language_quality_placeholder: bool, romanian_missing_auxiliary: bool, romanian_broken_ne_hyphen: bool}
+     */
+    private function languageQualityFlags(string $draftText, ReviewReplyGenerationInput $input): array
+    {
+        $expectedLanguage = $this->reviewReplyLanguageResolver->normalizeLocale($input->language ?? $input->originalLanguage);
+        $romanianMissingAuxiliary = $expectedLanguage === 'ro'
+            && preg_match('/\bcă\s+(?:avut|plecat)\b/ui', $draftText) === 1;
+        $romanianBrokenNeHyphen = $expectedLanguage === 'ro'
+            && preg_match('/\bne-\s+(?:evaluat|acordat|vizitat)\b/ui', $draftText) === 1;
+        $englishFallbackInNonEnglishReply = $expectedLanguage !== null
+            && $expectedLanguage !== 'en'
+            && preg_match('/\b(?:thank you for (?:your|the) (?:review|feedback)|thanks for (?:your|the) (?:review|feedback)|we are (?:glad|sorry))\b/i', $draftText) === 1;
+
+        return [
+            'language_quality_obvious_broken_grammar' => $romanianMissingAuxiliary || $romanianBrokenNeHyphen,
+            'language_quality_mixed_language' => $englishFallbackInNonEnglishReply || $this->hasLanguageMismatch($draftText, $input),
+            'language_quality_corrupted_diacritics' => preg_match('/\b(?i:Ber\s+ria|Ia\s+i|Mul\s+umim)\b|�|Ã.|Â./u', $draftText) === 1
+                || $this->hasDiacriticsPreservationIssue($draftText, $input->preserveTerms),
+            'language_quality_placeholder' => preg_match('/\[Business Name\]|\{business_name\}|\bTODO\b/ui', $draftText) === 1,
+            'romanian_missing_auxiliary' => $romanianMissingAuxiliary,
+            'romanian_broken_ne_hyphen' => $romanianBrokenNeHyphen,
+        ];
+    }
+
+    private function languageQualityCorrectionInstruction(ReviewReplyGenerationInput $input, string $draftText): string
+    {
+        $locale = $this->reviewReplyLanguageResolver->normalizeLocale($input->language ?? $input->originalLanguage);
+        $language = match ($locale) {
+            'ro' => 'Romanian',
+            'en' => 'English',
+            'es' => 'Spanish',
+            'fr' => 'French',
+            'de' => 'German',
+            'it' => 'Italian',
+            'pt' => 'Portuguese',
+            'nl' => 'Dutch',
+            'pl' => 'Polish',
+            'tr' => 'Turkish',
+            'el' => 'Greek',
+            'ja' => 'Japanese',
+            'ko' => 'Korean',
+            'zh' => 'Chinese',
+            'ar' => 'Arabic',
+            default => 'the review language',
+        };
+
+        return "Rewrite the same reply in fluent, natural {$language}. Keep the same meaning. Fix grammar, accents/diacritics, and awkward phrasing. Output only the corrected reply. Reply to correct: {$draftText}";
     }
 
     /**
@@ -2330,6 +2414,13 @@ class ReviewReplyDraftService
             'grounding_warnings' => $generationMetadata['grounding_warnings'],
             'quality_retry_used' => $generationMetadata['quality_retry_used'],
             'quality_evaluation' => $generationMetadata['quality_evaluation'],
+            'language_quality_retry_used' => $generationMetadata['language_quality_retry_used'],
+            'language_quality_obvious_broken_grammar' => $generationMetadata['language_quality_obvious_broken_grammar'],
+            'language_quality_mixed_language' => $generationMetadata['language_quality_mixed_language'],
+            'language_quality_corrupted_diacritics' => $generationMetadata['language_quality_corrupted_diacritics'],
+            'language_quality_placeholder' => $generationMetadata['language_quality_placeholder'],
+            'romanian_missing_auxiliary' => $generationMetadata['romanian_missing_auxiliary'],
+            'romanian_broken_ne_hyphen' => $generationMetadata['romanian_broken_ne_hyphen'],
             'ai_reply_setting_source' => $aiReplySettings->source,
             'seo_mode' => $aiReplySettings->seoMode,
             'approval_mode' => $aiReplySettings->approvalMode,

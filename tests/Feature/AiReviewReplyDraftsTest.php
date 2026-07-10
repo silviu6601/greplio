@@ -105,6 +105,34 @@ class AiReviewReplyDraftsTest extends FeatureTest
         Http::assertSentCount(1);
     }
 
+    public function test_prompt_requires_fluent_natural_same_language_text_for_every_language(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Merci pour votre avis. Nous sommes ravis que votre visite vous ait plu.',
+            ]),
+        ]);
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'detected_language' => 'fr',
+        ], [
+            'review_text' => 'Très bonne expérience, merci.',
+            'original_language' => 'fr',
+        ]));
+
+        Http::assertSent(function (Request $request): bool {
+            $instructions = (string) $request['instructions'];
+
+            $this->assertStringContainsString('fluent, natural, grammatically correct text in the same language as the review', $instructions);
+            $this->assertStringContainsString('missing auxiliary verbs, mixed-language phrasing, or awkward machine-translated text', $instructions);
+            $this->assertStringContainsString('Optional language-specific check: for Romanian replies', $instructions);
+            $this->assertStringContainsString('not a replacement for the all-language fluency rule', $instructions);
+
+            return true;
+        });
+    }
+
     public function test_generation_retries_once_when_quality_evaluator_fails(): void
     {
         $this->enableAi();
@@ -170,9 +198,94 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('ro', $draft->language);
         $this->assertFalse($draft->metadata['quality_retry_used']);
-        $this->assertSame('fallback', $draft->generation_source);
+        $this->assertTrue($draft->metadata['language_quality_retry_used']);
+        $this->assertTrue($draft->metadata['language_quality_mixed_language']);
+        $this->assertSame('ai', $draft->generation_source);
+        $this->assertSame('A', $draft->generation_source_label);
         $this->assertStringContainsString('Mulțumim', $draft->draft_text);
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $request): bool => str_contains(
+            (string) $request['instructions'],
+            'Rewrite the same reply in fluent, natural Romanian.',
+        ));
+    }
+
+    public function test_known_romanian_broken_grammar_is_corrected_once_and_saved_as_ai(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push(['output_text' => 'Ne bucurăm că avut o experiență bună, că plecat sătul și că ne- evaluat, ne- acordat timp și ne- vizitat.'])
+                ->push(['output_text' => 'Mulțumim pentru recenzie. Ne bucurăm că experiența a fost plăcută.']),
+        ]);
+        $result = $this->analysisResult([
+            'detected_language' => 'ro',
+            'sentiment' => 'positive',
+        ], [
+            'rating' => 5,
+            'review_text' => 'Am avut o experiență bună și am plecat sătul.',
+            'original_language' => 'ro',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        foreach (['că avut', 'că plecat', 'ne- evaluat', 'ne- acordat', 'ne- vizitat'] as $brokenForm) {
+            $this->assertStringNotContainsString($brokenForm, $draft->draft_text);
+        }
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertTrue($draft->metadata['language_quality_obvious_broken_grammar']);
+        $this->assertTrue($draft->metadata['romanian_missing_auxiliary']);
+        $this->assertTrue($draft->metadata['romanian_broken_ne_hyphen']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_corrupted_diacritics_and_placeholders_are_corrected(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push(['output_text' => 'Mul umim din partea [Business Name] / {business_name} din Ber ria, Ia i. TODO'])
+                ->push(['output_text' => 'Mulțumim pentru recenzie din partea Berăriei din Iași.']),
+        ]);
+        $result = $this->analysisResult([
+            'detected_language' => 'ro',
+        ], [
+            'review_text' => 'Mulțumim, a fost foarte bine în Iași.',
+            'original_language' => 'ro',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertTrue($draft->metadata['language_quality_corrupted_diacritics']);
+        $this->assertTrue($draft->metadata['language_quality_placeholder']);
+        $this->assertStringNotContainsString('[Business Name]', $draft->draft_text);
+        $this->assertStringNotContainsString('{business_name}', $draft->draft_text);
+        Http::assertSentCount(2);
+    }
+
+    public function test_language_correction_failure_uses_fallback_only_when_necessary(): void
+    {
+        $this->enableAi();
+        config()->set('services.greplio.openai_reply_max_attempts', 1);
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push(['output_text' => 'Thank you for the kind review.'])
+                ->push(['error' => ['message' => 'Synthetic correction failure.']], 500),
+        ]);
+        $result = $this->analysisResult([
+            'detected_language' => 'ro',
+        ], [
+            'review_text' => 'Mâncarea a fost foarte bună.',
+            'original_language' => 'ro',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('F', $draft->generation_source_label);
+        $this->assertTrue($draft->metadata['language_quality_retry_used']);
+        $this->assertTrue($draft->metadata['language_quality_mixed_language']);
+        Http::assertSentCount(2);
     }
 
     public function test_ai_failure_falls_back_to_rule_based_draft(): void

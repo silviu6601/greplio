@@ -175,6 +175,9 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
     {
         $businessName = $input->businessName ?: $input->locationName ?: 'the business';
         $businessType = $input->businessCategories[0] ?? 'not specified';
+        $correctionInstruction = filled($input->rewriteInstruction)
+            ? "\nCorrection task: {$input->rewriteInstruction}\n"
+            : '';
 
         return <<<PROMPT
 You are replying to a Google review on behalf of {$businessName}.
@@ -208,7 +211,7 @@ Rules:
 
 7. Vary openings and phrasing across different replies so they do not read as templated.
 
-8. Reply in the same language as the review. For rating-only reviews, use the business/location default language if available; otherwise use the location/country language if available; otherwise English.
+8. Write fluent, natural, grammatically correct text in the same language as the review. Preserve correct spelling, accents, diacritics, punctuation, and normal grammar for that language. Do not produce broken fragments, missing auxiliary verbs, mixed-language phrasing, or awkward machine-translated text. If you are unsure, use simpler wording that is clearly correct. For rating-only reviews, use the business/location default language if available; otherwise use the location/country language if available; otherwise English.
 
 9. Avoid stock phrases like "we truly value," "we sincerely apologize," "we strive to," "please don't hesitate to reach out," "your feedback is important to us." If you notice yourself reaching for one of these, rewrite the sentence in plainer words instead.
 
@@ -218,8 +221,9 @@ Rules:
 
 12. Keep the tone calm, warm, casual, and professional. Casual means natural, not overly familiar. Avoid phrases such as "that made our day," "up on the roof soon," or "hook you up" unless the configured brand voice explicitly calls for very casual language.
 
-13. For Romanian replies, preserve diacritics and use simple, natural Romanian grammar. Never produce broken contractions or spacing such as "ne- acordat" or "ne- vizitat". If unsure, choose simpler phrasing.
+13. Optional language-specific check: for Romanian replies, avoid observed broken forms such as "că avut", "că plecat", "ne- evaluat", "ne- acordat", or "ne- vizitat". This is an extra check for Romanian, not a replacement for the all-language fluency rule above.
 
+{$correctionInstruction}
 Output only the reply text.
 PROMPT;
     }
