@@ -88,7 +88,8 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             '--tenant' => $tenant->id,
             '--limit' => 10,
         ])->expectsOutputToContain('Total checked: 1')
-            ->expectsOutputToContain('Failed: 0')
+            ->expectsOutputToContain('Failed: 1')
+            ->expectsOutputToContain('generic_stale_template')
             ->expectsOutputToContain('Average score:')
             ->assertSuccessful();
 
@@ -97,6 +98,35 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             $draft->fresh()->draft_text,
         );
         $this->assertEquals($originalUpdatedAt, $draft->fresh()->updated_at);
+    }
+
+    public function test_audit_command_flags_invented_details_and_broken_diacritics(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Berăria Veche',
+            'city' => 'Iași',
+        ]);
+
+        $draft = $this->lowQualityDraft($tenant->id, $location->id, [
+            'draft_text' => 'Thank you for the kind review. We are glad the service stood out and the wait time was short at Ber ria Veche.',
+        ]);
+        $draft->review->update([
+            'review_text' => 'Great coffee.',
+            'original_review_text' => 'Great coffee.',
+        ]);
+        $draft->analysisResult->update([
+            'topics' => ['coffee'],
+            'praise_categories' => ['coffee'],
+            'complaint_categories' => [],
+        ]);
+
+        $this->artisan('greplio:audit-review-reply-quality', [
+            '--tenant' => $tenant->id,
+            '--limit' => 10,
+        ])->expectsOutputToContain('invented_wait_time')
+            ->assertSuccessful();
     }
 
     public function test_regeneration_only_failing_quality_skips_published_and_manual_replies(): void

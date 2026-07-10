@@ -358,7 +358,7 @@ class ReviewResource extends Resource
                     ->schema([
                         Textarea::make('draft_text')
                             ->label(__('Suggested Reply'))
-                            ->helperText(__('Suggested replies are SEO-optimized drafts. They are never posted automatically.'))
+                            ->helperText(__('Suggestions are drafts only. Review and edit before posting to Google.'))
                             ->rows(12)
                             ->maxLength(2000)
                             ->disabled(fn (Review $record): bool => ! self::hasSuggestedReply($record))

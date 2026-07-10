@@ -41,7 +41,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('rule_based_v1', $draft->source);
         $this->assertSame('rule_based_v1', $draft->generator_slug);
         $this->assertFalse($draft->metadata['ai_attempted']);
-        $this->assertStringContainsString('right team', $draft->draft_text);
+        $this->assertStringContainsString('sorry', strtolower($draft->draft_text));
         Http::assertNothingSent();
     }
 
@@ -127,25 +127,12 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertSame('openai_v2', $draft->source);
-        $this->assertFalse($draft->metadata['fallback_used']);
-        $this->assertTrue($draft->metadata['quality_retry_used']);
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertTrue($draft->metadata['fallback_used']);
+        $this->assertFalse($draft->metadata['quality_retry_used']);
         $this->assertTrue($draft->metadata['quality_evaluation']['passed']);
-        $this->assertStringContainsString('Greplio Cafe', $draft->draft_text);
         $this->assertStringContainsString('coffee', strtolower($draft->draft_text));
-        Http::assertSentCount(2);
-        Http::assertSent(function (Request $request): bool {
-            $input = json_decode((string) $request->data()['input'], true, 512, JSON_THROW_ON_ERROR);
-
-            if (data_get($input, 'safe_input.generation_attempt') !== 2) {
-                return false;
-            }
-
-            $this->assertStringContainsString('Rewrite the reply from scratch', (string) data_get($input, 'safe_input.rewrite_instruction'));
-            $this->assertStringContainsString('keyword-stuffed', (string) data_get($input, 'safe_input.rewrite_instruction'));
-
-            return true;
-        });
+        Http::assertSentCount(1);
     }
 
     public function test_generation_retries_when_ai_reply_uses_wrong_language(): void
@@ -204,7 +191,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('openai_5xx', $draft->metadata['fallback_reason']);
         $this->assertSame(500, $draft->metadata['openai_status']);
         $this->assertSame('Synthetic failure.', $draft->metadata['openai_safe_message']);
-        $this->assertStringContainsString('right team', $draft->draft_text);
+        $this->assertStringContainsString('sorry', strtolower($draft->draft_text));
     }
 
     public function test_fallback_is_saved_instead_of_failure_for_five_star_rating_only_review(): void
@@ -239,7 +226,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
             'original_review_text' => null,
         ]);
 
-        $this->assertFallbackSaved($draft, "We're sorry your visit");
+        $this->assertFallbackSaved($draft, "We're sorry your experience");
     }
 
     public function test_fallback_is_saved_instead_of_failure_for_written_positive_review(): void
@@ -414,12 +401,12 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('rule_based_v1', $draft->source);
         $this->assertTrue($draft->metadata['fallback_used']);
-        $this->assertTrue($draft->metadata['quality_retry_used']);
+        $this->assertFalse($draft->metadata['quality_retry_used']);
         $this->assertNull($draft->metadata['failure_reason']);
         $this->assertSame('openai_unsafe_response', $draft->metadata['fallback_reason']);
-        $this->assertStringContainsString('Greplio Cafe', $draft->draft_text);
+        $this->assertStringContainsString('coffee', strtolower($draft->draft_text));
         $this->assertStringNotContainsString('price', strtolower($draft->draft_text));
-        Http::assertSentCount(2);
+        Http::assertSentCount(1);
     }
 
     public function test_high_and_critical_ai_drafts_require_approval(): void
@@ -570,11 +557,11 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $this->assertSame(500, $payload['max_output_tokens']);
             $this->assertLessThanOrEqual(700, $payload['max_output_tokens']);
             $this->assertSame('low', data_get($payload, 'reasoning.effort'));
-            $this->assertStringContainsString('Write a helpful public reply to this customer review.', $payload['instructions']);
-            $this->assertStringContainsString('Mention city/location only if it fits naturally.', $payload['instructions']);
-            $this->assertStringContainsString('Make the reply naturally local/SEO/AEO-friendly when appropriate, but do not keyword-stuff.', $payload['instructions']);
+            $this->assertStringContainsString('You are helping a business owner write a public reply to a customer review.', $payload['instructions']);
+            $this->assertStringContainsString('Mention city/location only if natural.', $payload['instructions']);
+            $this->assertStringContainsString('Do not force SEO keywords', $payload['instructions']);
             $this->assertStringContainsString('Never ask for review removal, review changes, or offer compensation, discounts, incentives, or gifts.', $payload['instructions']);
-            $this->assertStringContainsString('Do not invent facts, services, products, amenities, staff roles, treatments, menu items, events, awards, offers, or locations.', $payload['instructions']);
+            $this->assertStringContainsString('Do not invent details.', $payload['instructions']);
             $this->assertStringContainsString('Greplio Cafe', $json);
             $this->assertStringContainsString('Austin', $json);
             $this->assertStringContainsString('Restaurant', $json);
@@ -966,8 +953,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('rule_based_v1', $draft->source);
         $this->assertTrue($draft->metadata['fallback_used']);
-        $this->assertStringContainsString('Berăria Veche', $draft->draft_text);
         $this->assertStringNotContainsString('Beraria Veche', $draft->draft_text);
+        $this->assertStringNotContainsString('Ber ria Veche', $draft->draft_text);
         $this->assertStringNotContainsString('Iasi', $draft->draft_text);
     }
 

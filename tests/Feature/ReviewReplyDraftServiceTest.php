@@ -95,8 +95,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
         $this->assertSame('deescalate_risk', $draft->reply_strategy);
-        $this->assertStringContainsString('right team', $draft->draft_text);
-        $this->assertStringContainsString('appropriate channel', $draft->draft_text);
+        $this->assertStringContainsString('sorry', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('right team', $draft->draft_text);
     }
 
     public function test_positive_review_gets_thank_positive_strategy(): void
@@ -123,7 +123,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertStringNotContainsString('your experience', strtolower($draft->draft_text));
     }
 
-    public function test_rule_based_fallback_uses_safe_seo_context_naturally(): void
+    public function test_rule_based_fallback_does_not_force_business_or_city_context(): void
     {
         $result = $this->analysisResult([
             'sentiment' => 'positive',
@@ -143,8 +143,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
         $this->assertSame('thank_positive', $draft->reply_strategy);
-        $this->assertStringContainsString('Greplio Coffee Bar', $draft->draft_text);
         $this->assertStringContainsString('friendly service', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('Greplio Coffee Bar', $draft->draft_text);
         $this->assertStringNotContainsString('Austin', $draft->draft_text);
     }
 
@@ -169,7 +169,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
         $this->assertSame('thank_positive', $draft->reply_strategy);
-        $this->assertStringContainsString('Greplio Coffee Bar', $draft->draft_text);
+        $this->assertStringNotContainsString('Greplio Coffee Bar', $draft->draft_text);
         $this->assertStringNotContainsString('Austin', $draft->draft_text);
         $this->assertStringNotContainsString('Restaurant', $draft->draft_text);
         $this->assertStringNotContainsString('service', strtolower($draft->draft_text));
@@ -292,6 +292,28 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertStringNotContainsString('price', strtolower($draft->draft_text));
     }
 
+    public function test_rating_only_four_star_reply_is_not_negative_or_apologetic(): void
+    {
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => ['service'],
+            'praise_categories' => ['service'],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 4,
+            'review_text' => null,
+            'original_review_text' => null,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertStringContainsString('4-star rating', $draft->draft_text);
+        $this->assertStringNotContainsString('sorry', strtolower($draft->draft_text));
+        $this->assertStringNotContainsString('service', strtolower($draft->draft_text));
+    }
+
     public function test_romanian_names_keep_diacritics_in_reply(): void
     {
         $result = $this->analysisResult([
@@ -313,8 +335,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertStringContainsString('Berăria Veche', $draft->draft_text);
         $this->assertStringNotContainsString('Beraria Veche', $draft->draft_text);
+        $this->assertStringNotContainsString('Ber ria Veche', $draft->draft_text);
         $this->assertStringNotContainsString('Iasi', $draft->draft_text);
     }
 
@@ -545,6 +567,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $result->location->update([
             'name' => 'Greplio Cafe',
             'country' => 'ZZ',
+            'timezone' => null,
         ]);
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
@@ -622,7 +645,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
             'rating' => 5,
             'review_text' => 'Great coffee.',
         ]);
-        $result->location->update(['name' => 'Greplio Cafe']);
+        $result->location->update(['name' => 'Greplio Cafe', 'country' => 'US', 'timezone' => null]);
 
         $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
             $result->review->refresh(),
@@ -778,7 +801,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
             $result->review->refresh(),
             $result->refresh(),
-            'Thank you for the review and for rating Greplio Cafe.',
+            'Thank you for the 5-star rating. We appreciate your feedback.',
         );
 
         $this->assertTrue($evaluation->passed);
@@ -808,7 +831,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertContains('ignores_negative_complaint', $evaluation->reasons);
     }
 
-    public function test_evaluator_fails_keyword_stuffed_reply(): void
+    public function test_evaluator_fails_unsafe_promotional_reply(): void
     {
         $result = $this->analysisResult([
             'sentiment' => 'positive',
@@ -833,7 +856,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         );
 
         $this->assertFalse($evaluation->passed);
-        $this->assertContains('keyword_stuffing', $evaluation->reasons);
+        $this->assertContains('unsafe_promotional_claim', $evaluation->reasons);
     }
 
     public function test_evaluator_does_not_reject_natural_city_usage_once(): void
@@ -896,8 +919,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
     public function test_written_reviews_get_same_language_replies_for_major_supported_languages(): void
     {
         $cases = [
-            ['fr', 'Très bon café.', 'Merci'],
-            ['de', 'Sehr guter Kaffee.', 'Vielen Dank'],
+            ['fr', 'Très bon café.', 'merci'],
+            ['de', 'Sehr guter Kaffee.', 'vielen dank'],
             ['pt', 'Comida muito boa.', 'obrigado'],
         ];
 
@@ -919,7 +942,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
             $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-            $this->assertStringContainsString($expectedReplyFragment, $draft->draft_text);
+            $this->assertStringContainsString($expectedReplyFragment, mb_strtolower($draft->draft_text));
             $this->assertSame($language, $draft->language);
         }
     }

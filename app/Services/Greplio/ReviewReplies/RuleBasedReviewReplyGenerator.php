@@ -24,22 +24,34 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     public function generate(ReviewReplyGenerationInput $input): ReviewReplyGenerationResult
     {
-        $businessName = $this->safeBusinessName($input->businessName ?? $input->locationName);
-        $positiveDetails = $this->cleanDetails($input->supportedPositiveDetails);
-        $negativeDetails = $this->cleanDetails($input->supportedNegativeDetails);
-        $allDetails = $this->cleanDetails($input->supportedDetails);
-        $variant = $input->reviewId % 3;
         $language = $this->languageCode($input);
-        $city = (bool) data_get($input->localKeywordPlan, 'allow_city_mention', false) ? $input->city : null;
+        $understanding = (array) data_get($input->reviewAnalysis, 'review_understanding', []);
+        $positiveDetails = $this->cleanDetails(array_merge(
+            (array) ($understanding['exact_highlights'] ?? []),
+            $input->supportedPositiveDetails,
+            $input->supportedDetails,
+        ));
+        $negativeDetails = $this->cleanDetails(array_merge(
+            (array) ($understanding['explicit_complaints'] ?? []),
+            $input->supportedNegativeDetails,
+        ));
 
         $draft = match ($input->replyStrategy) {
-            'deescalate_risk' => $this->deescalateDraft($language),
-            'address_complaint' => $this->negativeDraft($input, $businessName, $city, $positiveDetails, $negativeDetails, $allDetails, $variant, $language),
-            'thank_positive' => $this->positiveDraft($input, $businessName, $city, $positiveDetails, $allDetails, $variant, $language),
-            'invite_follow_up' => $this->followUpDraft($input, $businessName, $variant, $language),
+            'deescalate_risk' => $this->negativeWrittenDraft($negativeDetails, $language),
+            'address_complaint' => $this->negativeWrittenDraft($negativeDetails, $language),
+            'thank_positive' => $this->positiveWrittenDraft($positiveDetails, $language),
+            'invite_follow_up' => $this->ratingOnlyDraft((int) ($input->rating ?? 0), $language),
             'acknowledge_owner_replied' => $this->ownerRepliedDraft($language),
-            default => $this->genericThanksDraft($language),
+            default => $this->neutralDraft($language),
         };
+
+        if (! $input->hasWrittenReview) {
+            $draft = $this->ratingOnlyDraft((int) ($input->rating ?? 0), $language);
+        } elseif ($input->reviewMode === 'mixed_written') {
+            $draft = $this->mixedWrittenDraft($positiveDetails, $negativeDetails, $language);
+        } elseif ($input->reviewMode === 'positive_written' && $this->looksPlayful((string) $input->reviewText)) {
+            $draft = $this->playfulPositiveDraft($language);
+        }
 
         return new ReviewReplyGenerationResult(
             draftText: $draft,
@@ -51,6 +63,135 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
                 'template_strategy' => $input->replyStrategy,
             ],
         );
+    }
+
+    /**
+     * @param  array<int, string>  $details
+     */
+    private function positiveWrittenDraft(array $details, string $language): string
+    {
+        $detailText = $this->joinDetails(array_slice($details, 0, 4), $this->conjunction($language));
+
+        return match ($language) {
+            'ro' => $detailText !== null ? "Mulțumim! Ne bucurăm că ați apreciat {$detailText}." : 'Mulțumim pentru recenzie și pentru cuvintele frumoase.',
+            'es' => $detailText !== null ? "¡Gracias! Nos alegra saber que disfrutaste {$this->withArticle($detailText, $language)}." : '¡Gracias por la reseña!',
+            'fr' => $detailText !== null ? "Merci ! Nous sommes ravis que {$this->withArticle($detailText, $language)} vous ait plu." : 'Merci pour votre avis.',
+            'de' => $detailText !== null ? "Vielen Dank. Es freut uns, dass {$this->withArticle($detailText, $language)} positiv aufgefallen ist." : 'Vielen Dank für Ihre Bewertung.',
+            'it' => $detailText !== null ? "Grazie! Ci fa piacere sapere che {$this->withArticle($detailText, $language)} ti sia piaciut{$this->itSuffix($detailText)}." : 'Grazie per la tua recensione.',
+            'pt' => $detailText !== null ? "Obrigado! Ficamos felizes em saber que {$this->withArticle($detailText, $language)} agradou." : 'Obrigado pela avaliação.',
+            default => $detailText !== null ? "Thank you! We're glad you enjoyed {$detailText}." : 'Thank you for the review. We appreciate your support.',
+        };
+    }
+
+    /**
+     * @param  array<int, string>  $details
+     */
+    private function negativeWrittenDraft(array $details, string $language): string
+    {
+        $detailText = $this->joinDetails(array_slice($details, 0, 2), $this->conjunction($language));
+
+        return match ($language) {
+            'ro' => $detailText !== null ? "Mulțumim pentru feedback. Ne pare rău pentru {$detailText} și apreciem ocazia de a îmbunătăți lucrurile." : 'Mulțumim pentru feedback. Ne pare rău că experiența nu s-a ridicat la nivelul așteptărilor.',
+            'es' => $detailText !== null ? "Gracias por compartir estos comentarios. Lamentamos lo ocurrido con {$detailText} y agradecemos la oportunidad de mejorar." : 'Gracias por sus comentarios. Lamentamos que la experiencia no haya cumplido con las expectativas.',
+            'fr' => $detailText !== null ? "Merci pour votre retour. Nous sommes désolés pour {$detailText} et apprécions l'occasion de nous améliorer." : "Merci pour votre retour. Nous sommes désolés que l'expérience n'ait pas répondu aux attentes.",
+            'de' => $detailText !== null ? "Vielen Dank für Ihr Feedback. Es tut uns leid wegen {$detailText}, und wir schätzen die Möglichkeit, uns zu verbessern." : 'Vielen Dank für Ihr Feedback. Es tut uns leid, dass die Erfahrung nicht den Erwartungen entsprochen hat.',
+            'it' => $detailText !== null ? "Grazie per il feedback. Ci dispiace per {$detailText} e apprezziamo l'occasione per migliorare." : "Grazie per il feedback. Ci dispiace che l'esperienza non sia stata all'altezza delle aspettative.",
+            'pt' => $detailText !== null ? "Obrigado pelo feedback. Lamentamos o problema com {$detailText} e agradecemos a oportunidade de melhorar." : 'Obrigado pelo feedback. Lamentamos que a experiência não tenha correspondido às expectativas.',
+            default => $detailText !== null ? "Thank you for sharing this feedback. We're sorry about {$detailText}, and we appreciate the chance to improve." : "Thank you for the feedback. We're sorry your experience did not meet expectations.",
+        };
+    }
+
+    /**
+     * @param  array<int, string>  $positiveDetails
+     * @param  array<int, string>  $negativeDetails
+     */
+    private function mixedWrittenDraft(array $positiveDetails, array $negativeDetails, string $language): string
+    {
+        $positive = $this->joinDetails(array_slice($positiveDetails, 0, 2), $this->conjunction($language));
+        $negative = $this->joinDetails(array_slice($negativeDetails, 0, 2), $this->conjunction($language));
+
+        if ($positive === null || $negative === null) {
+            return $negative !== null ? $this->negativeWrittenDraft($negativeDetails, $language) : $this->positiveWrittenDraft($positiveDetails, $language);
+        }
+
+        return match ($language) {
+            'ro' => "Mulțumim pentru feedback. Ne bucurăm că ați apreciat {$positive}, iar pentru {$negative} ne pare rău și vom ține cont.",
+            'es' => "Gracias por compartirlo. Nos alegra que {$positive} te haya gustado, y lamentamos lo ocurrido con {$negative}.",
+            'fr' => "Merci pour votre retour. Nous sommes ravis que {$positive} vous ait plu, et nous sommes désolés pour {$negative}.",
+            'de' => "Vielen Dank für Ihr Feedback. Es freut uns, dass {$positive} positiv aufgefallen ist, und es tut uns leid wegen {$negative}.",
+            'it' => "Grazie per il feedback. Ci fa piacere che {$positive} ti sia piaciuto, e ci dispiace per {$negative}.",
+            'pt' => "Obrigado pelo feedback. Ficamos felizes que {$positive} tenha agradado, e lamentamos o problema com {$negative}.",
+            default => "Thank you for the feedback. We're glad you enjoyed {$positive}, and we're sorry about {$negative}.",
+        };
+    }
+
+    private function ratingOnlyDraft(int $rating, string $language): string
+    {
+        if ($rating >= 5) {
+            return match ($language) {
+                'ro' => 'Mulțumim pentru evaluarea de 5 stele. Apreciem sprijinul dumneavoastră.',
+                'es' => 'Gracias por la calificación de 5 estrellas. Agradecemos tu apoyo.',
+                'fr' => 'Merci pour cette note de 5 étoiles. Nous apprécions votre soutien.',
+                'de' => 'Vielen Dank für die 5-Sterne-Bewertung. Wir wissen Ihre Unterstützung zu schätzen.',
+                'it' => 'Grazie per la valutazione di 5 stelle. Apprezziamo il tuo supporto.',
+                'pt' => 'Obrigado pela avaliação de 5 estrelas. Agradecemos o seu apoio.',
+                default => 'Thank you for the 5-star rating. We appreciate your feedback.',
+            };
+        }
+
+        if ($rating === 4) {
+            return match ($language) {
+                'ro' => 'Mulțumim pentru evaluarea de 4 stele. Apreciem feedbackul dumneavoastră.',
+                'es' => 'Gracias por la calificación de 4 estrellas. Agradecemos tus comentarios.',
+                'fr' => 'Merci pour cette note de 4 étoiles. Nous apprécions votre retour.',
+                'de' => 'Vielen Dank für die 4-Sterne-Bewertung. Wir schätzen Ihr Feedback.',
+                'it' => 'Grazie per la valutazione di 4 stelle. Apprezziamo il tuo feedback.',
+                'pt' => 'Obrigado pela avaliação de 4 estrelas. Agradecemos o seu feedback.',
+                default => 'Thank you for the 4-star rating. We appreciate your feedback.',
+            };
+        }
+
+        if ($rating === 3) {
+            return match ($language) {
+                'ro' => 'Mulțumim pentru evaluare. Apreciem feedbackul dumneavoastră și vom continua să îmbunătățim lucrurile.',
+                default => 'Thank you for the rating. We appreciate your feedback and will keep working to improve.',
+            };
+        }
+
+        return match ($language) {
+            'ro' => 'Ne pare rău că experiența nu s-a ridicat la nivelul așteptărilor. Dacă doriți să ne oferiți mai multe detalii, ne-ar ajuta să înțelegem ce s-a întâmplat.',
+            'es' => 'Lamentamos que la experiencia no haya cumplido con las expectativas. Si quieres compartir más detalles, nos ayudaría a entender lo ocurrido.',
+            'fr' => "Nous sommes désolés que l'expérience n'ait pas répondu aux attentes. Si vous souhaitez partager plus de détails, cela nous aiderait à comprendre ce qui s'est passé.",
+            'de' => 'Es tut uns leid, dass die Erfahrung nicht den Erwartungen entsprochen hat. Wenn Sie mehr Details teilen möchten, hilft uns das zu verstehen, was passiert ist.',
+            'it' => "Ci dispiace che l'esperienza non sia stata all'altezza delle aspettative. Se vuoi condividere più dettagli, ci aiuterebbe a capire cosa è successo.",
+            'pt' => 'Lamentamos que a experiência não tenha correspondido às expectativas. Se quiser partilhar mais detalhes, isso nos ajudará a entender o que aconteceu.',
+            default => "We're sorry your experience did not meet expectations. If you're open to sharing more details, we'd appreciate the chance to understand what happened.",
+        };
+    }
+
+    private function neutralDraft(string $language): string
+    {
+        return match ($language) {
+            'ro' => 'Mulțumim pentru feedback. Îl apreciem.',
+            default => 'Thank you for the feedback. We appreciate it.',
+        };
+    }
+
+    private function playfulPositiveDraft(string $language): string
+    {
+        return match ($language) {
+            'ro' => 'Mulțumim pentru recenzia amuzantă. Ne bucurăm că v-ați simțit bine.',
+            default => "Thanks for the fun review. We're glad you had a good time.",
+        };
+    }
+
+    private function looksPlayful(string $reviewText): bool
+    {
+        $text = mb_strtolower($reviewText);
+
+        return str_contains($text, 'nice and wet')
+            || str_contains($text, 'fun review')
+            || str_contains($text, 'lol');
     }
 
     /**

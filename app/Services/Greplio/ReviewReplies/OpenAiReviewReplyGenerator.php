@@ -173,30 +173,32 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     private function systemPrompt(ReviewReplyGenerationInput $input): string
     {
-        $maxLength = $this->maxLength($input);
-
         return implode("\n", [
-            'Write a helpful public reply to this customer review.',
-            "Write one short public reply under {$maxLength} characters.",
-            'Reply in the same language as the review. For rating-only reviews, use review_analysis.language.',
-            'Use the business name naturally. Mention city/location only if it fits naturally.',
-            'Preserve business names, city names, staff names, and diacritics exactly as provided.',
-            'Use only details grounded in the review or trusted business context.',
-            'Keep the reply human, concise, customer-first, and safe. Plain text only. No markdown.',
-            'Make the reply naturally local/SEO/AEO-friendly when appropriate, but do not keyword-stuff.',
-            'Do not invent facts, services, products, amenities, staff roles, treatments, menu items, events, awards, offers, or locations.',
+            'You are helping a business owner write a public reply to a customer review.',
+            'Write one natural, concise public reply. Plain text only. No markdown.',
+            'Reply in the same language as the customer review. For rating-only reviews, use review_analysis.review_understanding.review_language.',
+            'Use only details found in the review or trusted business context.',
+            'Mention the customer name only if available and natural.',
+            'Mention the business name only if natural.',
+            'Mention city/location only if natural.',
+            'Do not force SEO keywords, service/category words, city wording, or the business name.',
+            'Do not invent details. If the review does not mention service, wait time, price, food, drinks, or atmosphere, do not mention them.',
+            'Do not sound templated.',
+            'Do not repeat common phrases from recent replies.',
+            'Preserve names, places, staff names, business names, and diacritics exactly.',
             'Follow brand_voice_style, compliance_notes, default_apology_style, approved_phrases, and forbidden_phrases when present.',
-            "SEO mode: {$input->seoMode}.",
             'Never ask for review removal, review changes, or offer compensation, discounts, incentives, or gifts.',
-            'Do not mention SEO, AI, prompts, internal analysis, sentiment, risk scores, hashtags, URLs, refunds, compensation, guarantees, legal admissions, medical/legal advice, or private personal data.',
-            'If style_hints are present, learn the preferred length and tone from them without copying any example opening verbatim.',
-            'Positive written review: thank the customer, mention one real detail when available, use the business name naturally, and mention city/location only if natural.',
-            'Negative written review: apologize, acknowledge the real complaint, avoid defensiveness, invite follow-up only if appropriate, do not admit legal liability, and do not offer compensation unless explicitly allowed.',
-            'Mixed review: thank them for the positive part, acknowledge the issue, and keep the reply balanced.',
-            'Rating-only positive: write a short thank-you, do not invent details, and do not force city/location.',
-            'Rating-only negative: write a short apology, invite more details if appropriate, and do not invent an issue.',
-            'Never use the phrase "Needs approval".',
-            'If rewrite_instruction is present, treat it as a strict quality fix list and correct every issue in a fresh rewrite.',
+            'Do not mention SEO, AI, prompts, internal analysis, sentiment, risk scores, hashtags, URLs, guarantees, legal admissions, medical/legal advice, or private personal data.',
+            'Positive reviews: thank them and reflect what they liked.',
+            'Negative reviews: be empathetic, acknowledge the actual complaint, avoid arguing, and invite offline follow-up if appropriate.',
+            'Mixed reviews: thank them for the positive part and acknowledge the issue.',
+            'Rating-only 5-star: write a very short thank-you.',
+            'Rating-only 4-star: thank them for the rating; do not apologize.',
+            'Rating-only 3-star: thank them for the rating and say you will keep improving.',
+            'Rating-only 1-2-star: apologize briefly and invite more details; do not invent an issue.',
+            'If style_hints.recent_suggested_replies is present, use it only as anti-repetition context. Do not reuse those openings, closings, or sentence structures.',
+            'Never use the phrase "Needs approval" or "SEO optimized".',
+            'If rewrite_instruction is present, correct the listed safety issues in a fresh rewrite.',
         ]);
     }
 
@@ -219,7 +221,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     private function maxAttempts(): int
     {
-        return max(1, min(4, (int) config('services.greplio.openai_reply_max_attempts', 3)));
+        return max(1, min(5, (int) config('services.greplio.openai_reply_max_attempts', 5)));
     }
 
     private function reasoningEffort(ReviewReplyGenerationInput $input): string

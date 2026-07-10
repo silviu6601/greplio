@@ -221,7 +221,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             "openOriginalReviewAction('openOriginalReviewFromDetails')",
             'DeleteAction::make()',
             'static::canDelete($record)',
-            'Suggested replies are SEO-optimized drafts. They are never posted automatically.',
+            'Suggestions are drafts only. Review and edit before posting to Google.',
             'Review from :reviewer · :location',
             '->slideOver()',
         ] as $expected) {
@@ -297,7 +297,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ])
             ->assertMountedActionModalSee([
                 'Review with a suggested reply and original URL.',
-                'Suggested replies are SEO-optimized drafts. They are never posted automatically.',
+                'Suggestions are drafts only. Review and edit before posting to Google.',
                 'Reply Status',
             ])
             ->setTableActionData([
@@ -550,7 +550,8 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertSame('Reviews & A.I. Suggested Replies', (new ListReviews)->getTitle());
 
         $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review_text'\\).*TextColumn::make\\('suggested_reply'\\).*TextColumn::make\\('reply_status'\\).*TextColumn::make\\('latestReportabilityAnalysis\\.status'\\).*TextColumn::make\\('reviewed_at'\\).*ActionGroup::make/s", $reviewsSource);
-        $this->assertStringContainsString('Monitor imported reviews and use SEO-friendly A.I. suggested replies before posting manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
+        $this->assertStringContainsString('Review imported Google reviews and use natural A.I. suggested replies before posting manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
+        $this->assertStringNotContainsString('SEO-optimized drafts', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/ReviewResource.php')));
         $this->assertStringContainsString('suggested replies ready — review and post manually.', file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php')));
         $this->assertStringContainsString('Ready', $reviewsSource);
         $this->assertStringContainsString('Needs reply', $reviewsSource);

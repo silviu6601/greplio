@@ -11,21 +11,36 @@ use App\Services\Greplio\ReviewReplyDraftService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 
-#[Signature('greplio:regenerate-review-replies {--tenant=} {--location-id=} {--only-failing-quality} {--only-missing} {--only-failed} {--failed-reason=} {--dry-run}')]
-#[Description('Regenerate low-quality AI review reply drafts without touching published or manually edited drafts.')]
+#[Signature('greplio:regenerate-review-replies
+    {--tenant= : Tenant id}
+    {--location= : Location id}
+    {--location-id= : Backward-compatible location id}
+    {--all-eligible : Regenerate ready, missing, failed, and fallback suggestions}
+    {--only-ready : Regenerate existing ready suggestions}
+    {--only-missing : Generate missing suggestions}
+    {--only-failed : Regenerate failed or fallback suggestions}
+    {--only-rating-only : Restrict to rating-only reviews}
+    {--only-written : Restrict to written reviews}
+    {--only-failing-quality : Backward-compatible low-quality ready filter}
+    {--failed-reason= : Restrict failed drafts by metadata failure reason}
+    {--include-manual : Include manually edited drafts}
+    {--dry-run : Show what would change without writing}')]
+#[Description('Regenerate natural review reply suggestions without touching published or manually edited drafts by default.')]
 class GreplioRegenerateReviewRepliesCommand extends Command
 {
     public function handle(ReviewReplyDraftService $reviewReplyDraftService): int
     {
         $exclusiveOptions = array_filter([
-            'only-failing-quality' => (bool) $this->option('only-failing-quality'),
+            'all-eligible' => (bool) $this->option('all-eligible'),
+            'only-ready' => (bool) $this->option('only-ready'),
             'only-missing' => (bool) $this->option('only-missing'),
             'only-failed' => (bool) $this->option('only-failed'),
         ]);
 
         if (count($exclusiveOptions) > 1) {
-            $this->error('Use only one of --only-failing-quality, --only-missing, or --only-failed.');
+            $this->error('Use only one of --all-eligible, --only-ready, --only-missing, or --only-failed.');
 
             return self::INVALID;
         }
@@ -36,6 +51,10 @@ class GreplioRegenerateReviewRepliesCommand extends Command
 
         if ((bool) $this->option('only-failed')) {
             return $this->regenerateFailed($reviewReplyDraftService);
+        }
+
+        if ((bool) $this->option('all-eligible')) {
+            return $this->regenerateAllEligible($reviewReplyDraftService);
         }
 
         $query = ReviewReplyDraft::query()
@@ -56,20 +75,23 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 $query->whereNull('publish_status')
                     ->orWhere('publish_status', '!=', ReviewReplyPublishStatus::PUBLISHED);
             })
-            ->whereDoesntHave('events', function ($query): void {
-                $query->where('event_type', ReviewReplyDraftEventType::DRAFT_EDITED);
-            })
             ->orderBy('id');
+
+        if (! (bool) $this->option('include-manual')) {
+            $query->whereDoesntHave('events', function ($query): void {
+                $query->where('event_type', ReviewReplyDraftEventType::DRAFT_EDITED);
+            });
+        }
 
         if (filled($this->option('tenant'))) {
             $query->where('tenant_id', (int) $this->option('tenant'));
         }
 
-        if (filled($this->option('location-id'))) {
-            $query->where('location_id', (int) $this->option('location-id'));
+        if ($this->locationOption() !== null) {
+            $query->where('location_id', $this->locationOption());
         }
 
-        if ((bool) $this->option('only-failing-quality')) {
+        if ((bool) $this->option('only-ready') || (bool) $this->option('only-failing-quality')) {
             $query->where('publish_status', ReviewReplyPublishStatus::READY_TO_PUBLISH);
         }
 
@@ -93,6 +115,20 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                     continue;
                 }
 
+                if ($draft->review !== null && $this->reviewHasOwnerAnswer($draft->review)) {
+                    $skipped++;
+                    $this->line(sprintf('Review %d skipped: already has a published Google owner reply', $draft->review_id));
+
+                    continue;
+                }
+
+                if (! $this->matchesReviewTextFilter($draft->review)) {
+                    $skipped++;
+                    $this->line(sprintf('Review %d skipped: review text filter', $draft->review_id));
+
+                    continue;
+                }
+
                 $matched++;
                 $reasonText = $qualityEvaluation === null
                     ? 'legacy low-quality match'
@@ -104,6 +140,8 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 ));
 
                 if ($this->option('dry-run')) {
+                    $this->printDryRunPreview($reviewReplyDraftService, $draft->review, $draft);
+
                     continue;
                 }
 
@@ -134,6 +172,86 @@ class GreplioRegenerateReviewRepliesCommand extends Command
         return self::SUCCESS;
     }
 
+    private function regenerateAllEligible(ReviewReplyDraftService $reviewReplyDraftService): int
+    {
+        $query = Review::query()
+            ->with(['location', 'latestAnalysisResult', 'replyDrafts.events', 'replyDrafts.analysisResult'])
+            ->where(function ($query): void {
+                $query->where('is_answered', false)
+                    ->where('has_owner_answer', false)
+                    ->whereNull('owner_answer')
+                    ->whereNull('owner_reply_text');
+            })
+            ->orderBy('id');
+
+        if (filled($this->option('tenant'))) {
+            $query->where('tenant_id', (int) $this->option('tenant'));
+        }
+
+        if ($this->locationOption() !== null) {
+            $query->where('location_id', $this->locationOption());
+        }
+
+        $considered = 0;
+        $matched = 0;
+        $regenerated = 0;
+        $skipped = 0;
+
+        $query->chunkById(100, function ($reviews) use ($reviewReplyDraftService, &$considered, &$matched, &$regenerated, &$skipped): void {
+            foreach ($reviews as $review) {
+                $considered++;
+
+                if (! $this->matchesReviewTextFilter($review)) {
+                    $skipped++;
+                    $this->line(sprintf('Review %d skipped: review text filter', $review->id));
+
+                    continue;
+                }
+
+                $draft = $review->replyDrafts->sortByDesc('id')->first();
+                $skipReason = $this->skipReason($review, $draft);
+
+                if ($skipReason !== null) {
+                    $skipped++;
+                    $this->line(sprintf('Review %d skipped: %s', $review->id, $skipReason));
+
+                    continue;
+                }
+
+                $matched++;
+                $this->line(sprintf('Review %d selected: %s', $review->id, $draft === null ? 'missing eligible suggestion' : 'eligible existing suggestion'));
+
+                if ($this->option('dry-run')) {
+                    $this->printDryRunPreview($reviewReplyDraftService, $review, $draft);
+
+                    continue;
+                }
+
+                $updatedDraft = $draft?->analysisResult !== null
+                    ? $reviewReplyDraftService->createOrUpdateDraftFromAnalysis($draft->analysisResult, true)
+                    : $reviewReplyDraftService->createDraftForReview($review, ['force' => true]);
+
+                if ($updatedDraft === null) {
+                    $skipped++;
+                    $this->line(sprintf('Review %d skipped: no safe suggestion created', $review->id));
+
+                    continue;
+                }
+
+                $regenerated++;
+                $this->line(sprintf('Review %d %s', $review->id, $this->regenerationResult($updatedDraft)));
+                $this->batchDelay();
+            }
+        });
+
+        $this->info("Reviews considered: {$considered}");
+        $this->info("All eligible reviews matched: {$matched}");
+        $this->info("Suggestions regenerated: {$regenerated}");
+        $this->info("Reviews skipped: {$skipped}");
+
+        return self::SUCCESS;
+    }
+
     private function regenerateMissing(ReviewReplyDraftService $reviewReplyDraftService): int
     {
         $query = Review::query()
@@ -151,8 +269,8 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             $query->where('tenant_id', (int) $this->option('tenant'));
         }
 
-        if (filled($this->option('location-id'))) {
-            $query->where('location_id', (int) $this->option('location-id'));
+        if ($this->locationOption() !== null) {
+            $query->where('location_id', $this->locationOption());
         }
 
         $considered = 0;
@@ -172,6 +290,13 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                     continue;
                 }
 
+                if (! $this->matchesReviewTextFilter($review)) {
+                    $skipped++;
+                    $this->line(sprintf('Review %d skipped: review text filter', $review->id));
+
+                    continue;
+                }
+
                 $matched++;
                 $this->line(sprintf(
                     'Review %d selected: missing eligible reply draft%s',
@@ -180,6 +305,8 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 ));
 
                 if ($this->option('dry-run')) {
+                    $this->printDryRunPreview($reviewReplyDraftService, $review, null);
+
                     continue;
                 }
 
@@ -224,17 +351,20 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                         ReviewReplyPublishStatus::PUBLISH_BLOCKED,
                     ]);
             })
-            ->whereDoesntHave('events', function ($query): void {
-                $query->where('event_type', ReviewReplyDraftEventType::DRAFT_EDITED);
-            })
             ->orderBy('id');
+
+        if (! (bool) $this->option('include-manual')) {
+            $query->whereDoesntHave('events', function ($query): void {
+                $query->where('event_type', ReviewReplyDraftEventType::DRAFT_EDITED);
+            });
+        }
 
         if (filled($this->option('tenant'))) {
             $query->where('tenant_id', (int) $this->option('tenant'));
         }
 
-        if (filled($this->option('location-id'))) {
-            $query->where('location_id', (int) $this->option('location-id'));
+        if ($this->locationOption() !== null) {
+            $query->where('location_id', $this->locationOption());
         }
 
         if (filled($this->option('failed-reason'))) {
@@ -266,6 +396,13 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                     continue;
                 }
 
+                if (! $this->matchesReviewTextFilter($review)) {
+                    $skipped++;
+                    $this->line(sprintf('Review %d skipped: review text filter', $review->id));
+
+                    continue;
+                }
+
                 $matched++;
                 $retryability = $this->retryableFailureReason($reason) ? 'retryable' : 'non-retryable';
                 $this->line(sprintf(
@@ -276,6 +413,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
                 ));
 
                 if ($this->option('dry-run')) {
+                    $this->printDryRunPreview($reviewReplyDraftService, $review, $draft);
                     $this->line(sprintf('Review %d skipped', $review->id));
 
                     continue;
@@ -314,6 +452,70 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             || $review->is_answered
             || filled($review->owner_answer)
             || filled($review->owner_reply_text);
+    }
+
+    private function skipReason(Review $review, ?ReviewReplyDraft $draft): ?string
+    {
+        if ($this->reviewHasOwnerAnswer($review)) {
+            return 'already has a published Google owner reply';
+        }
+
+        if ($draft === null) {
+            return null;
+        }
+
+        if ($draft->publish_status === ReviewReplyPublishStatus::PUBLISHED) {
+            return 'suggestion already marked published';
+        }
+
+        if (in_array($draft->status, [ReviewReplyDraftStatus::REJECTED, ReviewReplyDraftStatus::ARCHIVED], true)) {
+            return 'draft is blocked';
+        }
+
+        if (! (bool) $this->option('include-manual') && $draft->events->contains(fn (ReviewReplyDraftEvent $event): bool => $event->event_type === ReviewReplyDraftEventType::DRAFT_EDITED)) {
+            return 'manually edited';
+        }
+
+        return null;
+    }
+
+    private function matchesReviewTextFilter(?Review $review): bool
+    {
+        if ($review === null) {
+            return false;
+        }
+
+        $hasWrittenReview = filled(trim((string) ($review->review_text ?: $review->original_review_text)));
+
+        if ((bool) $this->option('only-rating-only') && $hasWrittenReview) {
+            return false;
+        }
+
+        if ((bool) $this->option('only-written') && ! $hasWrittenReview) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private function printDryRunPreview(ReviewReplyDraftService $reviewReplyDraftService, ?Review $review, ?ReviewReplyDraft $draft): void
+    {
+        if ($review === null) {
+            return;
+        }
+
+        $preview = $reviewReplyDraftService->previewDraftForReview($review, ['force' => true]);
+        $old = $draft === null ? '[missing]' : Str::limit(Str::squish((string) $draft->draft_text), 120, '');
+        $new = Str::limit(Str::squish((string) $preview['draft_text']), 120, '');
+
+        $this->line(sprintf('Review %d dry-run: %s -> %s', $review->id, $old, $new));
+    }
+
+    private function locationOption(): ?int
+    {
+        $value = $this->option('location') ?: $this->option('location-id');
+
+        return filled($value) ? (int) $value : null;
     }
 
     private function retryableFailureReason(string $reason): bool

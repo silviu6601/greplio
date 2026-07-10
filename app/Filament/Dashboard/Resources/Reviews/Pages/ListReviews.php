@@ -20,7 +20,7 @@ class ListReviews extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Monitor imported reviews and use SEO-friendly A.I. suggested replies before posting manually.');
+        return __('Review imported Google reviews and use natural A.I. suggested replies before posting manually.');
     }
 
     protected function getHeaderActions(): array

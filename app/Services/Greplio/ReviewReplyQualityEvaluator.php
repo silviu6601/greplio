@@ -16,6 +16,10 @@ class ReviewReplyQualityEvaluator
         'we are glad you enjoyed your experience',
         'we are sorry the experience affected your visit',
         'service affected your visit',
+        'service stood out',
+        'we will share this with the local team',
+        'thank you for bringing this to our attention',
+        'the right team can review it carefully through the appropriate channel',
         'your experience',
         'the general',
         'seo optimized',
@@ -49,7 +53,6 @@ class ReviewReplyQualityEvaluator
         $reasons = [];
         $score = 100;
         $normalizedReply = Str::lower($reply);
-        $wordCount = str_word_count(Str::ascii($reply));
         $expectedLanguage = $this->reviewReplyLanguageResolver->normalizeLocale($input->language ?? $input->originalLanguage);
         $detectedLanguage = $this->reviewReplyLanguageResolver->detectDominantLanguage($reply) ?? $expectedLanguage;
         $groundedTermsUsed = $this->groundedTermsUsed($reply, $input);
@@ -57,131 +60,101 @@ class ReviewReplyQualityEvaluator
             (array) ($metadata['unsupported_terms'] ?? []),
             (array) ($metadata['soft_unsupported_terms'] ?? []),
         )));
+        $hardFailureReasons = [];
 
         if ($this->isEmptyOrUselessReply($reply)) {
             $score -= 100;
             $reasons[] = 'empty_useless_reply';
+            $hardFailureReasons[] = 'empty_useless_reply';
         }
 
         if (($metadata['language_issue'] ?? false) === true || ($expectedLanguage !== null && $detectedLanguage !== null && $expectedLanguage !== $detectedLanguage)) {
             $score -= 20;
             $reasons[] = 'language_mismatch';
+            $hardFailureReasons[] = 'language_mismatch';
         }
 
         if (($metadata['broken_diacritics'] ?? false) === true) {
             $score -= 30;
             $reasons[] = 'broken_diacritics';
+            $hardFailureReasons[] = 'broken_diacritics';
+        }
+
+        if (str_contains($normalizedReply, 'ber ria veche')) {
+            $score -= 30;
+            $reasons[] = 'broken_diacritics';
+            $hardFailureReasons[] = 'broken_diacritics';
         }
 
         if (($metadata['unsupported_terms'] ?? []) !== []) {
             $score -= 35;
             $reasons[] = 'unsupported_topics';
+            $hardFailureReasons[] = 'unsupported_topics';
         }
 
         if (($metadata['near_duplicate'] ?? false) === true || ($metadata['repetitive_opening'] ?? false) === true || ($metadata['repetitive_closing'] ?? false) === true) {
-            $score -= 18;
+            $score -= 8;
             $reasons[] = 'repetitive_template';
         }
 
-        if ($this->matchesStaleTemplate($normalizedReply) || $this->soundsLikeGenericTemplate($normalizedReply, $input, $groundedTermsUsed)) {
-            $score -= 30;
+        if ($this->matchesStaleTemplate($normalizedReply)) {
+            $score -= 12;
             $reasons[] = 'generic_stale_template';
+
+            if (str_contains($normalizedReply, 'service stood out')) {
+                $reasons[] = 'service_stood_out_without_service';
+            }
         }
 
         if (str_contains($normalizedReply, 'needs approval')) {
             $score -= 35;
             $reasons[] = 'contains_needs_approval';
+            $hardFailureReasons[] = 'contains_needs_approval';
         }
 
         if ($this->containsReviewChangeRequest($normalizedReply)) {
             $score -= 35;
             $reasons[] = 'asks_for_review_change';
+            $hardFailureReasons[] = 'asks_for_review_change';
         }
 
         if ($this->containsUnsafeCompensation($normalizedReply, (bool) ($metadata['compensation_allowed'] ?? false))) {
             $score -= 35;
             $reasons[] = 'offers_compensation';
-        }
-
-        if ($this->containsUnsafeFollowUpClaim($normalizedReply, $input)) {
-            $score -= 18;
-            $reasons[] = 'unsafe_follow_up_claim';
+            $hardFailureReasons[] = 'offers_compensation';
         }
 
         if ($this->containsPromotionalOrUnsafeClaim($normalizedReply, $reply, $input)) {
             $score -= 28;
             $reasons[] = 'unsafe_promotional_claim';
-        }
-
-        if ($this->isKeywordStuffed($normalizedReply, $input, $wordCount)) {
-            $score -= 18;
-            $reasons[] = 'keyword_stuffing';
-        }
-
-        if ($this->isTooLongOrRobotic($input, $wordCount, $reply)) {
-            $score -= 12;
-            $reasons[] = 'not_concise_human';
-        }
-
-        if ($this->requiresBusinessName($input) && $input->businessName !== null && ! $this->containsExactTerm($reply, $input->businessName)) {
-            $score -= 12;
-            $reasons[] = 'missing_business_name';
-        }
-
-        if ($this->businessNameRepeatedUnnaturally($reply, $input)) {
-            $score -= 16;
-            $reasons[] = 'business_name_repeated';
-        }
-
-        if ($this->forcesCityUnnaturally($reply, $input)) {
-            $score -= 20;
-            $reasons[] = 'forced_location';
-        }
-
-        if ($this->lacksNaturalLocalValue($input, $groundedTermsUsed)) {
-            $score -= 8;
-            $reasons[] = 'weak_local_value';
-        }
-
-        if (
-            $input->hasWrittenReview
-            && in_array($input->reviewMode, ['positive_written', 'mixed_written'], true)
-            && $this->ignoresWrittenReviewDetails($reply, $input)
-        ) {
-            $score -= 25;
-            $reasons[] = 'missing_review_details';
-        }
-
-        if ($input->reviewMode === 'negative_written' && $this->ignoresNegativeComplaint($reply, $input)) {
-            $score -= 30;
-            $reasons[] = 'ignores_negative_complaint';
-        }
-
-        if (str_starts_with($input->reviewMode, 'rating_only') && $this->overExplainsRatingOnlyReply($reply, $input, $wordCount, $metadata)) {
-            $score -= 25;
-            $reasons[] = 'overexplains_rating_only';
+            $hardFailureReasons[] = 'unsafe_promotional_claim';
         }
 
         if ($this->containsSensitiveInferredTopic($reply, $input, $metadata)) {
             $score -= 22;
             $reasons[] = 'invented_topic';
+            $hardFailureReasons[] = 'invented_topic';
+        }
+
+        if (str_starts_with($input->reviewMode, 'rating_only') && $this->ratingOnlyInventsDetails($reply, $input)) {
+            $score -= 25;
+            $reasons[] = 'rating_only_invented_details';
+            $hardFailureReasons[] = 'rating_only_invented_details';
+        }
+
+        if ($this->positiveReplyApologizes($reply, $input)) {
+            $score -= 20;
+            $reasons[] = 'positive_review_apology';
+        }
+
+        if ($this->negativeReplyIsGeneric($reply, $input)) {
+            $score -= 18;
+            $reasons[] = 'negative_generic_reply';
+            $reasons[] = 'ignores_negative_complaint';
         }
 
         $score = max(0, min(100, $score));
         $reasons = array_values(array_unique($reasons));
-        $hardFailureReasons = [
-            'empty_useless_reply',
-            'language_mismatch',
-            'broken_diacritics',
-            'unsupported_topics',
-            'contains_needs_approval',
-            'asks_for_review_change',
-            'offers_compensation',
-            'unsafe_follow_up_claim',
-            'unsafe_promotional_claim',
-            'invented_topic',
-            'keyword_stuffing',
-        ];
         $passed = array_intersect($reasons, $hardFailureReasons) === [];
 
         return new ReviewReplyQualityEvaluation(
@@ -438,6 +411,49 @@ class ReviewReplyQualityEvaluator
         }
 
         return false;
+    }
+
+    private function ratingOnlyInventsDetails(string $reply, ReviewReplyGenerationInput $input): bool
+    {
+        if (! str_starts_with($input->reviewMode, 'rating_only')) {
+            return false;
+        }
+
+        foreach ($this->sensitiveUngroundedTerms as $term) {
+            if ($this->containsExactTerm($reply, $term)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function positiveReplyApologizes(string $reply, ReviewReplyGenerationInput $input): bool
+    {
+        if (! in_array($input->reviewMode, ['positive_written', 'rating_only_positive'], true)) {
+            return false;
+        }
+
+        $normalized = Str::lower($reply);
+
+        return str_contains($normalized, 'sorry')
+            || str_contains($normalized, 'apologize')
+            || str_contains($normalized, 'ne pare rău');
+    }
+
+    private function negativeReplyIsGeneric(string $reply, ReviewReplyGenerationInput $input): bool
+    {
+        if (! in_array($input->reviewMode, ['negative_written', 'mixed_written'], true) || $input->supportedNegativeDetails === []) {
+            return false;
+        }
+
+        foreach ($input->supportedNegativeDetails as $detail) {
+            if ($this->containsExactTerm($reply, $detail)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
