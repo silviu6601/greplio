@@ -2,7 +2,6 @@
 
 namespace App\Services\Greplio;
 
-use App\Constants\BrandVoiceResponseLength;
 use App\Constants\BrandVoiceTone;
 use App\Constants\IndustryBusinessType;
 use App\Constants\ReputationTaskType;
@@ -108,7 +107,6 @@ class IndustryOnboardingPackService
 
         return $this->brandVoiceSettingsService->updateForTenant($tenant, [
             'tone' => $defaults['default_brand_voice_tone'],
-            'response_length_preference' => BrandVoiceResponseLength::MEDIUM,
             'approved_phrases' => [],
             'forbidden_phrases' => [],
             'compliance_notes' => $defaults['compliance_notes'],

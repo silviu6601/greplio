@@ -88,11 +88,10 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
         $this->artisan('greplio:audit-review-reply-quality', [
             '--tenant' => $tenant->id,
             '--limit' => 10,
-        ])->expectsOutputToContain('Total checked: 1')
-            ->expectsOutputToContain('Failed: 1')
-            ->expectsOutputToContain('Generation source counts:')
-            ->expectsOutputToContain('generic_stale_template')
-            ->expectsOutputToContain('Average score:')
+        ])->expectsOutputToContain('Total replies: 1')
+            ->expectsOutputToContain('U count: 1')
+            ->expectsOutputToContain('provider_attempted=no count: 1')
+            ->expectsOutputToContain('Evaluator rejection count: 0')
             ->assertSuccessful();
 
         $this->assertSame(
@@ -127,7 +126,8 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
         $this->artisan('greplio:audit-review-reply-quality', [
             '--tenant' => $tenant->id,
             '--limit' => 10,
-        ])->expectsOutputToContain('invented_wait_time')
+        ])->expectsOutputToContain('possible_invented_detail:wait time')
+            ->expectsOutputToContain('broken_diacritics')
             ->assertSuccessful();
     }
 
@@ -387,8 +387,7 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             '--force' => true,
             '--dry-run' => true,
             '--review' => $draft->review_id,
-        ])->expectsOutputToContain('fallback -> fallback')
-            ->expectsOutputToContain('fallback_saved:')
+        ])->expectsOutputToContain('fallback -> pending_live_generation')
             ->assertSuccessful();
 
         $draft->refresh();

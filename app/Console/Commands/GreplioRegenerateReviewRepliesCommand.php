@@ -315,6 +315,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
         }
 
         $this->line('Dry-run provider calls: '.((bool) $this->option('dry-run') ? 'no' : 'n/a'));
+        $this->line('dry_run_provider_calls='.((bool) $this->option('dry-run') ? 'no' : 'n/a'));
         $this->line('Live provider calls: '.((bool) $this->option('no-provider') ? 'no (--no-provider)' : 'yes'));
         $this->line('google_api_calls: 0');
 
@@ -721,11 +722,13 @@ class GreplioRegenerateReviewRepliesCommand extends Command
 
         $preview = $reviewReplyDraftService->previewDraftForReview($review, $this->generationOptions(forceAi: false, dryRun: true));
         $oldSource = $draft?->resolvedGenerationSource() ?? 'unknown';
-        $newSource = (string) ($preview['generation_source'] ?? (((bool) ($preview['fallback_used'] ?? false)) ? 'fallback' : 'ai'));
+        $newSource = $this->option('dry-run') ? 'pending_live_generation' : (string) ($preview['generation_source'] ?? 'unknown');
         $result = $newSource === 'ai' ? 'ai_saved' : 'fallback_saved';
 
         if ($summary !== null) {
-            $summary[$result]++;
+            if (! $this->option('dry-run')) {
+                $summary[$result]++;
+            }
             $summary['unknown_source_cleaned'] += $oldSource === 'unknown' && $newSource !== 'unknown' ? 1 : 0;
         }
 
@@ -750,10 +753,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
     {
         $preview = $reviewReplyDraftService->previewDraftForReview($review, $this->generationOptions(forceAi: false, dryRun: true));
         $oldSource = $draft?->resolvedGenerationSource() ?? 'unknown';
-        $newSource = (string) ($preview['generation_source'] ?? (((bool) ($preview['fallback_used'] ?? false)) ? 'fallback' : 'ai'));
-        $result = $newSource === 'ai' ? 'ai_saved' : 'fallback_saved';
-
-        $summary[$result]++;
+        $newSource = 'pending_live_generation';
 
         $this->line(sprintf(
             'Review %d dry-run overwrite: %s -> %s | %s -> %s | provider_attempted=%s | provider_succeeded=%s | fallback_reason=%s',

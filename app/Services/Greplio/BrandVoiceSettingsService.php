@@ -2,7 +2,6 @@
 
 namespace App\Services\Greplio;
 
-use App\Constants\BrandVoiceResponseLength;
 use App\Constants\BrandVoiceTone;
 use App\Models\BrandVoiceSetting;
 use App\Models\Tenant;
@@ -22,7 +21,6 @@ class BrandVoiceSettingsService
             'tenant_id' => $tenant->id,
         ], [
             'tone' => BrandVoiceTone::normalize($data['tone'] ?? $existingSetting?->tone ?? BrandVoiceTone::CALM_WARM_CASUAL_PROFESSIONAL),
-            'response_length_preference' => $data['response_length_preference'] ?? $existingSetting?->response_length_preference ?? BrandVoiceResponseLength::MEDIUM,
             'approved_phrases' => $this->cleanPhrases($data['approved_phrases'] ?? $existingSetting?->approved_phrases ?? []),
             'forbidden_phrases' => $this->cleanPhrases($data['forbidden_phrases'] ?? $existingSetting?->forbidden_phrases ?? []),
             'compliance_notes' => $data['compliance_notes'] ?? $existingSetting?->compliance_notes,

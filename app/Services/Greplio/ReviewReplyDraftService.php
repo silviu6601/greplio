@@ -8,6 +8,7 @@ use App\Constants\ReviewReplyDraftEventType;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
 use App\Models\BrandVoiceSetting;
+use App\Models\IndustryOnboardingSetting;
 use App\Models\ReputationTask;
 use App\Models\Review;
 use App\Models\ReviewAnalysisResult;
@@ -686,15 +687,10 @@ class ReviewReplyDraftService
         $input = $this->generationInput($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $aiReplySettings);
         $preflightFailureReason = $this->aiPreflightFailureReason($input, $aiReplySettings, $options);
         $provider = $this->resolveGenerator($options, $aiReplySettings, $preflightFailureReason);
-        $aiAttempted = $provider->providerSlug() === 'openai_v2';
-        $providerAttempted = $aiAttempted;
+        $providerAttempted = $preflightFailureReason === null;
+        $aiAttempted = $providerAttempted;
         $providerSucceeded = false;
-        $fallbackUsed = $preflightFailureReason !== null;
         $failureDiagnostics = $this->safeFailureDiagnostics(null);
-        $groundingDiagnostics = $this->emptyGroundingDiagnostics();
-        $qualityEvaluation = null;
-        $qualityRetryUsed = false;
-        $fallbackFailureReason = null;
 
         if ($preflightFailureReason !== null) {
             $failureDiagnostics['failure_reason'] = $preflightFailureReason;
@@ -702,67 +698,35 @@ class ReviewReplyDraftService
                 'missing_model' => 'OpenAI reply model is not configured for the resolved AI reply settings.',
                 'openai_not_configured' => 'OpenAI reply provider is not configured for the resolved AI reply settings.',
                 'provider_disabled_by_option' => 'AI provider calls were disabled by command option.',
-                'ai_disabled_for_high_risk' => 'AI replies are disabled for high-risk reviews by the resolved AI reply settings.',
-                'ai_disabled_for_critical_risk' => 'AI replies are disabled for critical-risk reviews by the resolved AI reply settings.',
+                'provider_disabled' => 'AI reply generation is disabled.',
                 default => null,
             };
         }
 
         try {
-            $attempt = $this->providerDraftAttempt($provider, $input, $review, $brandVoice, $aiReplySettings);
-            $result = $attempt['result'];
-            $draftText = $attempt['draft_text'];
-            $groundingDiagnostics = $attempt['grounding_diagnostics'];
-            $qualityEvaluation = $attempt['quality_evaluation'];
-            $activeInput = $attempt['input'];
-            $providerSucceeded = $result->provider === 'openai_v2';
-
-            if ($this->shouldRetryQualityRewrite($result, $qualityEvaluation)) {
-                $qualityRetryUsed = true;
-                $retryInput = $input->withRewriteInstruction($qualityEvaluation->rewriteInstruction, 2);
-                $attempt = $this->providerDraftAttempt($provider, $retryInput, $review, $brandVoice, $aiReplySettings);
-                $result = $attempt['result'];
-                $draftText = $attempt['draft_text'];
-                $groundingDiagnostics = $attempt['grounding_diagnostics'];
-                $qualityEvaluation = $attempt['quality_evaluation'];
-                $activeInput = $attempt['input'];
-                $providerSucceeded = $result->provider === 'openai_v2';
-            }
-
-            if (
-                $result->provider === 'openai_v2'
-                && (
-                    $this->aiDraftShouldFallback($result->draftText, $activeInput)
-                    || $this->aiDraftShouldFallback($draftText, $activeInput)
-                    || ! $qualityEvaluation->passed
-                )
-            ) {
-                $qualityFailures = $qualityEvaluation->reasons;
-
+            if ($preflightFailureReason !== null) {
                 throw new OpenAiReviewReplyGenerationException(
-                    fallbackReason: count($groundingDiagnostics['unsupported_terms']) > 0
-                        ? 'openai_unsupported_details'
-                        : (in_array('repetitive_template', $qualityFailures, true) ? 'openai_near_duplicate' : 'openai_unsafe_response'),
-                    safeMessage: count($groundingDiagnostics['unsupported_terms']) > 0
-                        ? 'OpenAI returned text with unsupported business details.'
-                        : 'OpenAI returned text that failed reply draft quality checks.',
-                    unsupportedTerms: $groundingDiagnostics['unsupported_terms'],
+                    fallbackReason: $preflightFailureReason,
+                    safeMessage: $failureDiagnostics['openai_safe_message'],
                 );
             }
 
-            if ($result->provider !== 'openai_v2' && ! $qualityEvaluation->passed) {
-                $draftText = $this->sanitize($this->safeSimpleFallbackDraft($activeInput), $brandVoice, $aiReplySettings);
-                $groundingDiagnostics = $this->groundingDiagnostics($draftText, $activeInput);
-                $qualityEvaluation = $this->qualityEvaluation($draftText, $review, $activeInput, $groundingDiagnostics);
-                $fallbackUsed = true;
+            $result = $provider->generate($input);
+            $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
+            $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
+
+            if ($safetyFailure !== null) {
+                throw new OpenAiReviewReplyGenerationException(
+                    fallbackReason: $safetyFailure,
+                    safeMessage: 'AI returned text that failed the final safety check.',
+                );
             }
+
+            $providerSucceeded = true;
         } catch (Throwable $exception) {
             $failureDiagnostics = $this->safeFailureDiagnostics($exception);
-            $groundingDiagnostics = array_merge($this->emptyGroundingDiagnostics(), [
-                'unsupported_terms' => $failureDiagnostics['unsupported_terms'],
-            ]);
 
-            Log::warning('Review reply generator failed; falling back to rule-based draft.', [
+            Log::warning('Review reply generator failed; using local fallback draft.', [
                 'provider' => $provider->providerSlug(),
                 'tenant_id' => $input->tenantId,
                 'location_id' => $input->locationId,
@@ -778,31 +742,20 @@ class ReviewReplyDraftService
                 'openai_retryable' => $failureDiagnostics['openai_retryable'],
                 'openai_message_classification' => $failureDiagnostics['openai_message_classification'],
                 'openai_attempts' => $failureDiagnostics['openai_attempts'],
-                'unsupported_terms' => $failureDiagnostics['unsupported_terms'],
-                'soft_unsupported_terms' => $groundingDiagnostics['soft_unsupported_terms'],
-                'grounding_warnings' => $groundingDiagnostics['grounding_warnings'],
             ]);
 
-            $result = $this->reviewReplyGeneratorResolver->fallback()->generate($input);
-            $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
-            $aiAttempted = $aiAttempted || $provider->providerSlug() !== 'rule_based_v1';
-            $providerAttempted = $aiAttempted;
-            $providerSucceeded = false;
-            $fallbackUsed = true;
-            $fallbackGrounding = $this->groundingDiagnostics($draftText, $input);
-            $qualityEvaluation = $this->qualityEvaluation($draftText, $review, $input, $fallbackGrounding);
-
-            if (! $qualityEvaluation->passed) {
-                $draftText = $this->sanitize($this->safeSimpleFallbackDraft($input), $brandVoice, $aiReplySettings);
-                $qualityEvaluation = $this->qualityEvaluation($draftText, $review, $input, $this->groundingDiagnostics($draftText, $input));
-            }
-
-            if ($this->hasHardFallbackFailure($qualityEvaluation)) {
-                $fallbackFailureReason = 'fallback_guardrail_failed';
-            }
+            $draftText = $this->safeSimpleFallbackDraft($input);
+            $result = new ReviewReplyGenerationResult(
+                draftText: $draftText,
+                provider: 'rule_based_v1',
+                model: null,
+                promptVersion: (string) ($input->aiPromptVersion ?: 'simple-v1'),
+                safetyFlags: ['requires_manual_approval'],
+                metadata: ['max_output_tokens' => null, 'attempts' => 1],
+            );
         }
 
-        $savedFallbackSucceeded = $fallbackUsed && $fallbackFailureReason === null;
+        $fallbackUsed = ! $providerSucceeded;
 
         return [
             'draft_text' => $draftText,
@@ -811,12 +764,12 @@ class ReviewReplyDraftService
                 'ai_attempted' => $aiAttempted,
                 'provider_attempted' => $providerAttempted,
                 'provider_succeeded' => $providerSucceeded,
-                'ai_failed' => $fallbackFailureReason !== null,
+                'ai_failed' => false,
                 'fallback_used' => $fallbackUsed,
-                'generation_source' => $result->provider === 'openai_v2' ? 'ai' : 'fallback',
-                'failure_reason' => $fallbackFailureReason,
-                'fallback_reason' => $savedFallbackSucceeded ? $failureDiagnostics['failure_reason'] : null,
-                'validation_failed_reason' => $result->provider === 'openai_v2' && $qualityEvaluation?->passed === false ? implode(',', $qualityEvaluation->reasons) : null,
+                'generation_source' => $providerSucceeded ? 'ai' : 'fallback',
+                'failure_reason' => null,
+                'fallback_reason' => $fallbackUsed ? $failureDiagnostics['failure_reason'] : null,
+                'validation_failed_reason' => null,
                 'provider_error_type' => $failureDiagnostics['openai_error_type'],
                 'generation_attempt_count' => max(1, (int) ($result->metadata['attempts'] ?? $failureDiagnostics['openai_attempts'] ?? 1)),
                 'openai_status' => $failureDiagnostics['openai_status'],
@@ -828,16 +781,45 @@ class ReviewReplyDraftService
                 'openai_retryable' => $failureDiagnostics['openai_retryable'],
                 'openai_message_classification' => $failureDiagnostics['openai_message_classification'],
                 'openai_attempts' => $failureDiagnostics['openai_attempts'],
-                'unsupported_terms' => $failureDiagnostics['unsupported_terms'],
-                'seo_terms_used' => $groundingDiagnostics['seo_terms_used'],
-                'soft_unsupported_terms' => $groundingDiagnostics['soft_unsupported_terms'],
-                'grounding_warnings' => $groundingDiagnostics['grounding_warnings'],
+                'unsupported_terms' => [],
+                'seo_terms_used' => [],
+                'soft_unsupported_terms' => [],
+                'grounding_warnings' => [],
                 'ai_reply_settings' => $aiReplySettings->safeMetadata(),
-                'quality_retry_used' => $qualityRetryUsed,
-                'quality_evaluation' => $qualityEvaluation?->toArray(),
+                'quality_retry_used' => false,
+                'quality_evaluation' => null,
                 'expected_language' => $input->language,
             ],
         ];
+    }
+
+    private function minimalSafetyFailure(string $draftText, ReviewReplyGenerationInput $input): ?string
+    {
+        if (trim($draftText) === '') {
+            return 'openai_empty_response';
+        }
+
+        if (preg_match('/\b(change|edit|remove|delete|take down)\b.{0,35}\b(review|rating)\b/i', $draftText) === 1) {
+            return 'openai_asks_to_change_review';
+        }
+
+        if (preg_match('/\b(refund|discount|voucher|coupon|free (?:meal|drink|service)|compensation|gift card)\b/i', $draftText) === 1) {
+            return 'openai_offers_compensation';
+        }
+
+        if (preg_match('/\b(kill yourself|idiot|stupid|moron|fuck|shit)\b/i', $draftText) === 1) {
+            return 'openai_unsafe_response';
+        }
+
+        if ($this->hasLanguageMismatch($draftText, $input)) {
+            return 'openai_wrong_language';
+        }
+
+        if ($this->hasDiacriticsPreservationIssue($draftText, $input->preserveTerms)) {
+            return 'openai_broken_names_or_diacritics';
+        }
+
+        return null;
     }
 
     /**
@@ -845,22 +827,14 @@ class ReviewReplyDraftService
      */
     private function resolveGenerator(array $options, AiReplyResolvedSettings $aiReplySettings, ?string $preflightFailureReason): ReviewReplyGeneratorInterface
     {
-        $explicitAi = ($options['provider'] ?? null) === 'openai' || (bool) ($options['ai'] ?? false);
-
-        if (
-            $preflightFailureReason !== null
-            || (
-                ! $aiReplySettings->enabled
-                && ! ($aiReplySettings->source === 'config' && $explicitAi)
-            )
-        ) {
+        if ($preflightFailureReason !== null) {
             return $this->reviewReplyGeneratorResolver->fallback();
         }
 
         return $this->reviewReplyGeneratorResolver->resolve(
-            providerOverride: filled($options['provider'] ?? null) ? (string) $options['provider'] : $aiReplySettings->provider,
-            forceAi: (bool) ($options['ai'] ?? false),
-            forceRuleBased: (bool) ($options['no_ai'] ?? false),
+            providerOverride: 'openai',
+            forceAi: true,
+            forceRuleBased: false,
             modelOverride: $aiReplySettings->model,
         );
     }
@@ -874,30 +848,21 @@ class ReviewReplyDraftService
             return 'provider_disabled_by_option';
         }
 
+        if (! $aiReplySettings->globalEnabled) {
+            return 'provider_disabled';
+        }
+
         $explicitAi = ($options['provider'] ?? null) === 'openai' || (bool) ($options['ai'] ?? false);
-        $aiEnabled = $aiReplySettings->enabled || ($aiReplySettings->source === 'config' && $aiReplySettings->globalEnabled && $explicitAi);
 
-        if (! $aiReplySettings->globalEnabled && ! $explicitAi) {
-            return null;
+        if (! $aiReplySettings->enabled && ! $explicitAi) {
+            return 'provider_disabled';
         }
 
-        if (! $aiEnabled && ! $explicitAi) {
-            return null;
-        }
-
-        if ($input->riskLevel === 'critical' && ! $aiReplySettings->allowAiForCriticalRisk) {
-            return 'ai_disabled_for_critical_risk';
-        }
-
-        if ($input->riskLevel === 'high' && ! $aiReplySettings->allowAiForHighRisk) {
-            return 'ai_disabled_for_high_risk';
-        }
-
-        if (($aiReplySettings->provider === 'openai' || $explicitAi) && ! filled($aiReplySettings->model)) {
+        if (! filled($aiReplySettings->model)) {
             return 'missing_model';
         }
 
-        if (($aiReplySettings->provider === 'openai' || $explicitAi) && ! $this->reviewReplyGeneratorResolver->openAiConfigured($aiReplySettings->model)) {
+        if (! $this->reviewReplyGeneratorResolver->openAiConfigured($aiReplySettings->model)) {
             return 'openai_not_configured';
         }
 
@@ -907,6 +872,9 @@ class ReviewReplyDraftService
     private function generationInput(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, string $strategy, bool $requiresApproval, AiReplyResolvedSettings $aiReplySettings): ReviewReplyGenerationInput
     {
         $review->loadMissing('location');
+        $businessType = IndustryOnboardingSetting::query()
+            ->where('tenant_id', $review->tenant_id)
+            ->value('industry');
         $seoContext = $review->location === null
             ? [
                 'business_name' => null,
@@ -958,14 +926,20 @@ class ReviewReplyDraftService
             city: $seoContext['city'],
             state: $seoContext['state'],
             country: $seoContext['country'],
-            businessCategories: $seoContext['business_categories'],
+            businessCategories: array_values(array_filter([
+                $this->safeText($businessType),
+                ...$seoContext['business_categories'],
+            ])),
             groundedReviewTerms: $seoContext['grounded_review_terms'],
             safeBusinessTerms: $seoContext['safe_business_terms'],
             seoTerms: $seoContext['seo_terms'],
             supportedDetails: $detailSupport['all'],
             supportedPositiveDetails: $detailSupport['positive'],
             supportedNegativeDetails: $detailSupport['negative'],
-            preserveTerms: $preserveTerms,
+            preserveTerms: $this->uniqueReplyTerms(array_values(array_filter([
+                ...$preserveTerms,
+                $this->safeText($review->reviewer_name),
+            ]))),
             replyNeeded: (bool) ($analysisResult?->reply_needed ?? true),
             topics: $filteredTopics,
             complaintCategories: $filteredComplaintCategories,
@@ -1005,18 +979,12 @@ class ReviewReplyDraftService
 
     private function sanitize(string $draft, ?BrandVoiceSetting $brandVoice, ?AiReplyResolvedSettings $aiReplySettings = null): string
     {
-        foreach ($this->blockedPhrases($brandVoice, $aiReplySettings) as $phrase) {
-            $draft = str_ireplace($phrase, '', $draft);
-        }
-
         $draft = preg_replace('/https?:\/\/\S+/i', '', $draft) ?? $draft;
-        $draft = preg_replace('/\bas an?\s+ai\b/i', '', $draft) ?? $draft;
-        $draft = preg_replace('/\bAI\b/i', '', $draft) ?? $draft;
-        $draft = preg_replace('/\b(language model|large language model|prompt|internal risk|risk level|internal analysis|provider raw payload|provider_raw_payload|profile_url|profile_image_url|api key|authorization header)\b/i', '', $draft) ?? $draft;
-        $draft = preg_replace('/\b(\w[\w -]{1,40})\b(?:\s+\1\b){2,}/i', '$1', $draft) ?? $draft;
+        $draft = preg_replace('/\b(?:as an?\s+)?AI\b/i', '', $draft) ?? $draft;
+        $draft = preg_replace('/\b(?:risk score|internal risk|internal analysis|provider raw payload)\b[^.]*\.?/i', '', $draft) ?? $draft;
         $draft = preg_replace('/\s+/', ' ', $draft) ?? $draft;
 
-        return trim(Str::limit($draft, (int) config('services.greplio.ai_reply_max_length', 900), ''));
+        return trim($draft);
     }
 
     /**

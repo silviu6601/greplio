@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Constants\BrandVoiceResponseLength;
 use App\Constants\BrandVoiceTone;
 use Database\Factories\BrandVoiceSettingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,7 +25,7 @@ class BrandVoiceSetting extends Model
 
     protected $attributes = [
         'tone' => BrandVoiceTone::CALM_WARM_CASUAL_PROFESSIONAL,
-        'response_length_preference' => BrandVoiceResponseLength::MEDIUM,
+        'response_length_preference' => 'medium',
     ];
 
     protected function casts(): array
@@ -46,7 +45,6 @@ class BrandVoiceSetting extends Model
     {
         $parts = [
             'tone: '.$this->tone,
-            'length: '.$this->response_length_preference,
         ];
 
         if (filled($this->default_apology_style)) {

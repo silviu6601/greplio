@@ -155,7 +155,7 @@ class AiReplySettingsTest extends FeatureTest
 
             $this->assertSame('gpt-tenant', $data['model']);
             $this->assertArrayNotHasKey('safe_input', $safeInput);
-            $this->assertSame('Great coffee.', data_get($safeInput, 'input.review_text'));
+            $this->assertSame('Great coffee.', data_get($safeInput, 'review_text'));
             $this->assertStringNotContainsString(AiReplySetting::SEO_STRICT_GROUNDED, json_encode($safeInput, JSON_THROW_ON_ERROR));
 
             return true;
@@ -182,10 +182,12 @@ class AiReplySettingsTest extends FeatureTest
         Http::assertNothingSent();
     }
 
-    public function test_critical_risk_uses_rule_based_when_disabled(): void
+    public function test_critical_risk_still_attempts_provider(): void
     {
         $this->enableAi();
-        Http::fake();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response(['output_text' => 'Thank you for sharing this. Please contact us directly so we can understand what happened.']),
+        ]);
         $result = $this->analysisResult([
             'risk_level' => 'critical',
             'risk_score' => 95,
@@ -198,18 +200,21 @@ class AiReplySettingsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertSame('openai_v2', $draft->source);
         $this->assertTrue($draft->requires_approval);
         $this->assertSame(ReviewReplyDraftStatus::NEEDS_APPROVAL, $draft->status);
         $this->assertNull($draft->metadata['failure_reason']);
-        $this->assertSame('ai_disabled_for_critical_risk', $draft->metadata['fallback_reason']);
-        Http::assertNothingSent();
+        $this->assertNull($draft->metadata['fallback_reason']);
+        $this->assertTrue($draft->metadata['provider_attempted']);
+        Http::assertSentCount(1);
     }
 
-    public function test_high_risk_uses_rule_based_when_disabled(): void
+    public function test_high_risk_still_attempts_provider(): void
     {
         $this->enableAi();
-        Http::fake();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response(['output_text' => 'Thank you for sharing this. Please contact us directly so we can understand what happened.']),
+        ]);
         $result = $this->analysisResult([
             'risk_level' => 'high',
             'risk_score' => 80,
@@ -222,11 +227,12 @@ class AiReplySettingsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertSame('openai_v2', $draft->source);
         $this->assertTrue($draft->requires_approval);
         $this->assertNull($draft->metadata['failure_reason']);
-        $this->assertSame('ai_disabled_for_high_risk', $draft->metadata['fallback_reason']);
-        Http::assertNothingSent();
+        $this->assertNull($draft->metadata['fallback_reason']);
+        $this->assertTrue($draft->metadata['provider_attempted']);
+        Http::assertSentCount(1);
     }
 
     public function test_rating_lte_threshold_requires_approval(): void
@@ -282,14 +288,14 @@ class AiReplySettingsTest extends FeatureTest
             $safeInput = json_decode($data['input'], true, flags: JSON_THROW_ON_ERROR);
 
             $this->assertArrayNotHasKey('safe_input', $safeInput);
-            $this->assertSame('Great visit.', data_get($safeInput, 'input.review_text'));
+            $this->assertSame('Great visit.', data_get($safeInput, 'review_text'));
             $this->assertStringNotContainsString(AiReplySetting::SEO_STRICT_GROUNDED, json_encode($safeInput, JSON_THROW_ON_ERROR));
 
             return true;
         });
     }
 
-    public function test_forbidden_phrases_are_applied_to_sanitized_ai_draft(): void
+    public function test_forbidden_phrases_are_sent_as_brand_voice_guidance(): void
     {
         $this->enableAi();
         Http::fake([
@@ -313,7 +319,8 @@ class AiReplySettingsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        $this->assertStringNotContainsString('forbidden phrase', strtolower($draft->draft_text));
+        $this->assertSame('ai', $draft->generation_source);
+        Http::assertSent(fn (Request $request): bool => str_contains((string) $request['instructions'], 'forbidden phrase'));
     }
 
     public function test_doctor_command_prints_safe_settings_only(): void

@@ -36,7 +36,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         $startedAt = microtime(true);
         $model = (string) ($input->aiReplyModel ?: $this->diagnostics->model());
         $promptVersion = (string) ($input->aiPromptVersion ?: config('services.greplio.ai_reply_prompt_version', 'v1'));
-        $maxOutputTokens = $this->maxOutputTokens($input);
+        $maxOutputTokens = null;
         $reasoningEffort = $this->reasoningEffort($input);
         $timeout = $this->timeout();
         $connectTimeout = $this->connectTimeout();
@@ -161,7 +161,6 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             promptVersion: $promptVersion,
             safetyFlags: $input->requiresApproval ? ['requires_manual_approval'] : [],
             metadata: [
-                'max_length' => $this->maxLength($input),
                 'api' => 'responses',
                 'max_output_tokens' => $maxOutputTokens,
                 'reasoning_effort' => $reasoningEffort,
@@ -173,49 +172,53 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     private function systemPrompt(ReviewReplyGenerationInput $input): string
     {
-        return implode("\n", [
-            'You write public replies to customer reviews for a hospitality business.',
-            '',
-            'Sound like a real person who works there, not a template and not a keyword-stuffing bot.',
-            '',
-            'Reply in the same language as the review.',
-            '',
-            'Most important rule:',
-            'Never mention a complaint, compliment, staff member, dish, drink, price, wait time, service issue, event, city, or any specific detail unless it is actually in the review text or trusted business context.',
-            '',
-            'If the review is rating-only or vague, keep the reply short and general.',
-            '',
-            'If the review includes a real detail, use one or two details naturally.',
-            '',
-            'For positive reviews:',
-            'Thank them warmly and mention what they liked only if they actually said it.',
-            '',
-            'For negative reviews:',
-            'Do not argue.',
-            'Do not get defensive.',
-            'Do not over-apologize.',
-            'Acknowledge the actual issue described.',
-            'If follow-up is appropriate, invite them to contact the business directly.',
-            '',
-            'For mixed reviews:',
-            'Thank them for the positive part and acknowledge the issue.',
-            '',
-            'Do not force the business name.',
-            'Do not force the city.',
-            'Do not force SEO keywords.',
-            'Do not use placeholders.',
-            'Do not ask the reviewer to change or remove the review.',
-            'Do not offer compensation or incentives.',
-            'Vary your wording from recent replies.',
-            'Output only the reply text.',
-        ]);
-    }
+        $businessName = $input->businessName ?: $input->locationName ?: 'the business';
+        $businessType = $input->businessCategories[0] ?? 'not specified';
 
-    private function maxOutputTokens(ReviewReplyGenerationInput $input): int
-    {
-        $configuredTokens = $input->aiMaxOutputTokens ?? (int) config('services.greplio.openai_reply_max_output_tokens', 450);
+        return <<<PROMPT
+You are replying to a Google review on behalf of {$businessName}.
 
-        return max(250, min(700, $configuredTokens > 0 ? $configuredTokens : 450));
+Write like a real person who works there - not a template, not a keyword-stuffing bot.
+
+Brand voice:
+- Business type: {$businessType}
+- Tone: {$input->brandVoiceTone}
+- Approved phrases: {$this->listForPrompt($input->approvedPhrases)}
+- Forbidden phrases: {$this->listForPrompt($input->forbiddenPhrases)}
+- Compliance notes: {$input->complianceNotes}
+- Default apology style: {$input->defaultApologyStyle}
+
+Rules:
+1. Read the review fully before writing anything. Only reference details that are actually in the review or trusted business context. Never guess or invent a complaint or compliment. Do not thank someone for fast service if they never mentioned speed or service.
+
+2. Match your reply to what is actually there:
+- No review text, just a star rating: for 4-5 stars, write a short genuine thank-you with no apology. For 1-3 stars with no text, write a brief neutral acknowledgment inviting more detail. Do not assume what went wrong.
+- Short review: write a short reply.
+- Detailed review: write a real, more substantive reply.
+- Sarcastic or joking review: acknowledge the tone naturally instead of replying flatly.
+
+3. If the reviewer names a specific staff member, dish, drink, event, or detail, reference it by name. That is the best kind of personalization.
+
+4. For negative reviews: do not argue or over-apologize. Acknowledge the specific issue they raised, show it is being taken seriously, and invite them to continue the conversation privately by phone or direct message if it needs resolving.
+
+5. Do not force the business name or city into every reply. Only include them if it reads naturally. Repeating them every time looks like keyword stuffing, not SEO benefit.
+
+6. No fixed sentence count or length target. Let the review decide.
+
+7. Vary openings and phrasing across different replies so they do not read as templated.
+
+8. Reply in the same language as the review. For rating-only reviews, use the business/location default language if available; otherwise use the location/country language if available; otherwise English.
+
+9. Avoid stock phrases like "we truly value," "we sincerely apologize," "we strive to," "please don't hesitate to reach out," "your feedback is important to us." If you notice yourself reaching for one of these, rewrite the sentence in plainer words instead.
+
+10. Don't restate the entire review back to the reviewer as a summary before responding. React to it the way a person would - directly, without a recap.
+
+11. Let some replies start with something other than "Thank you for..." - react first, thank second, or skip the thank-you if it's not the natural opening. Real replies don't all follow the same order.
+
+12. It's fine for a reply to feel slightly informal, mildly funny, or imperfect - that reads as more human than a polished, symmetrical paragraph every time.
+
+Output only the reply text.
+PROMPT;
     }
 
     private function timeout(): int
@@ -244,28 +247,32 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             : 'low';
     }
 
-    private function maxLength(ReviewReplyGenerationInput $input): int
-    {
-        $configuredLength = $input->aiMaxLength ?? (int) config('services.greplio.ai_reply_max_length', 900);
-
-        return max(200, min(2000, $configuredLength > 0 ? $configuredLength : 900));
-    }
-
     private function userPrompt(ReviewReplyGenerationInput $input): string
     {
         return json_encode([
-            'task' => 'Generate one public review reply draft.',
-            'input' => [
-                'rating' => $input->rating,
-                'review_text' => $input->reviewText ?: $input->originalReviewText,
-                'review_language' => $input->language ?? $input->originalLanguage,
-                'customer_name' => data_get($input->reviewAnalysis, 'review_understanding.customer_name'),
-                'business_name' => $input->businessName,
-                'location_city' => $input->city,
-                'recent_replies' => (array) data_get($input->styleHints, 'recent_suggested_replies', []),
-                'rewrite_instruction' => $input->rewriteInstruction,
+            'business_name' => $input->businessName ?: $input->locationName,
+            'business_type' => $input->businessCategories[0] ?? null,
+            'brand_voice' => [
+                'tone' => $input->brandVoiceTone,
+                'approved_phrases' => $input->approvedPhrases,
+                'forbidden_phrases' => $input->forbiddenPhrases,
+                'compliance_notes' => $input->complianceNotes,
+                'default_apology_style' => $input->defaultApologyStyle,
             ],
+            'rating' => $input->rating,
+            'review_text' => $input->reviewText ?: $input->originalReviewText,
+            'review_language_or_locale' => $input->language ?? $input->originalLanguage,
+            'reviewer_name' => data_get($input->reviewAnalysis, 'review_understanding.customer_name'),
+            'recent_replies' => (array) data_get($input->styleHints, 'recent_suggested_replies', []),
         ], JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @param  array<int, string>  $values
+     */
+    private function listForPrompt(array $values): string
+    {
+        return $values === [] ? 'none' : implode('; ', $values);
     }
 
     /**
@@ -379,9 +386,9 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     /**
      * @param  array<string, mixed>|null  $payload
-     * @return array{response_has_output: bool, output_item_count: int, content_item_count: int, content_types: array<int, string>, status: ?string, incomplete_reason: ?string, finish_reason: ?string, max_output_tokens_sent: int, reasoning_effort: string}
+     * @return array{response_has_output: bool, output_item_count: int, content_item_count: int, content_types: array<int, string>, status: ?string, incomplete_reason: ?string, finish_reason: ?string, max_output_tokens_sent: ?int, reasoning_effort: string}
      */
-    private function responseShapeDiagnostics(?array $payload, int $maxOutputTokens, string $reasoningEffort): array
+    private function responseShapeDiagnostics(?array $payload, ?int $maxOutputTokens, string $reasoningEffort): array
     {
         $output = data_get($payload, 'output', []);
         $outputItems = is_array($output) ? array_values($output) : [];
@@ -493,7 +500,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         ], $extra)));
     }
 
-    private function postWithRetry(ReviewReplyGenerationInput $input, string $model, string $promptVersion, float $startedAt, int $maxOutputTokens, string $reasoningEffort, int $timeout, int $connectTimeout, int $maxAttempts, int &$attemptsUsed): Response
+    private function postWithRetry(ReviewReplyGenerationInput $input, string $model, string $promptVersion, float $startedAt, ?int $maxOutputTokens, string $reasoningEffort, int $timeout, int $connectTimeout, int $maxAttempts, int &$attemptsUsed): Response
     {
         $lastDiagnostics = null;
 
@@ -511,7 +518,6 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
                     'reasoning' => [
                         'effort' => $reasoningEffort,
                     ],
-                    'max_output_tokens' => $maxOutputTokens,
                 ]);
 
             $payload = $response->json();

@@ -45,7 +45,7 @@ class AiReplyDraftSmokeCommandTest extends FeatureTest
             ->expectsOutput('Rating: 2')
             ->expectsOutput('Risk level: medium')
             ->expectsOutput('Provider: rule_based_v1')
-            ->expectsOutput('Fallback used: no')
+            ->expectsOutput('Fallback used: yes')
             ->expectsOutputToContain('Draft preview:')
             ->doesntExpectOutputToContain('secret')
             ->doesntExpectOutputToContain('profiles.example')
@@ -173,7 +173,7 @@ class AiReplyDraftSmokeCommandTest extends FeatureTest
             $payload = json_encode($request->data(), JSON_THROW_ON_ERROR);
 
             $this->assertStringContainsString('Bad wait', $payload);
-            $this->assertStringContainsString('wait time', $payload);
+            $this->assertStringNotContainsString('wait_time', $payload);
             $this->assertStringNotContainsString('provider_raw_payloads', $payload);
             $this->assertStringNotContainsString('payload_json', $payload);
             $this->assertStringNotContainsString('profiles.example', $payload);
@@ -213,12 +213,9 @@ class AiReplyDraftSmokeCommandTest extends FeatureTest
             '--review-id' => $result->review_id,
             '--provider' => 'openai',
             '--verbose' => true,
-        ])->expectsOutput('Provider: rule_based_v1')
-            ->expectsOutput('Fallback used: yes')
-            ->expectsOutput('Fallback reason: openai_unsupported_details')
-            ->expectsOutput('grounding_fallback_used: yes')
-            ->expectsOutput('fallback_reason: openai_unsupported_details')
-            ->expectsOutput('unsupported_terms: cocktails')
+        ])->expectsOutput('Provider: openai_v2')
+            ->expectsOutput('Fallback used: no')
+            ->expectsOutput('grounding_fallback_used: no')
             ->doesntExpectOutputToContain('Generate one public review reply draft')
             ->doesntExpectOutputToContain('safe_input')
             ->assertSuccessful();

@@ -413,7 +413,7 @@ class AiReplyDraftDiagnosticsTest extends FeatureTest
             ->expectsOutput('content_types: none')
             ->expectsOutput('response_status: incomplete')
             ->expectsOutput('incomplete_reason: '.$incompleteReason)
-            ->expectsOutput('max_output_tokens_sent: 500')
+            ->expectsOutput('max_output_tokens_sent: unknown')
             ->expectsOutput('reasoning_effort: low')
             ->doesntExpectOutputToContain('openai_empty_response')
             ->doesntExpectOutputToContain('Generate one public review reply draft')

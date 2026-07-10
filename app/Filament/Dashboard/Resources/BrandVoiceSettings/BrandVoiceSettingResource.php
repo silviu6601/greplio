@@ -2,7 +2,6 @@
 
 namespace App\Filament\Dashboard\Resources\BrandVoiceSettings;
 
-use App\Constants\BrandVoiceResponseLength;
 use App\Constants\BrandVoiceTone;
 use App\Constants\IndustryBusinessType;
 use App\Constants\TenancyPermissionConstants;
@@ -61,11 +60,6 @@ class BrandVoiceSettingResource extends Resource
                                     ->helperText(__('Choose the overall style for review reply drafts.'))
                                     ->options(BrandVoiceTone::options())
                                     ->default(BrandVoiceTone::CALM_WARM_CASUAL_PROFESSIONAL)
-                                    ->required(),
-                                Select::make('response_length_preference')
-                                    ->label(__('Response length'))
-                                    ->helperText(__('Choose how short or detailed reply drafts should usually be.'))
-                                    ->options(BrandVoiceResponseLength::options())
                                     ->required(),
                             ]),
                         TagsInput::make('approved_phrases')
@@ -137,10 +131,6 @@ class BrandVoiceSettingResource extends Resource
                     ->badge(),
                 TextColumn::make('tone')
                     ->label(__('Tone'))
-                    ->badge()
-                    ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
-                TextColumn::make('response_length_preference')
-                    ->label(__('Response length'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
                 TextColumn::make('approved_phrases')

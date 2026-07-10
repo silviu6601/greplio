@@ -109,7 +109,7 @@ class BrandVoiceSettingsTest extends FeatureTest
             ->assertSee('Greplio uses this to choose safer reply examples and review language.')
             ->assertSee('Tone')
             ->assertSee('Calm, warm, casual, professional')
-            ->assertSee('Response length')
+            ->assertDontSee('Response length')
             ->assertSee('Approved phrases')
             ->assertSee('Forbidden phrases')
             ->assertSee('Compliance notes')
@@ -233,7 +233,6 @@ class BrandVoiceSettingsTest extends FeatureTest
             ->fillForm([
                 'industry' => IndustryBusinessType::RESTAURANT,
                 'tone' => BrandVoiceTone::WARM,
-                'response_length_preference' => BrandVoiceResponseLength::SHORT,
                 'approved_phrases' => ['Thank you for visiting'],
                 'forbidden_phrases' => ['No problem'],
                 'compliance_notes' => 'Avoid guarantees.',
@@ -285,7 +284,6 @@ class BrandVoiceSettingsTest extends FeatureTest
             ->fillForm([
                 'industry' => IndustryBusinessType::OTHER,
                 'tone' => BrandVoiceTone::LUXURY,
-                'response_length_preference' => BrandVoiceResponseLength::MEDIUM,
                 'approved_phrases' => ['We appreciate your visit'],
                 'forbidden_phrases' => ['Cheap'],
                 'compliance_notes' => 'Use polished language.',

@@ -149,7 +149,7 @@ return [
         'openai_reply_model' => env('GREPLIO_OPENAI_REPLY_MODEL'),
         'openai_base_url' => env('GREPLIO_OPENAI_BASE_URL', 'https://api.openai.com/v1'),
         'openai_reasoning_effort' => env('GREPLIO_OPENAI_REASONING_EFFORT', 'low'),
-        'openai_reply_max_output_tokens' => env('GREPLIO_OPENAI_REPLY_MAX_OUTPUT_TOKENS', 500),
+        'openai_reply_max_output_tokens' => env('GREPLIO_OPENAI_REPLY_MAX_OUTPUT_TOKENS'),
         'openai_reply_timeout' => env('GREPLIO_OPENAI_REPLY_TIMEOUT', 20),
         'openai_reply_connect_timeout' => env('GREPLIO_OPENAI_REPLY_CONNECT_TIMEOUT', 5),
         'openai_reply_max_attempts' => env('GREPLIO_OPENAI_REPLY_MAX_ATTEMPTS', 3),
