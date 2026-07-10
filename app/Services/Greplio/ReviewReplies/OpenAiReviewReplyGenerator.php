@@ -7,6 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -192,12 +193,12 @@ Rules:
 1. Read the review fully before writing anything. Only reference details that are actually in the review or trusted business context. Never guess or invent a complaint or compliment. Do not thank someone for fast service if they never mentioned speed or service.
 
 2. Match your reply to what is actually there:
-- No review text, just a star rating: for 4-5 stars, write a short genuine thank-you with no apology. For 1-3 stars with no text, write a brief neutral acknowledgment inviting more detail. Do not assume what went wrong.
+- No review text, just a star rating: keep the entire reply very short. For 4-5 stars, write a brief genuine thank-you with no apology. For 1-3 stars, write a brief neutral acknowledgment inviting more detail. Do not assume what went wrong. Usually do not use the reviewer name, and do not force the business name or city.
 - Short review: write a short reply.
 - Detailed review: write a real, more substantive reply.
 - Sarcastic or joking review: acknowledge the tone naturally instead of replying flatly.
 
-3. If the reviewer names a specific staff member, dish, drink, event, or detail, reference it by name. That is the best kind of personalization.
+3. Use the reviewer name only when it clearly sounds like a real person's name and reads naturally in the sentence. Never force it. Do not use usernames, all-caps handles, gamer-style names, numeric handles, or awkward display names. If the reviewer names a specific staff member, dish, drink, event, or detail, reference that detail naturally.
 
 4. For negative reviews: do not argue or over-apologize. Acknowledge the specific issue they raised, show it is being taken seriously, and invite them to continue the conversation privately by phone or direct message if it needs resolving.
 
@@ -215,7 +216,9 @@ Rules:
 
 11. Let some replies start with something other than "Thank you for..." - react first, thank second, or skip the thank-you if it's not the natural opening. Real replies don't all follow the same order.
 
-12. It's fine for a reply to feel slightly informal, mildly funny, or imperfect - that reads as more human than a polished, symmetrical paragraph every time.
+12. Keep the tone calm, warm, casual, and professional. Casual means natural, not overly familiar. Avoid phrases such as "that made our day," "up on the roof soon," or "hook you up" unless the configured brand voice explicitly calls for very casual language.
+
+13. For Romanian replies, preserve diacritics and use simple, natural Romanian grammar. Never produce broken contractions or spacing such as "ne- acordat" or "ne- vizitat". If unsure, choose simpler phrasing.
 
 Output only the reply text.
 PROMPT;
@@ -262,9 +265,34 @@ PROMPT;
             'rating' => $input->rating,
             'review_text' => $input->reviewText ?: $input->originalReviewText,
             'review_language_or_locale' => $input->language ?? $input->originalLanguage,
-            'reviewer_name' => data_get($input->reviewAnalysis, 'review_understanding.customer_name'),
+            'reviewer_name' => $this->naturalReviewerName($input),
             'recent_replies' => (array) data_get($input->styleHints, 'recent_suggested_replies', []),
         ], JSON_THROW_ON_ERROR);
+    }
+
+    private function naturalReviewerName(ReviewReplyGenerationInput $input): ?string
+    {
+        if (! $input->hasWrittenReview || str_starts_with($input->reviewMode, 'rating_only')) {
+            return null;
+        }
+
+        $name = trim((string) data_get($input->reviewAnalysis, 'review_understanding.customer_name'));
+
+        if ($name === '' || mb_strlen($name) > 60 || preg_match('/[\d_@#]/u', $name) === 1) {
+            return null;
+        }
+
+        $letters = preg_replace('/[^\p{L}]+/u', '', $name) ?? '';
+
+        if ($letters === '' || (Str::upper($letters) === $letters && Str::lower($letters) !== $letters)) {
+            return null;
+        }
+
+        if (preg_match('/\p{Ll}\p{Lu}|^xX|Xx$/u', $name) === 1) {
+            return null;
+        }
+
+        return $name;
     }
 
     /**

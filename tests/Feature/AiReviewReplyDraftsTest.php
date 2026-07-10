@@ -563,6 +563,11 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $this->assertSame('low', data_get($payload, 'reasoning.effort'));
             $this->assertStringContainsString('You are replying to a Google review on behalf of Greplio Cafe.', $payload['instructions']);
             $this->assertStringContainsString('No fixed sentence count or length target.', $payload['instructions']);
+            $this->assertStringContainsString('calm, warm, casual, and professional', $payload['instructions']);
+            $this->assertStringContainsString('Never force it. Do not use usernames, all-caps handles, gamer-style names, numeric handles, or awkward display names.', $payload['instructions']);
+            $this->assertStringContainsString('Usually do not use the reviewer name', $payload['instructions']);
+            $this->assertStringContainsString('ne- acordat', $payload['instructions']);
+            $this->assertStringContainsString('ne- vizitat', $payload['instructions']);
             $this->assertStringContainsString('Greplio Cafe', $json);
             $this->assertStringContainsString('brunch', $json);
             $this->assertStringContainsString('Restaurant', $json);
@@ -580,6 +585,104 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
             return true;
         });
+    }
+
+    public function test_ai_prompt_does_not_send_handle_like_reviewer_name(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thanks for the thoughtful review. We are glad you enjoyed your visit.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+        ], [
+            'rating' => 5,
+            'review_text' => 'Really enjoyed the visit.',
+            'reviewer_name' => 'xX_ROOFKING_99_Xx',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertStringNotContainsString('ROOFKING', $draft->draft_text);
+        Http::assertSent(function (Request $request): bool {
+            $input = json_decode((string) $request->data()['input'], true, 512, JSON_THROW_ON_ERROR);
+
+            $this->assertNull($input['reviewer_name']);
+
+            return true;
+        });
+    }
+
+    public function test_rating_only_ai_reply_is_short_and_does_not_receive_reviewer_name(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Mulțumim pentru evaluare!',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => 'ro',
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+            'original_language' => 'ro',
+            'reviewer_name' => 'Andrei Popescu',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertLessThanOrEqual(5, str_word_count($draft->draft_text));
+        $this->assertStringNotContainsString('Andrei', $draft->draft_text);
+        Http::assertSent(function (Request $request): bool {
+            $input = json_decode((string) $request->data()['input'], true, 512, JSON_THROW_ON_ERROR);
+
+            $this->assertNull($input['reviewer_name']);
+
+            return true;
+        });
+    }
+
+    public function test_valid_romanian_ai_reply_keeps_source_a_and_natural_contractions(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Mulțumim că ne-ați vizitat. Ne bucurăm că v-a plăcut mâncarea.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'detected_language' => 'ro',
+            'topics' => ['mâncare'],
+            'praise_categories' => ['mâncare'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Mâncarea a fost foarte bună.',
+            'original_language' => 'ro',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('openai_v2', $draft->source);
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertStringNotContainsString('ne- acordat', $draft->draft_text);
+        $this->assertStringNotContainsString('ne- vizitat', $draft->draft_text);
     }
 
     public function test_rating_only_ai_draft_falls_back_when_service_is_only_category_inference(): void
