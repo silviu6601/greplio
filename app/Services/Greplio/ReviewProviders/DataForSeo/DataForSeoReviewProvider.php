@@ -474,7 +474,12 @@ class DataForSeoReviewProvider implements ProvidesReviewRawPayloads, ProvidesRev
             'rating_max' => (int) (data_get($item, 'rating.max') ?? data_get($item, 'rating_max') ?? 5),
             'review_text' => $this->firstFilled($item, ['review_text', 'text', 'snippet']),
             'original_review_text' => $this->firstFilled($item, ['original_review_text', 'original_text']),
-            'original_language' => $this->firstFilled($item, ['original_language', 'language_code', 'language']),
+            'original_language' => $this->firstFilled($item, ['original_language', 'original_language_code']),
+            'displayed_review_text_language' => $this->firstFilled($item, ['review_text_language', 'language_code', 'language']),
+            'provider_review_language' => $this->firstFilled($item, ['review_language', 'language_code', 'language']),
+            'provider_text_was_translated' => $this->boolOrNull(
+                data_get($item, 'text_was_translated', data_get($item, 'is_translated', data_get($item, 'translated'))),
+            ),
             'reviewed_at' => $this->parseDate($this->firstFilled($item, ['timestamp', 'datetime_utc', 'reviewed_at', 'time'])),
             'owner_reply_text' => $ownerReplyText,
             'owner_answer' => $ownerReplyText,

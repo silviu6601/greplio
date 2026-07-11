@@ -112,7 +112,7 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
                 'de' => 'Vielen Dank für die Bewertung. Wir schätzen Ihr Feedback.',
                 'it' => 'Grazie per la valutazione. Apprezziamo il tuo feedback.',
                 'pt' => 'Obrigado pela avaliação. Agradecemos o seu feedback.',
-                default => 'Thank you for the rating. We appreciate your feedback.',
+                default => "Thank you for the rating. If you're open to sharing more, we'd appreciate the chance to learn what could have been better.",
             };
         }
 
@@ -123,7 +123,7 @@ class RuleBasedReviewReplyGenerator implements ReviewReplyGeneratorInterface
             'de' => 'Vielen Dank für Ihr Feedback. Wenn Sie weitere Details teilen möchten, würden wir gern besser verstehen, was passiert ist.',
             'it' => 'Grazie per il feedback. Se vuoi condividere più dettagli, apprezzeremmo l’occasione di capire meglio cosa è successo.',
             'pt' => 'Obrigado pelo feedback. Se quiser compartilhar mais detalhes, agradeceríamos a oportunidade de entender melhor o que aconteceu.',
-            default => "Thank you for the feedback. If you're open to sharing more details, we'd appreciate the chance to understand what happened.",
+            default => "Thank you for the rating. If you're open to sharing more details, we'd appreciate the chance to understand what happened.",
         };
     }
 

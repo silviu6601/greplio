@@ -118,8 +118,49 @@ class ReviewReplyLanguageResolver
         'Asia/Dubai' => 'ar',
     ];
 
+    public function resolve(Review $review, ?ReviewAnalysisResult $analysisResult = null): ReviewReplyLanguageResolution
+    {
+        $review->loadMissing(['location', 'tenant']);
+        $originalText = trim((string) $review->original_review_text);
+        $reviewText = trim((string) $review->review_text);
+        $metadataLanguage = $this->firstLanguage([
+            $review->original_language,
+            $review->provider_review_language,
+            $review->displayed_review_text_language,
+            $analysisResult?->detected_language,
+        ]);
+
+        if ($originalText !== '') {
+            $inferred = $this->detectDominantLanguage($originalText);
+            $language = $this->normalizeLocale($review->original_language) ?? $inferred ?? $metadataLanguage ?? 'en';
+
+            return new ReviewReplyLanguageResolution($originalText, $language, 'original_review_text', $inferred !== null && $metadataLanguage !== null && $inferred !== $metadataLanguage, false);
+        }
+
+        if ($reviewText !== '') {
+            $inferred = $this->detectDominantLanguage($reviewText);
+            $language = $inferred ?? $metadataLanguage ?? $this->businessDefaultLanguage($review) ?? 'en';
+
+            return new ReviewReplyLanguageResolution($reviewText, $language, 'review_text_inferred', $inferred !== null && $metadataLanguage !== null && $inferred !== $metadataLanguage, false);
+        }
+
+        $defaultLanguage = $this->businessDefaultLanguage($review);
+
+        return new ReviewReplyLanguageResolution(
+            '',
+            $defaultLanguage ?? $metadataLanguage ?? 'en',
+            $defaultLanguage !== null || $metadataLanguage === null ? 'location_default' : 'metadata_fallback',
+            false,
+            true,
+        );
+    }
+
     public function expectedLanguage(Review $review, ?ReviewAnalysisResult $analysisResult, ?string $text = null): string
     {
+        if ($text === null) {
+            return $this->resolve($review, $analysisResult)->replyLanguage;
+        }
+
         $reviewText = $text ?? $this->reviewText($review);
         $textLanguage = $this->detectDominantLanguage($reviewText);
 
@@ -140,6 +181,37 @@ class ReviewReplyLanguageResolver
         }
 
         return 'en';
+    }
+
+    /** @param array<int, mixed> $candidates */
+    private function firstLanguage(array $candidates): ?string
+    {
+        foreach ($candidates as $candidate) {
+            if (($language = $this->normalizeLocale(is_string($candidate) ? $candidate : null)) !== null) {
+                return $language;
+            }
+        }
+
+        return null;
+    }
+
+    private function businessDefaultLanguage(Review $review): ?string
+    {
+        foreach ([
+            $review->location?->getAttribute('primary_language'),
+            $review->location?->getAttribute('language'),
+            $review->location?->getAttribute('locale'),
+            $review->tenant?->getAttribute('primary_language'),
+            $review->tenant?->getAttribute('language'),
+            $review->tenant?->getAttribute('locale'),
+            $this->inferFromLocation($review->location),
+        ] as $candidate) {
+            if (($language = $this->normalizeLocale(is_string($candidate) ? $candidate : null)) !== null) {
+                return $language;
+            }
+        }
+
+        return null;
     }
 
     public function detectDominantLanguage(?string $text): ?string

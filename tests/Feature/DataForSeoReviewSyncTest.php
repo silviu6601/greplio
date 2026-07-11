@@ -118,7 +118,7 @@ class DataForSeoReviewSyncTest extends FeatureTest
     private function syncReview(array $reviewData): Review
     {
         $tenant = $this->createTenant();
-        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'US']);
         $provider = Mockery::mock(ReviewProviderInterface::class);
         $provider->shouldReceive('providerSlug')->andReturn('dataforseo');
         $provider->shouldReceive('fetchReviews')->once()->andReturn([$reviewData]);

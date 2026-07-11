@@ -30,6 +30,12 @@ class GreplioExportReviewRepliesCommand extends Command
         'rating',
         'review_text',
         'review_language',
+        'reply_language',
+        'reply_language_source',
+        'language_metadata_conflict',
+        'provider_review_language',
+        'original_review_language',
+        'provider_text_was_translated',
         'reviewed_at',
         'reply_status',
         'generation_source',
@@ -46,6 +52,14 @@ class GreplioExportReviewRepliesCommand extends Command
         'fallback_reason',
         'validation_failed_reason',
         'generation_attempt_count',
+        'reply_language_mismatch',
+        'requires_human_escalation',
+        'escalation_reason',
+        'quality_retry_attempted',
+        'quality_retry_succeeded',
+        'brand_voice_applied',
+        'forbidden_phrase_detected',
+        'recent_reply_history_count',
         'has_google_owner_reply',
         'google_owner_reply_text',
         'google_owner_reply_updated_at',
@@ -182,7 +196,9 @@ class GreplioExportReviewRepliesCommand extends Command
         $query = Review::query()
             ->select([
                 'id', 'tenant_id', 'location_id', 'provider_slug', 'external_review_id',
-                'reviewer_name', 'rating', 'review_text', 'original_language', 'reviewed_at',
+                'reviewer_name', 'rating', 'review_text', 'original_language', 'displayed_review_text_language',
+                'provider_review_language', 'provider_text_was_translated', 'reply_language', 'reply_language_source',
+                'language_metadata_conflict', 'reviewed_at',
                 'owner_reply_text', 'owner_answer', 'original_owner_answer', 'owner_replied_at', 'owner_answered_at',
                 'is_answered', 'has_owner_answer', 'created_at', 'updated_at',
             ])
@@ -191,7 +207,7 @@ class GreplioExportReviewRepliesCommand extends Command
                     ->select(['id', 'tenant_id', 'name', 'city'])
                     ->where('tenant_id', $tenantId),
                 'replyDrafts' => fn ($query) => $query
-                    ->select(['id', 'tenant_id', 'location_id', 'review_id', 'status', 'draft_text', 'generator_slug', 'metadata', 'updated_at'])
+                    ->select(['id', 'tenant_id', 'location_id', 'review_id', 'status', 'draft_text', 'generator_slug', 'requires_human_escalation', 'escalation_reason', 'metadata', 'updated_at'])
                     ->where('tenant_id', $tenantId)
                     ->with('events:id,review_reply_draft_id,event_type'),
             ])
@@ -230,6 +246,12 @@ class GreplioExportReviewRepliesCommand extends Command
             'rating' => $review->rating,
             'review_text' => $review->review_text,
             'review_language' => $review->original_language,
+            'reply_language' => data_get($metadata, 'reply_language', $review->reply_language),
+            'reply_language_source' => data_get($metadata, 'reply_language_source', $review->reply_language_source),
+            'language_metadata_conflict' => (bool) data_get($metadata, 'language_metadata_conflict', $review->language_metadata_conflict),
+            'provider_review_language' => $review->provider_review_language,
+            'original_review_language' => $review->original_language,
+            'provider_text_was_translated' => $review->provider_text_was_translated,
             'reviewed_at' => $review->reviewed_at?->toISOString(),
             'reply_status' => $draft?->status,
             'generation_source' => $generationSource,
@@ -246,6 +268,14 @@ class GreplioExportReviewRepliesCommand extends Command
             'fallback_reason' => data_get($metadata, 'fallback_reason'),
             'validation_failed_reason' => data_get($metadata, 'validation_failed_reason'),
             'generation_attempt_count' => data_get($metadata, 'generation_attempt_count', data_get($metadata, 'generator_metadata.attempts')),
+            'reply_language_mismatch' => (bool) data_get($metadata, 'language_quality_mixed_language', false),
+            'requires_human_escalation' => (bool) ($draft?->requires_human_escalation ?? data_get($metadata, 'requires_human_escalation', false)),
+            'escalation_reason' => $draft?->escalation_reason ?? data_get($metadata, 'escalation_reason'),
+            'quality_retry_attempted' => (bool) data_get($metadata, 'quality_retry_attempted', false),
+            'quality_retry_succeeded' => (bool) data_get($metadata, 'quality_retry_succeeded', false),
+            'brand_voice_applied' => (bool) data_get($metadata, 'brand_voice_applied', false),
+            'forbidden_phrase_detected' => (bool) data_get($metadata, 'forbidden_phrase_detected', false),
+            'recent_reply_history_count' => (int) data_get($metadata, 'recent_reply_history_count', 0),
             'has_google_owner_reply' => $hasOwnerReply,
             'google_owner_reply_text' => $ownerReplyText,
             'google_owner_reply_updated_at' => ($review->owner_answered_at ?: $review->owner_replied_at)?->toISOString(),

@@ -797,6 +797,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
             'original_language' => 'ro',
             'reviewer_name' => 'Andrei Popescu',
         ]);
+        $result->location->update(['country' => 'RO']);
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
@@ -1436,6 +1437,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $location = Location::factory()->create([
             'tenant_id' => $tenant->id,
             'name' => 'Greplio Test Location',
+            'country' => 'US',
         ]);
         $review = Review::factory()->create(array_merge([
             'tenant_id' => $tenant->id,

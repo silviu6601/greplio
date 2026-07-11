@@ -129,6 +129,26 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             $problems[] = 'hardcoded_max_output_tokens_500';
         }
 
+        if (filled($draft->draft_text) && $draft->resolvedGenerationSource() === 'unknown') {
+            $problems[] = 'non_empty_suggestion_with_unknown_source';
+        }
+
+        if ((bool) data_get($draft->metadata, 'language_metadata_conflict', false)) {
+            $problems[] = 'language_metadata_conflict';
+        }
+
+        if ((bool) data_get($draft->metadata, 'language_quality_mixed_language', false)) {
+            $problems[] = 'reply_language_mismatch';
+        }
+
+        if ((bool) data_get($draft->metadata, 'forbidden_phrase_detected', false)) {
+            $problems[] = 'forbidden_brand_voice_phrase';
+        }
+
+        if ((bool) data_get($draft->metadata, 'requires_human_escalation', false) && blank($draft->draft_text)) {
+            $problems[] = 'escalation_review_missing_reply';
+        }
+
         $reviewText = Str::lower((string) ($draft->review?->review_text ?: $draft->review?->original_review_text));
         $replyText = Str::lower((string) $draft->draft_text);
 
@@ -136,6 +156,15 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             if (str_contains($replyText, $term) && ! str_contains($reviewText, $term)) {
                 $problems[] = 'possible_invented_detail:'.$term;
             }
+        }
+
+        if (filled($draft->draft_text) && ReviewReplyDraft::query()
+            ->where('tenant_id', $draft->tenant_id)
+            ->where('location_id', $draft->location_id)
+            ->whereKeyNot($draft->id)
+            ->where('draft_text', $draft->draft_text)
+            ->exists()) {
+            $problems[] = 'repeated_exact_reply_phrasing';
         }
 
         if (str_contains($replyText, 'ber ria veche')) {

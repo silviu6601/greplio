@@ -324,8 +324,10 @@ class AiReplySettingsTest extends FeatureTest
     {
         $this->enableAi();
         Http::fake([
-            'https://api.openai.test/v1/responses' => Http::response([
+            'https://api.openai.test/v1/responses' => Http::sequence()->push([
                 'output_text' => 'Thank you for the kind review. This forbidden phrase should not stay.',
+            ])->push([
+                'output_text' => 'Thank you for sharing your review. We appreciate it.',
             ]),
         ]);
         $result = $this->analysisResult([
@@ -345,6 +347,8 @@ class AiReplySettingsTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
         $this->assertSame('ai', $draft->generation_source);
+        $this->assertStringNotContainsString('forbidden phrase', $draft->draft_text);
+        $this->assertTrue($draft->metadata['quality_retry_succeeded']);
         Http::assertSent(fn (Request $request): bool => str_contains((string) $request['instructions'], 'forbidden phrase'));
     }
 

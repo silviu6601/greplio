@@ -33,6 +33,10 @@ class ReviewReplyDraft extends Model
         'sentiment',
         'reply_strategy',
         'requires_approval',
+        'requires_human_escalation',
+        'escalation_reason',
+        'escalation_detected_at',
+        'escalation_source',
         'metadata',
         'approved_by_user_id',
         'approved_at',
@@ -54,6 +58,7 @@ class ReviewReplyDraft extends Model
         'generator_slug' => 'rule_based_v1',
         'source' => 'rule_based_v1',
         'requires_approval' => true,
+        'requires_human_escalation' => false,
         'publish_status' => ReviewReplyPublishStatus::NOT_READY,
     ];
 
@@ -61,6 +66,8 @@ class ReviewReplyDraft extends Model
     {
         return [
             'requires_approval' => 'boolean',
+            'requires_human_escalation' => 'boolean',
+            'escalation_detected_at' => 'datetime',
             'metadata' => 'array',
             'approved_at' => 'datetime',
             'rejected_at' => 'datetime',

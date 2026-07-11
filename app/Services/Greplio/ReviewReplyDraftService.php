@@ -188,10 +188,6 @@ class ReviewReplyDraftService
             return null;
         }
 
-        if (! $analysisResult->reply_needed && ! $force && ! (bool) ($options['allow_reply_not_needed'] ?? false)) {
-            return null;
-        }
-
         $riskAlert = ReviewRiskAlert::query()
             ->where('tenant_id', $analysisResult->tenant_id)
             ->where('review_id', $analysisResult->review_id)
@@ -552,6 +548,7 @@ class ReviewReplyDraftService
 
             $generation = $this->generateDraft($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $options, $aiReplySettings);
             $generationResult = $generation['result'];
+            $requiresHumanEscalation = (bool) $generation['metadata']['requires_human_escalation'];
 
             $attributes = [
                 'tenant_id' => $review->tenant_id,
@@ -569,6 +566,10 @@ class ReviewReplyDraftService
                 'sentiment' => $analysisResult?->sentiment ?? $review->sentiment,
                 'reply_strategy' => $strategy,
                 'requires_approval' => $requiresApproval,
+                'requires_human_escalation' => $requiresHumanEscalation,
+                'escalation_reason' => $generation['metadata']['escalation_reason'],
+                'escalation_detected_at' => $requiresHumanEscalation ? now() : null,
+                'escalation_source' => $requiresHumanEscalation ? 'rule_check' : null,
                 'approved_by_user_id' => null,
                 'approved_at' => null,
                 'rejected_by_user_id' => null,
@@ -719,6 +720,7 @@ class ReviewReplyDraftService
         $providerSucceeded = false;
         $languageQualityRetryUsed = false;
         $languageQualityFlags = $this->emptyLanguageQualityFlags();
+        $qualityRetrySucceeded = false;
         $failureDiagnostics = $this->safeFailureDiagnostics(null);
 
         if ($preflightFailureReason !== null) {
@@ -770,6 +772,8 @@ class ReviewReplyDraftService
                         safeMessage: 'AI correction failed the final language quality check.',
                     );
                 }
+
+                $qualityRetrySucceeded = true;
             }
 
             $providerSucceeded = true;
@@ -841,8 +845,20 @@ class ReviewReplyDraftService
                 'quality_retry_used' => false,
                 'quality_evaluation' => null,
                 'language_quality_retry_used' => $languageQualityRetryUsed,
+                'quality_retry_attempted' => $languageQualityRetryUsed,
+                'quality_retry_succeeded' => $qualityRetrySucceeded,
                 ...$languageQualityFlags,
                 'expected_language' => $input->language,
+                'reply_language' => $input->language,
+                'reply_language_source' => $input->replyLanguageSource,
+                'language_metadata_conflict' => $input->languageMetadataConflict,
+                'requires_human_escalation' => $input->requiresHumanEscalation,
+                'escalation_reason' => $input->escalationReason,
+                'brand_voice_applied' => $brandVoice !== null,
+                'forbidden_phrase_detected' => collect($input->forbiddenPhrases)->contains(
+                    fn (string $phrase): bool => $phrase !== '' && str_contains(Str::lower($draftText), Str::lower($phrase)),
+                ),
+                'recent_reply_history_count' => count($input->recentReplyHistory),
             ],
         ];
     }
@@ -869,7 +885,7 @@ class ReviewReplyDraftService
     }
 
     /**
-     * @return array{language_quality_obvious_broken_grammar: bool, language_quality_mixed_language: bool, language_quality_corrupted_diacritics: bool, language_quality_placeholder: bool, romanian_missing_auxiliary: bool, romanian_broken_ne_hyphen: bool}
+     * @return array<string, bool>
      */
     private function emptyLanguageQualityFlags(): array
     {
@@ -878,21 +894,22 @@ class ReviewReplyDraftService
             'language_quality_mixed_language' => false,
             'language_quality_corrupted_diacritics' => false,
             'language_quality_placeholder' => false,
+            'language_quality_forbidden_phrase' => false,
             'romanian_missing_auxiliary' => false,
             'romanian_broken_ne_hyphen' => false,
         ];
     }
 
     /**
-     * @return array{language_quality_obvious_broken_grammar: bool, language_quality_mixed_language: bool, language_quality_corrupted_diacritics: bool, language_quality_placeholder: bool, romanian_missing_auxiliary: bool, romanian_broken_ne_hyphen: bool}
+     * @return array<string, bool>
      */
     private function languageQualityFlags(string $draftText, ReviewReplyGenerationInput $input): array
     {
         $expectedLanguage = $this->reviewReplyLanguageResolver->normalizeLocale($input->language ?? $input->originalLanguage);
         $romanianMissingAuxiliary = $expectedLanguage === 'ro'
-            && preg_match('/\bcă\s+(?:avut|plecat)\b/ui', $draftText) === 1;
+            && preg_match('/\bcă\s+(?:avut|plecat|întâlnit|intalnit)\b/ui', $draftText) === 1;
         $romanianBrokenNeHyphen = $expectedLanguage === 'ro'
-            && preg_match('/\bne-\s+(?:evaluat|acordat|vizitat)\b/ui', $draftText) === 1;
+            && preg_match('/\bne-\s+(?:evaluat|acordat|vizitat|apreciat)\b/ui', $draftText) === 1;
         $englishFallbackInNonEnglishReply = $expectedLanguage !== null
             && $expectedLanguage !== 'en'
             && preg_match('/\b(?:thank you for (?:your|the) (?:review|feedback)|thanks for (?:your|the) (?:review|feedback)|we are (?:glad|sorry))\b/i', $draftText) === 1;
@@ -902,7 +919,10 @@ class ReviewReplyDraftService
             'language_quality_mixed_language' => $englishFallbackInNonEnglishReply || $this->hasLanguageMismatch($draftText, $input),
             'language_quality_corrupted_diacritics' => preg_match('/\b(?i:Ber\s+ria|Ia\s+i|Mul\s+umim)\b|�|Ã.|Â./u', $draftText) === 1
                 || $this->hasDiacriticsPreservationIssue($draftText, $input->preserveTerms),
-            'language_quality_placeholder' => preg_match('/\[Business Name\]|\{business_name\}|\bTODO\b/ui', $draftText) === 1,
+            'language_quality_placeholder' => preg_match('/\[[^]]*(?:business|contact)[^]]*]|\{+\s*(?:business_name|contact)\s*}+|\bTODO\b/ui', $draftText) === 1,
+            'language_quality_forbidden_phrase' => collect($input->forbiddenPhrases)->contains(
+                fn (string $phrase): bool => $phrase !== '' && str_contains(Str::lower($draftText), Str::lower($phrase)),
+            ),
             'romanian_missing_auxiliary' => $romanianMissingAuxiliary,
             'romanian_broken_ne_hyphen' => $romanianBrokenNeHyphen,
         ];
@@ -930,7 +950,7 @@ class ReviewReplyDraftService
             default => 'the review language',
         };
 
-        return "Rewrite the same reply in fluent, natural {$language}. Keep the same meaning. Fix grammar, accents/diacritics, and awkward phrasing. Output only the corrected reply. Reply to correct: {$draftText}";
+        return "Rewrite the same reply in fluent, natural {$language}. Keep the same meaning and Brand Voice. Fix grammar, accents/diacritics, wrong-language or mixed-language phrasing, placeholders, forbidden wording, and awkward wording. Do not add new facts. Output only the corrected reply. Reply to correct: {$draftText}";
     }
 
     /**
@@ -982,7 +1002,14 @@ class ReviewReplyDraftService
 
     private function generationInput(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, string $strategy, bool $requiresApproval, AiReplyResolvedSettings $aiReplySettings): ReviewReplyGenerationInput
     {
-        $review->loadMissing('location');
+        $review->loadMissing(['location', 'tenant']);
+        $languageResolution = $this->reviewReplyLanguageResolver->resolve($review, $analysisResult);
+        $review->forceFill([
+            'reply_language' => $languageResolution->replyLanguage,
+            'reply_language_source' => $languageResolution->replyLanguageSource,
+            'language_metadata_conflict' => $languageResolution->languageMetadataConflict,
+        ])->saveQuietly();
+        $escalationReason = $this->escalationReason($languageResolution->textUsedForReply, $analysisResult);
         $businessType = IndustryOnboardingSetting::query()
             ->where('tenant_id', $review->tenant_id)
             ->value('industry');
@@ -1015,9 +1042,7 @@ class ReviewReplyDraftService
             $brandVoice?->approved_phrases ?? [],
             $aiReplySettings->approvedPhrases,
         ));
-        $language = $this->safeText((string) ($hasWrittenReview
-            ? ($contextAnalysis['review_analysis']['language'] ?? ($analysisResult?->detected_language ?? $review->original_language ?? 'en'))
-            : ($analysisResult?->detected_language ?? $review->original_language ?? ($contextAnalysis['review_analysis']['language'] ?? 'en'))));
+        $language = $languageResolution->replyLanguage;
 
         $reviewUnderstanding = $this->reviewUnderstanding($review, $analysisResult, $detailSupport, $contextAnalysis, $language, $reviewMode);
 
@@ -1084,7 +1109,67 @@ class ReviewReplyDraftService
             reviewMode: $reviewMode,
             requiresApproval: $requiresApproval,
             replyStrategy: $strategy,
+            reviewerName: $this->safeText($review->reviewer_name),
+            textUsedForReply: $this->safeText($languageResolution->textUsedForReply) ?? '',
+            replyLanguageSource: $languageResolution->replyLanguageSource,
+            languageMetadataConflict: $languageResolution->languageMetadataConflict,
+            isRatingOnly: $languageResolution->isRatingOnly,
+            businessPrimaryLanguage: $languageResolution->isRatingOnly ? $languageResolution->replyLanguage : null,
+            publicContactMethod: null,
+            requiresHumanEscalation: $escalationReason !== null,
+            escalationReason: $escalationReason,
+            recentReplyHistory: $this->recentReplyHistory($review),
         );
+    }
+
+    private function escalationReason(string $reviewText, ?ReviewAnalysisResult $analysisResult): ?string
+    {
+        $text = Str::lower($reviewText);
+        $categories = [
+            'fraud_or_deception' => '/\b(fraud|scam|bait[ -]and[ -]switch|intentional(?:ly)? deceiv|înșelătorie|fraude?|estafa|truffa)\b/ui',
+            'discrimination_or_harassment' => '/\b(discriminat|harass|hate incident|rasis|racis|sexism|hărțuire|acoso)\b/ui',
+            'injury_or_safety' => '/\b(injur(?:y|ed)|safety hazard|food poisoning|foodborne|hospital|rănit|accident|intoxica|avvelenamento)\b/ui',
+            'theft_or_criminal_conduct' => '/\b(theft|stole|stolen|assault|criminal conduct|furt|furat|agresiune|robo)\b/ui',
+            'legal_or_regulatory' => '/\b(lawyer|legal action|lawsuit|regulator|regulatory complaint|avocat|proces|autoritatea|abogado|denuncia)\b/ui',
+            'serious_staff_misconduct' => '/\b(serious staff misconduct|employee misconduct|sexual misconduct|staff threatened|amenințat)\b/ui',
+            'severe_service_failure' => '/\b(reservation (?:was )?(?:cancelled|canceled|lost)|event (?:was )?ruined|left stranded)\b/ui',
+        ];
+
+        foreach ($categories as $category => $pattern) {
+            if (preg_match($pattern, $text) === 1) {
+                return $category;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array<int, string> */
+    private function recentReplyHistory(Review $review): array
+    {
+        $suggested = ReviewReplyDraft::query()
+            ->where('tenant_id', $review->tenant_id)
+            ->where('location_id', $review->location_id)
+            ->where('review_id', '!=', $review->id)
+            ->latest('id')
+            ->limit(8)
+            ->pluck('draft_text');
+        $ownerReplies = Review::query()
+            ->where('tenant_id', $review->tenant_id)
+            ->where('location_id', $review->location_id)
+            ->whereKeyNot($review->id)
+            ->latest('id')
+            ->limit(8)
+            ->get(['owner_answer', 'owner_reply_text'])
+            ->map(fn (Review $recentReview): ?string => $recentReview->owner_answer ?: $recentReview->owner_reply_text);
+
+        return $suggested->concat($ownerReplies)
+            ->filter(fn (?string $reply): bool => filled($reply))
+            ->map(fn (string $reply): string => Str::limit(Str::squish($reply), 180, ''))
+            ->unique()
+            ->take(8)
+            ->values()
+            ->all();
     }
 
     private function sanitize(string $draft, ?BrandVoiceSetting $brandVoice, ?AiReplyResolvedSettings $aiReplySettings = null): string
@@ -2214,6 +2299,18 @@ class ReviewReplyDraftService
         };
         $rating = (int) ($input->rating ?? 0);
 
+        if ($input->requiresHumanEscalation) {
+            return match ($languageCode) {
+                'ro' => 'Mulțumim că ne-ați adus acest lucru la cunoștință. Ceea ce descrieți este serios și dorim să analizăm cu atenție situația, fără să facem presupuneri aici.',
+                'es' => 'Gracias por informarnos. Lo que describe es serio y queremos revisarlo con cuidado, sin hacer suposiciones aquí.',
+                'fr' => 'Merci de nous en avoir informés. Ce que vous décrivez est sérieux et nous souhaitons l’examiner attentivement, sans tirer de conclusions ici.',
+                'de' => 'Vielen Dank, dass Sie uns darauf aufmerksam gemacht haben. Ihre Schilderung ist ernst, und wir möchten sie sorgfältig prüfen, ohne hier Annahmen zu treffen.',
+                'it' => 'Grazie per aver portato questo episodio alla nostra attenzione. Quanto descrive è serio e vogliamo esaminarlo con attenzione, senza fare supposizioni qui.',
+                'pt' => 'Obrigado por trazer isso à nossa atenção. O que descreve é sério e queremos analisar a situação com cuidado, sem fazer suposições aqui.',
+                default => 'Thank you for bringing this to our attention. We are sorry to hear about this. What you described is serious, and we would like to review it carefully rather than make assumptions here.',
+            };
+        }
+
         if (! $input->hasWrittenReview || str_starts_with($input->reviewMode, 'rating_only')) {
             return $this->ratingOnlyFallback($rating, $languageCode);
         }
@@ -2310,7 +2407,7 @@ class ReviewReplyDraftService
                 'de' => 'Vielen Dank für die Bewertung. Wir schätzen Ihr Feedback.',
                 'it' => 'Grazie per la valutazione. Apprezziamo il tuo feedback.',
                 'pt' => 'Obrigado pela avaliação. Agradecemos o seu feedback.',
-                default => 'Thank you for the rating. We appreciate your feedback.',
+                default => "Thank you for the rating. If you're open to sharing more, we'd appreciate the chance to learn what could have been better.",
             };
         }
 
@@ -2321,7 +2418,7 @@ class ReviewReplyDraftService
             'de' => 'Vielen Dank für Ihr Feedback. Wenn Sie weitere Details teilen möchten, würden wir gern besser verstehen, was passiert ist.',
             'it' => 'Grazie per il feedback. Se vuoi condividere più dettagli, apprezzeremmo l’occasione di capire meglio cosa è successo.',
             'pt' => 'Obrigado pelo feedback. Se quiser compartilhar mais detalhes, agradeceríamos a oportunidade de entender melhor o que aconteceu.',
-            default => "Thank you for the feedback. If you're open to sharing more details, we'd appreciate the chance to understand what happened.",
+            default => "Thank you for the rating. If you're open to sharing more details, we'd appreciate the chance to understand what happened.",
         };
     }
 
@@ -2445,10 +2542,20 @@ class ReviewReplyDraftService
             'quality_retry_used' => $generationMetadata['quality_retry_used'],
             'quality_evaluation' => $generationMetadata['quality_evaluation'],
             'language_quality_retry_used' => $generationMetadata['language_quality_retry_used'],
+            'quality_retry_attempted' => $generationMetadata['quality_retry_attempted'],
+            'quality_retry_succeeded' => $generationMetadata['quality_retry_succeeded'],
             'language_quality_obvious_broken_grammar' => $generationMetadata['language_quality_obvious_broken_grammar'],
             'language_quality_mixed_language' => $generationMetadata['language_quality_mixed_language'],
             'language_quality_corrupted_diacritics' => $generationMetadata['language_quality_corrupted_diacritics'],
             'language_quality_placeholder' => $generationMetadata['language_quality_placeholder'],
+            'forbidden_phrase_detected' => $generationMetadata['forbidden_phrase_detected'],
+            'reply_language' => $generationMetadata['reply_language'],
+            'reply_language_source' => $generationMetadata['reply_language_source'],
+            'language_metadata_conflict' => $generationMetadata['language_metadata_conflict'],
+            'requires_human_escalation' => $generationMetadata['requires_human_escalation'],
+            'escalation_reason' => $generationMetadata['escalation_reason'],
+            'brand_voice_applied' => $generationMetadata['brand_voice_applied'],
+            'recent_reply_history_count' => $generationMetadata['recent_reply_history_count'],
             'romanian_missing_auxiliary' => $generationMetadata['romanian_missing_auxiliary'],
             'romanian_broken_ne_hyphen' => $generationMetadata['romanian_broken_ne_hyphen'],
             'ai_reply_setting_source' => $aiReplySettings->source,

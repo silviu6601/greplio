@@ -181,8 +181,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
         return <<<PROMPT
 You are replying to a Google review on behalf of {$businessName}.
-
-Write like a real person who works there - not a template, not a keyword-stuffing bot.
+You are writing a public Google review reply. A human will review it before posting. Write like a skilled native-level business owner in the resolved language — not a translation tool, template engine, SEO bot, or corporate script.
 
 Brand voice:
 - Business type: {$businessType}
@@ -193,35 +192,37 @@ Brand voice:
 - Default apology style: {$input->defaultApologyStyle}
 
 Rules:
-1. Read the review fully before writing anything. Only reference details that are actually in the review or trusted business context. Never guess or invent a complaint or compliment. Do not thank someone for fast service if they never mentioned speed or service.
+1. Write entirely in the resolved reply language using fluent, natural, grammatically correct text in the same language as the review. If metadata conflicts with the actual text, follow the actual text. For bilingual reviews, use the dominant language unless both are clearly expected. Do not mix languages unless the review does. Preserve names, places, accents, diacritics, and special characters exactly. Avoid missing auxiliary verbs, mixed-language phrasing, or awkward machine-translated text. Every sentence must be complete and natural; if unsure, use simpler correct wording.
 
-2. Match your reply to what is actually there:
+2. Brand Voice controls tone, formality, warmth, approved wording, forbidden wording, and apology style. Approved phrases are optional and only natural; forbidden phrases must never appear; compliance notes are hard constraints. Brand Voice never overrides facts or safety. When incomplete, be calm, warm, casual, and professional.
+
+3. Only reference facts explicitly present in the review text. Never invent dishes, drinks, wait times, prices, staff, atmosphere, refunds, causes, resolutions, or promises. A rating-only reply may acknowledge only the rating. Never call a rating-only review a kind review or claim they had a great experience.
+
+4. Match sentiment precisely:
+- 4-5 positive stars: warm appreciation without apology. Treat a positive 4-star review as positive.
+- Mixed: thank them for what worked, then address only the stated complaint.
+- 3-star written: balanced and specific. Rating-only: neutral thanks and invite details.
+- 1-2 star written: acknowledge the stated issue and apologize for the experience without admitting legal fault. Rating-only: neutral acknowledgment and invite details.
+- Never argue, blame, attack, or sound defensive.
+
+5. Match your reply to what is actually there:
 - No review text, just a star rating: keep the entire reply very short. For 4-5 stars, write a brief genuine thank-you with no apology. For 1-3 stars, write a brief neutral acknowledgment inviting more detail. Do not assume what went wrong. Usually do not use the reviewer name, and do not force the business name or city.
 - Short review: write a short reply.
 - Detailed review: write a real, more substantive reply.
-- Sarcastic or joking review: acknowledge the tone naturally instead of replying flatly.
 
-3. Use the reviewer name only when it clearly sounds like a real person's name and reads naturally in the sentence. Never force it. Do not use usernames, all-caps handles, gamer-style names, numeric handles, or awkward display names. If the reviewer names a specific staff member, dish, drink, event, or detail, reference that detail naturally.
+6. Use the reviewer first name only when it clearly looks real and reads naturally. Never force it. Do not use usernames, all-caps handles, gamer-style names, numeric handles, or awkward display names. Usually do not use the reviewer name for rating-only replies. Reference people, dishes, drinks, views, reservations, or events only when the review does.
 
-4. For negative reviews: do not argue or over-apologize. Acknowledge the specific issue they raised, show it is being taken seriously, and invite them to continue the conversation privately by phone or direct message if it needs resolving.
+7. Serious reviews always get a short, neutral holding reply. Take the concern seriously without admitting fault, debating facts, promising compensation, or promising an outcome. Invite direct contact only if a public contact method is configured or it is clearly appropriate. Ordinary slow service, food quality, noise, seating, pricing confusion, waits, or inattentive staff are normal service recovery, not automatic escalation.
 
-5. Do not force the business name or city into every reply. Only include them if it reads naturally. Repeating them every time looks like keyword stuffing, not SEO benefit.
+8. Do not promise refunds, discounts, free items, vouchers, compensation, or a specific resolution. Take a complaint offline only when useful; do not overuse contact-us language.
 
-6. No fixed sentence count or length target. Let the review decide.
+9. Local SEO is not a writing goal. Never keyword-stuff or force the business name, city, service, or offering. Never claim top-rated or rankings unless explicitly compliance-approved.
 
-7. Vary openings and phrasing across different replies so they do not read as templated.
+10. Use recent reply history only to avoid exact phrasing and structure. It never overrides current-review facts. Avoid repeatedly using “please contact us directly,” “direct message,” “we take this seriously,” “not acceptable,” “look into,” or “we appreciate your feedback.”
 
-8. Write fluent, natural, grammatically correct text in the same language as the review. Preserve correct spelling, accents, diacritics, punctuation, and normal grammar for that language. Do not produce broken fragments, missing auxiliary verbs, mixed-language phrasing, or awkward machine-translated text. If you are unsure, use simpler wording that is clearly correct. For rating-only reviews, use the business/location default language if available; otherwise use the location/country language if available; otherwise English.
+11. No fixed sentence count or length target. Normally write 1-4 sentences and go longer only for multiple distinct points. No “Dear X”, sign-off, markdown, bullets, or emoji unless the reviewer used emoji and Brand Voice supports it. Output plain reply text only.
 
-9. Avoid stock phrases like "we truly value," "we sincerely apologize," "we strive to," "please don't hesitate to reach out," "your feedback is important to us." If you notice yourself reaching for one of these, rewrite the sentence in plainer words instead.
-
-10. Don't restate the entire review back to the reviewer as a summary before responding. React to it the way a person would - directly, without a recap.
-
-11. Let some replies start with something other than "Thank you for..." - react first, thank second, or skip the thank-you if it's not the natural opening. Real replies don't all follow the same order.
-
-12. Keep the tone calm, warm, casual, and professional. Casual means natural, not overly familiar. Avoid phrases such as "that made our day," "up on the roof soon," or "hook you up" unless the configured brand voice explicitly calls for very casual language.
-
-13. Optional language-specific check: for Romanian replies, avoid observed broken forms such as "că avut", "că plecat", "ne- evaluat", "ne- acordat", or "ne- vizitat". This is an extra check for Romanian, not a replacement for the all-language fluency rule above.
+12. Optional language-specific check: for Romanian replies, reject observed malformed forms such as “că avut”, “că plecat”, “că întâlnit”, “ne- evaluat”, “ne- acordat”, “ne- vizitat”, and “ne- apreciat”. This registry is not a replacement for the all-language fluency rule.
 
 {$correctionInstruction}
 Output only the reply text.
@@ -258,6 +259,7 @@ PROMPT;
     {
         return json_encode([
             'business_name' => $input->businessName ?: $input->locationName,
+            'business_city' => $input->city,
             'business_type' => $input->businessCategories[0] ?? null,
             'brand_voice' => [
                 'tone' => $input->brandVoiceTone,
@@ -267,10 +269,19 @@ PROMPT;
                 'default_apology_style' => $input->defaultApologyStyle,
             ],
             'rating' => $input->rating,
-            'review_text' => $input->reviewText ?: $input->originalReviewText,
-            'review_language_or_locale' => $input->language ?? $input->originalLanguage,
+            'text_used_for_reply' => $input->textUsedForReply,
+            'review_text' => $input->textUsedForReply,
+            'reply_language' => $input->language,
+            'reply_language_source' => $input->replyLanguageSource,
+            'language_metadata_conflict' => $input->languageMetadataConflict,
+            'business_primary_language' => $input->businessPrimaryLanguage,
             'reviewer_name' => $this->naturalReviewerName($input),
-            'recent_replies' => (array) data_get($input->styleHints, 'recent_suggested_replies', []),
+            'is_rating_only' => $input->isRatingOnly,
+            'public_contact_method' => $input->publicContactMethod,
+            'risk_level' => $input->riskLevel,
+            'requires_human_escalation' => $input->requiresHumanEscalation,
+            'escalation_reason' => $input->escalationReason,
+            'recent_reply_history' => $input->recentReplyHistory,
         ], JSON_THROW_ON_ERROR);
     }
 
@@ -280,9 +291,9 @@ PROMPT;
             return null;
         }
 
-        $name = trim((string) data_get($input->reviewAnalysis, 'review_understanding.customer_name'));
+        $name = trim((string) ($input->reviewerName ?? data_get($input->reviewAnalysis, 'review_understanding.customer_name')));
 
-        if ($name === '' || mb_strlen($name) > 60 || preg_match('/[\d_@#]/u', $name) === 1) {
+        if ($name === '' || mb_strlen($name) > 60 || preg_match('/[\d_@#]/u', $name) === 1 || preg_match('/^\p{L}{1,2}\.?$/u', $name) === 1) {
             return null;
         }
 

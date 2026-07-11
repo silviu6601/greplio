@@ -29,6 +29,12 @@ class Review extends Model
         'review_text',
         'original_review_text',
         'original_language',
+        'displayed_review_text_language',
+        'provider_review_language',
+        'provider_text_was_translated',
+        'reply_language',
+        'reply_language_source',
+        'language_metadata_conflict',
         'reviewed_at',
         'owner_reply_text',
         'owner_answer',
@@ -74,6 +80,8 @@ class Review extends Model
             'is_risky' => 'boolean',
             'synced_at' => 'datetime',
             'raw_payload' => 'array',
+            'provider_text_was_translated' => 'boolean',
+            'language_metadata_conflict' => 'boolean',
         ];
     }
 

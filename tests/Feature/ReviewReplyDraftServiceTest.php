@@ -288,6 +288,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
             'review_text' => null,
             'original_review_text' => null,
         ]);
+        $result->location->update(['country' => 'US']);
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
@@ -379,7 +380,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
             'review_text' => 'The coffee was excellent.',
             'original_language' => 'en',
         ]);
-        $result->location->update(['name' => 'Greplio Cafe']);
+        $result->location->update(['name' => 'Greplio Cafe', 'country' => 'US']);
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
@@ -799,7 +800,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
             'review_text' => null,
             'original_review_text' => null,
         ]);
-        $result->location->update(['name' => 'Greplio Cafe']);
+        $result->location->update(['name' => 'Greplio Cafe', 'country' => 'US']);
 
         $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
             $result->review->refresh(),
@@ -1076,6 +1077,53 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertStringNotContainsString('payload_json', $resourceSource);
         $this->assertStringNotContainsString('profile_url', $resourceSource);
         $this->assertStringNotContainsString('profile_image_url', $resourceSource);
+    }
+
+    public function test_critical_review_still_gets_reply_when_analysis_says_reply_not_needed(): void
+    {
+        $result = $this->analysisResult([
+            'risk_level' => 'critical',
+            'reply_needed' => false,
+        ], [
+            'review_text' => 'The service was slow.',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertNotNull($draft);
+        $this->assertNotSame('', trim($draft->draft_text));
+        $this->assertFalse($draft->requires_human_escalation);
+    }
+
+    public function test_serious_allegation_gets_holding_reply_and_escalation_metadata(): void
+    {
+        $result = $this->analysisResult([], [
+            'review_text' => 'This was a scam and I am contacting a lawyer.',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertTrue($draft->requires_human_escalation);
+        $this->assertSame('fraud_or_deception', $draft->escalation_reason);
+        $this->assertNotSame('', trim($draft->draft_text));
+        $this->assertSame('fallback', $draft->generation_source);
+    }
+
+    public function test_actual_review_text_wins_over_conflicting_language_metadata(): void
+    {
+        $result = $this->analysisResult([
+            'detected_language' => 'ro',
+        ], [
+            'review_text' => 'Thank you for the great service and wonderful food.',
+            'original_language' => 'ro',
+            'provider_review_language' => 'ro',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('en', $draft->language);
+        $this->assertSame('review_text_inferred', $draft->metadata['reply_language_source']);
+        $this->assertTrue($draft->metadata['language_metadata_conflict']);
     }
 
     public function test_no_external_api_calls_are_made(): void
