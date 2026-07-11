@@ -118,9 +118,9 @@ class ReviewResource extends Resource
                 TextColumn::make('suggested_reply_source')
                     ->label(__('Source'))
                     ->tooltip(__('A = AI generated, F = fallback generated, M = manually edited, U = unknown/legacy'))
-                    ->state(fn (Review $record): string => self::suggestedReplySourceLabel($record))
+                    ->state(fn (Review $record): ?string => self::suggestedReplySourceLabel($record))
                     ->badge()
-                    ->color(fn (string $state): string => match ($state) {
+                    ->color(fn (?string $state): string => match ($state) {
                         'A' => 'success',
                         'F' => 'warning',
                         'M' => 'info',
@@ -542,9 +542,13 @@ class ReviewResource extends Resource
         return self::suggestedReplyText($review) !== '-';
     }
 
-    public static function suggestedReplySourceLabel(Review $review): string
+    public static function suggestedReplySourceLabel(Review $review): ?string
     {
-        return self::latestReplyDraft($review)?->generation_source_label ?? 'U';
+        $draft = self::latestReplyDraft($review);
+
+        return $draft === null || blank($draft->draft_text)
+            ? null
+            : $draft->generation_source_label;
     }
 
     public static function tableTextPreview(string $state, bool $isEmpty = false): HtmlString

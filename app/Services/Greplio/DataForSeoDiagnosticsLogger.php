@@ -11,6 +11,14 @@ class DataForSeoDiagnosticsLogger
     /**
      * @param  array<string, mixed>  $context
      */
+    public function info(string $event, array $context = []): void
+    {
+        Log::channel($this->channel())->info($event, $this->sanitizeContext($context));
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     */
     public function debug(string $event, array $context = []): void
     {
         if (! $this->debugEnabled()) {

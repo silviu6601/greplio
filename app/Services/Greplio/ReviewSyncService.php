@@ -6,6 +6,7 @@ use App\Constants\ReviewSyncStatus;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\Review;
+use App\Models\ReviewReplyDraft;
 use App\Models\ReviewSyncRun;
 use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewRawPayloads;
 use App\Services\Greplio\ReviewProviders\Contracts\ProvidesReviewSyncMetadata;
@@ -274,14 +275,22 @@ class ReviewSyncService
 
                     $this->reviewIntelligenceService->analyze($analysisSource, [
                         'industry_keywords' => $this->industryKeywords($location, $options),
+                        'create_reply_draft' => false,
                     ]);
                 }
 
                 $this->autoAnalyzeReportabilityForSyncedReview($review->refresh());
 
-                $this->reviewReplyDraftService->createDraftForReview($review, array_merge($options, [
-                    'tenant' => $location->tenant,
-                ]));
+                if ($provider->providerSlug() === 'dataforseo') {
+                    $draft = $this->reviewReplyDraftService->createDraftForImportedReview($review->refresh(), 'dataforseo', [
+                        'tenant' => $location->tenant,
+                    ]);
+                    $this->logImportedReplyGeneration($review->refresh(), $draft);
+                } else {
+                    $this->reviewReplyDraftService->createDraftForReview($review, array_merge($options, [
+                        'tenant' => $location->tenant,
+                    ]));
+                }
 
                 if (! $reviewAlreadyExists) {
                     $this->greplioAlertService->generateAlertsFromReview($review->refresh(), true);
@@ -290,6 +299,30 @@ class ReviewSyncService
 
             return [$newReviewsCount, $updatedReviewsCount];
         });
+    }
+
+    private function logImportedReplyGeneration(Review $review, ?ReviewReplyDraft $draft): void
+    {
+        $generationSource = $draft?->resolvedGenerationSource();
+        $context = [
+            'tenant_id' => $review->tenant_id,
+            'location_id' => $review->location_id,
+            'review_id' => $review->id,
+            'import_source' => 'dataforseo',
+            'generator' => 'central_ai_reply_service',
+            'provider_attempted' => (bool) data_get($draft?->metadata, 'provider_attempted', false),
+            'provider_succeeded' => (bool) data_get($draft?->metadata, 'provider_succeeded', false),
+            'generation_source' => $draft === null ? null : $generationSource,
+            'model' => data_get($draft?->metadata, 'model'),
+            'fallback_reason' => data_get($draft?->metadata, 'fallback_reason'),
+            'google_api_calls' => 0,
+        ];
+
+        $this->diagnosticsLogger->info('dataforseo.reviews.imported_reply_generation', $context);
+
+        if ($draft !== null && filled($draft->draft_text) && ! in_array($generationSource, ['ai', 'fallback'], true)) {
+            $this->diagnosticsLogger->warning('dataforseo.reviews.imported_reply_unknown_source', $context);
+        }
     }
 
     private function autoAnalyzeReportabilityForSyncedReview(Review $review): void

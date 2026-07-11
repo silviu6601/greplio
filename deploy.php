@@ -122,7 +122,8 @@ after('provision:php', 'provision:php-extra');
 after('provision:verify', 'provision:supervisor');
 // after('provision:deployer', 'provision:fix-aws-ssh');  // Enable if you use AWS EC2 server
 
-after('deploy:success', 'artisan:horizon:terminate'); // to restart horizon after deploy
+// Horizon workers are long-lived; terminate them after every deploy so the process monitor restarts them with current code.
+after('deploy:success', 'artisan:horizon:terminate');
 after('deploy:success', 'crontab:sync');
 after('deploy:success', 'deploy:sitemap');
 after('deploy:success', 'deploy:export-configs');

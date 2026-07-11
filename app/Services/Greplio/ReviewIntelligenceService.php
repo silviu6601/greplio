@@ -95,7 +95,7 @@ class ReviewIntelligenceService
     ) {}
 
     /**
-     * @param  array{industry_keywords?: array<int, string>}  $options
+     * @param  array{industry_keywords?: array<int, string>, create_reply_draft?: bool}  $options
      */
     public function analyze(ReviewAnalysisSource $analysisSource, array $options = []): ReviewAnalysisResult
     {
@@ -143,7 +143,9 @@ class ReviewIntelligenceService
         ]);
 
         $this->reviewRiskAlertService->process($analysisResult);
-        $this->createReplyDraft($analysisResult);
+        if ((bool) ($options['create_reply_draft'] ?? true)) {
+            $this->createReplyDraft($analysisResult);
+        }
 
         return $analysisResult;
     }

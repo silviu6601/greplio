@@ -608,6 +608,7 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
         $this->artisan('greplio:regenerate-review-replies', [
             '--tenant' => $tenant->id,
             '--only-unknown' => true,
+            '--force' => true,
         ])->expectsOutputToContain('unknown -> fallback')
             ->expectsOutputToContain('unknown_source_cleaned: 1')
             ->assertSuccessful();

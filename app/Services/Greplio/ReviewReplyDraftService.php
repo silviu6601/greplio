@@ -94,6 +94,33 @@ class ReviewReplyDraftService
     }
 
     /**
+     * Generate a local draft for a newly imported review without publishing it.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public function createDraftForImportedReview(Review $review, string $importSource, array $options = []): ?ReviewReplyDraft
+    {
+        $review->loadMissing(['latestAnalysisResult', 'tenant']);
+
+        if ($this->reviewHasOwnerAnswer($review)) {
+            return null;
+        }
+
+        $options = array_merge($options, [
+            'import_source' => $importSource,
+            'generator' => 'central_ai_reply_service',
+            'google_api_calls' => 0,
+            'allow_reply_not_needed' => true,
+        ]);
+
+        if ($review->latestAnalysisResult !== null) {
+            return $this->createOrUpdateDraftFromAnalysis($review->latestAnalysisResult, options: $options);
+        }
+
+        return $this->createOrUpdateDraft($review, null, null, false, $options);
+    }
+
+    /**
      * Generates a safe reply draft preview without writing ReviewReplyDraft or task records.
      *
      * @param  array<string, mixed>  $options
@@ -161,7 +188,7 @@ class ReviewReplyDraftService
             return null;
         }
 
-        if (! $analysisResult->reply_needed && ! $force) {
+        if (! $analysisResult->reply_needed && ! $force && ! (bool) ($options['allow_reply_not_needed'] ?? false)) {
             return null;
         }
 
@@ -555,7 +582,7 @@ class ReviewReplyDraftService
                 'published_by' => null,
                 'external_publish_reference' => null,
                 'publish_metadata' => null,
-                'metadata' => $this->metadata($review, $analysisResult, $brandVoice, $riskAlert, $generationResult, $generation['metadata'], $aiReplySettings),
+                'metadata' => $this->metadata($review, $analysisResult, $brandVoice, $riskAlert, $generationResult, $generation['metadata'], $aiReplySettings, $options),
             ];
 
             if ($draft === null) {
@@ -2381,7 +2408,7 @@ class ReviewReplyDraftService
      * @param  array<string, mixed>  $generationMetadata
      * @return array<string, mixed>
      */
-    private function metadata(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, ?ReviewRiskAlert $riskAlert, ReviewReplyGenerationResult $generationResult, array $generationMetadata, AiReplyResolvedSettings $aiReplySettings): array
+    private function metadata(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, ?ReviewRiskAlert $riskAlert, ReviewReplyGenerationResult $generationResult, array $generationMetadata, AiReplyResolvedSettings $aiReplySettings, array $options = []): array
     {
         return [
             'source' => $generationResult->provider,
@@ -2394,6 +2421,9 @@ class ReviewReplyDraftService
             'ai_failed' => $generationMetadata['ai_failed'],
             'fallback_used' => $generationMetadata['fallback_used'],
             'generation_source' => $generationMetadata['generation_source'],
+            'import_source' => $options['import_source'] ?? null,
+            'generator' => $options['generator'] ?? 'central_ai_reply_service',
+            'google_api_calls' => (int) ($options['google_api_calls'] ?? 0),
             'failure_reason' => $generationMetadata['failure_reason'],
             'fallback_reason' => $generationMetadata['fallback_reason'],
             'provider_error_type' => $generationMetadata['provider_error_type'],
