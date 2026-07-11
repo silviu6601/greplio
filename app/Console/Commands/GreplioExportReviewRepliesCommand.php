@@ -1,0 +1,290 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\Review;
+use App\Models\ReviewReplyDraft;
+use App\Models\Tenant;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
+
+#[Signature('greplio:export-review-replies {--tenant=} {--limit=200} {--format=jsonl} {--all}')]
+#[Description('Export tenant-scoped reviews and suggested replies for internal quality investigation.')]
+class GreplioExportReviewRepliesCommand extends Command
+{
+    /**
+     * @var array<int, string>
+     */
+    private const FIELDS = [
+        'tenant_id',
+        'location_id',
+        'location_name',
+        'location_city',
+        'review_id',
+        'provider_review_id',
+        'reviewer_name',
+        'rating',
+        'review_text',
+        'review_language',
+        'reviewed_at',
+        'reply_status',
+        'generation_source',
+        'source_display',
+        'suggested_reply',
+        'suggested_reply_updated_at',
+        'provider_attempted',
+        'provider_succeeded',
+        'provider_name',
+        'model',
+        'reasoning_effort',
+        'max_output_tokens',
+        'prompt_version',
+        'fallback_reason',
+        'validation_failed_reason',
+        'generation_attempt_count',
+        'has_google_owner_reply',
+        'google_owner_reply_text',
+        'google_owner_reply_updated_at',
+        'is_actual_google_published',
+        'imported_source',
+        'created_at',
+        'updated_at',
+    ];
+
+    public function handle(): int
+    {
+        $tenantId = $this->tenantId();
+
+        if ($tenantId === null) {
+            return self::INVALID;
+        }
+
+        $format = strtolower((string) $this->option('format'));
+
+        if (! in_array($format, ['jsonl', 'csv'], true)) {
+            $this->error('The --format option must be jsonl or csv.');
+
+            return self::INVALID;
+        }
+
+        $limit = $this->limit();
+
+        if ($limit === null) {
+            return self::INVALID;
+        }
+
+        $relativePath = sprintf(
+            'greplio/exports/tenant-%d-review-replies-%s.%s',
+            $tenantId,
+            now()->format('Ymd-His'),
+            $format,
+        );
+        Storage::disk('local')->makeDirectory('greplio/exports');
+        $path = Storage::disk('local')->path($relativePath);
+        $handle = fopen($path, 'wb');
+
+        if ($handle === false) {
+            $this->error('Unable to create the export file.');
+
+            return self::FAILURE;
+        }
+
+        $counts = [
+            'total' => 0,
+            'A' => 0,
+            'F' => 0,
+            'M' => 0,
+            'U' => 0,
+            'blank' => 0,
+            'provider_attempted_no' => 0,
+            'provider_succeeded_no' => 0,
+        ];
+
+        try {
+            if ($format === 'csv') {
+                fputcsv($handle, self::FIELDS, escape: '');
+            }
+
+            foreach ($this->reviews($tenantId, $limit) as $review) {
+                $row = $this->row($review);
+                $this->writeRow($handle, $format, $row);
+                $this->incrementCounts($counts, $row);
+            }
+        } catch (Throwable $exception) {
+            fclose($handle);
+            Storage::disk('local')->delete($relativePath);
+
+            report($exception);
+            $this->error('The export could not be completed.');
+
+            return self::FAILURE;
+        }
+
+        fclose($handle);
+
+        $this->line('Total exported: '.$counts['total']);
+        foreach (['A', 'F', 'M', 'U'] as $source) {
+            $this->line("{$source} count: {$counts[$source]}");
+        }
+        $this->line('blank source count: '.$counts['blank']);
+        $this->line('provider_attempted=no count: '.$counts['provider_attempted_no']);
+        $this->line('provider_succeeded=no count: '.$counts['provider_succeeded_no']);
+        $this->info('Export file: '.$path);
+
+        return self::SUCCESS;
+    }
+
+    private function tenantId(): ?int
+    {
+        $tenant = (string) $this->option('tenant');
+
+        if ($tenant === '') {
+            $this->error('The --tenant option is required.');
+
+            return null;
+        }
+
+        if (! ctype_digit($tenant) || (int) $tenant < 1 || ! Tenant::query()->whereKey((int) $tenant)->exists()) {
+            $this->error('The selected tenant does not exist.');
+
+            return null;
+        }
+
+        return (int) $tenant;
+    }
+
+    private function limit(): ?int
+    {
+        if ((bool) $this->option('all')) {
+            return 0;
+        }
+
+        $limit = (string) $this->option('limit');
+
+        if (! ctype_digit($limit) || (int) $limit < 1) {
+            $this->error('The --limit option must be a positive integer.');
+
+            return null;
+        }
+
+        return (int) $limit;
+    }
+
+    /**
+     * @return iterable<int, Review>
+     */
+    private function reviews(int $tenantId, int $limit): iterable
+    {
+        $query = Review::query()
+            ->select([
+                'id', 'tenant_id', 'location_id', 'provider_slug', 'external_review_id',
+                'reviewer_name', 'rating', 'review_text', 'original_language', 'reviewed_at',
+                'owner_reply_text', 'owner_answer', 'original_owner_answer', 'owner_replied_at', 'owner_answered_at',
+                'is_answered', 'has_owner_answer', 'created_at', 'updated_at',
+            ])
+            ->with([
+                'location' => fn ($query) => $query
+                    ->select(['id', 'tenant_id', 'name', 'city'])
+                    ->where('tenant_id', $tenantId),
+                'replyDrafts' => fn ($query) => $query
+                    ->select(['id', 'tenant_id', 'location_id', 'review_id', 'status', 'draft_text', 'generator_slug', 'metadata', 'updated_at'])
+                    ->where('tenant_id', $tenantId)
+                    ->with('events:id,review_reply_draft_id,event_type'),
+            ])
+            ->where('tenant_id', $tenantId)
+            ->whereHas('location', fn (Builder $query) => $query->where('tenant_id', $tenantId))
+            ->orderByDesc('reviewed_at')
+            ->orderByDesc('id');
+
+        if ($limit > 0) {
+            return $query->limit($limit)->get();
+        }
+
+        return $query->lazy(200);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function row(Review $review): array
+    {
+        /** @var ReviewReplyDraft|null $draft */
+        $draft = $review->replyDrafts->first();
+        $metadata = $draft?->metadata ?? [];
+        $ownerReplyText = $review->owner_answer ?: $review->owner_reply_text ?: $review->original_owner_answer;
+        $hasOwnerReply = $review->has_owner_answer || $review->is_answered || filled($ownerReplyText);
+        $generationSource = $draft?->resolvedGenerationSource();
+
+        return [
+            'tenant_id' => $review->tenant_id,
+            'location_id' => $review->location_id,
+            'location_name' => $review->location?->name,
+            'location_city' => $review->location?->city,
+            'review_id' => $review->id,
+            'provider_review_id' => $review->external_review_id,
+            'reviewer_name' => $review->reviewer_name,
+            'rating' => $review->rating,
+            'review_text' => $review->review_text,
+            'review_language' => $review->original_language,
+            'reviewed_at' => $review->reviewed_at?->toISOString(),
+            'reply_status' => $draft?->status,
+            'generation_source' => $generationSource,
+            'source_display' => $draft === null ? '' : $draft->generation_source_label,
+            'suggested_reply' => $draft?->draft_text,
+            'suggested_reply_updated_at' => $draft?->updated_at?->toISOString(),
+            'provider_attempted' => (bool) data_get($metadata, 'provider_attempted', false),
+            'provider_succeeded' => (bool) data_get($metadata, 'provider_succeeded', false),
+            'provider_name' => data_get($metadata, 'provider', $draft?->generator_slug),
+            'model' => data_get($metadata, 'model'),
+            'reasoning_effort' => data_get($metadata, 'generator_metadata.reasoning_effort', data_get($metadata, 'ai_reply_settings.reasoning_effort')),
+            'max_output_tokens' => data_get($metadata, 'generator_metadata.max_output_tokens'),
+            'prompt_version' => data_get($metadata, 'prompt_version'),
+            'fallback_reason' => data_get($metadata, 'fallback_reason'),
+            'validation_failed_reason' => data_get($metadata, 'validation_failed_reason'),
+            'generation_attempt_count' => data_get($metadata, 'generation_attempt_count', data_get($metadata, 'generator_metadata.attempts')),
+            'has_google_owner_reply' => $hasOwnerReply,
+            'google_owner_reply_text' => $ownerReplyText,
+            'google_owner_reply_updated_at' => ($review->owner_answered_at ?: $review->owner_replied_at)?->toISOString(),
+            'is_actual_google_published' => $hasOwnerReply,
+            'imported_source' => data_get($metadata, 'import_source', $review->provider_slug),
+            'created_at' => $review->created_at?->toISOString(),
+            'updated_at' => $review->updated_at?->toISOString(),
+        ];
+    }
+
+    /**
+     * @param  resource  $handle
+     * @param  array<string, mixed>  $row
+     */
+    private function writeRow($handle, string $format, array $row): void
+    {
+        if ($format === 'csv') {
+            $values = array_map(
+                fn (mixed $value): mixed => is_bool($value) ? ($value ? 'true' : 'false') : $value,
+                array_values($row),
+            );
+            fputcsv($handle, $values, escape: '');
+
+            return;
+        }
+
+        fwrite($handle, json_encode($row, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n");
+    }
+
+    /**
+     * @param  array<string, int>  $counts
+     * @param  array<string, mixed>  $row
+     */
+    private function incrementCounts(array &$counts, array $row): void
+    {
+        $counts['total']++;
+        $source = (string) $row['source_display'];
+        $counts[$source === '' ? 'blank' : $source]++;
+        $counts['provider_attempted_no'] += $row['provider_attempted'] ? 0 : 1;
+        $counts['provider_succeeded_no'] += $row['provider_succeeded'] ? 0 : 1;
+    }
+}

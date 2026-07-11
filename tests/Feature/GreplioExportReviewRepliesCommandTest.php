@@ -1,0 +1,200 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Location;
+use App\Models\Review;
+use App\Models\ReviewReplyDraft;
+use Illuminate\Support\Facades\Storage;
+
+class GreplioExportReviewRepliesCommandTest extends FeatureTest
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('local');
+    }
+
+    public function test_command_exports_tenant_scoped_jsonl_with_safe_unicode_fields_and_source_counts(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Cafeneaua Ștefan',
+            'city' => 'București',
+        ]);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_text' => "Excelentă cafeaua.\nMulțumesc!",
+            'reviewer_name' => 'Ștefan',
+            'raw_payload' => [
+                'access_token' => 'raw-secret-token',
+                'authorization' => 'Bearer raw-secret-auth',
+            ],
+        ]);
+        ReviewReplyDraft::factory()->create([
+            'review_id' => $review->id,
+            'draft_text' => 'Vă mulțumim pentru recenzie!',
+            'metadata' => [
+                'generation_source' => 'ai',
+                'provider_attempted' => true,
+                'provider_succeeded' => true,
+                'provider' => 'openai',
+                'model' => 'gpt-test',
+                'prompt_version' => 'v-test',
+                'generator_metadata' => [
+                    'reasoning_effort' => 'low',
+                    'max_output_tokens' => 800,
+                    'raw_response' => 'full-debug-json-secret',
+                ],
+                'api_key' => 'draft-secret-key',
+            ],
+        ]);
+        $otherTenant = $this->createTenant();
+        $otherLocation = Location::factory()->create(['tenant_id' => $otherTenant->id]);
+        Review::factory()->create([
+            'tenant_id' => $otherTenant->id,
+            'location_id' => $otherLocation->id,
+            'review_text' => 'other-tenant-secret-review',
+        ]);
+
+        $this->artisan('greplio:export-review-replies', ['--tenant' => $tenant->id])
+            ->expectsOutputToContain('Total exported: 1')
+            ->expectsOutputToContain('A count: 1')
+            ->expectsOutputToContain('F count: 0')
+            ->expectsOutputToContain('M count: 0')
+            ->expectsOutputToContain('U count: 0')
+            ->expectsOutputToContain('blank source count: 0')
+            ->expectsOutputToContain('provider_attempted=no count: 0')
+            ->expectsOutputToContain('provider_succeeded=no count: 0')
+            ->expectsOutputToContain('Export file: ')
+            ->assertSuccessful();
+
+        $contents = Storage::disk('local')->get($this->onlyExportPath('jsonl'));
+        $rows = array_values(array_filter(explode("\n", $contents)));
+        $this->assertCount(1, $rows);
+        $this->assertStringContainsString('Cafeneaua Ștefan', $contents);
+        $this->assertStringContainsString('Excelentă cafeaua.', $contents);
+        $this->assertStringContainsString('Vă mulțumim pentru recenzie!', $contents);
+        $this->assertStringNotContainsString('raw-secret-token', $contents);
+        $this->assertStringNotContainsString('raw-secret-auth', $contents);
+        $this->assertStringNotContainsString('full-debug-json-secret', $contents);
+        $this->assertStringNotContainsString('draft-secret-key', $contents);
+        $this->assertStringNotContainsString('other-tenant-secret-review', $contents);
+        $this->assertSame($tenant->id, json_decode($rows[0], true, flags: JSON_THROW_ON_ERROR)['tenant_id']);
+    }
+
+    public function test_command_exports_csv_with_quoted_multiline_unicode_values(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_text' => "Foarte bun, într-adevăr.\nRevenim curând!",
+        ]);
+        ReviewReplyDraft::factory()->create([
+            'review_id' => $review->id,
+            'draft_text' => "Mulțumim, cu drag!\nVă așteptăm.",
+        ]);
+
+        $this->artisan('greplio:export-review-replies', [
+            '--tenant' => $tenant->id,
+            '--format' => 'csv',
+        ])->assertSuccessful();
+
+        $contents = Storage::disk('local')->get($this->onlyExportPath('csv'));
+        $handle = fopen('php://temp', 'r+');
+        fwrite($handle, $contents);
+        rewind($handle);
+        $headers = fgetcsv($handle, escape: '');
+        $values = fgetcsv($handle, escape: '');
+        fclose($handle);
+
+        $row = array_combine($headers, $values);
+        $this->assertSame("Foarte bun, într-adevăr.\nRevenim curând!", $row['review_text']);
+        $this->assertSame("Mulțumim, cu drag!\nVă așteptăm.", $row['suggested_reply']);
+    }
+
+    public function test_default_limit_exports_only_the_newest_200_reviews(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        Review::factory()->count(201)->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+        ]);
+
+        $this->artisan('greplio:export-review-replies', ['--tenant' => $tenant->id])
+            ->expectsOutputToContain('Total exported: 200')
+            ->assertSuccessful();
+
+        $rows = array_values(array_filter(explode("\n", Storage::disk('local')->get($this->onlyExportPath('jsonl')))));
+        $this->assertCount(200, $rows);
+    }
+
+    public function test_custom_limit_works(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        Review::factory()->count(3)->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+        ]);
+
+        $this->artisan('greplio:export-review-replies', [
+            '--tenant' => $tenant->id,
+            '--limit' => 2,
+        ])->expectsOutputToContain('Total exported: 2')
+            ->assertSuccessful();
+    }
+
+    public function test_all_ignores_limit_and_exports_every_review(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $reviews = Review::factory()->count(5)->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+        ]);
+        foreach (['ai', 'fallback', 'manual', 'unknown'] as $index => $source) {
+            ReviewReplyDraft::factory()->create([
+                'review_id' => $reviews[$index]->id,
+                'metadata' => [
+                    'generation_source' => $source,
+                    'provider_attempted' => $source === 'ai',
+                    'provider_succeeded' => $source === 'ai',
+                ],
+            ]);
+        }
+
+        $this->artisan('greplio:export-review-replies', [
+            '--tenant' => $tenant->id,
+            '--limit' => 1,
+            '--all' => true,
+        ])->expectsOutputToContain('Total exported: 5')
+            ->expectsOutputToContain('A count: 1')
+            ->expectsOutputToContain('F count: 1')
+            ->expectsOutputToContain('M count: 1')
+            ->expectsOutputToContain('U count: 1')
+            ->expectsOutputToContain('blank source count: 1')
+            ->expectsOutputToContain('provider_attempted=no count: 4')
+            ->expectsOutputToContain('provider_succeeded=no count: 4')
+            ->assertSuccessful();
+    }
+
+    private function onlyExportPath(string $extension): string
+    {
+        $files = Storage::disk('local')->files('greplio/exports');
+        $matchingFiles = array_values(array_filter(
+            $files,
+            fn (string $path): bool => str_ends_with($path, '.'.$extension),
+        ));
+
+        $this->assertCount(1, $matchingFiles);
+
+        return $matchingFiles[0];
+    }
+}
