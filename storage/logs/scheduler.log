@@ -1,80 +1,2793 @@
 
-  2026-07-10 18:27:28 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  375.37ms DONE
-  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
-
-
-  2026-07-10 18:28:28 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  449.87ms DONE
-  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
-
-
-  2026-07-10 18:29:29 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  367.98ms DONE
-  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
-
-
-  2026-07-10 18:30:30 Running ['artisan' greplio:check-dataforseo-review-tasks]  663.86ms DONE
+  2026-07-10 18:55:48 Running ['artisan' greplio:check-dataforseo-review-tasks]  705.52ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
-  2026-07-10 18:30:30 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  553.65ms DONE
+  2026-07-10 18:55:49 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  593.28ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
-  2026-07-10 18:30:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  371.69ms DONE
+  2026-07-10 18:55:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  378.00ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
 
-  2026-07-10 18:31:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  391.28ms DONE
+  2026-07-10 18:56:48 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  392.74ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
 
-  2026-07-10 18:32:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.16ms DONE
+  2026-07-10 18:57:48 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.53ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
 
-  2026-07-10 18:33:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  427.18ms DONE
+  2026-07-10 18:58:49 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  423.38ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
 
-  2026-07-10 18:34:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  416.64ms DONE
+  2026-07-10 18:59:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  390.13ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
 
-  2026-07-10 18:35:33 Running ['artisan' greplio:check-dataforseo-review-tasks]  649.80ms DONE
+  2026-07-10 19:00:52 Running ['artisan' app:generate-sitemap] . 391.13ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:generate-sitemap > '/dev/null' 2>&1  
+  2026-07-10 19:00:52 Running ['artisan' greplio:check-dataforseo-review-tasks]  656.70ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
-  2026-07-10 18:35:34 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  505.56ms DONE
+  2026-07-10 19:00:53 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  488.83ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
-  2026-07-10 18:35:35 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.56ms DONE
+  2026-07-10 19:00:53 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  431.20ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+  2026-07-10 19:00:53 Running ['artisan' greplio:send-overdue-task-reminders]  389.26ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-overdue-task-reminders > '/dev/null' 2>&1  
+  2026-07-10 19:00:54 Running ['artisan' app:cleanup-local-subscription-statuses]  375.96ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:cleanup-local-subscription-statuses > '/dev/null' 2>&1  
+  2026-07-10 19:00:54 Running ['artisan' app:sync-seat-based-subscription-quantities]  389.34ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:sync-seat-based-subscription-quantities > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:01:52 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  421.01ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
 
-  2026-07-10 18:36:34 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  384.76ms DONE
+  2026-07-10 19:02:54 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  368.80ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
 
-  2026-07-10 18:37:36 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  389.47ms DONE
+  2026-07-10 19:03:54 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  368.06ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
 
-  2026-07-10 18:38:36 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  388.53ms DONE
+  2026-07-10 19:04:55 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  354.20ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
 
-  2026-07-10 18:39:38 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  415.66ms DONE
-  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
-
-
-  2026-07-10 18:40:38 Running ['artisan' greplio:check-dataforseo-review-tasks]  662.10ms DONE
+  2026-07-10 19:05:57 Running ['artisan' greplio:check-dataforseo-review-tasks]  621.09ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
-  2026-07-10 18:40:39 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  527.99ms DONE
+  2026-07-10 19:05:57 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  566.88ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
-  2026-07-10 18:40:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  432.56ms DONE
+  2026-07-10 19:05:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  401.02ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
 
-  2026-07-10 18:41:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  402.71ms DONE
+  2026-07-10 19:06:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  385.69ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
 
-  2026-07-10 18:42:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  365.75ms DONE
+  2026-07-10 19:07:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  400.26ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
 
-  2026-07-10 18:43:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  377.27ms DONE
+  2026-07-10 19:08:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  406.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:09:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  381.13ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:10:58 Running ['artisan' greplio:check-dataforseo-review-tasks]  705.98ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:10:59 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  557.68ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:11:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  412.97ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:11:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.52ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:12:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  399.89ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:13:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  389.22ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:14:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  373.64ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:15:58 Running ['artisan' greplio:check-dataforseo-review-tasks]  682.69ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:15:59 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  579.81ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:16:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  384.77ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:16:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  436.37ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:17:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  391.69ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:18:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  410.29ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:19:59 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  420.34ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:20:59 Running ['artisan' greplio:check-dataforseo-review-tasks]  700.39ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:21:00 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  545.24ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:21:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  425.38ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:22:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  459.43ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+   INFO  No scheduled commands are ready to run.  
+
+
+  2026-07-10 19:24:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  377.41ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:25:02 Running ['artisan' greplio:check-dataforseo-review-tasks]  655.29ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:25:03 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  386.86ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:26:03 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  429.33ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:27:04 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  401.76ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:28:06 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  406.32ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:29:06 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  404.57ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:30:07 Running ['artisan' greplio:check-dataforseo-review-tasks]  657.35ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:30:08 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  514.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:30:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  426.67ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:31:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.66ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:32:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  412.78ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:33:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.62ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:34:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  371.43ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:35:09 Running ['artisan' greplio:check-dataforseo-review-tasks]  648.86ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:35:09 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  579.77ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:35:10 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  414.54ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:36:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  390.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:37:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  386.29ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:38:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.73ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:39:10 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  421.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:40:11 Running ['artisan' greplio:check-dataforseo-review-tasks]  644.78ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:40:12 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  554.50ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:40:13 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  411.64ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:41:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  371.29ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:42:14 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  415.99ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:43:14 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  383.91ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:44:15 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  377.90ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:45:16 Running ['artisan' greplio:check-dataforseo-review-tasks]  645.40ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:45:17 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  594.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:45:18 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.12ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:46:17 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  419.07ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:47:18 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  382.32ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:48:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  388.83ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:49:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  430.50ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:50:19 Running ['artisan' greplio:check-dataforseo-review-tasks]  670.87ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:50:19 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  591.12ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:50:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  382.11ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:51:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.27ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:52:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  384.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:53:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  376.56ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:54:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  419.05ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:55:19 Running ['artisan' greplio:check-dataforseo-review-tasks]  750.45ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:55:19 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  634.70ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 19:55:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  406.06ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:56:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  435.37ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:57:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  365.87ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:58:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.29ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 19:59:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  403.66ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:00:19 Running ['artisan' greplio:check-dataforseo-review-tasks]  684.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:00:19 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  515.51ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:00:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  373.76ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+  2026-07-10 20:00:20 Running ['artisan' greplio:send-overdue-task-reminders]  391.12ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-overdue-task-reminders > '/dev/null' 2>&1  
+  2026-07-10 20:00:21 Running ['artisan' app:cleanup-local-subscription-statuses]  373.74ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:cleanup-local-subscription-statuses > '/dev/null' 2>&1  
+  2026-07-10 20:00:21 Running ['artisan' app:sync-seat-based-subscription-quantities]  399.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:sync-seat-based-subscription-quantities > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:01:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  450.67ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:02:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  374.38ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:03:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.43ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:04:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  365.09ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:05:19 Running ['artisan' greplio:check-dataforseo-review-tasks]  670.93ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:05:19 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  542.82ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:05:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  435.59ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:06:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  368.63ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:07:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.81ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:08:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  381.89ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:09:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  427.58ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:10:19 Running ['artisan' greplio:check-dataforseo-review-tasks]  686.47ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:10:19 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  670.69ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:10:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  382.73ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:11:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  423.48ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:12:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  420.63ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:13:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  426.64ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:14:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  421.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:15:19 Running ['artisan' greplio:check-dataforseo-review-tasks]  753.20ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:15:20 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  597.71ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:15:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  449.51ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:16:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  415.41ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:17:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  392.26ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:18:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  405.59ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:19:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  393.04ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:20:22 Running ['artisan' greplio:check-dataforseo-review-tasks]  665.13ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:20:22 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  582.04ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:20:23 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  365.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:21:23 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  405.02ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:22:24 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  428.10ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:23:25 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  381.69ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:24:26 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  394.55ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:25:27 Running ['artisan' greplio:check-dataforseo-review-tasks]  621.36ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:25:27 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  529.65ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:25:28 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  372.74ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:26:27 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  373.11ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:27:28 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  402.42ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:28:29 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  359.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:29:29 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  379.43ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:30:29 Running ['artisan' greplio:check-dataforseo-review-tasks]  630.74ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:30:30 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  495.85ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:30:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  378.27ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:31:29 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.03ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:32:29 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.41ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:33:29 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  459.21ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:34:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  388.00ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:35:32 Running ['artisan' greplio:check-dataforseo-review-tasks]  684.42ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:35:32 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  539.38ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:35:33 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  377.60ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:36:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  403.83ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:37:34 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  430.81ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:38:34 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.97ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:39:35 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  420.14ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:40:37 Running ['artisan' greplio:check-dataforseo-review-tasks]  666.30ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:40:37 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  546.03ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:40:38 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  389.24ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:41:38 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  425.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:42:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.49ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:43:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  411.53ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:44:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  360.90ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:45:39 Running ['artisan' greplio:check-dataforseo-review-tasks]  672.35ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:45:40 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  552.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:45:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  422.13ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:46:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  430.05ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:47:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  414.06ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:48:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.75ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:49:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  393.71ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:50:39 Running ['artisan' greplio:check-dataforseo-review-tasks]  692.40ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:50:40 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  565.98ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:50:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  405.69ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:51:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  414.75ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:52:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.41ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:53:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  412.54ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:54:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.60ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:55:40 Running ['artisan' greplio:check-dataforseo-review-tasks]  675.48ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:55:40 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  573.27ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 20:55:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  407.36ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:56:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  427.11ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:57:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  401.45ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:58:43 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  409.06ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 20:59:44 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  383.52ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:00:44 Running ['artisan' app:generate-sitemap] . 385.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:generate-sitemap > '/dev/null' 2>&1  
+  2026-07-10 21:00:45 Running ['artisan' greplio:check-dataforseo-review-tasks]  732.37ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:00:46 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  735.91ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:00:46 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  375.50ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+  2026-07-10 21:00:47 Running ['artisan' greplio:send-overdue-task-reminders]  347.40ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-overdue-task-reminders > '/dev/null' 2>&1  
+  2026-07-10 21:00:47 Running ['artisan' app:cleanup-local-subscription-statuses]  400.19ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:cleanup-local-subscription-statuses > '/dev/null' 2>&1  
+  2026-07-10 21:00:47 Running ['artisan' app:sync-seat-based-subscription-quantities]  424.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:sync-seat-based-subscription-quantities > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:01:46 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  393.25ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:02:46 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  399.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:03:48 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  415.19ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:04:48 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.56ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:05:49 Running ['artisan' greplio:check-dataforseo-review-tasks]  634.92ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:05:50 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  616.45ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:05:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  432.14ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:06:49 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  431.69ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:07:49 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  428.97ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:08:49 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  462.65ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:09:49 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  389.36ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:10:49 Running ['artisan' greplio:check-dataforseo-review-tasks]  671.54ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:10:50 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  570.96ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:10:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  430.70ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:11:49 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  407.59ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:12:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  409.15ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:13:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  376.85ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:14:52 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  393.01ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:15:54 Running ['artisan' greplio:check-dataforseo-review-tasks]  672.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:15:54 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  582.41ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:15:55 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  411.25ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:16:55 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.31ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:17:56 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  390.11ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:18:56 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  390.05ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:19:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  385.88ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:20:59 Running ['artisan' greplio:check-dataforseo-review-tasks]  630.16ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:20:59 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  557.19ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:21:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  421.79ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:21:59 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  397.26ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:22:59 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  417.45ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:23:59 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  393.53ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:24:59 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  446.32ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:25:59 Running ['artisan' greplio:check-dataforseo-review-tasks]  673.56ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:26:00 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  546.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:26:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  417.93ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:26:59 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  429.01ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:27:59 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  451.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:28:59 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  437.42ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:29:59 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  439.73ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:30:59 Running ['artisan' greplio:check-dataforseo-review-tasks]  578.51ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:31:00 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  554.05ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:31:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  392.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:32:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  446.38ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:33:02 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  382.45ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:34:02 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  394.19ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:35:03 Running ['artisan' greplio:check-dataforseo-review-tasks]  648.25ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:35:04 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  546.25ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:35:05 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  379.75ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:36:05 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.39ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:37:05 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  413.34ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:38:07 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.73ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:39:08 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.60ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:40:08 Running ['artisan' greplio:check-dataforseo-review-tasks]  650.73ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:40:09 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  597.29ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:40:10 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  379.11ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:41:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.20ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:42:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  422.99ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:43:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  362.83ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:44:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.34ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:45:09 Running ['artisan' greplio:check-dataforseo-review-tasks]  617.04ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:45:10 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  527.03ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:45:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  346.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:46:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  432.84ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:47:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  409.91ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:48:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  404.72ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:49:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.22ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:50:10 Running ['artisan' greplio:check-dataforseo-review-tasks]  709.30ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:50:10 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  534.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:50:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  392.71ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:51:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  384.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:52:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  373.67ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:53:13 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  421.63ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:54:14 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  387.95ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:55:15 Running ['artisan' greplio:check-dataforseo-review-tasks]  659.90ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:55:15 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  599.09ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 21:55:16 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.38ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:56:15 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  375.66ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:57:17 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  413.56ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:58:17 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  388.91ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 21:59:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  416.56ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:00:20 Running ['artisan' greplio:check-dataforseo-review-tasks]  645.49ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:00:20 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  572.12ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:00:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  384.48ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+  2026-07-10 22:00:21 Running ['artisan' greplio:send-overdue-task-reminders]  400.64ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-overdue-task-reminders > '/dev/null' 2>&1  
+  2026-07-10 22:00:22 Running ['artisan' app:cleanup-local-subscription-statuses]  382.16ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:cleanup-local-subscription-statuses > '/dev/null' 2>&1  
+  2026-07-10 22:00:22 Running ['artisan' app:sync-seat-based-subscription-quantities]  397.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:sync-seat-based-subscription-quantities > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:01:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.95ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:02:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  433.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:03:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  449.11ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:04:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  428.67ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:05:20 Running ['artisan' greplio:check-dataforseo-review-tasks]  934.07ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:05:20 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  604.43ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:05:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  359.57ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:06:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  414.21ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:07:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  443.20ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:08:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  391.58ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:09:23 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  435.48ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:10:23 Running ['artisan' greplio:check-dataforseo-review-tasks]  735.89ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:10:24 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  612.01ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:10:25 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  412.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:11:25 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  386.75ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:12:25 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  361.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:13:26 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  394.87ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:14:28 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  432.10ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:15:29 Running ['artisan' greplio:check-dataforseo-review-tasks]  700.66ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:15:29 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  494.02ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:15:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.07ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:16:29 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  412.86ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:17:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  383.05ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:18:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  421.02ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:19:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  388.44ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:20:30 Running ['artisan' greplio:check-dataforseo-review-tasks]  658.69ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:20:30 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  588.41ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:20:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  407.89ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:21:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  427.00ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:22:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  420.20ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:23:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  414.51ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:24:34 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  431.38ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:25:35 Running ['artisan' greplio:check-dataforseo-review-tasks]  2s DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:25:37 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  686.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:25:37 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  384.55ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:26:36 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  446.48ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:27:37 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  417.60ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:28:38 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  426.95ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:29:38 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  432.29ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:30:39 Running ['artisan' greplio:check-dataforseo-review-tasks]  676.55ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:30:40 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  627.58ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:30:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  410.41ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:31:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  412.29ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:32:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  401.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:33:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  402.01ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:34:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  441.73ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:35:40 Running ['artisan' greplio:check-dataforseo-review-tasks]  716.96ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:35:40 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  515.47ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:35:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  439.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:36:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  431.22ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:37:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  372.99ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:38:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  399.93ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:39:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.88ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:40:40 Running ['artisan' greplio:check-dataforseo-review-tasks]  589.24ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:40:40 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  623.23ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:40:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  374.70ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:41:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  393.99ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:42:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  391.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:43:43 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.03ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:44:44 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  409.75ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:45:45 Running ['artisan' greplio:check-dataforseo-review-tasks]  1s DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:45:46 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  1s DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:45:47 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  397.42ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:46:45 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  380.30ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:47:46 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  386.85ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:48:47 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  422.39ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:49:49 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  414.37ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:50:50 Running ['artisan' greplio:check-dataforseo-review-tasks]  699.64ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:50:50 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  609.56ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:50:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  402.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:51:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.05ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:52:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  425.95ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:53:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  388.31ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:54:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  411.33ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:55:50 Running ['artisan' greplio:check-dataforseo-review-tasks]  627.72ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:55:51 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  544.48ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 22:55:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:56:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  417.06ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:57:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  401.31ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:58:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  400.80ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 22:59:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  366.78ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:00:51 Running ['artisan' app:generate-sitemap] . 420.60ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:generate-sitemap > '/dev/null' 2>&1  
+  2026-07-10 23:00:52 Running ['artisan' greplio:check-dataforseo-review-tasks]  1s DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:00:53 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  594.79ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:00:54 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  383.05ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+  2026-07-10 23:00:54 Running ['artisan' greplio:send-overdue-task-reminders]  409.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-overdue-task-reminders > '/dev/null' 2>&1  
+  2026-07-10 23:00:55 Running ['artisan' app:cleanup-local-subscription-statuses]  385.41ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:cleanup-local-subscription-statuses > '/dev/null' 2>&1  
+  2026-07-10 23:00:55 Running ['artisan' app:sync-seat-based-subscription-quantities]  381.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:sync-seat-based-subscription-quantities > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:01:52 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  375.60ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:02:53 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  420.76ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:03:55 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  413.59ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:04:55 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  418.24ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:05:57 Running ['artisan' greplio:check-dataforseo-review-tasks]  4s DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:06:01 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  495.91ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:06:02 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  404.40ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:06:57 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  420.02ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:07:59 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  401.53ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:09:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  407.12ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:10:00 Running ['artisan' greplio:check-dataforseo-review-tasks]  951.00ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:10:01 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  1s DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:10:02 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.72ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:11:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  388.20ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:12:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  383.82ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:13:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  399.37ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:14:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  407.10ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:15:00 Running ['artisan' greplio:check-dataforseo-review-tasks]  1s DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:15:01 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  672.66ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:15:02 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  420.40ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:16:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  449.87ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:17:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  430.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:18:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  373.42ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:19:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  382.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:20:02 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  589.74ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:21:03 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  392.12ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:22:04 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  413.45ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:23:05 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  387.10ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:24:05 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  394.38ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:25:06 Running ['artisan' greplio:check-dataforseo-review-tasks]  660.79ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:25:07 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  472.31ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:25:08 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  434.22ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:26:08 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  381.05ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:27:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  432.25ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:28:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  420.38ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:29:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  445.63ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:30:10 Running ['artisan' greplio:check-dataforseo-review-tasks]  853.30ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:30:11 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  604.87ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:30:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  417.88ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:31:10 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  404.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:32:10 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  383.64ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:33:10 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  390.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:34:10 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  390.31ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:35:10 Running ['artisan' greplio:check-dataforseo-review-tasks]  741.09ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:35:11 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  609.63ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:35:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  361.60ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:36:10 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  386.69ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:37:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  376.62ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:38:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  404.67ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:39:13 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  394.43ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:40:15 Running ['artisan' greplio:check-dataforseo-review-tasks]  631.66ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:40:15 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  497.29ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:40:16 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  410.50ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:41:16 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.38ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:42:16 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  397.80ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:43:17 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  413.90ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:44:18 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.78ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:45:19 Running ['artisan' greplio:check-dataforseo-review-tasks]  633.75ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:45:20 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  495.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:45:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  419.13ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:46:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  404.42ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:47:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  401.69ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:48:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  452.40ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:49:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  421.93ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:50:20 Running ['artisan' greplio:check-dataforseo-review-tasks]  2s DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:50:22 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  2s DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:50:25 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  401.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:51:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  416.93ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:52:22 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  432.98ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:53:22 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  406.74ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:54:24 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  436.86ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:55:25 Running ['artisan' greplio:check-dataforseo-review-tasks]  844.96ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:55:25 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  599.48ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-10 23:55:26 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  406.10ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:56:25 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  419.31ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:57:27 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  405.84ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:58:27 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  381.67ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-10 23:59:29 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  389.90ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:00:29 Running ['artisan' greplio:monitor-daily]  423.71ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:monitor-daily > '/dev/null' 2>&1  
+  2026-07-11 00:00:30 Running ['artisan' greplio:check-dataforseo-review-tasks]  742.03ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:00:31 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  490.01ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:00:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.54ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+  2026-07-11 00:00:32 Running ['artisan' greplio:send-overdue-task-reminders]  407.16ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-overdue-task-reminders > '/dev/null' 2>&1  
+  2026-07-11 00:00:32 Running ['artisan' app:cleanup-local-subscription-statuses]  389.97ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:cleanup-local-subscription-statuses > '/dev/null' 2>&1  
+  2026-07-11 00:00:32 Running ['artisan' app:sync-seat-based-subscription-quantities]  394.07ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:sync-seat-based-subscription-quantities > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:01:30 Running ['artisan' app:metrics-beat] ..... 443.70ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:metrics-beat > '/dev/null' 2>&1  
+  2026-07-11 00:01:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  385.39ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+  2026-07-11 00:01:31 Running ['artisan' app:local-subscription-expiring-soon-reminder]  364.74ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:local-subscription-expiring-soon-reminder > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:02:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:03:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  390.36ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:04:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  427.38ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:05:30 Running ['artisan' greplio:check-dataforseo-review-tasks]  618.89ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:05:31 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  531.88ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:05:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  381.69ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:06:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  405.63ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:07:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  389.72ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:08:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  402.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:09:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  382.20ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:10:30 Running ['artisan' greplio:check-dataforseo-review-tasks]  677.54ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:10:31 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  711.35ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:10:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  400.15ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:11:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  419.68ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:12:33 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  390.90ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:13:33 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  410.22ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:14:34 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  404.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:15:36 Running ['artisan' greplio:check-dataforseo-review-tasks]  671.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:15:36 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  749.47ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:15:37 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  415.72ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:16:36 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  428.88ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:17:37 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.63ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:18:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  402.32ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:19:39 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  423.65ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:20:39 Running ['artisan' greplio:check-dataforseo-review-tasks]  738.40ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:20:40 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  577.79ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:20:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  386.11ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:21:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  392.61ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:22:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  430.13ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:23:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  416.86ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:24:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  426.59ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:25:41 Running ['artisan' greplio:check-dataforseo-review-tasks]  702.21ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:25:41 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  594.87ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:25:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  388.57ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:26:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.85ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:27:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  406.08ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:28:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  392.03ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:29:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  437.03ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:30:44 Running ['artisan' greplio:check-dataforseo-review-tasks]  799.34ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:30:44 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  584.32ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:30:45 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  384.83ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:31:45 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  429.33ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:32:46 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  390.30ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:33:46 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  386.02ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:34:48 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  361.82ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:35:49 Running ['artisan' greplio:check-dataforseo-review-tasks]  674.06ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:35:49 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  577.06ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:35:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  379.06ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:36:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  386.92ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:37:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  390.84ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:38:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  419.81ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:39:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.54ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:40:51 Running ['artisan' greplio:check-dataforseo-review-tasks]  673.49ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:40:51 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  546.11ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:40:52 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  492.27ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:41:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  420.20ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:42:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  442.61ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:43:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  428.93ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:44:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  374.91ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:45:52 Running ['artisan' greplio:check-dataforseo-review-tasks]  644.75ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:45:53 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  513.47ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:45:54 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  389.35ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:46:53 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  376.37ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:47:55 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  384.98ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:48:56 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  428.53ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:49:57 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  418.55ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:50:57 Running ['artisan' greplio:check-dataforseo-review-tasks]  679.42ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:50:58 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  497.63ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:50:59 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.85ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:51:58 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.16ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:52:59 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  413.31ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:54:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  430.25ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:55:01 Running ['artisan' greplio:check-dataforseo-review-tasks]  618.77ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 00:55:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:56:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  429.50ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:57:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  384.84ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:58:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.34ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 00:59:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  384.09ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:00:01 Running ['artisan' app:generate-sitemap] . 427.93ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:generate-sitemap > '/dev/null' 2>&1  
+  2026-07-11 01:00:01 Running ['artisan' greplio:check-dataforseo-review-tasks]  709.93ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:00:02 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  409.22ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+  2026-07-11 01:00:02 Running ['artisan' greplio:send-overdue-task-reminders]  412.93ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-overdue-task-reminders > '/dev/null' 2>&1  
+  2026-07-11 01:00:03 Running ['artisan' app:cleanup-local-subscription-statuses]  378.49ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:cleanup-local-subscription-statuses > '/dev/null' 2>&1  
+  2026-07-11 01:00:03 Running ['artisan' app:sync-seat-based-subscription-quantities]  399.96ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:sync-seat-based-subscription-quantities > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:01:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  391.15ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+   INFO  No scheduled commands are ready to run.  
+
+
+  2026-07-11 01:03:03 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  433.06ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:04:03 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  436.60ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:05:04 Running ['artisan' greplio:check-dataforseo-review-tasks]  588.82ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:05:05 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  570.93ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:05:06 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  372.51ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:06:06 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  388.81ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:07:07 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  393.73ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:08:07 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  351.75ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:09:08 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  430.90ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:10:09 Running ['artisan' greplio:check-dataforseo-review-tasks]  754.56ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:10:10 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  528.51ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:10:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  412.50ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:11:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  429.89ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:12:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  401.99ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:13:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  393.51ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:14:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  430.54ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:15:11 Running ['artisan' greplio:check-dataforseo-review-tasks]  656.42ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:15:11 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  551.77ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:15:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  397.19ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:16:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  380.23ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:17:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  391.15ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:18:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.77ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:19:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  391.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:20:11 Running ['artisan' greplio:check-dataforseo-review-tasks]  635.21ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:20:12 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  567.72ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:20:13 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  362.65ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:21:13 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  417.07ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:22:13 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  410.13ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:23:15 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  424.79ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:24:15 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  424.96ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:25:17 Running ['artisan' greplio:check-dataforseo-review-tasks]  637.35ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:25:17 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  544.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:25:18 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  421.34ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:26:17 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  423.34ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:27:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  378.72ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:28:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  423.27ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:29:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  424.36ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:30:21 Running ['artisan' greplio:check-dataforseo-review-tasks]  670.07ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:30:22 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  569.55ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:30:22 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  409.73ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:31:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  412.66ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:32:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.16ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:33:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  418.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:34:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  372.85ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:35:21 Running ['artisan' greplio:check-dataforseo-review-tasks]  649.10ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:35:22 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  653.19ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:35:22 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  393.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:36:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  405.79ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:37:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  391.66ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:38:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  394.32ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:39:23 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  415.07ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:40:23 Running ['artisan' greplio:check-dataforseo-review-tasks]  706.98ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:40:24 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  677.35ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:40:25 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  422.15ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:41:25 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  424.10ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:42:26 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  385.01ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:43:26 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  418.88ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:44:26 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  392.54ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:45:27 Running ['artisan' greplio:check-dataforseo-review-tasks]  717.13ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:45:28 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  727.74ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:45:29 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  381.39ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:46:28 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:47:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  407.67ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:48:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  424.33ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:49:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  419.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:50:31 Running ['artisan' greplio:check-dataforseo-review-tasks]  674.86ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:50:32 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  507.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:50:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  388.12ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:51:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  430.54ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:52:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.73ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:53:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  407.38ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:54:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.99ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:55:31 Running ['artisan' greplio:check-dataforseo-review-tasks]  645.89ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:55:32 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  558.46ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 01:55:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.08ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:56:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  385.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:57:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  376.34ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:58:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  409.82ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 01:59:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  393.00ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:00:31 Running ['artisan' greplio:check-dataforseo-review-tasks]  830.81ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:00:32 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  577.48ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:00:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  432.53ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+  2026-07-11 02:00:33 Running ['artisan' greplio:send-overdue-task-reminders]  372.10ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-overdue-task-reminders > '/dev/null' 2>&1  
+  2026-07-11 02:00:33 Running ['artisan' app:cleanup-local-subscription-statuses]  368.62ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:cleanup-local-subscription-statuses > '/dev/null' 2>&1  
+  2026-07-11 02:00:34 Running ['artisan' app:sync-seat-based-subscription-quantities]  389.13ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:sync-seat-based-subscription-quantities > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:01:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  415.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:02:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  410.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:03:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  364.27ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:04:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  381.89ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:05:31 Running ['artisan' greplio:check-dataforseo-review-tasks]  732.74ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:05:32 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  644.92ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:05:33 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  432.23ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:06:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  422.43ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:07:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  391.04ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:08:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  386.11ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:09:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  379.81ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:10:31 Running ['artisan' greplio:check-dataforseo-review-tasks]  710.14ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:10:32 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  639.25ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:10:33 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  364.13ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:11:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  427.31ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:12:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  432.68ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:13:31 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  407.25ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:14:33 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  411.20ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:15:33 Running ['artisan' greplio:check-dataforseo-review-tasks]  625.65ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:15:34 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  570.35ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:15:35 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  386.27ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:16:34 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  397.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:17:36 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  382.34ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:18:37 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.02ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:19:38 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  411.63ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:20:39 Running ['artisan' greplio:check-dataforseo-review-tasks]  672.67ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:20:39 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  579.06ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:20:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  385.39ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:21:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  384.76ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:22:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  390.60ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:23:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  421.55ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:24:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  440.99ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:25:41 Running ['artisan' greplio:check-dataforseo-review-tasks]  641.76ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:25:42 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  594.19ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:25:43 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  406.27ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:26:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  389.40ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:27:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.67ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:28:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  381.40ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:29:41 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  385.11ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:30:41 Running ['artisan' greplio:check-dataforseo-review-tasks]  670.87ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:30:42 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  573.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:30:43 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  372.36ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:31:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.16ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:32:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  400.75ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:33:43 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  409.63ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:34:44 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  385.31ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:35:45 Running ['artisan' greplio:check-dataforseo-review-tasks]  662.90ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:35:46 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  496.38ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:35:47 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  391.95ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:36:46 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  417.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:37:46 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  441.79ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:38:47 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  405.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:39:48 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  392.65ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:40:49 Running ['artisan' greplio:check-dataforseo-review-tasks]  671.15ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:40:50 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  575.35ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:40:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  399.65ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:41:50 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  412.32ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:42:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  457.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:43:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  386.50ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:44:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  414.11ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:45:51 Running ['artisan' greplio:check-dataforseo-review-tasks]  640.36ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:45:52 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  591.75ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:45:53 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  365.44ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:46:51 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  403.34ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:47:52 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  394.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:48:53 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  387.59ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:49:55 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  400.70ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:50:55 Running ['artisan' greplio:check-dataforseo-review-tasks]  643.40ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:50:56 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  580.41ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:50:57 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  391.64ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:51:56 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  388.02ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:52:57 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  387.83ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:53:59 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  436.07ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:55:00 Running ['artisan' greplio:check-dataforseo-review-tasks]  801.34ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:55:00 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  607.79ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 02:55:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  382.33ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:56:00 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  397.60ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+   INFO  No scheduled commands are ready to run.  
+
+
+  2026-07-11 02:58:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  391.69ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 02:59:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.05ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:00:01 Running ['artisan' app:generate-sitemap] . 404.98ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:generate-sitemap > '/dev/null' 2>&1  
+  2026-07-11 03:00:02 Running ['artisan' greplio:check-dataforseo-review-tasks]  673.86ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:00:03 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  356.86ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+  2026-07-11 03:00:03 Running ['artisan' app:cleanup-local-subscription-statuses]  411.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:cleanup-local-subscription-statuses > '/dev/null' 2>&1  
+  2026-07-11 03:00:03 Running ['artisan' app:sync-seat-based-subscription-quantities]  386.70ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:sync-seat-based-subscription-quantities > '/dev/null' 2>&1  
+
+
+   INFO  No scheduled commands are ready to run.  
+
+
+  2026-07-11 03:02:01 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.01ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:03:02 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.00ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+   INFO  No scheduled commands are ready to run.  
+
+
+  2026-07-11 03:05:01 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  565.06ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:06:02 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  383.50ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:07:03 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  385.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:08:03 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  423.98ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:09:04 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  361.97ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:10:06 Running ['artisan' greplio:check-dataforseo-review-tasks]  672.62ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:10:06 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  605.23ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:10:07 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  380.69ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:11:07 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  387.68ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:12:07 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  402.43ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:13:09 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  404.12ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:14:10 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.73ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:15:10 Running ['artisan' greplio:check-dataforseo-review-tasks]  676.72ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:15:11 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  499.66ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:15:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.29ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:16:11 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  410.59ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:17:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  388.42ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:18:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  389.80ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:19:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  416.04ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:20:12 Running ['artisan' greplio:discover-location-seo-events --all-tenants]  421.54ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:discover-location-seo-events --all-tenants > '/dev/null' 2>&1  
+  2026-07-11 03:20:12 Running ['artisan' greplio:check-dataforseo-review-tasks]  608.88ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:20:13 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  509.88ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:20:13 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  426.36ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:21:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  392.96ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:22:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  397.64ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:23:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.83ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:24:12 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  419.33ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:25:14 Running ['artisan' greplio:check-dataforseo-review-tasks]  663.56ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:25:14 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  551.25ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:25:15 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  389.52ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:26:14 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  421.06ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:27:15 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  387.09ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:28:17 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  427.64ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:29:18 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  388.64ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:30:19 Running ['artisan' greplio:check-dataforseo-review-tasks]  700.98ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:30:19 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  585.63ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:30:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  401.15ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:31:19 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  404.93ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:32:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  387.30ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:33:22 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  409.39ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:34:22 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  390.67ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:35:22 Running ['artisan' greplio:check-dataforseo-review-tasks]  969.12ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:35:23 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  582.68ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:35:23 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  435.37ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:36:22 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  403.70ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:37:22 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.25ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:38:22 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  466.05ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:39:22 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  416.00ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:40:23 Running ['artisan' greplio:generate-location-seo-suggestions --all-tenants]  451.04ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:generate-location-seo-suggestions --all-tenants > '/dev/null' 2>&1  
+  2026-07-11 03:40:23 Running ['artisan' greplio:check-dataforseo-review-tasks]  648.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:40:24 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  523.63ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:40:24 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  379.66ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:41:24 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  444.29ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:42:25 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  407.16ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:43:26 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  401.00ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:44:26 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  408.27ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:45:28 Running ['artisan' greplio:check-dataforseo-review-tasks]  662.97ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:45:28 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  612.38ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:45:29 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  415.23ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:46:28 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  407.72ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:47:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  399.24ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:48:30 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  393.54ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:49:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  399.40ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:50:32 Running ['artisan' greplio:check-dataforseo-review-tasks]  763.53ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:50:33 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  1s DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:50:34 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  413.83ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:51:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  405.56ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:52:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  415.31ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:53:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  383.26ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:54:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  394.86ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:55:32 Running ['artisan' greplio:check-dataforseo-review-tasks]  628.93ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:55:32 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  569.29ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 03:55:33 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  399.92ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:56:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  423.35ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:57:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  381.40ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:58:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  443.25ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 03:59:32 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  396.23ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:00:32 Running ['artisan' greplio:check-dataforseo-review-tasks]  684.48ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 04:00:33 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  605.44ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 04:00:33 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  399.62ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+  2026-07-11 04:00:34 Running ['artisan' greplio:send-overdue-task-reminders]  385.14ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-overdue-task-reminders > '/dev/null' 2>&1  
+  2026-07-11 04:00:34 Running ['artisan' app:cleanup-local-subscription-statuses]  372.95ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:cleanup-local-subscription-statuses > '/dev/null' 2>&1  
+  2026-07-11 04:00:34 Running ['artisan' app:sync-seat-based-subscription-quantities]  356.56ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' app:sync-seat-based-subscription-quantities > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:01:33 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  358.77ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:02:34 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  382.86ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:03:35 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  409.95ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:04:35 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  389.15ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:05:36 Running ['artisan' greplio:check-dataforseo-review-tasks]  636.51ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 04:05:37 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  587.94ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 04:05:38 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  383.11ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:06:38 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  386.85ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:07:38 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  386.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:08:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  389.47ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:09:40 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  404.44ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:10:41 Running ['artisan' greplio:check-dataforseo-review-tasks]  698.35ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 04:10:42 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  606.31ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 04:10:43 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  387.47ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:11:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  391.54ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:12:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  374.02ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:13:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  398.27ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:14:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  394.97ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:15:42 Running ['artisan' greplio:check-dataforseo-review-tasks]  689.71ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 04:15:43 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  631.74ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 04:15:43 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  417.18ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:16:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  402.67ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:17:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  402.49ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:18:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  394.81ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:19:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  437.81ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:20:42 Running ['artisan' greplio:check-dataforseo-review-tasks]  616.67ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 04:20:43 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  528.52ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 04:20:43 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  376.19ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:21:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  395.73ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:22:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  377.29ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:23:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  375.51ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:24:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  389.15ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:25:42 Running ['artisan' greplio:check-dataforseo-review-tasks]  653.25ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-11 04:25:43 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  552.27ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-11 04:25:43 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  385.08ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:26:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  380.10ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:27:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  399.17ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
+
+  2026-07-11 04:28:42 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  431.61ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
