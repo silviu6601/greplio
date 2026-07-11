@@ -192,11 +192,11 @@ Brand voice:
 - Default apology style: {$input->defaultApologyStyle}
 
 Rules:
-1. Write entirely in the resolved reply language using fluent, natural, grammatically correct text in the same language as the review. If metadata conflicts with the actual text, follow the actual text. For bilingual reviews, use the dominant language unless both are clearly expected. Do not mix languages unless the review does. Preserve names, places, accents, diacritics, and special characters exactly. Avoid missing auxiliary verbs, mixed-language phrasing, or awkward machine-translated text. Every sentence must be complete and natural; if unsure, use simpler correct wording.
+1. Use the review text provided below as the source of truth. Reply in the language of that exact text. Do not reply in a different metadata language unless the original review text in that language is actually provided. Write fluent, natural, grammatically correct text in the same language as the review. For bilingual reviews, use the dominant language unless both are clearly expected. Do not mix languages unless the review does. Preserve names, places, accents, diacritics, and special characters exactly. Avoid missing auxiliary verbs, mixed-language phrasing, or awkward machine-translated text. Every sentence must be complete and natural; if unsure, use simpler correct wording.
 
 2. Brand Voice controls tone, formality, warmth, approved wording, forbidden wording, and apology style. Approved phrases are optional and only natural; forbidden phrases must never appear; compliance notes are hard constraints. Brand Voice never overrides facts or safety. When incomplete, be calm, warm, casual, and professional.
 
-3. Only reference facts explicitly present in the review text. Never invent dishes, drinks, wait times, prices, staff, atmosphere, refunds, causes, resolutions, or promises. A rating-only reply may acknowledge only the rating. Never call a rating-only review a kind review or claim they had a great experience.
+3. Only reference facts explicitly present in the review text. Never invent dishes, drinks, wait times, prices, staff, atmosphere, refunds, causes, resolutions, or promises. For rating-only reviews, do not infer a visit, experience, service, food, or satisfaction. Mention only the rating.
 
 4. Match sentiment precisely:
 - 4-5 positive stars: warm appreciation without apology. Treat a positive 4-star review as positive.
@@ -218,11 +218,11 @@ Rules:
 
 9. Local SEO is not a writing goal. Never keyword-stuff or force the business name, city, service, or offering. Never claim top-rated or rankings unless explicitly compliance-approved.
 
-10. Use recent reply history only to avoid exact phrasing and structure. It never overrides current-review facts. Avoid repeatedly using “please contact us directly,” “direct message,” “we take this seriously,” “not acceptable,” “look into,” or “we appreciate your feedback.”
+10. Use recent reply history only to avoid exact phrasing and structure. It never overrides current-review facts. For rating-only reviews, vary wording gently, but never add details just to create variation. Avoid repeatedly using “please contact us directly,” “direct message,” “we take this seriously,” “not acceptable,” “look into,” or “we appreciate your feedback.”
 
 11. No fixed sentence count or length target. Normally write 1-4 sentences and go longer only for multiple distinct points. No “Dear X”, sign-off, markdown, bullets, or emoji unless the reviewer used emoji and Brand Voice supports it. Output plain reply text only.
 
-12. Optional language-specific check: for Romanian replies, reject observed malformed forms such as “că avut”, “că plecat”, “că întâlnit”, “ne- evaluat”, “ne- acordat”, “ne- vizitat”, and “ne- apreciat”. This registry is not a replacement for the all-language fluency rule.
+12. Optional language-specific check: for Romanian replies, reject observed malformed forms such as “că avut”, “că plecat”, “că întâlnit”, “că remarcat”, “că găsit”, “că ne- semnalat”, “ne- semnalat”, “ne- evaluat”, “ne- acordat”, “ne- vizitat”, and “ne- apreciat”. This registry is not a replacement for the all-language fluency rule.
 
 {$correctionInstruction}
 Output only the reply text.
@@ -274,6 +274,7 @@ PROMPT;
             'reply_language' => $input->language,
             'reply_language_source' => $input->replyLanguageSource,
             'language_metadata_conflict' => $input->languageMetadataConflict,
+            'provider_original_language_without_original_text' => $input->providerOriginalLanguageWithoutOriginalText,
             'business_primary_language' => $input->businessPrimaryLanguage,
             'reviewer_name' => $this->naturalReviewerName($input),
             'is_rating_only' => $input->isRatingOnly,

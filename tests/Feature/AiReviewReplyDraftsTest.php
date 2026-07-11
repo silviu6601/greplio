@@ -215,7 +215,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->enableAi();
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::sequence()
-                ->push(['output_text' => 'Ne bucurăm că avut o experiență bună, că plecat sătul și că ne- evaluat, ne- acordat timp și ne- vizitat.'])
+                ->push(['output_text' => 'Ne bucurăm că avut o experiență bună, că plecat sătul, că remarcat ospitalitatea, că găsit totul bine și că ne- semnalat problema, ne- evaluat, ne- acordat timp, ne- vizitat și ne- apreciat.'])
                 ->push(['output_text' => 'Mulțumim pentru recenzie. Ne bucurăm că experiența a fost plăcută.']),
         ]);
         $result = $this->analysisResult([
@@ -229,7 +229,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        foreach (['că avut', 'că plecat', 'ne- evaluat', 'ne- acordat', 'ne- vizitat'] as $brokenForm) {
+        foreach (['că avut', 'că plecat', 'că remarcat', 'că găsit', 'că ne- semnalat', 'ne- semnalat', 'ne- evaluat', 'ne- acordat', 'ne- vizitat', 'ne- apreciat'] as $brokenForm) {
             $this->assertStringNotContainsString($brokenForm, $draft->draft_text);
         }
         $this->assertSame('A', $draft->generation_source_label);
@@ -842,6 +842,95 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertStringNotContainsString('ne- vizitat', $draft->draft_text);
     }
 
+    public function test_original_french_text_is_the_text_sent_to_ai(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Merci pour votre avis. Nous l’apprécions beaucoup.',
+            ]),
+        ]);
+        $result = $this->analysisResult(['detected_language' => 'en'], [
+            'rating' => 5,
+            'review_text' => 'Excellent food and service.',
+            'original_review_text' => 'Excellente cuisine et excellent service.',
+            'original_language' => 'fr',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('fr', $draft->language);
+        $this->assertSame('original_review_text', $draft->metadata['reply_language_source']);
+        $this->assertSame('Excellente cuisine et excellent service.', $draft->metadata['text_used_for_reply']);
+        Http::assertSent(function (Request $request): bool {
+            $input = json_decode((string) $request->data()['input'], true, 512, JSON_THROW_ON_ERROR);
+
+            return $input['text_used_for_reply'] === 'Excellente cuisine et excellent service.'
+                && $input['reply_language'] === 'fr';
+        });
+    }
+
+    public function test_repeated_rating_only_reply_is_rewritten_once_and_remains_ai_source(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push(['output_text' => 'Thank you for the five-star rating—we appreciate it.'])
+                ->push(['output_text' => 'Thanks for the five stars. We appreciate your support.']),
+        ]);
+        $result = $this->analysisResult(['sentiment' => 'positive'], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+            'original_language' => null,
+        ]);
+        $previousReview = Review::factory()->create([
+            'tenant_id' => $result->tenant_id,
+            'location_id' => $result->location_id,
+        ]);
+        ReviewReplyDraft::factory()->create([
+            'review_id' => $previousReview->id,
+            'draft_text' => 'Thank you for the five-star rating—we appreciate it.',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertSame('Thanks for the five stars. We appreciate your support.', $draft->draft_text);
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $request): bool => str_contains((string) $request['instructions'], 'Rewrite this rating-only reply with the same meaning'));
+    }
+
+    public function test_repeated_rating_only_retry_uses_local_variant_only_when_retry_still_repeats(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the five-star rating—we appreciate it.',
+            ]),
+        ]);
+        $result = $this->analysisResult(['sentiment' => 'positive'], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+            'original_language' => null,
+        ]);
+        $previousReview = Review::factory()->create([
+            'tenant_id' => $result->tenant_id,
+            'location_id' => $result->location_id,
+        ]);
+        ReviewReplyDraft::factory()->create([
+            'review_id' => $previousReview->id,
+            'draft_text' => 'Thank you for the five-star rating—we appreciate it.',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('F', $draft->generation_source_label);
+        $this->assertNotSame('Thank you for the five-star rating—we appreciate it.', $draft->draft_text);
+        Http::assertSentCount(2);
+    }
+
     public function test_rating_only_ai_draft_falls_back_when_service_is_only_category_inference(): void
     {
         $this->enableAi();
@@ -871,11 +960,11 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertSame('openai_v2', $draft->source);
-        $this->assertFalse($draft->metadata['fallback_used']);
+        $this->assertSame('rule_based_v1', $draft->source);
+        $this->assertTrue($draft->metadata['fallback_used']);
         $this->assertNull($draft->metadata['failure_reason']);
-        $this->assertNull($draft->metadata['fallback_reason']);
-        $this->assertStringContainsString('service', strtolower($draft->draft_text));
+        $this->assertSame('openai_rating_only_invented_details', $draft->metadata['fallback_reason']);
+        $this->assertStringNotContainsString('service', strtolower($draft->draft_text));
     }
 
     public function test_ai_draft_falls_back_when_cocktail_is_not_grounded(): void

@@ -175,6 +175,27 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             ->assertSuccessful();
     }
 
+    public function test_audit_grounds_singular_plural_and_service_concepts_in_text_used_for_reply(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $grounded = $this->lowQualityDraft($tenant->id, $location->id, [
+            'draft_text' => 'Thank you for mentioning the cocktails and service.',
+            'metadata' => ['text_used_for_reply' => 'Great cocktail and attentive waiter.'],
+        ]);
+        $grounded->review->update(['review_text' => 'Translated text without those concepts.']);
+        $invented = $this->lowQualityDraft($tenant->id, $location->id, [
+            'draft_text' => 'Thank you. We appreciate the service.',
+            'metadata' => ['text_used_for_reply' => 'Great location.'],
+        ]);
+
+        $this->artisan('greplio:audit-review-reply-quality', ['--tenant' => $tenant->id])
+            ->expectsOutputToContain('review_id='.$invented->review_id.' | problem=possible_invented_detail:service')
+            ->doesntExpectOutputToContain('review_id='.$grounded->review_id.' | problem=possible_invented_detail:cocktail')
+            ->doesntExpectOutputToContain('review_id='.$grounded->review_id.' | problem=possible_invented_detail:service')
+            ->assertSuccessful();
+    }
+
     public function test_regeneration_only_failing_quality_skips_published_and_manual_replies(): void
     {
         $tenant = $this->createTenant();

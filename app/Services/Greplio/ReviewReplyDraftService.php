@@ -34,6 +34,17 @@ use Throwable;
 class ReviewReplyDraftService
 {
     /**
+     * @var array<string, array<int, string>>
+     */
+    private array $knownBadLanguagePatterns = [
+        'ro' => [
+            '/\bcă\s+(?:avut|plecat|întâlnit|intalnit|remarcat|găsit|gasit)\b/ui',
+            '/\bcă\s+ne-(?=\s|$)/ui',
+            '/\bne-\s*(?:semnalat|evaluat|acordat|vizitat|apreciat)\b/ui',
+        ],
+    ];
+
+    /**
      * @var array<int, string>
      */
     private array $blockedPhrases = [
@@ -719,6 +730,8 @@ class ReviewReplyDraftService
         $aiAttempted = $providerAttempted;
         $providerSucceeded = false;
         $languageQualityRetryUsed = false;
+        $ratingOnlyRepetitionRetryUsed = false;
+        $ratingOnlyLocalVariantUsed = false;
         $languageQualityFlags = $this->emptyLanguageQualityFlags();
         $qualityRetrySucceeded = false;
         $failureDiagnostics = $this->safeFailureDiagnostics(null);
@@ -776,7 +789,40 @@ class ReviewReplyDraftService
                 $qualityRetrySucceeded = true;
             }
 
-            $providerSucceeded = true;
+            if ($input->isRatingOnly && $this->isNearDuplicateForLocation($draftText, $review)) {
+                $ratingOnlyRepetitionRetryUsed = true;
+                $result = $provider->generate($input->withRewriteInstruction(
+                    "Rewrite this rating-only reply with the same meaning in {$input->language}, but use different wording from the recent replies. Keep it short, natural, and do not invent any experience details.",
+                    $languageQualityRetryUsed ? 3 : 2,
+                ));
+                $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
+                $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
+                $correctedLanguageQualityFlags = $this->languageQualityFlags($draftText, $input);
+
+                if ($safetyFailure !== null || in_array(true, $correctedLanguageQualityFlags, true)) {
+                    throw new OpenAiReviewReplyGenerationException(
+                        fallbackReason: $safetyFailure ?? 'openai_rating_only_rewrite_failed',
+                        safeMessage: 'AI rating-only rewrite failed the final quality check.',
+                    );
+                }
+
+                if ($this->isNearDuplicateForLocation($draftText, $review)) {
+                    $ratingOnlyLocalVariantUsed = true;
+                    $draftText = $this->ratingOnlyFallbackVariant($input);
+                    $result = new ReviewReplyGenerationResult(
+                        draftText: $draftText,
+                        provider: 'rule_based_v1',
+                        model: null,
+                        promptVersion: (string) ($input->aiPromptVersion ?: 'simple-v1'),
+                        safetyFlags: ['requires_manual_approval'],
+                        metadata: ['max_output_tokens' => null, 'attempts' => 1],
+                    );
+                } else {
+                    $qualityRetrySucceeded = true;
+                }
+            }
+
+            $providerSucceeded = $result->provider !== 'rule_based_v1';
         } catch (Throwable $exception) {
             $failureDiagnostics = $this->safeFailureDiagnostics($exception);
 
@@ -822,12 +868,17 @@ class ReviewReplyDraftService
                 'fallback_used' => $fallbackUsed,
                 'generation_source' => $providerSucceeded ? 'ai' : 'fallback',
                 'failure_reason' => null,
-                'fallback_reason' => $fallbackUsed ? $failureDiagnostics['failure_reason'] : null,
+                'fallback_reason' => $ratingOnlyLocalVariantUsed
+                    ? 'rating_only_repetition_after_retry'
+                    : ($fallbackUsed ? $failureDiagnostics['failure_reason'] : null),
                 'validation_failed_reason' => null,
                 'provider_error_type' => $failureDiagnostics['openai_error_type'],
-                'generation_attempt_count' => $languageQualityRetryUsed
-                    ? 2
-                    : max(1, (int) ($result->metadata['attempts'] ?? $failureDiagnostics['openai_attempts'] ?? 1)),
+                'generation_attempt_count' => $ratingOnlyRepetitionRetryUsed
+                    ? ($languageQualityRetryUsed ? 3 : 2)
+                    : ($languageQualityRetryUsed
+                        ? 2
+                        : max(1, (int) ($result->metadata['attempts'] ?? $failureDiagnostics['openai_attempts'] ?? 1))
+                    ),
                 'openai_status' => $failureDiagnostics['openai_status'],
                 'openai_error_code' => $failureDiagnostics['openai_error_code'],
                 'openai_error_type' => $failureDiagnostics['openai_error_type'],
@@ -852,6 +903,8 @@ class ReviewReplyDraftService
                 'reply_language' => $input->language,
                 'reply_language_source' => $input->replyLanguageSource,
                 'language_metadata_conflict' => $input->languageMetadataConflict,
+                'provider_original_language_without_original_text' => $input->providerOriginalLanguageWithoutOriginalText,
+                'text_used_for_reply' => $input->textUsedForReply,
                 'requires_human_escalation' => $input->requiresHumanEscalation,
                 'escalation_reason' => $input->escalationReason,
                 'brand_voice_applied' => $brandVoice !== null,
@@ -881,6 +934,14 @@ class ReviewReplyDraftService
             return 'openai_unsafe_response';
         }
 
+        if ($input->isRatingOnly && preg_match('/\b(?:experience|visit(?:ed)?|service|food|wait(?:ing)?(?: time)?|atmosphere|cocktails?|drinks?|enjoyed|satisfied|satisfaction)\b/i', $draftText) === 1) {
+            return 'openai_rating_only_invented_details';
+        }
+
+        if ($input->isRatingOnly && filled($input->reviewerName) && str_contains(Str::lower($draftText), Str::lower((string) $input->reviewerName))) {
+            return 'openai_rating_only_used_reviewer_name';
+        }
+
         return null;
     }
 
@@ -906,16 +967,20 @@ class ReviewReplyDraftService
     private function languageQualityFlags(string $draftText, ReviewReplyGenerationInput $input): array
     {
         $expectedLanguage = $this->reviewReplyLanguageResolver->normalizeLocale($input->language ?? $input->originalLanguage);
+        $knownBadPatterns = $expectedLanguage === null ? [] : ($this->knownBadLanguagePatterns[$expectedLanguage] ?? []);
+        $knownBadMatches = collect($knownBadPatterns)->contains(
+            fn (string $pattern): bool => preg_match($pattern, $draftText) === 1,
+        );
         $romanianMissingAuxiliary = $expectedLanguage === 'ro'
-            && preg_match('/\bcă\s+(?:avut|plecat|întâlnit|intalnit)\b/ui', $draftText) === 1;
+            && preg_match('/\bcă\s+(?:avut|plecat|întâlnit|intalnit|remarcat|găsit|gasit)\b/ui', $draftText) === 1;
         $romanianBrokenNeHyphen = $expectedLanguage === 'ro'
-            && preg_match('/\bne-\s+(?:evaluat|acordat|vizitat|apreciat)\b/ui', $draftText) === 1;
+            && preg_match('/\bne-\s*(?:semnalat|evaluat|acordat|vizitat|apreciat)\b/ui', $draftText) === 1;
         $englishFallbackInNonEnglishReply = $expectedLanguage !== null
             && $expectedLanguage !== 'en'
             && preg_match('/\b(?:thank you for (?:your|the) (?:review|feedback)|thanks for (?:your|the) (?:review|feedback)|we are (?:glad|sorry))\b/i', $draftText) === 1;
 
         return [
-            'language_quality_obvious_broken_grammar' => $romanianMissingAuxiliary || $romanianBrokenNeHyphen,
+            'language_quality_obvious_broken_grammar' => $knownBadMatches,
             'language_quality_mixed_language' => $englishFallbackInNonEnglishReply || $this->hasLanguageMismatch($draftText, $input),
             'language_quality_corrupted_diacritics' => preg_match('/\b(?i:Ber\s+ria|Ia\s+i|Mul\s+umim)\b|�|Ã.|Â./u', $draftText) === 1
                 || $this->hasDiacriticsPreservationIssue($draftText, $input->preserveTerms),
@@ -1025,8 +1090,8 @@ class ReviewReplyDraftService
                 'seo_terms' => [],
             ]
             : $this->reviewReplySeoContextService->contextFor($review->location, $analysisResult, $review);
-        $detailSupport = $this->supportedReplyDetails($review, $analysisResult);
-        $hasWrittenReview = $this->hasWrittenReview($review);
+        $detailSupport = $this->supportedReplyDetails($review, $analysisResult, $languageResolution->textUsedForReply);
+        $hasWrittenReview = $this->hasWrittenReview($review, $languageResolution->textUsedForReply);
         $filteredTopics = $this->filterGroundedReplyTerms($analysisResult?->topics ?? [], $detailSupport['grounding_text'], $detailSupport['highlight_text']);
         $filteredComplaintCategories = $this->filterGroundedReplyTerms($analysisResult?->complaint_categories ?? [], $detailSupport['grounding_text'], $detailSupport['highlight_text']);
         $filteredPraiseCategories = $this->filterGroundedReplyTerms($analysisResult?->praise_categories ?? [], $detailSupport['grounding_text'], $detailSupport['highlight_text']);
@@ -1113,6 +1178,7 @@ class ReviewReplyDraftService
             textUsedForReply: $this->safeText($languageResolution->textUsedForReply) ?? '',
             replyLanguageSource: $languageResolution->replyLanguageSource,
             languageMetadataConflict: $languageResolution->languageMetadataConflict,
+            providerOriginalLanguageWithoutOriginalText: $languageResolution->providerOriginalLanguageWithoutOriginalText,
             isRatingOnly: $languageResolution->isRatingOnly,
             businessPrimaryLanguage: $languageResolution->isRatingOnly ? $languageResolution->replyLanguage : null,
             publicContactMethod: null,
@@ -1324,9 +1390,9 @@ class ReviewReplyDraftService
         return trim(Str::limit($value, 1200, ''));
     }
 
-    private function hasWrittenReview(Review $review): bool
+    private function hasWrittenReview(Review $review, ?string $textUsedForReply = null): bool
     {
-        $text = trim((string) ($review->review_text ?: $review->original_review_text ?: ''));
+        $text = trim((string) ($textUsedForReply ?? $this->reviewReplyLanguageResolver->resolve($review)->textUsedForReply));
 
         if ($text === '') {
             return false;
@@ -1622,8 +1688,7 @@ class ReviewReplyDraftService
     private function allowedGroundingContext(ReviewReplyGenerationInput $input): array
     {
         $values = array_merge([
-            $input->reviewText,
-            $input->originalReviewText,
+            $input->textUsedForReply,
             $input->businessName,
             $input->locationName,
             $input->city,
@@ -1889,12 +1954,9 @@ class ReviewReplyDraftService
     /**
      * @return array{all: array<int, string>, positive: array<int, string>, negative: array<int, string>, grounding_text: string, highlight_text: string}
      */
-    private function supportedReplyDetails(Review $review, ?ReviewAnalysisResult $analysisResult): array
+    private function supportedReplyDetails(Review $review, ?ReviewAnalysisResult $analysisResult, ?string $textUsedForReply = null): array
     {
-        $groundingText = $this->normalizedWordsText(implode(' ', array_filter([
-            $review->review_text,
-            $review->original_review_text,
-        ])));
+        $groundingText = $this->normalizedWordsText($textUsedForReply ?? $this->reviewReplyLanguageResolver->resolve($review, $analysisResult)->textUsedForReply);
         $highlightText = $this->normalizedWordsText(implode(' ', $this->flattenStringValues($analysisResult?->review_highlights ?? [])));
         $positive = array_merge(
             $this->highlightTermsByAssessment($analysisResult?->review_highlights ?? [], ['positive']),
@@ -2422,6 +2484,41 @@ class ReviewReplyDraftService
         };
     }
 
+    private function ratingOnlyFallbackVariant(ReviewReplyGenerationInput $input): string
+    {
+        $language = strtolower((string) ($input->language ?? 'en'));
+        $rating = (int) ($input->rating ?? 0);
+        $variants = match (true) {
+            str_starts_with($language, 'ro') && $rating >= 5 => ['Vă mulțumim pentru cele 5 stele. Apreciem susținerea dumneavoastră.', 'Suntem recunoscători pentru evaluarea de 5 stele.'],
+            str_starts_with($language, 'ro') && $rating === 4 => ['Vă mulțumim pentru cele 4 stele. Apreciem feedbackul dumneavoastră.', 'Apreciem evaluarea de 4 stele. Vă mulțumim.'],
+            str_starts_with($language, 'ro') => ['Vă mulțumim pentru evaluare. Dacă doriți să ne spuneți mai multe, am aprecia ocazia să înțelegem ce s-a întâmplat.'],
+            str_starts_with($language, 'es') && $rating >= 5 => ['Gracias por las cinco estrellas. Agradecemos su apoyo.', 'Agradecemos mucho la calificación de cinco estrellas.'],
+            str_starts_with($language, 'es') && $rating === 4 => ['Gracias por las cuatro estrellas. Agradecemos sus comentarios.'],
+            str_starts_with($language, 'fr') && $rating >= 5 => ['Merci pour les cinq étoiles. Votre soutien nous est précieux.', 'Nous vous remercions pour cette note de cinq étoiles.'],
+            str_starts_with($language, 'fr') && $rating === 4 => ['Merci pour les quatre étoiles. Nous apprécions votre retour.'],
+            str_starts_with($language, 'de') && $rating >= 5 => ['Vielen Dank für die fünf Sterne. Wir schätzen Ihre Unterstützung.', 'Wir freuen uns über die Fünf-Sterne-Bewertung. Vielen Dank.'],
+            str_starts_with($language, 'de') && $rating === 4 => ['Vielen Dank für die vier Sterne. Wir schätzen Ihr Feedback.'],
+            str_starts_with($language, 'it') && $rating >= 5 => ['Grazie per le cinque stelle. Apprezziamo il tuo supporto.', 'Siamo grati per la valutazione di cinque stelle.'],
+            str_starts_with($language, 'it') && $rating === 4 => ['Grazie per le quattro stelle. Apprezziamo il tuo feedback.'],
+            str_starts_with($language, 'pt') && $rating >= 5 => ['Obrigado pelas cinco estrelas. Agradecemos o seu apoio.', 'Agradecemos muito a avaliação de cinco estrelas.'],
+            str_starts_with($language, 'pt') && $rating === 4 => ['Obrigado pelas quatro estrelas. Agradecemos o seu feedback.'],
+            preg_match('/^(?:es|fr|de|it|pt)/', $language) === 1 => [$this->ratingOnlyFallback($rating, substr($language, 0, 2))],
+            $rating >= 5 => ['Thanks for the five stars. We appreciate your support.', "We're grateful for the five-star rating."],
+            $rating === 4 => ['Thanks for the four stars. We appreciate your feedback.', "We're grateful for the four-star rating."],
+            default => ["Thank you for the rating. If you're open to sharing more, we'd appreciate the chance to understand what happened."],
+        };
+
+        foreach ($variants as $variant) {
+            if (! collect($input->recentReplyHistory)->contains(
+                fn (string $recent): bool => $this->normalizedDuplicateText($recent) === $this->normalizedDuplicateText($variant),
+            )) {
+                return $variant;
+            }
+        }
+
+        return $variants[array_key_last($variants)];
+    }
+
     /**
      * @return array<int, string>
      */
@@ -2552,6 +2649,8 @@ class ReviewReplyDraftService
             'reply_language' => $generationMetadata['reply_language'],
             'reply_language_source' => $generationMetadata['reply_language_source'],
             'language_metadata_conflict' => $generationMetadata['language_metadata_conflict'],
+            'provider_original_language_without_original_text' => $generationMetadata['provider_original_language_without_original_text'],
+            'text_used_for_reply' => $generationMetadata['text_used_for_reply'],
             'requires_human_escalation' => $generationMetadata['requires_human_escalation'],
             'escalation_reason' => $generationMetadata['escalation_reason'],
             'brand_voice_applied' => $generationMetadata['brand_voice_applied'],

@@ -430,6 +430,12 @@ class ReviewReplyQualityEvaluator
             }
         }
 
+        foreach (['experience', 'visit', 'visited', 'satisfaction', 'enjoyed'] as $term) {
+            if ($this->containsExactTerm($reply, $term)) {
+                return true;
+            }
+        }
+
         return false;
     }
 

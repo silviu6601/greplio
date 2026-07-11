@@ -1124,6 +1124,24 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $this->assertSame('en', $draft->language);
         $this->assertSame('review_text_inferred', $draft->metadata['reply_language_source']);
         $this->assertTrue($draft->metadata['language_metadata_conflict']);
+        $this->assertTrue($draft->metadata['provider_original_language_without_original_text']);
+    }
+
+    public function test_english_review_text_wins_when_portuguese_original_text_is_missing(): void
+    {
+        $result = $this->analysisResult(['detected_language' => 'pt'], [
+            'review_text' => 'The food and service were excellent.',
+            'original_review_text' => null,
+            'original_language' => 'pt',
+            'provider_review_language' => 'pt',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('en', $draft->language);
+        $this->assertSame('review_text_inferred', $draft->metadata['reply_language_source']);
+        $this->assertTrue($draft->metadata['language_metadata_conflict']);
+        $this->assertTrue($draft->metadata['provider_original_language_without_original_text']);
     }
 
     public function test_no_external_api_calls_are_made(): void

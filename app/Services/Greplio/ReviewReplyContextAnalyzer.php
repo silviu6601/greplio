@@ -40,7 +40,7 @@ class ReviewReplyContextAnalyzer
     {
         $review->loadMissing('location');
 
-        $text = trim((string) ($review->review_text ?: $review->original_review_text ?: ''));
+        $text = $this->reviewReplyLanguageResolver->resolve($review, $analysisResult)->textUsedForReply;
         $ratingOnly = $text === '';
         $expectedLanguage = $this->reviewReplyLanguageResolver->expectedLanguage($review, $analysisResult, $text);
         $groundedTopics = $this->groundedTopics($text, $analysisResult, $detailSupport);

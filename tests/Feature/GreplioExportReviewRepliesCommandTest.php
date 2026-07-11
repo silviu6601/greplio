@@ -118,6 +118,37 @@ class GreplioExportReviewRepliesCommandTest extends FeatureTest
         $this->assertSame("Mulțumim, cu drag!\nVă așteptăm.", $row['suggested_reply']);
     }
 
+    public function test_export_includes_original_and_exact_reply_source_text(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_text' => 'Excellent service.',
+            'original_review_text' => 'Excellent service en français.',
+            'original_language' => 'fr',
+        ]);
+        ReviewReplyDraft::factory()->create([
+            'review_id' => $review->id,
+            'metadata' => [
+                'generation_source' => 'ai',
+                'provider_attempted' => true,
+                'provider_succeeded' => true,
+                'text_used_for_reply' => 'Excellent service en français.',
+                'reply_language_source' => 'original_review_text',
+            ],
+        ]);
+
+        $this->artisan('greplio:export-review-replies', ['--tenant' => $tenant->id])->assertSuccessful();
+
+        $row = json_decode(trim(Storage::disk('local')->get($this->onlyExportPath('jsonl'))), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('Excellent service en français.', $row['original_review_text']);
+        $this->assertSame('Excellent service en français.', $row['text_used_for_reply']);
+        $this->assertSame('original_review_text', $row['text_used_for_reply_source']);
+        $this->assertFalse($row['provider_original_language_without_original_text']);
+    }
+
     public function test_default_limit_exports_only_the_newest_200_reviews(): void
     {
         $tenant = $this->createTenant();

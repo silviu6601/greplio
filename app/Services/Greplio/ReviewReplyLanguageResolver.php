@@ -129,19 +129,32 @@ class ReviewReplyLanguageResolver
             $review->displayed_review_text_language,
             $analysisResult?->detected_language,
         ]);
+        $providerOriginalLanguage = $this->firstLanguage([
+            $review->original_language,
+            $review->provider_review_language,
+        ]);
 
         if ($originalText !== '') {
             $inferred = $this->detectDominantLanguage($originalText);
-            $language = $this->normalizeLocale($review->original_language) ?? $inferred ?? $metadataLanguage ?? 'en';
+            $declaredOriginalLanguage = $this->normalizeLocale($review->original_language);
+            $language = $inferred ?? $declaredOriginalLanguage ?? 'en';
 
-            return new ReviewReplyLanguageResolution($originalText, $language, 'original_review_text', $inferred !== null && $metadataLanguage !== null && $inferred !== $metadataLanguage, false);
+            return new ReviewReplyLanguageResolution($originalText, $language, 'original_review_text', $inferred !== null && $declaredOriginalLanguage !== null && $inferred !== $declaredOriginalLanguage, false);
         }
 
         if ($reviewText !== '') {
             $inferred = $this->detectDominantLanguage($reviewText);
-            $language = $inferred ?? $metadataLanguage ?? $this->businessDefaultLanguage($review) ?? 'en';
+            $language = $inferred ?? 'en';
+            $providerOriginalLanguageWithoutOriginalText = $providerOriginalLanguage !== null;
 
-            return new ReviewReplyLanguageResolution($reviewText, $language, 'review_text_inferred', $inferred !== null && $metadataLanguage !== null && $inferred !== $metadataLanguage, false);
+            return new ReviewReplyLanguageResolution(
+                $reviewText,
+                $language,
+                'review_text_inferred',
+                $metadataLanguage !== null && $language !== $metadataLanguage,
+                false,
+                $providerOriginalLanguageWithoutOriginalText,
+            );
         }
 
         $defaultLanguage = $this->businessDefaultLanguage($review);
@@ -242,7 +255,11 @@ class ReviewReplyLanguageResolver
             return 'el';
         }
 
-        $normalized = ' '.Str::lower($text).' ';
+        $normalized = ' '.Str::of($text)
+            ->lower()
+            ->replaceMatches('/[^\p{L}\p{N}]+/u', ' ')
+            ->squish()
+            ->toString().' ';
         $scores = [];
 
         foreach ($this->languageSignals as $language => $signals) {
@@ -261,7 +278,7 @@ class ReviewReplyLanguageResolver
         $topScore = $scores[$topLanguage] ?? 0;
         $runnerUpScore = count($scores) > 1 ? array_values($scores)[1] : 0;
 
-        if ($topScore < 2 || $topScore === $runnerUpScore) {
+        if ($topScore < 1 || $topScore === $runnerUpScore) {
             return null;
         }
 

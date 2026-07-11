@@ -29,10 +29,14 @@ class GreplioExportReviewRepliesCommand extends Command
         'reviewer_name',
         'rating',
         'review_text',
+        'original_review_text',
+        'text_used_for_reply',
+        'text_used_for_reply_source',
         'review_language',
         'reply_language',
         'reply_language_source',
         'language_metadata_conflict',
+        'provider_original_language_without_original_text',
         'provider_review_language',
         'original_review_language',
         'provider_text_was_translated',
@@ -196,7 +200,7 @@ class GreplioExportReviewRepliesCommand extends Command
         $query = Review::query()
             ->select([
                 'id', 'tenant_id', 'location_id', 'provider_slug', 'external_review_id',
-                'reviewer_name', 'rating', 'review_text', 'original_language', 'displayed_review_text_language',
+                'reviewer_name', 'rating', 'review_text', 'original_review_text', 'original_language', 'displayed_review_text_language',
                 'provider_review_language', 'provider_text_was_translated', 'reply_language', 'reply_language_source',
                 'language_metadata_conflict', 'reviewed_at',
                 'owner_reply_text', 'owner_answer', 'original_owner_answer', 'owner_replied_at', 'owner_answered_at',
@@ -234,6 +238,8 @@ class GreplioExportReviewRepliesCommand extends Command
         $ownerReplyText = $review->owner_answer ?: $review->owner_reply_text ?: $review->original_owner_answer;
         $hasOwnerReply = $review->has_owner_answer || $review->is_answered || filled($ownerReplyText);
         $generationSource = $draft?->resolvedGenerationSource();
+        $textUsedForReply = filled($review->original_review_text) ? $review->original_review_text : $review->review_text;
+        $textUsedForReplySource = filled($review->original_review_text) ? 'original_review_text' : 'review_text_inferred';
 
         return [
             'tenant_id' => $review->tenant_id,
@@ -245,10 +251,14 @@ class GreplioExportReviewRepliesCommand extends Command
             'reviewer_name' => $review->reviewer_name,
             'rating' => $review->rating,
             'review_text' => $review->review_text,
+            'original_review_text' => $review->original_review_text,
+            'text_used_for_reply' => data_get($metadata, 'text_used_for_reply', $textUsedForReply),
+            'text_used_for_reply_source' => data_get($metadata, 'reply_language_source', $textUsedForReplySource),
             'review_language' => $review->original_language,
             'reply_language' => data_get($metadata, 'reply_language', $review->reply_language),
             'reply_language_source' => data_get($metadata, 'reply_language_source', $review->reply_language_source),
             'language_metadata_conflict' => (bool) data_get($metadata, 'language_metadata_conflict', $review->language_metadata_conflict),
+            'provider_original_language_without_original_text' => (bool) data_get($metadata, 'provider_original_language_without_original_text', blank($review->original_review_text) && filled($review->original_language ?: $review->provider_review_language)),
             'provider_review_language' => $review->provider_review_language,
             'original_review_language' => $review->original_language,
             'provider_text_was_translated' => $review->provider_text_was_translated,

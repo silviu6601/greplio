@@ -10,5 +10,6 @@ readonly class ReviewReplyLanguageResolution
         public string $replyLanguageSource,
         public bool $languageMetadataConflict,
         public bool $isRatingOnly,
+        public bool $providerOriginalLanguageWithoutOriginalText = false,
     ) {}
 }

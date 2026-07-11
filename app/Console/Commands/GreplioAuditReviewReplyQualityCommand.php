@@ -149,12 +149,31 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             $problems[] = 'escalation_review_missing_reply';
         }
 
-        $reviewText = Str::lower((string) ($draft->review?->review_text ?: $draft->review?->original_review_text));
+        $reviewText = Str::lower((string) data_get(
+            $draft->metadata,
+            'text_used_for_reply',
+            filled($draft->review?->original_review_text) ? $draft->review?->original_review_text : $draft->review?->review_text,
+        ));
         $replyText = Str::lower((string) $draft->draft_text);
 
-        foreach (['cocktails', 'music', 'views', 'service', 'price', 'wait time'] as $term) {
-            if (str_contains($replyText, $term) && ! str_contains($reviewText, $term)) {
-                $problems[] = 'possible_invented_detail:'.$term;
+        $conceptGroups = [
+            'cocktail' => ['cocktail', 'cocktails', 'drink', 'drinks'],
+            'service' => ['service', 'staff', 'waiter', 'waiters', 'server', 'servers', 'host', 'hosts', 'attentive'],
+            'reservation' => ['reservation', 'reservations', 'booking', 'bookings', 'table', 'tables', 'seating', 'entry', 'line'],
+            'music' => ['music'],
+            'view' => ['view', 'views'],
+            'price' => ['price', 'prices', 'pricing', 'cost'],
+            'wait time' => ['wait time', 'waiting time', 'wait', 'waiting', 'delay', 'line', 'queue'],
+            'food' => ['food', 'meal', 'meals', 'dish', 'dishes'],
+            'atmosphere' => ['atmosphere', 'ambience', 'ambiance', 'vibe'],
+        ];
+
+        foreach ($conceptGroups as $label => $terms) {
+            $replyMentionsConcept = collect($terms)->contains(fn (string $term): bool => $this->containsWordOrPhrase($replyText, $term));
+            $reviewGroundsConcept = collect($terms)->contains(fn (string $term): bool => $this->containsWordOrPhrase($reviewText, $term));
+
+            if ($replyMentionsConcept && ! $reviewGroundsConcept) {
+                $problems[] = 'possible_invented_detail:'.$label;
             }
         }
 
@@ -172,5 +191,10 @@ class GreplioAuditReviewReplyQualityCommand extends Command
         }
 
         return array_values(array_unique($problems));
+    }
+
+    private function containsWordOrPhrase(string $text, string $term): bool
+    {
+        return preg_match('/(?<![\p{L}\p{N}])'.preg_quote($term, '/').'(?![\p{L}\p{N}])/ui', $text) === 1;
     }
 }
