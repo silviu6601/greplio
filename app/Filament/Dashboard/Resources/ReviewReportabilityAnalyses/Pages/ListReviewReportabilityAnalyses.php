@@ -17,25 +17,22 @@ use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListReviewReportabilityAnalyses extends ListRecords
 {
     protected static string $resource = ReviewReportabilityAnalysisResource::class;
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
         $snapshot = app(GooglePolicyValidationService::class)->currentSnapshot();
         $threshold = app(AiReplySettingsResolver::class)->resolve(Filament::getTenant())->requireApprovalForRatingLte ?? 3;
-        $policy = $snapshot['policy_source_status'] === 'static_fallback'
-            ? __('Google policy checked: fallback category pack. Refresh policy cache to verify against latest Google guidance.')
-            : __('Google policy checked: current cached policy data.');
 
-        return __('Find reviews that may match Google’s report categories. Negative or disputed reviews are not always removable.')
-            .' '.__('Google removes reviews only when they violate policy. Customer disputes, harsh opinions, or complaints about service usually require a response, not a report.')
-            .' '.__('Default review queue uses your Brand Voice approval threshold: ratings at or below :threshold stars.', ['threshold' => $threshold])
-            .' '.__('Showing reviews rated :threshold stars or below, plus any review with possible Google policy signals.', ['threshold' => $threshold])
-            .' '.$policy;
+        return view('filament.dashboard.review-reportability.header', [
+            'threshold' => $threshold,
+            'usesFallbackPolicyPack' => $snapshot['policy_source_status'] === 'static_fallback',
+        ]);
     }
 
     protected function getHeaderActions(): array

@@ -85,9 +85,13 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->sortable(),
                 TextColumn::make('recommended_policy_category')
                     ->label(__('Google Report Category'))
-                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->googleReportCategoryDescription())
+                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->validGoogleReportCategory() === null
+                        ? __('No matching Google report category')
+                        : $record->googleReportCategoryDescription())
                     ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->googleReportCategoryLabel())
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->validGoogleReportCategory() === null
+                        ? __('No matching category')
+                        : $record->googleReportCategoryLabel())
                     ->sortable(),
                 TextColumn::make('evidence_snippets')
                     ->label(__('Evidence'))
@@ -97,7 +101,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->label(__('Confidence'))
                     ->badge()
                     ->state(fn (ReviewReportabilityAnalysis $record): string => $record->validGoogleReportCategory() === null
-                        ? __('Not applicable — owner review')
+                        ? __('Owner review')
                         : self::optionLabel(ReviewReportabilityConfidence::options(), $record->confidence_level).' / '.$record->confidence_score.'%')
                     ->color(fn (ReviewReportabilityAnalysis $record): string => self::confidenceColor($record->confidence_level))
                     ->sortable(),

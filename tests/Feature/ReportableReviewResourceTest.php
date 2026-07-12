@@ -16,18 +16,19 @@ class ReportableReviewResourceTest extends FeatureTest
     {
         $resourceSource = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
         $listSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewReportabilityAnalyses/Pages/ListReviewReportabilityAnalyses.php'));
+        $headerSource = file_get_contents(resource_path('views/filament/dashboard/review-reportability/header.blade.php'));
         $viewSource = file_get_contents(resource_path('views/filament/dashboard/review-reportability/details.blade.php'));
         $analyzerSource = file_get_contents(app_path('Services/Greplio/ReviewReportability/DeterministicReviewReportabilityAnalyzer.php'));
 
         foreach ([
             'Reportable Reviews',
             'Find reviews that may match Google’s report categories.',
-            'Google policy checked',
-            'current cached policy data',
-            'fallback category pack',
+            'Policy source:',
+            'Live cached',
+            'Fallback pack',
             'Refresh Google policy cache',
         ] as $expected) {
-            $this->assertStringContainsString($expected, $listSource.$resourceSource);
+            $this->assertStringContainsString($expected, $listSource.$resourceSource.$headerSource);
         }
 
         foreach ([

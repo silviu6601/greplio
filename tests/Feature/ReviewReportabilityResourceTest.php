@@ -5,12 +5,17 @@ namespace Tests\Feature;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages\ListReviewReportabilityAnalyses;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Models\AiReplySetting;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewReportabilityAnalysis;
+use App\Services\Greplio\GoogleReviewPolicySourceService;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Cache;
+use Livewire\Livewire;
 use ReflectionClass;
 
 class ReviewReportabilityResourceTest extends FeatureTest
@@ -156,6 +161,85 @@ class ReviewReportabilityResourceTest extends FeatureTest
         ] as $unexpected) {
             $this->assertStringNotContainsString($unexpected, $source);
         }
+    }
+
+    public function test_reportable_reviews_header_is_compact_and_uses_brand_voice_threshold_with_fallback_policy_source(): void
+    {
+        Cache::forget('greplio.google_review_policy_sources.v1');
+
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+        AiReplySetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => null,
+            'require_approval_for_rating_lte' => 4,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(ListReviewReportabilityAnalyses::class)
+            ->assertSee('Find reviews that may match Google’s report categories.')
+            ->assertSee('Default queue: ≤ 4 stars')
+            ->assertSee('Policy source: Fallback pack')
+            ->assertSee('Refresh to verify latest Google guidance.')
+            ->assertSee('How this works')
+            ->assertSee('Google removes reviews only when they violate policy. Negative, harsh, or disputed reviews are not always removable.')
+            ->assertSeeHtml('<details class="group text-sm">')
+            ->assertDontSeeHtml('<details open');
+    }
+
+    public function test_reportable_reviews_header_shows_live_cached_policy_source_compactly(): void
+    {
+        Cache::forget('greplio.google_review_policy_sources.v1');
+        Cache::forever('greplio.google_review_policy_sources.v1', collect(app(GoogleReviewPolicySourceService::class)->sources())
+            ->map(fn (array $source): array => array_merge($source, [
+                'last_checked_at' => now()->toISOString(),
+                'metadata' => ['source' => 'official_google_fetch'],
+            ]))
+            ->all());
+
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(ListReviewReportabilityAnalyses::class)
+            ->assertSee('Default queue: ≤ 3 stars')
+            ->assertSee('Policy source: Live cached')
+            ->assertDontSee('Refresh to verify latest Google guidance.');
+    }
+
+    public function test_reportable_reviews_table_uses_compact_owner_review_and_missing_category_labels(): void
+    {
+        Cache::forget('greplio.google_review_policy_sources.v1');
+
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+        $this->reportabilityAnalysis($tenant, [
+            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'recommended_policy_category' => null,
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(ListReviewReportabilityAnalyses::class)
+            ->assertSee('Owner review')
+            ->assertDontSee('Not applicable — owner review')
+            ->assertSee('No matching category')
+            ->assertSee('No matching Google report category');
     }
 
     public function test_original_review_link_uses_safe_url_service_and_resource_excludes_raw_payloads_profiles_and_prompts(): void
