@@ -27,7 +27,7 @@ class GreplioExportReportableReviewsCommandTest extends FeatureTest
         $file = collect(File::glob(storage_path("app/greplio/exports/tenant-{$tenant->id}-reportable-reviews-*.jsonl")))->sortDesc()->first();
         $contents = File::get($file);
 
-        foreach (['report_success_chance', 'valid_google_report_category', 'category_gate_passed', 'category_gate_rejected', 'rejected_category_reason', 'report_note', 'owner_internal_note', 'evidence_quote', 'reportability_guardrail_reason'] as $field) {
+        foreach (['report_success_chance', 'valid_google_report_category', 'category_gate_passed', 'category_gate_rejected', 'rejected_category_reason', 'report_note', 'owner_internal_note', 'evidence_quote', 'reportability_guardrail_reason', 'report_chance_guardrail', 'confidence_score'] as $field) {
             $this->assertStringContainsString($field, $contents);
         }
 

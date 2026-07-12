@@ -138,7 +138,7 @@ class GreplioExportReportableReviewsCommand extends Command
             'reported_manually_at' => $analysis->manually_reported_at?->toISOString(),
             'resolved_at' => $analysis->report_status === 'removed' ? $analysis->updated_at?->toISOString() : null,
             'dismissed_at' => $analysis->report_status === 'no_action' ? $analysis->updated_at?->toISOString() : null,
-            'report_note' => $analysis->canCopyReportNote() ? $analysis->suggested_report_note : null,
+            'report_note' => $analysis->canCopyReportNote() ? ($analysis->augmentedReportNote() ?? $analysis->suggested_report_note) : null,
             'owner_internal_note' => $metadata['owner_internal_note'] ?? null,
             'no_matching_google_category_reason' => $category === null ? ($metadata['no_matching_google_category_reason'] ?? 'No matching Google report category.') : null,
             'policy_cache_status' => $metadata['policy_source_status'] ?? null,
@@ -156,6 +156,7 @@ class GreplioExportReportableReviewsCommand extends Command
             'rejected_category_reason' => $metadata['rejected_category_reason'] ?? null,
             'category_gate_passed' => (bool) ($metadata['category_gate_passed'] ?? false),
             'reportability_guardrail_reason' => $metadata['reportability_guardrail_reason'] ?? null,
+            'report_chance_guardrail' => $analysis->reportChanceGuardrail(),
             'created_at' => $analysis->created_at?->toISOString(),
             'updated_at' => $analysis->updated_at?->toISOString(),
         ];

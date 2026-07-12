@@ -130,7 +130,7 @@
                     <button type="button" class="rounded-md bg-gray-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200" onclick="greplioCopyFromVisibleElement('{{ $reportNoteId }}', '{{ $reportNoteId }}-status')">{{ __('Copy') }}</button>
                 </div>
             </div>
-            <textarea id="{{ $reportNoteId }}" readonly class="min-h-32 w-full rounded-lg border-gray-300 bg-white text-sm text-gray-950 shadow-sm dark:border-white/10 dark:bg-gray-900 dark:text-gray-100">{{ $record->suggested_report_note }}</textarea>
+            <textarea id="{{ $reportNoteId }}" readonly class="min-h-32 w-full rounded-lg border-gray-300 bg-white text-sm text-gray-950 shadow-sm dark:border-white/10 dark:bg-gray-900 dark:text-gray-100">{{ $record->augmentedReportNote() ?? $record->suggested_report_note }}</textarea>
         </section>
     @endif
 

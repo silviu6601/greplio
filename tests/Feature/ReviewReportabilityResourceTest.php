@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
+use App\Constants\ReviewReportSuccessChance;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages\ListReviewReportabilityAnalyses;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
@@ -136,6 +138,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
             "->label(__('Open Original Review'))",
             "->label(__('Copy Report Note'))",
             "->label(__('Report chance'))",
+            'Report chance is an estimate',
             "->label(__('Mark reported manually'))",
             "->label(__('Mark not reportable'))",
             "->label(__('Dismiss / resolved'))",
@@ -192,6 +195,10 @@ class ReviewReportabilityResourceTest extends FeatureTest
             ->assertSee('These reviews may need a public response, but they do not clearly match Google’s report categories.')
             ->assertSee('Google removes reviews only when they violate policy. Negative, harsh, or disputed reviews are not always removable.')
             ->assertSeeHtml('<details class="group text-sm">')
+            ->assertSee('Important note')
+            ->assertSee('Greplio estimates whether a review may match Google')
+            ->assertSee('makes the final decision')
+            ->assertSee('does not guarantee removal')
             ->assertDontSeeHtml('<details open');
     }
 
@@ -217,7 +224,9 @@ class ReviewReportabilityResourceTest extends FeatureTest
         Livewire::test(ListReviewReportabilityAnalyses::class)
             ->assertSee('Default queue: ≤ 3 stars')
             ->assertSee('Policy source: Live cached')
-            ->assertDontSee('Refresh to verify latest Google guidance.');
+            ->assertDontSee('Refresh to verify latest Google guidance.')
+            ->assertSee('Important note')
+            ->assertSee('Google makes the final decision');
     }
 
     public function test_reportable_reviews_table_uses_report_chance_and_missing_category_labels(): void
@@ -272,6 +281,8 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'markNotReportableFromDetails',
             'updateReportStatusFromDetails',
             'reanalyzeFromDetails',
+            'Estimated score',
+            'Guidance',
             'greplio-report-note-',
             'Suggested reply',
         ] as $expected) {
@@ -284,6 +295,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'Evidence',
             'Google report category',
             '<table',
+            'augmentedReportNote',
             'Suggested Manual Report Note',
             'Business workflow',
             'Disclaimer',
@@ -328,6 +340,123 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->assertStringNotContainsString('Google_Service', $resourceSource.$reviewResourceSource);
         $this->assertStringNotContainsString('business.manage', $resourceSource.$reviewResourceSource);
         $this->assertStringNotContainsString('accounts.locations.reviews', $resourceSource.$reviewResourceSource);
+    }
+
+    public function test_report_chance_requires_valid_category_and_evidence(): void
+    {
+        $tenant = $this->createTenant();
+
+        $noCategoryNoEvidence = $this->reportabilityAnalysis($tenant, [
+            'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            'recommended_policy_category' => null,
+            'evidence_snippets' => [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE],
+            'suggested_report_note' => null,
+            'metadata' => ['category_gate_passed' => false],
+        ]);
+        $this->assertSame(ReviewReportSuccessChance::NONE, $noCategoryNoEvidence->reportSuccessChance());
+
+        $valid = $this->reportabilityAnalysis($tenant, [
+            'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            'recommended_policy_category' => GoogleReviewReportCategory::LOW_QUALITY_INFORMATION,
+            'evidence_snippets' => ['Off-topic or promotional.'],
+            'suggested_report_note' => 'This review may match Google\'s Low quality information category because it contains: \'Off-topic or promotional.\'',
+            'metadata' => ['category_gate_passed' => true],
+        ]);
+        $this->assertSame(ReviewReportSuccessChance::HIGH, $valid->reportSuccessChance());
+
+        $missingEvidence = $this->reportabilityAnalysis($tenant, [
+            'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            'recommended_policy_category' => GoogleReviewReportCategory::LOW_QUALITY_INFORMATION,
+            'evidence_snippets' => [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE],
+            'suggested_report_note' => 'A note.',
+            'metadata' => ['category_gate_passed' => true],
+        ]);
+        $this->assertSame(ReviewReportSuccessChance::NONE, $missingEvidence->reportSuccessChance());
+
+        $missingNote = $this->reportabilityAnalysis($tenant, [
+            'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            'recommended_policy_category' => GoogleReviewReportCategory::LOW_QUALITY_INFORMATION,
+            'evidence_snippets' => ['Off-topic or promotional.'],
+            'suggested_report_note' => null,
+            'metadata' => ['category_gate_passed' => true],
+        ]);
+        $this->assertSame(ReviewReportSuccessChance::NONE, $missingNote->reportSuccessChance());
+    }
+
+    public function test_report_chance_tooltip_is_estimate_not_guarantee(): void
+    {
+        $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
+        $headerSource = file_get_contents(resource_path('views/filament/dashboard/review-reportability/header.blade.php'));
+
+        $this->assertStringContainsString('Report chance is an estimate, not a guarantee.', $source);
+        $this->assertStringContainsString('Google makes the final decision', $headerSource);
+        $this->assertStringContainsString('Reporting a review does not guarantee removal', $headerSource);
+    }
+
+    public function test_no_guaranteed_removal_wording_appears(): void
+    {
+        $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
+        $viewSource = file_get_contents(resource_path('views/filament/dashboard/review-reportability/details.blade.php'));
+        $headerSource = file_get_contents(resource_path('views/filament/dashboard/review-reportability/header.blade.php'));
+
+        $allSources = $source.$viewSource.$headerSource;
+
+        $this->assertStringNotContainsString('guaranteed removal', $allSources);
+        $this->assertStringNotContainsString('Guaranteed removal', $allSources);
+    }
+
+    public function test_copy_report_note_hidden_when_chance_is_none(): void
+    {
+        $tenant = $this->createTenant();
+
+        $none = $this->reportabilityAnalysis($tenant, [
+            'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
+            'recommended_policy_category' => null,
+            'suggested_report_note' => 'Some note',
+            'metadata' => ['category_gate_passed' => false],
+        ]);
+        $this->assertFalse($none->canCopyReportNote());
+        $this->assertSame(ReviewReportSuccessChance::NONE, $none->reportSuccessChance());
+        $this->assertNull($none->augmentedReportNote());
+    }
+
+    public function test_report_note_includes_cautious_final_decision_wording(): void
+    {
+        $tenant = $this->createTenant();
+
+        $valid = $this->reportabilityAnalysis($tenant, [
+            'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            'recommended_policy_category' => GoogleReviewReportCategory::LOW_QUALITY_INFORMATION,
+            'evidence_snippets' => ['Off-topic or promotional.'],
+            'suggested_report_note' => 'This review may match Google\'s Low quality information category because it contains: \'Off-topic.\'',
+            'metadata' => ['category_gate_passed' => true],
+        ]);
+
+        $note = $valid->augmentedReportNote();
+        $this->assertNotNull($note);
+        $this->assertStringContainsString('Google makes the final removal decision.', (string) $note);
+    }
+
+    public function test_very_low_report_note_includes_low_confidence_wording(): void
+    {
+        $tenant = $this->createTenant();
+
+        $veryLow = $this->reportabilityAnalysis($tenant, [
+            'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
+            'recommended_policy_category' => GoogleReviewReportCategory::LOW_QUALITY_INFORMATION,
+            'evidence_snippets' => ['Customer dispute or allegation.'],
+            'suggested_report_note' => 'This review may match Google\'s Low quality information category because it contains: \'evidence.\'',
+            'metadata' => [
+                'category_gate_passed' => true,
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+            ],
+        ]);
+
+        $note = $veryLow->augmentedReportNote();
+        $this->assertNotNull($note);
+        $this->assertStringContainsString('Google makes the final removal decision.', (string) $note);
+        $this->assertStringContainsString('low-confidence report candidate', (string) $note);
+        $this->assertStringContainsString('Google may decline removal', (string) $note);
     }
 
     private function reportabilityAnalysis($tenant, array $overrides = []): ReviewReportabilityAnalysis

@@ -99,6 +99,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->firstCustomerEvidenceSnippet()),
                 TextColumn::make('report_success_chance')
                     ->label(__('Report chance'))
+                    ->tooltip(__('Report chance is an estimate, not a guarantee.'))
                     ->badge()
                     ->state(fn (ReviewReportabilityAnalysis $record): string => $record->reportSuccessChanceLabel())
                     ->color(fn (ReviewReportabilityAnalysis $record): string => self::reportChanceColor($record->reportSuccessChance())),
@@ -501,7 +502,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->content(fn (ReviewReportabilityAnalysis $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
                         'elementId' => self::reportNoteElementId($record),
                         'label' => __('Suggested Manual Report Note'),
-                        'text' => (string) $record->suggested_report_note,
+                        'text' => (string) ($record->augmentedReportNote() ?? $record->suggested_report_note),
                     ])->render())),
             ])
             ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
@@ -653,6 +654,10 @@ class ReviewReportabilityAnalysisResource extends Resource
             ['label' => __('Google report category'), 'value' => $record->googleReportCategoryLabel()],
             ['label' => __('Category description'), 'value' => $record->googleReportCategoryDescription()],
             ['label' => __('Report chance'), 'value' => $record->reportSuccessChanceLabel(), 'badge' => self::reportChanceColor($record->reportSuccessChance())],
+            ['label' => __('Estimated score'), 'value' => $record->validGoogleReportCategory() !== null && $record->confidence_score > 0
+                ? $record->confidence_score.'/100'
+                : '-'],
+            ['label' => __('Guidance'), 'value' => $record->reportChanceGuardrail()],
             ['label' => __('Recommended action'), 'value' => (string) ($record->metadata['recommended_action'] ?? '-')],
             ['label' => __('Why this may/may not be reportable'), 'value' => (string) ($record->metadata['why_not'] ?? '-')],
             ['label' => __('Google policy checked'), 'value' => ($record->metadata['policy_source_status'] ?? null) === 'static_fallback'

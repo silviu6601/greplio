@@ -55,6 +55,10 @@ class ReviewReportabilityAnalysis extends Model
 
     public const FALLBACK_EVIDENCE = 'No clear Google policy evidence found.';
 
+    public const REPORT_NOTE_FINAL_DECISION = 'Google makes the final removal decision.';
+
+    public const REPORT_NOTE_LOW_CONFIDENCE_CAVEAT = 'This is a low-confidence report candidate because the review also appears to describe a customer experience. Google may decline removal.';
+
     private const INTERNAL_EVIDENCE_VALUES = [
         'repeated_generic_text',
         'suspected_spam',
@@ -154,7 +158,12 @@ class ReviewReportabilityAnalysis extends Model
             return $storedChance;
         }
 
-        if ($this->validGoogleReportCategory() === null) {
+        $hasCategory = $this->validGoogleReportCategory() !== null;
+        $gatePassed = (bool) ($this->metadata['category_gate_passed'] ?? false);
+        $hasEvidence = $this->firstCustomerEvidenceSnippet() !== self::FALLBACK_EVIDENCE;
+        $hasReportNote = filled($this->suggested_report_note);
+
+        if (! $hasCategory || ! $gatePassed || ! $hasEvidence || ! $hasReportNote) {
             return ReviewReportSuccessChance::NONE;
         }
 
@@ -168,6 +177,42 @@ class ReviewReportabilityAnalysis extends Model
     public function reportSuccessChanceLabel(): string
     {
         return ReviewReportSuccessChance::options()[$this->reportSuccessChance()];
+    }
+
+    public function reportChanceGuardrail(): string
+    {
+        $chance = $this->reportSuccessChance();
+
+        return match ($chance) {
+            ReviewReportSuccessChance::HIGH, ReviewReportSuccessChance::MEDIUM => __('Google still makes the final decision.'),
+            ReviewReportSuccessChance::LOW, ReviewReportSuccessChance::VERY_LOW => __('Google may decline removal because this review also appears to describe a customer experience.'),
+            default => __('No clear Google report path was found.'),
+        };
+    }
+
+    public function augmentedReportNote(): ?string
+    {
+        if (! filled($this->suggested_report_note)) {
+            return null;
+        }
+
+        $chance = $this->reportSuccessChance();
+
+        if ($chance === ReviewReportSuccessChance::NONE) {
+            return null;
+        }
+
+        $note = (string) $this->suggested_report_note;
+
+        if (! str_ends_with($note, self::REPORT_NOTE_FINAL_DECISION)) {
+            $note .= ' '.self::REPORT_NOTE_FINAL_DECISION;
+        }
+
+        if ($chance === ReviewReportSuccessChance::VERY_LOW && ! str_contains($note, self::REPORT_NOTE_LOW_CONFIDENCE_CAVEAT)) {
+            $note .= ' '.self::REPORT_NOTE_LOW_CONFIDENCE_CAVEAT;
+        }
+
+        return $note;
     }
 
     public function canCopyReportNote(): bool

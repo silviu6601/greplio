@@ -26,6 +26,11 @@
                 <li><span class="font-medium">{{ __('Insufficient evidence:') }}</span> {{ __('reviews without enough visible policy evidence.') }}</li>
                 <li><span class="font-medium">{{ __('Not reportable:') }}</span> {{ __('normal feedback, complaints, opinions, or rating-only reviews without policy evidence.') }}</li>
             </ul>
+
+            <div class="mt-3 rounded-md bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-500/10 dark:text-sky-100">
+                <p class="font-semibold">{{ __('Important note') }}</p>
+                <p class="mt-1">{{ __('Greplio estimates whether a review may match Google\'s report categories. Google makes the final decision. Reporting a review does not guarantee removal, and Greplio is not responsible for Google\'s decision or the outcome of a report.') }}</p>
+            </div>
         </div>
     </details>
 </div>
