@@ -649,8 +649,8 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringContainsString('Category Description', $reportabilitySource);
         $this->assertStringContainsString('Manual Status', $reportabilitySource);
         $this->assertStringContainsString('Tracks whether your team has reported or resolved this item.', $reportabilitySource);
-        $this->assertStringContainsString('Likely reportable', $reportabilitySource);
-        $this->assertStringContainsString('Possibly reportable', $reportabilitySource);
+        $this->assertStringContainsString('Report now', $reportabilitySource);
+        $this->assertStringContainsString('Inspect before reporting', $reportabilitySource);
         $this->assertStringContainsString('Human review', $reportabilitySource);
         $this->assertStringContainsString('Not reported', $reportabilitySource);
         $this->assertStringContainsString('Needs follow-up', $reportabilitySource);

@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Constants\ReviewReportabilityCategory;
+use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReviewReportabilityConfidence;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
@@ -36,14 +36,14 @@ class ReviewReportabilityAnalysisFactory extends Factory
             'policy_source_version' => 'bundled:factory',
             'rating' => 1,
             'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
-            'recommended_policy_category' => ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM,
+            'recommended_policy_category' => GoogleReviewReportCategory::LOW_QUALITY_INFORMATION,
             'confidence_score' => 55,
             'confidence_level' => ReviewReportabilityConfidence::MEDIUM,
             'evidence_snippets' => ['No concrete experience described.'],
             'matched_signals' => ['generic_low_rating_text'],
             'missing_evidence' => ['Order or visit records.'],
-            'recommended_google_reason' => 'Spam or fake engagement',
-            'suggested_report_note' => 'This review may not describe a genuine customer experience.',
+            'recommended_google_reason' => 'Low quality information',
+            'suggested_report_note' => 'This review appears to match Google’s Low quality information report category because it contains: ‘No concrete experience described.’ Please review under that category.',
             'suggested_public_response' => 'We take feedback seriously and would welcome more details so our team can investigate.',
             'owner_action_checklist' => ['Check customer records.', 'Capture relevant context before reporting.'],
             'disclaimer' => 'Greplio does not report this review automatically. Google decides whether a review violates policy.',

@@ -3,6 +3,7 @@
 namespace App\Services\Greplio\ReviewReportability;
 
 use App\Models\Review;
+use App\Services\Greplio\AiReplySettingsResolver;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -12,19 +13,25 @@ use Throwable;
 
 class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerInterface
 {
+    public function __construct(
+        private AiReplySettingsResolver $settingsResolver,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $context
      * @return array<string, mixed>
      */
     public function analyze(Review $review, array $context = []): array
     {
-        if (! $this->isConfigured()) {
+        if (! $this->isConfigured($review)) {
             throw new RuntimeException('openai_reportability_not_configured');
         }
 
         $startedAt = microtime(true);
-        $maxOutputTokens = $this->maxOutputTokens();
-        $reasoningEffort = $this->reasoningEffort();
+        $settings = $this->settingsResolver->resolveForReview($review);
+        $model = $settings->model ?? 'gpt-5.6-terra';
+        $maxOutputTokens = $settings->maxOutputTokens;
+        $reasoningEffort = $settings->reasoningEffort ?: 'low';
 
         try {
             $response = Http::withToken($this->apiKey())
@@ -32,11 +39,11 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
                 ->asJson()
                 ->connectTimeout(5)
                 ->timeout(20)
-                ->post($this->endpoint('/responses'), [
-                    'model' => $this->model(),
+                ->post($this->endpoint('/responses'), array_filter([
+                    'model' => $model,
                     'instructions' => $this->instructions(),
                     'input' => json_encode([
-                        'task' => 'Assess whether this low-rating Google review may plausibly violate Google review/content policy. Return JSON only.',
+                        'task' => 'Assess whether this Google review visibly matches a current Google report category. Return JSON only.',
                         'safe_review_context' => $this->safeReviewContext($review),
                         'safe_policy_summaries' => $context['policy_summaries'] ?? [],
                         'google_policy_rule_pack' => $context['policy_rule_pack'] ?? [],
@@ -46,13 +53,13 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
                         'effort' => $reasoningEffort,
                     ],
                     'max_output_tokens' => $maxOutputTokens,
-                ]);
+                ], fn (mixed $value): bool => $value !== null));
         } catch (ConnectionException) {
-            $this->logGeneration($review, $startedAt, $maxOutputTokens, $reasoningEffort, false, 'openai_reportability_network_error');
+            $this->logGeneration($review, $startedAt, $model, $maxOutputTokens, $reasoningEffort, false, 'openai_reportability_network_error');
 
             throw new RuntimeException('openai_reportability_network_error');
         } catch (Throwable) {
-            $this->logGeneration($review, $startedAt, $maxOutputTokens, $reasoningEffort, false, 'openai_reportability_request_failed');
+            $this->logGeneration($review, $startedAt, $model, $maxOutputTokens, $reasoningEffort, false, 'openai_reportability_request_failed');
 
             throw new RuntimeException('openai_reportability_request_failed');
         }
@@ -61,7 +68,7 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
         $payload = is_array($payload) ? $payload : null;
 
         if ($response->failed()) {
-            $this->logGeneration($review, $startedAt, $maxOutputTokens, $reasoningEffort, false, 'openai_reportability_http_'.$response->status(), $payload);
+            $this->logGeneration($review, $startedAt, $model, $maxOutputTokens, $reasoningEffort, false, 'openai_reportability_http_'.$response->status(), $payload);
 
             throw new RuntimeException('openai_reportability_http_'.$response->status());
         }
@@ -70,46 +77,35 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
         $decoded = json_decode($json, true);
 
         if (! is_array($decoded)) {
-            $this->logGeneration($review, $startedAt, $maxOutputTokens, $reasoningEffort, false, 'openai_reportability_invalid_json', $payload);
+            $this->logGeneration($review, $startedAt, $model, $maxOutputTokens, $reasoningEffort, false, 'openai_reportability_invalid_json', $payload);
 
             throw new RuntimeException('openai_reportability_invalid_json');
         }
 
         $decoded['metadata'] = array_merge((array) ($decoded['metadata'] ?? []), [
             'analyzer' => 'openai_v1',
-            'model' => $this->model(),
+            'model' => $model,
+            'reasoning_effort' => $reasoningEffort,
+            'max_output_tokens' => $maxOutputTokens,
         ]);
 
-        $this->logGeneration($review, $startedAt, $maxOutputTokens, $reasoningEffort, true, null, $payload);
+        $this->logGeneration($review, $startedAt, $model, $maxOutputTokens, $reasoningEffort, true, null, $payload);
 
         return $decoded;
     }
 
-    public function isConfigured(): bool
+    public function isConfigured(?Review $review = null): bool
     {
-        return filled($this->apiKey()) && filled($this->model());
+        $model = $review === null
+            ? config('services.greplio.openai_reply_model', 'gpt-5.6-terra')
+            : $this->settingsResolver->resolveForReview($review)->model;
+
+        return filled($this->apiKey()) && filled($model);
     }
 
     private function apiKey(): string
     {
         return (string) config('services.greplio.openai_api_key', config('services.openai.api_key'));
-    }
-
-    private function model(): string
-    {
-        return (string) config('services.greplio.review_reportability_model');
-    }
-
-    public function maxOutputTokens(): int
-    {
-        return max(500, min(1000, (int) config('services.greplio.review_reportability_max_output_tokens', 900)));
-    }
-
-    public function reasoningEffort(): string
-    {
-        $effort = (string) config('services.greplio.review_reportability_reasoning_effort', 'low');
-
-        return in_array($effort, ['minimal', 'low', 'medium'], true) ? $effort : 'low';
     }
 
     private function endpoint(string $path): string
@@ -120,6 +116,7 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
     private function instructions(): string
     {
         return implode("\n", [
+            'You analyze whether a Google review appears to match one of the current Google report categories. You are not deciding whether the business is right. You are not deciding whether the review is fair. You only identify category evidence visible in the review text.',
             'Return only strict JSON with keys: status, google_report_category, confidence_score, confidence_level, evidence_snippets, matched_signals, missing_evidence, recommended_google_reason, suggested_report_note, suggested_public_response, owner_action_checklist, disclaimer.',
             'Allowed status values: not_reportable, insufficient_evidence, needs_human_review, possibly_reportable, likely_reportable.',
             'Allowed google_report_category values: low_quality_information, profanity, harmful, bullying_or_harassment, discrimination_or_hate_speech, personal_information, not_helpful, or null.',
@@ -134,10 +131,10 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
             'Classify personal information only when the review exposes sensitive personal data such as phone, email, home address, payment details, or government identifiers.',
             'Use bullying_or_harassment only when the review personally attacks a specific individual.',
             'Use discrimination_or_hate_speech only when the review attacks a person or group based on protected identity. A discrimination complaint alone is not hate content by the reviewer.',
-            'Use needs_human_review with null google_report_category for serious business accusations such as scam, false advertising, they lied, misleading charges, or event disputes unless an exact Google category clearly applies.',
+            'Use needs_human_review with null google_report_category for serious allegations such as scam, fraud, false advertising, bait and switch, overbooking, stolen money, legal action, discrimination allegations, safety allegations, billing disputes, or event disputes unless an exact Google category clearly applies.',
             'Evidence snippets must be exact review quotes or clear metadata facts. Do not output internal topic labels. If no clear policy evidence exists, use "No clear Google policy evidence found."',
             'When status is not_reportable, insufficient_evidence, or needs_human_review without a matching category, use null for google_report_category and suggested_report_note.',
-            'Only create suggested_report_note for possibly_reportable or likely_reportable reviews with a non-null google_report_category and useful evidence.',
+            'Only create suggested_report_note for possibly_reportable or likely_reportable reviews with a non-null google_report_category and useful evidence. Use: “This review appears to match Google’s [Category] report category because it contains: ‘exact evidence phrase’. Please review under that category.”',
             'Do not include raw provider payloads, profile URLs, images, prompts, secrets, or API keys.',
             'For legal or defamation issues, use status needs_human_review and recommend legal counsel.',
         ]);
@@ -198,12 +195,12 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
     /**
      * @param  array<string, mixed>|null  $payload
      */
-    private function logGeneration(Review $review, float $startedAt, int $maxOutputTokens, string $reasoningEffort, bool $success, ?string $failureReason = null, ?array $payload = null): void
+    private function logGeneration(Review $review, float $startedAt, string $model, ?int $maxOutputTokens, string $reasoningEffort, bool $success, ?string $failureReason = null, ?array $payload = null): void
     {
         $context = [
             'feature' => 'review_reportability',
             'provider' => 'openai',
-            'model' => $this->model(),
+            'model' => $model,
             'tenant_id' => $review->tenant_id,
             'location_id' => $review->location_id,
             'review_id' => $review->id,

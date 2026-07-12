@@ -36,6 +36,8 @@ class ReviewReportabilityCategory
 
     public const NOT_REPORTABLE_NEGATIVE_EXPERIENCE = 'not_reportable_negative_experience';
 
+    public const NOT_HELPFUL = 'not_helpful';
+
     /**
      * @return array<string, string>
      */
@@ -58,6 +60,7 @@ class ReviewReportabilityCategory
             self::MISINFORMATION => __('Misinformation'),
             self::LEGAL_OR_DEFAMATION_REVIEW_NEEDED => __('Legal or defamation review needed'),
             self::NOT_REPORTABLE_NEGATIVE_EXPERIENCE => __('Not reportable negative experience'),
+            self::NOT_HELPFUL => __('Not helpful'),
         ];
     }
 }

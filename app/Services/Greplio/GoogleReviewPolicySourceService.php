@@ -6,12 +6,15 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
 
 class GoogleReviewPolicySourceService
 {
     private const CACHE_KEY = 'greplio.google_review_policy_sources.v1';
+
+    private const CHANGE_LOG_CACHE_KEY = 'greplio.google_review_policy_change_log.v1';
 
     private const STATIC_POLICY_PACK_VERSION = 'static-google-review-policy-pack:v3';
 
@@ -56,6 +59,8 @@ class GoogleReviewPolicySourceService
             'policy_source_status' => $sourceStatus,
             'policy_sources' => collect($sources)->map(fn (array $source): array => Arr::only($source, ['title', 'url', 'source_type', 'last_checked_at', 'version_hash']))->values()->all(),
             'policy_categories' => array_keys($this->safePolicySummaries()),
+            'policy_category_version' => hash('sha256', json_encode(array_keys($this->safePolicySummaries()), JSON_THROW_ON_ERROR)),
+            'fallback_policy_pack_version' => self::STATIC_POLICY_PACK_VERSION,
             'policy_rule_pack' => $this->safePolicyRulePack(),
             'stale' => $sourceStatus === 'stale_cached',
             'fallback' => $sourceStatus === 'static_fallback',
@@ -71,6 +76,8 @@ class GoogleReviewPolicySourceService
      */
     public function refreshOfficialSources(bool $dryRun = false, bool $force = false): array
     {
+        $previousSnapshot = $this->snapshot();
+
         if (! $force && ! $this->refreshEnabled()) {
             $snapshot = $this->snapshot();
 
@@ -132,6 +139,19 @@ class GoogleReviewPolicySourceService
             $warnings[] = 'One or more official Google policy sources could not be refreshed; previous cache or static fallback remains available.';
         }
 
+        if (! $dryRun && $previousSnapshot['policy_snapshot_version'] !== $snapshot['policy_snapshot_version']) {
+            $change = [
+                'previous_policy_version' => $previousSnapshot['policy_snapshot_version'],
+                'policy_version' => $snapshot['policy_snapshot_version'],
+                'policy_category_version' => $snapshot['policy_category_version'],
+                'checked_at' => $snapshot['policy_last_checked_at'],
+                'source_urls' => collect($snapshot['policy_sources'])->pluck('url')->all(),
+                'fallback_policy_pack_version' => self::STATIC_POLICY_PACK_VERSION,
+            ];
+            Cache::forever(self::CHANGE_LOG_CACHE_KEY, collect(Cache::get(self::CHANGE_LOG_CACHE_KEY, []))->prepend($change)->take(20)->values()->all());
+            Log::info('greplio.google_policy.category_pack_changed', $change);
+        }
+
         return [
             'refreshed' => $refreshed,
             'skipped' => false,
@@ -171,6 +191,15 @@ class GoogleReviewPolicySourceService
             ->implode("\n");
 
         return 'google-policy:'.hash('sha256', $hashInput);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function changeLog(): array
+    {
+        return collect(Cache::get(self::CHANGE_LOG_CACHE_KEY, []))
+            ->filter(fn (mixed $item): bool => is_array($item))
+            ->values()
+            ->all();
     }
 
     /**

@@ -134,6 +134,15 @@
         </section>
     @endif
 
+    @if ($record->status === \App\Constants\ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && filled($record->metadata['owner_internal_note'] ?? null))
+        <section class="space-y-2">
+            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Owner/Internal Note') }}</h3>
+            <div class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-950 ring-1 ring-amber-700/20 dark:bg-amber-500/10 dark:text-amber-100 dark:ring-amber-400/30">
+                {{ $record->metadata['owner_internal_note'] }}
+            </div>
+        </section>
+    @endif
+
     <section class="space-y-2">
         <div class="flex items-center justify-between gap-3">
             <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Suggested Public Response') }}</h3>

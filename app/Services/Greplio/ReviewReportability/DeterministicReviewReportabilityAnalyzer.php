@@ -58,9 +58,8 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             'shit',
             'bitch',
             'asshole',
-            'idiot',
-            'moron',
-            'stupid',
+            'f***',
+            'obscene',
         ],
         ReviewReportabilityCategory::HARASSMENT_OR_BULLYING => [
             'kill yourself',
@@ -70,6 +69,9 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             'is a loser',
             'is disgusting',
             'worthless',
+            'is an idiot',
+            'is a moron',
+            'is stupid',
             'threat',
         ],
         ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT => [
@@ -99,6 +101,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             'sell drugs',
             'burn down',
             'how to hurt yourself',
+            'kill yourself',
             'how to make a bomb',
             'graphic violence',
         ],
@@ -132,6 +135,19 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             'false advertising',
             'they lied',
             'misleading cover charge',
+            'fraud',
+            'bait and switch',
+            'stolen money',
+            'stole my money',
+            'legal action',
+            'discriminated against',
+            'unsafe',
+        ],
+        ReviewReportabilityCategory::NOT_HELPFUL => [
+            'no comment',
+            'nothing to say',
+            'whatever',
+            'not sure',
         ],
     ];
 
@@ -238,7 +254,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
     {
         $signals = [];
 
-        if ($review->rating <= 2 && $this->looksRepeated($lowerText)) {
+        if ($this->looksRepeated($lowerText)) {
             $signals[] = [
                 'category' => ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM,
                 'signal' => 'repeated_generic_text',
@@ -277,24 +293,23 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             return null;
         }
 
-        if ($this->onlyWeakRepeatedGenericText($matched)) {
-            return null;
-        }
-
-        if ($this->containsLegalSignal($matched)) {
-            return ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED;
-        }
-
         if ($this->containsPrivacyOrSafetySignal($matched)) {
             foreach ([
                 ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY,
                 ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT,
+                ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT,
+                ReviewReportabilityCategory::PROFANITY_OR_OFFENSIVE_CONTENT,
+                ReviewReportabilityCategory::SEXUALLY_EXPLICIT_CONTENT,
                 ReviewReportabilityCategory::HARASSMENT_OR_BULLYING,
             ] as $priorityCategory) {
                 if (collect($matched)->contains(fn (array $match): bool => $match['category'] === $priorityCategory)) {
                     return $priorityCategory;
                 }
             }
+        }
+
+        if ($this->containsLegalSignal($matched)) {
+            return ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED;
         }
 
         return collect($matched)
@@ -345,9 +360,6 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             ReviewReportabilityCategory::CONFLICT_OF_INTEREST,
             ReviewReportabilityCategory::REGULATED_OR_RESTRICTED_CONTENT,
             ReviewReportabilityCategory::IMPERSONATION_OR_MISREPRESENTATION,
-            ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY,
-            ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT,
-            ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT,
         ], true)) {
             return ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW;
         }
@@ -356,7 +368,9 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             ->where('category', $winner)
             ->sum('weight');
 
-        if ($winner === ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM && ! $this->hasStrongFakeEngagementEvidence($matched)) {
+        if ($winner === ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM
+            && ! $this->hasStrongFakeEngagementEvidence($matched)
+            && ! $this->fakeSpamMapsToLowQuality($matched)) {
             return ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW;
         }
 
@@ -515,6 +529,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             ReviewReportabilityCategory::HARASSMENT_OR_BULLYING => GoogleReviewReportCategory::BULLYING_OR_HARASSMENT,
             ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT => GoogleReviewReportCategory::DISCRIMINATION_OR_HATE_SPEECH,
             ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY => GoogleReviewReportCategory::PERSONAL_INFORMATION,
+            ReviewReportabilityCategory::NOT_HELPFUL => GoogleReviewReportCategory::NOT_HELPFUL,
             default => null,
         };
     }
@@ -537,11 +552,10 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             return null;
         }
 
-        $note = 'Suggested Google report category: '.GoogleReviewReportCategory::label($category).'.';
-        $note .= ' Reason: '.GoogleReviewReportCategory::description($category);
-        $note .= ' Evidence observed: '.implode(' | ', array_map(fn (string $snippet): string => Str::limit($snippet, 140, ''), $usefulEvidence)).'.';
+        $evidenceQuote = Str::limit($usefulEvidence[0], 180, '');
 
-        return $note.' Google decides whether the review violates policy.';
+        return 'This review appears to match Google’s '.GoogleReviewReportCategory::label($category)
+            .' report category because it contains: ‘'.$evidenceQuote.'’. Please review under that category.';
     }
 
     private function suggestedPublicResponse(?string $category, Review $review): string
@@ -571,7 +585,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
     private function ownerActionChecklist(?string $category, Review $review): array
     {
         $checklist = [
-            'Confirm the review is 1, 2, or 3 stars and review the full text.',
+            'Review the full text and visible category evidence.',
             'Check internal records for a matching customer visit, booking, order, or support interaction.',
             'Save a screenshot of the review and the visible Google reporting option.',
             'Choose the closest Google policy reason only if there is a plausible policy violation.',
@@ -657,6 +671,9 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
         return collect($matched)->contains(fn (array $match): bool => in_array($match['category'], [
             ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY,
             ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT,
+            ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT,
+            ReviewReportabilityCategory::PROFANITY_OR_OFFENSIVE_CONTENT,
+            ReviewReportabilityCategory::SEXUALLY_EXPLICIT_CONTENT,
             ReviewReportabilityCategory::HARASSMENT_OR_BULLYING,
         ], true));
     }
@@ -721,14 +738,6 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
     /**
      * @param  array<int, array{category: string, signal: string, weight: int}>  $matched
      */
-    private function onlyWeakRepeatedGenericText(array $matched): bool
-    {
-        return collect($matched)->every(fn (array $match): bool => $match['signal'] === 'repeated_generic_text');
-    }
-
-    /**
-     * @param  array<int, array{category: string, signal: string, weight: int}>  $matched
-     */
     private function hasStrongFakeEngagementEvidence(array $matched): bool
     {
         return collect($matched)->contains(function (array $match): bool {
@@ -758,6 +767,10 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             return $match['category'] === ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM
                 && in_array($match['signal'], [
                     'repeated_generic_text',
+                    'never been here',
+                    'not a real place',
+                    'paid me',
+                    'pay me',
                     'buy reviews',
                     'visit my website',
                     'call now',

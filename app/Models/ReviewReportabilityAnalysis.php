@@ -158,11 +158,7 @@ class ReviewReportabilityAnalysis extends Model
             ->all();
 
         if ($snippets === [] && $this->status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW) {
-            $quote = $this->seriousAccusationQuote();
-
-            if ($quote !== null) {
-                return [$quote];
-            }
+            return ['Serious allegation, but no clear Google report category.'];
         }
 
         return $snippets === [] ? [self::FALLBACK_EVIDENCE] : $snippets;
@@ -186,7 +182,11 @@ class ReviewReportabilityAnalysis extends Model
         }
 
         if (str_contains($normalized, ':')) {
-            return true;
+            $prefix = explode(':', $normalized, 2)[0];
+
+            if (in_array($prefix, self::INTERNAL_EVIDENCE_VALUES, true)) {
+                return true;
+            }
         }
 
         $tokens = collect(preg_split('/\s+/', $normalized) ?: [])
@@ -198,52 +198,5 @@ class ReviewReportabilityAnalysis extends Model
         }
 
         return in_array($normalized, self::INTERNAL_EVIDENCE_VALUES, true);
-    }
-
-    private function seriousAccusationQuote(): ?string
-    {
-        $text = (string) ($this->review?->review_text ?: $this->review?->original_review_text);
-
-        if (blank($text)) {
-            return null;
-        }
-
-        foreach (['scam', 'false advertising', 'lied', 'misleading', 'overbooking', 'overbooked'] as $needle) {
-            $position = stripos($text, $needle);
-
-            if ($position !== false) {
-                return $this->sentenceAroundPosition($text, $position);
-            }
-        }
-
-        return null;
-    }
-
-    private function sentenceAroundPosition(string $text, int $position): string
-    {
-        $start = max(
-            strrpos(substr($text, 0, $position), '.') ?: 0,
-            strrpos(substr($text, 0, $position), '!') ?: 0,
-            strrpos(substr($text, 0, $position), '?') ?: 0,
-            strrpos(substr($text, 0, $position), "\n") ?: 0,
-        );
-
-        if ($start > 0) {
-            $start++;
-        }
-
-        $endPositions = array_filter([
-            strpos($text, '.', $position),
-            strpos($text, '!', $position),
-            strpos($text, '?', $position),
-            strpos($text, "\n", $position),
-        ], fn (int|false $value): bool => $value !== false);
-
-        $end = $endPositions === [] ? strlen($text) : min($endPositions) + 1;
-
-        return str(substr($text, $start, $end - $start))
-            ->squish()
-            ->limit(220, '')
-            ->toString();
     }
 }

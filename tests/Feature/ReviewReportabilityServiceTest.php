@@ -209,7 +209,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertNotSame(GoogleReviewReportCategory::HARMFUL, $normal->recommended_policy_category);
         $this->assertSame(GoogleReviewReportCategory::HARMFUL, $dangerous->recommended_policy_category);
-        $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $dangerous->status);
+        $this->assertSame(ReviewReportabilityStatus::LIKELY_REPORTABLE, $dangerous->status);
         $this->assertSame(GoogleReviewReportCategory::BULLYING_OR_HARASSMENT, $harassment->recommended_policy_category);
         $this->assertSame(GoogleReviewReportCategory::PERSONAL_INFORMATION, $privacy->recommended_policy_category);
     }
@@ -278,7 +278,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'Wrong business and not about this business.'), true);
         $normal = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'The reservation process was disorganized and disappointing.'), true);
 
-        $this->assertStringContainsString('Google decides', $analysis->suggested_report_note);
+        $this->assertStringContainsString('Please review under that category.', $analysis->suggested_report_note);
         $this->assertNull($normal->suggested_report_note);
         $this->assertStringNotContainsString('this is fake', strtolower($analysis->suggested_public_response));
         $this->assertStringNotContainsString('legal', strtolower($analysis->suggested_public_response));
@@ -438,7 +438,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
             $payload = $request->data();
             $body = json_encode($payload);
 
-            $this->assertSame(900, $payload['max_output_tokens']);
+            $this->assertArrayNotHasKey('max_output_tokens', $payload);
             $this->assertSame('low', data_get($payload, 'reasoning.effort'));
 
             return ! str_contains($body, 'do-not-send')
@@ -523,7 +523,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
-        $this->assertSame(['This place is a scam because our reservation was not honored.'], $analysis->evidence_snippets);
+        $this->assertSame(['Serious allegation, but no clear Google report category.'], $analysis->evidence_snippets);
         $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $analysis->report_status);
     }
 
@@ -572,7 +572,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
-        $this->assertSame(['False advertising for July 4th sucks.'], $analysis->evidence_snippets);
+        $this->assertSame(['Serious allegation, but no clear Google report category.'], $analysis->evidence_snippets);
         $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $analysis->report_status);
     }
 

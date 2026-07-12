@@ -29,6 +29,7 @@ class ReviewReportabilityService
         private ReviewOriginalUrlService $reviewOriginalUrlService,
         private DeterministicReviewReportabilityAnalyzer $deterministicAnalyzer,
         private OpenAiReviewReportabilityAnalyzer $openAiAnalyzer,
+        private AiReplySettingsResolver $aiReplySettingsResolver,
     ) {}
 
     public function analyzeReview(Review $review, bool $force = false, ?string $provider = null): ReviewReportabilityAnalysis
@@ -93,6 +94,9 @@ class ReviewReportabilityService
                 'policy_source_status' => $policySnapshot['policy_source_status'],
                 'policy_sources' => $policySnapshot['policy_sources'],
                 'policy_warnings' => $policySnapshot['warnings'],
+                'fallback_policy_pack_version' => $policySnapshot['fallback_policy_pack_version'] ?? null,
+                'policy_category_version' => $policySnapshot['policy_category_version'] ?? $policySourceVersion,
+                'policy_source_url' => data_get($policySnapshot, 'policy_sources.0.url'),
             ]),
         ]);
 
@@ -133,7 +137,7 @@ class ReviewReportabilityService
      */
     public function analyzeLowRatingReviewsForLocation(Location $location, array $filters = []): array
     {
-        $ratingMax = (int) ($filters['rating_max'] ?? 3);
+        $ratingMax = (int) ($filters['rating_max'] ?? $this->aiReplySettingsResolver->resolve($location->tenant, $location)->requireApprovalForRatingLte ?? 3);
         $force = (bool) ($filters['force'] ?? false);
         $provider = isset($filters['provider']) ? (string) $filters['provider'] : null;
         $dryRun = (bool) ($filters['dry_run'] ?? false);
@@ -266,14 +270,44 @@ class ReviewReportabilityService
         ];
     }
 
-    public function shouldAnalyzeByDefault(Review $review): bool
+    public function shouldAnalyzeByDefault(Review $review, ?int $ratingThreshold = null): bool
     {
-        return (int) $review->rating >= 1 && (int) $review->rating <= 3;
+        $threshold = $ratingThreshold ?? $this->approvalThresholdForReview($review);
+
+        return ((int) $review->rating >= 1 && (int) $review->rating <= $threshold)
+            || $this->hasStrongPolicySignal($review);
+    }
+
+    public function approvalThresholdForReview(Review $review): int
+    {
+        $threshold = $this->aiReplySettingsResolver->resolveForReview($review)->requireApprovalForRatingLte;
+
+        return max(1, min(5, (int) ($threshold ?? 3)));
+    }
+
+    public function hasStrongPolicySignal(Review $review): bool
+    {
+        $text = $this->normalizedReviewText($review);
+
+        return Str::contains($text, [
+            'wrong business', 'wrong location', 'not about this business', 'visit my website', 'promo code',
+            'fuck', 'shit', 'bitch', 'asshole', 'porn', 'sexually explicit', 'kill yourself', 'how to make a bomb',
+            'go back to your country', 'home address', 'social security', 'credit card',
+        ]) || preg_match('/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i', $text) === 1
+            || preg_match('/(?:\+?\d[\s().-]*){10,}/', $text) === 1
+            || $this->looksRepeated($text);
     }
 
     public function shouldAutoAnalyzeSyncedReview(Review $review): bool
     {
-        return (int) $review->rating >= 1 && (int) $review->rating <= 2;
+        return $this->shouldAnalyzeByDefault($review);
+    }
+
+    private function looksRepeated(string $text): bool
+    {
+        $words = str_word_count($text, 1);
+
+        return count($words) >= 8 && max(array_count_values($words)) >= 4;
     }
 
     /**
@@ -281,12 +315,13 @@ class ReviewReportabilityService
      */
     private function safeAnalyze(Review $review, ?string $provider, string $policySourceVersion): array
     {
-        $requestedProvider = $this->requestedProvider($provider);
-        $analyzer = $this->analyzer($requestedProvider);
+        $requestedProvider = $this->requestedProvider($provider, $review);
+        $analyzer = $this->analyzer($requestedProvider, $review);
+        $aiSettings = $this->aiReplySettingsResolver->resolveForReview($review);
         $context = [
             'policy_summaries' => $this->policySourceService->safePolicySummaries(),
             'policy_rule_pack' => $this->policySourceService->safePolicyRulePack(),
-            'prompt_version' => config('services.greplio.review_reportability_prompt_version', 'v1'),
+            'prompt_version' => config('services.greplio.review_reportability_prompt_version', 'v2'),
             'policy_source_version' => $policySourceVersion,
         ];
 
@@ -299,6 +334,9 @@ class ReviewReportabilityService
                 'safe_failure_reason' => null,
                 'prompt_version' => (string) $context['prompt_version'],
                 'policy_source_version' => $policySourceVersion,
+                'model' => $aiSettings->model ?? 'gpt-5.6-terra',
+                'reasoning_effort' => $aiSettings->reasoningEffort ?: 'low',
+                'max_output_tokens' => $aiSettings->maxOutputTokens,
             ]);
 
             return $analysis;
@@ -325,39 +363,42 @@ class ReviewReportabilityService
                 'safe_failure_reason' => $safeFailureReason,
                 'prompt_version' => (string) $context['prompt_version'],
                 'policy_source_version' => $policySourceVersion,
+                'model' => $aiSettings->model ?? 'gpt-5.6-terra',
+                'reasoning_effort' => $aiSettings->reasoningEffort ?: 'low',
+                'max_output_tokens' => $aiSettings->maxOutputTokens,
             ]);
 
             return $analysis;
         }
     }
 
-    private function requestedProvider(?string $provider): string
+    private function requestedProvider(?string $provider, Review $review): string
     {
         if (in_array($provider, ['deterministic', 'openai'], true)) {
             return $provider;
         }
 
-        if ($this->openAiConfigured()) {
+        if ($this->openAiConfigured($review)) {
             return 'openai';
         }
 
         return 'deterministic';
     }
 
-    private function analyzer(string $provider): ReviewReportabilityAnalyzerInterface
+    private function analyzer(string $provider, Review $review): ReviewReportabilityAnalyzerInterface
     {
-        if ($provider === 'openai' && $this->openAiConfigured()) {
+        if ($provider === 'openai' && $this->openAiConfigured($review)) {
             return $this->openAiAnalyzer;
         }
 
         return $this->deterministicAnalyzer;
     }
 
-    private function openAiConfigured(): bool
+    private function openAiConfigured(Review $review): bool
     {
         return (bool) config('services.greplio.review_reportability_ai_enabled', false)
             && filled(config('services.greplio.openai_api_key', config('services.openai.api_key')))
-            && filled(config('services.greplio.review_reportability_model'));
+            && $this->openAiAnalyzer->isConfigured($review);
     }
 
     /**
@@ -395,11 +436,32 @@ class ReviewReportabilityService
             $evidence = $this->customerEvidenceSnippets($review, $status, null, $evidence);
         }
 
+        $confidenceScore = max(0, min(100, (int) ($analysis['confidence_score'] ?? $analysis['confidence'] ?? 0)));
+        $confidenceLevel = $this->safeString($analysis['confidence_level'] ?? null);
+
+        if ($category === null) {
+            $confidenceLevel = null;
+        } elseif ($status === ReviewReportabilityStatus::LIKELY_REPORTABLE) {
+            $confidenceLevel = 'high';
+            $confidenceScore = max(70, $confidenceScore);
+        } elseif ($status === ReviewReportabilityStatus::POSSIBLY_REPORTABLE) {
+            $confidenceLevel = 'medium';
+            $confidenceScore = max(45, min(69, $confidenceScore));
+        }
+
+        $metadata = $this->safeMetadata((array) ($analysis['metadata'] ?? []));
+
+        if ($status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && $category === null) {
+            $metadata['owner_internal_note'] = 'This review contains a serious allegation, but does not clearly match a Google report category. Recommended action: respond carefully, investigate internally, and only report if additional policy-violating content is identified.';
+            $metadata['serious_allegation_detected'] = true;
+            $metadata['no_matching_google_category_reason'] = 'Serious allegation, but no clear Google report category.';
+        }
+
         return [
             'status' => $status,
             'recommended_policy_category' => $category,
-            'confidence_score' => max(0, min(100, (int) ($analysis['confidence_score'] ?? $analysis['confidence'] ?? 0))),
-            'confidence_level' => $this->safeString($analysis['confidence_level'] ?? null),
+            'confidence_score' => $confidenceScore,
+            'confidence_level' => $confidenceLevel,
             'evidence_snippets' => $evidence,
             'matched_signals' => $this->safeStringList($analysis['matched_signals'] ?? []),
             'missing_evidence' => $this->safeStringList($analysis['missing_evidence'] ?? []),
@@ -408,7 +470,7 @@ class ReviewReportabilityService
             'suggested_public_response' => $this->safeString($analysis['suggested_public_response'] ?? $analysis['public_response_suggestion'] ?? null),
             'owner_action_checklist' => $this->safeStringList($analysis['owner_action_checklist'] ?? []),
             'disclaimer' => $this->safeString($analysis['disclaimer'] ?? null),
-            'metadata' => $this->safeMetadata((array) ($analysis['metadata'] ?? [])),
+            'metadata' => $metadata,
         ];
     }
 
@@ -438,7 +500,10 @@ class ReviewReportabilityService
                 'provider_used' => 'deterministic_v1',
                 'fallback_used' => false,
                 'safe_failure_reason' => null,
-                'prompt_version' => (string) config('services.greplio.review_reportability_prompt_version', 'v1'),
+                'prompt_version' => (string) config('services.greplio.review_reportability_prompt_version', 'v2'),
+                'model' => $this->aiReplySettingsResolver->resolveForReview($review)->model ?? 'gpt-5.6-terra',
+                'reasoning_effort' => $this->aiReplySettingsResolver->resolveForReview($review)->reasoningEffort ?: 'low',
+                'max_output_tokens' => $this->aiReplySettingsResolver->resolveForReview($review)->maxOutputTokens,
                 'input_hash' => $this->inputHash($review),
                 'skip_reason' => $reason,
                 'policy_source_status' => $this->policySourceService->snapshot()['policy_source_status'],
@@ -509,11 +574,7 @@ class ReviewReportabilityService
             ->all();
 
         if ($status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && $category === null) {
-            $quote = $this->seriousAccusationQuote($review);
-
-            if ($quote !== null) {
-                return [$quote];
-            }
+            return ['Serious allegation, but no clear Google report category.'];
         }
 
         return $snippets === [] ? [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE] : $snippets;
@@ -566,6 +627,13 @@ class ReviewReportabilityService
             'overbooking',
             'overbooked',
             'fraud',
+            'bait and switch',
+            'stolen money',
+            'stole my money',
+            'lawyer',
+            'legal action',
+            'discriminated against',
+            'unsafe',
         ]);
     }
 
@@ -593,53 +661,6 @@ class ReviewReportabilityService
             'disorganized',
             'complaint',
         ]);
-    }
-
-    private function seriousAccusationQuote(Review $review): ?string
-    {
-        $text = (string) ($review->review_text ?: $review->original_review_text);
-
-        if (blank($text)) {
-            return null;
-        }
-
-        foreach (['scam', 'false advertising', 'they lied', 'misleading', 'overbooking', 'overbooked', 'fraud'] as $needle) {
-            $position = stripos($text, $needle);
-
-            if ($position !== false) {
-                return $this->sentenceAroundPosition($text, $position);
-            }
-        }
-
-        return null;
-    }
-
-    private function sentenceAroundPosition(string $text, int $position): string
-    {
-        $start = max(
-            strrpos(substr($text, 0, $position), '.') ?: 0,
-            strrpos(substr($text, 0, $position), '!') ?: 0,
-            strrpos(substr($text, 0, $position), '?') ?: 0,
-            strrpos(substr($text, 0, $position), "\n") ?: 0,
-        );
-
-        if ($start > 0) {
-            $start++;
-        }
-
-        $endPositions = array_filter([
-            strpos($text, '.', $position),
-            strpos($text, '!', $position),
-            strpos($text, '?', $position),
-            strpos($text, "\n", $position),
-        ], fn (int|false $value): bool => $value !== false);
-
-        $end = $endPositions === [] ? strlen($text) : min($endPositions) + 1;
-
-        return Str::of(substr($text, $start, $end - $start))
-            ->squish()
-            ->limit(220, '')
-            ->toString();
     }
 
     private function authorizeTenantUser(ReviewReportabilityAnalysis $analysis, User $user): void

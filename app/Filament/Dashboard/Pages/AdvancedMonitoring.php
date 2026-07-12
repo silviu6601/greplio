@@ -6,6 +6,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
 use App\Filament\Dashboard\Resources\GoogleLiveChecks\GoogleLiveCheckResource;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
+use App\Services\Greplio\GoogleReviewPolicySourceService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -78,5 +79,17 @@ class AdvancedMonitoring extends Page
     public function googleLiveChecksUrl(): string
     {
         return GoogleLiveCheckResource::getUrl('index');
+    }
+
+    /** @return array<string, mixed> */
+    public function googlePolicySnapshot(): array
+    {
+        return app(GoogleReviewPolicySourceService::class)->snapshot();
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function googlePolicyChangeLog(): array
+    {
+        return app(GoogleReviewPolicySourceService::class)->changeLog();
     }
 }

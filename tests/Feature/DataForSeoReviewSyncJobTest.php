@@ -163,7 +163,7 @@ class DataForSeoReviewSyncJobTest extends FeatureTest
 
         $review = Review::query()->where('tenant_id', $tenant->id)->where('external_review_id', 'review-three-star')->firstOrFail();
 
-        $this->assertSame(0, ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->count());
+        $this->assertSame(1, ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->count());
     }
 
     public function test_reportability_auto_analysis_failure_does_not_fail_sync(): void

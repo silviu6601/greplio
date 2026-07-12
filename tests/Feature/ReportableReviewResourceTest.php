@@ -21,10 +21,10 @@ class ReportableReviewResourceTest extends FeatureTest
 
         foreach ([
             'Reportable Reviews',
-            'Check reviews against Google policy signals before deciding whether to report them.',
+            'Find reviews that may match Google’s report categories.',
             'Google policy checked',
-            'Policy cache may be stale - refresh recommended',
-            'Using fallback policy pack',
+            'current cached policy data',
+            'fallback category pack',
             'Refresh Google policy cache',
         ] as $expected) {
             $this->assertStringContainsString($expected, $listSource.$resourceSource);
@@ -82,7 +82,7 @@ class ReportableReviewResourceTest extends FeatureTest
         ])->load('review');
 
         $this->assertSame('No matching Google report category', $analysis->googleReportCategoryLabel());
-        $this->assertSame(['This place is a scam for the 4th of July.'], $analysis->customerEvidenceSnippets());
+        $this->assertSame(['Serious allegation, but no clear Google report category.'], $analysis->customerEvidenceSnippets());
         $this->assertStringNotContainsString('Fake Engagement Or Spam', $analysis->googleReportCategoryLabel());
         $this->assertStringNotContainsString('repeated_generic_text', implode(' ', $analysis->customerEvidenceSnippets()));
         $this->assertStringNotContainsString('suspected_spam', implode(' ', $analysis->customerEvidenceSnippets()));
