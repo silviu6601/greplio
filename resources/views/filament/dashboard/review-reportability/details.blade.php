@@ -121,7 +121,7 @@
         </div>
     </section>
 
-    @if (filled($record->suggested_report_note))
+    @if ($record->canCopyReportNote())
         <section class="space-y-2">
             <div class="flex items-center justify-between gap-3">
                 <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Suggested Manual Report Note') }}</h3>
@@ -134,26 +134,7 @@
         </section>
     @endif
 
-    @if ($record->status === \App\Constants\ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && filled($record->metadata['owner_internal_note'] ?? null))
-        <section class="space-y-2">
-            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Owner/Internal Note') }}</h3>
-            <div class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-950 ring-1 ring-amber-700/20 dark:bg-amber-500/10 dark:text-amber-100 dark:ring-amber-400/30">
-                {{ $record->metadata['owner_internal_note'] }}
-            </div>
-        </section>
-    @endif
-
-    <section class="space-y-2">
-        <div class="flex items-center justify-between gap-3">
-            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Suggested Public Response') }}</h3>
-            <div class="flex items-center gap-2">
-                <span id="{{ $publicResponseId }}-status" class="text-xs text-gray-500 dark:text-gray-400"></span>
-                <button type="button" class="rounded-md bg-gray-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200" onclick="greplioCopyFromVisibleElement('{{ $publicResponseId }}', '{{ $publicResponseId }}-status')">{{ __('Copy') }}</button>
-            </div>
-        </div>
-        <textarea id="{{ $publicResponseId }}" readonly class="min-h-32 w-full rounded-lg border-gray-300 bg-white text-sm text-gray-950 shadow-sm dark:border-white/10 dark:bg-gray-900 dark:text-gray-100">{{ $record->suggested_public_response }}</textarea>
-    </section>
-
+    @if ($record->canCopyReportNote())
     <section class="space-y-2">
         <div class="flex items-center justify-between gap-3">
             <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Business workflow') }}</h3>
@@ -168,6 +149,7 @@
             @endforeach
         </ol>
     </section>
+    @endif
 
     <section class="rounded-lg bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-sky-700/20 dark:bg-sky-500/10 dark:text-sky-100 dark:ring-sky-400/30">
         <h3 class="font-semibold">{{ __('Disclaimer') }}</h3>

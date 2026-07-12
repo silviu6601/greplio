@@ -37,7 +37,7 @@ class GoogleReviewCategoryGate
         return preg_match('/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i', $text) === 1
             || preg_match('/(?:\+?\d[\s().-]*){10,}/', $text) === 1
             || preg_match('/\b(?:\d[ -]*?){13,19}\b/', $text) === 1
-            || preg_match('/\b\d{1,6}\s+[A-Z0-9][A-Z0-9 .\'-]{1,50}\s(?:street|st|road|rd|avenue|ave|boulevard|blvd|lane|ln|drive|dr|court|ct|way)\b/i', $text) === 1
+            || preg_match('/\b(?:(?:home|private|residential)\s+address\b.{0,40}|(?:lives?|resides?)\s+at\s+)\b\d{1,6}\s+[A-Z0-9][A-Z0-9 .\'-]{1,50}\s(?:street|st|road|rd|avenue|ave|boulevard|blvd|lane|ln|drive|dr|court|ct|way)\b/i', $text) === 1
             || preg_match('/\b(?:ssn|social security|national id|passport|driver\'?s? licen[cs]e|routing|bank account|account|card)\b(?:\s+(?:number|no\.?))?.{0,20}\b(?=[A-Z0-9-]*\d)[A-Z0-9-]{4,}\b/i', $text) === 1
             || preg_match('/\b(?:patient|client|employee|customer)\s+[A-Z][a-z]+\b.{0,80}\b(?:diagnosis|medical|record|account|address|phone|email)\b/i', $text) === 1
             || preg_match('/\b[A-Z][a-z]+\b.{0,40}\b(?:has|was diagnosed with|is being treated for)\b.{0,40}\b(?:cancer|diabetes|hiv|medical condition|diagnosis)\b/i', $text) === 1;
@@ -76,17 +76,14 @@ class GoogleReviewCategoryGate
         $attack = preg_match('/\b(?:idiot|moron|loser|worthless|disgusting|stupid|should be fired)\b/i', $text) === 1;
         $identifiablePerson = preg_match('/\b(?:manager|owner|doorman|waiter|waitress|server|employee|staff member|mr\.?|mrs\.?|ms\.?)\s+[a-z]+\b/i', $text) === 1
             || preg_match('/\b[a-z]+\s+(?:the\s+)?(?:manager|owner|doorman|waiter|waitress|server|employee)\b/i', $text) === 1
-            || preg_match('/\b[A-Z][a-z]+\b/', $text) === 1;
+            || preg_match('/\b(?!(?:the|this|that|staff|service|food|place)\b)[A-Z][a-z]{1,30}\b.{0,30}\b(?:idiot|moron|loser|worthless|disgusting|stupid)\b/', $text) === 1;
 
         return $attack && $identifiablePerson;
     }
 
     private function containsHateSpeech(string $text): bool
     {
-        if (Str::contains($text, [
-            'go back to your country', 'because of their race', 'because of her race', 'because of his race',
-            'because of their religion', 'because of her religion', 'because of his religion',
-        ])) {
+        if (Str::contains($text, ['go back to your country'])) {
             return true;
         }
 

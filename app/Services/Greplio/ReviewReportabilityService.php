@@ -6,6 +6,7 @@ use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReviewReportabilityEventType;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
+use App\Constants\ReviewReportSuccessChance;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewReportabilityAnalysis;
@@ -38,7 +39,9 @@ class ReviewReportabilityService
     {
         $review->loadMissing(['location', 'latestAnalysisResult']);
 
-        if (! $force && ! $this->shouldAnalyzeByDefault($review)) {
+        $isRatingOnly = blank($review->review_text) && blank($review->original_review_text);
+
+        if (! $force && ! $this->shouldAnalyzeByDefault($review) && ! $isRatingOnly) {
             return $this->notCheckedAnalysis($review, 'rating_above_default_threshold');
         }
 
@@ -305,6 +308,11 @@ class ReviewReportabilityService
         return $this->shouldAnalyzeByDefault($review);
     }
 
+    public function isCustomerDispute(Review $review): bool
+    {
+        return $this->containsCustomerDispute($this->normalizedReviewText($review));
+    }
+
     private function looksRepeated(string $text): bool
     {
         $words = str_word_count($text, 1);
@@ -421,13 +429,15 @@ class ReviewReportabilityService
         $suggestedReportNote = $this->safeString($analysis['suggested_report_note'] ?? null);
         $metadata = $this->safeMetadata((array) ($analysis['metadata'] ?? []));
         $gate = $this->categoryGate->evaluate($category, (string) ($review->review_text ?: $review->original_review_text));
+        $isRatingOnly = blank($review->review_text) && blank($review->original_review_text);
+        $isCustomerDispute = $this->containsCustomerDispute($this->normalizedReviewText($review));
 
         if ($category !== null && ! $gate['passed']) {
-            $status = $this->rejectedCategoryStatus($review);
+            $status = $isRatingOnly ? ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE : ReviewReportabilityStatus::NOT_REPORTABLE;
             $category = null;
             $suggestedReportNote = null;
-            $evidence = $status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW
-                ? ['Service or customer dispute; not clearly reportable under Google categories.']
+            $evidence = $isCustomerDispute
+                ? ['Customer dispute/allegation, but no visible Google report-category violation.']
                 : [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE];
             $metadata = array_merge($metadata, [
                 'category_gate_rejected' => true,
@@ -446,6 +456,14 @@ class ReviewReportabilityService
             $metadata['reportability_guardrail_reason'] = 'No Google report category was proposed.';
         }
 
+        if ($category === null && $status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW) {
+            $status = $this->fallbackStatusWithoutValidCategory($review);
+        }
+
+        if ($category !== null && $status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW) {
+            $status = ReviewReportabilityStatus::POSSIBLY_REPORTABLE;
+        }
+
         if (in_array($status, [ReviewReportabilityStatus::POSSIBLY_REPORTABLE, ReviewReportabilityStatus::LIKELY_REPORTABLE], true)
             && ($category === null || ! $this->hasUsefulEvidence($evidence) || blank($suggestedReportNote))) {
             $status = $this->fallbackStatusWithoutValidCategory($review);
@@ -454,10 +472,20 @@ class ReviewReportabilityService
             $evidence = $this->customerEvidenceSnippets($review, $status, null, $evidence);
         }
 
-        if (in_array($status, [ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE], true)) {
+        if ($isRatingOnly) {
+            $status = (int) $review->rating <= $this->approvalThresholdForReview($review)
+                ? ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE
+                : ReviewReportabilityStatus::NOT_REPORTABLE;
             $category = null;
             $suggestedReportNote = null;
-            $evidence = [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE];
+            $evidence = ['Rating-only review; no visible Google policy evidence.'];
+        } elseif (in_array($status, [ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE], true)) {
+            $category = null;
+            $suggestedReportNote = null;
+            $status = $isCustomerDispute ? ReviewReportabilityStatus::NOT_REPORTABLE : $status;
+            $evidence = $isCustomerDispute
+                ? ['Customer dispute/allegation, but no visible Google report-category violation.']
+                : [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE];
         }
 
         if ($status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && $category === null) {
@@ -478,11 +506,26 @@ class ReviewReportabilityService
             $confidenceScore = max(45, min(69, $confidenceScore));
         }
 
-        if ($status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && $category === null) {
-            $metadata['owner_internal_note'] = 'Serious customer dispute/allegation, but no clear Google report category. Investigate and respond carefully.';
-            $metadata['recommended_action'] = 'Human review';
-            $metadata['serious_allegation_detected'] = true;
-            $metadata['no_matching_google_category_reason'] = 'Serious customer dispute/allegation, but no clear Google report category.';
+        $reportSuccessChance = match (true) {
+            $category !== null && $status === ReviewReportabilityStatus::LIKELY_REPORTABLE => ReviewReportSuccessChance::HIGH,
+            $category !== null && $status === ReviewReportabilityStatus::POSSIBLY_REPORTABLE => ReviewReportSuccessChance::MEDIUM,
+            $category !== null => ReviewReportSuccessChance::LOW,
+            $isCustomerDispute => ReviewReportSuccessChance::VERY_LOW,
+            default => ReviewReportSuccessChance::NONE,
+        };
+
+        $metadata['report_success_chance'] = $reportSuccessChance;
+
+        if ($isRatingOnly) {
+            $metadata['recommended_action'] = (int) $review->rating <= $this->approvalThresholdForReview($review)
+                ? 'Review before replying'
+                : 'No report action';
+            $metadata['owner_internal_note'] = 'Rating-only review; no visible Google policy evidence.';
+            $metadata['no_matching_google_category_reason'] = 'Rating-only review; no visible Google policy evidence.';
+        } elseif ($category === null && $isCustomerDispute) {
+            $metadata['owner_internal_note'] = 'Customer dispute/allegation, but no visible Google report-category violation.';
+            $metadata['recommended_action'] = 'Respond normally or dismiss from reportability review';
+            $metadata['no_matching_google_category_reason'] = 'Customer dispute/allegation, but no visible Google report-category violation.';
         } elseif ($category === null && $status === ReviewReportabilityStatus::NOT_REPORTABLE) {
             $metadata['owner_internal_note'] = 'No clear Google-reportable evidence was found. Monitor only or respond normally.';
             $metadata['recommended_action'] = 'Monitor only / respond normally';
@@ -628,10 +671,6 @@ class ReviewReportabilityService
     {
         $text = $this->normalizedReviewText($review);
 
-        if ($this->containsSeriousBusinessAccusation($text)) {
-            return ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW;
-        }
-
         if (blank($text)) {
             return ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE;
         }
@@ -645,13 +684,6 @@ class ReviewReportabilityService
             : ReviewReportabilityStatus::NOT_REPORTABLE;
     }
 
-    private function rejectedCategoryStatus(Review $review): string
-    {
-        return $this->containsSeriousBusinessAccusation($this->normalizedReviewText($review))
-            ? ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW
-            : ReviewReportabilityStatus::NOT_REPORTABLE;
-    }
-
     private function normalizedReviewText(Review $review): string
     {
         return Str::of((string) ($review->review_text ?: $review->original_review_text))
@@ -660,7 +692,7 @@ class ReviewReportabilityService
             ->toString();
     }
 
-    private function containsSeriousBusinessAccusation(string $text): bool
+    private function containsCustomerDispute(string $text): bool
     {
         if (Str::contains($text, [
             'scam',
@@ -682,6 +714,13 @@ class ReviewReportabilityService
             'safety concern',
             'safety issue',
             'regulator',
+            'refund',
+            'no response',
+            'did not respond',
+            'reservation issue',
+            'reservation was not honored',
+            'tickets not honored',
+            'ticket was not honored',
         ])) {
             return true;
         }

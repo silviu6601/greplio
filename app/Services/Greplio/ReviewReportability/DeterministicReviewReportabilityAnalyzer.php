@@ -262,6 +262,14 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             ];
         }
 
+        if (preg_match('/\b(?:race|religion|ethnicity|nationality|gay|trans|disabled)\b.{0,50}\b(?:hate|inferior|disgusting|not welcome)\b|\b(?:hate|inferior|disgusting|not welcome)\b.{0,50}\b(?:race|religion|ethnicity|nationality|gay|trans|disabled)\b/i', $lowerText) === 1) {
+            $signals[] = [
+                'category' => ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT,
+                'signal' => 'identity_based_attack',
+                'weight' => 45,
+            ];
+        }
+
         return $signals;
     }
 
@@ -361,7 +369,9 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             ReviewReportabilityCategory::REGULATED_OR_RESTRICTED_CONTENT,
             ReviewReportabilityCategory::IMPERSONATION_OR_MISREPRESENTATION,
         ], true)) {
-            return ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW;
+            return $winner === ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED
+                ? ReviewReportabilityStatus::NOT_REPORTABLE
+                : ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW;
         }
 
         $score = collect($matched)
@@ -452,7 +462,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
 
     private function snippetAroundSignal(string $text, string $signal): string
     {
-        if ($signal === 'private_contact_or_address_pattern') {
+        if (in_array($signal, ['private_contact_or_address_pattern', 'identity_based_attack'], true)) {
             return Str::limit($text, 180, '');
         }
 
@@ -614,8 +624,10 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
             ReviewReportabilityCategory::LEGAL_OR_DEFAMATION_REVIEW_NEEDED,
             ReviewReportabilityCategory::PERSONAL_INFORMATION_OR_PRIVACY,
             ReviewReportabilityCategory::DANGEROUS_OR_ILLEGAL_CONTENT,
-            ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT => 45,
-            ReviewReportabilityCategory::HARASSMENT_OR_BULLYING => 40,
+            ReviewReportabilityCategory::HATE_OR_DISCRIMINATORY_CONTENT,
+            ReviewReportabilityCategory::PROFANITY_OR_OFFENSIVE_CONTENT,
+            ReviewReportabilityCategory::SEXUALLY_EXPLICIT_CONTENT,
+            ReviewReportabilityCategory::HARASSMENT_OR_BULLYING => 45,
             ReviewReportabilityCategory::CONFLICT_OF_INTEREST,
             ReviewReportabilityCategory::OFF_TOPIC => 35,
             ReviewReportabilityCategory::FAKE_ENGAGEMENT_OR_SPAM => Str::contains(Str::lower($originalText), ['pay me', 'give me money', 'remove this if']) ? 45 : 30,
@@ -625,10 +637,6 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
 
     private function whyNot(string $status, ?string $category, Review $review): ?string
     {
-        if ($status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && $category === null) {
-            return 'This is a serious business accusation, but the text alone does not prove a Google report-category violation.';
-        }
-
         if (! in_array($status, [ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE], true)) {
             return null;
         }
@@ -649,7 +657,7 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
         return match ($status) {
             ReviewReportabilityStatus::LIKELY_REPORTABLE => 'Report to Google',
             ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'Report to Google',
-            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'Human review',
+            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'Inspect for a Google report category',
             ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE => 'Reply carefully',
             default => 'Monitor only',
         };
@@ -802,6 +810,10 @@ class DeterministicReviewReportabilityAnalyzer implements ReviewReportabilityAna
     private function shouldRejectWeakHarassmentSignal(array $match, string $lowerText): bool
     {
         if (in_array($match['signal'], ['kill yourself', 'i will hurt', 'i will find', 'threat'], true)) {
+            return false;
+        }
+
+        if (preg_match('/\b[a-z]{2,30}\s+(?:is|was)\s+(?:an?\s+)?(?:idiot|moron|loser|worthless|stupid)\b/i', $lowerText) === 1) {
             return false;
         }
 

@@ -134,13 +134,13 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
             'Classify personal information only when the review exposes sensitive personal data such as phone, email, home address, payment details, or government identifiers.',
             'Use bullying_or_harassment only when the review personally attacks a specific individual.',
             'Use discrimination_or_hate_speech only when the review attacks a person or group based on protected identity. A discrimination complaint alone is not hate content by the reviewer.',
-            'Use needs_human_review with null google_report_category for serious allegations such as scam, fraud, false advertising, bait and switch, overbooking, stolen money, legal action, discrimination allegations, safety allegations, billing disputes, or event disputes unless an exact Google category clearly applies.',
+            'Scam, fraud, false advertising, overbooking, tickets not honored, refund, no response, reservations, waits, rude staff, food, price, safety allegations, discrimination allegations, and legal threats are customer disputes, not report candidates by themselves. Use not_reportable with null google_report_category unless the review text independently passes a valid category gate.',
             'Evidence snippets must be exact review quotes or clear metadata facts. Do not output internal topic labels. If no clear policy evidence exists, use "No clear Google policy evidence found."',
             'When status is not_reportable, insufficient_evidence, or needs_human_review without a matching category, use null for google_report_category and suggested_report_note.',
             'Only create suggested_report_note for possibly_reportable or likely_reportable reviews with a non-null google_report_category and useful evidence. Use: “This review appears to match Google’s [Category] report category because it contains: ‘exact evidence phrase’. Please review under that category.”',
             'Only recommend Report now or Inspect before reporting when a deterministic category gate would pass.',
             'Do not include raw provider payloads, profile URLs, images, prompts, secrets, or API keys.',
-            'For legal or defamation issues, use status needs_human_review and recommend legal counsel.',
+            'Do not use reportability status as customer-service, legal, safety, or reputation-risk triage.',
         ]);
     }
 

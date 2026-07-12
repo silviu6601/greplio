@@ -48,6 +48,7 @@ class ExportReportableReviewsCommandTest extends FeatureTest
             $contents = File::get($file);
             $this->assertStringContainsString('Cafenea Ștefan', $contents);
             $this->assertStringContainsString('google_report_category', $contents);
+            $this->assertStringContainsString('report_success_chance', $contents);
             $this->assertStringContainsString('evidence', $contents);
             $this->assertStringContainsString('category_gate_rejected', $contents);
             $this->assertStringContainsString('rejected_category_reason', $contents);

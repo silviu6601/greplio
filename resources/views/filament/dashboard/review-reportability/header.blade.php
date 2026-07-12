@@ -22,8 +22,8 @@
             <p>{{ __('Greplio separates:') }}</p>
 
             <ul class="list-disc space-y-1 ps-5">
-                <li><span class="font-medium">{{ __('Report candidates:') }}</span> {{ __('reviews with a matching Google report category.') }}</li>
-                <li><span class="font-medium">{{ __('Human review:') }}</span> {{ __('serious allegations or disputes that need owner attention.') }}</li>
+                <li><span class="font-medium">{{ __('Report candidates:') }}</span> {{ __('reviews with explicit evidence that passes a Google category gate.') }}</li>
+                <li><span class="font-medium">{{ __('Inspect:') }}</span> {{ __('reviews with a plausible Google category that should be verified before reporting.') }}</li>
                 <li><span class="font-medium">{{ __('Not reportable:') }}</span> {{ __('normal feedback, complaints, or opinions without policy evidence.') }}</li>
             </ul>
         </div>

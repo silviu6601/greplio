@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReviewReportabilityStatus;
+use App\Constants\ReviewReportSuccessChance;
 use App\Models\AiReplySetting;
 use App\Models\Location;
 use App\Models\Review;
@@ -105,10 +106,12 @@ class ReviewReportabilityAnalysisTest extends FeatureTest
         $this->assertTrue($surchargeAnalysis->metadata['category_gate_rejected']);
         $this->assertSame(GoogleReviewReportCategory::PERSONAL_INFORMATION, $surchargeAnalysis->metadata['rejected_category']);
 
-        $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $ticketAnalysis->status);
+        $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $ticketAnalysis->status);
         $this->assertNull($ticketAnalysis->validGoogleReportCategory());
         $this->assertNull($ticketAnalysis->suggested_report_note);
-        $this->assertSame('Human review', $ticketAnalysis->metadata['recommended_action']);
+        $this->assertFalse($ticketAnalysis->canCopyReportNote());
+        $this->assertSame('Respond normally or dismiss from reportability review', $ticketAnalysis->metadata['recommended_action']);
+        $this->assertSame(ReviewReportSuccessChance::VERY_LOW, $ticketAnalysis->metadata['report_success_chance']);
         $this->assertNotEmpty($ticketAnalysis->metadata['owner_internal_note']);
         $this->assertSame(GoogleReviewReportCategory::LOW_QUALITY_INFORMATION, $ticketAnalysis->metadata['rejected_category']);
     }
@@ -172,19 +175,39 @@ class ReviewReportabilityAnalysisTest extends FeatureTest
             $this->assertSame($category, $analysis->recommended_policy_category, $text);
             $this->assertContains($analysis->status, [ReviewReportabilityStatus::LIKELY_REPORTABLE, ReviewReportabilityStatus::POSSIBLY_REPORTABLE]);
             $this->assertNotEmpty($analysis->suggested_report_note);
+            $this->assertTrue($analysis->canCopyReportNote());
         }
     }
 
-    public function test_serious_allegations_are_human_review_without_google_category(): void
+    public function test_customer_disputes_are_not_reportable_without_google_category(): void
     {
         foreach (['This place is a scam.', 'Ran a scam by overbooking tables.', 'False advertising.', 'They stole my money.', 'My lawyer will take legal action.'] as $text) {
             $review = Review::factory()->create(['rating' => 1, 'review_text' => $text]);
             $analysis = app(ReviewReportabilityService::class)->analyzeReview($review, true);
 
-            $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status, $text);
+            $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status, $text);
             $this->assertNull($analysis->recommended_policy_category, $text);
             $this->assertNull($analysis->confidence_level, $text);
             $this->assertNotEmpty($analysis->metadata['owner_internal_note'] ?? null);
+            $this->assertSame(ReviewReportSuccessChance::VERY_LOW, $analysis->metadata['report_success_chance']);
+            $this->assertFalse($analysis->canCopyReportNote());
+        }
+    }
+
+    public function test_rating_only_reviews_never_become_report_candidates_or_report_notes(): void
+    {
+        foreach ([[1, ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE], [5, ReviewReportabilityStatus::NOT_REPORTABLE]] as [$rating, $status]) {
+            $analysis = app(ReviewReportabilityService::class)->analyzeReview(
+                Review::factory()->create(['rating' => $rating, 'review_text' => null, 'original_review_text' => null]),
+                true,
+            );
+
+            $this->assertSame($status, $analysis->status);
+            $this->assertNull($analysis->validGoogleReportCategory());
+            $this->assertNull($analysis->suggested_report_note);
+            $this->assertFalse($analysis->canCopyReportNote());
+            $this->assertSame(ReviewReportSuccessChance::NONE, $analysis->metadata['report_success_chance']);
+            $this->assertSame('Rating-only review; no visible Google policy evidence.', $analysis->firstCustomerEvidenceSnippet());
         }
     }
 

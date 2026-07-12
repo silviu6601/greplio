@@ -37,7 +37,6 @@ class ReviewReportabilityResourceTest extends FeatureTest
             "Action::make('viewReportabilityDetails')",
             'openOriginalReviewAction',
             "Action::make('copySuggestedReportNote')",
-            "Action::make('copySuggestedPublicResponse')",
             "Action::make('markManuallyReported')",
             'refreshPolicyCacheAction',
             'markNotReportableAction',
@@ -57,9 +56,10 @@ class ReviewReportabilityResourceTest extends FeatureTest
 
         foreach ([
             'Needs review',
-            'Likely reportable',
-            'Possibly reportable',
-            'Human review',
+            'Report candidates',
+            'Report now',
+            'Inspect before reporting',
+            'Inspect',
             'Reported manually',
             'Resolved / dismissed',
             'Tab::make',
@@ -105,7 +105,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'report_status' => ReviewReportStatus::NOT_REPORTED,
         ]);
 
-        $this->assertSame('2', ReviewReportabilityAnalysisResource::getNavigationBadge());
+        $this->assertSame('1', ReviewReportabilityAnalysisResource::getNavigationBadge());
         $this->assertSame('warning', ReviewReportabilityAnalysisResource::getNavigationBadgeColor());
     }
 
@@ -115,7 +115,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $columnsSource = explode('->filters([', explode('->columns([', $source)[1])[0];
 
         $this->assertMatchesRegularExpression(
-            "/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('evidence_snippets'\\).*TextColumn::make\\('confidence_level'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s",
+            "/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('evidence_snippets'\\).*TextColumn::make\\('report_success_chance'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s",
             $source,
         );
 
@@ -135,7 +135,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
             "->label(__('Refresh Google policy cache'))",
             "->label(__('Open Original Review'))",
             "->label(__('Copy Report Note'))",
-            "->label(__('Copy Public Response'))",
+            "->label(__('Report chance'))",
             "->label(__('Mark reported manually'))",
             "->label(__('Mark not reportable'))",
             "->label(__('Dismiss / resolved'))",
@@ -188,6 +188,8 @@ class ReviewReportabilityResourceTest extends FeatureTest
             ->assertSee('Policy source: Fallback pack')
             ->assertSee('Refresh to verify latest Google guidance.')
             ->assertSee('How this works')
+            ->assertSee('No strong Google-reportable reviews found.')
+            ->assertSee('These reviews may need a public response, but they do not clearly match Google’s report categories.')
             ->assertSee('Google removes reviews only when they violate policy. Negative, harsh, or disputed reviews are not always removable.')
             ->assertSeeHtml('<details class="group text-sm">')
             ->assertDontSeeHtml('<details open');
@@ -218,7 +220,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
             ->assertDontSee('Refresh to verify latest Google guidance.');
     }
 
-    public function test_reportable_reviews_table_uses_compact_owner_review_and_missing_category_labels(): void
+    public function test_reportable_reviews_table_uses_report_chance_and_missing_category_labels(): void
     {
         Cache::forget('greplio.google_review_policy_sources.v1');
 
@@ -228,7 +230,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
             TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
         ]);
         $this->reportabilityAnalysis($tenant, [
-            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
             'recommended_policy_category' => null,
         ]);
 
@@ -236,8 +238,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->setDashboardTenant($tenant);
 
         Livewire::test(ListReviewReportabilityAnalyses::class)
-            ->assertSee('Owner review')
-            ->assertDontSee('Not applicable — owner review')
+            ->assertSee('None')
             ->assertSee('No matching category')
             ->assertSee('No matching Google report category');
     }
@@ -272,8 +273,6 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'updateReportStatusFromDetails',
             'reanalyzeFromDetails',
             'greplio-report-note-',
-            'greplio-report-response-',
-            'Related risk alerts',
             'Suggested reply',
         ] as $expected) {
             $this->assertStringContainsString($expected, $resourceSource);
@@ -286,7 +285,6 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'Google report category',
             '<table',
             'Suggested Manual Report Note',
-            'Suggested Public Response',
             'Business workflow',
             'Disclaimer',
             'navigator.clipboard.writeText',
@@ -305,6 +303,7 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->assertStringNotContainsString('api_key', $viewSource);
         $this->assertStringNotContainsString('fake_engagement_or_spam', $resourceSource.$viewSource);
         $this->assertStringNotContainsString('dangerous_or_illegal_content', $resourceSource.$viewSource);
+        $this->assertStringNotContainsString('Related risk alerts', $resourceSource.$viewSource);
     }
 
     public function test_reviews_resource_keeps_reportability_filter_but_not_reportability_row_actions(): void

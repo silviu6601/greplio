@@ -8,7 +8,6 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 #[Signature('greplio:export-reportable-reviews {--tenant=} {--limit=200} {--format=jsonl} {--all} {--status=}')]
@@ -103,7 +102,6 @@ class GreplioExportReportableReviewsCommand extends Command
         $category = (bool) ($metadata['category_gate_passed'] ?? false)
             ? $analysis->validGoogleReportCategory()
             : null;
-        $seriousType = $this->seriousAllegationType((string) ($review?->review_text ?: $review?->original_review_text));
 
         return [
             'tenant_id' => $analysis->tenant_id,
@@ -125,6 +123,7 @@ class GreplioExportReportableReviewsCommand extends Command
             'google_report_category' => $category,
             'google_report_category_label' => $analysis->googleReportCategoryLabel(),
             'valid_google_report_category' => $category !== null,
+            'report_success_chance' => $analysis->reportSuccessChanceLabel(),
             'evidence' => implode(' | ', $analysis->customerEvidenceSnippets()),
             'evidence_quote' => $analysis->firstCustomerEvidenceSnippet(),
             'confidence_score' => $analysis->confidence_score,
@@ -139,10 +138,8 @@ class GreplioExportReportableReviewsCommand extends Command
             'reported_manually_at' => $analysis->manually_reported_at?->toISOString(),
             'resolved_at' => $analysis->report_status === 'removed' ? $analysis->updated_at?->toISOString() : null,
             'dismissed_at' => $analysis->report_status === 'no_action' ? $analysis->updated_at?->toISOString() : null,
-            'report_note' => $category === null ? null : $analysis->suggested_report_note,
+            'report_note' => $analysis->canCopyReportNote() ? $analysis->suggested_report_note : null,
             'owner_internal_note' => $metadata['owner_internal_note'] ?? null,
-            'serious_allegation_detected' => $seriousType !== null,
-            'serious_allegation_type' => $seriousType,
             'no_matching_google_category_reason' => $category === null ? ($metadata['no_matching_google_category_reason'] ?? 'No matching Google report category.') : null,
             'policy_cache_status' => $metadata['policy_source_status'] ?? null,
             'policy_checked_at' => $metadata['policy_last_checked_at'] ?? null,
@@ -180,22 +177,9 @@ class GreplioExportReportableReviewsCommand extends Command
         return match ($status) {
             ReviewReportabilityStatus::LIKELY_REPORTABLE => 'Report now',
             ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'Inspect before reporting',
-            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'Human review',
+            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'Inspect',
             ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::UNLIKELY_REPORTABLE => 'Not reportable',
             default => 'Needs review',
         };
-    }
-
-    private function seriousAllegationType(string $text): ?string
-    {
-        $text = Str::lower($text);
-
-        foreach (['scam', 'fraud', 'false advertising', 'bait and switch', 'overbook', 'stolen money', 'lawyer', 'legal action', 'discriminat', 'unsafe', 'safety'] as $type) {
-            if (str_contains($text, $type)) {
-                return $type;
-            }
-        }
-
-        return null;
     }
 }

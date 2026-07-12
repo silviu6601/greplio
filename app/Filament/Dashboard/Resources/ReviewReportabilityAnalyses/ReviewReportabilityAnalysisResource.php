@@ -7,8 +7,8 @@ use App\Constants\ReviewReportabilityConfidence;
 use App\Constants\ReviewReportabilityEventType;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
+use App\Constants\ReviewReportSuccessChance;
 use App\Constants\TenancyPermissionConstants;
-use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages\ListReviewReportabilityAnalyses;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
@@ -97,14 +97,11 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->label(__('Evidence'))
                     ->state(fn (ReviewReportabilityAnalysis $record): string => str($record->firstCustomerEvidenceSnippet())->limit(80)->toString())
                     ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->firstCustomerEvidenceSnippet()),
-                TextColumn::make('confidence_level')
-                    ->label(__('Confidence'))
+                TextColumn::make('report_success_chance')
+                    ->label(__('Report chance'))
                     ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->validGoogleReportCategory() === null
-                        ? __('Owner review')
-                        : self::optionLabel(ReviewReportabilityConfidence::options(), $record->confidence_level).' / '.$record->confidence_score.'%')
-                    ->color(fn (ReviewReportabilityAnalysis $record): string => self::confidenceColor($record->confidence_level))
-                    ->sortable(),
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->reportSuccessChanceLabel())
+                    ->color(fn (ReviewReportabilityAnalysis $record): string => self::reportChanceColor($record->reportSuccessChance())),
                 TextColumn::make('recommended_google_reason')
                     ->label(__('Category Description'))
                     ->tooltip(__('Description of the Google report category that may apply.'))
@@ -180,10 +177,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                     self::refreshPolicyCacheAction(),
                     self::openOriginalReviewAction(),
                     self::copySuggestedReportNoteAction(),
-                    self::copyOwnerInternalNoteAction(),
-                    self::copySuggestedPublicResponseAction(),
                     self::viewSuggestedPublicReplyAction(),
-                    self::createOwnerTaskAction(),
                     self::markManuallyReportedAction(),
                     self::markNotReportableAction(),
                     self::markRemovedResolvedAction(),
@@ -264,10 +258,10 @@ class ReviewReportabilityAnalysisResource extends Resource
                         ->deselectRecordsAfterCompletion(),
                 ]),
             ])
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->orderByRaw("CASE status WHEN 'likely_reportable' THEN 1 WHEN 'possibly_reportable' THEN 2 WHEN 'needs_human_review' THEN 3 ELSE 4 END"))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->orderByRaw("CASE status WHEN 'likely_reportable' THEN 1 WHEN 'possibly_reportable' THEN 2 ELSE 3 END"))
             ->defaultSort('confidence_score', 'desc')
-            ->emptyStateHeading(__('No reviews need reportability review.'))
-            ->emptyStateDescription(__('Negative or disputed reviews are not always removable. Run Analyze Reportability to check current Google report categories.'));
+            ->emptyStateHeading(__('No strong Google-reportable reviews found.'))
+            ->emptyStateDescription(__('These reviews may need a public response, but they do not clearly match Google’s report categories.'));
     }
 
     private static function bulkAnalyze(Collection $records, ReviewReportabilityService $service, bool $force): void
@@ -369,7 +363,6 @@ class ReviewReportabilityAnalysisResource extends Resource
             ->whereIn('status', [
                 ReviewReportabilityStatus::LIKELY_REPORTABLE,
                 ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
-                ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
             ])
             ->whereNotIn('report_status', [
                 ReviewReportStatus::REPORTED_MANUALLY,
@@ -469,7 +462,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                 Placeholder::make('details')
                     ->label('')
                     ->content(fn (ReviewReportabilityAnalysis $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.details', [
-                        'record' => $record->loadMissing(['location', 'review.riskAlerts', 'review.replyDrafts']),
+                        'record' => $record->loadMissing(['location', 'review.replyDrafts']),
                         'reviewSummaryRows' => self::reviewSummaryRows($record),
                         'recommendationRows' => self::recommendationRows($record),
                         'evidenceRows' => self::evidenceRows($record),
@@ -477,7 +470,6 @@ class ReviewReportabilityAnalysisResource extends Resource
                         'statusColor' => self::statusColor($record->status),
                         'confidenceColor' => self::confidenceColor($record->confidence_level),
                         'reportNoteId' => self::reportNoteElementId($record),
-                        'publicResponseId' => self::publicResponseElementId($record),
                         'manualStepsId' => self::manualStepsElementId($record),
                     ])->render()))
                     ->columnSpanFull(),
@@ -515,34 +507,7 @@ class ReviewReportabilityAnalysisResource extends Resource
             ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
                 $service->recordCopyEvent($record, ReviewReportabilityEventType::NOTE_COPIED, auth()->user());
             })
-            ->visible(fn (ReviewReportabilityAnalysis $record): bool => filled($record->suggested_report_note)
-                && $record->validGoogleReportCategory() !== null
-                && in_array($record->status, [
-                    ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
-                    ReviewReportabilityStatus::LIKELY_REPORTABLE,
-                ], true));
-    }
-
-    private static function copySuggestedPublicResponseAction(): Action
-    {
-        return Action::make('copySuggestedPublicResponse')
-            ->label(__('Copy Public Response'))
-            ->icon('heroicon-o-chat-bubble-left-right')
-            ->modalHeading(__('Suggested Public Response'))
-            ->modalSubmitAction(false)
-            ->modalCancelActionLabel(__('Close'))
-            ->schema([
-                Placeholder::make('copy_public_response')
-                    ->label('')
-                    ->content(fn (ReviewReportabilityAnalysis $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
-                        'elementId' => self::publicResponseElementId($record),
-                        'label' => __('Suggested Public Response'),
-                        'text' => (string) $record->suggested_public_response,
-                    ])->render())),
-            ])
-            ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
-                $service->recordCopyEvent($record, ReviewReportabilityEventType::RESPONSE_COPIED, auth()->user());
-            });
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->canCopyReportNote());
     }
 
     private static function viewSuggestedPublicReplyAction(): Action
@@ -552,37 +517,6 @@ class ReviewReportabilityAnalysisResource extends Resource
             ->icon('heroicon-o-chat-bubble-left-right')
             ->url(fn (ReviewReportabilityAnalysis $record): string => ReviewResource::getUrl('view', ['record' => $record->review_id]))
             ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->review?->replyDrafts()->exists() ?? false);
-    }
-
-    private static function createOwnerTaskAction(): Action
-    {
-        return Action::make('createOwnerTask')
-            ->label(__('Create owner task'))
-            ->icon('heroicon-o-clipboard-document-check')
-            ->url(fn (): string => ReputationTaskResource::getUrl('create'))
-            ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW);
-    }
-
-    private static function copyOwnerInternalNoteAction(): Action
-    {
-        return Action::make('copyOwnerInternalNote')
-            ->label(__('Copy owner/internal note'))
-            ->icon('heroicon-o-clipboard-document')
-            ->modalHeading(__('Owner/Internal Note'))
-            ->modalSubmitAction(false)
-            ->modalCancelActionLabel(__('Close'))
-            ->schema([
-                Placeholder::make('copy_owner_note')
-                    ->label('')
-                    ->content(fn (ReviewReportabilityAnalysis $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
-                        'elementId' => 'greplio-owner-note-'.$record->id,
-                        'label' => __('Owner/Internal Note'),
-                        'text' => (string) ($record->metadata['owner_internal_note'] ?? ''),
-                    ])->render())),
-            ])
-            ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW
-                && $record->validGoogleReportCategory() === null
-                && filled($record->metadata['owner_internal_note'] ?? null));
     }
 
     private static function markManuallyReportedAction(string $name = 'markManuallyReported'): Action
@@ -718,14 +652,13 @@ class ReviewReportabilityAnalysisResource extends Resource
             ['label' => __('Reportability status'), 'value' => self::statusLabel($record->status), 'badge' => self::statusColor($record->status)],
             ['label' => __('Google report category'), 'value' => $record->googleReportCategoryLabel()],
             ['label' => __('Category description'), 'value' => $record->googleReportCategoryDescription()],
-            ['label' => __('Confidence level / score'), 'value' => self::optionLabel(ReviewReportabilityConfidence::options(), $record->confidence_level).' / '.$record->confidence_score, 'badge' => self::confidenceColor($record->confidence_level)],
+            ['label' => __('Report chance'), 'value' => $record->reportSuccessChanceLabel(), 'badge' => self::reportChanceColor($record->reportSuccessChance())],
             ['label' => __('Recommended action'), 'value' => (string) ($record->metadata['recommended_action'] ?? '-')],
             ['label' => __('Why this may/may not be reportable'), 'value' => (string) ($record->metadata['why_not'] ?? '-')],
             ['label' => __('Google policy checked'), 'value' => ($record->metadata['policy_source_status'] ?? null) === 'static_fallback'
                 ? __('Fallback category pack. Refresh policy cache to verify against latest Google guidance.')
                 : __('Current cached policy data.')],
             ['label' => __('Manual status'), 'value' => self::reportStatusLabel($record->report_status)],
-            ['label' => __('Related risk alerts'), 'value' => self::relatedRiskAlertsSummary($record)],
             ['label' => __('Suggested reply'), 'value' => self::suggestedReplySummary($record)],
         ];
     }
@@ -748,20 +681,6 @@ class ReviewReportabilityAnalysisResource extends Resource
             ])
             ->values()
             ->all();
-    }
-
-    private static function relatedRiskAlertsSummary(ReviewReportabilityAnalysis $record): string
-    {
-        $alerts = $record->review?->riskAlerts ?? collect();
-
-        if ($alerts->isEmpty()) {
-            return __('None');
-        }
-
-        return $alerts
-            ->take(3)
-            ->map(fn ($alert): string => str((string) ($alert->summary ?: $alert->category ?: __('Risk alert')))->limit(100)->toString())
-            ->join(' | ');
     }
 
     private static function suggestedReplySummary(ReviewReportabilityAnalysis $record): string
@@ -805,7 +724,7 @@ class ReviewReportabilityAnalysisResource extends Resource
             ReviewReportabilityStatus::LIKELY_REPORTABLE => __('Report now'),
             ReviewReportabilityStatus::POSSIBLY_REPORTABLE => __('Inspect before reporting'),
             ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE => __('Needs review'),
-            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => __('Human review'),
+            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => __('Inspect'),
             ReviewReportabilityStatus::UNLIKELY_REPORTABLE,
             ReviewReportabilityStatus::NOT_REPORTABLE => __('Not reportable'),
             default => __('Needs review'),
@@ -882,14 +801,21 @@ class ReviewReportabilityAnalysisResource extends Resource
         };
     }
 
+    private static function reportChanceColor(string $state): string
+    {
+        return match ($state) {
+            ReviewReportSuccessChance::HIGH => 'success',
+            ReviewReportSuccessChance::MEDIUM => 'warning',
+            ReviewReportSuccessChance::LOW,
+            ReviewReportSuccessChance::VERY_LOW,
+            ReviewReportSuccessChance::NONE => 'gray',
+            default => 'gray',
+        };
+    }
+
     private static function reportNoteElementId(ReviewReportabilityAnalysis $record): string
     {
         return 'greplio-report-note-'.$record->id;
-    }
-
-    private static function publicResponseElementId(ReviewReportabilityAnalysis $record): string
-    {
-        return 'greplio-report-response-'.$record->id;
     }
 
     private static function manualStepsElementId(ReviewReportabilityAnalysis $record): string
@@ -901,7 +827,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     {
         return response()->streamDownload(function () use ($records): void {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['location', 'rating', 'status', 'category', 'confidence', 'google_reason', 'report_status', 'analyzed_at']);
+            fputcsv($handle, ['location', 'rating', 'status', 'category', 'report_success_chance', 'google_reason', 'report_status', 'analyzed_at']);
 
             foreach ($records as $record) {
                 if ($record->tenant_id !== Filament::getTenant()->id) {
@@ -913,7 +839,7 @@ class ReviewReportabilityAnalysisResource extends Resource
                     $record->rating,
                     $record->status,
                     $record->googleReportCategoryLabel(),
-                    $record->confidence_level,
+                    $record->reportSuccessChanceLabel(),
                     $record->recommended_google_reason,
                     $record->report_status,
                     $record->created_at?->toISOString(),

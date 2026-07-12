@@ -105,11 +105,19 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
                 $gateRejected = (bool) ($metadata['category_gate_rejected'] ?? false);
                 $auditCategory = $category ?? GoogleReviewReportCategory::validValue($metadata['rejected_category'] ?? null);
                 $gateAudit = $categoryGate->evaluate($auditCategory, $reviewText);
+                $isReportable = in_array($status, [ReviewReportabilityStatus::LIKELY_REPORTABLE, ReviewReportabilityStatus::POSSIBLY_REPORTABLE], true);
+                $isRatingOnly = blank($review->review_text) && blank($review->original_review_text);
                 $counts['category_gate_rejected'] += $gateRejected ? 1 : 0;
                 $counts['personal_information_without_private_data'] += $auditCategory === GoogleReviewReportCategory::PERSONAL_INFORMATION && ! $gateAudit['passed'] ? 1 : 0;
                 $counts['low_quality_customer_experience'] += $auditCategory === GoogleReviewReportCategory::LOW_QUALITY_INFORMATION && ! $gateAudit['passed'] ? 1 : 0;
                 $counts['valid_category_gate_failed'] += $category !== null && ! $gateAudit['passed'] ? 1 : 0;
                 $counts['report_note_after_gate_rejection'] += $gateRejected && filled($result['suggested_report_note'] ?? null) ? 1 : 0;
+                $counts['reportable_without_valid_category'] += $isReportable && $category === null ? 1 : 0;
+                $counts['report_note_without_valid_category'] += filled($result['suggested_report_note'] ?? null) && $category === null ? 1 : 0;
+                $counts['customer_dispute_marked_reportable'] += $isReportable && $service->isCustomerDispute($review) && ($category === null || ! $gateAudit['passed']) ? 1 : 0;
+                $counts['rating_only_marked_reportable'] += $isReportable && $isRatingOnly ? 1 : 0;
+                $counts['not_helpful_rating_only'] += $isRatingOnly && $auditCategory === GoogleReviewReportCategory::NOT_HELPFUL ? 1 : 0;
+                $counts['personal_information_financial_complaint'] += $auditCategory === GoogleReviewReportCategory::PERSONAL_INFORMATION && ! $gateAudit['passed'] ? 1 : 0;
                 $models[] = (string) ($metadata['model'] ?? config('services.greplio.openai_reply_model', 'gpt-5.6-terra'));
                 $efforts[] = (string) ($metadata['reasoning_effort'] ?? config('services.greplio.openai_reply_reasoning_effort', 'low'));
                 $maxTokens[] = $metadata['max_output_tokens'] ?? config('services.greplio.openai_reply_max_output_tokens');
@@ -133,7 +141,7 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
         $this->line('invalid_categories_cleaned: '.$counts['invalid_category_normalized']);
         $this->line('internal_evidence_cleaned: '.$counts['internal_evidence_cleaned']);
         $this->line('possibly_reportable_downgraded_without_category: '.$counts['reportable_downgraded_without_category']);
-        foreach (['category_gate_rejected', 'personal_information_without_private_data', 'low_quality_customer_experience', 'valid_category_gate_failed', 'report_note_after_gate_rejection'] as $key) {
+        foreach (['category_gate_rejected', 'personal_information_without_private_data', 'low_quality_customer_experience', 'valid_category_gate_failed', 'report_note_after_gate_rejection', 'reportable_without_valid_category', 'report_note_without_valid_category', 'customer_dispute_marked_reportable', 'rating_only_marked_reportable', 'not_helpful_rating_only', 'personal_information_financial_complaint'] as $key) {
             $this->line($key.': '.$counts[$key]);
         }
 
@@ -148,7 +156,9 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
             'not_reportable', 'needs_review', 'invalid_category_normalized', 'no_matching_category_count',
             'internal_evidence_cleaned', 'reportable_downgraded_without_category',
             'category_gate_rejected', 'personal_information_without_private_data', 'low_quality_customer_experience',
-            'valid_category_gate_failed', 'report_note_after_gate_rejection',
+            'valid_category_gate_failed', 'report_note_after_gate_rejection', 'reportable_without_valid_category',
+            'report_note_without_valid_category', 'customer_dispute_marked_reportable', 'rating_only_marked_reportable',
+            'not_helpful_rating_only', 'personal_information_financial_complaint',
         ], 0);
     }
 

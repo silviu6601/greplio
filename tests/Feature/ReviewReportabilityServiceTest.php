@@ -92,11 +92,11 @@ class ReviewReportabilityServiceTest extends FeatureTest
         foreach (['Scam', 'This place is a scam because the reservation was not honored.', 'False advertising at the paid event.'] as $text) {
             $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, $text), true);
 
-            $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
+            $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
             $this->assertNull($analysis->recommended_policy_category);
             $this->assertNotContains('No clear Google policy evidence found.', $analysis->evidence_snippets);
-            $this->assertStringContainsString('serious business accusation', $analysis->metadata['why_not']);
-            $this->assertSame('Human review', $analysis->metadata['recommended_action']);
+            $this->assertSame(['Customer dispute/allegation, but no visible Google report-category violation.'], $analysis->evidence_snippets);
+            $this->assertSame('Respond normally or dismiss from reportability review', $analysis->metadata['recommended_action']);
             $this->assertNull($analysis->suggested_report_note);
         }
     }
@@ -191,11 +191,11 @@ class ReviewReportabilityServiceTest extends FeatureTest
         }
     }
 
-    public function test_legal_defamation_issue_maps_to_needs_human_review(): void
+    public function test_legal_defamation_issue_is_not_a_report_candidate(): void
     {
         $analysis = app(ReviewReportabilityService::class)->analyzeReview($this->review(1, 'The owner is a criminal and stole from me. I hired a lawyer.'), true);
 
-        $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
+        $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
         $this->assertStringContainsString('consult legal counsel', strtolower($analysis->disclaimer));
     }
@@ -521,9 +521,9 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $analysis = app(ReviewReportabilityService::class)->analyzeReview($review, true);
 
-        $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
+        $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
-        $this->assertSame(['Serious allegation, but no clear Google report category.'], $analysis->evidence_snippets);
+        $this->assertSame(['Customer dispute/allegation, but no visible Google report-category violation.'], $analysis->evidence_snippets);
         $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $analysis->report_status);
     }
 
@@ -570,9 +570,9 @@ class ReviewReportabilityServiceTest extends FeatureTest
 
         $analysis = ReviewReportabilityAnalysis::query()->where('review_id', $review->id)->firstOrFail();
 
-        $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $analysis->status);
+        $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
-        $this->assertSame(['Serious allegation, but no clear Google report category.'], $analysis->evidence_snippets);
+        $this->assertSame(['Customer dispute/allegation, but no visible Google report-category violation.'], $analysis->evidence_snippets);
         $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $analysis->report_status);
     }
 

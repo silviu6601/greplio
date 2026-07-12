@@ -83,7 +83,7 @@ class ReportableReviewResourceTest extends FeatureTest
         ])->load('review');
 
         $this->assertSame('No matching Google report category', $analysis->googleReportCategoryLabel());
-        $this->assertSame(['Serious allegation, but no clear Google report category.'], $analysis->customerEvidenceSnippets());
+        $this->assertSame(['No clear Google policy evidence found.'], $analysis->customerEvidenceSnippets());
         $this->assertStringNotContainsString('Fake Engagement Or Spam', $analysis->googleReportCategoryLabel());
         $this->assertStringNotContainsString('repeated_generic_text', implode(' ', $analysis->customerEvidenceSnippets()));
         $this->assertStringNotContainsString('suspected_spam', implode(' ', $analysis->customerEvidenceSnippets()));

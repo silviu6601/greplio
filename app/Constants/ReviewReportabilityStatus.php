@@ -25,12 +25,12 @@ class ReviewReportabilityStatus
     {
         return [
             self::NOT_CHECKED => __('Not checked'),
-            self::LIKELY_REPORTABLE => __('Likely reportable'),
-            self::POSSIBLY_REPORTABLE => __('Possibly reportable'),
+            self::LIKELY_REPORTABLE => __('Report now'),
+            self::POSSIBLY_REPORTABLE => __('Inspect before reporting'),
             self::INSUFFICIENT_EVIDENCE => __('Insufficient evidence'),
-            self::UNLIKELY_REPORTABLE => __('Unlikely reportable'),
+            self::UNLIKELY_REPORTABLE => __('Not reportable'),
             self::NOT_REPORTABLE => __('Not reportable'),
-            self::NEEDS_HUMAN_REVIEW => __('Needs human review'),
+            self::NEEDS_HUMAN_REVIEW => __('Inspect'),
         ];
     }
 }

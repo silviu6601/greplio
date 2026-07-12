@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
+use App\Constants\ReviewReportSuccessChance;
 use Database\Factories\ReviewReportabilityAnalysisFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -145,6 +146,41 @@ class ReviewReportabilityAnalysis extends Model
         return GoogleReviewReportCategory::description($this->validGoogleReportCategory());
     }
 
+    public function reportSuccessChance(): string
+    {
+        $storedChance = $this->metadata['report_success_chance'] ?? null;
+
+        if (is_string($storedChance) && array_key_exists($storedChance, ReviewReportSuccessChance::options())) {
+            return $storedChance;
+        }
+
+        if ($this->validGoogleReportCategory() === null) {
+            return ReviewReportSuccessChance::NONE;
+        }
+
+        return match ($this->status) {
+            ReviewReportabilityStatus::LIKELY_REPORTABLE => ReviewReportSuccessChance::HIGH,
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE, ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => ReviewReportSuccessChance::MEDIUM,
+            default => ReviewReportSuccessChance::LOW,
+        };
+    }
+
+    public function reportSuccessChanceLabel(): string
+    {
+        return ReviewReportSuccessChance::options()[$this->reportSuccessChance()];
+    }
+
+    public function canCopyReportNote(): bool
+    {
+        return filled($this->suggested_report_note)
+            && $this->validGoogleReportCategory() !== null
+            && (bool) ($this->metadata['category_gate_passed'] ?? false)
+            && in_array($this->status, [
+                ReviewReportabilityStatus::LIKELY_REPORTABLE,
+                ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            ], true);
+    }
+
     /**
      * @return array<int, string>
      */
@@ -156,10 +192,6 @@ class ReviewReportabilityAnalysis extends Model
             ->reject(fn (string $snippet): bool => self::isInternalEvidenceSnippet($snippet))
             ->values()
             ->all();
-
-        if ($snippets === [] && $this->status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW) {
-            return ['Serious allegation, but no clear Google report category.'];
-        }
 
         return $snippets === [] ? [self::FALLBACK_EVIDENCE] : $snippets;
     }

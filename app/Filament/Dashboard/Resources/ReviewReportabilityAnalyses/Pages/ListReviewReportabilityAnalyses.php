@@ -138,14 +138,21 @@ class ListReviewReportabilityAnalyses extends ListRecords
     public function getTabs(): array
     {
         return [
+            'report_candidates' => Tab::make(__('Report candidates'))
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', [
+                    ReviewReportabilityStatus::LIKELY_REPORTABLE,
+                    ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+                ])),
             'needs_review' => Tab::make(__('Needs review'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $this->applyNeedsReviewScope($query)),
-            'likely_reportable' => Tab::make(__('Likely reportable'))
+            'likely_reportable' => Tab::make(__('Report now'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', ReviewReportabilityStatus::LIKELY_REPORTABLE)),
-            'possibly_reportable' => Tab::make(__('Possibly reportable'))
+            'possibly_reportable' => Tab::make(__('Inspect before reporting'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', ReviewReportabilityStatus::POSSIBLY_REPORTABLE)),
-            'human_review' => Tab::make(__('Human review'))
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW)),
+            'human_review' => Tab::make(__('Inspect'))
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query
+                    ->where('status', ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW)
+                    ->whereIn('recommended_policy_category', array_keys(GoogleReviewReportCategory::options()))),
             'not_reportable' => Tab::make(__('Not reportable'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', [ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::UNLIKELY_REPORTABLE])),
             'reported_manually' => Tab::make(__('Reported manually'))
@@ -161,20 +168,12 @@ class ListReviewReportabilityAnalyses extends ListRecords
 
     private function applyNeedsReviewScope(Builder $query): Builder
     {
-        $tenantId = (int) Filament::getTenant()->id;
-        $categories = array_keys(GoogleReviewReportCategory::options());
-        $placeholders = implode(',', array_fill(0, count($categories), '?'));
-
         return $query
             ->whereNull('manually_reported_at')
             ->whereNotIn('report_status', [ReviewReportStatus::REPORTED_MANUALLY, ReviewReportStatus::REMOVED, ReviewReportStatus::NO_ACTION])
-            ->where(function (Builder $query) use ($tenantId, $categories, $placeholders): void {
-                $query->whereRaw(
-                    'rating <= COALESCE((SELECT require_approval_for_rating_lte FROM ai_reply_settings WHERE tenant_id = ? AND location_id = review_reportability_analyses.location_id LIMIT 1), (SELECT require_approval_for_rating_lte FROM ai_reply_settings WHERE tenant_id = ? AND location_id IS NULL LIMIT 1), 3)',
-                    [$tenantId, $tenantId],
-                )
-                    ->orWhereRaw("recommended_policy_category IN ({$placeholders})", $categories)
-                    ->orWhere('status', ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW);
-            });
+            ->whereIn('status', [
+                ReviewReportabilityStatus::NOT_CHECKED,
+                ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE,
+            ]);
     }
 }

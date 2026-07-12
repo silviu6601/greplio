@@ -643,15 +643,16 @@ class FilamentReviewUiFoundationTest extends FeatureTest
         $this->assertStringNotContainsString("Action::make('viewReplyDrafts')", $riskAlertsSource);
         $this->assertStringContainsString("->label(__('Actions'))", $riskAlertsSource);
 
-        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('confidence_level'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $reportabilitySource);
+        $this->assertMatchesRegularExpression("/ReviewManagementLocationColumn::make\\(\\).*TextColumn::make\\('rating'\\).*TextColumn::make\\('review\\.review_text'\\).*TextColumn::make\\('status'\\).*TextColumn::make\\('recommended_policy_category'\\).*TextColumn::make\\('report_success_chance'\\).*TextColumn::make\\('recommended_google_reason'\\).*TextColumn::make\\('report_status'\\).*TextColumn::make\\('review\\.reviewed_at'\\).*ActionGroup::make/s", $reportabilitySource);
         $this->assertStringContainsString("->label(__('Report Status'))", $reportabilitySource);
         $this->assertStringContainsString('Google Report Category', $reportabilitySource);
         $this->assertStringContainsString('Category Description', $reportabilitySource);
+        $this->assertStringContainsString('Report chance', $reportabilitySource);
         $this->assertStringContainsString('Manual Status', $reportabilitySource);
         $this->assertStringContainsString('Tracks whether your team has reported or resolved this item.', $reportabilitySource);
         $this->assertStringContainsString('Report now', $reportabilitySource);
         $this->assertStringContainsString('Inspect before reporting', $reportabilitySource);
-        $this->assertStringContainsString('Human review', $reportabilitySource);
+        $this->assertStringContainsString('Inspect', $reportabilitySource);
         $this->assertStringContainsString('Not reported', $reportabilitySource);
         $this->assertStringContainsString('Needs follow-up', $reportabilitySource);
         $this->assertStringContainsString('reportStatusColor', $reportabilitySource);
