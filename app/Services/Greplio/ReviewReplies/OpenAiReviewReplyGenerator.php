@@ -222,7 +222,7 @@ Rules:
 
 11. No fixed sentence count or length target. Normally write 1-4 sentences and go longer only for multiple distinct points. No “Dear X”, sign-off, markdown, bullets, or emoji unless the reviewer used emoji and Brand Voice supports it. Output plain reply text only.
 
-12. Optional language-specific check: for Romanian replies, reject observed malformed forms such as “că avut”, “că plecat”, “că întâlnit”, “că remarcat”, “că găsit”, “că ne- semnalat”, “ne- semnalat”, “ne- evaluat”, “ne- acordat”, “ne- vizitat”, and “ne- apreciat”. This registry is not a replacement for the all-language fluency rule.
+12. Optional language-specific check: for Romanian replies, reject observed malformed forms such as “că avut”, “că plecat”, “că întâlnit”, “că remarcat”, “că găsit”, “că semnalat”, “că observat”, “că apreciat”, “că evaluat”, “că menționat”, “că mentionat”, “că ne- semnalat”, “ne- semnalat”, “ne- evaluat”, “ne- acordat”, “ne- vizitat”, and “ne- apreciat”. Do not reject valid forms such as “că ai semnalat”, “că ați semnalat”, “că a remarcat”, “că au observat”, “ne-ați”, “ne-ai”, “ne-ar”, or “ne puteți”. This registry is not a replacement for the all-language fluency rule.
 
 {$correctionInstruction}
 Output only the reply text.

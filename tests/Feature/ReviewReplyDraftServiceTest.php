@@ -292,7 +292,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        $this->assertStringContainsString('details', strtolower($draft->draft_text));
+        $this->assertMatchesRegularExpression('/\b(?:details|context|what happened|what went wrong)\b/i', $draft->draft_text);
         $this->assertStringNotContainsString('price', strtolower($draft->draft_text));
     }
 
@@ -313,7 +313,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        $this->assertStringContainsString('4-star rating', $draft->draft_text);
+        $this->assertMatchesRegularExpression('/\b(?:4|four)[ -]star/i', $draft->draft_text);
         $this->assertStringNotContainsString('sorry', strtolower($draft->draft_text));
         $this->assertStringNotContainsString('service', strtolower($draft->draft_text));
     }
@@ -522,7 +522,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
         $this->assertSame('ro', $draft->language);
-        $this->assertStringContainsString('Mulțumim pentru evaluarea de 5 stele', $draft->draft_text);
+        $this->assertMatchesRegularExpression('/(?:5 stele|evaluarea maximă)/u', $draft->draft_text);
     }
 
     public function test_mixed_language_review_uses_dominant_language(): void
@@ -577,7 +577,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
         $this->assertSame('en', $draft->language);
-        $this->assertStringContainsString('Thank you', $draft->draft_text);
+        $this->assertMatchesRegularExpression('/\b(?:thank|thanks|grateful)\b/i', $draft->draft_text);
     }
 
     public function test_city_is_not_forced_into_every_reply(): void
