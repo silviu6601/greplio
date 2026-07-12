@@ -100,7 +100,9 @@ class GreplioExportReportableReviewsCommand extends Command
     {
         $review = $analysis->review;
         $metadata = $analysis->metadata ?? [];
-        $category = $analysis->validGoogleReportCategory();
+        $category = (bool) ($metadata['category_gate_passed'] ?? false)
+            ? $analysis->validGoogleReportCategory()
+            : null;
         $seriousType = $this->seriousAllegationType((string) ($review?->review_text ?: $review?->original_review_text));
 
         return [
@@ -152,6 +154,11 @@ class GreplioExportReportableReviewsCommand extends Command
             'analysis_prompt_version' => $metadata['prompt_version'] ?? $analysis->analysis_version,
             'fallback_policy_pack_version' => $metadata['fallback_policy_pack_version'] ?? null,
             'invalid_category_normalized' => (bool) ($metadata['invalid_category_normalized'] ?? false),
+            'category_gate_rejected' => (bool) ($metadata['category_gate_rejected'] ?? false),
+            'rejected_category' => $metadata['rejected_category'] ?? null,
+            'rejected_category_reason' => $metadata['rejected_category_reason'] ?? null,
+            'category_gate_passed' => (bool) ($metadata['category_gate_passed'] ?? false),
+            'reportability_guardrail_reason' => $metadata['reportability_guardrail_reason'] ?? null,
             'created_at' => $analysis->created_at?->toISOString(),
             'updated_at' => $analysis->updated_at?->toISOString(),
         ];

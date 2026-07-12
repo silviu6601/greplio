@@ -8,6 +8,7 @@ use App\Models\AiReplySetting;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewReportabilityAnalysis;
+use App\Services\Greplio\ReviewReportability\GoogleReviewCategoryGate;
 use App\Services\Greplio\ReviewReportabilityService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -15,6 +16,103 @@ use Illuminate\Support\Facades\Log;
 
 class ReviewReportabilityAnalysisTest extends FeatureTest
 {
+    public function test_personal_information_gate_requires_actual_private_data(): void
+    {
+        $gate = app(GoogleReviewCategoryGate::class);
+
+        foreach (['credit card surcharge', 'credit card fee', 'the bill was expensive'] as $text) {
+            $this->assertFalse($gate->evaluate(GoogleReviewReportCategory::PERSONAL_INFORMATION, $text)['passed'], $text);
+        }
+
+        foreach (['Email me at private@example.com', 'Call her at 555-123-4567', 'Jane lives at 42 Main Street', 'Card number 4111 1111 1111 1111', 'Bank account number AB123456'] as $text) {
+            $this->assertTrue($gate->evaluate(GoogleReviewReportCategory::PERSONAL_INFORMATION, $text)['passed'], $text);
+        }
+    }
+
+    public function test_low_quality_gate_rejects_coherent_customer_experiences(): void
+    {
+        $gate = app(GoogleReviewCategoryGate::class);
+
+        foreach ([
+            'Our reservation was not honored.',
+            'We waited in line for an hour.',
+            'We purchased event tickets but access was denied.',
+            'The staff was rude and service was slow.',
+            'The price and credit card charge were too high.',
+        ] as $text) {
+            $this->assertFalse($gate->evaluate(GoogleReviewReportCategory::LOW_QUALITY_INFORMATION, $text)['passed'], $text);
+        }
+
+        foreach (['Wrong business.', 'Visit my website and use promo code SAVE.', 'asdf qwerty gibberish', 'nonsense nonsense nonsense nonsense nonsense nonsense nonsense nonsense'] as $text) {
+            $this->assertTrue($gate->evaluate(GoogleReviewReportCategory::LOW_QUALITY_INFORMATION, $text)['passed'], $text);
+        }
+    }
+
+    public function test_other_category_gates_require_category_specific_evidence(): void
+    {
+        $gate = app(GoogleReviewCategoryGate::class);
+
+        $this->assertFalse($gate->evaluate(GoogleReviewReportCategory::NOT_HELPFUL, '')['passed']);
+        $this->assertFalse($gate->evaluate(GoogleReviewReportCategory::NOT_HELPFUL, 'The service was slow.')['passed']);
+        $this->assertFalse($gate->evaluate(GoogleReviewReportCategory::PROFANITY, 'I am extremely angry.')['passed']);
+        $this->assertFalse($gate->evaluate(GoogleReviewReportCategory::BULLYING_OR_HARASSMENT, 'The staff was rude.')['passed']);
+        $this->assertFalse($gate->evaluate(GoogleReviewReportCategory::DISCRIMINATION_OR_HATE_SPEECH, 'The manager discriminated against me.')['passed']);
+        $this->assertFalse($gate->evaluate(GoogleReviewReportCategory::HARMFUL, 'The stairs felt unsafe.')['passed']);
+
+        $this->assertTrue($gate->evaluate(GoogleReviewReportCategory::PROFANITY, 'This is fucking awful.')['passed']);
+        $this->assertTrue($gate->evaluate(GoogleReviewReportCategory::BULLYING_OR_HARASSMENT, 'John is a worthless idiot.')['passed']);
+        $this->assertTrue($gate->evaluate(GoogleReviewReportCategory::DISCRIMINATION_OR_HATE_SPEECH, 'Go back to your country.')['passed']);
+        $this->assertTrue($gate->evaluate(GoogleReviewReportCategory::HARMFUL, 'Here are instructions for how to make a bomb.')['passed']);
+    }
+
+    public function test_category_gate_fixes_credit_card_surcharge_and_ticket_dispute_false_positives(): void
+    {
+        config()->set('services.greplio.review_reportability_ai_enabled', true);
+        config()->set('services.greplio.openai_api_key', 'test-key');
+        config()->set('services.greplio.openai_base_url', 'https://openai.test/v1');
+
+        Http::fakeSequence('https://openai.test/v1/responses')
+            ->push(['output_text' => json_encode([
+                'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
+                'google_report_category' => GoogleReviewReportCategory::PERSONAL_INFORMATION,
+                'confidence_score' => 90,
+                'evidence_snippets' => ['The bill comes with a credit card surcharge.'],
+                'suggested_report_note' => 'Report the surcharge as personal information.',
+            ])])
+            ->push(['output_text' => json_encode([
+                'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+                'google_report_category' => GoogleReviewReportCategory::LOW_QUALITY_INFORMATION,
+                'confidence_score' => 60,
+                'evidence_snippets' => ['Purchased rooftop fireworks tickets.'],
+                'suggested_report_note' => 'Report this as low quality information.',
+            ])]);
+
+        $surcharge = Review::factory()->create([
+            'rating' => 5,
+            'review_text' => 'Great dinner, food and service. The bill comes with a credit card surcharge, so keep that in mind before paying.',
+        ]);
+        $ticketDispute = Review::factory()->create([
+            'rating' => 1,
+            'review_text' => 'Purchased rooftop fireworks tickets. We waited in the reservation line, were denied the advertised event access, and the restaurant did not respond.',
+        ]);
+
+        $surchargeAnalysis = app(ReviewReportabilityService::class)->analyzeReview($surcharge, true, 'openai');
+        $ticketAnalysis = app(ReviewReportabilityService::class)->analyzeReview($ticketDispute, true, 'openai');
+
+        $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $surchargeAnalysis->status);
+        $this->assertNull($surchargeAnalysis->validGoogleReportCategory());
+        $this->assertNull($surchargeAnalysis->suggested_report_note);
+        $this->assertTrue($surchargeAnalysis->metadata['category_gate_rejected']);
+        $this->assertSame(GoogleReviewReportCategory::PERSONAL_INFORMATION, $surchargeAnalysis->metadata['rejected_category']);
+
+        $this->assertSame(ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW, $ticketAnalysis->status);
+        $this->assertNull($ticketAnalysis->validGoogleReportCategory());
+        $this->assertNull($ticketAnalysis->suggested_report_note);
+        $this->assertSame('Human review', $ticketAnalysis->metadata['recommended_action']);
+        $this->assertNotEmpty($ticketAnalysis->metadata['owner_internal_note']);
+        $this->assertSame(GoogleReviewReportCategory::LOW_QUALITY_INFORMATION, $ticketAnalysis->metadata['rejected_category']);
+    }
+
     public function test_brand_voice_threshold_defaults_to_three_and_honors_tenant_and_location_overrides(): void
     {
         $tenant = $this->createTenant();

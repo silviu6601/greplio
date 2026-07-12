@@ -7,6 +7,7 @@ use App\Constants\ReviewReportabilityStatus;
 use App\Models\Review;
 use App\Models\ReviewReportabilityAnalysis;
 use App\Services\Greplio\GooglePolicyValidationService;
+use App\Services\Greplio\ReviewReportability\GoogleReviewCategoryGate;
 use App\Services\Greplio\ReviewReportabilityService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -16,7 +17,7 @@ use Illuminate\Console\Command;
 #[Description('Safely analyze tenant reviews against current Google report categories; never reports, edits reviews, or posts replies.')]
 class GreplioAnalyzeReportableReviewsCommand extends Command
 {
-    public function handle(ReviewReportabilityService $service, GooglePolicyValidationService $policyService): int
+    public function handle(ReviewReportabilityService $service, GooglePolicyValidationService $policyService, GoogleReviewCategoryGate $categoryGate): int
     {
         $tenantId = (int) $this->option('tenant');
 
@@ -43,7 +44,7 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
             ->when(filled($this->option('review')), fn ($query) => $query->whereKey((int) $this->option('review')))
             ->orderBy('id');
 
-        $query->chunkById(100, function ($reviews) use ($service, &$counts, &$models, &$efforts, &$maxTokens): void {
+        $query->chunkById(100, function ($reviews) use ($service, $categoryGate, &$counts, &$models, &$efforts, &$maxTokens): void {
             foreach ($reviews as $review) {
                 $existing = $review->latestReportabilityAnalysis;
                 $thresholdOption = $this->option('rating-threshold') ?? $this->option('rating-max');
@@ -100,6 +101,15 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
                 $this->line("review_id: {$review->id} {$oldStatus} -> {$status} category: {$oldCategory} -> ".($category ?? 'none'));
 
                 $metadata = (array) ($result['metadata'] ?? []);
+                $reviewText = (string) ($review->review_text ?: $review->original_review_text);
+                $gateRejected = (bool) ($metadata['category_gate_rejected'] ?? false);
+                $auditCategory = $category ?? GoogleReviewReportCategory::validValue($metadata['rejected_category'] ?? null);
+                $gateAudit = $categoryGate->evaluate($auditCategory, $reviewText);
+                $counts['category_gate_rejected'] += $gateRejected ? 1 : 0;
+                $counts['personal_information_without_private_data'] += $auditCategory === GoogleReviewReportCategory::PERSONAL_INFORMATION && ! $gateAudit['passed'] ? 1 : 0;
+                $counts['low_quality_customer_experience'] += $auditCategory === GoogleReviewReportCategory::LOW_QUALITY_INFORMATION && ! $gateAudit['passed'] ? 1 : 0;
+                $counts['valid_category_gate_failed'] += $category !== null && ! $gateAudit['passed'] ? 1 : 0;
+                $counts['report_note_after_gate_rejection'] += $gateRejected && filled($result['suggested_report_note'] ?? null) ? 1 : 0;
                 $models[] = (string) ($metadata['model'] ?? config('services.greplio.openai_reply_model', 'gpt-5.6-terra'));
                 $efforts[] = (string) ($metadata['reasoning_effort'] ?? config('services.greplio.openai_reply_reasoning_effort', 'low'));
                 $maxTokens[] = $metadata['max_output_tokens'] ?? config('services.greplio.openai_reply_max_output_tokens');
@@ -123,6 +133,9 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
         $this->line('invalid_categories_cleaned: '.$counts['invalid_category_normalized']);
         $this->line('internal_evidence_cleaned: '.$counts['internal_evidence_cleaned']);
         $this->line('possibly_reportable_downgraded_without_category: '.$counts['reportable_downgraded_without_category']);
+        foreach (['category_gate_rejected', 'personal_information_without_private_data', 'low_quality_customer_experience', 'valid_category_gate_failed', 'report_note_after_gate_rejection'] as $key) {
+            $this->line($key.': '.$counts[$key]);
+        }
 
         return self::SUCCESS;
     }
@@ -134,6 +147,8 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
             'total_considered', 'total_analyzed', 'likely_reportable', 'possibly_reportable', 'human_review',
             'not_reportable', 'needs_review', 'invalid_category_normalized', 'no_matching_category_count',
             'internal_evidence_cleaned', 'reportable_downgraded_without_category',
+            'category_gate_rejected', 'personal_information_without_private_data', 'low_quality_customer_experience',
+            'valid_category_gate_failed', 'report_note_after_gate_rejection',
         ], 0);
     }
 

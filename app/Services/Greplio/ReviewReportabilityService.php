@@ -12,6 +12,7 @@ use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewReportabilityEvent;
 use App\Models\User;
 use App\Services\Greplio\ReviewReportability\DeterministicReviewReportabilityAnalyzer;
+use App\Services\Greplio\ReviewReportability\GoogleReviewCategoryGate;
 use App\Services\Greplio\ReviewReportability\OpenAiReviewReportabilityAnalyzer;
 use App\Services\Greplio\ReviewReportability\ReviewReportabilityAnalyzerInterface;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -30,6 +31,7 @@ class ReviewReportabilityService
         private DeterministicReviewReportabilityAnalyzer $deterministicAnalyzer,
         private OpenAiReviewReportabilityAnalyzer $openAiAnalyzer,
         private AiReplySettingsResolver $aiReplySettingsResolver,
+        private GoogleReviewCategoryGate $categoryGate,
     ) {}
 
     public function analyzeReview(Review $review, bool $force = false, ?string $provider = null): ReviewReportabilityAnalysis
@@ -414,8 +416,35 @@ class ReviewReportabilityService
         }
 
         $category = $this->safeGoogleReportCategory($analysis['google_report_category'] ?? $analysis['recommended_policy_category'] ?? $analysis['category'] ?? null);
+        $proposedCategory = $category;
         $evidence = $this->customerEvidenceSnippets($review, $status, $category, $this->safeStringList($analysis['evidence_snippets'] ?? $analysis['evidence'] ?? []));
         $suggestedReportNote = $this->safeString($analysis['suggested_report_note'] ?? null);
+        $metadata = $this->safeMetadata((array) ($analysis['metadata'] ?? []));
+        $gate = $this->categoryGate->evaluate($category, (string) ($review->review_text ?: $review->original_review_text));
+
+        if ($category !== null && ! $gate['passed']) {
+            $status = $this->rejectedCategoryStatus($review);
+            $category = null;
+            $suggestedReportNote = null;
+            $evidence = $status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW
+                ? ['Service or customer dispute; not clearly reportable under Google categories.']
+                : [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE];
+            $metadata = array_merge($metadata, [
+                'category_gate_rejected' => true,
+                'category_gate_passed' => false,
+                'rejected_category' => $proposedCategory,
+                'rejected_category_reason' => $gate['reason'],
+                'reportability_guardrail_reason' => $gate['reason'],
+            ]);
+        } elseif ($category !== null) {
+            $metadata['category_gate_rejected'] = false;
+            $metadata['category_gate_passed'] = true;
+            $metadata['reportability_guardrail_reason'] = 'Deterministic category gate passed.';
+        } else {
+            $metadata['category_gate_rejected'] = false;
+            $metadata['category_gate_passed'] = false;
+            $metadata['reportability_guardrail_reason'] = 'No Google report category was proposed.';
+        }
 
         if (in_array($status, [ReviewReportabilityStatus::POSSIBLY_REPORTABLE, ReviewReportabilityStatus::LIKELY_REPORTABLE], true)
             && ($category === null || ! $this->hasUsefulEvidence($evidence) || blank($suggestedReportNote))) {
@@ -449,12 +478,15 @@ class ReviewReportabilityService
             $confidenceScore = max(45, min(69, $confidenceScore));
         }
 
-        $metadata = $this->safeMetadata((array) ($analysis['metadata'] ?? []));
-
         if ($status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && $category === null) {
-            $metadata['owner_internal_note'] = 'This review contains a serious allegation, but does not clearly match a Google report category. Recommended action: respond carefully, investigate internally, and only report if additional policy-violating content is identified.';
+            $metadata['owner_internal_note'] = 'Serious customer dispute/allegation, but no clear Google report category. Investigate and respond carefully.';
+            $metadata['recommended_action'] = 'Human review';
             $metadata['serious_allegation_detected'] = true;
-            $metadata['no_matching_google_category_reason'] = 'Serious allegation, but no clear Google report category.';
+            $metadata['no_matching_google_category_reason'] = 'Serious customer dispute/allegation, but no clear Google report category.';
+        } elseif ($category === null && $status === ReviewReportabilityStatus::NOT_REPORTABLE) {
+            $metadata['owner_internal_note'] = 'No clear Google-reportable evidence was found. Monitor only or respond normally.';
+            $metadata['recommended_action'] = 'Monitor only / respond normally';
+            $metadata['no_matching_google_category_reason'] = 'No clear Google policy evidence found.';
         }
 
         return [
@@ -574,6 +606,10 @@ class ReviewReportabilityService
             ->all();
 
         if ($status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && $category === null) {
+            if (in_array('Service or customer dispute; not clearly reportable under Google categories.', $snippets, true)) {
+                return ['Service or customer dispute; not clearly reportable under Google categories.'];
+            }
+
             return ['Serious allegation, but no clear Google report category.'];
         }
 
@@ -609,6 +645,13 @@ class ReviewReportabilityService
             : ReviewReportabilityStatus::NOT_REPORTABLE;
     }
 
+    private function rejectedCategoryStatus(Review $review): string
+    {
+        return $this->containsSeriousBusinessAccusation($this->normalizedReviewText($review))
+            ? ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW
+            : ReviewReportabilityStatus::NOT_REPORTABLE;
+    }
+
     private function normalizedReviewText(Review $review): string
     {
         return Str::of((string) ($review->review_text ?: $review->original_review_text))
@@ -619,7 +662,7 @@ class ReviewReportabilityService
 
     private function containsSeriousBusinessAccusation(string $text): bool
     {
-        return Str::contains($text, [
+        if (Str::contains($text, [
             'scam',
             'false advertising',
             'they lied',
@@ -633,8 +676,27 @@ class ReviewReportabilityService
             'lawyer',
             'legal action',
             'discriminated against',
+            'discrimination',
             'unsafe',
-        ]);
+            'not safe',
+            'safety concern',
+            'safety issue',
+            'regulator',
+        ])) {
+            return true;
+        }
+
+        if (Str::contains($text, ['paid ticket', 'paid tickets', 'purchased ticket', 'purchased tickets'])
+            && Str::contains($text, ['reservation', 'line', 'access', 'admission', 'refund', 'no response', 'did not respond', 'advertised'])) {
+            return true;
+        }
+
+        if (Str::contains($text, ['reservation', 'event access', 'refund'])
+            && Str::contains($text, ['failed', 'failure', 'not honored', 'denied', 'no response', 'did not respond', 'overbook'])) {
+            return true;
+        }
+
+        return Str::contains($text, ['charged twice', 'unauthorized charge', 'payment dispute']);
     }
 
     private function containsNormalComplaint(string $text): bool

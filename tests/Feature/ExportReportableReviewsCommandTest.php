@@ -23,9 +23,18 @@ class ExportReportableReviewsCommandTest extends FeatureTest
         ]);
         ReviewReportabilityAnalysis::factory()->create([
             'review_id' => $review->id,
-            'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
-            'recommended_policy_category' => GoogleReviewReportCategory::LOW_QUALITY_INFORMATION,
-            'metadata' => ['model' => 'gpt-5.6-terra', 'reasoning_effort' => 'low', 'max_output_tokens' => null],
+            'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
+            'recommended_policy_category' => null,
+            'metadata' => [
+                'model' => 'gpt-5.6-terra',
+                'reasoning_effort' => 'low',
+                'max_output_tokens' => null,
+                'category_gate_rejected' => true,
+                'category_gate_passed' => false,
+                'rejected_category' => GoogleReviewReportCategory::PERSONAL_INFORMATION,
+                'rejected_category_reason' => 'No private personal or financial data pattern was found.',
+                'reportability_guardrail_reason' => 'No private personal or financial data pattern was found.',
+            ],
         ]);
         ReviewReportabilityAnalysis::factory()->create();
 
@@ -40,6 +49,9 @@ class ExportReportableReviewsCommandTest extends FeatureTest
             $this->assertStringContainsString('Cafenea Ștefan', $contents);
             $this->assertStringContainsString('google_report_category', $contents);
             $this->assertStringContainsString('evidence', $contents);
+            $this->assertStringContainsString('category_gate_rejected', $contents);
+            $this->assertStringContainsString('rejected_category_reason', $contents);
+            $this->assertStringContainsString('reportability_guardrail_reason', $contents);
             $this->assertStringNotContainsString('never-export-this', $contents);
             File::delete($file);
         }

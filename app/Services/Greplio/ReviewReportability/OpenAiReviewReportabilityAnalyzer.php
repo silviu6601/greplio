@@ -127,6 +127,9 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
             'Do not recommend reporting a review only because it is negative, angry, 1-star, says "scam", or complains about reservations, price, wait time, staff, service, disorganization, management, or event handling.',
             'Do not output old broad categories such as fake_engagement_or_spam, dangerous_or_illegal_content, rating_manipulation, conflict_of_interest, misrepresentation, or spam as google_report_category.',
             'Use low_quality_information only for off-topic, ads/solicitation, gibberish, meaningless, or repetitive duplicate content with evidence.',
+            'Do not use Personal information for references to bills, credit card surcharges, prices, charges, payments, or fees unless the review exposes actual private personal or financial data.',
+            'Do not use Low quality information for coherent customer complaints about reservations, tickets, waiting, service, staff, food, drinks, pricing, event access, or advertised experience. Those are customer experience disputes.',
+            'If a review is coherent and about the business, it is not Low quality information just because it is negative, harsh, or detailed.',
             'Use harmful only for self-harm, misuse of dangerous items/substances, or graphic violence instructions/details/encouragement.',
             'Classify personal information only when the review exposes sensitive personal data such as phone, email, home address, payment details, or government identifiers.',
             'Use bullying_or_harassment only when the review personally attacks a specific individual.',
@@ -135,6 +138,7 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
             'Evidence snippets must be exact review quotes or clear metadata facts. Do not output internal topic labels. If no clear policy evidence exists, use "No clear Google policy evidence found."',
             'When status is not_reportable, insufficient_evidence, or needs_human_review without a matching category, use null for google_report_category and suggested_report_note.',
             'Only create suggested_report_note for possibly_reportable or likely_reportable reviews with a non-null google_report_category and useful evidence. Use: “This review appears to match Google’s [Category] report category because it contains: ‘exact evidence phrase’. Please review under that category.”',
+            'Only recommend Report now or Inspect before reporting when a deterministic category gate would pass.',
             'Do not include raw provider payloads, profile URLs, images, prompts, secrets, or API keys.',
             'For legal or defamation issues, use status needs_human_review and recommend legal counsel.',
         ]);

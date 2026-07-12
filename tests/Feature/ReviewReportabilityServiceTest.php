@@ -72,7 +72,7 @@ class ReviewReportabilityServiceTest extends FeatureTest
         $this->assertSame(ReviewReportabilityStatus::NOT_REPORTABLE, $analysis->status);
         $this->assertNull($analysis->recommended_policy_category);
         $this->assertNull($analysis->suggested_report_note);
-        $this->assertSame('Monitor only', $analysis->metadata['recommended_action']);
+        $this->assertSame('Monitor only / respond normally', $analysis->metadata['recommended_action']);
         $this->assertStringContainsString('negative customer experience', $analysis->metadata['why_not']);
     }
 
