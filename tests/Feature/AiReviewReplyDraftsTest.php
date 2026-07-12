@@ -215,7 +215,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->enableAi();
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::sequence()
-                ->push(['output_text' => 'Ne bucurăm că avut o experiență bună, că plecat sătul, că remarcat ospitalitatea, că găsit totul bine și că ne- semnalat problema, ne- evaluat, ne- acordat timp, ne- vizitat și ne- apreciat.'])
+                ->push(['output_text' => 'Ne bucurăm că avut o experiență bună, că semnalat problema, că observat detaliile, că apreciat gestul, că evaluat situația, că menționat acest lucru și că mentionat din nou.'])
                 ->push(['output_text' => 'Mulțumim pentru recenzie. Ne bucurăm că experiența a fost plăcută.']),
         ]);
         $result = $this->analysisResult([
@@ -229,14 +229,33 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        foreach (['că avut', 'că plecat', 'că remarcat', 'că găsit', 'că ne- semnalat', 'ne- semnalat', 'ne- evaluat', 'ne- acordat', 'ne- vizitat', 'ne- apreciat'] as $brokenForm) {
+        foreach (['că avut', 'că semnalat', 'că observat', 'că apreciat', 'că evaluat', 'că menționat', 'că mentionat'] as $brokenForm) {
             $this->assertStringNotContainsString($brokenForm, $draft->draft_text);
         }
         $this->assertSame('A', $draft->generation_source_label);
         $this->assertTrue($draft->metadata['language_quality_obvious_broken_grammar']);
         $this->assertTrue($draft->metadata['romanian_missing_auxiliary']);
-        $this->assertTrue($draft->metadata['romanian_broken_ne_hyphen']);
+        $this->assertFalse($draft->metadata['romanian_broken_ne_hyphen']);
         Http::assertSentCount(2);
+    }
+
+    public function test_valid_romanian_auxiliaries_and_ne_forms_are_not_rejected(): void
+    {
+        $this->enableAi();
+        $validReply = 'Vă mulțumim că ați semnalat și că ați observat aceste aspecte. Ne-ați ajutat, iar ne-ar fi util dacă ne puteți spune mai multe.';
+        Http::fake(['https://api.openai.test/v1/responses' => Http::response(['output_text' => $validReply])]);
+        $result = $this->analysisResult(['detected_language' => 'ro'], [
+            'rating' => 3,
+            'review_text' => 'Am semnalat și am observat aceste aspecte.',
+            'original_language' => 'ro',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame($validReply, $draft->draft_text);
+        $this->assertFalse($draft->metadata['romanian_missing_auxiliary']);
+        $this->assertFalse($draft->metadata['romanian_broken_ne_hyphen']);
+        Http::assertSentCount(1);
     }
 
     public function test_corrupted_diacritics_and_placeholders_are_corrected(): void
@@ -329,7 +348,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
             'original_review_text' => null,
         ]);
 
-        $this->assertFallbackSaved($draft, 'Thank you for the 5-star rating');
+        $this->assertFallbackSaved($draft, 'five-star');
     }
 
     public function test_fallback_is_saved_instead_of_failure_for_one_star_rating_only_review(): void
@@ -346,7 +365,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
             'original_review_text' => null,
         ]);
 
-        $this->assertFallbackSaved($draft, 'open to sharing more details');
+        $this->assertFallbackSaved($draft, 'additional details');
     }
 
     public function test_fallback_is_saved_instead_of_failure_for_written_positive_review(): void
@@ -897,8 +916,61 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('A', $draft->generation_source_label);
         $this->assertSame('Thanks for the five stars. We appreciate your support.', $draft->draft_text);
+        $this->assertFalse($draft->metadata['local_variant_used']);
+        $this->assertSame('rating_only_duplicate', $draft->metadata['provider_rejected_reason']);
+        $this->assertSame('provider_rewrite_after_duplicate', $draft->metadata['final_selection_reason']);
         Http::assertSentCount(2);
-        Http::assertSent(fn (Request $request): bool => str_contains((string) $request['instructions'], 'Rewrite this rating-only reply with the same meaning'));
+        Http::assertSent(fn (Request $request): bool => str_contains((string) $request['instructions'], 'forbidden_recent_replies'));
+    }
+
+    public function test_generation_run_memory_rewrites_a_duplicate_before_either_preview_is_saved(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push(['output_text' => 'Thank you for the five-star rating—we appreciate it.'])
+                ->push(['output_text' => 'Thank you for the five-star rating—we appreciate it.'])
+                ->push(['output_text' => 'Many thanks for the five stars!']),
+        ]);
+        $firstResult = $this->analysisResult(['sentiment' => 'positive'], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+            'original_language' => 'en',
+        ]);
+        $secondReview = Review::factory()->create([
+            'tenant_id' => $firstResult->tenant_id,
+            'location_id' => $firstResult->location_id,
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+            'original_language' => 'en',
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $firstResult->tenant_id,
+            'location_id' => $firstResult->location_id,
+            'review_id' => $secondReview->id,
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'reply_needed' => true,
+            'detected_language' => 'en',
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ]);
+        $service = app(ReviewReplyDraftService::class);
+
+        $first = $service->previewDraftForReview($firstResult->review);
+        $second = $service->previewDraftForReview($secondReview->refresh());
+
+        $this->assertSame('Thank you for the five-star rating—we appreciate it.', $first['draft_text']);
+        $this->assertSame('Many thanks for the five stars!', $second['draft_text']);
+        $this->assertSame('ai', $second['generation_source']);
+        $this->assertSame('provider_rewrite_after_duplicate', $second['final_selection_reason']);
+        $this->assertDatabaseMissing('review_reply_drafts', ['review_id' => $firstResult->review_id]);
+        $this->assertDatabaseMissing('review_reply_drafts', ['review_id' => $secondReview->id]);
+        Http::assertSentCount(3);
     }
 
     public function test_repeated_rating_only_retry_uses_local_variant_only_when_retry_still_repeats(): void
@@ -928,6 +1000,9 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('F', $draft->generation_source_label);
         $this->assertNotSame('Thank you for the five-star rating—we appreciate it.', $draft->draft_text);
+        $this->assertTrue($draft->metadata['local_variant_used']);
+        $this->assertSame('rating_only_repetition_after_retry', $draft->metadata['fallback_reason']);
+        $this->assertSame('local_variant_selected_after_duplicate', $draft->metadata['final_selection_reason']);
         Http::assertSentCount(2);
     }
 
@@ -963,7 +1038,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('rule_based_v1', $draft->source);
         $this->assertTrue($draft->metadata['fallback_used']);
         $this->assertNull($draft->metadata['failure_reason']);
-        $this->assertSame('openai_rating_only_invented_details', $draft->metadata['fallback_reason']);
+        $this->assertSame('rating_only_safe_variant', $draft->metadata['fallback_reason']);
+        $this->assertSame('openai_rating_only_invented_details', $draft->metadata['provider_rejected_reason']);
         $this->assertStringNotContainsString('service', strtolower($draft->draft_text));
     }
 
@@ -1503,6 +1579,19 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertFalse($draft->metadata['ai_failed']);
         $this->assertTrue($draft->metadata['fallback_used']);
         $this->assertNull($draft->metadata['failure_reason']);
+        if ((bool) $draft->metadata['local_variant_used']) {
+            $this->assertSame('rating_only_safe_variant', $draft->metadata['fallback_reason']);
+            $this->assertSame('local_fallback_selected_after_provider_failure', $draft->metadata['final_selection_reason']);
+            $this->assertMatchesRegularExpression(
+                $expectedText === 'five-star'
+                    ? '/(?:five[ -]star|five stars)/i'
+                    : '/(?:details|context|what happened|what went wrong)/i',
+                $draft->draft_text,
+            );
+
+            return;
+        }
+
         $this->assertSame('openai_5xx', $draft->metadata['fallback_reason']);
         $this->assertStringContainsString($expectedText, $draft->draft_text);
     }

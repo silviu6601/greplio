@@ -41,6 +41,9 @@ class GreplioExportReviewRepliesCommandTest extends FeatureTest
                 'generation_source' => 'ai',
                 'provider_attempted' => true,
                 'provider_succeeded' => true,
+                'local_variant_used' => true,
+                'provider_rejected_reason' => 'rating_only_duplicate',
+                'final_selection_reason' => 'local_variant_selected_after_duplicate',
                 'provider' => 'openai',
                 'model' => 'gpt-test',
                 'prompt_version' => 'v-test',
@@ -83,7 +86,11 @@ class GreplioExportReviewRepliesCommandTest extends FeatureTest
         $this->assertStringNotContainsString('full-debug-json-secret', $contents);
         $this->assertStringNotContainsString('draft-secret-key', $contents);
         $this->assertStringNotContainsString('other-tenant-secret-review', $contents);
-        $this->assertSame($tenant->id, json_decode($rows[0], true, flags: JSON_THROW_ON_ERROR)['tenant_id']);
+        $row = json_decode($rows[0], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame($tenant->id, $row['tenant_id']);
+        $this->assertTrue($row['local_variant_used']);
+        $this->assertSame('rating_only_duplicate', $row['provider_rejected_reason']);
+        $this->assertSame('local_variant_selected_after_duplicate', $row['final_selection_reason']);
     }
 
     public function test_command_exports_csv_with_quoted_multiline_unicode_values(): void

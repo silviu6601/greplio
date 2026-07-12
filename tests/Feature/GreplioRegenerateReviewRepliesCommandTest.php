@@ -188,12 +188,106 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             'draft_text' => 'Thank you. We appreciate the service.',
             'metadata' => ['text_used_for_reply' => 'Great location.'],
         ]);
+        $groundedConcepts = [
+            ['wait time', 'We are sorry about the wait time.', 'Waited over an hour and it was slow.'],
+            ['price', 'Thank you for commenting on the price.', 'It was pricey—save your money.'],
+            ['atmosphere', 'We appreciate your thoughts on the atmosphere.', 'Great vibes in the outdoor setting.'],
+            ['service', 'Thank you for noting the service.', 'The bartender and staff were friendly.'],
+            ['reservation', 'We are sorry about the reservation.', 'Our booking and table seating were delayed.'],
+            ['cocktail', 'Thank you for mentioning the cocktails.', 'The cocktail and wine were good.'],
+            ['view', 'We are glad you enjoyed the view.', 'The rooftop Manhattan skyline was beautiful.'],
+        ];
+        $groundedDrafts = collect($groundedConcepts)->map(function (array $concept) use ($tenant, $location): array {
+            $draft = $this->lowQualityDraft($tenant->id, $location->id, [
+                'draft_text' => $concept[1],
+                'metadata' => ['text_used_for_reply' => $concept[2]],
+            ]);
 
-        $this->artisan('greplio:audit-review-reply-quality', ['--tenant' => $tenant->id])
+            return [$concept[0], $draft];
+        });
+        $inventedWait = $this->lowQualityDraft($tenant->id, $location->id, [
+            'draft_text' => 'We are sorry about the wait time.',
+            'metadata' => ['text_used_for_reply' => 'The coffee was cold.'],
+        ]);
+
+        $command = $this->artisan('greplio:audit-review-reply-quality', ['--tenant' => $tenant->id])
             ->expectsOutputToContain('review_id='.$invented->review_id.' | problem=possible_invented_detail:service')
+            ->expectsOutputToContain('review_id='.$inventedWait->review_id.' | problem=possible_invented_detail:wait time')
             ->doesntExpectOutputToContain('review_id='.$grounded->review_id.' | problem=possible_invented_detail:cocktail')
-            ->doesntExpectOutputToContain('review_id='.$grounded->review_id.' | problem=possible_invented_detail:service')
+            ->doesntExpectOutputToContain('review_id='.$grounded->review_id.' | problem=possible_invented_detail:service');
+
+        foreach ($groundedDrafts as [$label, $draft]) {
+            $command->doesntExpectOutputToContain('review_id='.$draft->review_id.' | problem=possible_invented_detail:'.$label);
+        }
+
+        $command->assertSuccessful();
+    }
+
+    public function test_overwrite_all_local_rotates_rating_only_variants_per_location(): void
+    {
+        $tenant = $this->createTenant();
+        $englishLocation = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'US']);
+        $romanianLocation = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'RO']);
+
+        foreach ([1, 5] as $rating) {
+            foreach (range(1, 4) as $index) {
+                $review = Review::factory()->create([
+                    'tenant_id' => $tenant->id,
+                    'location_id' => $englishLocation->id,
+                    'rating' => $rating,
+                    'review_text' => null,
+                    'original_review_text' => null,
+                    'original_language' => 'en',
+                    'reviewer_name' => 'Reviewer '.$index,
+                ]);
+                ReviewReplyDraft::factory()->create([
+                    'tenant_id' => $tenant->id,
+                    'location_id' => $englishLocation->id,
+                    'review_id' => $review->id,
+                    'draft_text' => 'Repeated old reply.',
+                ]);
+            }
+        }
+
+        foreach (range(1, 4) as $index) {
+            $review = Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $romanianLocation->id,
+                'rating' => 5,
+                'review_text' => null,
+                'original_review_text' => null,
+                'original_language' => 'ro',
+                'reviewer_name' => 'Recenzent '.$index,
+            ]);
+            ReviewReplyDraft::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $romanianLocation->id,
+                'review_id' => $review->id,
+                'draft_text' => 'Răspuns vechi repetat.',
+            ]);
+        }
+
+        $this->artisan('greplio:regenerate-review-replies', [
+            '--tenant' => $tenant->id,
+            '--overwrite-all-local' => true,
+            '--no-provider' => true,
+            '--force' => true,
+        ])->expectsOutputToContain('google_api_calls: 0')
+            ->expectsOutputToContain('fallback_saved: 12')
             ->assertSuccessful();
+
+        foreach ([[1, $englishLocation->id], [5, $englishLocation->id], [5, $romanianLocation->id]] as [$rating, $locationId]) {
+            $drafts = ReviewReplyDraft::query()
+                ->where('location_id', $locationId)
+                ->whereHas('review', fn ($query) => $query->where('rating', $rating))
+                ->get();
+
+            $this->assertCount(4, $drafts->pluck('draft_text')->unique());
+            $this->assertTrue($drafts->every(fn (ReviewReplyDraft $draft): bool => (bool) data_get($draft->metadata, 'local_variant_used')));
+            $this->assertTrue($drafts->every(fn (ReviewReplyDraft $draft): bool => data_get($draft->metadata, 'final_selection_reason') === 'local_fallback_selected_after_provider_failure'));
+            $this->assertTrue($drafts->every(fn (ReviewReplyDraft $draft): bool => ! preg_match('/\b(?:visit|experience|service|food|wait(?:ing|ed)?)\b/i', $draft->draft_text)));
+            $this->assertTrue($drafts->every(fn (ReviewReplyDraft $draft): bool => ! str_contains($draft->draft_text, (string) $draft->review->reviewer_name)));
+        }
     }
 
     public function test_regeneration_only_failing_quality_skips_published_and_manual_replies(): void

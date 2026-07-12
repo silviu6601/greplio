@@ -149,23 +149,28 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             $problems[] = 'escalation_review_missing_reply';
         }
 
-        $reviewText = Str::lower((string) data_get(
-            $draft->metadata,
-            'text_used_for_reply',
-            filled($draft->review?->original_review_text) ? $draft->review?->original_review_text : $draft->review?->review_text,
-        ));
-        $replyText = Str::lower((string) $draft->draft_text);
+        $groundingTexts = array_values(array_filter([
+            data_get($draft->metadata, 'text_used_for_reply'),
+            $draft->review?->original_review_text,
+        ], fn (?string $text): bool => filled($text)));
+
+        if ($groundingTexts === []) {
+            $groundingTexts[] = (string) $draft->review?->review_text;
+        }
+
+        $reviewText = $this->normalizeConceptText(implode(' ', $groundingTexts));
+        $replyText = $this->normalizeConceptText((string) $draft->draft_text);
 
         $conceptGroups = [
-            'cocktail' => ['cocktail', 'cocktails', 'drink', 'drinks'],
-            'service' => ['service', 'staff', 'waiter', 'waiters', 'server', 'servers', 'host', 'hosts', 'attentive'],
-            'reservation' => ['reservation', 'reservations', 'booking', 'bookings', 'table', 'tables', 'seating', 'entry', 'line'],
+            'cocktail' => ['drink', 'drinks', 'cocktail', 'cocktails', 'beer', 'beers', 'wine', 'wines', 'shot', 'shots'],
+            'service' => ['service', 'staff', 'waiter', 'waiters', 'waitress', 'waitresses', 'server', 'servers', 'host', 'hosts', 'hostess', 'hostesses', 'bartender', 'bartenders', 'attentive', 'rude', 'friendly', 'professional'],
+            'reservation' => ['reservation', 'reservations', 'reserved', 'booking', 'bookings', 'table', 'tables', 'seating', 'seat', 'seats', 'seated'],
             'music' => ['music'],
-            'view' => ['view', 'views'],
-            'price' => ['price', 'prices', 'pricing', 'cost'],
-            'wait time' => ['wait time', 'waiting time', 'wait', 'waiting', 'delay', 'line', 'queue'],
+            'view' => ['view', 'views', 'skyline', 'rooftop', 'empire state building', 'manhattan'],
+            'price' => ['price', 'prices', 'pricey', 'expensive', 'cheap', 'cost', 'costs', 'money', 'paid', 'charge', 'charges', 'fee', 'fees', 'cover'],
+            'wait time' => ['wait', 'waited', 'waiting', 'delay', 'delayed', 'slow', 'minute', 'minutes', 'min', 'mins', 'hour', 'hours', 'long line', 'line', 'queue'],
             'food' => ['food', 'meal', 'meals', 'dish', 'dishes'],
-            'atmosphere' => ['atmosphere', 'ambience', 'ambiance', 'vibe'],
+            'atmosphere' => ['atmosphere', 'vibe', 'vibes', 'setting', 'settings', 'ambiance', 'ambience', 'environment', 'mood', 'energy'],
         ];
 
         foreach ($conceptGroups as $label => $terms) {
@@ -196,5 +201,13 @@ class GreplioAuditReviewReplyQualityCommand extends Command
     private function containsWordOrPhrase(string $text, string $term): bool
     {
         return preg_match('/(?<![\p{L}\p{N}])'.preg_quote($term, '/').'(?![\p{L}\p{N}])/ui', $text) === 1;
+    }
+
+    private function normalizeConceptText(string $text): string
+    {
+        $text = Str::lower(str_replace(['’', '‘', '“', '”'], ["'", "'", '"', '"'], $text));
+        $text = preg_replace('/[^\p{L}\p{N}\s\'-]+/u', ' ', $text) ?? $text;
+
+        return Str::squish($text);
     }
 }
