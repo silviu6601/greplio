@@ -1038,7 +1038,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('rule_based_v1', $draft->source);
         $this->assertTrue($draft->metadata['fallback_used']);
         $this->assertNull($draft->metadata['failure_reason']);
-        $this->assertSame('rating_only_safe_variant', $draft->metadata['fallback_reason']);
+        $this->assertSame('openai_rating_only_invented_details', $draft->metadata['fallback_reason']);
         $this->assertSame('openai_rating_only_invented_details', $draft->metadata['provider_rejected_reason']);
         $this->assertStringNotContainsString('service', strtolower($draft->draft_text));
     }
@@ -1580,7 +1580,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertTrue($draft->metadata['fallback_used']);
         $this->assertNull($draft->metadata['failure_reason']);
         if ((bool) $draft->metadata['local_variant_used']) {
-            $this->assertSame('rating_only_safe_variant', $draft->metadata['fallback_reason']);
+            $this->assertSame('openai_5xx', $draft->metadata['fallback_reason']);
             $this->assertSame('local_fallback_selected_after_provider_failure', $draft->metadata['final_selection_reason']);
             $this->assertMatchesRegularExpression(
                 $expectedText === 'five-star'

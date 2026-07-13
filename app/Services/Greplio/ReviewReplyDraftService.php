@@ -897,7 +897,8 @@ class ReviewReplyDraftService
                 'generation_source' => $providerSucceeded ? 'ai' : 'fallback',
                 'failure_reason' => null,
                 'fallback_reason' => $ratingOnlyLocalVariantUsed
-                    ? ($ratingOnlyRepetitionRetryUsed ? 'rating_only_repetition_after_retry' : 'rating_only_safe_variant')
+                    ? ($failureDiagnostics['failure_reason']
+                        ?: ($ratingOnlyRepetitionRetryUsed ? 'rating_only_repetition_after_retry' : 'rating_only_safe_variant'))
                     : ($fallbackUsed ? $failureDiagnostics['failure_reason'] : null),
                 'local_variant_used' => $ratingOnlyLocalVariantUsed,
                 'provider_rejected_reason' => $providerRejectedReason,
@@ -1075,14 +1076,16 @@ class ReviewReplyDraftService
             return 'provider_disabled_by_option';
         }
 
-        if (! $aiReplySettings->globalEnabled) {
-            return 'provider_disabled';
-        }
+        if (! $input->isRatingOnly) {
+            if (! $aiReplySettings->globalEnabled) {
+                return 'provider_disabled';
+            }
 
-        $explicitAi = ($options['provider'] ?? null) === 'openai' || (bool) ($options['ai'] ?? false);
+            $explicitAi = ($options['provider'] ?? null) === 'openai' || (bool) ($options['ai'] ?? false);
 
-        if (! $aiReplySettings->enabled && ! $explicitAi) {
-            return 'provider_disabled';
+            if (! $aiReplySettings->enabled && ! $explicitAi) {
+                return 'provider_disabled';
+            }
         }
 
         if (! filled($aiReplySettings->model)) {
