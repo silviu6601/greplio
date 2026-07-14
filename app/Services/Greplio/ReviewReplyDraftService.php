@@ -193,6 +193,7 @@ class ReviewReplyDraftService
             'provider_rejected_reason' => $generationMetadata['provider_rejected_reason'],
             'final_selection_reason' => $generationMetadata['final_selection_reason'],
             'review_aspects_present' => $generationMetadata['review_aspects_present'],
+            'review_aspects_available_labels' => $generationMetadata['review_aspects_available_labels'],
             'review_aspects_used' => $generationMetadata['review_aspects_used'],
             'review_aspects_used_labels' => $generationMetadata['review_aspects_used_labels'],
             'prompt_included_review_aspects' => $generationMetadata['prompt_included_review_aspects'],
@@ -950,6 +951,7 @@ class ReviewReplyDraftService
                 ),
                 'recent_reply_history_count' => count($input->recentReplyHistory),
                 'review_aspects_present' => $input->reviewAspects !== [],
+                'review_aspects_available_labels' => array_column($input->reviewAspects, 'label'),
                 'review_aspects_used' => $this->reviewAspectLabelsUsed($draftText, $input->reviewAspects) !== [],
                 'review_aspects_used_labels' => $this->reviewAspectLabelsUsed($draftText, $input->reviewAspects),
                 'prompt_included_review_aspects' => $providerAttempted && $input->reviewAspects !== [],
@@ -2074,9 +2076,45 @@ class ReviewReplyDraftService
     {
         return collect($reviewAspects)
             ->pluck('label')
-            ->filter(fn (string $label): bool => $this->containsTerm($draftText, $label))
+            ->filter(fn (string $label): bool => $this->aspectLabelAppearsInReply($draftText, $label))
             ->values()
             ->all();
+    }
+
+    private function aspectLabelAppearsInReply(string $draftText, string $label): bool
+    {
+        foreach ($this->aspectNaturalLanguageTerms($label) as $term) {
+            if ($this->containsTerm($draftText, $term)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function aspectNaturalLanguageTerms(string $label): array
+    {
+        return match ($label) {
+            'Atmosphere' => ['atmosphere', 'ambiance', 'ambience', 'view', 'vibe', 'setting', 'decor', 'surroundings'],
+            'Service' => ['service', 'staff', 'server', 'waitstaff', 'waiter', 'waitress', 'bartender', 'host', 'hostess'],
+            'Food' => ['food', 'dish', 'dishes', 'meal', 'cuisine', 'taste', 'flavor', 'flavors', 'menu', 'plate', 'cooking', 'kitchen'],
+            'Noise level' => ['noise', 'quiet', 'loud', 'noisy', 'sound'],
+            'Price per person' => ['price', 'pricing', 'prices', 'cost', 'affordable', 'expensive', 'reasonable', 'value'],
+            'Wait time' => ['wait', 'waited', 'waiting', 'delay', 'delayed', 'timely', 'quick', 'slow'],
+            'Parking' => ['parking', 'park', 'parked', 'garage', 'valet'],
+            'Parking options' => ['parking', 'park', 'parked', 'garage', 'valet'],
+            'Parking space' => ['parking', 'park', 'parked', 'garage', 'valet'],
+            'Kid friendliness' => ['kid', 'kids', 'child', 'children', 'family', 'families'],
+            'Wheelchair accessibility' => ['wheelchair', 'accessible', 'accessibility', 'ramp'],
+            'Dietary restrictions' => ['dietary', 'diet', 'vegetarian', 'vegan', 'gluten', 'allergy', 'allergies', 'allergen'],
+            'Vegetarian offerings' => ['vegetarian', 'vegan', 'plant-based'],
+            'Recommended dishes' => ['recommended', 'recommend', 'popular', 'specialty', 'signature'],
+            'Group size' => ['group', 'party', 'large', 'reservation'],
+            default => [strtolower($label)],
+        };
     }
 
     /**
@@ -2863,6 +2901,7 @@ class ReviewReplyDraftService
             'brand_voice_applied' => $generationMetadata['brand_voice_applied'],
             'recent_reply_history_count' => $generationMetadata['recent_reply_history_count'],
             'review_aspects_present' => $generationMetadata['review_aspects_present'],
+            'review_aspects_available_labels' => $generationMetadata['review_aspects_available_labels'],
             'review_aspects_used' => $generationMetadata['review_aspects_used'],
             'review_aspects_used_labels' => $generationMetadata['review_aspects_used_labels'],
             'prompt_included_review_aspects' => $generationMetadata['prompt_included_review_aspects'],

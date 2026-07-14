@@ -53,8 +53,9 @@ class GreplioExportReviewRepliesCommandTest extends FeatureTest
                     'raw_response' => 'full-debug-json-secret',
                 ],
                 'review_aspects_present' => true,
+                'review_aspects_available_labels' => ['Service', 'Atmosphere'],
                 'review_aspects_used' => true,
-                'review_aspects_used_labels' => ['Service', 'Atmosphere'],
+                'review_aspects_used_labels' => ['Service'],
                 'prompt_included_review_aspects' => true,
                 'api_key' => 'draft-secret-key',
             ],
@@ -96,8 +97,9 @@ class GreplioExportReviewRepliesCommandTest extends FeatureTest
         $this->assertSame('rating_only_duplicate', $row['provider_rejected_reason']);
         $this->assertSame('local_variant_selected_after_duplicate', $row['final_selection_reason']);
         $this->assertTrue($row['review_aspects_present']);
+        $this->assertSame(['Service', 'Atmosphere'], $row['review_aspects_available_labels']);
         $this->assertTrue($row['review_aspects_used']);
-        $this->assertSame(['Service', 'Atmosphere'], $row['review_aspects_used_labels']);
+        $this->assertSame(['Service'], $row['review_aspects_used_labels']);
         $this->assertTrue($row['prompt_included_review_aspects']);
     }
 
@@ -115,6 +117,7 @@ class GreplioExportReviewRepliesCommandTest extends FeatureTest
             'draft_text' => "Mulțumim, cu drag!\nVă așteptăm.",
             'metadata' => [
                 'review_aspects_present' => true,
+                'review_aspects_available_labels' => ['Service', 'Atmosphere'],
                 'review_aspects_used' => true,
                 'review_aspects_used_labels' => ['Atmosphere'],
                 'prompt_included_review_aspects' => true,
@@ -138,6 +141,7 @@ class GreplioExportReviewRepliesCommandTest extends FeatureTest
         $this->assertSame("Foarte bun, într-adevăr.\nRevenim curând!", $row['review_text']);
         $this->assertSame("Mulțumim, cu drag!\nVă așteptăm.", $row['suggested_reply']);
         $this->assertSame('["Atmosphere"]', $row['review_aspects_used_labels']);
+        $this->assertSame('["Service","Atmosphere"]', $row['review_aspects_available_labels']);
     }
 
     public function test_export_includes_original_and_exact_reply_source_text(): void

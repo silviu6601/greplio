@@ -837,7 +837,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->enableAi();
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
-                'output_text' => "Thank you for sharing your feedback. We're glad you enjoyed the view and atmosphere, and we're sorry the service could have been better. We'll share your service feedback with the team.",
+                'output_text' => "Thank you for the feedback. We're glad you enjoyed the view and atmosphere, and we're sorry the service did not match the experience you expected.",
             ]),
         ]);
         $result = $this->analysisResult([
@@ -862,9 +862,11 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('A', $draft->generation_source_label);
         $this->assertTrue($draft->metadata['review_aspects_present']);
+        $this->assertSame(['Service', 'Atmosphere'], $draft->metadata['review_aspects_available_labels']);
         $this->assertTrue($draft->metadata['review_aspects_used']);
         $this->assertSame(['Service', 'Atmosphere'], $draft->metadata['review_aspects_used_labels']);
         $this->assertTrue($draft->metadata['prompt_included_review_aspects']);
+        $this->assertSame("Thank you for the feedback. We're glad you enjoyed the view and atmosphere, and we're sorry the service did not match the experience you expected.", $draft->draft_text);
         $this->assertStringContainsString('atmosphere', strtolower($draft->draft_text));
         $this->assertStringContainsString('service', strtolower($draft->draft_text));
 
@@ -879,6 +881,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $this->assertStringNotContainsString('Authorization token', (string) $request->body());
             $this->assertStringNotContainsString('Food<script>', (string) $request->body());
             $this->assertStringContainsString('keyword stuffing is bad', (string) $request['instructions']);
+            $this->assertStringContainsString('mention one natural positive aspect first', (string) $request['instructions']);
 
             return true;
         });
@@ -914,7 +917,102 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('A', $draft->generation_source_label);
         $this->assertFalse($draft->metadata['fallback_used']);
+        $this->assertSame(['Service', 'Atmosphere'], $draft->metadata['review_aspects_available_labels']);
         $this->assertSame(['Service', 'Atmosphere'], $draft->metadata['review_aspects_used_labels']);
+    }
+
+    public function test_available_labels_can_differ_from_used_labels(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => "Thank you for the feedback. We're sorry the service did not match your expectations.",
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'mixed',
+            'risk_level' => 'none',
+        ], [
+            'rating' => 3,
+            'review_text' => 'Service could be better.',
+            'raw_payload' => [
+                'review_highlights' => [
+                    ['feature' => 'Service', 'assessment' => '3'],
+                    ['feature' => 'Atmosphere', 'assessment' => '5'],
+                ],
+            ],
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertTrue($draft->metadata['review_aspects_present']);
+        $this->assertSame(['Service', 'Atmosphere'], $draft->metadata['review_aspects_available_labels']);
+        $this->assertTrue($draft->metadata['review_aspects_used']);
+        $this->assertSame(['Service'], $draft->metadata['review_aspects_used_labels']);
+    }
+
+    public function test_mixed_reply_natural_language_aspect_term_view_detected_as_atmosphere(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => "Thank you for the feedback. We're glad you enjoyed the view, and we're sorry the service did not match the experience you expected.",
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'mixed',
+            'risk_level' => 'none',
+        ], [
+            'rating' => 3,
+            'review_text' => 'Great view, service is might be better.',
+            'raw_payload' => [
+                'review_highlights' => [
+                    ['feature' => 'Meal type', 'assessment' => 'Other'],
+                    ['feature' => 'Service', 'assessment' => '3'],
+                    ['feature' => 'Atmosphere', 'assessment' => '5'],
+                ],
+            ],
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertTrue($draft->metadata['review_aspects_present']);
+        $this->assertSame(['Service', 'Atmosphere'], $draft->metadata['review_aspects_available_labels']);
+        $this->assertTrue($draft->metadata['review_aspects_used']);
+        $this->assertSame(['Service', 'Atmosphere'], $draft->metadata['review_aspects_used_labels']);
+        $this->assertStringContainsString('view', strtolower($draft->draft_text));
+    }
+
+    public function test_meal_type_other_is_excluded_from_review_aspects(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the five-star rating!',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+            'raw_payload' => [
+                'review_highlights' => [
+                    ['feature' => 'Meal type', 'assessment' => 'Other'],
+                    ['feature' => 'Service', 'assessment' => '5'],
+                ],
+            ],
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame(['Service'], $draft->metadata['review_aspects_available_labels']);
+        $this->assertNotContains('Meal type', $draft->metadata['review_aspects_available_labels']);
     }
 
     public function test_valid_romanian_ai_reply_keeps_source_a_and_natural_contractions(): void
