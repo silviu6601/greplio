@@ -425,12 +425,12 @@ class ReviewReplyQualityEvaluator
         }
 
         foreach ($this->sensitiveUngroundedTerms as $term) {
-            if ($this->containsExactTerm($reply, $term)) {
+            if ($this->containsExactTerm($reply, $term) && ! $this->containsSupportedDetail($term, $input)) {
                 return true;
             }
         }
 
-        foreach (['experience', 'visit', 'visited', 'satisfaction', 'enjoyed'] as $term) {
+        foreach (['experience', 'visit', 'visited', 'satisfaction'] as $term) {
             if ($this->containsExactTerm($reply, $term)) {
                 return true;
             }

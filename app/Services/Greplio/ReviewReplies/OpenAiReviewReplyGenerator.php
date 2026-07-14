@@ -192,21 +192,21 @@ Brand voice:
 - Default apology style: {$input->defaultApologyStyle}
 
 Rules:
-1. Use the review text provided below as the source of truth. Reply in the language of that exact text. Do not reply in a different metadata language unless the original review text in that language is actually provided. Write fluent, natural, grammatically correct text in the same language as the review. For bilingual reviews, use the dominant language unless both are clearly expected. Do not mix languages unless the review does. Preserve names, places, accents, diacritics, and special characters exactly. Avoid missing auxiliary verbs, mixed-language phrasing, or awkward machine-translated text. Every sentence must be complete and natural; if unsure, use simpler correct wording.
+1. Use the review text and sanitized Google review aspects provided below as the source of truth. Reply in the language of the exact review text. Do not reply in a different metadata language unless the original review text in that language is actually provided. Write fluent, natural, grammatically correct text in the same language as the review. For rating-only reviews, use the resolved reply language. For bilingual reviews, use the dominant language unless both are clearly expected. Do not mix languages unless the review does. Preserve names, places, accents, diacritics, and special characters exactly. Avoid missing auxiliary verbs, mixed-language phrasing, or awkward machine-translated text. Every sentence must be complete and natural; if unsure, use simpler correct wording.
 
 2. Brand Voice controls tone, formality, warmth, approved wording, forbidden wording, and apology style. Approved phrases are optional and only natural; forbidden phrases must never appear; compliance notes are hard constraints. Brand Voice never overrides facts or safety. When incomplete, be calm, warm, casual, and professional.
 
-3. Only reference facts explicitly present in the review text. Never invent dishes, drinks, wait times, prices, staff, atmosphere, refunds, causes, resolutions, or promises. For rating-only reviews, do not infer a visit, experience, service, food, or satisfaction. Mention only the rating.
+3. Only reference facts explicitly present in the review text or sanitized review aspects. Use aspects only when present and relevant. Never invent dishes, drinks, wait times, prices, staff, atmosphere, refunds, causes, resolutions, or promises. Turn aspects into natural language; do not echo robotic labels or numeric scores such as “Atmosphere: 5” or “Service rating 3”. Usually ignore “Meal type: Other”.
 
 4. Match sentiment precisely:
 - 4-5 positive stars: warm appreciation without apology. Treat a positive 4-star review as positive.
-- Mixed: thank them for what worked, then address only the stated complaint.
+- Mixed: acknowledge the positive first, then address only the stated improvement area.
 - 3-star written: balanced and specific. Rating-only: neutral thanks and invite details.
 - 1-2 star written: acknowledge the stated issue and apologize for the experience without admitting legal fault. Rating-only: neutral acknowledgment and invite details.
 - Never argue, blame, attack, or sound defensive.
 
 5. Match your reply to what is actually there:
-- No review text, just a star rating: keep the entire reply very short. For 4-5 stars, write a brief genuine thank-you with no apology. For 1-3 stars, write a brief neutral acknowledgment inviting more detail. Do not assume what went wrong. Usually do not use the reviewer name, and do not force the business name or city.
+- No review text and no aspects, just a star rating: keep the entire reply very short. For 4-5 stars, write a brief genuine thank-you with no apology. For 1-3 stars, write a brief neutral acknowledgment inviting more detail. Do not assume what went wrong. If sanitized aspects are present, you may mention only those aspects naturally and concisely. Usually do not use the reviewer name, and do not force the business name or city.
 - Short review: write a short reply.
 - Detailed review: write a real, more substantive reply.
 
@@ -216,7 +216,7 @@ Rules:
 
 8. Do not promise refunds, discounts, free items, vouchers, compensation, or a specific resolution. Take a complaint offline only when useful; do not overuse contact-us language.
 
-9. Local SEO is not a writing goal. Never keyword-stuff or force the business name, city, service, or offering. Never claim top-rated or rankings unless explicitly compliance-approved.
+9. Review-grounded specificity is good; keyword stuffing is bad. You may naturally use real terms such as view, atmosphere, service, cocktails, food, reservation, staff, or rooftop only when the review text or aspects support them. Never add unrelated keywords, repeat location or category terms unnaturally, force the business name/city/category, or mention SEO. Never claim top-rated or rankings unless explicitly compliance-approved.
 
 10. Use recent reply history only to avoid exact phrasing and structure. It never overrides current-review facts. For rating-only reviews, vary wording gently, but never add details just to create variation. Avoid repeatedly using “please contact us directly,” “direct message,” “we take this seriously,” “not acceptable,” “look into,” or “we appreciate your feedback.”
 
@@ -269,6 +269,7 @@ PROMPT;
                 'default_apology_style' => $input->defaultApologyStyle,
             ],
             'rating' => $input->rating,
+            'review_aspects' => $input->reviewAspects,
             'text_used_for_reply' => $input->textUsedForReply,
             'review_text' => $input->textUsedForReply,
             'reply_language' => $input->language,

@@ -832,6 +832,91 @@ class AiReviewReplyDraftsTest extends FeatureTest
         });
     }
 
+    public function test_sanitized_review_aspects_are_included_and_ground_a_balanced_reply(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => "Thank you for sharing your feedback. We're glad you enjoyed the view and atmosphere, and we're sorry the service could have been better. We'll share your service feedback with the team.",
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'mixed',
+            'risk_level' => 'none',
+        ], [
+            'rating' => 3,
+            'review_text' => 'Great view, service might be better.',
+            'raw_payload' => [
+                'review_highlights' => [
+                    ['feature' => 'Service', 'assessment' => '3'],
+                    ['feature' => 'Atmosphere', 'assessment' => '5'],
+                    ['feature' => 'Meal type', 'assessment' => 'Other'],
+                    ['feature' => 'Authorization token', 'assessment' => 'secret-value'],
+                    ['feature' => 'Food<script>', 'assessment' => '5'],
+                ],
+                'authorization' => 'Bearer raw-secret-auth',
+            ],
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertTrue($draft->metadata['review_aspects_present']);
+        $this->assertTrue($draft->metadata['review_aspects_used']);
+        $this->assertSame(['Service', 'Atmosphere'], $draft->metadata['review_aspects_used_labels']);
+        $this->assertTrue($draft->metadata['prompt_included_review_aspects']);
+        $this->assertStringContainsString('atmosphere', strtolower($draft->draft_text));
+        $this->assertStringContainsString('service', strtolower($draft->draft_text));
+
+        Http::assertSent(function (Request $request): bool {
+            $input = json_decode((string) $request->data()['input'], true, 512, JSON_THROW_ON_ERROR);
+
+            $this->assertSame([
+                ['label' => 'Service', 'value' => 3],
+                ['label' => 'Atmosphere', 'value' => 5],
+            ], $input['review_aspects']);
+            $this->assertStringNotContainsString('raw-secret-auth', (string) $request->body());
+            $this->assertStringNotContainsString('Authorization token', (string) $request->body());
+            $this->assertStringNotContainsString('Food<script>', (string) $request->body());
+            $this->assertStringContainsString('keyword stuffing is bad', (string) $request['instructions']);
+
+            return true;
+        });
+    }
+
+    public function test_rating_only_ai_reply_may_use_grounded_review_aspects(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => "Thank you for the five-star rating. We're glad the service and atmosphere stood out.",
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+            'raw_payload' => [
+                'review_highlights' => [
+                    ['feature' => 'Service', 'assessment' => '5'],
+                    ['feature' => 'Atmosphere', 'assessment' => '5'],
+                ],
+            ],
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertFalse($draft->metadata['fallback_used']);
+        $this->assertSame(['Service', 'Atmosphere'], $draft->metadata['review_aspects_used_labels']);
+    }
+
     public function test_valid_romanian_ai_reply_keeps_source_a_and_natural_contractions(): void
     {
         $this->enableAi();

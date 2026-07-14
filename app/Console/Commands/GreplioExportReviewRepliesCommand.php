@@ -67,6 +67,10 @@ class GreplioExportReviewRepliesCommand extends Command
         'brand_voice_applied',
         'forbidden_phrase_detected',
         'recent_reply_history_count',
+        'review_aspects_present',
+        'review_aspects_used',
+        'review_aspects_used_labels',
+        'prompt_included_review_aspects',
         'has_google_owner_reply',
         'google_owner_reply_text',
         'google_owner_reply_updated_at',
@@ -292,6 +296,10 @@ class GreplioExportReviewRepliesCommand extends Command
             'brand_voice_applied' => (bool) data_get($metadata, 'brand_voice_applied', false),
             'forbidden_phrase_detected' => (bool) data_get($metadata, 'forbidden_phrase_detected', false),
             'recent_reply_history_count' => (int) data_get($metadata, 'recent_reply_history_count', 0),
+            'review_aspects_present' => (bool) data_get($metadata, 'review_aspects_present', false),
+            'review_aspects_used' => (bool) data_get($metadata, 'review_aspects_used', false),
+            'review_aspects_used_labels' => data_get($metadata, 'review_aspects_used_labels', []),
+            'prompt_included_review_aspects' => (bool) data_get($metadata, 'prompt_included_review_aspects', false),
             'has_google_owner_reply' => $hasOwnerReply,
             'google_owner_reply_text' => $ownerReplyText,
             'google_owner_reply_updated_at' => ($review->owner_answered_at ?: $review->owner_replied_at)?->toISOString(),
@@ -310,7 +318,11 @@ class GreplioExportReviewRepliesCommand extends Command
     {
         if ($format === 'csv') {
             $values = array_map(
-                fn (mixed $value): mixed => is_bool($value) ? ($value ? 'true' : 'false') : $value,
+                fn (mixed $value): mixed => match (true) {
+                    is_bool($value) => $value ? 'true' : 'false',
+                    is_array($value) => json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                    default => $value,
+                },
                 array_values($row),
             );
             fputcsv($handle, $values, escape: '');

@@ -17,6 +17,7 @@ readonly class ReviewReplyGenerationInput
      * @param  array<int, string>  $supportedPositiveDetails
      * @param  array<int, string>  $supportedNegativeDetails
      * @param  array<int, string>  $preserveTerms
+     * @param  array<int, array{label: string, value: int|string}>  $reviewAspects
      * @param  array<int, string>  $forbiddenPhrases
      * @param  array<int, string>  $approvedPhrases
      * @param  array<string, mixed>  $reviewAnalysis
@@ -48,6 +49,7 @@ readonly class ReviewReplyGenerationInput
         public array $supportedPositiveDetails,
         public array $supportedNegativeDetails,
         public array $preserveTerms,
+        public array $reviewAspects,
         public bool $replyNeeded,
         public array $topics,
         public array $complaintCategories,
@@ -125,6 +127,7 @@ readonly class ReviewReplyGenerationInput
             'supported_details' => $this->supportedDetails,
             'supported_positive_details' => $this->supportedPositiveDetails,
             'supported_negative_details' => $this->supportedNegativeDetails,
+            'review_aspects' => $this->reviewAspects,
             'reply_needed' => $this->replyNeeded,
             'topics' => $this->topics,
             'complaint_categories' => $this->complaintCategories,
@@ -191,6 +194,7 @@ readonly class ReviewReplyGenerationInput
             supportedPositiveDetails: $this->supportedPositiveDetails,
             supportedNegativeDetails: $this->supportedNegativeDetails,
             preserveTerms: $this->preserveTerms,
+            reviewAspects: $this->reviewAspects,
             replyNeeded: $this->replyNeeded,
             topics: $this->topics,
             complaintCategories: $this->complaintCategories,

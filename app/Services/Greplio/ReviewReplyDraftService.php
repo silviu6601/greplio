@@ -88,6 +88,7 @@ class ReviewReplyDraftService
         private ReviewReplyQualityEvaluator $reviewReplyQualityEvaluator,
         private ReviewReplyContextAnalyzer $reviewReplyContextAnalyzer,
         private ReviewReplyLanguageResolver $reviewReplyLanguageResolver,
+        private ReviewAspectExtractor $reviewAspectExtractor,
     ) {}
 
     /**
@@ -191,6 +192,10 @@ class ReviewReplyDraftService
             'local_variant_used' => $generationMetadata['local_variant_used'],
             'provider_rejected_reason' => $generationMetadata['provider_rejected_reason'],
             'final_selection_reason' => $generationMetadata['final_selection_reason'],
+            'review_aspects_present' => $generationMetadata['review_aspects_present'],
+            'review_aspects_used' => $generationMetadata['review_aspects_used'],
+            'review_aspects_used_labels' => $generationMetadata['review_aspects_used_labels'],
+            'prompt_included_review_aspects' => $generationMetadata['prompt_included_review_aspects'],
         ];
     }
 
@@ -944,6 +949,10 @@ class ReviewReplyDraftService
                     fn (string $phrase): bool => $phrase !== '' && str_contains(Str::lower($draftText), Str::lower($phrase)),
                 ),
                 'recent_reply_history_count' => count($input->recentReplyHistory),
+                'review_aspects_present' => $input->reviewAspects !== [],
+                'review_aspects_used' => $this->reviewAspectLabelsUsed($draftText, $input->reviewAspects) !== [],
+                'review_aspects_used_labels' => $this->reviewAspectLabelsUsed($draftText, $input->reviewAspects),
+                'prompt_included_review_aspects' => $providerAttempted && $input->reviewAspects !== [],
             ],
         ];
     }
@@ -966,7 +975,7 @@ class ReviewReplyDraftService
             return 'openai_unsafe_response';
         }
 
-        if ($input->isRatingOnly && preg_match('/\b(?:experience|visit(?:ed)?|service|food|wait(?:ing)?(?: time)?|atmosphere|cocktails?|drinks?|enjoyed|satisfied|satisfaction)\b/i', $draftText) === 1) {
+        if ($input->isRatingOnly && $this->ratingOnlyReplyInventsDetails($draftText, $input)) {
             return 'openai_rating_only_invented_details';
         }
 
@@ -975,6 +984,24 @@ class ReviewReplyDraftService
         }
 
         return null;
+    }
+
+    private function ratingOnlyReplyInventsDetails(string $draftText, ReviewReplyGenerationInput $input): bool
+    {
+        if (preg_match('/\b(?:experience|visit(?:ed)?|cocktails?|drinks?|satisfied|satisfaction)\b/i', $draftText) === 1) {
+            return true;
+        }
+
+        foreach (['service', 'food', 'wait time', 'atmosphere', 'parking', 'price'] as $term) {
+            if ($this->containsTerm($draftText, $term) && ! collect($input->reviewAspects)->contains(
+                fn (array $aspect): bool => $this->containsTerm((string) $aspect['label'], $term)
+                    || $this->containsTerm($term, (string) $aspect['label']),
+            )) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1124,7 +1151,8 @@ class ReviewReplyDraftService
                 'seo_terms' => [],
             ]
             : $this->reviewReplySeoContextService->contextFor($review->location, $analysisResult, $review);
-        $detailSupport = $this->supportedReplyDetails($review, $analysisResult, $languageResolution->textUsedForReply);
+        $reviewAspects = $this->reviewAspectExtractor->extract($review);
+        $detailSupport = $this->supportedReplyDetails($review, $analysisResult, $languageResolution->textUsedForReply, $reviewAspects);
         $hasWrittenReview = $this->hasWrittenReview($review, $languageResolution->textUsedForReply);
         $filteredTopics = $this->filterGroundedReplyTerms($analysisResult?->topics ?? [], $detailSupport['grounding_text'], $detailSupport['highlight_text']);
         $filteredComplaintCategories = $this->filterGroundedReplyTerms($analysisResult?->complaint_categories ?? [], $detailSupport['grounding_text'], $detailSupport['highlight_text']);
@@ -1175,6 +1203,7 @@ class ReviewReplyDraftService
                 ...$preserveTerms,
                 $this->safeText($review->reviewer_name),
             ]))),
+            reviewAspects: $reviewAspects,
             replyNeeded: (bool) ($analysisResult?->reply_needed ?? true),
             topics: $filteredTopics,
             complaintCategories: $filteredComplaintCategories,
@@ -1728,7 +1757,7 @@ class ReviewReplyDraftService
             $input->city,
             $input->state,
             $input->country,
-        ], $this->genericAllowedWords(), $input->topics, $input->complaintCategories, $input->praiseCategories, $input->businessCategories, $input->groundedReviewTerms, $input->safeBusinessTerms, $input->seoTerms, $this->flattenStringValues($input->reviewHighlights));
+        ], $this->genericAllowedWords(), $input->topics, $input->complaintCategories, $input->praiseCategories, $input->businessCategories, $input->groundedReviewTerms, $input->safeBusinessTerms, $input->seoTerms, $this->flattenStringValues($input->reviewHighlights), $this->flattenStringValues($input->reviewAspects));
 
         $normalizedText = $this->normalizedWordsText(implode(' ', array_filter($values, fn (mixed $value): bool => is_scalar($value) && filled((string) $value))));
         $words = $this->wordSet($normalizedText);
@@ -1986,18 +2015,30 @@ class ReviewReplyDraftService
     }
 
     /**
+     * @param  array<int, array{label: string, value: int|string}>  $reviewAspects
      * @return array{all: array<int, string>, positive: array<int, string>, negative: array<int, string>, grounding_text: string, highlight_text: string}
      */
-    private function supportedReplyDetails(Review $review, ?ReviewAnalysisResult $analysisResult, ?string $textUsedForReply = null): array
+    private function supportedReplyDetails(Review $review, ?ReviewAnalysisResult $analysisResult, ?string $textUsedForReply = null, array $reviewAspects = []): array
     {
         $groundingText = $this->normalizedWordsText($textUsedForReply ?? $this->reviewReplyLanguageResolver->resolve($review, $analysisResult)->textUsedForReply);
         $highlightText = $this->normalizedWordsText(implode(' ', $this->flattenStringValues($analysisResult?->review_highlights ?? [])));
+        $aspectLabels = array_column($reviewAspects, 'label');
+        $positiveAspectLabels = collect($reviewAspects)
+            ->filter(fn (array $aspect): bool => is_int($aspect['value']) && $aspect['value'] >= 4)
+            ->pluck('label')
+            ->all();
+        $negativeAspectLabels = collect($reviewAspects)
+            ->filter(fn (array $aspect): bool => is_int($aspect['value']) && $aspect['value'] <= 3)
+            ->pluck('label')
+            ->all();
         $positive = array_merge(
+            $positiveAspectLabels,
             $this->highlightTermsByAssessment($analysisResult?->review_highlights ?? [], ['positive']),
             $this->filterGroundedReplyTerms($analysisResult?->praise_categories ?? [], $groundingText, $highlightText),
             $this->filterGroundedReplyTerms($analysisResult?->topics ?? [], $groundingText, $highlightText),
         );
         $negative = array_merge(
+            $negativeAspectLabels,
             $this->highlightTermsByAssessment($analysisResult?->review_highlights ?? [], ['negative', 'mixed']),
             $this->filterGroundedReplyTerms($analysisResult?->complaint_categories ?? [], $groundingText, $highlightText),
             (($analysisResult?->sentiment ?? $review->sentiment) === 'negative' || in_array($analysisResult?->risk_level, ['medium', 'high', 'critical'], true))
@@ -2005,6 +2046,7 @@ class ReviewReplyDraftService
                 : [],
         );
         $all = array_merge(
+            $aspectLabels,
             $positive,
             $negative,
             $this->filterGroundedReplyTerms(
@@ -2022,6 +2064,19 @@ class ReviewReplyDraftService
             'grounding_text' => $groundingText,
             'highlight_text' => $highlightText,
         ];
+    }
+
+    /**
+     * @param  array<int, array{label: string, value: int|string}>  $reviewAspects
+     * @return array<int, string>
+     */
+    private function reviewAspectLabelsUsed(string $draftText, array $reviewAspects): array
+    {
+        return collect($reviewAspects)
+            ->pluck('label')
+            ->filter(fn (string $label): bool => $this->containsTerm($draftText, $label))
+            ->values()
+            ->all();
     }
 
     /**
@@ -2807,6 +2862,10 @@ class ReviewReplyDraftService
             'escalation_reason' => $generationMetadata['escalation_reason'],
             'brand_voice_applied' => $generationMetadata['brand_voice_applied'],
             'recent_reply_history_count' => $generationMetadata['recent_reply_history_count'],
+            'review_aspects_present' => $generationMetadata['review_aspects_present'],
+            'review_aspects_used' => $generationMetadata['review_aspects_used'],
+            'review_aspects_used_labels' => $generationMetadata['review_aspects_used_labels'],
+            'prompt_included_review_aspects' => $generationMetadata['prompt_included_review_aspects'],
             'romanian_missing_auxiliary' => $generationMetadata['romanian_missing_auxiliary'],
             'romanian_broken_ne_hyphen' => $generationMetadata['romanian_broken_ne_hyphen'],
             'ai_reply_setting_source' => $aiReplySettings->source,
