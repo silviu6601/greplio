@@ -1023,6 +1023,10 @@ class ReviewReplyDraftService
             return 'openai_repeats_third_party_name';
         }
 
+        if ($this->replyHasThirdPartyPerspectiveMismatch($draftText, $input)) {
+            return 'openai_third_party_perspective_mismatch';
+        }
+
         if ($input->isRatingOnly && filled($input->reviewerName) && str_contains(Str::lower($draftText), Str::lower((string) $input->reviewerName))) {
             return 'openai_rating_only_used_reviewer_name';
         }
@@ -1065,9 +1069,43 @@ class ReviewReplyDraftService
             return false;
         }
 
+        $knownNonPersonNames = [
+            // Menu items / dish names
+            'lemon pepper wings', 'lemon pepper', 'crispy cauliflower', 'cauliflower bites',
+            'skyline meatballs', 'grilled ribeye', 'strawberry cheesecake',
+            'buffalo wings', 'chicken wings', 'garlic bread', 'onion rings',
+            'french fries', 'sweet potato', 'mac cheese', 'mac and cheese',
+            'fish chips', 'fish and chips', 'chocolate cake', 'ice cream',
+            'mashed potatoes', 'green beans', 'caesar salad', 'garden salad',
+            'tomato soup', 'chicken soup', 'clam chowder',
+            // Generic venue / location terms
+            'new york', 'los angeles', 'san francisco', 'las vegas',
+            'palo alto', 'santa monica', 'beverly hills',
+            'happy hour', 'live music', 'rooftop bar', 'wine bar',
+            'outdoor seating', 'private room', 'main street',
+            // Common review phrases that aren\'t people
+            'great service', 'amazing food', 'good time', 'nice place',
+            'would recommend', 'highly recommend', 'definitely recommend',
+            'will definitely', 'will be', 'will come', 'come back',
+            'looking forward', 'next time', 'first time', 'second time',
+            'every time', 'long time', 'short wait', 'long wait',
+            'minutes wait', 'hour wait',
+        ];
+
         foreach ($matches[0] as $i => $fullName) {
             $firstName = $matches[1][$i] ?? '';
             if (in_array(mb_strtolower($firstName), ['the', 'this', 'that', 'with', 'from', 'and', 'for', 'our', 'your', 'their', 'some', 'many', 'each', 'every', 'other', 'such', 'what', 'when', 'where', 'which'], true)) {
+                continue;
+            }
+            $lowerFullName = mb_strtolower($fullName);
+            $isKnownNonPerson = false;
+            foreach ($knownNonPersonNames as $nonPerson) {
+                if (str_contains($lowerFullName, $nonPerson) || str_contains($nonPerson, $lowerFullName)) {
+                    $isKnownNonPerson = true;
+                    break;
+                }
+            }
+            if ($isKnownNonPerson) {
                 continue;
             }
             $names[] = $fullName;
@@ -1109,12 +1147,64 @@ class ReviewReplyDraftService
     /**
      * Returns true when a rating-only safety failure is retryable with a correction prompt.
      */
+    private function replyHasThirdPartyPerspectiveMismatch(string $draftText, ReviewReplyGenerationInput $input): bool
+    {
+        $reviewText = $input->textUsedForReply ?: $input->reviewText;
+
+        if (blank($reviewText)) {
+            return false;
+        }
+
+        $lowerDraft = mb_strtolower($draftText);
+        $reviewerName = mb_strtolower(trim((string) $input->reviewerName));
+
+        // Extract potential full names from review (two capitalized words)
+        $names = [];
+        if (preg_match_all('/\b([A-Z][a-z\x{00C0}-\x{024F}]+)\s+([A-Z][a-z\x{00C0}-\x{024F}]+)\b/u', (string) $reviewText, $matches) !== false && $matches !== []) {
+            $stopWords = ['the', 'this', 'that', 'with', 'from', 'and', 'for', 'our', 'your', 'their', 'some', 'many', 'each', 'every', 'other', 'such', 'what', 'when', 'where', 'which', 'imagine', 'picture'];
+            foreach ($matches[0] as $j => $fullName) {
+                $firstName = $matches[1][$j] ?? '';
+                if (in_array(mb_strtolower($firstName), $stopWords, true)) {
+                    continue;
+                }
+                $names[] = mb_strtolower($fullName);
+            }
+        }
+
+        if ($names === []) {
+            return false;
+        }
+
+        // Check if any third-party name is in the review but NOT the reviewer
+        $thirdPartyNames = array_filter(array_unique($names), function (string $name) use ($reviewerName): bool {
+            return $name !== $reviewerName;
+        });
+
+        if ($thirdPartyNames === []) {
+            return false;
+        }
+
+        // Check if the reply uses first-party possessive language for third-party incidents
+        $firstPartyPossessives = ['your anniversary', 'your wife', 'your husband', 'your celebration', 'your special evening', 'your special day', 'your big day', 'your event', 'your birthday', 'your party'];
+
+        foreach ($firstPartyPossessives as $phrase) {
+            if (str_contains($lowerDraft, $phrase)) {
+                // Check if there is a third-party name in the review
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function isRatingOnlyRetryableSafetyFailure(string $failureReason): bool
     {
         return in_array($failureReason, [
             'openai_rating_only_invented_details',
             'openai_rating_only_used_reviewer_name',
             'openai_empty_response',
+            'openai_repeats_third_party_name',
+            'openai_third_party_perspective_mismatch',
         ], true);
     }
 
@@ -2209,6 +2299,72 @@ class ReviewReplyDraftService
      * @param  array<int, array{label: string, value: int|string}>  $reviewAspects
      * @return array<int, string>
      */
+    /**
+     * Extracts positive and improvement highlights from review text.
+     *
+     * @return array{positive: array<int, string>, improvement: array<int, string>, neutral: array<int, string>}
+     */
+    private function extractReviewTextHighlights(string $text, array $reviewAspects): array
+    {
+        if (blank($text)) {
+            return ['positive' => [], 'improvement' => [], 'neutral' => []];
+        }
+
+        $positive = [];
+        $improvement = [];
+
+        $positiveSignals = [
+            '/(?:loved|love|enjoyed|enjoy|great|excellent|amazing|fantastic|wonderful|delicious|best|beautiful|perfect|recommend|priceless|hit|gem|favorite|favourite|outstanding|incredible|superb|impressive|lovely|tasty|fresh|cannot wait|can\'t wait|will be back|must try|must visit|hidden gem|blown away|exceeded|worth|definitely|absolutely|phenomenal|exceptional|spectacular|divine|heavenly)/i',
+            '/(?:(?:was|were|is|are)\s+(?:so\s+)?(?:good|great|amazing|excellent|fantastic|fabulous|delicious|perfect|wonderful|beautiful|incredible))/i',
+        ];
+
+        $improvementSignals = [
+            '/(?:disappointed|disappointing|terrible|awful|horrible|worst|poor|bland|dry|overcooked|undercooked|tasteless|flavorless|flavourless|cold|stale|soggy|greasy|burnt|burned|tough|chewy|inedible|unpleasant|mediocre|underwhelming|overpriced|overrated|subpar|sub-par|lacked|lacking|needed|needs|should have|wish|wished|unfortunately|sadly|regrettably)/i',
+            '/(?:(?:was|were|is|are)\s+(?:so\s+)?(?:bad|terrible|awful|horrible|poor|disgusting|gross|nasty|inedible|disappointing|underwhelming))/i',
+        ];
+
+        $sentences = preg_split('/(?<=[.!?])\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY);
+
+        foreach ($sentences as $sentence) {
+            $sentence = trim($sentence);
+            if (mb_strlen($sentence) < 8) {
+                continue;
+            }
+
+            $isPositive = false;
+            foreach ($positiveSignals as $pattern) {
+                if (preg_match($pattern, $sentence) === 1) {
+                    $isPositive = true;
+                    break;
+                }
+            }
+
+            $isImprovement = false;
+            foreach ($improvementSignals as $pattern) {
+                if (preg_match($pattern, $sentence) === 1) {
+                    $isImprovement = true;
+                    break;
+                }
+            }
+
+            if ($isPositive && ! $isImprovement) {
+                $positive[] = $sentence;
+            } elseif ($isImprovement && ! $isPositive) {
+                $improvement[] = $sentence;
+            }
+        }
+
+        // Limit to at most 3 each
+        $positive = array_slice($positive, 0, 3);
+        $improvement = array_slice($improvement, 0, 3);
+
+        return [
+            'positive' => $positive,
+            'improvement' => $improvement,
+            'neutral' => [],
+        ];
+    }
+
     private function reviewAspectLabelsUsed(string $draftText, array $reviewAspects): array
     {
         return collect($reviewAspects)
@@ -2220,13 +2376,47 @@ class ReviewReplyDraftService
 
     private function aspectLabelAppearsInReply(string $draftText, string $label): bool
     {
+        $normalizedDraft = $this->normalizeAccents(mb_strtolower($draftText));
+
         foreach ($this->aspectNaturalLanguageTerms($label) as $term) {
-            if ($this->containsTerm($draftText, $term)) {
+            $normalizedTerm = $this->normalizeAccents(mb_strtolower($term));
+
+            if (mb_stripos($normalizedDraft, $normalizedTerm) !== false) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private function normalizeAccents(string $text): string
+    {
+        $map = [
+            'á' => 'a', 'à' => 'a', 'â' => 'a', 'ã' => 'a', 'ä' => 'a', 'å' => 'a',
+            'ă' => 'a',
+            'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
+            'í' => 'i', 'ì' => 'i', 'î' => 'i', 'ï' => 'i',
+            'ó' => 'o', 'ò' => 'o', 'ô' => 'o', 'õ' => 'o', 'ö' => 'o', 'ő' => 'o',
+            'ú' => 'u', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ű' => 'u',
+            'ý' => 'y', 'ÿ' => 'y',
+            'ñ' => 'n',
+            'ç' => 'c',
+            'ș' => 's', 'ş' => 's',
+            'ț' => 't', 'ţ' => 't',
+            'Á' => 'a', 'À' => 'a', 'Â' => 'a', 'Ã' => 'a', 'Ä' => 'a', 'Å' => 'a',
+            'Ă' => 'a',
+            'É' => 'e', 'È' => 'e', 'Ê' => 'e', 'Ë' => 'e',
+            'Í' => 'i', 'Ì' => 'i', 'Î' => 'i', 'Ï' => 'i',
+            'Ó' => 'o', 'Ò' => 'o', 'Ô' => 'o', 'Õ' => 'o', 'Ö' => 'o', 'Ő' => 'o',
+            'Ú' => 'u', 'Ù' => 'u', 'Û' => 'u', 'Ü' => 'u', 'Ű' => 'u',
+            'Ý' => 'y',
+            'Ñ' => 'n',
+            'Ç' => 'c',
+            'Ș' => 's', 'Ş' => 's',
+            'Ț' => 't', 'Ţ' => 't',
+        ];
+
+        return strtr($text, $map);
     }
 
     /**
@@ -2235,9 +2425,9 @@ class ReviewReplyDraftService
     private function aspectNaturalLanguageTerms(string $label): array
     {
         return match ($label) {
-            'Atmosphere' => ['atmosphere', 'ambiance', 'ambience', 'view', 'vibe', 'setting', 'decor', 'surroundings'],
-            'Service' => ['service', 'staff', 'server', 'waitstaff', 'waiter', 'waitress', 'bartender', 'host', 'hostess'],
-            'Food' => ['food', 'dish', 'dishes', 'meal', 'cuisine', 'taste', 'flavor', 'flavors', 'menu', 'plate', 'cooking', 'kitchen'],
+            'Atmosphere' => ['atmosferă', 'ambianță', 'priveliște', 'vedere', 'ambiente', 'vistas', 'atmosfera', 'vista', 'ambiance', 'vue', 'atmosfer', 'manzara', 'atmosphere', 'ambiance', 'ambience', 'view', 'vibe', 'setting', 'decor', 'surroundings'],
+            'Service' => ['servire', 'serviciu', 'personal', 'ospitalitate', 'servicio', 'atención', 'servizio', 'personale', 'camerieri', 'atendimento', 'serviço', 'equipe', 'personnel', 'accueil', 'hizmet', 'service', 'staff', 'server', 'waitstaff', 'waiter', 'waitress', 'bartender', 'host', 'hostess'],
+            'Food' => ['mâncare', 'preparate', 'bucătărie', 'comida', 'cocina', 'platos', 'cibo', 'cucina', 'piatti', 'pratos', 'nourriture', 'cuisine', 'plats', 'yemek', 'mutfak', 'food', 'dish', 'dishes', 'meal', 'cuisine', 'taste', 'flavor', 'flavors', 'menu', 'plate', 'cooking', 'kitchen'],
             'Noise level' => ['noise', 'quiet', 'loud', 'noisy', 'sound'],
             'Price per person' => ['price', 'pricing', 'prices', 'cost', 'affordable', 'expensive', 'reasonable', 'value'],
             'Wait time' => ['wait', 'waited', 'waiting', 'delay', 'delayed', 'timely', 'quick', 'slow'],
@@ -2250,6 +2440,7 @@ class ReviewReplyDraftService
             'Vegetarian offerings' => ['vegetarian', 'vegan', 'plant-based'],
             'Recommended dishes' => ['recommended', 'recommend', 'popular', 'specialty', 'signature'],
             'Group size' => ['group', 'party', 'large', 'reservation'],
+            'Recommendation' => ['recommend', 'recommended', 'recommendation', 'suggest'],
             default => [strtolower($label)],
         };
     }
@@ -2786,18 +2977,56 @@ class ReviewReplyDraftService
             $rating === 3 => '3',
             default => '1-2',
         };
+
+        // Check if safe aspects are available for a more informative fallback
+        $safeAspectLabels = array_column($input->reviewAspects, 'label');
+        $safeFoodLabels = array_intersect($safeAspectLabels, ['Food', 'Service', 'Atmosphere']);
+        $isLowRating = $rating <= 2;
+
+        if ($safeFoodLabels !== [] && $isLowRating) {
+            $labelList = $this->joinNaturalDetails(array_values($safeFoodLabels), $languageCode);
+            if ($labelList !== null) {
+                return match ($languageCode) {
+                    'ro' => 'Vă mulțumim pentru evaluare. Ne pare rău că '.mb_strtolower($labelList).' nu au fost la nivelul așteptărilor.',
+                    'es' => 'Gracias por la calificación. Lamentamos que '.mb_strtolower($labelList).' no hayan cumplido con las expectativas.',
+                    'fr' => 'Merci pour cette note. Nous sommes désolés que '.mb_strtolower($labelList).' n\'aient pas été à la hauteur.',
+                    'it' => 'Grazie per la valutazione. Ci dispiace che '.mb_strtolower($labelList).' non siano stati all\'altezza delle aspettative.',
+                    'pt' => 'Obrigado pela avaliação. Lamentamos que '.mb_strtolower($labelList).' tenham ficado abaixo das expectativas.',
+                    default => 'Thank you for the rating. We\'re sorry '.mb_strtolower($labelList).' fell short.',
+                };
+            }
+        }
+
+        if ($safeFoodLabels !== [] && $rating >= 4) {
+            $labelList = $this->joinNaturalDetails(array_values($safeFoodLabels), $languageCode);
+            if ($labelList !== null) {
+                return match ($languageCode) {
+                    'ro' => 'Vă mulțumim pentru cele '.$rating.' stele! Ne bucurăm că '.mb_strtolower($labelList).' au fost pe placul dumneavoastră.',
+                    'es' => 'Gracias por las '.$rating.' estrellas. Nos alegra que '.mb_strtolower($labelList).' hayan sido de su agrado.',
+                    'fr' => 'Merci pour les '.$rating.' étoiles. Nous sommes ravis que '.mb_strtolower($labelList).' vous aient plu.',
+                    'it' => 'Grazie per le '.$rating.' stelle. Siamo felici che '.mb_strtolower($labelList).' siano stati di tuo gradimento.',
+                    'pt' => 'Obrigado pelas '.$rating.' estrelas. Ficamos felizes que '.mb_strtolower($labelList).' tenham agradado.',
+                    default => 'Thank you for the '.$rating.'-star rating. We\'re glad '.mb_strtolower($labelList).' stood out.',
+                };
+            }
+        }
+
         $variants = match (true) {
             $languageCode === 'ro' && $rating >= 5 => [
                 'Vă mulțumim pentru cele 5 stele!',
                 'Suntem recunoscători pentru evaluarea de 5 stele.',
                 'Apreciem mult cele 5 stele. Vă mulțumim!',
                 'Mulțumim frumos pentru evaluarea maximă!',
+                'Cele 5 stele ne bucură enorm. Apreciem!',
+                'Mulțumim din suflet pentru cele 5 stele!',
             ],
             $languageCode === 'ro' && $rating === 4 => [
                 'Vă mulțumim pentru cele 4 stele!',
                 'Apreciem evaluarea de 4 stele. Vă mulțumim!',
                 'Mulțumim frumos pentru evaluarea de 4 stele.',
                 'Cele 4 stele înseamnă mult pentru noi. Mulțumim!',
+                'Vă mulțumim! Apreciem cele 4 stele primite.',
+                'Ne bucurăm să primim 4 stele de la dumneavoastră.',
             ],
             $languageCode === 'ro' && $rating === 3 => [
                 'Vă mulțumim pentru evaluare și am aprecia mai multe detalii.',
@@ -2810,6 +3039,8 @@ class ReviewReplyDraftService
                 'Apreciem evaluarea. Orice detalii suplimentare ne-ar ajuta să înțelegem ce s-a întâmplat.',
                 'Mulțumim că v-ați făcut timp să ne evaluați. Dacă doriți, ne puteți spune mai multe.',
                 'Vă mulțumim pentru evaluare. Dacă doriți să adăugați mai mult context, am aprecia să îl aflăm.',
+                'Vă mulțumim că ne-ați acordat o evaluare. Am aprecia să aflăm mai multe detalii.',
+                'Apreciem că ați lăsat o evaluare. Dacă doriți, ne puteți spune ce s-a întâmplat.',
             ],
             str_starts_with($language, 'es') && $rating >= 5 => ['Gracias por las cinco estrellas. Agradecemos su apoyo.', 'Agradecemos mucho la calificación de cinco estrellas.'],
             str_starts_with($language, 'es') && $rating === 4 => ['Gracias por las cuatro estrellas. Agradecemos sus comentarios.'],
@@ -2827,24 +3058,32 @@ class ReviewReplyDraftService
                 "We're grateful for the five-star rating.",
                 'Thank you for the five-star rating—we truly appreciate it.',
                 'Many thanks for the five stars!',
+                'Five stars—thank you so much!',
+                'We really appreciate the five-star rating. Thank you!',
             ],
             $rating === 4 => [
                 'Thanks for the four stars. We appreciate it.',
                 "We're grateful for the four-star rating.",
                 'Thank you for rating us four stars.',
                 'Many thanks for the four-star rating!',
+                'Four stars—thank you! We appreciate it.',
+                'Thanks so much for the four stars.',
             ],
             $rating === 3 => [
                 "Thank you for the rating. We'd appreciate any additional details.",
                 "Thanks for the three stars. If you're open to sharing more, we'd be glad to listen.",
                 'We appreciate your rating. Any added context would help us learn more.',
                 'Thank you for the three-star rating. We would welcome more detail.',
+                'Thanks for taking the time to rate us. We would love to learn more.',
+                'We appreciate the three stars. If you\'d like to share more, we\'re listening.',
             ],
             default => [
                 "Thank you for the rating. If you're open to sharing more, we'd appreciate the chance to understand what happened.",
                 "Thanks for your rating. We'd welcome any additional details that could help us understand what happened.",
                 "Thank you for taking a moment to rate us. If you're willing to share more, it would help us learn what went wrong.",
                 "We appreciate the rating. If you'd like to add more context, we'd be glad to understand it better.",
+                'Thank you for leaving a rating. We would value the chance to learn more.',
+                'We appreciate that you took the time to rate us. Any additional context would be helpful.',
             ],
         };
         $locationKey = $this->locationRunKey($input->tenantId, $input->locationId);

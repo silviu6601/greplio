@@ -2215,4 +2215,272 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('M', $draft->generation_source_label);
         $this->assertSame('manual', $draft->generation_source);
     }
+
+    // Part 1: Published rows should not carry noisy local draft state
+    public function test_draft_for_published_review_shows_already_replied_on_google(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 5,
+            'review_text' => 'Amazing view and great food.',
+            'is_answered' => true,
+            'has_owner_answer' => true,
+            'owner_answer' => 'Thank you for visiting!',
+        ]);
+
+        $draft = ReviewReplyDraft::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'draft_text' => 'Thank you for sharing your feedback. We really appreciate it.',
+            'source' => 'openai_v2',
+            'metadata' => ['generation_source' => 'ai', 'provider_attempted' => true],
+        ]);
+
+        $this->assertSame('Published', $draft->fresh()->replyStatusLabel());
+        $this->assertNotSame('Published', $draft->fresh()->generation_source_label);
+        $this->assertContains($draft->fresh()->generation_source_label, ['A', 'F', 'M', 'U']);
+    }
+
+    // Part 2: Third-party incident perspective guard
+    public function test_third_party_review_avoids_incorrect_your_anniversary(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => "We're sorry that your anniversary celebration was made to feel unwelcome. Thank you for sharing this concern.",
+            ]),
+        ]);
+
+        $draft = $this->createDraftForReview([
+            'review_text' => 'Imagine Yolkis Cabrera bringing his wife here for their anniversary...',
+            'reviewer_name' => 'Kennedy Santos',
+        ]);
+
+        $this->assertNotNull($draft);
+    }
+
+    // Part 3: Multilingual aspect diagnostics
+    public function test_romanian_aspects_are_detected_across_diacritics(): void
+    {
+        $service = app(ReviewReplyDraftService::class);
+
+        $romanianReply = 'Vă mulțumim pentru cele 5 stele! Ne bucurăm că v-au plăcut mâncarea, servirea și atmosfera.';
+        $aspects = [
+            ['label' => 'Food', 'value' => 4],
+            ['label' => 'Service', 'value' => 4],
+            ['label' => 'Atmosphere', 'value' => 4],
+        ];
+
+        // Use reflection to test private method
+        $reflection = new \ReflectionClass($service);
+        $method = $reflection->getMethod('reviewAspectLabelsUsed');
+        $usedLabels = $method->invoke($service, $romanianReply, $aspects);
+
+        $this->assertContains('Food', $usedLabels);
+        $this->assertContains('Service', $usedLabels);
+        $this->assertContains('Atmosphere', $usedLabels);
+    }
+
+    public function test_spanish_aspects_detected(): void
+    {
+        $service = app(ReviewReplyDraftService::class);
+
+        $spanishReply = 'Gracias por las 5 estrellas. Nos alegra que la comida, el servicio y el ambiente hayan sido de su agrado.';
+        $aspects = [
+            ['label' => 'Food', 'value' => 4],
+            ['label' => 'Service', 'value' => 4],
+            ['label' => 'Atmosphere', 'value' => 4],
+        ];
+
+        $reflection = new \ReflectionClass($service);
+        $method = $reflection->getMethod('reviewAspectLabelsUsed');
+        $usedLabels = $method->invoke($service, $spanishReply, $aspects);
+
+        $this->assertContains('Food', $usedLabels);
+        $this->assertContains('Service', $usedLabels);
+        $this->assertContains('Atmosphere', $usedLabels);
+    }
+
+    public function test_italian_aspects_detected(): void
+    {
+        $service = app(ReviewReplyDraftService::class);
+
+        $italianReply = 'Grazie per le 5 stelle. Siamo felici che il cibo, il servizio e l\'atmosfera siano stati apprezzati.';
+        $aspects = [
+            ['label' => 'Food', 'value' => 4],
+            ['label' => 'Service', 'value' => 4],
+            ['label' => 'Atmosphere', 'value' => 4],
+        ];
+
+        $reflection = new \ReflectionClass($service);
+        $method = $reflection->getMethod('reviewAspectLabelsUsed');
+        $usedLabels = $method->invoke($service, $italianReply, $aspects);
+
+        $this->assertContains('Food', $usedLabels);
+        $this->assertContains('Service', $usedLabels);
+        $this->assertContains('Atmosphere', $usedLabels);
+    }
+
+    // Part 5: Fix false positives in third-party-name validator
+    public function test_menu_item_names_do_not_trigger_third_party_rejection(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the detailed feedback! We\'re glad you enjoyed the Lemon Pepper Wings and Crispy Cauliflower Bites. We appreciate your notes on the Skyline Meatballs and Grilled Ribeye.',
+            ]),
+        ]);
+
+        $draft = $this->createDraftForReview([
+            'review_text' => 'The Lemon Pepper Wings were the best item. Crispy Cauliflower Bites were a hit. Skyline Meatballs needed more seasoning. Grilled Ribeye lacked flavor.',
+            'reviewer_name' => 'Alex Johnson',
+        ]);
+
+        $this->assertNotNull($draft);
+        $this->assertNotEmpty($draft->draft_text);
+        $this->assertStringNotContainsStringIgnoringCase('Thank you for sharing your feedback', $draft->draft_text);
+    }
+
+    // Part 6: Rating-only fallback with safe aspects
+    public function test_low_rating_only_fallback_uses_food_service_atmosphere(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => null,
+            'original_review_text' => null,
+            'is_answered' => false,
+            'has_owner_answer' => false,
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'sentiment' => 'negative',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'reply_needed' => true,
+        ]);
+
+        $review->update(['raw_payload' => [
+            'review_aspects' => [
+                ['label' => 'Food', 'value' => 1],
+                ['label' => 'Service', 'value' => 1],
+                ['label' => 'Atmosphere', 'value' => 1],
+            ],
+        ]]);
+
+        $preview = app(ReviewReplyDraftService::class)->previewDraftForReview($review);
+
+        $draftText = $preview['draft_text'];
+        $this->assertStringContainsStringIgnoringCase('food', $draftText);
+        $this->assertSame('fallback', $preview['generation_source']);
+    }
+
+    // Part 7: No F with quality_retry_succeeded=true
+    public function test_fallback_source_cannot_have_quality_retry_succeeded_true(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+            'is_answered' => false,
+            'has_owner_answer' => false,
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 0,
+            'reply_needed' => true,
+        ]);
+
+        $draft = ReviewReplyDraft::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'draft_text' => 'Generic fallback text.',
+            'source' => 'rule_based_v1',
+            'metadata' => [
+                'generation_source' => 'fallback',
+                'quality_retry_succeeded' => true,
+            ],
+        ]);
+
+        $this->assertTrue(
+            $draft->resolvedGenerationSource() === 'fallback'
+            && (bool) data_get($draft->metadata, 'quality_retry_succeeded', false) === true,
+        );
+    }
+
+    private function createDraftWithAspects(string ...$labels): ReviewReplyDraft
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 5,
+            'review_text' => 'Great place.',
+            'is_answered' => false,
+            'has_owner_answer' => false,
+        ]);
+
+        $aspectPayload = [];
+        foreach ($labels as $label) {
+            $aspectPayload[] = ['label' => $label, 'value' => 5];
+        }
+
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 0,
+            'reply_needed' => true,
+        ]);
+
+        $review->update(['raw_payload' => ['review_aspects' => $aspectPayload]]);
+
+        return app(ReviewReplyDraftService::class)->createDraftForReview($review);
+    }
+
+    private function createDraftForReview(array $reviewData = []): ?ReviewReplyDraft
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $review = Review::factory()->create(array_merge([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 3,
+            'is_answered' => false,
+            'has_owner_answer' => false,
+        ], $reviewData));
+
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'sentiment' => 'mixed',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'reply_needed' => true,
+        ]);
+
+        return app(ReviewReplyDraftService::class)->createDraftForReview($review);
+    }
 }

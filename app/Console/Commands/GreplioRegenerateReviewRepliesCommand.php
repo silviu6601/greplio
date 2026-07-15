@@ -31,10 +31,11 @@ use Illuminate\Support\Str;
     {--only-failing-quality : Backward-compatible low-quality ready filter}
     {--failed-reason= : Restrict failed drafts by metadata failure reason}
     {--review= : Review id}
-    {--include-manual : Include manually edited drafts}
-    {--overwrite-all-local : Dangerous admin QA mode: overwrite every tenant-local suggested reply/draft without publishing to Google}
-    {--no-provider : Force local fallback generation without calling the AI provider}
-    {--force : Replace eligible existing generated suggestions}
+   {--include-manual : Include manually edited drafts}
+   {--include-published : Also overwrite published rows in --overwrite-all-local mode}
+   {--overwrite-all-local : Dangerous admin QA mode: overwrite every tenant-local suggested reply/draft without publishing to Google}
+   {--no-provider : Force local fallback generation without calling the AI provider}
+   {--force : Replace eligible existing generated suggestions}
     {--dry-run : Show what would change without writing}')]
 #[Description('Regenerate natural review reply suggestions without touching published or manually edited drafts by default.')]
 class GreplioRegenerateReviewRepliesCommand extends Command
@@ -325,6 +326,15 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             ->with(['location', 'latestAnalysisResult', 'replyDrafts.events', 'replyDrafts.analysisResult'])
             ->where('tenant_id', (int) $this->option('tenant'))
             ->orderBy('id');
+
+        if (! (bool) $this->option('include-published')) {
+            $query->where(function ($query): void {
+                $query->where('is_answered', false)
+                    ->where('has_owner_answer', false)
+                    ->whereNull('owner_answer')
+                    ->whereNull('owner_reply_text');
+            });
+        }
 
         if ($this->locationOption() !== null) {
             $query->where('location_id', $this->locationOption());

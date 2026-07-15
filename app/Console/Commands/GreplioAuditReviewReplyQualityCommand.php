@@ -8,7 +8,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
-#[Signature('greplio:audit-review-reply-quality {--tenant=} {--limit=} {--json}')]
+#[Signature('greplio:audit-review-reply-quality {--tenant=} {--limit=} {--include-published-diagnostics} {--json}')]
 #[Description('Audit review reply source and provider diagnostics without modifying data.')]
 class GreplioAuditReviewReplyQualityCommand extends Command
 {
@@ -215,6 +215,50 @@ class GreplioAuditReviewReplyQualityCommand extends Command
 
         if (str_contains($replyText, 'ber ria veche')) {
             $problems[] = 'broken_diacritics';
+        }
+
+        // New: check for rich review that fell back to generic reply
+        $hasRichReviewText = filled($draft->review?->original_review_text ?? $draft->review?->review_text)
+            && mb_strlen(trim((string) ($draft->review?->original_review_text ?? $draft->review?->review_text))) > 100;
+        $isGenericFallback = str_contains(Str::lower((string) $draft->draft_text), 'thank you for sharing your feedback')
+            || str_contains(Str::lower((string) $draft->draft_text), 'thank you for the rating');
+        if ($hasRichReviewText && $isGenericFallback && $draft->resolvedGenerationSource() === 'fallback') {
+            $problems[] = 'rich_review_fell_back_to_generic_reply';
+        }
+
+        // Check: F with quality_retry_succeeded=true
+        if ($draft->resolvedGenerationSource() === 'fallback' && (bool) data_get($draft->metadata, 'quality_retry_succeeded', false)) {
+            $problems[] = 'fallback_with_quality_retry_succeeded';
+        }
+
+        // Check: rating-only F with usable safe aspects but generic fallback
+        $isRatingOnly = blank($draft->review?->original_review_text) && blank($draft->review?->review_text);
+        $hasSafeAspects = collect(data_get($draft->metadata, 'review_aspects_available_labels', []))
+            ->intersect(['Food', 'Service', 'Atmosphere'])
+            ->isNotEmpty();
+        if ($isRatingOnly && $hasSafeAspects && $draft->resolvedGenerationSource() === 'fallback' && $isGenericFallback) {
+            $problems[] = 'rating_only_F_with_usable_aspects_generic_fallback';
+        }
+
+        // Check: exact duplicate actionable replies
+        if (filled($draft->draft_text) && $draft->resolvedGenerationSource() !== 'fallback' && ReviewReplyDraft::query()
+            ->where('tenant_id', $draft->tenant_id)
+            ->where('location_id', $draft->location_id)
+            ->whereKeyNot($draft->id)
+            ->where('draft_text', $draft->draft_text)
+            ->exists()) {
+            $problems[] = 'exact_duplicate_actionable_reply';
+        }
+
+        // Check: highlight-rich review where reply ignores highlights
+        if ($hasRichReviewText && $draft->resolvedGenerationSource() === 'ai') {
+            $firstSentence = Str::before(Str::squish((string) $draft->draft_text), '.');
+            if (filled($firstSentence) && (
+                str_contains(Str::lower($firstSentence), 'thank you for sharing your feedback')
+                || str_contains(Str::lower($firstSentence), 'thank you for the review')
+            )) {
+                $problems[] = 'highlight_rich_review_reply_ignores_highlights';
+            }
         }
 
         return array_values(array_unique($problems));
