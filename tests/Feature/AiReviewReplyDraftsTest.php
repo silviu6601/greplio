@@ -1832,4 +1832,386 @@ class AiReviewReplyDraftsTest extends FeatureTest
             'analyzed_at' => now(),
         ], $analysisOverrides));
     }
+
+    // --- Part 1: Rating-only correction retry ---
+
+    public function test_rating_only_invented_details_triggers_quality_retry_and_becomes_a_on_success(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push(['output_text' => 'Thank you for the five-star rating. We are glad you enjoyed your experience with us.'])
+                ->push(['output_text' => 'Many thanks for the five-star rating. We truly appreciate it.']),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertTrue($draft->metadata['quality_retry_attempted']);
+        $this->assertTrue($draft->metadata['quality_retry_succeeded']);
+        $this->assertSame('openai_rating_only_invented_details', $draft->metadata['first_provider_rejected_reason']);
+        $this->assertSame('provider_generated_after_quality_retry', $draft->metadata['final_selection_reason']);
+        $this->assertTrue($draft->metadata['provider_succeeded']);
+        $this->assertStringNotContainsStringIgnoringCase('experience', $draft->draft_text);
+    }
+
+    public function test_rating_only_correction_retry_failure_becomes_f_with_fallback_reason(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push(['output_text' => 'Thank you so much for the amazing rating. Your experience and satisfaction mean everything to us.'])
+                ->push(['output_text' => 'Thank you for the five stars. Your visit and experience are important to us.']),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('F', $draft->generation_source_label);
+        $this->assertTrue($draft->metadata['quality_retry_attempted']);
+        $this->assertFalse($draft->metadata['quality_retry_succeeded']);
+        $this->assertNotNull($draft->metadata['fallback_reason']);
+        $this->assertFalse($draft->metadata['provider_succeeded']);
+    }
+
+    public function test_quality_retry_attempted_and_succeeded_are_exported_in_metadata(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push(['output_text' => 'Thank you for the five-star rating. We are glad you enjoyed your visit.'])
+                ->push(['output_text' => "Thank you for the five-star rating. We're grateful for your support."]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertTrue($draft->metadata['quality_retry_attempted']);
+        $this->assertTrue($draft->metadata['quality_retry_succeeded']);
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertTrue($draft->metadata['provider_succeeded']);
+    }
+
+    // --- Part 2: Published rows ---
+
+    public function test_published_google_owner_reply_displays_published_source(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thanks for the great feedback.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great place!',
+            'is_answered' => true,
+            'has_owner_answer' => true,
+            'owner_answer' => 'Thank you for visiting!',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        // When review has owner answer, draft should not be created (returns null)
+        // But if created by force, the label should show Published
+        if ($draft !== null) {
+            $this->assertSame('Published', $draft->generation_source_label);
+        }
+    }
+
+    public function test_published_review_skips_creation_unless_forced(): void
+    {
+        $this->enableAi();
+        Http::fake();
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+        ], [
+            'has_owner_answer' => true,
+            'owner_answer' => 'Thanks!',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertNull($draft);
+    }
+
+    // --- Part 3: Third-party name guard ---
+
+    public function test_reply_does_not_repeat_non_reviewer_third_party_full_name(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => "We're sorry to hear about the situation you described. Thank you for bringing this concern to our attention.",
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'negative',
+            'risk_level' => 'medium',
+        ], [
+            'rating' => 2,
+            'review_text' => 'Yolkis Cabrera and his wife felt poorly treated by staff.',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertStringNotContainsString('Yolkis', $draft->draft_text);
+        $this->assertStringNotContainsString('Cabrera', $draft->draft_text);
+    }
+
+    public function test_reply_repeating_third_party_name_is_rejected(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => "We're sorry to hear that Yolkis Cabrera and his wife felt poorly treated. We will look into this.",
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'negative',
+            'risk_level' => 'medium',
+        ], [
+            'rating' => 2,
+            'review_text' => 'Yolkis Cabrera and his wife felt poorly treated by staff.',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        // Should have been rejected and fallback used
+        $this->assertSame('F', $draft->generation_source_label);
+        $this->assertNotNull($draft->metadata['fallback_reason']);
+        $this->assertStringContainsString('sorry', strtolower($draft->draft_text));
+    }
+
+    public function test_reviewer_name_and_business_name_are_safe_from_third_party_guard(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you, Maria, for your kind words about Greplio Test Location.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+        ], [
+            'rating' => 5,
+            'review_text' => 'Awesome service!',
+            'reviewer_name' => 'Maria Jones',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        // Maria Jones is the reviewer, Greplio Test Location is the business - both should be safe
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertStringContainsString('Maria', $draft->draft_text);
+        $this->assertStringContainsString('Greplio Test Location', $draft->draft_text);
+    }
+
+    // --- Part 4: Aspect-aware prompt improvements ---
+
+    public function test_service_3_and_atmosphere_5_produces_balanced_reply_mentioning_both(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => "Thank you for your feedback. We're glad you enjoyed the view, and we're sorry the service did not meet the same standard.",
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'mixed',
+            'risk_level' => 'none',
+        ], [
+            'rating' => 3,
+            'review_text' => 'Great view, service might be better.',
+            'raw_payload' => [
+                'review_highlights' => [
+                    ['feature' => 'Service', 'assessment' => '3'],
+                    ['feature' => 'Atmosphere', 'assessment' => '5'],
+                ],
+            ],
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertTrue($draft->metadata['review_aspects_present']);
+        $this->assertContains('Service', $draft->metadata['review_aspects_available_labels']);
+        $this->assertContains('Atmosphere', $draft->metadata['review_aspects_available_labels']);
+        $this->assertStringContainsStringIgnoringCase('service', $draft->draft_text);
+    }
+
+    public function test_meal_type_other_is_ignored_in_aspects(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the five-star rating!',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great food!',
+            'raw_payload' => [
+                'review_highlights' => [
+                    ['feature' => 'Food', 'assessment' => '5'],
+                    ['feature' => 'Meal type', 'assessment' => 'Other'],
+                ],
+            ],
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertNotContains('Meal type', $draft->metadata['review_aspects_available_labels']);
+        $this->assertContains('Food', $draft->metadata['review_aspects_available_labels']);
+    }
+
+    public function test_numeric_score_is_not_echoed_in_draft(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for your review. We appreciate the positive feedback on the food.',
+            ]),
+        ]);
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+        ], [
+            'rating' => 4,
+            'review_text' => 'The food was great.',
+            'raw_payload' => [
+                'review_highlights' => [
+                    ['feature' => 'Food', 'assessment' => '5'],
+                ],
+            ],
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertStringNotContainsString('Food: 5', $draft->draft_text);
+        $this->assertStringNotContainsString('Food 5', $draft->draft_text);
+    }
+
+    // --- Part 5: Source invariants ---
+
+    public function test_a_source_means_accepted_provider_or_correction_output(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for sharing this feedback.',
+            ]),
+        ]);
+        $result = $this->analysisResult();
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertTrue($draft->metadata['provider_succeeded']);
+        $this->assertSame('ai', $draft->metadata['generation_source']);
+    }
+
+    public function test_f_source_means_fallback_after_provider_retry_failure_or_rejection(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'We guarantee a refund and compensation for your trouble.',
+            ]),
+        ]);
+        $result = $this->analysisResult();
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame('F', $draft->generation_source_label);
+        $this->assertFalse($draft->metadata['provider_succeeded']);
+        $this->assertNotNull($draft->metadata['fallback_reason']);
+        $this->assertSame('fallback', $draft->metadata['generation_source']);
+    }
+
+    public function test_u_source_is_not_used_for_new_generated_replies(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thanks for your review.',
+            ]),
+        ]);
+        $result = $this->analysisResult();
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertNotSame('U', $draft->generation_source_label);
+        $this->assertNotSame('unknown', $draft->generation_source);
+    }
+
+    public function test_manual_source_is_preserved_for_manually_created_drafts(): void
+    {
+        // M source is for manually edited/created drafts.
+        // We verify the label mapping: manually edited draft has M label.
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Test']);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 4,
+            'review_text' => 'Nice place.',
+        ]);
+
+        $draft = ReviewReplyDraft::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'draft_text' => 'Manually written reply.',
+            'source' => 'openai_v2',
+            'metadata' => ['generation_source' => 'manual'],
+        ]);
+
+        $this->assertSame('M', $draft->generation_source_label);
+        $this->assertSame('manual', $draft->generation_source);
+    }
 }

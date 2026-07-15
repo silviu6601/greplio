@@ -181,7 +181,7 @@ class ManualReviewReplyWorkflowTest extends FeatureTest
     {
         $source = file_get_contents((new ReflectionClass(ReviewReplyDraftResource::class))->getFileName());
 
-        $this->assertStringContainsString("TextColumn::make('source')", $source);
+        $this->assertStringContainsString("TextColumn::make('generation_source_label')", $source);
         $this->assertStringContainsString("TextColumn::make('updated_at')", $source);
         $this->assertStringContainsString("TextColumn::make('created_at')", $source);
         $this->assertStringContainsString('toggleable(isToggledHiddenByDefault: true)', $source);

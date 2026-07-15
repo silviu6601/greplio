@@ -84,17 +84,43 @@ class ReviewReplyDraftResource extends Resource
                     ->searchable(),
                 TextColumn::make('draft_text')
                     ->label(__('Suggested Reply'))
-                    ->tooltip(fn (ReviewReplyDraft $record): string => filled($record->draft_text)
-                        ? str((string) $record->draft_text)->limit(300)->toString()
-                        : __('No suggested reply available yet.'))
+                    ->tooltip(fn (ReviewReplyDraft $record): string => $record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text))
+                        ? __('This review already has a published Google owner reply. The AI suggestion is shown for reference only.')
+                        : (filled($record->draft_text)
+                            ? str((string) $record->draft_text)->limit(300)->toString()
+                            : __('No suggested reply available yet.')))
+                    ->state(fn (ReviewReplyDraft $record): string => $record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text))
+                        ? __('Already replied on Google')
+                        : (filled($record->draft_text) ? (string) $record->draft_text : ''))
                     ->limit(100)
-                    ->searchable(),
-                TextColumn::make('source')
+                    ->searchable()
+                    ->color(fn (ReviewReplyDraft $record): string|false => $record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text)) ? 'success' : false),
+                TextColumn::make('generation_source_label')
                     ->label(__('Source'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->replace('_', ' ')->headline()->toString()))
+                    ->tooltip(fn (ReviewReplyDraft $record): string => match ($record->resolvedGenerationSource()) {
+                        'ai' => __('AI-generated reply that passed quality checks.'),
+                        'fallback' => __('Fallback used after AI output failed quality checks.'),
+                        'manual' => __('Manually edited or created reply.'),
+                        'unknown' => __('Legacy or unknown generation source.'),
+                        default => '',
+                    })
+                    ->color(fn (ReviewReplyDraft $record): string => match ($record->resolvedGenerationSource()) {
+                        'ai' => 'success',
+                        'fallback' => 'warning',
+                        'manual' => 'info',
+                        default => 'gray',
+                    })
+                    ->formatStateUsing(fn (ReviewReplyDraft $record): string => $record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text))
+                        ? __('Published')
+                        : match ($record->resolvedGenerationSource()) {
+                            'ai' => 'A',
+                            'fallback' => 'F',
+                            'manual' => 'M',
+                            default => 'U',
+                        })
                     ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->tooltip(__('Shows the current review state for this AI-assisted suggested reply.'))

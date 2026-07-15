@@ -196,7 +196,7 @@ Rules:
 
 2. Brand Voice controls tone, formality, warmth, approved wording, forbidden wording, and apology style. Approved phrases are optional and only natural; forbidden phrases must never appear; compliance notes are hard constraints. Brand Voice never overrides facts or safety. When incomplete, be calm, warm, casual, and professional.
 
-3. Only reference facts explicitly present in the review text or sanitized review aspects. Use aspects only when present and relevant. Never invent dishes, drinks, wait times, prices, staff, atmosphere, refunds, causes, resolutions, or promises. Turn aspects into natural language; do not echo robotic labels or numeric scores such as “Atmosphere: 5” or “Service rating 3”. Usually ignore “Meal type: Other”.
+3. Only reference facts explicitly present in the review text or sanitized review aspects. Use aspects only when present and relevant. Never invent dishes, drinks, wait times, prices, staff, atmosphere, refunds, causes, resolutions, or promises. Turn aspects into natural language; do not echo robotic labels or numeric scores such as “Atmosphere: 5” or “Service rating 3”. Ignore “Meal type: Other” entirely. Aspects are organized by category: positive aspects (4-5 or explicitly positive in text), improvement aspects (1-3 or explicitly negative), and neutral aspects. Mention at most 1–2 aspect concepts naturally; balance positive and improvement aspects when both are present. Do not keyword-stuff aspect labels. Avoid repeating full names of people mentioned in the review unless you are addressing that reviewer by name and it is clearly appropriate. Prefer neutral wording such as “the situation you described”, “the guests involved”, or “this concern”.
 
 4. Match sentiment precisely:
 - 4-5 positive stars: warm appreciation without apology. Treat a positive 4-star review as positive.
@@ -270,6 +270,9 @@ PROMPT;
             ],
             'rating' => $input->rating,
             'review_aspects' => $input->reviewAspects,
+            'positive_aspects' => $this->positiveAspects($input->reviewAspects),
+            'improvement_aspects' => $this->improvementAspects($input->reviewAspects),
+            'neutral_aspects' => $this->neutralAspects($input->reviewAspects),
             'text_used_for_reply' => $input->textUsedForReply,
             'review_text' => $input->textUsedForReply,
             'reply_language' => $input->language,
@@ -285,6 +288,86 @@ PROMPT;
             'escalation_reason' => $input->escalationReason,
             'recent_reply_history' => $input->recentReplyHistory,
         ], JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @param  array<int, array{label: string, value: int|string}>  $aspects
+     * @return array<int, array{label: string, value: int|string}>
+     */
+    private function positiveAspects(array $aspects): array
+    {
+        return array_values(array_filter($aspects, function (array $aspect): bool {
+            $value = $aspect['value'] ?? null;
+            $label = mb_strtolower($aspect['label'] ?? '');
+
+            if (is_int($value)) {
+                return $value >= 4;
+            }
+
+            $positiveTerms = ['positive', 'good', 'great', 'excellent', 'delicious', 'best', 'loved', 'amazing', 'beautiful', 'wonderful', 'fantastic', 'nice', 'perfect', 'recommend'];
+
+            foreach ($positiveTerms as $term) {
+                if (str_contains($label, $term)) {
+                    return true;
+                }
+
+                if (is_string($value) && str_contains(mb_strtolower($value), $term)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }));
+    }
+
+    /**
+     * @param  array<int, array{label: string, value: int|string}>  $aspects
+     * @return array<int, array{label: string, value: int|string}>
+     */
+    private function improvementAspects(array $aspects): array
+    {
+        return array_values(array_filter($aspects, function (array $aspect): bool {
+            $value = $aspect['value'] ?? null;
+            $label = mb_strtolower($aspect['label'] ?? '');
+
+            if (is_int($value)) {
+                return $value <= 3;
+            }
+
+            $negativeTerms = ['poor', 'bad', 'slow', 'terrible', 'worst', 'awful', 'disappointing', 'rude', 'cold', 'dirty', 'loud', 'noisy', 'overpriced', 'crowded'];
+
+            foreach ($negativeTerms as $term) {
+                if (str_contains($label, $term)) {
+                    return true;
+                }
+
+                if (is_string($value) && str_contains(mb_strtolower($value), $term)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }));
+    }
+
+    /**
+     * @param  array<int, array{label: string, value: int|string}>  $aspects
+     * @return array<int, array{label: string, value: int|string}>
+     */
+    private function neutralAspects(array $aspects): array
+    {
+        $positiveLabels = array_column($this->positiveAspects($aspects), 'label');
+        $improvementLabels = array_column($this->improvementAspects($aspects), 'label');
+
+        return array_values(array_filter($aspects, function (array $aspect) use ($positiveLabels, $improvementLabels): bool {
+            // Exclude Meal type: Other
+            if ($aspect['label'] === 'Meal type' && is_string($aspect['value']) && mb_strtolower($aspect['value']) === 'other') {
+                return false;
+            }
+
+            return ! in_array($aspect['label'], $positiveLabels, true)
+                && ! in_array($aspect['label'], $improvementLabels, true);
+        }));
     }
 
     private function naturalReviewerName(ReviewReplyGenerationInput $input): ?string
