@@ -96,7 +96,7 @@ class ReviewReplyDraftResource extends Resource
                     ->searchable()
                     ->color(fn (ReviewReplyDraft $record): string|false => $record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text)) ? 'success' : false),
                 TextColumn::make('generation_source_label')
-                    ->label(__('Source'))
+                    ->label(__('Reply Source'))
                     ->badge()
                     ->tooltip(fn (ReviewReplyDraft $record): string => match ($record->resolvedGenerationSource()) {
                         'ai' => __('AI-generated reply that passed quality checks.'),
@@ -106,19 +106,11 @@ class ReviewReplyDraftResource extends Resource
                         default => '',
                     })
                     ->color(fn (ReviewReplyDraft $record): string => match ($record->resolvedGenerationSource()) {
-                        'ai' => 'success',
-                        'fallback' => 'warning',
-                        'manual' => 'info',
+                        'ai' => ($record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text))) ? 'gray' : 'success',
+                        'fallback' => ($record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text))) ? 'gray' : 'warning',
+                        'manual' => ($record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text))) ? 'gray' : 'info',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (ReviewReplyDraft $record): string => $record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text))
-                        ? __('Published')
-                        : match ($record->resolvedGenerationSource()) {
-                            'ai' => 'A',
-                            'fallback' => 'F',
-                            'manual' => 'M',
-                            default => 'U',
-                        })
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('status')

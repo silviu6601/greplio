@@ -78,7 +78,7 @@ class ReviewResource extends Resource
                     ->width('13rem')
                     ->tooltip(fn (Review $record): string => self::locationTooltip($record->location)),
                 TextColumn::make('provider_slug')
-                    ->label(__('Source'))
+                    ->label(__('Review Origin'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => self::sourceLabel($state))
                     ->color('gray')
@@ -116,7 +116,7 @@ class ReviewResource extends Resource
                     ->lineClamp(2)
                     ->width('30rem'),
                 TextColumn::make('suggested_reply_source')
-                    ->label(__('Source'))
+                    ->label(__('Reply Source'))
                     ->tooltip(__('A = AI generated, F = fallback generated, M = manually edited, U = unknown/legacy'))
                     ->state(fn (Review $record): ?string => self::suggestedReplySourceLabel($record))
                     ->badge()
@@ -355,7 +355,7 @@ class ReviewResource extends Resource
                             ->label(__('Received'))
                             ->content(fn (Review $record): string => $record->reviewed_at?->format(config('app.datetime_format')) ?? '-'),
                         Placeholder::make('review_source')
-                            ->label(__('Source'))
+                            ->label(__('Review Origin'))
                             ->content(fn (Review $record): string => self::sourceLabel($record->provider_slug)),
                         Placeholder::make('review_original_link')
                             ->label(__('Original Review'))

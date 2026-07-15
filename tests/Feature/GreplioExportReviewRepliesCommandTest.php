@@ -254,4 +254,41 @@ class GreplioExportReviewRepliesCommandTest extends FeatureTest
 
         return $matchingFiles[0];
     }
+
+    public function test_export_never_uses_source_display_published_and_includes_reply_status(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_text' => 'Great coffee.',
+            'is_answered' => true,
+            'has_owner_answer' => true,
+            'owner_answer' => 'Thank you!',
+        ]);
+        ReviewReplyDraft::factory()->create([
+            'review_id' => $review->id,
+            'draft_text' => 'Vă mulțumim!',
+            'metadata' => [
+                'generation_source' => 'ai',
+                'provider_attempted' => true,
+                'provider_succeeded' => true,
+            ],
+        ]);
+
+        $this->artisan('greplio:export-review-replies', ['--tenant' => $tenant->id])->assertSuccessful();
+
+        $contents = Storage::disk('local')->get($this->onlyExportPath('jsonl'));
+        $row = json_decode(trim($contents), true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertNotSame('Published', $row['source_display']);
+        $this->assertContains($row['source_display'], ['A', 'F', 'M', 'U', '']);
+        $this->assertSame('Published', $row['reply_status']);
+        $this->assertTrue($row['has_google_owner_reply']);
+        $this->assertTrue($row['is_actual_google_published']);
+        $this->assertSame('Thank you!', $row['google_owner_reply_text']);
+        $this->assertSame('A.I.', $row['reply_source_label']);
+        $this->assertNotEmpty($row['review_origin_label']);
+    }
 }

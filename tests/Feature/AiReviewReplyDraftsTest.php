@@ -1950,9 +1950,10 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
         // When review has owner answer, draft should not be created (returns null)
-        // But if created by force, the label should show Published
+        // If created, generation_source_label remains A/F/M/U (Published is a status, not a source)
         if ($draft !== null) {
-            $this->assertSame('Published', $draft->generation_source_label);
+            $this->assertNotSame('Published', $draft->generation_source_label);
+            $this->assertContains($draft->generation_source_label, ['A', 'F', 'M', 'U']);
         }
     }
 

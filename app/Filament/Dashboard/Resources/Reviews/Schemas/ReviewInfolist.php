@@ -37,7 +37,7 @@ class ReviewInfolist
                             ->dateTime(config('app.datetime_format'))
                             ->placeholder('-'),
                         TextEntry::make('provider_slug')
-                            ->label(__('Source'))
+                            ->label(__('Review Origin'))
                             ->badge()
                             ->placeholder('-')
                             ->formatStateUsing(fn (?string $state): string => match ($state) {

@@ -31,6 +31,8 @@ class GreplioAuditReviewReplyQualityCommand extends Command
 
         $drafts = $query->get();
         $sourceCounts = ['A' => 0, 'F' => 0, 'M' => 0, 'U' => 0];
+        $publishedCount = 0;
+        $otherSourceLabels = [];
         $fallbackReasons = [];
         $providerAttemptedNo = 0;
         $providerSucceededNo = 0;
@@ -38,7 +40,17 @@ class GreplioAuditReviewReplyQualityCommand extends Command
         $problems = [];
 
         foreach ($drafts as $draft) {
-            $sourceCounts[$draft->generation_source_label]++;
+            if ($draft->review !== null && ($draft->review->has_owner_answer || $draft->review->is_answered || filled($draft->review->owner_answer ?? $draft->review->owner_reply_text))) {
+                $publishedCount++;
+            }
+
+            $sourceLabel = $draft->generation_source_label;
+            if (array_key_exists($sourceLabel, $sourceCounts)) {
+                $sourceCounts[$sourceLabel]++;
+            } elseif ($sourceLabel !== '') {
+                $otherSourceLabels[$sourceLabel] = ($otherSourceLabels[$sourceLabel] ?? 0) + 1;
+            }
+
             $providerAttempted = (bool) data_get($draft->metadata, 'provider_attempted', false);
             $providerSucceeded = (bool) data_get($draft->metadata, 'provider_succeeded', false);
             $fallbackReason = data_get($draft->metadata, 'fallback_reason');
@@ -51,12 +63,16 @@ class GreplioAuditReviewReplyQualityCommand extends Command
                 $fallbackReasons[(string) $fallbackReason] = ($fallbackReasons[(string) $fallbackReason] ?? 0) + 1;
             }
 
-            foreach ($this->problemsFor($draft, $providerAttempted, $providerSucceeded, $tokenValue) as $problem) {
-                $problems[] = [
-                    'review_id' => $draft->review_id,
-                    'problem' => $problem,
-                    'reply_preview' => Str::limit(Str::squish((string) $draft->draft_text), 140),
-                ];
+            $hasPublishedOwnerReply = $draft->review !== null && ($draft->review->has_owner_answer || $draft->review->is_answered || filled($draft->review->owner_answer ?? $draft->review->owner_reply_text));
+
+            if (! $hasPublishedOwnerReply) {
+                foreach ($this->problemsFor($draft, $providerAttempted, $providerSucceeded, $tokenValue) as $problem) {
+                    $problems[] = [
+                        'review_id' => $draft->review_id,
+                        'problem' => $problem,
+                        'reply_preview' => Str::limit(Str::squish((string) $draft->draft_text), 140),
+                    ];
+                }
             }
         }
 
@@ -69,6 +85,8 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             'deprecated_max_length_used' => false,
             'total_replies' => $drafts->count(),
             'source_counts' => $sourceCounts,
+            'published_count' => $publishedCount,
+            'other_source_labels' => $otherSourceLabels,
             'provider_attempted_no_count' => $providerAttemptedNo,
             'provider_succeeded_no_count' => $providerSucceededNo,
             'fallback_reasons' => $fallbackReasons,
@@ -91,6 +109,10 @@ class GreplioAuditReviewReplyQualityCommand extends Command
         $this->info('Total replies: '.$report['total_replies']);
         foreach ($sourceCounts as $label => $count) {
             $this->line("{$label} count: {$count}");
+        }
+        $this->line("Published count: {$publishedCount}");
+        foreach ($otherSourceLabels as $label => $count) {
+            $this->line("Other ({$label}) count: {$count}");
         }
         $this->line('provider_attempted=no count: '.$providerAttemptedNo);
         $this->line('provider_succeeded=no count: '.$providerSucceededNo);

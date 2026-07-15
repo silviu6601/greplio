@@ -837,4 +837,59 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             ],
         ], $draftOverrides));
     }
+
+    public function test_audit_command_handles_published_rows_without_crashing(): void
+    {
+        config()->set('services.greplio.openai_reply_model', 'gpt-5.6-terra');
+        config()->set('services.greplio.openai_reply_reasoning_effort', 'low');
+        config()->set('services.greplio.openai_reply_max_output_tokens', null);
+        config()->set('services.greplio.ai_reply_max_length', null);
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+
+        $published = $this->lowQualityDraft($tenant->id, $location->id, [
+            'metadata' => ['generation_source' => 'ai', 'provider_attempted' => true, 'provider_succeeded' => true],
+        ]);
+        $published->review->update([
+            'is_answered' => true,
+            'has_owner_answer' => true,
+            'owner_answer' => 'Thank you for visiting!',
+        ]);
+
+        $this->lowQualityDraft($tenant->id, $location->id, [
+            'metadata' => ['generation_source' => 'ai', 'provider_attempted' => true, 'provider_succeeded' => true],
+        ]);
+
+        $this->artisan('greplio:audit-review-reply-quality', [
+            '--tenant' => $tenant->id,
+            '--limit' => 10,
+        ])->expectsOutputToContain('Total replies: 2')
+            ->expectsOutputToContain('A count: 2')
+            ->expectsOutputToContain('Published count: 1')
+            ->assertSuccessful();
+    }
+
+    public function test_generation_source_label_never_returns_published(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Greplio Cafe',
+        ]);
+        $draft = $this->lowQualityDraft($tenant->id, $location->id, [
+            'metadata' => ['generation_source' => 'ai', 'provider_attempted' => true, 'provider_succeeded' => true],
+        ]);
+        $draft->review->update([
+            'is_answered' => true,
+            'has_owner_answer' => true,
+            'owner_answer' => 'Thank you!',
+        ]);
+
+        $this->assertNotSame('Published', $draft->fresh()->generation_source_label);
+        $this->assertContains($draft->fresh()->generation_source_label, ['A', 'F', 'M', 'U']);
+        $this->assertSame('Published', $draft->fresh()->replyStatusLabel());
+    }
 }
