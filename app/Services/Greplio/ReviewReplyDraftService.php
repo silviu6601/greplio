@@ -47,6 +47,8 @@ class ReviewReplyDraftService
     /** @var array<string, array<int, string>> */
     private array $generatedRepliesByLocation = [];
 
+    private array $generatedRepliesByTenant = [];
+
     /** @var array<string, array<int, string>> */
     private array $usedRatingOnlyVariantsByPool = [];
 
@@ -467,7 +469,7 @@ class ReviewReplyDraftService
             return true;
         }
 
-        return $this->isNearDuplicateForLocation($draft->draft_text, $draft->review);
+        return $this->isNearDuplicateForTenantLanguage($draft->draft_text, $draft->review);
     }
 
     public function qualityEvaluationForDraft(ReviewReplyDraft $draft): ?ReviewReplyQualityEvaluation
@@ -844,7 +846,7 @@ class ReviewReplyDraftService
                 $finalSelectionReason = 'provider_correction_after_quality_check';
             }
 
-            if ($input->isRatingOnly && $this->isNearDuplicateForLocation($draftText, $review)) {
+            if ($input->isRatingOnly && $this->isNearDuplicateForTenantLanguage($draftText, $review)) {
                 $providerRejectedReason = 'rating_only_duplicate';
                 $ratingOnlyRepetitionRetryUsed = true;
                 $forbiddenRecentReplies = $this->forbiddenRecentReplies($review);
@@ -863,7 +865,7 @@ class ReviewReplyDraftService
                     );
                 }
 
-                if ($this->isNearDuplicateForLocation($draftText, $review)) {
+                if ($this->isNearDuplicateForTenantLanguage($draftText, $review)) {
                     $ratingOnlyLocalVariantUsed = true;
                     $draftText = $this->ratingOnlyFallbackVariant($input);
                     $finalSelectionReason = 'local_variant_selected_after_duplicate';
@@ -999,6 +1001,10 @@ class ReviewReplyDraftService
                 'review_aspects_used' => $this->reviewAspectLabelsUsed($draftText, $input->reviewAspects) !== [],
                 'review_aspects_used_labels' => $this->reviewAspectLabelsUsed($draftText, $input->reviewAspects),
                 'prompt_included_review_aspects' => $providerAttempted && $input->reviewAspects !== [],
+                'review_text_positive_highlights' => $input->reviewTextHighlights['positive'] ?? [],
+                'review_text_improvement_highlights' => $input->reviewTextHighlights['improvement'] ?? [],
+                'prompt_included_review_text_highlights' => $providerAttempted && (($input->reviewTextHighlights['positive'] ?? []) !== [] || ($input->reviewTextHighlights['improvement'] ?? []) !== []),
+                'review_text_highlights_used' => false,
             ],
         ];
     }
@@ -1023,6 +1029,10 @@ class ReviewReplyDraftService
 
         if ($input->isRatingOnly && $this->ratingOnlyReplyInventsDetails($draftText, $input)) {
             return 'openai_rating_only_invented_details';
+
+            if ($input->isRatingOnly && $this->ratingOnlyReplyIgnoresSafeAspects($draftText, $input)) {
+                return 'openai_rating_only_ignored_safe_aspects';
+            }
         }
 
         if ($this->replyRepeatsThirdPartyName($draftText, $input)) {
@@ -1056,6 +1066,26 @@ class ReviewReplyDraftService
         }
 
         return false;
+    }
+
+    /**
+     * Returns true when a rating-only reply has usable safe aspects (Food/Service/Atmosphere)
+     * but the reply text ignores them entirely.
+     */
+    private function ratingOnlyReplyIgnoresSafeAspects(string $draftText, ReviewReplyGenerationInput $input): bool
+    {
+        $safeLabels = ['Food', 'Service', 'Atmosphere'];
+        $aspectLabels = array_column($input->reviewAspects, 'label');
+        $availableSafe = array_intersect($safeLabels, $aspectLabels);
+
+        if ($availableSafe === []) {
+            return false;
+        }
+
+        $usedLabels = $this->reviewAspectLabelsUsed($draftText, $input->reviewAspects);
+        $usedSafe = array_intersect($safeLabels, $usedLabels);
+
+        return $usedSafe === [];
     }
 
     /**
@@ -1208,6 +1238,7 @@ class ReviewReplyDraftService
         return in_array($failureReason, [
             'openai_rating_only_invented_details',
             'openai_rating_only_used_reviewer_name',
+            'openai_rating_only_ignored_safe_aspects',
             'openai_empty_response',
             'openai_repeats_third_party_name',
             'openai_third_party_perspective_mismatch',
@@ -1231,11 +1262,29 @@ class ReviewReplyDraftService
             default => 'the review language',
         };
 
-        return "Rewrite this rating-only reply in {$languageName}. Rules: "
-            .'Do not mention visit, dinner, lunch, food, service, staff, atmosphere, experience, return, '
-            .'satisfaction, cocktails, drinks, wait time, parking, or any detail unless it is explicitly '
-            .'present in the safe review aspect data. If no review text and no usable aspects, only thank '
-            .'them for the rating. Keep it short and natural. Vary wording using recent reply history. '
+        $aspectHint = '';
+        $safeLabels = ['Food', 'Service', 'Atmosphere'];
+        $availableSafe = array_intersect($safeLabels, array_column($input->reviewAspects, 'label'));
+        if ($availableSafe !== []) {
+            $labelNames = match ($language) {
+                'ro' => 'mu00e2ncarea, servirea u0219i atmosfera',
+                'es' => 'la comida, el servicio y el ambiente',
+                'fr' => 'la nourriture, le service et lu2019ambiance',
+                'de' => 'das Essen, den Service und die Atmosphu00e4re',
+                'it' => 'il cibo, il servizio e lu2019atmosfera',
+                'pt' => 'a comida, o serviu00e7o e o ambiente',
+                default => 'the food, service, and atmosphere',
+            };
+            $labelList = implode(', ', array_map('ucfirst', array_map('strtolower', array_values($availableSafe))));
+            $aspectHint = " The review includes safe aspect labels: {$labelList}. Naturally mention {$labelNames}. ";
+        }
+
+        return "Rewrite this rating-only reply in {$languageName}.{$aspectHint}Rules: "
+            .'Do not mention visit, dinner, lunch, staff, experience, return, '
+            .'satisfaction, cocktails, drinks, wait time, parking, or any detail that is not explicitly '
+            .'present in the safe review aspect data. If safe aspect labels (Food, Service, Atmosphere) are present, '
+            .'mention them naturally and concisely u2014 do not ignore them. If no review text and no usable aspects, '
+            .'only thank them for the rating. Keep it short and natural. Vary wording using recent reply history. '
             .'Same default language as location/business. Do not use the reviewer name. Output only the reply text.';
     }
 
@@ -1450,6 +1499,7 @@ class ReviewReplyDraftService
             complaintCategories: $filteredComplaintCategories,
             praiseCategories: $filteredPraiseCategories,
             reviewHighlights: $trustedReviewHighlights,
+            reviewTextHighlights: $this->extractReviewTextHighlights($languageResolution->textUsedForReply, $reviewAspects),
             hasOwnerAnswer: $this->reviewHasOwnerAnswer($review),
             recommendedAction: $this->safeText($analysisResult?->recommended_action),
             brandVoiceTone: $this->safeText($brandVoice?->tone),
@@ -2641,7 +2691,7 @@ class ReviewReplyDraftService
             'unsupported_terms' => $groundingDiagnostics['unsupported_terms'],
             'soft_unsupported_terms' => $groundingDiagnostics['soft_unsupported_terms'],
             'grounding_warnings' => $groundingDiagnostics['grounding_warnings'],
-            'near_duplicate' => $this->isNearDuplicateForLocation($draftText, $review),
+            'near_duplicate' => $this->isNearDuplicateForTenantLanguage($draftText, $review),
             'repetitive_opening' => $this->repeatsRecentOpening($draftText, $review),
             'repetitive_closing' => $this->repeatsRecentClosing($draftText, $review),
             'broken_diacritics' => $this->hasDiacriticsPreservationIssue($draftText, $input->preserveTerms),
@@ -2737,7 +2787,57 @@ class ReviewReplyDraftService
         ]) !== [];
     }
 
-    private function isNearDuplicateForLocation(string $draftText, Review $review): bool
+    private function normalizedDuplicateText(string $value): string
+    {
+        return trim((string) preg_replace('/s+/', ' ', preg_replace('/[^p{L}p{N}]+/u', ' ', mb_strtolower($value)) ?? ''));
+    }
+
+    private function repeatsRecentOpening(string $draftText, Review $review): bool
+    {
+        $opening = $this->normalizedReplyFragment(Str::before($draftText, '.'));
+
+        if ($opening === '') {
+            return false;
+        }
+
+        return $this->recentReplyFragments($review, 'opening')->filter(fn (string $fragment): bool => $fragment === $opening)->count() >= 2;
+    }
+
+    private function repeatsRecentClosing(string $draftText, Review $review): bool
+    {
+        $closing = $this->normalizedReplyFragment(Str::afterLast($draftText, '.'));
+
+        if ($closing === '') {
+            return false;
+        }
+
+        return $this->recentReplyFragments($review, 'closing')->filter(fn (string $fragment): bool => $fragment === $closing)->count() >= 2;
+    }
+
+    private function normalizedReplyFragment(string $fragment): string
+    {
+        return trim((string) preg_replace('/s+/', ' ', preg_replace('/[^p{L}p{N}]+/u', ' ', mb_strtolower($fragment)) ?? ''));
+    }
+
+    private function recentReplyFragments(Review $review, string $segment)
+    {
+        return ReviewReplyDraft::query()
+            ->where('tenant_id', $review->tenant_id)
+            ->where('location_id', $review->location_id)
+            ->where('review_id', '!=', $review->id)
+            ->latest('id')
+            ->limit(12)
+            ->pluck('draft_text')
+            ->map(function (?string $draftText) use ($segment): string {
+                $draftText = (string) $draftText;
+                $fragment = $segment === 'opening' ? Str::before($draftText, '.') : Str::afterLast($draftText, '.');
+
+                return $this->normalizedReplyFragment($fragment);
+            })
+            ->filter();
+    }
+
+    private function isNearDuplicateForTenantLanguage(string $draftText, Review $review): bool
     {
         $normalizedCurrent = $this->normalizedDuplicateText($draftText);
 
@@ -2767,117 +2867,58 @@ class ReviewReplyDraftService
     {
         $persistedReplies = ReviewReplyDraft::query()
             ->where('tenant_id', $review->tenant_id)
-            ->where('location_id', $review->location_id)
             ->where('review_id', '!=', $review->id)
+            ->whereHas('review', fn ($q) => $q->where('has_owner_answer', false)
+                ->where('is_answered', false)
+                ->whereNull('owner_answer')
+                ->whereNull('owner_reply_text'))
             ->latest('updated_at')
             ->latest('id')
-            ->limit(15)
+            ->limit(30)
             ->pluck('draft_text')
             ->filter(fn (?string $reply): bool => filled($reply))
             ->all();
-        $batchReplies = $this->generatedRepliesByLocation[$this->locationRunKey((int) $review->tenant_id, (int) $review->location_id)] ?? [];
+        $locationKey = $this->locationRunKey((int) $review->tenant_id, (int) $review->location_id);
+        $tenantKey = $this->tenantRunKey((int) $review->tenant_id);
+        $batchReplies = array_merge(
+            $this->generatedRepliesByLocation[$locationKey] ?? [],
+            $this->generatedRepliesByTenant[$tenantKey] ?? []
+        );
 
         return collect([...$persistedReplies, ...$batchReplies])
             ->map(fn (string $reply): string => Str::limit(Str::squish($reply), 180, ''))
             ->unique(fn (string $reply): string => $this->normalizedDuplicateText($reply))
-            ->take(-20)
+            ->take(-30)
             ->values()
             ->all();
     }
 
     private function rememberGeneratedReply(Review $review, string $draftText): void
     {
-        $key = $this->locationRunKey((int) $review->tenant_id, (int) $review->location_id);
-        $this->generatedRepliesByLocation[$key][] = $draftText;
-        $this->generatedRepliesByLocation[$key] = array_slice($this->generatedRepliesByLocation[$key], -50);
+        $locationKey = $this->locationRunKey((int) $review->tenant_id, (int) $review->location_id);
+        $this->generatedRepliesByLocation[$locationKey][] = $draftText;
+        $this->generatedRepliesByLocation[$locationKey] = array_slice($this->generatedRepliesByLocation[$locationKey], -50);
+
+        $tenantKey = $this->tenantRunKey((int) $review->tenant_id);
+        $this->generatedRepliesByTenant[$tenantKey][] = $draftText;
+        $this->generatedRepliesByTenant[$tenantKey] = array_slice($this->generatedRepliesByTenant[$tenantKey], -100);
     }
 
     private function locationRunKey(int $tenantId, int $locationId): string
     {
         return $tenantId.':'.$locationId;
+
+    }
+
+    private function tenantRunKey(int $tenantId): string
+    {
+        return (string) $tenantId;
     }
 
     /**
      * @param  array<int, string>  $softUnsupportedTerms
+     * @param  array<int, string>  $details
      */
-    private function hasUnsupportedInferredTopics(ReviewReplyGenerationInput $input, array $softUnsupportedTerms): bool
-    {
-        if ($softUnsupportedTerms === []) {
-            return false;
-        }
-
-        if (str_starts_with($input->reviewMode, 'rating_only')) {
-            return true;
-        }
-
-        $sensitiveTerms = [
-            'service',
-            'wait time',
-            'price',
-            'prices',
-            'pricing',
-            'atmosphere',
-        ];
-
-        foreach ($softUnsupportedTerms as $term) {
-            if (in_array(mb_strtolower($term), $sensitiveTerms, true)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function normalizedDuplicateText(string $value): string
-    {
-        return trim((string) preg_replace('/\s+/', ' ', preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($value)) ?? ''));
-    }
-
-    private function repeatsRecentOpening(string $draftText, Review $review): bool
-    {
-        $opening = $this->normalizedReplyFragment(Str::before($draftText, '.'));
-
-        if ($opening === '') {
-            return false;
-        }
-
-        return $this->recentReplyFragments($review, 'opening')->filter(fn (string $fragment): bool => $fragment === $opening)->count() >= 2;
-    }
-
-    private function repeatsRecentClosing(string $draftText, Review $review): bool
-    {
-        $closing = $this->normalizedReplyFragment(Str::afterLast($draftText, '.'));
-
-        if ($closing === '') {
-            return false;
-        }
-
-        return $this->recentReplyFragments($review, 'closing')->filter(fn (string $fragment): bool => $fragment === $closing)->count() >= 2;
-    }
-
-    private function normalizedReplyFragment(string $fragment): string
-    {
-        return trim((string) preg_replace('/\s+/', ' ', preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($fragment)) ?? ''));
-    }
-
-    private function recentReplyFragments(Review $review, string $segment)
-    {
-        return ReviewReplyDraft::query()
-            ->where('tenant_id', $review->tenant_id)
-            ->where('location_id', $review->location_id)
-            ->where('review_id', '!=', $review->id)
-            ->latest('id')
-            ->limit(12)
-            ->pluck('draft_text')
-            ->map(function (?string $draftText) use ($segment): string {
-                $draftText = (string) $draftText;
-                $fragment = $segment === 'opening' ? Str::before($draftText, '.') : Str::afterLast($draftText, '.');
-
-                return $this->normalizedReplyFragment($fragment);
-            })
-            ->filter();
-    }
-
     private function safeSimpleFallbackDraft(ReviewReplyGenerationInput $input): string
     {
         $language = strtolower((string) ($input->language ?? $input->originalLanguage ?? 'en'));
@@ -2894,12 +2935,12 @@ class ReviewReplyDraftService
 
         if ($input->requiresHumanEscalation) {
             return match ($languageCode) {
-                'ro' => 'Mulțumim că ne-ați adus acest lucru la cunoștință. Ceea ce descrieți este serios și dorim să analizăm cu atenție situația, fără să facem presupuneri aici.',
-                'es' => 'Gracias por informarnos. Lo que describe es serio y queremos revisarlo con cuidado, sin hacer suposiciones aquí.',
-                'fr' => 'Merci de nous en avoir informés. Ce que vous décrivez est sérieux et nous souhaitons l’examiner attentivement, sans tirer de conclusions ici.',
-                'de' => 'Vielen Dank, dass Sie uns darauf aufmerksam gemacht haben. Ihre Schilderung ist ernst, und wir möchten sie sorgfältig prüfen, ohne hier Annahmen zu treffen.',
-                'it' => 'Grazie per aver portato questo episodio alla nostra attenzione. Quanto descrive è serio e vogliamo esaminarlo con attenzione, senza fare supposizioni qui.',
-                'pt' => 'Obrigado por trazer isso à nossa atenção. O que descreve é sério e queremos analisar a situação com cuidado, sem fazer suposições aqui.',
+                'ro' => 'Mulu021bumim cu0103 ne-au021bi adus acest lucru la cunou0219tinu021bu0103. Ceea ce descrieu021bi este serios u0219i dorim su0103 analizu0103m cu atenu021bie situau021bia, fu0103ru0103 su0103 facem presupuneri aici.',
+                'es' => 'Gracias por informarnos. Lo que describe es serio y queremos revisarlo con cuidado, sin hacer suposiciones aquu00ed.',
+                'fr' => 'Merci de nous en avoir informu00e9s. Ce que vous du00e9crivez est su00e9rieux et nous souhaitons lu2019examiner attentivement, sans tirer de conclusions ici.',
+                'de' => 'Vielen Dank, dass Sie uns darauf aufmerksam gemacht haben. Ihre Schilderung ist ernst, und wir mu00f6chten sie sorgfu00e4ltig pru00fcfen, ohne hier Annahmen zu treffen.',
+                'it' => 'Grazie per aver portato questo episodio alla nostra attenzione. Quanto descrive u00e8 serio e vogliamo esaminarlo con attenzione, senza fare supposizioni qui.',
+                'pt' => 'Obrigado por trazer isso u00e0 nossa atenu00e7u00e3o. O que descreve u00e9 su00e9rio e queremos analisar a situau00e7u00e3o com cuidado, sem fazer suposiu00e7u00f5es aqui.',
                 default => 'Thank you for bringing this to our attention. We are sorry to hear about this. What you described is serious, and we would like to review it carefully rather than make assumptions here.',
             };
         }
@@ -2910,10 +2951,10 @@ class ReviewReplyDraftService
 
         if ($input->reviewMode === 'positive_written') {
             return match ($languageCode) {
-                'ro' => 'Mulțumim pentru feedback. Apreciem mult sprijinul dumneavoastră.',
+                'ro' => 'Mulu021bumim pentru feedback. Apreciem mult sprijinul dumneavoastru0103.',
                 'es' => 'Gracias por compartir sus comentarios. Los apreciamos mucho.',
-                'fr' => 'Merci pour votre avis. Nous l’apprécions beaucoup.',
-                'de' => 'Vielen Dank für Ihr Feedback. Wir schätzen es sehr.',
+                'fr' => 'Merci pour votre avis. Nous lu2019appru00e9cions beaucoup.',
+                'de' => 'Vielen Dank fu00fcr Ihr Feedback. Wir schu00e4tzen es sehr.',
                 'it' => 'Grazie per aver condiviso il tuo feedback. Lo apprezziamo molto.',
                 'pt' => 'Obrigado por compartilhar seu feedback. Agradecemos muito.',
                 default => 'Thank you for sharing your feedback. We really appreciate it.',
@@ -2922,30 +2963,27 @@ class ReviewReplyDraftService
 
         if ($input->reviewMode === 'mixed_written') {
             return match ($languageCode) {
-                'ro' => 'Mulțumim pentru feedback. Ne bucurăm că au existat părți ale vizitei care v-au plăcut și ne pare rău că alte părți nu s-au ridicat la nivelul așteptărilor.',
-                'es' => 'Gracias por compartir estos comentarios. Nos alegra que hubiera partes de la visita que disfrutó y lamentamos que otras no estuvieran a la altura.',
-                'fr' => 'Merci pour votre retour. Nous sommes heureux que certaines parties de la visite vous aient plu et désolés que d’autres aient été décevantes.',
-                'de' => 'Vielen Dank für Ihr Feedback. Es freut uns, dass Ihnen Teile des Besuchs gefallen haben, und es tut uns leid, dass andere Teile nicht überzeugt haben.',
-                'it' => 'Grazie per aver condiviso questo feedback. Siamo felici che alcune parti della visita siano state positive e ci dispiace che altre non siano state all’altezza.',
+                'ro' => 'Mulu021bumim pentru feedback. Ne bucuru0103m cu0103 au existat pu0103ru021bi ale vizitei care v-au plu0103cut u0219i ne pare ru0103u cu0103 alte pu0103ru021bi nu s-au ridicat la nivelul au0219teptu0103rilor.',
+                'es' => 'Gracias por compartir estos comentarios. Nos alegra que hubiera partes de la visita que disfrutu00f3 y lamentamos que otras no estuvieran a la altura.',
+                'fr' => 'Merci pour votre retour. Nous sommes heureux que certaines parties de la visite vous aient plu et du00e9solu00e9s que du2019autres aient u00e9tu00e9 du00e9cevantes.',
+                'de' => 'Vielen Dank fu00fcr Ihr Feedback. Es freut uns, dass Ihnen Teile des Besuchs gefallen haben, und es tut uns leid, dass andere Teile nicht u00fcberzeugt haben.',
+                'it' => 'Grazie per aver condiviso questo feedback. Siamo felici che alcune parti della visita siano state positive e ci dispiace che altre non siano state allu2019altezza.',
                 'pt' => 'Obrigado por compartilhar este feedback. Ficamos felizes que algumas partes da visita tenham agradado e lamentamos que outras tenham ficado abaixo das expectativas.',
-                default => "Thank you for sharing this feedback. We're glad there were parts of the visit you enjoyed, and we're sorry other parts fell short.",
+                default => 'Thank you for sharing this feedback. We\'re glad there were parts of the visit you enjoyed, and we\'re sorry other parts fell short.',
             };
         }
 
         return match ($languageCode) {
-            'ro' => 'Mulțumim pentru feedback. Ne pare rău că experiența nu s-a ridicat la nivelul așteptărilor și am aprecia ocazia să înțelegem mai bine ce s-a întâmplat.',
-            'es' => 'Gracias por compartir estos comentarios. Lamentamos que la experiencia no haya cumplido con las expectativas y agradeceríamos la oportunidad de revisarlo directamente.',
-            'fr' => 'Merci pour votre retour. Nous sommes désolés que l’expérience n’ait pas répondu aux attentes et apprécierions l’occasion de l’examiner directement.',
-            'de' => 'Vielen Dank für Ihr Feedback. Es tut uns leid, dass die Erfahrung nicht den Erwartungen entsprochen hat, und wir würden dies gern direkt prüfen.',
-            'it' => "Grazie per il feedback. Ci dispiace che l'esperienza non sia stata all'altezza delle aspettative e apprezzeremmo l'occasione di verificarla direttamente.",
-            'pt' => 'Obrigado pelo feedback. Lamentamos que a experiência não tenha correspondido às expectativas e gostaríamos de analisar o ocorrido diretamente.',
-            default => "Thank you for sharing this feedback. We're sorry the experience did not meet expectations and would appreciate the chance to review it directly.",
+            'ro' => 'Mulu021bumim pentru feedback. Ne pare ru0103u cu0103 experienu021ba nu s-a ridicat la nivelul au0219teptu0103rilor u0219i am aprecia ocazia su0103 u00eenu021belegem mai bine ce s-a u00eentu00e2mplat.',
+            'es' => 'Gracias por compartir estos comentarios. Lamentamos que la experiencia no haya cumplido con las expectativas y agradeceru00edamos la oportunidad de revisarlo directamente.',
+            'fr' => 'Merci pour votre retour. Nous sommes du00e9solu00e9s que lu2019expu00e9rience nu2019ait pas ru00e9pondu aux attentes et appru00e9cierions lu2019occasion de lu2019examiner directement.',
+            'de' => 'Vielen Dank fu00fcr Ihr Feedback. Es tut uns leid, dass die Erfahrung nicht den Erwartungen entsprochen hat, und wir wu00fcrden dies gern direkt pru00fcfen.',
+            'it' => 'Grazie per il feedback. Ci dispiace che l\'esperienza non sia stata all\'altezza delle aspettative e apprezzeremmo l\'occasione di verificarla direttamente.',
+            'pt' => 'Obrigado pelo feedback. Lamentamos que a experiu00eancia nu00e3o tenha correspondido u00e0s expectativas e gostaru00edamos de analisar o ocorrido diretamente.',
+            default => 'Thank you for sharing this feedback. We\'re sorry the experience did not meet expectations and would appreciate the chance to review it directly.',
         };
     }
 
-    /**
-     * @param  array<int, string>  $details
-     */
     private function joinNaturalDetails(array $details, string $language): ?string
     {
         $details = array_values(array_unique(array_filter(array_map(
@@ -3041,7 +3079,7 @@ class ReviewReplyDraftService
                     'fr' => 'Merci pour cette note. Nous sommes désolés que '.mb_strtolower($labelList).' n\'aient pas été à la hauteur.',
                     'it' => 'Grazie per la valutazione. Ci dispiace che '.mb_strtolower($labelList).' non siano stati all\'altezza delle aspettative.',
                     'pt' => 'Obrigado pela avaliação. Lamentamos que '.mb_strtolower($labelList).' tenham ficado abaixo das expectativas.',
-                    default => 'Thank you for the rating. We\'re sorry '.mb_strtolower($labelList).' fell short.',
+                    default => 'Thank you for the rating. We\'re sorry the '.mb_strtolower($labelList).' fell short.',
                 };
             }
         }
@@ -3063,9 +3101,9 @@ class ReviewReplyDraftService
         $variants = match (true) {
             $languageCode === 'ro' && $rating >= 5 => [
                 'Vă mulțumim pentru cele 5 stele!',
-                'Suntem recunoscători pentru evaluarea de 5 stele.',
+                'Apreciem mult evaluarea dumneavoastră!',
                 'Apreciem mult cele 5 stele. Vă mulțumim!',
-                'Mulțumim frumos pentru evaluarea maximă!',
+                'Ne bucurăm să primim o evaluare atât de bună!',
                 'Cele 5 stele ne bucură enorm. Apreciem!',
                 'Mulțumim din suflet pentru cele 5 stele!',
             ],
@@ -3135,12 +3173,15 @@ class ReviewReplyDraftService
                 'We appreciate that you took the time to rate us. Any additional context would be helpful.',
             ],
         };
+        $tenantKey = $this->tenantRunKey($input->tenantId);
         $locationKey = $this->locationRunKey($input->tenantId, $input->locationId);
         $poolKey = $locationKey.':'.$languageCode.':'.$ratingBucket;
         $usedVariants = $this->usedRatingOnlyVariantsByPool[$poolKey] ?? [];
-        $recentReplies = [...$input->recentReplyHistory, ...($this->generatedRepliesByLocation[$locationKey] ?? [])];
-        $start = abs(crc32($locationKey.':'.$input->reviewId.':'.$languageCode.':'.$ratingBucket)) % count($variants);
+        $locationBatchReplies = $this->generatedRepliesByLocation[$this->locationRunKey($input->tenantId, $input->locationId)] ?? [];
+        $tenantBatchReplies = $this->generatedRepliesByTenant[$tenantKey] ?? [];
 
+        $recentReplies = [...$input->recentReplyHistory, ...$locationBatchReplies, ...$tenantBatchReplies];
+        $start = abs(crc32($poolKey.':'.$input->reviewId)) % count($variants);
         for ($offset = 0; $offset < count($variants); $offset++) {
             $variant = $variants[($start + $offset) % count($variants)];
             $normalizedVariant = $this->normalizedDuplicateText($variant);
@@ -3320,6 +3361,9 @@ class ReviewReplyDraftService
             'reply_language' => $generationMetadata['reply_language'],
             'reply_language_source' => $generationMetadata['reply_language_source'],
             'language_metadata_conflict' => $generationMetadata['language_metadata_conflict'],
+            'expected_reply_language' => $generationMetadata['expected_reply_language'],
+            'detected_reply_language' => $generationMetadata['detected_reply_language'],
+            'language_source' => $generationMetadata['language_source'],
             'provider_original_language_without_original_text' => $generationMetadata['provider_original_language_without_original_text'],
             'text_used_for_reply' => $generationMetadata['text_used_for_reply'],
             'requires_human_escalation' => $generationMetadata['requires_human_escalation'],
@@ -3331,6 +3375,10 @@ class ReviewReplyDraftService
             'review_aspects_used' => $generationMetadata['review_aspects_used'],
             'review_aspects_used_labels' => $generationMetadata['review_aspects_used_labels'],
             'prompt_included_review_aspects' => $generationMetadata['prompt_included_review_aspects'],
+            'review_text_positive_highlights' => $generationMetadata['review_text_positive_highlights'] ?? [],
+            'review_text_improvement_highlights' => $generationMetadata['review_text_improvement_highlights'] ?? [],
+            'prompt_included_review_text_highlights' => $generationMetadata['prompt_included_review_text_highlights'] ?? false,
+            'review_text_highlights_used' => $generationMetadata['review_text_highlights_used'] ?? false,
             'romanian_missing_auxiliary' => $generationMetadata['romanian_missing_auxiliary'],
             'romanian_broken_ne_hyphen' => $generationMetadata['romanian_broken_ne_hyphen'],
             'ai_reply_setting_source' => $aiReplySettings->source,

@@ -926,7 +926,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->enableAi();
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
-                'output_text' => "Thank you for the feedback. We're sorry the service did not match your expectations.",
+                'output_text' => "Thank you for the feedback. We\'re sorry the service did not match your expectations.",
             ]),
         ]);
         $result = $this->analysisResult([
@@ -1981,7 +1981,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->enableAi();
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
-                'output_text' => "We're sorry to hear about the situation you described. Thank you for bringing this concern to our attention.",
+                'output_text' => "We\'re sorry to hear about the situation you described. Thank you for bringing this concern to our attention.",
             ]),
         ]);
         $result = $this->analysisResult([
@@ -2003,7 +2003,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->enableAi();
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
-                'output_text' => "We're sorry to hear that Yolkis Cabrera and his wife felt poorly treated. We will look into this.",
+                'output_text' => "We\'re sorry to hear that Yolkis Cabrera and his wife felt poorly treated. We will look into this.",
             ]),
         ]);
         $result = $this->analysisResult([
@@ -2251,7 +2251,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->enableAi();
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
-                'output_text' => "We're sorry that your anniversary celebration was made to feel unwelcome. Thank you for sharing this concern.",
+                'output_text' => "We\'re sorry that your anniversary celebration was made to feel unwelcome. Thank you for sharing this concern.",
             ]),
         ]);
 
@@ -2525,7 +2525,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $tenant = $this->createTenant();
         $location = Location::factory()->create([
             'tenant_id' => $tenant->id,
-            'country' => 'Romania',
+            'country' => 'RO',
         ]);
         $review = Review::factory()->create([
             'tenant_id' => $tenant->id,
@@ -2607,5 +2607,242 @@ class AiReviewReplyDraftsTest extends FeatureTest
         ]);
 
         return app(ReviewReplyDraftService::class)->createDraftForReview($review);
+    }
+
+    public function test_rating_only_ai_ignores_safe_aspects_triggers_retry_and_fallback(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push(['output_text' => 'Thank you for the 1-star rating. We appreciate your feedback.'])  // ignores Food/Service/Atmosphere
+                ->push(['output_text' => 'Thank you for the rating. We\'re sorry the food, service, and atmosphere fell short.']),  // retry with aspects
+        ]);
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'RO']);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => '',
+            'original_review_text' => '',
+            'raw_payload' => [
+                'review_aspects' => [
+                    ['feature' => 'Food', 'assessment' => 1],
+                    ['feature' => 'Service', 'assessment' => 2],
+                    ['feature' => 'Atmosphere', 'assessment' => 1],
+                ],
+            ],
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'sentiment' => 'negative',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'reply_needed' => true,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createDraftForReview($review);
+
+        $this->assertNotNull($draft);
+        $this->assertTrue(in_array($draft->resolvedGenerationSource(), ['ai', 'fallback'], true));
+        $this->assertStringContainsString('food', strtolower($draft->draft_text));
+    }
+
+    public function test_rating_only_locale_fallback_mentions_safe_aspects(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'RO']);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => '',
+            'original_review_text' => '',
+            'raw_payload' => [
+                'review_aspects' => [
+                    ['feature' => 'Food', 'assessment' => 1],
+                    ['feature' => 'Service', 'assessment' => 1],
+                    ['feature' => 'Atmosphere', 'assessment' => 2],
+                ],
+            ],
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'sentiment' => 'negative',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'reply_needed' => true,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createDraftForReview($review);
+
+        $this->assertNotNull($draft);
+        $lower = strtolower($draft->draft_text);
+        $this->assertStringContainsString('food', $lower);
+        $this->assertStringContainsString('service', $lower);
+    }
+
+    public function test_english_aspect_aware_fallback_uses_the_article(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'US']);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 2,
+            'review_text' => '',
+            'original_review_text' => '',
+            'raw_payload' => [
+                'review_aspects' => [
+                    ['feature' => 'Food', 'assessment' => 2],
+                    ['feature' => 'Service', 'assessment' => 1],
+                    ['feature' => 'Atmosphere', 'assessment' => 2],
+                ],
+            ],
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'sentiment' => 'negative',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'reply_needed' => true,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createDraftForReview($review);
+
+        $this->assertNotNull($draft);
+        $this->assertStringContainsString('the food', strtolower($draft->draft_text));
+    }
+
+    public function test_duplicate_reply_across_locations_is_detected(): void
+    {
+        $this->enableAi();
+        $sameReply = 'Vu0103 mulu021bumim pentru cele 5 stele! Apreciem mult susu021binerea dumneavoastru0103.';
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response(['output_text' => $sameReply]),
+        ]);
+
+        $tenant = $this->createTenant();
+        $location1 = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'RO']);
+        $location2 = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'RO']);
+
+        $review1 = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location1->id,
+            'rating' => 5, 'review_text' => '', 'original_review_text' => '',
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location1->id,
+            'review_id' => $review1->id,
+            'sentiment' => 'positive', 'risk_level' => 'none', 'risk_score' => 5, 'reply_needed' => true,
+        ]);
+
+        $draft1 = app(ReviewReplyDraftService::class)->createDraftForReview($review1);
+        $this->assertNotNull($draft1);
+        $this->assertSame($sameReply, $draft1->draft_text);
+
+        $review2 = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location2->id,
+            'rating' => 5, 'review_text' => '', 'original_review_text' => '',
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location2->id,
+            'review_id' => $review2->id,
+            'sentiment' => 'positive', 'risk_level' => 'none', 'risk_score' => 5, 'reply_needed' => true,
+        ]);
+
+        $draft2 = app(ReviewReplyDraftService::class)->createDraftForReview($review2);
+        $this->assertNotNull($draft2);
+        $this->assertNotSame($sameReply, $draft2->draft_text, 'Duplicate reply should be rewritten');
+    }
+
+    public function test_expected_reply_language_is_populated(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'RO']);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 5,
+            'review_text' => '',
+            'original_review_text' => '',
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'reply_needed' => true,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createDraftForReview($review);
+
+        $this->assertNotNull($draft);
+        $this->assertSame('ro', data_get($draft->metadata, 'expected_reply_language'));
+    }
+
+    public function test_english_review_expected_reply_language_is_en(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'US']);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 5,
+            'review_text' => 'Great service',
+            'original_review_text' => '',
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'reply_needed' => true,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createDraftForReview($review);
+
+        $this->assertNotNull($draft);
+        $this->assertSame('en', data_get($draft->metadata, 'expected_reply_language'));
+    }
+
+    public function test_review_text_highlights_are_stored_in_metadata(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'US']);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 4,
+            'review_text' => 'The food was delicious and the view was stunning. The service was a bit slow though.',
+            'original_review_text' => '',
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'reply_needed' => true,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createDraftForReview($review);
+
+        $this->assertNotNull($draft);
+        $this->assertArrayHasKey('review_text_positive_highlights', $draft->metadata);
+        $this->assertArrayHasKey('review_text_improvement_highlights', $draft->metadata);
+        $this->assertArrayHasKey('prompt_included_review_text_highlights', $draft->metadata);
+        $this->assertArrayHasKey('review_text_highlights_used', $draft->metadata);
     }
 }

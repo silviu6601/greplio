@@ -267,12 +267,33 @@ class GreplioAuditReviewReplyQualityCommand extends Command
 
         // Check: exact duplicate actionable replies
         if (filled($draft->draft_text) && $draft->resolvedGenerationSource() !== 'fallback' && ReviewReplyDraft::query()
-            ->where('tenant_id', $draft->tenant_id)
             ->where('location_id', $draft->location_id)
             ->whereKeyNot($draft->id)
             ->where('draft_text', $draft->draft_text)
             ->exists()) {
             $problems[] = 'exact_duplicate_actionable_reply';
+        }
+
+        // Check: rating-only A-source ignored safe aspects
+        $isRatingOnlySafeAspects = $isRatingOnly && $hasSafeAspects;
+        $isGenericAiReply = str_contains(Str::lower((string) $draft->draft_text), 'thank you for sharing your feedback')
+            || str_contains(Str::lower((string) $draft->draft_text), 'thank you for the review')
+            || str_contains(Str::lower((string) $draft->draft_text), 'thank you for your feedback')
+            || str_contains(Str::lower((string) $draft->draft_text), 'we really appreciate it');
+        if ($isRatingOnlySafeAspects && $draft->resolvedGenerationSource() === 'ai' && $isGenericAiReply) {
+            $problems[] = 'rating_only_ignored_safe_aspects';
+        }
+
+        // Check: awkward local fallback phrase
+        if (str_contains(Str::lower((string) $draft->draft_text), 'recunostinta')
+            || str_contains(Str::lower((string) $draft->draft_text), 'evaluarea maxim303244')
+            || str_contains(Str::lower((string) $draft->draft_text), 'recuno310231tin310233a')) {
+            $problems[] = 'awkward_local_fallback_phrase';
+        }
+
+        // Check: expected_reply_language missing
+        if (blank(data_get($draft->metadata, 'expected_reply_language'))) {
+            $problems[] = 'expected_reply_language_missing';
         }
 
         // Check: highlight-rich review where reply ignores highlights

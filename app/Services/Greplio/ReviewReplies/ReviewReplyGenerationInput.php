@@ -55,6 +55,8 @@ readonly class ReviewReplyGenerationInput
         public array $complaintCategories,
         public array $praiseCategories,
         public array $reviewHighlights,
+        /** @var array{positive: array<int, string>, improvement: array<int, string>, neutral: array<int, string>} */
+        public array $reviewTextHighlights,
         public bool $hasOwnerAnswer,
         public ?string $recommendedAction,
         public ?string $brandVoiceTone,
