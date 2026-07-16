@@ -2648,7 +2648,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertNotNull($draft);
         $this->assertTrue(in_array($draft->resolvedGenerationSource(), ['ai', 'fallback'], true));
-        $this->assertStringContainsString('food', strtolower($draft->draft_text));
+        $this->assertStringContainsString('mâncarea', strtolower($draft->draft_text));
     }
 
     public function test_rating_only_locale_fallback_mentions_safe_aspects(): void
@@ -2683,8 +2683,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertNotNull($draft);
         $lower = strtolower($draft->draft_text);
-        $this->assertStringContainsString('food', $lower);
-        $this->assertStringContainsString('service', $lower);
+        $this->assertStringContainsString('mâncarea', $lower);
+        $this->assertStringContainsString('servirea', $lower);
     }
 
     public function test_english_aspect_aware_fallback_uses_the_article(): void

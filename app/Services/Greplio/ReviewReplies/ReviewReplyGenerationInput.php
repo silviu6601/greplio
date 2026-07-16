@@ -202,6 +202,7 @@ readonly class ReviewReplyGenerationInput
             complaintCategories: $this->complaintCategories,
             praiseCategories: $this->praiseCategories,
             reviewHighlights: $this->reviewHighlights,
+            reviewTextHighlights: $this->reviewTextHighlights,
             hasOwnerAnswer: $this->hasOwnerAnswer,
             recommendedAction: $this->recommendedAction,
             brandVoiceTone: $this->brandVoiceTone,

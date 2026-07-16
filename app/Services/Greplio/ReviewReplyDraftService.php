@@ -182,6 +182,9 @@ class ReviewReplyDraftService
             'openai_error_code' => $generationMetadata['openai_error_code'],
             'openai_safe_message' => $generationMetadata['openai_safe_message'],
             'openai_response_shape' => $generationMetadata['openai_response_shape'],
+            'provider_exception_class' => $generationMetadata['provider_exception_class'] ?? null,
+            'provider_exception_message' => $generationMetadata['provider_exception_message'] ?? null,
+            'provider_exception_stage' => $generationMetadata['provider_exception_stage'] ?? null,
             'unsupported_terms' => $generationMetadata['unsupported_terms'],
             'seo_terms_used' => $generationMetadata['seo_terms_used'],
             'soft_unsupported_terms' => $generationMetadata['soft_unsupported_terms'],
@@ -966,6 +969,9 @@ class ReviewReplyDraftService
                 'openai_retryable' => $failureDiagnostics['openai_retryable'],
                 'openai_message_classification' => $failureDiagnostics['openai_message_classification'],
                 'openai_attempts' => $failureDiagnostics['openai_attempts'],
+                'provider_exception_class' => $failureDiagnostics['provider_exception_class'],
+                'provider_exception_message' => $failureDiagnostics['provider_exception_message'],
+                'provider_exception_stage' => $failureDiagnostics['provider_exception_stage'],
                 'unsupported_terms' => [],
                 'seo_terms_used' => [],
                 'soft_unsupported_terms' => [],
@@ -1029,10 +1035,10 @@ class ReviewReplyDraftService
 
         if ($input->isRatingOnly && $this->ratingOnlyReplyInventsDetails($draftText, $input)) {
             return 'openai_rating_only_invented_details';
+        }
 
-            if ($input->isRatingOnly && $this->ratingOnlyReplyIgnoresSafeAspects($draftText, $input)) {
-                return 'openai_rating_only_ignored_safe_aspects';
-            }
+        if ($input->isRatingOnly && $this->ratingOnlyReplyIgnoresSafeAspects($draftText, $input)) {
+            return 'openai_rating_only_ignored_safe_aspects';
         }
 
         if ($this->replyRepeatsThirdPartyName($draftText, $input)) {
@@ -1879,6 +1885,9 @@ class ReviewReplyDraftService
                 'openai_message_classification' => null,
                 'openai_attempts' => 0,
                 'unsupported_terms' => [],
+                'provider_exception_class' => null,
+                'provider_exception_message' => null,
+                'provider_exception_stage' => null,
             ];
         }
 
@@ -1895,6 +1904,9 @@ class ReviewReplyDraftService
                 'openai_message_classification' => $exception->messageClassification,
                 'openai_attempts' => $exception->attempts,
                 'unsupported_terms' => $exception->unsupportedTerms,
+                'provider_exception_class' => get_class($exception),
+                'provider_exception_message' => $this->safeText($exception->getMessage()),
+                'provider_exception_stage' => 'preflight_or_safety',
             ];
         }
 
@@ -1914,6 +1926,9 @@ class ReviewReplyDraftService
             'openai_message_classification' => null,
             'openai_attempts' => 1,
             'unsupported_terms' => [],
+            'provider_exception_class' => get_class($exception),
+            'provider_exception_message' => $this->safeText($exception->getMessage()),
+            'provider_exception_stage' => 'catch_generic',
         ];
     }
 
@@ -2984,6 +2999,56 @@ class ReviewReplyDraftService
         };
     }
 
+    /**
+     * @param  array<int, string>  $labels  Canonical aspect labels (Food, Service, Atmosphere).
+     * @return array<int, string> Localized aspect display labels.
+     */
+    private function localizedAspectLabels(array $labels, string $languageCode): array
+    {
+        $map = [
+            'Food' => [
+                'en' => 'food',
+                'ro' => 'mâncarea',
+                'es' => 'la comida',
+                'it' => 'il cibo',
+                'pt' => 'a comida',
+                'fr' => 'la cuisine',
+                'de' => 'das Essen',
+                'tr' => 'yemekler',
+            ],
+            'Service' => [
+                'en' => 'service',
+                'ro' => 'servirea',
+                'es' => 'el servicio',
+                'it' => 'il servizio',
+                'pt' => 'o atendimento',
+                'fr' => 'le service',
+                'de' => 'der Service',
+                'tr' => 'hizmet',
+            ],
+            'Atmosphere' => [
+                'en' => 'atmosphere',
+                'ro' => 'atmosfera',
+                'es' => 'el ambiente',
+                'it' => "l'atmosfera",
+                'pt' => 'o ambiente',
+                'fr' => "l'ambiance",
+                'de' => 'die Atmosphäre',
+                'tr' => 'atmosfer',
+            ],
+        ];
+
+        $lang = match ($languageCode) {
+            'ro', 'es', 'it', 'pt', 'fr', 'de', 'tr' => $languageCode,
+            default => 'en',
+        };
+
+        return array_values(array_filter(array_map(
+            fn (string $label): ?string => $map[$label][$lang] ?? $map[$label]['en'] ?? null,
+            $labels,
+        )));
+    }
+
     private function joinNaturalDetails(array $details, string $language): ?string
     {
         $details = array_values(array_unique(array_filter(array_map(
@@ -2999,7 +3064,20 @@ class ReviewReplyDraftService
             return $details[0];
         }
 
-        $conjunction = $language === 'ro' ? 'și' : 'and';
+        $conjunction = match ($language) {
+            'ro' => 'și',
+            'es' => 'y',
+            'fr' => 'et',
+            'it' => 'e',
+            'pt' => 'e',
+            'de' => 'und',
+            'tr' => 've',
+            default => 'and',
+        };
+
+        if (in_array($language, ['en', 'ro', 'es'], true)) {
+            return implode(', ', array_slice($details, 0, -1)).', '.$conjunction.' '.$details[array_key_last($details)];
+        }
 
         return implode(', ', array_slice($details, 0, -1)).' '.$conjunction.' '.$details[array_key_last($details)];
     }
@@ -3053,6 +3131,66 @@ class ReviewReplyDraftService
         };
     }
 
+    /**
+     * @return array<int, string>
+     */
+    private function aspectAwareFallbackVariants(string $languageCode, int $rating, string $labelList, bool $isLowRating): array
+    {
+        if ($isLowRating) {
+            return match ($languageCode) {
+                'ro' => [
+                    'Vă mulțumim pentru evaluare. Ne pare rău că '.$labelList.' nu au fost pe măsura așteptărilor.',
+                    'Vă mulțumim pentru feedback. Ne pare rău că '.$labelList.' nu v-au mulțumit.',
+                    'Apreciem evaluarea. Ne pare rău că '.$labelList.' nu au fost la nivelul așteptat.',
+                ],
+                'es' => [
+                    'Gracias por la calificación. Lamentamos que '.mb_strtolower($labelList).' no hayan cumplido con las expectativas.',
+                ],
+                'fr' => [
+                    'Merci pour cette note. Nous sommes désolés que '.mb_strtolower($labelList).' n\'aient pas été à la hauteur.',
+                ],
+                'it' => [
+                    'Grazie per la valutazione. Ci dispiace che '.mb_strtolower($labelList).' non siano stati all\'altezza delle aspettative.',
+                ],
+                'pt' => [
+                    'Obrigado pela avaliação. Lamentamos que '.mb_strtolower($labelList).' tenham ficado abaixo das expectativas.',
+                ],
+                default => [
+                    'Thank you for the rating. We\'re sorry the '.$labelList.' fell short.',
+                    'Thanks for the rating. We\'re sorry the '.$labelList.' didn\'t meet expectations.',
+                    'We appreciate the rating. We\'re sorry to hear the '.$labelList.' weren\'t what you hoped for.',
+                    'Thank you for your rating. We regret that the '.$labelList.' fell short.',
+                ],
+            };
+        }
+
+        return match ($languageCode) {
+            'ro' => [
+                'Vă mulțumim pentru cele '.$rating.' stele! Ne bucurăm că ați apreciat '.$labelList.'.',
+                'Apreciem cele '.$rating.' stele! Ne bucurăm că '.$labelList.' au fost pe placul dumneavoastră.',
+                'Vă mulțumim pentru evaluare! Ne bucurăm că ați remarcat '.$labelList.'.',
+            ],
+            'es' => [
+                'Gracias por las '.$rating.' estrellas. Nos alegra que '.mb_strtolower($labelList).' hayan sido de su agrado.',
+            ],
+            'fr' => [
+                'Merci pour les '.$rating.' étoiles. Nous sommes ravis que '.mb_strtolower($labelList).' vous aient plu.',
+            ],
+            'it' => [
+                'Grazie per le '.$rating.' stelle. Siamo felici che '.mb_strtolower($labelList).' siano stati di tuo gradimento.',
+            ],
+            'pt' => [
+                'Obrigado pelas '.$rating.' estrelas. Ficamos felizes que '.mb_strtolower($labelList).' tenham agradado.',
+            ],
+            default => [
+                'Thank you for the '.$rating.'-star rating. We\'re glad the '.$labelList.' stood out.',
+                'Thanks for the '.$rating.' stars! We\'re glad you enjoyed the '.$labelList.'.',
+                'We appreciate the '.$rating.'-star rating. It\'s great to hear the '.$labelList.' impressed.',
+                'Thank you for the '.$rating.' stars. We\'re happy the '.$labelList.' were to your liking.',
+            ],
+        };
+    }
+
     private function ratingOnlyFallbackVariant(ReviewReplyGenerationInput $input): string
     {
         $language = strtolower((string) ($input->language ?? 'en'));
@@ -3069,32 +3207,30 @@ class ReviewReplyDraftService
         $safeAspectLabels = array_column($input->reviewAspects, 'label');
         $safeFoodLabels = array_intersect($safeAspectLabels, ['Food', 'Service', 'Atmosphere']);
         $isLowRating = $rating <= 2;
+        $tenantKey = $this->tenantRunKey($input->tenantId);
+        $locationKey = $this->locationRunKey($input->tenantId, $input->locationId);
+        $locationBatchReplies = $this->generatedRepliesByLocation[$locationKey] ?? [];
+        $tenantBatchReplies = $this->generatedRepliesByTenant[$tenantKey] ?? [];
+        $recentReplies = [...$input->recentReplyHistory, ...$locationBatchReplies, ...$tenantBatchReplies];
 
-        if ($safeFoodLabels !== [] && $isLowRating) {
-            $labelList = $this->joinNaturalDetails(array_values($safeFoodLabels), $languageCode);
+        if ($safeFoodLabels !== []) {
+            $labelList = $this->joinNaturalDetails($this->localizedAspectLabels(array_values($safeFoodLabels), $languageCode), $languageCode);
             if ($labelList !== null) {
-                return match ($languageCode) {
-                    'ro' => 'Vă mulțumim pentru evaluare. Ne pare rău că '.mb_strtolower($labelList).' nu au fost la nivelul așteptărilor.',
-                    'es' => 'Gracias por la calificación. Lamentamos que '.mb_strtolower($labelList).' no hayan cumplido con las expectativas.',
-                    'fr' => 'Merci pour cette note. Nous sommes désolés que '.mb_strtolower($labelList).' n\'aient pas été à la hauteur.',
-                    'it' => 'Grazie per la valutazione. Ci dispiace che '.mb_strtolower($labelList).' non siano stati all\'altezza delle aspettative.',
-                    'pt' => 'Obrigado pela avaliação. Lamentamos que '.mb_strtolower($labelList).' tenham ficado abaixo das expectativas.',
-                    default => 'Thank you for the rating. We\'re sorry the '.mb_strtolower($labelList).' fell short.',
-                };
-            }
-        }
+                $aspectVariants = $this->aspectAwareFallbackVariants($languageCode, $rating, $labelList, $isLowRating);
+                $poolKey = $locationKey.':'.$languageCode.':'.$ratingBucket.'_aspects';
+                $usedAspectVariants = $this->usedRatingOnlyVariantsByPool[$poolKey] ?? [];
+                foreach ($aspectVariants as $variant) {
+                    $normalizedVariant = $this->normalizedDuplicateText($variant);
+                    if (in_array($normalizedVariant, $usedAspectVariants, true)) {
+                        continue;
+                    }
+                    if (collect($recentReplies)->contains(fn (string $recent): bool => $this->textsAreNearDuplicates($variant, $recent))) {
+                        continue;
+                    }
+                    $this->usedRatingOnlyVariantsByPool[$poolKey][] = $normalizedVariant;
 
-        if ($safeFoodLabels !== [] && $rating >= 4) {
-            $labelList = $this->joinNaturalDetails(array_values($safeFoodLabels), $languageCode);
-            if ($labelList !== null) {
-                return match ($languageCode) {
-                    'ro' => 'Vă mulțumim pentru cele '.$rating.' stele! Ne bucurăm că '.mb_strtolower($labelList).' au fost pe placul dumneavoastră.',
-                    'es' => 'Gracias por las '.$rating.' estrellas. Nos alegra que '.mb_strtolower($labelList).' hayan sido de su agrado.',
-                    'fr' => 'Merci pour les '.$rating.' étoiles. Nous sommes ravis que '.mb_strtolower($labelList).' vous aient plu.',
-                    'it' => 'Grazie per le '.$rating.' stelle. Siamo felici che '.mb_strtolower($labelList).' siano stati di tuo gradimento.',
-                    'pt' => 'Obrigado pelas '.$rating.' estrelas. Ficamos felizes que '.mb_strtolower($labelList).' tenham agradado.',
-                    default => 'Thank you for the '.$rating.'-star rating. We\'re glad '.mb_strtolower($labelList).' stood out.',
-                };
+                    return $variant;
+                }
             }
         }
 
@@ -3344,6 +3480,9 @@ class ReviewReplyDraftService
             'openai_retryable' => $generationMetadata['openai_retryable'],
             'openai_message_classification' => $generationMetadata['openai_message_classification'],
             'openai_attempts' => $generationMetadata['openai_attempts'],
+            'provider_exception_class' => $generationMetadata['provider_exception_class'] ?? null,
+            'provider_exception_message' => $generationMetadata['provider_exception_message'] ?? null,
+            'provider_exception_stage' => $generationMetadata['provider_exception_stage'] ?? null,
             'unsupported_terms' => $generationMetadata['unsupported_terms'],
             'seo_terms_used' => $generationMetadata['seo_terms_used'],
             'soft_unsupported_terms' => $generationMetadata['soft_unsupported_terms'],
@@ -3379,6 +3518,7 @@ class ReviewReplyDraftService
             'review_text_improvement_highlights' => $generationMetadata['review_text_improvement_highlights'] ?? [],
             'prompt_included_review_text_highlights' => $generationMetadata['prompt_included_review_text_highlights'] ?? false,
             'review_text_highlights_used' => $generationMetadata['review_text_highlights_used'] ?? false,
+            'suggested_reply_hidden_for_published' => $this->reviewHasOwnerAnswer($review),
             'romanian_missing_auxiliary' => $generationMetadata['romanian_missing_auxiliary'],
             'romanian_broken_ne_hyphen' => $generationMetadata['romanian_broken_ne_hyphen'],
             'ai_reply_setting_source' => $aiReplySettings->source,

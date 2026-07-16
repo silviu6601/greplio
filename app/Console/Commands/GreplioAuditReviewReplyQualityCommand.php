@@ -53,19 +53,27 @@ class GreplioAuditReviewReplyQualityCommand extends Command
                 }
 
                 if (filled($draft->draft_text) && $draft->resolvedGenerationSource() !== 'unknown') {
-                    $problems[] = [
-                        'review_id' => $draft->review_id,
-                        'problem' => 'published_row_displays_local_draft_as_customer_facing',
-                        'reply_preview' => Str::limit(Str::squish((string) $draft->draft_text), 140),
-                    ];
+                    $isHiddenForPublished = (bool) data_get($draft->metadata, 'suggested_reply_hidden_for_published', false);
+                    $includePublished = (bool) $this->option('include-published-diagnostics');
+
+                    if (! $isHiddenForPublished || $includePublished) {
+                        $problems[] = [
+                            'review_id' => $draft->review_id,
+                            'problem' => 'published_row_displays_local_draft_as_customer_facing',
+                            'reply_preview' => Str::limit(Str::squish((string) $draft->draft_text), 140),
+                        ];
+                    }
                 }
 
                 if ($draft->replyStatusLabel() !== 'Published') {
-                    $problems[] = [
-                        'review_id' => $draft->review_id,
-                        'problem' => 'published_row_reply_status_not_published',
-                        'reply_preview' => $draft->replyStatusLabel(),
-                    ];
+                    $isHiddenForPublished = (bool) data_get($draft->metadata, 'suggested_reply_hidden_for_published', false);
+                    if (! $isHiddenForPublished) {
+                        $problems[] = [
+                            'review_id' => $draft->review_id,
+                            'problem' => 'published_row_reply_status_not_published',
+                            'reply_preview' => $draft->replyStatusLabel(),
+                        ];
+                    }
                 }
             }
 
@@ -224,7 +232,31 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             $replyMentionsConcept = collect($terms)->contains(fn (string $term): bool => $this->containsWordOrPhrase($replyText, $term));
             $reviewGroundsConcept = collect($terms)->contains(fn (string $term): bool => $this->containsWordOrPhrase($reviewText, $term));
 
+            $isAspectGrounded = false;
             if ($replyMentionsConcept && ! $reviewGroundsConcept) {
+                $availableAspectLabels = (array) data_get($draft->metadata, 'review_aspects_available_labels', []);
+                $localizedTerms = match ($label) {
+                    'food' => ['food', 'comida', 'cibo', 'nourriture', 'cuisine', 'mâncare', 'mâncarea', 'preparate', 'preparatele', 'essen', 'yemek', 'yemekler', 'plats', 'pratos'],
+                    'service' => ['service', 'servicio', 'servizio', 'atendimento', 'serviço', 'servire', 'servirea', 'serviciu', 'serviciul', 'hizmet', 'personal', 'personnel'],
+                    'atmosphere' => ['atmosphere', 'atmosfera', 'ambiente', 'ambiance', 'ambience', 'atmosfer', 'atmosphäre', 'vibe', 'vibes'],
+                    'cocktail' => ['drink', 'drinks', 'cocktail', 'cocktails', 'beer', 'beers', 'wine', 'wines', 'shot', 'shots'],
+                    'wait time' => ['wait', 'waited', 'waiting', 'delay', 'delayed', 'slow', 'minute', 'minutes', 'min', 'mins', 'hour', 'hours'],
+                    'price' => ['price', 'prices', 'pricey', 'expensive', 'cheap', 'cost', 'costs', 'money', 'paid', 'charge', 'charges', 'fee', 'fees'],
+                    default => $terms,
+                };
+
+                $replyMentionsLocalized = collect($localizedTerms)->contains(fn (string $term): bool => $this->containsWordOrPhrase($replyText, $term));
+
+                if ($replyMentionsLocalized && in_array($label, ['food', 'service', 'atmosphere'], true)) {
+                    $aspectLabelMatches = array_intersect(
+                        array_map('strtolower', array_map('trim', $availableAspectLabels)),
+                        ['food', 'service', 'atmosphere'],
+                    );
+                    $isAspectGrounded = $aspectLabelMatches !== [];
+                }
+            }
+
+            if ($replyMentionsConcept && ! $reviewGroundsConcept && ! $isAspectGrounded) {
                 $problems[] = 'possible_invented_detail:'.$label;
             }
         }
