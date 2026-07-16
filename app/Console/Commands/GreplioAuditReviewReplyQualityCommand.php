@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Constants\ReviewReplyDraftStatus;
 use App\Models\ReviewReplyDraft;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -42,6 +43,30 @@ class GreplioAuditReviewReplyQualityCommand extends Command
         foreach ($drafts as $draft) {
             if ($draft->review !== null && ($draft->review->has_owner_answer || $draft->review->is_answered || filled($draft->review->owner_answer ?? $draft->review->owner_reply_text))) {
                 $publishedCount++;
+
+                if (in_array($draft->status, [ReviewReplyDraftStatus::PENDING_REVIEW, ReviewReplyDraftStatus::DRAFT, ReviewReplyDraftStatus::NEEDS_APPROVAL, ReviewReplyDraftStatus::APPROVED], true)) {
+                    $problems[] = [
+                        'review_id' => $draft->review_id,
+                        'problem' => 'published_row_in_actionable_status',
+                        'reply_preview' => Str::limit(Str::squish((string) $draft->draft_text), 140),
+                    ];
+                }
+
+                if (filled($draft->draft_text) && $draft->resolvedGenerationSource() !== 'unknown') {
+                    $problems[] = [
+                        'review_id' => $draft->review_id,
+                        'problem' => 'published_row_displays_local_draft_as_customer_facing',
+                        'reply_preview' => Str::limit(Str::squish((string) $draft->draft_text), 140),
+                    ];
+                }
+
+                if ($draft->replyStatusLabel() !== 'Published') {
+                    $problems[] = [
+                        'review_id' => $draft->review_id,
+                        'problem' => 'published_row_reply_status_not_published',
+                        'reply_preview' => $draft->replyStatusLabel(),
+                    ];
+                }
             }
 
             $sourceLabel = $draft->generation_source_label;

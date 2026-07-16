@@ -835,7 +835,7 @@ class ReviewReplyDraftService
 
                 if ($safetyFailure !== null || in_array(true, $correctedLanguageQualityFlags, true)) {
                     throw new OpenAiReviewReplyGenerationException(
-                        fallbackReason: $safetyFailure ?? 'openai_language_quality_failed',
+                        fallbackReason: $safetyFailure ?? 'reply_language_mismatch',
                         safeMessage: 'AI correction failed the final language quality check.',
                     );
                 }
@@ -977,6 +977,12 @@ class ReviewReplyDraftService
                 ...$languageQualityFlags,
                 'expected_language' => $input->language,
                 'reply_language' => $input->language,
+                'detected_reply_language' => $this->reviewReplyLanguageResolver->detectDominantLanguage($draftText),
+                'expected_reply_language' => $input->language,
+                'language_source' => $input->replyLanguageSource,
+                'language_conflict_detected' => $languageQualityRetryUsed || in_array(true, $languageQualityFlags, true),
+                'language_retry_attempted' => $languageQualityRetryUsed,
+                'language_retry_succeeded' => $qualityRetrySucceeded,
                 'reply_language_source' => $input->replyLanguageSource,
                 'language_metadata_conflict' => $input->languageMetadataConflict,
                 'provider_original_language_without_original_text' => $input->providerOriginalLanguageWithoutOriginalText,
@@ -1303,7 +1309,13 @@ class ReviewReplyDraftService
             default => 'the review language',
         };
 
-        return "Rewrite the same reply in fluent, natural {$language}. Keep the same meaning and Brand Voice. Fix grammar, accents/diacritics, wrong-language or mixed-language phrasing, placeholders, forbidden wording, and awkward wording. Do not add new facts. Output only the corrected reply. Reply to correct: {$draftText}";
+        $reviewLanguageHint = '';
+        if ($input->textUsedForReply !== '' && $input->textUsedForReply !== null) {
+            $reviewPreview = Str::limit(Str::squish($input->textUsedForReply), 80, '');
+            $reviewLanguageHint = " The original review was written in {$language}: \"{$reviewPreview}\"";
+        }
+
+        return "Rewrite the reply in {$language}.{$reviewLanguageHint} Do not reply in a different language. Keep the same meaning. Do not add new details. Output only the reply text.";
     }
 
     /**
@@ -2665,9 +2677,46 @@ class ReviewReplyDraftService
         $expectedLanguage = $this->reviewReplyLanguageResolver->normalizeLocale($input->language ?? $input->originalLanguage);
         $detectedLanguage = $this->reviewReplyLanguageResolver->detectDominantLanguage($draftText);
 
-        return $expectedLanguage !== null
-            && $detectedLanguage !== null
-            && $expectedLanguage !== $detectedLanguage;
+        if ($expectedLanguage === null) {
+            return false;
+        }
+
+        if ($detectedLanguage !== null && $expectedLanguage !== $detectedLanguage) {
+            return true;
+        }
+
+        return $this->replyHasWrongLanguageOpening($draftText, $expectedLanguage);
+    }
+
+    private function replyHasWrongLanguageOpening(string $draftText, string $expectedLanguage): bool
+    {
+        $lower = Str::lower(trim($draftText));
+
+        if ($expectedLanguage !== 'ro' && preg_match('/\b(mul[țt]umim|mul[țt]umesc|v[ăa] mul[țt]umim)\b/ui', $lower) === 1) {
+            return true;
+        }
+
+        if ($expectedLanguage !== 'it' && preg_match('/\b(grazie|grazie mille)\b/ui', $lower) === 1) {
+            return true;
+        }
+
+        if ($expectedLanguage !== 'fr' && preg_match('/\b(merci|merci beaucoup)\b/ui', $lower) === 1) {
+            return true;
+        }
+
+        if ($expectedLanguage !== 'pt' && preg_match('/\b(obrigad[oa]|obrigad[oa] pela|muito obrigad[oa])\b/ui', $lower) === 1) {
+            return true;
+        }
+
+        if ($expectedLanguage !== 'es' && preg_match('/\b(gracias|muchas gracias)\b/ui', $lower) === 1) {
+            return true;
+        }
+
+        if ($expectedLanguage !== 'de' && preg_match('/\b(danke|vielen dank|danke schön)\b/ui', $lower) === 1) {
+            return true;
+        }
+
+        return false;
     }
 
     private function hasHardFallbackFailure(ReviewReplyQualityEvaluation $qualityEvaluation): bool

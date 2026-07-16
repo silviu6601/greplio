@@ -216,7 +216,8 @@ class GreplioDashboardMetricsService
         return ReviewReplyDraft::query()
             ->where('tenant_id', $tenant->id)
             ->whereIn('location_id', $locationIds)
-            ->whereIn('status', [ReviewReplyDraftStatus::PENDING_REVIEW, ReviewReplyDraftStatus::NEEDS_APPROVAL]);
+            ->whereIn('status', [ReviewReplyDraftStatus::PENDING_REVIEW, ReviewReplyDraftStatus::NEEDS_APPROVAL])
+            ->whereDoesntHave('review', fn ($r) => $r->where('has_owner_answer', true)->orWhere('is_answered', true)->orWhereNotNull('owner_answer')->orWhereNotNull('owner_reply_text'));
     }
 
     /**

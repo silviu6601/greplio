@@ -183,7 +183,7 @@ class ReviewReplyDraft extends Model
 
     public function replyStatusLabel(): string
     {
-        if ($this->review !== null && ($this->review->has_owner_answer || $this->review->is_answered || filled($this->review->owner_answer ?? $this->review->owner_reply_text))) {
+        if ($this->isGooglePublished()) {
             return 'Published';
         }
 
@@ -193,5 +193,13 @@ class ReviewReplyDraft extends Model
             'manual' => 'M',
             default => 'U',
         };
+    }
+
+    public function isGooglePublished(): bool
+    {
+        return $this->review !== null
+            && ($this->review->has_owner_answer
+                || $this->review->is_answered
+                || filled($this->review->owner_answer ?? $this->review->owner_reply_text));
     }
 }

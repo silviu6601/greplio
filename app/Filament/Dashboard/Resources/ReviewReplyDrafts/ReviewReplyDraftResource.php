@@ -84,35 +84,52 @@ class ReviewReplyDraftResource extends Resource
                     ->searchable(),
                 TextColumn::make('draft_text')
                     ->label(__('Suggested Reply'))
-                    ->tooltip(fn (ReviewReplyDraft $record): string => $record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text))
+                    ->tooltip(fn (ReviewReplyDraft $record): string => $record->isGooglePublished()
                         ? __('This review already has a published Google owner reply. The AI suggestion is shown for reference only.')
                         : (filled($record->draft_text)
                             ? str((string) $record->draft_text)->limit(300)->toString()
                             : __('No suggested reply available yet.')))
-                    ->state(fn (ReviewReplyDraft $record): string => $record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text))
+                    ->state(fn (ReviewReplyDraft $record): string => $record->isGooglePublished()
                         ? __('Already replied on Google')
                         : (filled($record->draft_text) ? (string) $record->draft_text : ''))
                     ->limit(100)
                     ->searchable()
-                    ->color(fn (ReviewReplyDraft $record): string|false => $record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text)) ? 'success' : false),
+                    ->color(fn (ReviewReplyDraft $record): string|false => $record->isGooglePublished() ? 'success' : false),
                 TextColumn::make('generation_source_label')
                     ->label(__('Reply Source'))
                     ->badge()
-                    ->tooltip(fn (ReviewReplyDraft $record): string => match ($record->resolvedGenerationSource()) {
-                        'ai' => __('AI-generated reply that passed quality checks.'),
-                        'fallback' => __('Fallback used after AI output failed quality checks.'),
-                        'manual' => __('Manually edited or created reply.'),
-                        'unknown' => __('Legacy or unknown generation source.'),
-                        default => '',
-                    })
+                    ->formatStateUsing(fn (ReviewReplyDraft $record): string => $record->isGooglePublished() ? '' : $record->generation_source_label)
+                    ->tooltip(fn (ReviewReplyDraft $record): string => $record->isGooglePublished()
+                        ? __('Already published on Google.')
+                        : match ($record->resolvedGenerationSource()) {
+                            'ai' => __('AI-generated reply that passed quality checks.'),
+                            'fallback' => __('Fallback used after AI output failed quality checks.'),
+                            'manual' => __('Manually edited or created reply.'),
+                            'unknown' => __('Legacy or unknown generation source.'),
+                            default => '',
+                        })
                     ->color(fn (ReviewReplyDraft $record): string => match ($record->resolvedGenerationSource()) {
-                        'ai' => ($record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text))) ? 'gray' : 'success',
-                        'fallback' => ($record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text))) ? 'gray' : 'warning',
-                        'manual' => ($record->review !== null && ($record->review->has_owner_answer || $record->review->is_answered || filled($record->review->owner_answer ?? $record->review->owner_reply_text))) ? 'gray' : 'info',
+                        'ai' => ($record->isGooglePublished()) ? 'gray' : 'success',
+                        'fallback' => ($record->isGooglePublished()) ? 'gray' : 'warning',
+                        'manual' => ($record->isGooglePublished()) ? 'gray' : 'info',
                         default => 'gray',
                     })
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: false),
+                TextColumn::make('reply_status_label')
+                    ->label(__('Reply Status'))
+                    ->tooltip(fn (ReviewReplyDraft $record): string => $record->isGooglePublished()
+                        ? __('This review already has a published Google owner reply.')
+                        : __('Local AI draft status.'))
+                    ->badge()
+                    ->color(fn (ReviewReplyDraft $record): string => $record->isGooglePublished() ? 'success' : match ($record->resolvedGenerationSource()) {
+                        'ai' => 'success',
+                        'fallback' => 'warning',
+                        'manual' => 'info',
+                        default => 'gray',
+                    })
+                    ->state(fn (ReviewReplyDraft $record): string => $record->replyStatusLabel())
+                    ->sortable(),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->tooltip(__('Shows the current review state for this AI-assisted suggested reply.'))
@@ -852,6 +869,7 @@ class ReviewReplyDraftResource extends Resource
         $count = ReviewReplyDraft::query()
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             ->where('status', ReviewReplyDraftStatus::NEEDS_APPROVAL)
+            ->whereDoesntHave('review', fn ($r) => $r->where('has_owner_answer', true)->orWhere('is_answered', true)->orWhereNotNull('owner_answer')->orWhereNotNull('owner_reply_text'))
             ->count();
 
         return $count > 0 ? (string) $count : null;

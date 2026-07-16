@@ -6,8 +6,10 @@ use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
 use App\Services\Greplio\GoogleBusinessProfileReadinessService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Text;
+use Illuminate\Database\Eloquent\Builder;
 
 class ListReviewReplyDrafts extends ListRecords
 {
@@ -15,7 +17,68 @@ class ListReviewReplyDrafts extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Review AI-assisted suggested replies before posting them manually.');
+        $actionableCount = $this->actionableCount();
+
+        return $actionableCount === 0
+            ? __('No suggested replies ready for review.')
+            : __(':count suggested replies ready for review.', ['count' => $actionableCount]);
+    }
+
+    public function getTabs(): array
+    {
+        return [
+            'all' => Tab::make(__('All'))
+                ->badge($this->totalCount()),
+            'ready' => Tab::make(__('Ready'))
+                ->badge($this->actionableCount())
+                ->modifyQueryUsing(fn (Builder $query) => $query->where(function ($q) {
+                    $q->whereDoesntHave('review', fn ($r) => $r
+                        ->where('has_owner_answer', true)
+                        ->orWhere('is_answered', true)
+                        ->orWhereNotNull('owner_answer')
+                        ->orWhereNotNull('owner_reply_text'));
+                })),
+            'published' => Tab::make(__('Published'))
+                ->badge($this->publishedCount())
+                ->modifyQueryUsing(fn (Builder $query) => $query->where(function ($q) {
+                    $q->whereHas('review', fn ($r) => $r
+                        ->where('has_owner_answer', true)
+                        ->orWhere('is_answered', true)
+                        ->orWhereNotNull('owner_answer')
+                        ->orWhereNotNull('owner_reply_text'));
+                })),
+        ];
+    }
+
+    private function actionableCount(): int
+    {
+        return (int) static::getResource()::getEloquentQuery()
+            ->where(function ($q) {
+                $q->whereDoesntHave('review', fn ($r) => $r
+                    ->where('has_owner_answer', true)
+                    ->orWhere('is_answered', true)
+                    ->orWhereNotNull('owner_answer')
+                    ->orWhereNotNull('owner_reply_text'));
+            })
+            ->count();
+    }
+
+    private function publishedCount(): int
+    {
+        return (int) static::getResource()::getEloquentQuery()
+            ->where(function ($q) {
+                $q->whereHas('review', fn ($r) => $r
+                    ->where('has_owner_answer', true)
+                    ->orWhere('is_answered', true)
+                    ->orWhereNotNull('owner_answer')
+                    ->orWhereNotNull('owner_reply_text'));
+            })
+            ->count();
+    }
+
+    private function totalCount(): int
+    {
+        return (int) static::getResource()::getEloquentQuery()->count();
     }
 
     protected function getHeaderActions(): array

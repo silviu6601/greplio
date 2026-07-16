@@ -206,7 +206,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         Http::assertSentCount(2);
         Http::assertSent(fn (Request $request): bool => str_contains(
             (string) $request['instructions'],
-            'Rewrite the same reply in fluent, natural Romanian.',
+            'Rewrite the reply in Romanian.',
         ));
     }
 
@@ -2424,6 +2424,131 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $draft->resolvedGenerationSource() === 'fallback'
             && (bool) data_get($draft->metadata, 'quality_retry_succeeded', false) === true,
         );
+    }
+
+    public function test_english_review_with_italian_metadata_replies_in_english(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the wonderful review! We are glad you enjoyed the food and the view.',
+            ]),
+        ]);
+
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'detected_language' => 'it',
+        ], [
+            'rating' => 5,
+            'review_text' => 'A spectacle in the city of New Jersey: excellent, great food!',
+            'original_language' => 'it',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('en', $draft->language);
+        $this->assertStringNotContainsString('Grazie', $draft->draft_text);
+        $this->assertStringNotContainsString('Merci', $draft->draft_text);
+        $this->assertStringNotContainsString('Obrigado', $draft->draft_text);
+        $this->assertStringContainsString('Thank', $draft->draft_text);
+    }
+
+    public function test_language_mismatch_triggers_correction_retry(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push([
+                    'output_text' => 'Grazie per la tua recensione. Siamo felici che ti sia piaciuto.',
+                ])
+                ->push([
+                    'output_text' => 'Thank you for your review. We are happy you enjoyed it.',
+                ]),
+        ]);
+
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great food, amazing service!',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertTrue($draft->metadata['language_quality_retry_used']);
+        $this->assertTrue($draft->metadata['quality_retry_succeeded']);
+        $this->assertStringContainsString('Thank', $draft->draft_text);
+        $this->assertStringNotContainsString('Grazie', $draft->draft_text);
+        Http::assertSentCount(2);
+    }
+
+    public function test_failed_language_retry_becomes_fallback(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::sequence()
+                ->push([
+                    'output_text' => 'Merci pour votre avis. Nous sommes ravis.',
+                ])
+                ->push([
+                    'output_text' => 'Merci beaucoup pour votre commentaire.',
+                ]),
+        ]);
+
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+        ], [
+            'rating' => 4,
+            'review_text' => 'Nice place, good service.',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('fallback', $draft->resolvedGenerationSource());
+        $this->assertTrue($draft->metadata['fallback_used']);
+        $this->assertSame('reply_language_mismatch', $draft->metadata['fallback_reason']);
+        $this->assertStringNotContainsString('Merci', $draft->draft_text);
+    }
+
+    public function test_rating_only_uses_location_default_language(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Vă mulțumim pentru evaluare. Dacă doriți, ne puteți spune mai multe.',
+            ]),
+        ]);
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'country' => 'Romania',
+        ]);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 3,
+            'review_text' => '',
+            'original_review_text' => '',
+            'original_language' => null,
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'sentiment' => 'neutral',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'reply_needed' => true,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createDraftForReview($review->refresh());
+
+        $this->assertSame('ro', $draft->language);
+        $this->assertStringNotContainsString('Thank', $draft->draft_text);
     }
 
     private function createDraftWithAspects(string ...$labels): ReviewReplyDraft
