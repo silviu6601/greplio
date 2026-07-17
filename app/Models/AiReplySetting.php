@@ -46,6 +46,10 @@ class AiReplySetting extends Model
         'require_approval_for_rating_lte',
         'forbidden_phrases',
         'approved_phrases',
+        'reply_contact_email',
+        'reply_contact_phone',
+        'reply_contact_label',
+        'offline_resolution_enabled',
         'metadata',
     ];
 
@@ -60,6 +64,8 @@ class AiReplySetting extends Model
         'allow_ai_for_high_risk' => true,
         'allow_ai_for_critical_risk' => false,
         'require_approval_for_rating_lte' => 3,
+        'reply_contact_label' => 'management team',
+        'offline_resolution_enabled' => true,
     ];
 
     protected function casts(): array
@@ -73,6 +79,7 @@ class AiReplySetting extends Model
             'require_approval_for_rating_lte' => 'integer',
             'forbidden_phrases' => 'array',
             'approved_phrases' => 'array',
+            'offline_resolution_enabled' => 'boolean',
             'metadata' => 'array',
         ];
     }

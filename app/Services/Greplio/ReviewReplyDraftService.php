@@ -1541,7 +1541,7 @@ class ReviewReplyDraftService
             providerOriginalLanguageWithoutOriginalText: $languageResolution->providerOriginalLanguageWithoutOriginalText,
             isRatingOnly: $languageResolution->isRatingOnly,
             businessPrimaryLanguage: $languageResolution->isRatingOnly ? $languageResolution->replyLanguage : null,
-            publicContactMethod: null,
+            publicContactMethod: $aiReplySettings->offlineResolutionEnabled ? $aiReplySettings->replyContactEmail : null,
             requiresHumanEscalation: $escalationReason !== null,
             escalationReason: $escalationReason,
             recentReplyHistory: $this->recentReplyHistory($review),

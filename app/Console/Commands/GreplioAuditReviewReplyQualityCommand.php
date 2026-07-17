@@ -339,6 +339,120 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             }
         }
 
+        // --- V2 audit checks ---
+
+        $isNegative = $draft->review !== null
+            && (int) ($draft->review->rating ?? 0) <= 3
+            && filled(trim((string) ($draft->review->review_text ?: $draft->review->original_review_text)));
+        $isMixed = $draft->review !== null
+            && (int) ($draft->review->rating ?? 0) >= 4
+            && filled(trim((string) ($draft->review->review_text ?: $draft->review->original_review_text)))
+            && ($draft->metadata['sentiment'] ?? '') === 'mixed';
+
+        // V2: negative reply should contain apology
+        if ($isNegative && filled($draft->draft_text)) {
+            $lowerDraft = Str::lower((string) $draft->draft_text);
+            $apologyWords = ['sorry', 'apologi', 'regret', 'fell short', 'did not meet', "didn't meet",
+                'scuze', 'ne pare rău', 'ne pare rau', 'lo siento', 'désolé', 'desole',
+                'entschuldigung', 'tut uns leid', 'ci dispiace', 'lamentamos',
+            ];
+            $hasApology = false;
+            foreach ($apologyWords as $word) {
+                if (str_contains($lowerDraft, $word)) {
+                    $hasApology = true;
+                    break;
+                }
+            }
+            if (! $hasApology) {
+                $problems[] = 'negative_reply_lacks_apology';
+            }
+        }
+
+        // V2: negative reply should have accountability language
+        if ($isNegative && filled($draft->draft_text)) {
+            $lowerDraft = Str::lower((string) $draft->draft_text);
+            $accountabilityWords = ['take this seriously', 'take your feedback seriously',
+                'not the standard', 'fell short', 'learn more', 'make this right',
+                'follow up', 'address this', 'standard we aim',
+            ];
+            $hasAccountability = false;
+            foreach ($accountabilityWords as $word) {
+                if (str_contains($lowerDraft, $word)) {
+                    $hasAccountability = true;
+                    break;
+                }
+            }
+            if (! $hasAccountability) {
+                $problems[] = 'negative_reply_lacks_accountability';
+            }
+        }
+
+        // V2: negative reply should offer offline follow-up
+        if ($isNegative && filled($draft->draft_text)) {
+            $lowerDraft = Str::lower((string) $draft->draft_text);
+            $followUpWords = ['contact', 'reach out', 'follow up', 'management team',
+                'email us', 'call us', 'contactați', 'contactati',
+                'trimiteți-ne', 'trimiteti-ne', 'scrieți-ne',
+            ];
+            $hasFollowUp = false;
+            foreach ($followUpWords as $word) {
+                if (str_contains($lowerDraft, $word)) {
+                    $hasFollowUp = true;
+                    break;
+                }
+            }
+            if (! $hasFollowUp) {
+                $problems[] = 'negative_reply_lacks_offline_follow_up';
+            }
+        }
+
+        // V2: check for defensive language
+        if (filled($draft->draft_text)) {
+            $lowerDraft = Str::lower((string) $draft->draft_text);
+            $defensiveWords = ['actually', 'but we', 'however we', 'our policy', 'you should have', 'next time please'];
+            $defensiveCount = 0;
+            foreach ($defensiveWords as $word) {
+                if (str_contains($lowerDraft, $word)) {
+                    $defensiveCount++;
+                }
+            }
+            if ($defensiveCount >= 2) {
+                $problems[] = 'reply_sounds_defensive';
+            }
+        }
+
+        // V2: negative reply amplifies too many negative category words
+        if ($isNegative && filled($draft->draft_text)) {
+            $negativeCategories = ['food', 'service', 'atmosphere', 'wait', 'staff', 'price', 'drink', 'cleanliness', 'reservation', 'noise', 'music', 'crowded'];
+            $mentionCount = 0;
+            foreach ($negativeCategories as $cat) {
+                if ($this->containsWordOrPhrase($replyText, $cat)) {
+                    $mentionCount++;
+                }
+            }
+            if ($mentionCount >= 3) {
+                $problems[] = 'negative_reply_amplifies_too_many_details';
+            }
+        }
+
+        // V2: mixed review ignores safe positive highlight
+        if ($isMixed && filled($draft->draft_text)) {
+            $positiveHighlights = data_get($draft->metadata, 'review_text_positive_highlights', []);
+            if ($positiveHighlights !== []) {
+                $lowerDraft = Str::lower((string) $draft->draft_text);
+                $mentionsHighlight = false;
+                foreach ($positiveHighlights as $hl) {
+                    if (is_string($hl) && str_contains($lowerDraft, Str::lower($hl))) {
+                        $mentionsHighlight = true;
+                        break;
+                    }
+                }
+                if (! $mentionsHighlight) {
+                    $problems[] = 'mixed_reply_ignores_positive_highlight';
+                }
+            }
+        }
+
         return array_values(array_unique($problems));
     }
 

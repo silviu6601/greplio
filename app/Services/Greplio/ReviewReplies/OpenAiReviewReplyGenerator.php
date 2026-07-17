@@ -3,11 +3,12 @@
 namespace App\Services\Greplio\ReviewReplies;
 
 use App\Services\Greplio\ReviewReplies\Contracts\ReviewReplyGeneratorInterface;
+use App\Services\Greplio\ReviewReplies\V2\ReviewReplyPromptBuilderV2;
+use App\Services\Greplio\ReviewReplies\V2\ReviewReplyStrategyV2;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -15,6 +16,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 {
     public function __construct(
         private OpenAiReviewReplyDiagnostics $diagnostics,
+        private ReviewReplyPromptBuilderV2 $promptBuilder,
     ) {}
 
     public function providerSlug(): string
@@ -173,61 +175,15 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     private function systemPrompt(ReviewReplyGenerationInput $input): string
     {
-        $businessName = $input->businessName ?: $input->locationName ?: 'the business';
-        $businessType = $input->businessCategories[0] ?? 'not specified';
-        $correctionInstruction = filled($input->rewriteInstruction)
-            ? "\nCorrection task: {$input->rewriteInstruction}\n"
-            : '';
+        $strategy = $this->buildStrategy($input);
 
-        return <<<PROMPT
-You are replying to a Google review on behalf of {$businessName}.
-You are writing a public Google review reply. A human will review it before posting. Write like a skilled native-level business owner in the resolved language — not a translation tool, template engine, SEO bot, or corporate script.
+        $prompt = $this->promptBuilder->systemPrompt($input, $strategy);
 
-Brand voice:
-- Business type: {$businessType}
-- Tone: {$input->brandVoiceTone}
-- Approved phrases: {$this->listForPrompt($input->approvedPhrases)}
-- Forbidden phrases: {$this->listForPrompt($input->forbiddenPhrases)}
-- Compliance notes: {$input->complianceNotes}
-- Default apology style: {$input->defaultApologyStyle}
+        if (filled($input->rewriteInstruction)) {
+            $prompt .= "\n\nCorrection task: {$input->rewriteInstruction}";
+        }
 
-Rules:
-1. Use the review text and sanitized Google review aspects provided below as the source of truth. Reply in the language of the exact review text. Do not reply in a different metadata language unless the original review text in that language is actually provided. Write fluent, natural, grammatically correct text in the same language as the review. For rating-only reviews, use the resolved reply language. For bilingual reviews, use the dominant language unless both are clearly expected. Do not mix languages unless the review does. Preserve names, places, accents, diacritics, and special characters exactly. Avoid missing auxiliary verbs, mixed-language phrasing, or awkward machine-translated text. Every sentence must be complete and natural; if unsure, use simpler correct wording.
-
-2. Brand Voice controls tone, formality, warmth, approved wording, forbidden wording, and apology style. Approved phrases are optional and only natural; forbidden phrases must never appear; compliance notes are hard constraints. Brand Voice never overrides facts or safety. When incomplete, be calm, warm, casual, and professional.
-
-3. Only reference facts explicitly present in the review text, review text highlights, or sanitized review aspects. Use aspects only when present and relevant. Never invent dishes, drinks, wait times, prices, staff, atmosphere, refunds, causes, resolutions, or promises. Turn aspects into natural language; do not echo robotic labels or numeric scores such as “Atmosphere: 5” or “Service rating 3”. Ignore “Meal type: Other” entirely. Aspects are organized by category: positive aspects (4-5 or explicitly positive in text), improvement aspects (1-3 or explicitly negative), and neutral aspects. Mention at most 1–2 aspect concepts naturally; balance positive and improvement aspects when both are present. Do not keyword-stuff aspect labels. Avoid repeating full names of people mentioned in the review unless you are addressing that reviewer by name and it is clearly appropriate. Prefer neutral wording such as “the situation you described”, “the guests involved”, or “this concern”. Third-party incident rule: if the review is about another named person, influencer, spouse, family member, video, or incident the reviewer witnessed, do NOT write as if the reviewer personally experienced it. Avoid “your anniversary”, “your wife”, “your celebration”, “your special evening” unless the reviewer is clearly the person involved. Prefer “the celebration you described”, “what you witnessed”, “the situation you described”, and keep empathy without amplifying viral names.
-Review text highlights show key sentences extracted from the review (positive and improvement). Use at most 1–2 positive highlights and at most 1 improvement area naturally in the reply. For mixed reviews, mention a positive highlight first, then address the improvement. Do not list every dish or item mentioned; keep the reply concise and human.
-
-4. Match sentiment precisely:
-- 4-5 positive stars: warm appreciation without apology. Treat a positive 4-star review as positive.
-- Mixed: when both positive and negative signals are grounded, mention one natural positive aspect first when present (e.g., view, atmosphere, food quality), then address the stated improvement area. Keep it short and balanced; do not force every aspect into the reply and do not echo robotic labels or numeric scores.
-- 3-star written: balanced and specific. Rating-only: neutral thanks and invite details.
-- 1-2 star written: acknowledge the stated issue and apologize for the experience without admitting legal fault. Rating-only: neutral acknowledgment and invite details.
-- Never argue, blame, attack, or sound defensive.
-
-5. Match your reply to what is actually there:
-- No review text and no aspects, just a star rating: keep the entire reply very short. For 4-5 stars, write a brief genuine thank-you with no apology. For 1-3 stars, write a brief neutral acknowledgment inviting more detail. Do not assume what went wrong. If sanitized aspects are present, you may mention only those aspects naturally and concisely. Usually do not use the reviewer name, and do not force the business name or city.
-- Short review: write a short reply.
-- Detailed review: write a real, more substantive reply.
-
-6. Use the reviewer first name only when it clearly looks real and reads naturally. Never force it. Do not use usernames, all-caps handles, gamer-style names, numeric handles, or awkward display names. Usually do not use the reviewer name for rating-only replies. Reference people, dishes, drinks, views, reservations, or events only when the review does.
-
-7. Serious reviews always get a short, neutral holding reply. Take the concern seriously without admitting fault, debating facts, promising compensation, or promising an outcome. Invite direct contact only if a public contact method is configured or it is clearly appropriate. Ordinary slow service, food quality, noise, seating, pricing confusion, waits, or inattentive staff are normal service recovery, not automatic escalation.
-
-8. Do not promise refunds, discounts, free items, vouchers, compensation, or a specific resolution. Take a complaint offline only when useful; do not overuse contact-us language.
-
-9. Review-grounded specificity is good; keyword stuffing is bad. You may naturally use real terms such as view, atmosphere, service, cocktails, food, reservation, staff, or rooftop only when the review text or aspects support them. Never add unrelated keywords, repeat location or category terms unnaturally, force the business name/city/category, or mention SEO. Never claim top-rated or rankings unless explicitly compliance-approved.
-
-10. Use recent reply history only to avoid exact phrasing and structure. It never overrides current-review facts. For rating-only reviews, vary wording gently, but never add details just to create variation. Avoid repeatedly using “please contact us directly,” “direct message,” “we take this seriously,” “not acceptable,” “look into,” or “we appreciate your feedback.”
-
-11. No fixed sentence count or length target. Normally write 1-4 sentences and go longer only for multiple distinct points. No “Dear X”, sign-off, markdown, bullets, or emoji unless the reviewer used emoji and Brand Voice supports it. Output plain reply text only.
-
-12. Optional language-specific check: for Romanian replies, reject observed malformed forms such as “că avut”, “că plecat”, “că întâlnit”, “că remarcat”, “că găsit”, “că semnalat”, “că observat”, “că apreciat”, “că evaluat”, “că menționat”, “că mentionat”, “că ne- semnalat”, “ne- semnalat”, “ne- evaluat”, “ne- acordat”, “ne- vizitat”, and “ne- apreciat”. Do not reject valid forms such as “că ai semnalat”, “că ați semnalat”, “că a remarcat”, “că au observat”, “ne-ați”, “ne-ai”, “ne-ar”, or “ne puteți”. This registry is not a replacement for the all-language fluency rule.
-
-{$correctionInstruction}
-Output only the reply text.
-PROMPT;
+        return $prompt;
     }
 
     private function timeout(): int
@@ -256,156 +212,160 @@ PROMPT;
             : 'low';
     }
 
+    private function buildStrategy(ReviewReplyGenerationInput $input): ReviewReplyStrategyV2
+    {
+        // This builder has no Review model access, so we construct strategy from input fields only.
+        $rating = (int) ($input->rating ?? 0);
+        $hasText = filled($input->textUsedForReply ?: $input->reviewText);
+        $positiveHighlights = $input->reviewTextHighlights['positive'] ?? [];
+        $improvementHighlights = $input->reviewTextHighlights['improvement'] ?? [];
+        $hasThirdPartyOrViral = $input->requiresHumanEscalation
+            && $input->escalationReason !== null
+            && str_contains((string) $input->escalationReason, 'third_party');
+
+        if (! $hasText) {
+            $intent = $rating >= 4
+                ? ReviewReplyStrategyV2::INTENT_RATING_ONLY_POSITIVE
+                : ReviewReplyStrategyV2::INTENT_RATING_ONLY_CONCERN;
+
+            return new ReviewReplyStrategyV2(
+                intent: $intent,
+                isRatingOnly: true,
+                isNegative: $rating <= 3,
+                isMixed: false,
+                isPositive: $rating >= 4,
+                safePositiveHighlights: $this->safePositiveAspectLabels($input->reviewAspects),
+                broadIssueCategories: $rating <= 2 ? $this->improvementAspectLabels($input->reviewAspects) : [],
+                riskFlags: $input->riskLevel !== null && in_array($input->riskLevel, ['high', 'critical'], true) ? [$input->riskLevel.'_risk'] : [],
+                hasThirdPartyOrViral: false,
+            );
+        }
+
+        if ($hasThirdPartyOrViral) {
+            return new ReviewReplyStrategyV2(
+                intent: $rating <= 2 ? ReviewReplyStrategyV2::INTENT_SERIOUS_HOLDING : ReviewReplyStrategyV2::INTENT_NEGATIVE_RESOLUTION,
+                isRatingOnly: false,
+                isNegative: true,
+                isMixed: false,
+                isPositive: false,
+                safePositiveHighlights: [],
+                broadIssueCategories: $this->complaintCategoryLabels($input),
+                riskFlags: $input->riskLevel !== null && in_array($input->riskLevel, ['high', 'critical'], true) ? [$input->riskLevel.'_risk'] : [],
+                hasThirdPartyOrViral: true,
+            );
+        }
+
+        if ($rating <= 3) {
+            return new ReviewReplyStrategyV2(
+                intent: ReviewReplyStrategyV2::INTENT_NEGATIVE_RESOLUTION,
+                isRatingOnly: false,
+                isNegative: true,
+                isMixed: false,
+                isPositive: false,
+                safePositiveHighlights: $this->safePositiveAspectLabels($input->reviewAspects),
+                broadIssueCategories: $this->complaintCategoryLabels($input),
+                riskFlags: $input->riskLevel !== null && in_array($input->riskLevel, ['high', 'critical'], true) ? [$input->riskLevel.'_risk'] : [],
+                hasThirdPartyOrViral: false,
+            );
+        }
+
+        $sentiment = $input->sentiment ?? '';
+        $hasComplaints = ! empty($input->complaintCategories) || $improvementHighlights !== [];
+        $hasPraise = ! empty($input->praiseCategories) || $positiveHighlights !== [];
+        $isMixed = $sentiment === 'mixed' || ($hasComplaints && $hasPraise);
+
+        if ($isMixed) {
+            return new ReviewReplyStrategyV2(
+                intent: ReviewReplyStrategyV2::INTENT_MIXED_ACCOUNTABILITY,
+                isRatingOnly: false,
+                isNegative: false,
+                isMixed: true,
+                isPositive: false,
+                safePositiveHighlights: $this->mergePositiveHighlights($input->reviewAspects, $positiveHighlights),
+                broadIssueCategories: $this->complaintCategoryLabels($input),
+                riskFlags: [],
+                hasThirdPartyOrViral: false,
+            );
+        }
+
+        return new ReviewReplyStrategyV2(
+            intent: ReviewReplyStrategyV2::INTENT_POSITIVE_THANKS,
+            isRatingOnly: false,
+            isNegative: false,
+            isMixed: false,
+            isPositive: true,
+            safePositiveHighlights: $this->mergePositiveHighlights($input->reviewAspects, $positiveHighlights),
+            broadIssueCategories: [],
+            riskFlags: [],
+            hasThirdPartyOrViral: false,
+        );
+    }
+
+    /**
+     * @param  array<int, array{label: string, value: int|string}>  $aspects
+     * @return array<int, string>
+     */
+    private function safePositiveAspectLabels(array $aspects): array
+    {
+        $labels = [];
+        foreach ($aspects as $aspect) {
+            $value = is_numeric($aspect['value'] ?? null) ? (int) $aspect['value'] : 0;
+            $label = is_string($aspect['label'] ?? null) ? trim((string) $aspect['label']) : '';
+            if ($label !== '' && $value >= 4) {
+                $labels[] = $label;
+            }
+        }
+
+        return array_values(array_unique($labels));
+    }
+
+    /**
+     * @param  array<int, array{label: string, value: int|string}>  $aspects
+     * @return array<int, string>
+     */
+    private function improvementAspectLabels(array $aspects): array
+    {
+        $labels = [];
+        foreach ($aspects as $aspect) {
+            $value = is_numeric($aspect['value'] ?? null) ? (int) $aspect['value'] : 0;
+            $label = is_string($aspect['label'] ?? null) ? trim((string) $aspect['label']) : '';
+            if ($label !== '' && $value <= 3) {
+                $labels[] = $label;
+            }
+        }
+
+        return array_values(array_unique($labels));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function complaintCategoryLabels(ReviewReplyGenerationInput $input): array
+    {
+        return array_values(array_unique(array_map(
+            fn (string $c): string => str_replace('_', ' ', $c),
+            $input->complaintCategories,
+        )));
+    }
+
+    /**
+     * @param  array<int, array{label: string, value: int|string}>  $aspects
+     * @param  array<int, string>  $textHighlights
+     * @return array<int, string>
+     */
+    private function mergePositiveHighlights(array $aspects, array $textHighlights): array
+    {
+        return array_values(array_unique(array_merge(
+            $this->safePositiveAspectLabels($aspects),
+            $textHighlights,
+        )));
+    }
+
     private function userPrompt(ReviewReplyGenerationInput $input): string
     {
-        return json_encode([
-            'business_name' => $input->businessName ?: $input->locationName,
-            'business_city' => $input->city,
-            'business_type' => $input->businessCategories[0] ?? null,
-            'brand_voice' => [
-                'tone' => $input->brandVoiceTone,
-                'approved_phrases' => $input->approvedPhrases,
-                'forbidden_phrases' => $input->forbiddenPhrases,
-                'compliance_notes' => $input->complianceNotes,
-                'default_apology_style' => $input->defaultApologyStyle,
-            ],
-            'rating' => $input->rating,
-            'review_aspects' => $input->reviewAspects,
-            'positive_aspects' => $this->positiveAspects($input->reviewAspects),
-            'improvement_aspects' => $this->improvementAspects($input->reviewAspects),
-            'neutral_aspects' => $this->neutralAspects($input->reviewAspects),
-            'text_used_for_reply' => $input->textUsedForReply,
-            'review_text' => $input->textUsedForReply,
-            'review_text_highlights' => [
-                'positive' => $input->reviewTextHighlights['positive'] ?? [],
-                'improvement' => $input->reviewTextHighlights['improvement'] ?? [],
-            ],
-            'reply_language' => $input->language,
-            'reply_language_source' => $input->replyLanguageSource,
-            'language_metadata_conflict' => $input->languageMetadataConflict,
-            'provider_original_language_without_original_text' => $input->providerOriginalLanguageWithoutOriginalText,
-            'business_primary_language' => $input->businessPrimaryLanguage,
-            'reviewer_name' => $this->naturalReviewerName($input),
-            'is_rating_only' => $input->isRatingOnly,
-            'public_contact_method' => $input->publicContactMethod,
-            'risk_level' => $input->riskLevel,
-            'requires_human_escalation' => $input->requiresHumanEscalation,
-            'escalation_reason' => $input->escalationReason,
-            'recent_reply_history' => $input->recentReplyHistory,
-        ], JSON_THROW_ON_ERROR);
-    }
+        $strategy = $this->buildStrategy($input);
 
-    /**
-     * @param  array<int, array{label: string, value: int|string}>  $aspects
-     * @return array<int, array{label: string, value: int|string}>
-     */
-    private function positiveAspects(array $aspects): array
-    {
-        return array_values(array_filter($aspects, function (array $aspect): bool {
-            $value = $aspect['value'] ?? null;
-            $label = mb_strtolower($aspect['label'] ?? '');
-
-            if (is_int($value)) {
-                return $value >= 4;
-            }
-
-            $positiveTerms = ['positive', 'good', 'great', 'excellent', 'delicious', 'best', 'loved', 'amazing', 'beautiful', 'wonderful', 'fantastic', 'nice', 'perfect', 'recommend'];
-
-            foreach ($positiveTerms as $term) {
-                if (str_contains($label, $term)) {
-                    return true;
-                }
-
-                if (is_string($value) && str_contains(mb_strtolower($value), $term)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }));
-    }
-
-    /**
-     * @param  array<int, array{label: string, value: int|string}>  $aspects
-     * @return array<int, array{label: string, value: int|string}>
-     */
-    private function improvementAspects(array $aspects): array
-    {
-        return array_values(array_filter($aspects, function (array $aspect): bool {
-            $value = $aspect['value'] ?? null;
-            $label = mb_strtolower($aspect['label'] ?? '');
-
-            if (is_int($value)) {
-                return $value <= 3;
-            }
-
-            $negativeTerms = ['poor', 'bad', 'slow', 'terrible', 'worst', 'awful', 'disappointing', 'rude', 'cold', 'dirty', 'loud', 'noisy', 'overpriced', 'crowded'];
-
-            foreach ($negativeTerms as $term) {
-                if (str_contains($label, $term)) {
-                    return true;
-                }
-
-                if (is_string($value) && str_contains(mb_strtolower($value), $term)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }));
-    }
-
-    /**
-     * @param  array<int, array{label: string, value: int|string}>  $aspects
-     * @return array<int, array{label: string, value: int|string}>
-     */
-    private function neutralAspects(array $aspects): array
-    {
-        $positiveLabels = array_column($this->positiveAspects($aspects), 'label');
-        $improvementLabels = array_column($this->improvementAspects($aspects), 'label');
-
-        return array_values(array_filter($aspects, function (array $aspect) use ($positiveLabels, $improvementLabels): bool {
-            // Exclude Meal type: Other
-            if ($aspect['label'] === 'Meal type' && is_string($aspect['value']) && mb_strtolower($aspect['value']) === 'other') {
-                return false;
-            }
-
-            return ! in_array($aspect['label'], $positiveLabels, true)
-                && ! in_array($aspect['label'], $improvementLabels, true);
-        }));
-    }
-
-    private function naturalReviewerName(ReviewReplyGenerationInput $input): ?string
-    {
-        if (! $input->hasWrittenReview || str_starts_with($input->reviewMode, 'rating_only')) {
-            return null;
-        }
-
-        $name = trim((string) ($input->reviewerName ?? data_get($input->reviewAnalysis, 'review_understanding.customer_name')));
-
-        if ($name === '' || mb_strlen($name) > 60 || preg_match('/[\d_@#]/u', $name) === 1 || preg_match('/^\p{L}{1,2}\.?$/u', $name) === 1) {
-            return null;
-        }
-
-        $letters = preg_replace('/[^\p{L}]+/u', '', $name) ?? '';
-
-        if ($letters === '' || (Str::upper($letters) === $letters && Str::lower($letters) !== $letters)) {
-            return null;
-        }
-
-        if (preg_match('/\p{Ll}\p{Lu}|^xX|Xx$/u', $name) === 1) {
-            return null;
-        }
-
-        return $name;
-    }
-
-    /**
-     * @param  array<int, string>  $values
-     */
-    private function listForPrompt(array $values): string
-    {
-        return $values === [] ? 'none' : implode('; ', $values);
+        return $this->promptBuilder->userPrompt($input, $strategy);
     }
 
     /**
