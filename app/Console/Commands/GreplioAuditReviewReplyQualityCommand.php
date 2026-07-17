@@ -52,18 +52,8 @@ class GreplioAuditReviewReplyQualityCommand extends Command
                     ];
                 }
 
-                if (filled($draft->draft_text) && $draft->resolvedGenerationSource() !== 'unknown') {
-                    $isHiddenForPublished = (bool) data_get($draft->metadata, 'suggested_reply_hidden_for_published', false);
-                    $includePublished = (bool) $this->option('include-published-diagnostics');
-
-                    if (! $isHiddenForPublished || $includePublished) {
-                        $problems[] = [
-                            'review_id' => $draft->review_id,
-                            'problem' => 'published_row_displays_local_draft_as_customer_facing',
-                            'reply_preview' => Str::limit(Str::squish((string) $draft->draft_text), 140),
-                        ];
-                    }
-                }
+                // Published rows showing local Greplio suggestions is now expected behavior.
+                // No longer flagged as a problem.
 
                 if ($draft->replyStatusLabel() !== 'Published') {
                     $isHiddenForPublished = (bool) data_get($draft->metadata, 'suggested_reply_hidden_for_published', false);

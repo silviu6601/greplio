@@ -297,10 +297,8 @@ class GreplioExportReviewRepliesCommand extends Command
             'provider_text_was_translated' => $review->provider_text_was_translated,
             'reviewed_at' => $review->reviewed_at?->toISOString(),
             'reply_status' => $hasOwnerReply ? 'Published' : $draft?->status,
-            'generation_source' => $generationSource === '' && $hasOwnerReply ? 'Published' : $generationSource,
-            'source_display' => $draft === null
-                ? ($hasOwnerReply ? 'Published' : '')
-                : $draft->generation_source_label,
+            'generation_source' => $generationSource,
+            'source_display' => $draft?->generation_source_label ?? '',
             'reply_source_label' => $draft === null ? '' : match ($draft->resolvedGenerationSource()) {
                 'ai' => 'A.I.',
                 'fallback' => 'Safe fallback',
@@ -404,7 +402,7 @@ class GreplioExportReviewRepliesCommand extends Command
 
         if ($isPublished) {
             $counts['published']++;
-            if ($source === 'Published') {
+            if ($source === '') {
                 $counts['published_without_local_draft']++;
             }
         }

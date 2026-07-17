@@ -84,34 +84,27 @@ class ReviewReplyDraftResource extends Resource
                     ->searchable(),
                 TextColumn::make('draft_text')
                     ->label(__('Suggested Reply'))
-                    ->tooltip(fn (ReviewReplyDraft $record): string => $record->isGooglePublished()
-                        ? __('This review already has a published Google owner reply. The AI suggestion is shown for reference only.')
-                        : (filled($record->draft_text)
-                            ? str((string) $record->draft_text)->limit(300)->toString()
-                            : __('No suggested reply available yet.')))
-                    ->state(fn (ReviewReplyDraft $record): string => $record->isGooglePublished()
-                        ? __('Already replied on Google')
-                        : (filled($record->draft_text) ? (string) $record->draft_text : ''))
+                    ->tooltip(fn (ReviewReplyDraft $record): string => filled($record->draft_text)
+                        ? str((string) $record->draft_text)->limit(300)->toString()
+                        : __('No suggested reply available yet.'))
+                    ->state(fn (ReviewReplyDraft $record): string => filled($record->draft_text) ? (string) $record->draft_text : '')
                     ->limit(100)
-                    ->searchable()
-                    ->color(fn (ReviewReplyDraft $record): string|false => $record->isGooglePublished() ? 'success' : false),
+                    ->searchable(),
                 TextColumn::make('generation_source_label')
                     ->label(__('Reply Source'))
                     ->badge()
-                    ->formatStateUsing(fn (ReviewReplyDraft $record): string => $record->isGooglePublished() ? '' : $record->generation_source_label)
-                    ->tooltip(fn (ReviewReplyDraft $record): string => $record->isGooglePublished()
-                        ? __('Already published on Google.')
-                        : match ($record->resolvedGenerationSource()) {
-                            'ai' => __('AI-generated reply that passed quality checks.'),
-                            'fallback' => __('Fallback used after AI output failed quality checks.'),
-                            'manual' => __('Manually edited or created reply.'),
-                            'unknown' => __('Legacy or unknown generation source.'),
-                            default => '',
-                        })
+                    ->formatStateUsing(fn (ReviewReplyDraft $record): string => $record->generation_source_label)
+                    ->tooltip(fn (ReviewReplyDraft $record): string => match ($record->resolvedGenerationSource()) {
+                        'ai' => __('AI-generated reply that passed quality checks.'),
+                        'fallback' => __('Fallback used after AI output failed quality checks.'),
+                        'manual' => __('Manually edited or created reply.'),
+                        'unknown' => __('Legacy or unknown generation source.'),
+                        default => '',
+                    })
                     ->color(fn (ReviewReplyDraft $record): string => match ($record->resolvedGenerationSource()) {
-                        'ai' => ($record->isGooglePublished()) ? 'gray' : 'success',
-                        'fallback' => ($record->isGooglePublished()) ? 'gray' : 'warning',
-                        'manual' => ($record->isGooglePublished()) ? 'gray' : 'info',
+                        'ai' => 'success',
+                        'fallback' => 'warning',
+                        'manual' => 'info',
                         default => 'gray',
                     })
                     ->sortable()
@@ -119,8 +112,8 @@ class ReviewReplyDraftResource extends Resource
                 TextColumn::make('reply_status_label')
                     ->label(__('Reply Status'))
                     ->tooltip(fn (ReviewReplyDraft $record): string => $record->isGooglePublished()
-                        ? __('This review already has a published Google owner reply.')
-                        : __('Local AI draft status.'))
+                        ? __('Google owner reply already published. Greplio suggestion is a local draft for reference only.')
+                        : __('Local AI draft suggestion status.'))
                     ->badge()
                     ->color(fn (ReviewReplyDraft $record): string => $record->isGooglePublished() ? 'success' : match ($record->resolvedGenerationSource()) {
                         'ai' => 'success',

@@ -124,8 +124,17 @@ class GreplioAuditReviewReplyCoverageCommand extends Command
      */
     private function classify(Review $review, ?ReviewReplyDraft $draft): array
     {
-        if ($this->reviewHasOwnerAnswer($review) || $draft?->publish_status === ReviewReplyPublishStatus::PUBLISHED) {
-            return ['bucket' => 'already_answered_published', 'reason' => 'owner reply already present or draft marked published'];
+        $hasOwnerReply = $this->reviewHasOwnerAnswer($review);
+        $isMarkedPublished = $draft?->publish_status === ReviewReplyPublishStatus::PUBLISHED;
+
+        // Published rows should still have Greplio suggested replies.
+        // Classify them as ready_suggestions or missing_suggestions, not already_answered_published.
+        if ($hasOwnerReply || $isMarkedPublished) {
+            if ($draft !== null && filled($draft->draft_text)) {
+                return ['bucket' => 'ready_suggestions', 'reason' => 'published with local Greplio suggestion'];
+            }
+
+            return ['bucket' => 'missing_suggestions', 'reason' => 'published but missing local Greplio suggestion'];
         }
 
         if ($draft === null) {

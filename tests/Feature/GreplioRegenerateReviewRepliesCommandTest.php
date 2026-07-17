@@ -591,11 +591,11 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             '--overwrite-all-local' => true,
             '--force' => true,
         ])
-            ->expectsOutputToContain('total_overwritten: 1')
+            ->expectsOutputToContain('total_overwritten: 2')
             ->expectsOutputToContain('google_api_calls: 0')
             ->assertSuccessful();
 
-        $this->assertSame(
+        $this->assertNotSame(
             "Thank you for the kind review. We're glad you enjoyed your experience.",
             $published->fresh()->draft_text,
         );
@@ -635,7 +635,7 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
         $this->assertSame('ai', $draft->generation_source);
     }
 
-    public function test_overwrite_all_local_skips_published_rows_by_default(): void
+    public function test_overwrite_all_local_regenerates_published_rows_by_default(): void
     {
         Http::fake();
 
@@ -660,14 +660,15 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             '--overwrite-all-local' => true,
             '--force' => true,
         ])
-            ->expectsOutputToContain('total_overwritten: 0')
+            ->expectsOutputToContain('total_overwritten: 1')
             ->assertSuccessful();
 
-        $this->assertSame(
+        $this->assertNotSame(
             "Thank you for the kind review. We're glad you enjoyed your experience.",
             $published->fresh()->draft_text,
         );
         $this->assertSame(ReviewReplyPublishStatus::PUBLISHED, $published->fresh()->publish_status);
+        $this->assertSame('Old public Google reply.', $published->review->fresh()->owner_reply_text);
     }
 
     public function test_overwrite_all_local_include_published_regenerates_published_rows(): void

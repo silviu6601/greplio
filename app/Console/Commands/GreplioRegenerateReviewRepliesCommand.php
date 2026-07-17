@@ -32,7 +32,7 @@ use Illuminate\Support\Str;
     {--failed-reason= : Restrict failed drafts by metadata failure reason}
     {--review= : Review id}
    {--include-manual : Include manually edited drafts}
-   {--include-published : Also overwrite published rows in --overwrite-all-local mode}
+   {--include-published : (No-op, kept for compat) Published rows are always included by default}
    {--overwrite-all-local : Dangerous admin QA mode: overwrite every tenant-local suggested reply/draft without publishing to Google}
    {--no-provider : Force local fallback generation without calling the AI provider}
    {--force : Replace eligible existing generated suggestions}
@@ -327,14 +327,8 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             ->where('tenant_id', (int) $this->option('tenant'))
             ->orderBy('id');
 
-        if (! (bool) $this->option('include-published')) {
-            $query->where(function ($query): void {
-                $query->where('is_answered', false)
-                    ->where('has_owner_answer', false)
-                    ->whereNull('owner_answer')
-                    ->whereNull('owner_reply_text');
-            });
-        }
+        // All rows are included by default, including Published.
+        // --include-published is a no-op kept for backward compatibility.
 
         if ($this->locationOption() !== null) {
             $query->where('location_id', $this->locationOption());

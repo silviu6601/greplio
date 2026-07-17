@@ -204,31 +204,19 @@ class ReviewReplyDraft extends Model
     }
 
     /**
-     * Get the customer-facing suggested reply text.
-     * For published rows, returns the actual Google owner reply.
-     * For actionable rows, returns the local draft.
+     * Always returns the latest Greplio suggested reply, even for Published rows.
      */
     public function customerFacingSuggestedReply(): ?string
     {
-        if ($this->isGooglePublished()) {
-            return $this->review?->owner_answer
-                ?: $this->review?->owner_reply_text
-                ?: $this->review?->original_owner_answer;
-        }
-
         return $this->draft_text;
     }
 
     /**
      * The customer-facing status label.
-     * Published rows show "Published" instead of A/F/M/U.
+     * Always returns A/F/M/U; Published is a reply status, not a source.
      */
     public function customerFacingStatusLabel(): string
     {
-        if ($this->isGooglePublished()) {
-            return 'Published';
-        }
-
         return match ($this->resolvedGenerationSource()) {
             'ai' => 'A',
             'fallback' => 'F',
