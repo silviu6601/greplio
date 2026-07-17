@@ -74,9 +74,8 @@ class GreplioExportReviewRepliesCommandTest extends FeatureTest
             ->expectsOutputToContain('F count: 0')
             ->expectsOutputToContain('M count: 0')
             ->expectsOutputToContain('U count: 0')
-            ->expectsOutputToContain('blank source count: 0')
-            ->expectsOutputToContain('provider_attempted=no count: 0')
-            ->expectsOutputToContain('provider_succeeded=no count: 0')
+            ->expectsOutputToContain('Actionable generated: 1')
+            ->expectsOutputToContain('Actionable blank source: 0')
             ->expectsOutputToContain('Export file: ')
             ->assertSuccessful();
 
@@ -228,9 +227,8 @@ class GreplioExportReviewRepliesCommandTest extends FeatureTest
             ->expectsOutputToContain('F count: 1')
             ->expectsOutputToContain('M count: 1')
             ->expectsOutputToContain('U count: 1')
-            ->expectsOutputToContain('blank source count: 1')
-            ->expectsOutputToContain('provider_attempted=no count: 4')
-            ->expectsOutputToContain('provider_succeeded=no count: 4')
+            ->expectsOutputToContain('Actionable generated: 4')
+            ->expectsOutputToContain('Actionable blank source: 1')
             ->assertSuccessful();
     }
 

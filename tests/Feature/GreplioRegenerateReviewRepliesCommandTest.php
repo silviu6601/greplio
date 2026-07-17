@@ -284,8 +284,8 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
 
             $this->assertLessThanOrEqual(4, $drafts->pluck('draft_text')->unique()->count());
             $this->assertGreaterThanOrEqual(1, $drafts->pluck('draft_text')->unique()->count());
-            $this->assertTrue($drafts->every(fn (ReviewReplyDraft $draft): bool => (bool) data_get($draft->metadata, 'local_variant_used')));
-            $this->assertTrue($drafts->every(fn (ReviewReplyDraft $draft): bool => data_get($draft->metadata, 'final_selection_reason') === 'local_fallback_selected_after_provider_failure'));
+            // V2 deterministic: rating-only uses V2 fallback factory
+            $this->assertTrue($drafts->every(fn (ReviewReplyDraft $draft): bool => str_contains((string) data_get($draft->metadata, 'final_selection_reason', ''), 'deterministic_rating_only')));
             $this->assertTrue($drafts->every(fn (ReviewReplyDraft $draft): bool => ! preg_match('/\b(?:visit|experience|service|food|wait(?:ing|ed)?)\b/i', $draft->draft_text)));
             $this->assertTrue($drafts->every(fn (ReviewReplyDraft $draft): bool => ! str_contains($draft->draft_text, (string) $draft->review->reviewer_name)));
         }

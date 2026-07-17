@@ -95,6 +95,9 @@ class GreplioExportReviewRepliesCommand extends Command
         'reply_contact_label',
         'offline_resolution_enabled',
         'v2_strategy',
+        'v2_enabled',
+        'v2_fallback_used',
+        'v2_generation_path',
         'customer_facing_suggested_reply',
         'customer_facing_reply_source',
         'created_at',
@@ -141,13 +144,16 @@ class GreplioExportReviewRepliesCommand extends Command
 
         $counts = [
             'total' => 0,
+            'actionable_generated' => 0,
+            'deterministic_rating_only' => 0,
+            'published' => 0,
+            'published_without_local_draft' => 0,
+            'raw_source_blank' => 0,
+            'actionable_blank_source' => 0,
             'A' => 0,
             'F' => 0,
             'M' => 0,
             'U' => 0,
-            'blank' => 0,
-            'provider_attempted_no' => 0,
-            'provider_succeeded_no' => 0,
         ];
 
         try {
@@ -173,12 +179,15 @@ class GreplioExportReviewRepliesCommand extends Command
         fclose($handle);
 
         $this->line('Total exported: '.$counts['total']);
+        $this->line('Actionable generated: '.$counts['actionable_generated']);
+        $this->line('Deterministic rating-only: '.$counts['deterministic_rating_only']);
+        $this->line('Published: '.$counts['published']);
+        $this->line('Published without local draft: '.$counts['published_without_local_draft']);
+        $this->line('Raw source blank: '.$counts['raw_source_blank']);
+        $this->line('Actionable blank source: '.$counts['actionable_blank_source']);
         foreach (['A', 'F', 'M', 'U'] as $source) {
             $this->line("{$source} count: {$counts[$source]}");
         }
-        $this->line('blank source count: '.$counts['blank']);
-        $this->line('provider_attempted=no count: '.$counts['provider_attempted_no']);
-        $this->line('provider_succeeded=no count: '.$counts['provider_succeeded_no']);
         $this->info('Export file: '.$path);
 
         return self::SUCCESS;
@@ -292,8 +301,10 @@ class GreplioExportReviewRepliesCommand extends Command
             'provider_text_was_translated' => $review->provider_text_was_translated,
             'reviewed_at' => $review->reviewed_at?->toISOString(),
             'reply_status' => $hasOwnerReply ? 'Published' : $draft?->status,
-            'generation_source' => $generationSource,
-            'source_display' => $draft === null ? '' : $draft->generation_source_label,
+            'generation_source' => $generationSource === '' && $hasOwnerReply ? 'Published' : $generationSource,
+            'source_display' => $draft === null
+                ? ($hasOwnerReply ? 'Published' : '')
+                : $draft->generation_source_label,
             'reply_source_label' => $draft === null ? '' : match ($draft->resolvedGenerationSource()) {
                 'ai' => 'A.I.',
                 'fallback' => 'Safe fallback',
@@ -354,7 +365,10 @@ class GreplioExportReviewRepliesCommand extends Command
             'reply_contact_email' => data_get($metadata, 'ai_reply_settings.reply_contact_email'),
             'reply_contact_label' => data_get($metadata, 'ai_reply_settings.reply_contact_label'),
             'offline_resolution_enabled' => (bool) data_get($metadata, 'ai_reply_settings.offline_resolution_enabled', true),
-            'v2_strategy' => (bool) data_get($metadata, 'v2_strategy', false),
+            'v2_strategy' => data_get($metadata, 'v2_strategy', false) ?: false,
+            'v2_enabled' => (bool) data_get($metadata, 'v2_enabled', false),
+            'v2_fallback_used' => (bool) data_get($metadata, 'v2_fallback_used', false),
+            'v2_generation_path' => data_get($metadata, 'v2_generation_path'),
             'customer_facing_suggested_reply' => $draft?->customerFacingSuggestedReply(),
             'customer_facing_reply_source' => $draft?->customerFacingStatusLabel(),
             'created_at' => $review->created_at?->toISOString(),
@@ -392,9 +406,34 @@ class GreplioExportReviewRepliesCommand extends Command
     private function incrementCounts(array &$counts, array $row): void
     {
         $counts['total']++;
-        $source = (string) $row['source_display'];
-        $counts[$source === '' ? 'blank' : $source]++;
-        $counts['provider_attempted_no'] += $row['provider_attempted'] ? 0 : 1;
-        $counts['provider_succeeded_no'] += $row['provider_succeeded'] ? 0 : 1;
+        $isPublished = ($row['reply_status'] ?? '') === 'Published' || (bool) ($row['is_actual_google_published'] ?? false);
+        $source = (string) ($row['source_display'] ?? '');
+        $isDeterministicRatingOnly = str_contains((string) ($row['final_selection_reason'] ?? ''), 'deterministic_rating_only');
+
+        if ($isPublished) {
+            $counts['published']++;
+            if ($source === 'Published') {
+                $counts['published_without_local_draft']++;
+            }
+        }
+
+        if ($isDeterministicRatingOnly) {
+            $counts['deterministic_rating_only']++;
+        }
+
+        if ($source === '') {
+            $counts['raw_source_blank']++;
+            if (! $isPublished) {
+                $counts['actionable_blank_source']++;
+            }
+        }
+
+        if (! $isPublished && in_array($source, ['A', 'F', 'M', 'U'], true)) {
+            $counts['actionable_generated']++;
+        }
+
+        if (in_array($source, ['A', 'F', 'M', 'U'], true)) {
+            $counts[$source]++;
+        }
     }
 }

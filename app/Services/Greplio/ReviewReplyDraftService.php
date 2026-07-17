@@ -22,6 +22,8 @@ use App\Services\Greplio\ReviewReplies\OpenAiReviewReplyGenerationException;
 use App\Services\Greplio\ReviewReplies\ReviewReplyGenerationInput;
 use App\Services\Greplio\ReviewReplies\ReviewReplyGenerationResult;
 use App\Services\Greplio\ReviewReplies\ReviewReplyGeneratorResolver;
+use App\Services\Greplio\ReviewReplies\V2\ReviewReplyFallbackFactoryV2;
+use App\Services\Greplio\ReviewReplies\V2\ReviewReplyStrategyV2;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -169,6 +171,10 @@ class ReviewReplyDraftService
             'provider' => $generationResult->provider,
             'model' => $generationResult->model,
             'prompt_version' => $generationResult->promptVersion,
+            'v2_strategy' => $generation['v2_strategy']->intent ?? null,
+            'v2_enabled' => true,
+            'v2_fallback_used' => (bool) ($generation['v2_fallback_used'] ?? false),
+            'v2_generation_path' => $generation['v2_generation_path'] ?? null,
             'fallback_used' => (bool) $generationMetadata['fallback_used'],
             'ai_attempted' => (bool) $generationMetadata['ai_attempted'],
             'provider_attempted' => (bool) $generationMetadata['provider_attempted'],
@@ -745,23 +751,37 @@ class ReviewReplyDraftService
     private function generateDraft(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, string $strategy, bool $requiresApproval, array $options, AiReplyResolvedSettings $aiReplySettings): array
     {
         $input = $this->generationInput($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $aiReplySettings);
+
+        $v2Strategy = ReviewReplyStrategyV2::fromReview(
+            review: $review,
+            analysisResult: $analysisResult,
+            reviewTextHighlightsPositive: $input->reviewTextHighlights['positive'] ?? [],
+            reviewTextHighlightsImprovement: $input->reviewTextHighlights['improvement'] ?? [],
+            reviewAspects: $input->reviewAspects,
+            hasThirdPartyOrViral: $input->requiresHumanEscalation,
+        );
+
+        $isRatingOnlyDeterministic = $input->isRatingOnly && ! (bool) config('services.greplio.ai_rating_only_enabled', false);
+
         $preflightFailureReason = $this->aiPreflightFailureReason($input, $aiReplySettings, $options);
         $provider = $this->resolveGenerator($options, $aiReplySettings, $preflightFailureReason);
-        $providerAttempted = $preflightFailureReason === null;
+        $providerAttempted = $preflightFailureReason === null && ! $isRatingOnlyDeterministic;
         $aiAttempted = $providerAttempted;
         $providerSucceeded = false;
         $languageQualityRetryUsed = false;
         $ratingOnlySafetyRetryUsed = false;
         $ratingOnlyRepetitionRetryUsed = false;
         $ratingOnlyLocalVariantUsed = false;
+        $v2FallbackUsed = false;
+        $v2GenerationPath = $isRatingOnlyDeterministic ? 'deterministic_rating_only' : 'openai';
         $providerRejectedReason = null;
         $firstProviderRejectedReason = null;
-        $finalSelectionReason = 'provider_generated';
+        $finalSelectionReason = $isRatingOnlyDeterministic ? 'deterministic_rating_only_v2' : 'provider_generated';
         $languageQualityFlags = $this->emptyLanguageQualityFlags();
         $qualityRetrySucceeded = false;
         $failureDiagnostics = $this->safeFailureDiagnostics(null);
 
-        if ($preflightFailureReason !== null) {
+        if ($preflightFailureReason !== null && ! $isRatingOnlyDeterministic) {
             $failureDiagnostics['failure_reason'] = $preflightFailureReason;
             $failureDiagnostics['openai_safe_message'] = match ($preflightFailureReason) {
                 'missing_model' => 'OpenAI reply model is not configured for the resolved AI reply settings.',
@@ -772,160 +792,186 @@ class ReviewReplyDraftService
             };
         }
 
-        try {
-            if ($preflightFailureReason !== null) {
-                throw new OpenAiReviewReplyGenerationException(
-                    fallbackReason: $preflightFailureReason,
-                    safeMessage: $failureDiagnostics['openai_safe_message'],
-                );
-            }
+        if ($isRatingOnlyDeterministic) {
+            $fallbackFactory = app(ReviewReplyFallbackFactoryV2::class);
+            $language = $input->language ?? $input->originalLanguage ?? 'en';
+            $contactEmail = $aiReplySettings->offlineResolutionEnabled ? $aiReplySettings->replyContactEmail : null;
+            $contactPhone = null;
+            $contactLabel = $aiReplySettings->replyContactLabel;
 
-            $result = $provider->generate($input);
-            $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
-            $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
+            $draftText = $fallbackFactory->build($v2Strategy, $language, $contactEmail, $contactPhone, $contactLabel);
+            $v2FallbackUsed = true;
+            $v2GenerationPath = 'deterministic_rating_only';
 
-            if ($safetyFailure !== null) {
-                $providerRejectedReason = $safetyFailure;
-                $firstProviderRejectedReason = $safetyFailure;
+            $result = new ReviewReplyGenerationResult(
+                draftText: $draftText,
+                provider: 'greplio_v2',
+                model: null,
+                promptVersion: 'v2-deterministic',
+                safetyFlags: ['manual_approval_required'],
+                metadata: ['max_output_tokens' => null, 'attempts' => 1],
+            );
+        } else {
+            try {
+                if ($preflightFailureReason !== null) {
+                    throw new OpenAiReviewReplyGenerationException(
+                        fallbackReason: $preflightFailureReason,
+                        safeMessage: $failureDiagnostics['openai_safe_message'],
+                    );
+                }
 
-                if ($input->isRatingOnly && $this->isRatingOnlyRetryableSafetyFailure($safetyFailure)) {
-                    $ratingOnlySafetyRetryUsed = true;
+                $result = $provider->generate($input);
+                $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
+                $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
+
+                if ($safetyFailure !== null) {
+                    $providerRejectedReason = $safetyFailure;
+                    $firstProviderRejectedReason = $safetyFailure;
+
+                    if ($input->isRatingOnly && $this->isRatingOnlyRetryableSafetyFailure($safetyFailure)) {
+                        $ratingOnlySafetyRetryUsed = true;
+                        $correctionInput = $input->withRewriteInstruction(
+                            $this->ratingOnlySafetyCorrectionInstruction($input),
+                            2,
+                        );
+                        $result = $provider->generate($correctionInput);
+                        $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
+                        $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
+
+                        if ($safetyFailure !== null) {
+                            throw new OpenAiReviewReplyGenerationException(
+                                fallbackReason: $safetyFailure,
+                                safeMessage: 'AI rating-only correction retry failed the safety check.',
+                            );
+                        }
+
+                        $languageQualityFlags = $this->languageQualityFlags($draftText, $input);
+
+                        if (in_array(true, $languageQualityFlags, true)) {
+                            throw new OpenAiReviewReplyGenerationException(
+                                fallbackReason: 'openai_rating_only_quality_retry_language_failed',
+                                safeMessage: 'AI rating-only correction retry failed language quality.',
+                            );
+                        }
+
+                        $qualityRetrySucceeded = true;
+                        $finalSelectionReason = 'provider_generated_after_quality_retry';
+                    } else {
+                        throw new OpenAiReviewReplyGenerationException(
+                            fallbackReason: $safetyFailure,
+                            safeMessage: 'AI returned text that failed the final safety check.',
+                        );
+                    }
+                }
+
+                $languageQualityFlags = $this->languageQualityFlags($draftText, $input);
+
+                if (in_array(true, $languageQualityFlags, true)) {
+                    $providerRejectedReason = 'language_quality';
+                    $languageQualityRetryUsed = true;
                     $correctionInput = $input->withRewriteInstruction(
-                        $this->ratingOnlySafetyCorrectionInstruction($input),
+                        $this->languageQualityCorrectionInstruction($input, $draftText),
                         2,
                     );
                     $result = $provider->generate($correctionInput);
                     $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
                     $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
+                    $correctedLanguageQualityFlags = $this->languageQualityFlags($draftText, $input);
 
-                    if ($safetyFailure !== null) {
+                    if ($safetyFailure !== null || in_array(true, $correctedLanguageQualityFlags, true)) {
                         throw new OpenAiReviewReplyGenerationException(
-                            fallbackReason: $safetyFailure,
-                            safeMessage: 'AI rating-only correction retry failed the safety check.',
-                        );
-                    }
-
-                    $languageQualityFlags = $this->languageQualityFlags($draftText, $input);
-
-                    if (in_array(true, $languageQualityFlags, true)) {
-                        throw new OpenAiReviewReplyGenerationException(
-                            fallbackReason: 'openai_rating_only_quality_retry_language_failed',
-                            safeMessage: 'AI rating-only correction retry failed language quality.',
+                            fallbackReason: $safetyFailure ?? 'reply_language_mismatch',
+                            safeMessage: 'AI correction failed the final language quality check.',
                         );
                     }
 
                     $qualityRetrySucceeded = true;
-                    $finalSelectionReason = 'provider_generated_after_quality_retry';
-                } else {
-                    throw new OpenAiReviewReplyGenerationException(
-                        fallbackReason: $safetyFailure,
-                        safeMessage: 'AI returned text that failed the final safety check.',
-                    );
-                }
-            }
-
-            $languageQualityFlags = $this->languageQualityFlags($draftText, $input);
-
-            if (in_array(true, $languageQualityFlags, true)) {
-                $providerRejectedReason = 'language_quality';
-                $languageQualityRetryUsed = true;
-                $correctionInput = $input->withRewriteInstruction(
-                    $this->languageQualityCorrectionInstruction($input, $draftText),
-                    2,
-                );
-                $result = $provider->generate($correctionInput);
-                $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
-                $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
-                $correctedLanguageQualityFlags = $this->languageQualityFlags($draftText, $input);
-
-                if ($safetyFailure !== null || in_array(true, $correctedLanguageQualityFlags, true)) {
-                    throw new OpenAiReviewReplyGenerationException(
-                        fallbackReason: $safetyFailure ?? 'reply_language_mismatch',
-                        safeMessage: 'AI correction failed the final language quality check.',
-                    );
+                    $finalSelectionReason = 'provider_correction_after_quality_check';
                 }
 
-                $qualityRetrySucceeded = true;
-                $finalSelectionReason = 'provider_correction_after_quality_check';
-            }
+                if ($input->isRatingOnly && $this->isNearDuplicateForTenantLanguage($draftText, $review)) {
+                    $providerRejectedReason = 'rating_only_duplicate';
+                    $ratingOnlyRepetitionRetryUsed = true;
+                    $forbiddenRecentReplies = $this->forbiddenRecentReplies($review);
+                    $result = $provider->generate($input->withRewriteInstruction(
+                        "Rewrite this rating-only reply with the same meaning in {$input->language}, but use different wording. Keep it short and natural. Do not invent details. forbidden_recent_replies: ".json_encode($forbiddenRecentReplies, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                        $languageQualityRetryUsed ? 3 : 2,
+                    ));
+                    $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
+                    $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
+                    $correctedLanguageQualityFlags = $this->languageQualityFlags($draftText, $input);
 
-            if ($input->isRatingOnly && $this->isNearDuplicateForTenantLanguage($draftText, $review)) {
-                $providerRejectedReason = 'rating_only_duplicate';
-                $ratingOnlyRepetitionRetryUsed = true;
-                $forbiddenRecentReplies = $this->forbiddenRecentReplies($review);
-                $result = $provider->generate($input->withRewriteInstruction(
-                    "Rewrite this rating-only reply with the same meaning in {$input->language}, but use different wording. Keep it short and natural. Do not invent details. forbidden_recent_replies: ".json_encode($forbiddenRecentReplies, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                    $languageQualityRetryUsed ? 3 : 2,
-                ));
-                $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
-                $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
-                $correctedLanguageQualityFlags = $this->languageQualityFlags($draftText, $input);
+                    if ($safetyFailure !== null || in_array(true, $correctedLanguageQualityFlags, true)) {
+                        throw new OpenAiReviewReplyGenerationException(
+                            fallbackReason: $safetyFailure ?? 'openai_rating_only_rewrite_failed',
+                            safeMessage: 'AI rating-only rewrite failed the final quality check.',
+                        );
+                    }
 
-                if ($safetyFailure !== null || in_array(true, $correctedLanguageQualityFlags, true)) {
-                    throw new OpenAiReviewReplyGenerationException(
-                        fallbackReason: $safetyFailure ?? 'openai_rating_only_rewrite_failed',
-                        safeMessage: 'AI rating-only rewrite failed the final quality check.',
-                    );
+                    if ($this->isNearDuplicateForTenantLanguage($draftText, $review)) {
+                        $ratingOnlyLocalVariantUsed = true;
+                        $draftText = $this->ratingOnlyFallbackVariant($input);
+                        $finalSelectionReason = 'local_variant_selected_after_duplicate';
+                        $result = new ReviewReplyGenerationResult(
+                            draftText: $draftText,
+                            provider: 'rule_based_v1',
+                            model: null,
+                            promptVersion: (string) ($input->aiPromptVersion ?: 'simple-v1'),
+                            safetyFlags: ['requires_manual_approval'],
+                            metadata: ['max_output_tokens' => null, 'attempts' => 1],
+                        );
+                    } else {
+                        $qualityRetrySucceeded = true;
+                        $finalSelectionReason = 'provider_rewrite_after_duplicate';
+                    }
                 }
 
-                if ($this->isNearDuplicateForTenantLanguage($draftText, $review)) {
+                $providerSucceeded = $result->provider !== 'rule_based_v1';
+            } catch (Throwable $exception) {
+                $failureDiagnostics = $this->safeFailureDiagnostics($exception);
+
+                Log::warning('Review reply generator failed; using local fallback draft.', [
+                    'provider' => $provider->providerSlug(),
+                    'tenant_id' => $input->tenantId,
+                    'location_id' => $input->locationId,
+                    'review_id' => $input->reviewId,
+                    'risk_level' => $input->riskLevel,
+                    'failure_reason' => $failureDiagnostics['failure_reason'],
+                    'openai_status' => $failureDiagnostics['openai_status'],
+                    'openai_error_code' => $failureDiagnostics['openai_error_code'],
+                    'openai_error_type' => $failureDiagnostics['openai_error_type'],
+                    'openai_safe_message' => $failureDiagnostics['openai_safe_message'],
+                    'openai_response_shape' => $failureDiagnostics['openai_response_shape'],
+                    'openai_retry_after' => $failureDiagnostics['openai_retry_after'],
+                    'openai_retryable' => $failureDiagnostics['openai_retryable'],
+                    'openai_message_classification' => $failureDiagnostics['openai_message_classification'],
+                    'openai_attempts' => $failureDiagnostics['openai_attempts'],
+                ]);
+
+                if ($input->isRatingOnly) {
                     $ratingOnlyLocalVariantUsed = true;
                     $draftText = $this->ratingOnlyFallbackVariant($input);
-                    $finalSelectionReason = 'local_variant_selected_after_duplicate';
-                    $result = new ReviewReplyGenerationResult(
-                        draftText: $draftText,
-                        provider: 'rule_based_v1',
-                        model: null,
-                        promptVersion: (string) ($input->aiPromptVersion ?: 'simple-v1'),
-                        safetyFlags: ['requires_manual_approval'],
-                        metadata: ['max_output_tokens' => null, 'attempts' => 1],
-                    );
+                    $finalSelectionReason = $ratingOnlyRepetitionRetryUsed
+                        ? 'local_fallback_selected_after_retry_failure'
+                        : ($ratingOnlySafetyRetryUsed ? 'local_fallback_selected_after_safety_retry_failure' : 'local_fallback_selected_after_provider_failure');
                 } else {
-                    $qualityRetrySucceeded = true;
-                    $finalSelectionReason = 'provider_rewrite_after_duplicate';
+                    $draftText = $this->safeSimpleFallbackDraft($input);
+                    $finalSelectionReason = 'local_fallback_selected_after_provider_failure';
                 }
+                $result = new ReviewReplyGenerationResult(
+                    draftText: $draftText,
+                    provider: 'rule_based_v1',
+                    model: null,
+                    promptVersion: (string) ($input->aiPromptVersion ?: 'simple-v1'),
+                    safetyFlags: ['requires_manual_approval'],
+                    metadata: ['max_output_tokens' => null, 'attempts' => 1],
+                );
             }
+        } // End of if ($isRatingOnlyDeterministic) / else block
 
-            $providerSucceeded = $result->provider !== 'rule_based_v1';
-        } catch (Throwable $exception) {
-            $failureDiagnostics = $this->safeFailureDiagnostics($exception);
-
-            Log::warning('Review reply generator failed; using local fallback draft.', [
-                'provider' => $provider->providerSlug(),
-                'tenant_id' => $input->tenantId,
-                'location_id' => $input->locationId,
-                'review_id' => $input->reviewId,
-                'risk_level' => $input->riskLevel,
-                'failure_reason' => $failureDiagnostics['failure_reason'],
-                'openai_status' => $failureDiagnostics['openai_status'],
-                'openai_error_code' => $failureDiagnostics['openai_error_code'],
-                'openai_error_type' => $failureDiagnostics['openai_error_type'],
-                'openai_safe_message' => $failureDiagnostics['openai_safe_message'],
-                'openai_response_shape' => $failureDiagnostics['openai_response_shape'],
-                'openai_retry_after' => $failureDiagnostics['openai_retry_after'],
-                'openai_retryable' => $failureDiagnostics['openai_retryable'],
-                'openai_message_classification' => $failureDiagnostics['openai_message_classification'],
-                'openai_attempts' => $failureDiagnostics['openai_attempts'],
-            ]);
-
-            if ($input->isRatingOnly) {
-                $ratingOnlyLocalVariantUsed = true;
-                $draftText = $this->ratingOnlyFallbackVariant($input);
-                $finalSelectionReason = $ratingOnlyRepetitionRetryUsed
-                    ? 'local_fallback_selected_after_retry_failure'
-                    : ($ratingOnlySafetyRetryUsed ? 'local_fallback_selected_after_safety_retry_failure' : 'local_fallback_selected_after_provider_failure');
-            } else {
-                $draftText = $this->safeSimpleFallbackDraft($input);
-                $finalSelectionReason = 'local_fallback_selected_after_provider_failure';
-            }
-            $result = new ReviewReplyGenerationResult(
-                draftText: $draftText,
-                provider: 'rule_based_v1',
-                model: null,
-                promptVersion: (string) ($input->aiPromptVersion ?: 'simple-v1'),
-                safetyFlags: ['requires_manual_approval'],
-                metadata: ['max_output_tokens' => null, 'attempts' => 1],
-            );
+        // Enforce retry invariants: if source is fallback/not provider_succeeded, quality_retry_succeeded must be false
+        if ($v2FallbackUsed || ! $providerSucceeded) {
+            $qualityRetrySucceeded = false;
         }
 
         $fallbackUsed = ! $providerSucceeded;
@@ -933,6 +979,9 @@ class ReviewReplyDraftService
 
         return [
             'draft_text' => $draftText,
+            'v2_strategy' => $v2Strategy,
+            'v2_fallback_used' => $v2FallbackUsed,
+            'v2_generation_path' => $v2GenerationPath,
             'result' => $result,
             'metadata' => [
                 'ai_attempted' => $aiAttempted,
@@ -941,6 +990,10 @@ class ReviewReplyDraftService
                 'ai_failed' => false,
                 'fallback_used' => $fallbackUsed,
                 'generation_source' => $providerSucceeded ? 'ai' : 'fallback',
+                'v2_enabled' => true,
+                'v2_strategy' => $v2Strategy->intent,
+                'v2_fallback_used' => $v2FallbackUsed,
+                'v2_generation_path' => $v2GenerationPath,
                 'failure_reason' => null,
                 'fallback_reason' => $ratingOnlyLocalVariantUsed
                     ? ($failureDiagnostics['failure_reason']
@@ -2391,8 +2444,9 @@ class ReviewReplyDraftService
         $improvement = [];
 
         $positiveSignals = [
-            '/(?:loved|love|enjoyed|enjoy|great|excellent|amazing|fantastic|wonderful|delicious|best|beautiful|perfect|recommend|priceless|hit|gem|favorite|favourite|outstanding|incredible|superb|impressive|lovely|tasty|fresh|cannot wait|can\'t wait|will be back|must try|must visit|hidden gem|blown away|exceeded|worth|definitely|absolutely|phenomenal|exceptional|spectacular|divine|heavenly)/i',
+            '/(?:loved|love|enjoyed|enjoy|great|excellent|amazing|fantastic|wonderful|delicious|best|beautiful|perfect|recommend|priceless|hit|gem|favorite|favourite|outstanding|incredible|superb|impressive|lovely|tasty|fresh|cannot wait|can\'t wait|will be back|must try|must visit|hidden gem|blown away|exceeded|worth|definitely|absolutely|phenomenal|exceptional|spectacular|divine|heavenly|nice|stunning|friendly)/i',
             '/(?:(?:was|were|is|are)\s+(?:so\s+)?(?:good|great|amazing|excellent|fantastic|fabulous|delicious|perfect|wonderful|beautiful|incredible))/i',
+            '/(?:(?:nice|beautiful|stunning|great|lovely|excellent|gorgeous|amazing)\s+(?:views?|view|rooftop|food|staff|service|atmosphere|location))/i',
         ];
 
         $improvementSignals = [
@@ -2937,6 +2991,7 @@ class ReviewReplyDraftService
     private function safeSimpleFallbackDraft(ReviewReplyGenerationInput $input): string
     {
         $language = strtolower((string) ($input->language ?? $input->originalLanguage ?? 'en'));
+        $contactLine = $this->fallbackContactSuffix($input);
         $languageCode = match (true) {
             str_starts_with($language, 'ro') => 'ro',
             str_starts_with($language, 'es') => 'es',
@@ -2950,13 +3005,13 @@ class ReviewReplyDraftService
 
         if ($input->requiresHumanEscalation) {
             return match ($languageCode) {
-                'ro' => 'Vă mulțumim că ne-ați adus acest lucru la cunoștință. Luăm în serios situația descrisă. Vă rugăm să contactați echipa noastră de management pentru a discuta direct.',
-                'es' => 'Gracias por informarnos sobre esto. Tomamos en serio la situación descrita. Por favor, contacte a nuestro equipo de gestión para hablar directamente.',
-                'fr' => 'Merci de nous avoir informés de cette situation. Nous prenons au sérieux ce qui a été décrit. Veuillez contacter notre équipe de direction pour en discuter directement.',
-                'de' => 'Vielen Dank, dass Sie uns darauf aufmerksam gemacht haben. Wir nehmen die beschriebene Situation ernst. Bitte kontaktieren Sie unser Management-Team, um direkt zu sprechen.',
-                'it' => 'Grazie per averci informato. Prendiamo sul serio la situazione descritta. Contatta il nostro team di gestione per parlarne direttamente.',
-                'pt' => 'Obrigado por nos informar. Levamos a sério a situação descrita. Entre em contacto com a nossa equipa de gestão para falar diretamente.',
-                default => 'Thank you for bringing this to our attention. We take the situation described seriously. Please contact our management team directly so we can follow up.',
+                'ro' => 'Vă mulțumim că ne-ați adus acest lucru la cunoștință. Luăm în serios situația descrisă.'.$contactLine,
+                'es' => 'Gracias por informarnos sobre esto. Tomamos en serio la situación descrita.'.$contactLine,
+                'fr' => 'Merci de nous avoir informés de cette situation. Nous prenons au sérieux ce qui a été décrit.'.$contactLine,
+                'de' => 'Vielen Dank, dass Sie uns darauf aufmerksam gemacht haben. Wir nehmen die beschriebene Situation ernst.'.$contactLine,
+                'it' => 'Grazie per averci informato. Prendiamo sul serio la situazione descritta.'.$contactLine,
+                'pt' => 'Obrigado por nos informar. Levamos a sério a situação descrita.'.$contactLine,
+                default => 'Thank you for bringing this to our attention. We take the situation described seriously.'.$contactLine,
             };
         }
 
@@ -2978,24 +3033,53 @@ class ReviewReplyDraftService
 
         if ($input->reviewMode === 'mixed_written') {
             return match ($languageCode) {
-                'ro' => 'Vă mulțumim pentru feedback. Ne pare rău că alte aspecte nu s-au ridicat la nivelul așteptărilor. Vă rugăm să contactați echipa noastră de management pentru a discuta direct.',
-                'es' => 'Gracias por sus comentarios. Lamentamos que otros aspectos no hayan estado a la altura. Por favor, contacte a nuestro equipo de gestión para hablar directamente.',
-                'fr' => 'Merci pour votre retour. Nous sommes désolés que d\'autres aspects n\'aient pas été à la hauteur. Veuillez contacter notre équipe de direction pour en discuter directement.',
-                'de' => 'Vielen Dank für Ihr Feedback. Es tut uns leid, dass andere Aspekte nicht überzeugt haben. Bitte kontaktieren Sie unser Management-Team, um direkt zu sprechen.',
-                'it' => 'Grazie per il feedback. Ci dispiace che altri aspetti non siano stati all\'altezza. Contatta il nostro team di gestione per parlarne direttamente.',
-                'pt' => 'Obrigado pelo feedback. Lamentamos que outros aspetos não tenham estado à altura. Entre em contacto com a nossa equipa de gestão para falar diretamente.',
-                default => 'Thank you for sharing your feedback. We\'re sorry other parts fell short. Please contact our management team directly so we can follow up.',
+                'ro' => 'Vă mulțumim pentru feedback. Ne pare rău că alte aspecte nu s-au ridicat la nivelul așteptărilor.'.$contactLine,
+                'es' => 'Gracias por sus comentarios. Lamentamos que otros aspectos no hayan estado a la altura.'.$contactLine,
+                'fr' => 'Merci pour votre retour. Nous sommes désolés que d\'autres aspects n\'aient pas été à la hauteur.'.$contactLine,
+                'de' => 'Vielen Dank für Ihr Feedback. Es tut uns leid, dass andere Aspekte nicht überzeugt haben.'.$contactLine,
+                'it' => 'Grazie per il feedback. Ci dispiace che altri aspetti non siano stati all\'altezza.'.$contactLine,
+                'pt' => 'Obrigado pelo feedback. Lamentamos que outros aspetos não tenham estado à altura.'.$contactLine,
+                default => 'Thank you for sharing your feedback. We\'re sorry other parts fell short.'.$contactLine,
             };
         }
 
         return match ($languageCode) {
-            'ro' => 'Vă mulțumim pentru feedback. Ne pare rău că experiența nu s-a ridicat la nivelul așteptărilor și luăm în serios această sesizare. Vă rugăm să contactați echipa noastră de management pentru a discuta direct.',
-            'es' => 'Gracias por compartir sus comentarios. Lamentamos que la experiencia no haya cumplido con las expectativas y tomamos esta inquietud en serio. Por favor, contacte a nuestro equipo de gestión para hablar directamente.',
-            'fr' => 'Merci pour votre retour. Nous sommes désolés que l\'expérience n\'ait pas répondu aux attentes et nous prenons cette préoccupation au sérieux. Veuillez contacter notre équipe de direction pour en discuter directement.',
-            'de' => 'Vielen Dank für Ihr Feedback. Es tut uns leid, dass die Erfahrung nicht den Erwartungen entsprochen hat, und wir nehmen dieses Anliegen ernst. Bitte kontaktieren Sie unser Management-Team, um direkt zu sprechen.',
-            'it' => 'Grazie per il feedback. Ci dispiace che l\'esperienza non sia stata all\'altezza delle aspettative e prendiamo sul serio questa segnalazione. Contatta il nostro team di gestione per parlarne direttamente.',
-            'pt' => 'Obrigado pelo feedback. Lamentamos que a experiência não tenha correspondido às expectativas e levamos esta preocupação a sério. Entre em contacto com a nossa equipa de gestão para falar diretamente.',
-            default => 'Thank you for sharing your feedback. We\'re sorry your experience did not meet the standard we aim to provide, and we take concerns like this seriously. Please contact our management team directly so we can follow up.',
+            'ro' => 'Vă mulțumim pentru feedback. Ne pare rău că experiența nu s-a ridicat la nivelul așteptărilor și luăm în serios această sesizare.'.$contactLine,
+            'es' => 'Gracias por compartir sus comentarios. Lamentamos que la experiencia no haya cumplido con las expectativas y tomamos esta inquietud en serio.'.$contactLine,
+            'fr' => 'Merci pour votre retour. Nous sommes désolés que l\'expérience n\'ait pas répondu aux attentes et nous prenons cette préoccupation au sérieux.'.$contactLine,
+            'de' => 'Vielen Dank für Ihr Feedback. Es tut uns leid, dass die Erfahrung nicht den Erwartungen entsprochen hat, und wir nehmen dieses Anliegen ernst.'.$contactLine,
+            'it' => 'Grazie per il feedback. Ci dispiace che l\'esperienza non sia stata all\'altezza delle aspettative e prendiamo sul serio questa segnalazione.'.$contactLine,
+            'pt' => 'Obrigado pelo feedback. Lamentamos que a experiência não tenha correspondido às expectativas e levamos esta preocupação a sério.'.$contactLine,
+            default => 'Thank you for sharing your feedback. We\'re sorry your experience did not meet the standard we aim to provide, and we take concerns like this seriously.'.$contactLine,
+        };
+    }
+
+    /**
+     * Build a localized contact suffix for fallback drafts.
+     * Returns empty string when offline resolution is disabled.
+     */
+    private function fallbackContactSuffix(ReviewReplyGenerationInput $input): string
+    {
+        if (! filled($input->publicContactMethod)) {
+            return '';
+        }
+
+        $languageCode = str_starts_with((string) ($input->language ?? ''), 'ro') ? 'ro'
+            : (str_starts_with((string) ($input->language ?? ''), 'es') ? 'es'
+            : (str_starts_with((string) ($input->language ?? ''), 'fr') ? 'fr'
+            : (str_starts_with((string) ($input->language ?? ''), 'de') ? 'de'
+            : (str_starts_with((string) ($input->language ?? ''), 'it') ? 'it'
+            : (str_starts_with((string) ($input->language ?? ''), 'pt') ? 'pt'
+            : 'en')))));
+
+        return match ($languageCode) {
+            'ro' => ' Vă rugăm să contactați echipa noastră de management la '.$input->publicContactMethod.' pentru a discuta direct.',
+            'es' => ' Por favor, contacte a nuestro equipo de gestión en '.$input->publicContactMethod.' para hablar directamente.',
+            'fr' => ' Veuillez contacter notre équipe de direction à '.$input->publicContactMethod.' pour en discuter directement.',
+            'de' => ' Bitte kontaktieren Sie unser Management-Team unter '.$input->publicContactMethod.', um direkt zu sprechen.',
+            'it' => ' Contatta il nostro team di gestione a '.$input->publicContactMethod.' per parlarne direttamente.',
+            'pt' => ' Entre em contacto com a nossa equipa de gestão em '.$input->publicContactMethod.' para falar diretamente.',
+            default => ' Please contact our management team at '.$input->publicContactMethod.' to follow up directly.',
         };
     }
 
@@ -3459,6 +3543,10 @@ class ReviewReplyDraftService
             'ai_failed' => $generationMetadata['ai_failed'],
             'fallback_used' => $generationMetadata['fallback_used'],
             'generation_source' => $generationMetadata['generation_source'],
+            'v2_enabled' => $generationMetadata['v2_enabled'] ?? true,
+            'v2_strategy' => $generationMetadata['v2_strategy'] ?? null,
+            'v2_fallback_used' => $generationMetadata['v2_fallback_used'] ?? false,
+            'v2_generation_path' => $generationMetadata['v2_generation_path'] ?? null,
             'import_source' => $options['import_source'] ?? null,
             'generator' => $options['generator'] ?? 'central_ai_reply_service',
             'google_api_calls' => (int) ($options['google_api_calls'] ?? 0),

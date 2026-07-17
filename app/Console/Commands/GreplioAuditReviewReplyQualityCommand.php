@@ -353,8 +353,12 @@ class GreplioAuditReviewReplyQualityCommand extends Command
         if ($isNegative && filled($draft->draft_text)) {
             $lowerDraft = Str::lower((string) $draft->draft_text);
             $apologyWords = ['sorry', 'apologi', 'regret', 'fell short', 'did not meet', "didn't meet",
-                'scuze', 'ne pare rău', 'ne pare rau', 'lo siento', 'désolé', 'desole',
-                'entschuldigung', 'tut uns leid', 'ci dispiace', 'lamentamos',
+                'scuze', 'ne pare rău', 'ne pare rau', 'ne pare sincer rău',
+                'lo siento', 'lamentamos', 'désolé', 'desole', 'désolés', 'desoles',
+                'nous sommes désolés',
+                'entschuldigung', 'tut uns leid', 'ci dispiace', 'spiacenti',
+                'lamentamos', 'desculpe', 'sentimos muito',
+                'üzgünüz',
             ];
             $hasApology = false;
             foreach ($apologyWords as $word) {
@@ -372,8 +376,15 @@ class GreplioAuditReviewReplyQualityCommand extends Command
         if ($isNegative && filled($draft->draft_text)) {
             $lowerDraft = Str::lower((string) $draft->draft_text);
             $accountabilityWords = ['take this seriously', 'take your feedback seriously',
-                'not the standard', 'fell short', 'learn more', 'make this right',
-                'follow up', 'address this', 'standard we aim',
+                'not the standard', 'not the experience', 'fell short',
+                'learn more', 'make this right', 'follow up', 'address this',
+                'standard we aim', 'look into this',
+                'luăm în serios', 'vom analiza', 'tratăm cu atenție',
+                'tomamos en serio', 'revisaremos',
+                'prenons au sérieux',
+                'prendiamo sul serio',
+                'levamos a sério',
+                'ciddiye alıyoruz',
             ];
             $hasAccountability = false;
             foreach ($accountabilityWords as $word) {
