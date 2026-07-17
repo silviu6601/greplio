@@ -2950,13 +2950,13 @@ class ReviewReplyDraftService
 
         if ($input->requiresHumanEscalation) {
             return match ($languageCode) {
-                'ro' => 'Mulu021bumim cu0103 ne-au021bi adus acest lucru la cunou0219tinu021bu0103. Ceea ce descrieu021bi este serios u0219i dorim su0103 analizu0103m cu atenu021bie situau021bia, fu0103ru0103 su0103 facem presupuneri aici.',
-                'es' => 'Gracias por informarnos. Lo que describe es serio y queremos revisarlo con cuidado, sin hacer suposiciones aquu00ed.',
-                'fr' => 'Merci de nous en avoir informu00e9s. Ce que vous du00e9crivez est su00e9rieux et nous souhaitons lu2019examiner attentivement, sans tirer de conclusions ici.',
-                'de' => 'Vielen Dank, dass Sie uns darauf aufmerksam gemacht haben. Ihre Schilderung ist ernst, und wir mu00f6chten sie sorgfu00e4ltig pru00fcfen, ohne hier Annahmen zu treffen.',
-                'it' => 'Grazie per aver portato questo episodio alla nostra attenzione. Quanto descrive u00e8 serio e vogliamo esaminarlo con attenzione, senza fare supposizioni qui.',
-                'pt' => 'Obrigado por trazer isso u00e0 nossa atenu00e7u00e3o. O que descreve u00e9 su00e9rio e queremos analisar a situau00e7u00e3o com cuidado, sem fazer suposiu00e7u00f5es aqui.',
-                default => 'Thank you for bringing this to our attention. We are sorry to hear about this. What you described is serious, and we would like to review it carefully rather than make assumptions here.',
+                'ro' => 'Vă mulțumim că ne-ați adus acest lucru la cunoștință. Luăm în serios situația descrisă. Vă rugăm să contactați echipa noastră de management pentru a discuta direct.',
+                'es' => 'Gracias por informarnos sobre esto. Tomamos en serio la situación descrita. Por favor, contacte a nuestro equipo de gestión para hablar directamente.',
+                'fr' => 'Merci de nous avoir informés de cette situation. Nous prenons au sérieux ce qui a été décrit. Veuillez contacter notre équipe de direction pour en discuter directement.',
+                'de' => 'Vielen Dank, dass Sie uns darauf aufmerksam gemacht haben. Wir nehmen die beschriebene Situation ernst. Bitte kontaktieren Sie unser Management-Team, um direkt zu sprechen.',
+                'it' => 'Grazie per averci informato. Prendiamo sul serio la situazione descritta. Contatta il nostro team di gestione per parlarne direttamente.',
+                'pt' => 'Obrigado por nos informar. Levamos a sério a situação descrita. Entre em contacto com a nossa equipa de gestão para falar diretamente.',
+                default => 'Thank you for bringing this to our attention. We take the situation described seriously. Please contact our management team directly so we can follow up.',
             };
         }
 
@@ -2966,36 +2966,36 @@ class ReviewReplyDraftService
 
         if ($input->reviewMode === 'positive_written') {
             return match ($languageCode) {
-                'ro' => 'Mulu021bumim pentru feedback. Apreciem mult sprijinul dumneavoastru0103.',
-                'es' => 'Gracias por compartir sus comentarios. Los apreciamos mucho.',
-                'fr' => 'Merci pour votre avis. Nous lu2019appru00e9cions beaucoup.',
-                'de' => 'Vielen Dank fu00fcr Ihr Feedback. Wir schu00e4tzen es sehr.',
-                'it' => 'Grazie per aver condiviso il tuo feedback. Lo apprezziamo molto.',
-                'pt' => 'Obrigado por compartilhar seu feedback. Agradecemos muito.',
-                default => 'Thank you for sharing your feedback. We really appreciate it.',
+                'ro' => 'Vă mulțumim pentru feedback-ul minunat. Sperăm să vă revedem curând.',
+                'es' => 'Gracias por sus maravillosos comentarios. Esperamos darle la bienvenida de nuevo pronto.',
+                'fr' => 'Merci pour ce merveilleux retour. Nous espérons vous accueillir à nouveau bientôt.',
+                'de' => 'Vielen Dank für das wunderbare Feedback. Wir hoffen, Sie bald wieder begrüßen zu dürfen.',
+                'it' => 'Grazie per il meraviglioso feedback. Speriamo di darti il benvenuto di nuovo presto.',
+                'pt' => 'Obrigado pelo feedback maravilhoso. Esperamos recebê-lo novamente em breve.',
+                default => 'Thank you for the wonderful feedback. We hope to welcome you back soon.',
             };
         }
 
         if ($input->reviewMode === 'mixed_written') {
             return match ($languageCode) {
-                'ro' => 'Mulu021bumim pentru feedback. Ne bucuru0103m cu0103 au existat pu0103ru021bi ale vizitei care v-au plu0103cut u0219i ne pare ru0103u cu0103 alte pu0103ru021bi nu s-au ridicat la nivelul au0219teptu0103rilor.',
-                'es' => 'Gracias por compartir estos comentarios. Nos alegra que hubiera partes de la visita que disfrutu00f3 y lamentamos que otras no estuvieran a la altura.',
-                'fr' => 'Merci pour votre retour. Nous sommes heureux que certaines parties de la visite vous aient plu et du00e9solu00e9s que du2019autres aient u00e9tu00e9 du00e9cevantes.',
-                'de' => 'Vielen Dank fu00fcr Ihr Feedback. Es freut uns, dass Ihnen Teile des Besuchs gefallen haben, und es tut uns leid, dass andere Teile nicht u00fcberzeugt haben.',
-                'it' => 'Grazie per aver condiviso questo feedback. Siamo felici che alcune parti della visita siano state positive e ci dispiace che altre non siano state allu2019altezza.',
-                'pt' => 'Obrigado por compartilhar este feedback. Ficamos felizes que algumas partes da visita tenham agradado e lamentamos que outras tenham ficado abaixo das expectativas.',
-                default => 'Thank you for sharing this feedback. We\'re glad there were parts of the visit you enjoyed, and we\'re sorry other parts fell short.',
+                'ro' => 'Vă mulțumim pentru feedback. Ne pare rău că alte aspecte nu s-au ridicat la nivelul așteptărilor. Vă rugăm să contactați echipa noastră de management pentru a discuta direct.',
+                'es' => 'Gracias por sus comentarios. Lamentamos que otros aspectos no hayan estado a la altura. Por favor, contacte a nuestro equipo de gestión para hablar directamente.',
+                'fr' => 'Merci pour votre retour. Nous sommes désolés que d\'autres aspects n\'aient pas été à la hauteur. Veuillez contacter notre équipe de direction pour en discuter directement.',
+                'de' => 'Vielen Dank für Ihr Feedback. Es tut uns leid, dass andere Aspekte nicht überzeugt haben. Bitte kontaktieren Sie unser Management-Team, um direkt zu sprechen.',
+                'it' => 'Grazie per il feedback. Ci dispiace che altri aspetti non siano stati all\'altezza. Contatta il nostro team di gestione per parlarne direttamente.',
+                'pt' => 'Obrigado pelo feedback. Lamentamos que outros aspetos não tenham estado à altura. Entre em contacto com a nossa equipa de gestão para falar diretamente.',
+                default => 'Thank you for sharing your feedback. We\'re sorry other parts fell short. Please contact our management team directly so we can follow up.',
             };
         }
 
         return match ($languageCode) {
-            'ro' => 'Mulu021bumim pentru feedback. Ne pare ru0103u cu0103 experienu021ba nu s-a ridicat la nivelul au0219teptu0103rilor u0219i am aprecia ocazia su0103 u00eenu021belegem mai bine ce s-a u00eentu00e2mplat.',
-            'es' => 'Gracias por compartir estos comentarios. Lamentamos que la experiencia no haya cumplido con las expectativas y agradeceru00edamos la oportunidad de revisarlo directamente.',
-            'fr' => 'Merci pour votre retour. Nous sommes du00e9solu00e9s que lu2019expu00e9rience nu2019ait pas ru00e9pondu aux attentes et appru00e9cierions lu2019occasion de lu2019examiner directement.',
-            'de' => 'Vielen Dank fu00fcr Ihr Feedback. Es tut uns leid, dass die Erfahrung nicht den Erwartungen entsprochen hat, und wir wu00fcrden dies gern direkt pru00fcfen.',
-            'it' => 'Grazie per il feedback. Ci dispiace che l\'esperienza non sia stata all\'altezza delle aspettative e apprezzeremmo l\'occasione di verificarla direttamente.',
-            'pt' => 'Obrigado pelo feedback. Lamentamos que a experiu00eancia nu00e3o tenha correspondido u00e0s expectativas e gostaru00edamos de analisar o ocorrido diretamente.',
-            default => 'Thank you for sharing this feedback. We\'re sorry the experience did not meet expectations and would appreciate the chance to review it directly.',
+            'ro' => 'Vă mulțumim pentru feedback. Ne pare rău că experiența nu s-a ridicat la nivelul așteptărilor și luăm în serios această sesizare. Vă rugăm să contactați echipa noastră de management pentru a discuta direct.',
+            'es' => 'Gracias por compartir sus comentarios. Lamentamos que la experiencia no haya cumplido con las expectativas y tomamos esta inquietud en serio. Por favor, contacte a nuestro equipo de gestión para hablar directamente.',
+            'fr' => 'Merci pour votre retour. Nous sommes désolés que l\'expérience n\'ait pas répondu aux attentes et nous prenons cette préoccupation au sérieux. Veuillez contacter notre équipe de direction pour en discuter directement.',
+            'de' => 'Vielen Dank für Ihr Feedback. Es tut uns leid, dass die Erfahrung nicht den Erwartungen entsprochen hat, und wir nehmen dieses Anliegen ernst. Bitte kontaktieren Sie unser Management-Team, um direkt zu sprechen.',
+            'it' => 'Grazie per il feedback. Ci dispiace che l\'esperienza non sia stata all\'altezza delle aspettative e prendiamo sul serio questa segnalazione. Contatta il nostro team di gestione per parlarne direttamente.',
+            'pt' => 'Obrigado pelo feedback. Lamentamos que a experiência não tenha correspondido às expectativas e levamos esta preocupação a sério. Entre em contacto com a nossa equipa de gestão para falar diretamente.',
+            default => 'Thank you for sharing your feedback. We\'re sorry your experience did not meet the standard we aim to provide, and we take concerns like this seriously. Please contact our management team directly so we can follow up.',
         };
     }
 

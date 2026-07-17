@@ -176,12 +176,11 @@ class AiReplySettingsTest extends FeatureTest
         $this->assertFalse($draft->metadata['fallback_used']);
         Http::assertSent(function (Request $request): bool {
             $data = $request->data();
-            $safeInput = json_decode($data['input'], true, flags: JSON_THROW_ON_ERROR);
+            $input = (string) $data['input'];
 
             $this->assertSame('gpt-5-mini', $data['model']);
-            $this->assertArrayNotHasKey('safe_input', $safeInput);
-            $this->assertSame('Great coffee.', data_get($safeInput, 'review_text'));
-            $this->assertStringNotContainsString(AiReplySetting::SEO_STRICT_GROUNDED, json_encode($safeInput, JSON_THROW_ON_ERROR));
+            $this->assertStringContainsString('Great coffee.', $input);
+            $this->assertStringNotContainsString(AiReplySetting::SEO_STRICT_GROUNDED, $input);
 
             return true;
         });
@@ -310,11 +309,10 @@ class AiReplySettingsTest extends FeatureTest
         $this->assertSame('tenant', $draft->metadata['ai_reply_setting_source']);
         Http::assertSent(function (Request $request): bool {
             $data = $request->data();
-            $safeInput = json_decode($data['input'], true, flags: JSON_THROW_ON_ERROR);
+            $input = (string) $data['input'];
 
-            $this->assertArrayNotHasKey('safe_input', $safeInput);
-            $this->assertSame('Great visit.', data_get($safeInput, 'review_text'));
-            $this->assertStringNotContainsString(AiReplySetting::SEO_STRICT_GROUNDED, json_encode($safeInput, JSON_THROW_ON_ERROR));
+            $this->assertStringContainsString('Great visit.', $input);
+            $this->assertStringNotContainsString(AiReplySetting::SEO_STRICT_GROUNDED, $input);
 
             return true;
         });
