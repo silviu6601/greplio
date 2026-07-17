@@ -315,7 +315,7 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        // V2 deterministic: uses V2 fallback factory with generic positive template
+        // Deterministic: uses rule-based fallback with generic positive template
         $this->assertStringContainsString('thank you', strtolower($draft->draft_text));
         $this->assertStringNotContainsString('sorry', strtolower($draft->draft_text));
         $this->assertStringNotContainsString('service', strtolower($draft->draft_text));

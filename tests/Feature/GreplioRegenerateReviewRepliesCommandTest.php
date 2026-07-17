@@ -884,8 +884,8 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
             'review_analysis_result_id' => $analysis->id,
             'status' => ReviewReplyDraftStatus::PENDING_REVIEW,
             'draft_text' => "Thank you for the kind review. We're glad you enjoyed your experience.",
-            'source' => 'openai_v2',
-            'generator_slug' => 'openai_v2',
+            'source' => 'openai',
+            'generator_slug' => 'openai',
             'metadata' => [
                 'ai_attempted' => true,
             ],
@@ -895,8 +895,8 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
     private function failedDraft(int $tenantId, int $locationId, string $reason, array $draftOverrides = []): ReviewReplyDraft
     {
         return $this->lowQualityDraft($tenantId, $locationId, array_merge([
-            'source' => 'rule_based_v1',
-            'generator_slug' => 'rule_based_v1',
+            'source' => 'rule_based',
+            'generator_slug' => 'rule_based',
             'metadata' => [
                 'ai_attempted' => true,
                 'ai_failed' => true,

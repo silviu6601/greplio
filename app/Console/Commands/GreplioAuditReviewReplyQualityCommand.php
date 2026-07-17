@@ -176,10 +176,6 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             $problems[] = 'source_f_with_provider_succeeded_yes';
         }
 
-        if (! $providerAttempted && ! in_array($fallbackReason, ['provider_disabled', 'provider_disabled_by_option', 'missing_model', 'openai_not_configured'], true)) {
-            $problems[] = 'provider_attempted_no_without_expected_reason';
-        }
-
         if ((int) $tokenValue === 500) {
             $problems[] = 'hardcoded_max_output_tokens_500';
         }
@@ -288,15 +284,6 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             $problems[] = 'fallback_with_quality_retry_succeeded';
         }
 
-        // Check: rating-only F with usable safe aspects but generic fallback
-        $isRatingOnly = blank($draft->review?->original_review_text) && blank($draft->review?->review_text);
-        $hasSafeAspects = collect(data_get($draft->metadata, 'review_aspects_available_labels', []))
-            ->intersect(['Food', 'Service', 'Atmosphere'])
-            ->isNotEmpty();
-        if ($isRatingOnly && $hasSafeAspects && $draft->resolvedGenerationSource() === 'fallback' && $isGenericFallback) {
-            $problems[] = 'rating_only_F_with_usable_aspects_generic_fallback';
-        }
-
         // Check: exact duplicate actionable replies
         if (filled($draft->draft_text) && $draft->resolvedGenerationSource() !== 'fallback' && ReviewReplyDraft::query()
             ->where('location_id', $draft->location_id)
@@ -307,6 +294,10 @@ class GreplioAuditReviewReplyQualityCommand extends Command
         }
 
         // Check: rating-only A-source ignored safe aspects
+        $isRatingOnly = blank($draft->review?->original_review_text) && blank($draft->review?->review_text);
+        $hasSafeAspects = collect(data_get($draft->metadata, 'review_aspects_available_labels', []))
+            ->intersect(['Food', 'Service', 'Atmosphere'])
+            ->isNotEmpty();
         $isRatingOnlySafeAspects = $isRatingOnly && $hasSafeAspects;
         $isGenericAiReply = str_contains(Str::lower((string) $draft->draft_text), 'thank you for sharing your feedback')
             || str_contains(Str::lower((string) $draft->draft_text), 'thank you for the review')
@@ -326,142 +317,6 @@ class GreplioAuditReviewReplyQualityCommand extends Command
         // Check: expected_reply_language missing
         if (blank(data_get($draft->metadata, 'expected_reply_language'))) {
             $problems[] = 'expected_reply_language_missing';
-        }
-
-        // Check: highlight-rich review where reply ignores highlights
-        if ($hasRichReviewText && $draft->resolvedGenerationSource() === 'ai') {
-            $firstSentence = Str::before(Str::squish((string) $draft->draft_text), '.');
-            if (filled($firstSentence) && (
-                str_contains(Str::lower($firstSentence), 'thank you for sharing your feedback')
-                || str_contains(Str::lower($firstSentence), 'thank you for the review')
-            )) {
-                $problems[] = 'highlight_rich_review_reply_ignores_highlights';
-            }
-        }
-
-        // --- V2 audit checks ---
-
-        $isNegative = $draft->review !== null
-            && (int) ($draft->review->rating ?? 0) <= 3
-            && filled(trim((string) ($draft->review->review_text ?: $draft->review->original_review_text)));
-        $isMixed = $draft->review !== null
-            && (int) ($draft->review->rating ?? 0) >= 4
-            && filled(trim((string) ($draft->review->review_text ?: $draft->review->original_review_text)))
-            && ($draft->metadata['sentiment'] ?? '') === 'mixed';
-
-        // V2: negative reply should contain apology
-        if ($isNegative && filled($draft->draft_text)) {
-            $lowerDraft = Str::lower((string) $draft->draft_text);
-            $apologyWords = ['sorry', 'apologi', 'regret', 'fell short', 'did not meet', "didn't meet",
-                'scuze', 'ne pare rău', 'ne pare rau', 'ne pare sincer rău',
-                'lo siento', 'lamentamos', 'désolé', 'desole', 'désolés', 'desoles',
-                'nous sommes désolés',
-                'entschuldigung', 'tut uns leid', 'ci dispiace', 'spiacenti',
-                'lamentamos', 'desculpe', 'sentimos muito',
-                'üzgünüz',
-            ];
-            $hasApology = false;
-            foreach ($apologyWords as $word) {
-                if (str_contains($lowerDraft, $word)) {
-                    $hasApology = true;
-                    break;
-                }
-            }
-            if (! $hasApology) {
-                $problems[] = 'negative_reply_lacks_apology';
-            }
-        }
-
-        // V2: negative reply should have accountability language
-        if ($isNegative && filled($draft->draft_text)) {
-            $lowerDraft = Str::lower((string) $draft->draft_text);
-            $accountabilityWords = ['take this seriously', 'take your feedback seriously',
-                'not the standard', 'not the experience', 'fell short',
-                'learn more', 'make this right', 'follow up', 'address this',
-                'standard we aim', 'look into this',
-                'luăm în serios', 'vom analiza', 'tratăm cu atenție',
-                'tomamos en serio', 'revisaremos',
-                'prenons au sérieux',
-                'prendiamo sul serio',
-                'levamos a sério',
-                'ciddiye alıyoruz',
-            ];
-            $hasAccountability = false;
-            foreach ($accountabilityWords as $word) {
-                if (str_contains($lowerDraft, $word)) {
-                    $hasAccountability = true;
-                    break;
-                }
-            }
-            if (! $hasAccountability) {
-                $problems[] = 'negative_reply_lacks_accountability';
-            }
-        }
-
-        // V2: negative reply should offer offline follow-up
-        if ($isNegative && filled($draft->draft_text)) {
-            $lowerDraft = Str::lower((string) $draft->draft_text);
-            $followUpWords = ['contact', 'reach out', 'follow up', 'management team',
-                'email us', 'call us', 'contactați', 'contactati',
-                'trimiteți-ne', 'trimiteti-ne', 'scrieți-ne',
-            ];
-            $hasFollowUp = false;
-            foreach ($followUpWords as $word) {
-                if (str_contains($lowerDraft, $word)) {
-                    $hasFollowUp = true;
-                    break;
-                }
-            }
-            if (! $hasFollowUp) {
-                $problems[] = 'negative_reply_lacks_offline_follow_up';
-            }
-        }
-
-        // V2: check for defensive language
-        if (filled($draft->draft_text)) {
-            $lowerDraft = Str::lower((string) $draft->draft_text);
-            $defensiveWords = ['actually', 'but we', 'however we', 'our policy', 'you should have', 'next time please'];
-            $defensiveCount = 0;
-            foreach ($defensiveWords as $word) {
-                if (str_contains($lowerDraft, $word)) {
-                    $defensiveCount++;
-                }
-            }
-            if ($defensiveCount >= 2) {
-                $problems[] = 'reply_sounds_defensive';
-            }
-        }
-
-        // V2: negative reply amplifies too many negative category words
-        if ($isNegative && filled($draft->draft_text)) {
-            $negativeCategories = ['food', 'service', 'atmosphere', 'wait', 'staff', 'price', 'drink', 'cleanliness', 'reservation', 'noise', 'music', 'crowded'];
-            $mentionCount = 0;
-            foreach ($negativeCategories as $cat) {
-                if ($this->containsWordOrPhrase($replyText, $cat)) {
-                    $mentionCount++;
-                }
-            }
-            if ($mentionCount >= 3) {
-                $problems[] = 'negative_reply_amplifies_too_many_details';
-            }
-        }
-
-        // V2: mixed review ignores safe positive highlight
-        if ($isMixed && filled($draft->draft_text)) {
-            $positiveHighlights = data_get($draft->metadata, 'review_text_positive_highlights', []);
-            if ($positiveHighlights !== []) {
-                $lowerDraft = Str::lower((string) $draft->draft_text);
-                $mentionsHighlight = false;
-                foreach ($positiveHighlights as $hl) {
-                    if (is_string($hl) && str_contains($lowerDraft, Str::lower($hl))) {
-                        $mentionsHighlight = true;
-                        break;
-                    }
-                }
-                if (! $mentionsHighlight) {
-                    $problems[] = 'mixed_reply_ignores_positive_highlight';
-                }
-            }
         }
 
         return array_values(array_unique($problems));

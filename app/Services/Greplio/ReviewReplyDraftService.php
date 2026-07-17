@@ -22,8 +22,6 @@ use App\Services\Greplio\ReviewReplies\OpenAiReviewReplyGenerationException;
 use App\Services\Greplio\ReviewReplies\ReviewReplyGenerationInput;
 use App\Services\Greplio\ReviewReplies\ReviewReplyGenerationResult;
 use App\Services\Greplio\ReviewReplies\ReviewReplyGeneratorResolver;
-use App\Services\Greplio\ReviewReplies\V2\ReviewReplyFallbackFactoryV2;
-use App\Services\Greplio\ReviewReplies\V2\ReviewReplyStrategyV2;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -171,10 +169,6 @@ class ReviewReplyDraftService
             'provider' => $generationResult->provider,
             'model' => $generationResult->model,
             'prompt_version' => $generationResult->promptVersion,
-            'v2_strategy' => $generation['v2_strategy']->intent ?? null,
-            'v2_enabled' => true,
-            'v2_fallback_used' => (bool) ($generation['v2_fallback_used'] ?? false),
-            'v2_generation_path' => $generation['v2_generation_path'] ?? null,
             'fallback_used' => (bool) $generationMetadata['fallback_used'],
             'ai_attempted' => (bool) $generationMetadata['ai_attempted'],
             'provider_attempted' => (bool) $generationMetadata['provider_attempted'],
@@ -752,19 +746,9 @@ class ReviewReplyDraftService
     {
         $input = $this->generationInput($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $aiReplySettings);
 
-        $v2Strategy = ReviewReplyStrategyV2::fromReview(
-            review: $review,
-            analysisResult: $analysisResult,
-            reviewTextHighlightsPositive: $input->reviewTextHighlights['positive'] ?? [],
-            reviewTextHighlightsImprovement: $input->reviewTextHighlights['improvement'] ?? [],
-            reviewAspects: $input->reviewAspects,
-            hasThirdPartyOrViral: $input->requiresHumanEscalation,
-        );
-
-        $isRatingOnlyDeterministic = $input->isRatingOnly && ! (bool) config('services.greplio.ai_rating_only_enabled', false);
-
         $preflightFailureReason = $this->aiPreflightFailureReason($input, $aiReplySettings, $options);
         $provider = $this->resolveGenerator($options, $aiReplySettings, $preflightFailureReason);
+        $isRatingOnlyDeterministic = $input->isRatingOnly && ! (bool) config('services.greplio.ai_rating_only_enabled', false);
         $providerAttempted = $preflightFailureReason === null && ! $isRatingOnlyDeterministic;
         $aiAttempted = $providerAttempted;
         $providerSucceeded = false;
@@ -772,11 +756,9 @@ class ReviewReplyDraftService
         $ratingOnlySafetyRetryUsed = false;
         $ratingOnlyRepetitionRetryUsed = false;
         $ratingOnlyLocalVariantUsed = false;
-        $v2FallbackUsed = false;
-        $v2GenerationPath = $isRatingOnlyDeterministic ? 'deterministic_rating_only' : 'openai';
         $providerRejectedReason = null;
         $firstProviderRejectedReason = null;
-        $finalSelectionReason = $isRatingOnlyDeterministic ? 'deterministic_rating_only_v2' : 'provider_generated';
+        $finalSelectionReason = $isRatingOnlyDeterministic ? 'deterministic_rating_only' : 'provider_generated';
         $languageQualityFlags = $this->emptyLanguageQualityFlags();
         $qualityRetrySucceeded = false;
         $failureDiagnostics = $this->safeFailureDiagnostics(null);
@@ -793,21 +775,14 @@ class ReviewReplyDraftService
         }
 
         if ($isRatingOnlyDeterministic) {
-            $fallbackFactory = app(ReviewReplyFallbackFactoryV2::class);
-            $language = $input->language ?? $input->originalLanguage ?? 'en';
-            $contactEmail = $aiReplySettings->offlineResolutionEnabled ? $aiReplySettings->replyContactEmail : null;
-            $contactPhone = null;
-            $contactLabel = $aiReplySettings->replyContactLabel;
-
-            $draftText = $fallbackFactory->build($v2Strategy, $language, $contactEmail, $contactPhone, $contactLabel);
-            $v2FallbackUsed = true;
-            $v2GenerationPath = 'deterministic_rating_only';
+            $draftText = $this->ratingOnlyFallbackVariant($input);
+            $finalSelectionReason = 'deterministic_rating_only';
 
             $result = new ReviewReplyGenerationResult(
                 draftText: $draftText,
-                provider: 'greplio_v2',
+                provider: 'rule_based',
                 model: null,
-                promptVersion: 'v2-deterministic',
+                promptVersion: 'simple-v1',
                 safetyFlags: ['manual_approval_required'],
                 metadata: ['max_output_tokens' => null, 'attempts' => 1],
             );
@@ -970,7 +945,7 @@ class ReviewReplyDraftService
         } // End of if ($isRatingOnlyDeterministic) / else block
 
         // Enforce retry invariants: if source is fallback/not provider_succeeded, quality_retry_succeeded must be false
-        if ($v2FallbackUsed || ! $providerSucceeded) {
+        if (! $providerSucceeded) {
             $qualityRetrySucceeded = false;
         }
 
@@ -979,9 +954,6 @@ class ReviewReplyDraftService
 
         return [
             'draft_text' => $draftText,
-            'v2_strategy' => $v2Strategy,
-            'v2_fallback_used' => $v2FallbackUsed,
-            'v2_generation_path' => $v2GenerationPath,
             'result' => $result,
             'metadata' => [
                 'ai_attempted' => $aiAttempted,
@@ -990,10 +962,6 @@ class ReviewReplyDraftService
                 'ai_failed' => false,
                 'fallback_used' => $fallbackUsed,
                 'generation_source' => $providerSucceeded ? 'ai' : 'fallback',
-                'v2_enabled' => true,
-                'v2_strategy' => $v2Strategy->intent,
-                'v2_fallback_used' => $v2FallbackUsed,
-                'v2_generation_path' => $v2GenerationPath,
                 'failure_reason' => null,
                 'fallback_reason' => $ratingOnlyLocalVariantUsed
                     ? ($failureDiagnostics['failure_reason']
@@ -3543,10 +3511,6 @@ class ReviewReplyDraftService
             'ai_failed' => $generationMetadata['ai_failed'],
             'fallback_used' => $generationMetadata['fallback_used'],
             'generation_source' => $generationMetadata['generation_source'],
-            'v2_enabled' => $generationMetadata['v2_enabled'] ?? true,
-            'v2_strategy' => $generationMetadata['v2_strategy'] ?? null,
-            'v2_fallback_used' => $generationMetadata['v2_fallback_used'] ?? false,
-            'v2_generation_path' => $generationMetadata['v2_generation_path'] ?? null,
             'import_source' => $options['import_source'] ?? null,
             'generator' => $options['generator'] ?? 'central_ai_reply_service',
             'google_api_calls' => (int) ($options['google_api_calls'] ?? 0),

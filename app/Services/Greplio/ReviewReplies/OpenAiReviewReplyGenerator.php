@@ -3,8 +3,6 @@
 namespace App\Services\Greplio\ReviewReplies;
 
 use App\Services\Greplio\ReviewReplies\Contracts\ReviewReplyGeneratorInterface;
-use App\Services\Greplio\ReviewReplies\V2\ReviewReplyPromptBuilderV2;
-use App\Services\Greplio\ReviewReplies\V2\ReviewReplyStrategyV2;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -16,12 +14,11 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 {
     public function __construct(
         private OpenAiReviewReplyDiagnostics $diagnostics,
-        private ReviewReplyPromptBuilderV2 $promptBuilder,
     ) {}
 
     public function providerSlug(): string
     {
-        return 'openai_v2';
+        return 'openai';
     }
 
     public function isConfigured(?string $modelOverride = null): bool
@@ -38,7 +35,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
         $startedAt = microtime(true);
         $model = (string) ($input->aiReplyModel ?: $this->diagnostics->model());
-        $promptVersion = (string) ($input->aiPromptVersion ?: config('services.greplio.ai_reply_prompt_version', 'v1'));
+        $promptVersion = 'simple-v1';
         $maxOutputTokens = $input->aiMaxOutputTokens;
         $reasoningEffort = $this->reasoningEffort($input);
         $timeout = $this->timeout();
@@ -173,17 +170,78 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         );
     }
 
-    private function systemPrompt(ReviewReplyGenerationInput $input): string
+    private function buildSystemPrompt(ReviewReplyGenerationInput $input): string
     {
-        $strategy = $this->buildStrategy($input);
+        $businessName = $input->businessName ?: $input->locationName ?: 'the business';
 
-        $prompt = $this->promptBuilder->systemPrompt($input, $strategy);
+        $prompt = "You write public Google review reply suggestions for {$businessName}.\n";
+        $prompt .= "Sound human, calm, warm, and professional.\n";
+        $prompt .= "Reply in the same language as the review.\n";
+        $prompt .= "Do not invent facts, dishes, drinks, wait times, prices, or staff names.\n";
+        $prompt .= "For negative reviews, do not repeat all negative details; acknowledge broadly.\n";
+        $prompt .= "Do not argue, sound defensive, or blame the customer.\n";
+        $prompt .= "Do not mention compensation, incentives, refunds, or changing/removing the review.\n";
+        $prompt .= "Do not mention internal risk scores, AI, or provider/debug wording.\n";
+        $prompt .= "Keep it concise and natural. Avoid paragraphs longer than 3 sentences.\n";
+        $prompt .= "Return only the reply text.\n";
+
+        if (filled($input->brandVoiceTone)) {
+            $prompt .= "\nTone guidance: {$input->brandVoiceTone}\n";
+        }
 
         if (filled($input->rewriteInstruction)) {
-            $prompt .= "\n\nCorrection task: {$input->rewriteInstruction}";
+            $prompt .= "\nCorrection task: {$input->rewriteInstruction}\n";
         }
 
         return $prompt;
+    }
+
+    private function buildUserPrompt(ReviewReplyGenerationInput $input): string
+    {
+        $reviewText = $input->textUsedForReply ?: ($input->reviewText ?: '');
+        $parts = [];
+
+        if ($reviewText !== '') {
+            $parts[] = "REVIEW TEXT:\n{$reviewText}";
+        }
+
+        if ($input->rating !== null) {
+            $parts[] = "RATING: {$input->rating}/5";
+        }
+
+        $strategyHint = $this->strategyHint($input);
+        if ($strategyHint !== '') {
+            $parts[] = "REPLY STYLE: {$strategyHint}";
+        }
+
+        $contactEmail = $input->publicContactMethod;
+        if (filled($contactEmail)) {
+            $parts[] = "If a private follow-up is appropriate, you may include: {$contactEmail}";
+        } else {
+            $parts[] = 'If a private follow-up is appropriate, say "please contact our management team directly."';
+        }
+
+        return implode("\n\n", $parts);
+    }
+
+    private function strategyHint(ReviewReplyGenerationInput $input): string
+    {
+        $rating = (int) ($input->rating ?? 0);
+        $sentiment = $input->sentiment ?? '';
+
+        if ($input->requiresHumanEscalation) {
+            return 'This is a sensitive concern. Be calm, careful, non-defensive. Use neutral language like "the situation you described." Do not admit facts or repeat specifics.';
+        }
+
+        if ($sentiment === 'negative' || $rating <= 2) {
+            return 'The reviewer had a negative experience. Thank them sincerely, apologize, and acknowledge the concern broadly. Do not list every complaint. Offer a path to follow up privately.';
+        }
+
+        if ($rating === 3 || $sentiment === 'mixed') {
+            return 'The reviewer had mixed feedback. Thank them, mention a positive if there is one, apologize broadly for what fell short. Keep it balanced.';
+        }
+
+        return 'The reviewer had a positive experience. Thank them warmly. Mention 1-2 highlights if naturally present. Keep it concise and human.';
     }
 
     private function timeout(): int
@@ -210,162 +268,6 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         return in_array($effort, ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'], true)
             ? $effort
             : 'low';
-    }
-
-    private function buildStrategy(ReviewReplyGenerationInput $input): ReviewReplyStrategyV2
-    {
-        // This builder has no Review model access, so we construct strategy from input fields only.
-        $rating = (int) ($input->rating ?? 0);
-        $hasText = filled($input->textUsedForReply ?: $input->reviewText);
-        $positiveHighlights = $input->reviewTextHighlights['positive'] ?? [];
-        $improvementHighlights = $input->reviewTextHighlights['improvement'] ?? [];
-        $hasThirdPartyOrViral = $input->requiresHumanEscalation
-            && $input->escalationReason !== null
-            && str_contains((string) $input->escalationReason, 'third_party');
-
-        if (! $hasText) {
-            $intent = $rating >= 4
-                ? ReviewReplyStrategyV2::INTENT_RATING_ONLY_POSITIVE
-                : ReviewReplyStrategyV2::INTENT_RATING_ONLY_CONCERN;
-
-            return new ReviewReplyStrategyV2(
-                intent: $intent,
-                isRatingOnly: true,
-                isNegative: $rating <= 3,
-                isMixed: false,
-                isPositive: $rating >= 4,
-                safePositiveHighlights: $this->safePositiveAspectLabels($input->reviewAspects),
-                broadIssueCategories: $rating <= 2 ? $this->improvementAspectLabels($input->reviewAspects) : [],
-                riskFlags: $input->riskLevel !== null && in_array($input->riskLevel, ['high', 'critical'], true) ? [$input->riskLevel.'_risk'] : [],
-                hasThirdPartyOrViral: false,
-            );
-        }
-
-        if ($hasThirdPartyOrViral) {
-            return new ReviewReplyStrategyV2(
-                intent: $rating <= 2 ? ReviewReplyStrategyV2::INTENT_SERIOUS_HOLDING : ReviewReplyStrategyV2::INTENT_NEGATIVE_RESOLUTION,
-                isRatingOnly: false,
-                isNegative: true,
-                isMixed: false,
-                isPositive: false,
-                safePositiveHighlights: [],
-                broadIssueCategories: $this->complaintCategoryLabels($input),
-                riskFlags: $input->riskLevel !== null && in_array($input->riskLevel, ['high', 'critical'], true) ? [$input->riskLevel.'_risk'] : [],
-                hasThirdPartyOrViral: true,
-            );
-        }
-
-        if ($rating <= 3) {
-            return new ReviewReplyStrategyV2(
-                intent: ReviewReplyStrategyV2::INTENT_NEGATIVE_RESOLUTION,
-                isRatingOnly: false,
-                isNegative: true,
-                isMixed: false,
-                isPositive: false,
-                safePositiveHighlights: $this->safePositiveAspectLabels($input->reviewAspects),
-                broadIssueCategories: $this->complaintCategoryLabels($input),
-                riskFlags: $input->riskLevel !== null && in_array($input->riskLevel, ['high', 'critical'], true) ? [$input->riskLevel.'_risk'] : [],
-                hasThirdPartyOrViral: false,
-            );
-        }
-
-        $sentiment = $input->sentiment ?? '';
-        $hasComplaints = ! empty($input->complaintCategories) || $improvementHighlights !== [];
-        $hasPraise = ! empty($input->praiseCategories) || $positiveHighlights !== [];
-        $isMixed = $sentiment === 'mixed' || ($hasComplaints && $hasPraise);
-
-        if ($isMixed) {
-            return new ReviewReplyStrategyV2(
-                intent: ReviewReplyStrategyV2::INTENT_MIXED_ACCOUNTABILITY,
-                isRatingOnly: false,
-                isNegative: false,
-                isMixed: true,
-                isPositive: false,
-                safePositiveHighlights: $this->mergePositiveHighlights($input->reviewAspects, $positiveHighlights),
-                broadIssueCategories: $this->complaintCategoryLabels($input),
-                riskFlags: [],
-                hasThirdPartyOrViral: false,
-            );
-        }
-
-        return new ReviewReplyStrategyV2(
-            intent: ReviewReplyStrategyV2::INTENT_POSITIVE_THANKS,
-            isRatingOnly: false,
-            isNegative: false,
-            isMixed: false,
-            isPositive: true,
-            safePositiveHighlights: $this->mergePositiveHighlights($input->reviewAspects, $positiveHighlights),
-            broadIssueCategories: [],
-            riskFlags: [],
-            hasThirdPartyOrViral: false,
-        );
-    }
-
-    /**
-     * @param  array<int, array{label: string, value: int|string}>  $aspects
-     * @return array<int, string>
-     */
-    private function safePositiveAspectLabels(array $aspects): array
-    {
-        $labels = [];
-        foreach ($aspects as $aspect) {
-            $value = is_numeric($aspect['value'] ?? null) ? (int) $aspect['value'] : 0;
-            $label = is_string($aspect['label'] ?? null) ? trim((string) $aspect['label']) : '';
-            if ($label !== '' && $value >= 4) {
-                $labels[] = $label;
-            }
-        }
-
-        return array_values(array_unique($labels));
-    }
-
-    /**
-     * @param  array<int, array{label: string, value: int|string}>  $aspects
-     * @return array<int, string>
-     */
-    private function improvementAspectLabels(array $aspects): array
-    {
-        $labels = [];
-        foreach ($aspects as $aspect) {
-            $value = is_numeric($aspect['value'] ?? null) ? (int) $aspect['value'] : 0;
-            $label = is_string($aspect['label'] ?? null) ? trim((string) $aspect['label']) : '';
-            if ($label !== '' && $value <= 3) {
-                $labels[] = $label;
-            }
-        }
-
-        return array_values(array_unique($labels));
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function complaintCategoryLabels(ReviewReplyGenerationInput $input): array
-    {
-        return array_values(array_unique(array_map(
-            fn (string $c): string => str_replace('_', ' ', $c),
-            $input->complaintCategories,
-        )));
-    }
-
-    /**
-     * @param  array<int, array{label: string, value: int|string}>  $aspects
-     * @param  array<int, string>  $textHighlights
-     * @return array<int, string>
-     */
-    private function mergePositiveHighlights(array $aspects, array $textHighlights): array
-    {
-        return array_values(array_unique(array_merge(
-            $this->safePositiveAspectLabels($aspects),
-            $textHighlights,
-        )));
-    }
-
-    private function userPrompt(ReviewReplyGenerationInput $input): string
-    {
-        $strategy = $this->buildStrategy($input);
-
-        return $this->promptBuilder->userPrompt($input, $strategy);
     }
 
     /**
@@ -601,8 +503,8 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             $attemptsUsed = $attempt;
             $requestData = [
                 'model' => $model,
-                'instructions' => $this->systemPrompt($input),
-                'input' => $this->userPrompt($input),
+                'instructions' => $this->buildSystemPrompt($input),
+                'input' => $this->buildUserPrompt($input),
                 'reasoning' => [
                     'effort' => $reasoningEffort,
                 ],
