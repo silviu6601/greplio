@@ -3265,7 +3265,9 @@ class ReviewReplyDraftService
         $tenantBatchReplies = $this->generatedRepliesByTenant[$tenantKey] ?? [];
         $recentReplies = [...$input->recentReplyHistory, ...$locationBatchReplies, ...$tenantBatchReplies];
 
-        if ($safeFoodLabels !== []) {
+        // For low-rating rating-only reviews, do not mention specific aspect categories
+        // (Food/Service/Atmosphere) since there is no review text to ground them.
+        if ($safeFoodLabels !== [] && ! $isLowRating) {
             $labelList = $this->joinNaturalDetails($this->localizedAspectLabels(array_values($safeFoodLabels), $languageCode), $languageCode);
             if ($labelList !== null) {
                 $aspectVariants = $this->aspectAwareFallbackVariants($languageCode, $rating, $labelList, $isLowRating);

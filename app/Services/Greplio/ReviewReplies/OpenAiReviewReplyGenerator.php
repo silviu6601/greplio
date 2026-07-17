@@ -177,13 +177,15 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         $prompt = "You write public Google review reply suggestions for {$businessName}.\n";
         $prompt .= "Sound human, calm, warm, and professional.\n";
         $prompt .= "Reply in the same language as the review.\n";
-        $prompt .= "Do not invent facts, dishes, drinks, wait times, prices, or staff names.\n";
-        $prompt .= "For negative reviews, do not repeat all negative details; acknowledge broadly.\n";
+        $prompt .= "Do not invent facts, dishes, drinks, wait times, prices, staff names, or visit details.\n";
+        $prompt .= "Do not convert 'nice place' or 'the place' into atmosphere, ambiance, or vibe unless the review uses those words.\n";
+        $prompt .= "For negative reviews, acknowledge broadly but naturally; do not repeat every negative detail.\n";
         $prompt .= "Do not argue, sound defensive, or blame the customer.\n";
         $prompt .= "Do not mention compensation, incentives, refunds, or changing/removing the review.\n";
         $prompt .= "Do not mention internal risk scores, AI, or provider/debug wording.\n";
         $prompt .= "Keep it concise and natural. Avoid paragraphs longer than 3 sentences.\n";
-        $prompt .= "Return only the reply text.\n";
+        $prompt .= "Vary your openings. Avoid stock phrases and the same thank-you then restate then invite-back skeleton.\n";
+        $prompt .= "Return only the reply text. Do not add any prefix or explanation.\n";
 
         if (filled($input->brandVoiceTone)) {
             $prompt .= "\nTone guidance: {$input->brandVoiceTone}\n";

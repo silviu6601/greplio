@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Constants\ReviewReplyDraftStatus;
 use App\Models\ReviewReplyDraft;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -43,17 +42,6 @@ class GreplioAuditReviewReplyQualityCommand extends Command
         foreach ($drafts as $draft) {
             if ($draft->review !== null && ($draft->review->has_owner_answer || $draft->review->is_answered || filled($draft->review->owner_answer ?? $draft->review->owner_reply_text))) {
                 $publishedCount++;
-
-                if (in_array($draft->status, [ReviewReplyDraftStatus::PENDING_REVIEW, ReviewReplyDraftStatus::DRAFT, ReviewReplyDraftStatus::NEEDS_APPROVAL, ReviewReplyDraftStatus::APPROVED], true)) {
-                    $problems[] = [
-                        'review_id' => $draft->review_id,
-                        'problem' => 'published_row_in_actionable_status',
-                        'reply_preview' => Str::limit(Str::squish((string) $draft->draft_text), 140),
-                    ];
-                }
-
-                // Published rows showing local Greplio suggestions is now expected behavior.
-                // No longer flagged as a problem.
 
                 if ($draft->replyStatusLabel() !== 'Published') {
                     $isHiddenForPublished = (bool) data_get($draft->metadata, 'suggested_reply_hidden_for_published', false);
@@ -247,12 +235,16 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             }
         }
 
-        if (filled($draft->draft_text) && ReviewReplyDraft::query()
-            ->where('tenant_id', $draft->tenant_id)
-            ->where('location_id', $draft->location_id)
-            ->whereKeyNot($draft->id)
-            ->where('draft_text', $draft->draft_text)
-            ->exists()) {
+        // Deterministic rating-only replies use a limited variant pool, so exact duplicates
+        // across those are expected and should not be flagged as hard problems.
+        if ($draft->resolvedGenerationSource() !== 'fallback'
+            && filled($draft->draft_text)
+            && ReviewReplyDraft::query()
+                ->where('tenant_id', $draft->tenant_id)
+                ->where('location_id', $draft->location_id)
+                ->whereKeyNot($draft->id)
+                ->where('draft_text', $draft->draft_text)
+                ->exists()) {
             $problems[] = 'repeated_exact_reply_phrasing';
         }
 

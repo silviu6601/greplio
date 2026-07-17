@@ -2311,7 +2311,11 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $preview = app(ReviewReplyDraftService::class)->previewDraftForReview($review);
 
         $draftText = $preview['draft_text'];
-        $this->assertStringContainsString('sorry', strtolower($draftText), 'Fallback should contain apology language');
+        // Low-rating rating-only fallback must use broad text without specific aspects.
+        $this->assertStringNotContainsStringIgnoringCase('food', $draftText);
+        $this->assertStringNotContainsStringIgnoringCase('service', $draftText);
+        $this->assertStringNotContainsStringIgnoringCase('atmosphere', $draftText);
+        $this->assertStringContainsStringIgnoringCase('rating', $draftText);
         $this->assertSame('fallback', $preview['generation_source']);
     }
 
@@ -2579,7 +2583,10 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertNotNull($draft);
         $this->assertSame('fallback', $draft->resolvedGenerationSource());
-        $this->assertStringContainsString('rău', strtolower($draft->draft_text));
+        // Low-rating rating-only fallback must use broad text; do not mention specific aspects.
+        $this->assertStringNotContainsStringIgnoringCase('mâncare', $draft->draft_text);
+        $this->assertStringNotContainsStringIgnoringCase('servire', $draft->draft_text);
+        $this->assertStringNotContainsStringIgnoringCase('atmosfer', $draft->draft_text);
     }
 
     public function test_rating_only_locale_fallback_mentions_safe_aspects(): void
@@ -2613,7 +2620,10 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createDraftForReview($review);
 
         $this->assertNotNull($draft);
-        $this->assertStringContainsString('rău', strtolower($draft->draft_text));
+        // Low-rating rating-only fallback must use broad text; do not mention specific aspects.
+        $this->assertStringNotContainsStringIgnoringCase('mâncare', $draft->draft_text);
+        $this->assertStringNotContainsStringIgnoringCase('servire', $draft->draft_text);
+        $this->assertStringNotContainsStringIgnoringCase('atmosfer', $draft->draft_text);
     }
 
     public function test_english_aspect_aware_fallback_uses_the_article(): void
@@ -2647,7 +2657,11 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createDraftForReview($review);
 
         $this->assertNotNull($draft);
-        $this->assertStringContainsString('sorry', strtolower($draft->draft_text));
+        // Low-rating rating-only fallback must use broad text; do not mention specific aspects.
+        $this->assertStringNotContainsStringIgnoringCase('food', $draft->draft_text);
+        $this->assertStringNotContainsStringIgnoringCase('service', $draft->draft_text);
+        $this->assertStringNotContainsStringIgnoringCase('atmosphere', $draft->draft_text);
+        $this->assertStringContainsStringIgnoringCase('rating', $draft->draft_text);
     }
 
     public function test_duplicate_reply_across_locations_is_detected(): void
