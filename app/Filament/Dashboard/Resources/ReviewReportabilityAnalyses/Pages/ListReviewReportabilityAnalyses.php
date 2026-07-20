@@ -2,7 +2,6 @@
 
 namespace App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages;
 
-use App\Constants\GoogleReviewReportCategory;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
@@ -33,6 +32,30 @@ class ListReviewReportabilityAnalyses extends ListRecords
             'threshold' => $threshold,
             'usesFallbackPolicyPack' => $snapshot['policy_source_status'] === 'static_fallback',
         ]);
+    }
+
+    public function getDefaultActiveTab(): string
+    {
+        $query = static::getResource()::getEloquentQuery();
+
+        if ($query->clone()->whereIn('status', [ReviewReportabilityStatus::LIKELY_REPORTABLE, ReviewReportabilityStatus::POSSIBLY_REPORTABLE])->exists()) {
+            return 'best_candidates';
+        }
+
+        if ($query->clone()->where('status', ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW)->exists()) {
+            return 'possible';
+        }
+
+        if ($query->clone()->whereIn('status', [
+            ReviewReportabilityStatus::NOT_REPORTABLE,
+            ReviewReportabilityStatus::UNLIKELY_REPORTABLE,
+            ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE,
+            ReviewReportabilityStatus::NOT_CHECKED,
+        ])->exists()) {
+            return 'unlikely';
+        }
+
+        return 'all';
     }
 
     protected function getHeaderActions(): array
@@ -138,23 +161,21 @@ class ListReviewReportabilityAnalyses extends ListRecords
     public function getTabs(): array
     {
         return [
-            'report_candidates' => Tab::make(__('Report candidates'))
+            'best_candidates' => Tab::make(__('Best candidates'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', [
                     ReviewReportabilityStatus::LIKELY_REPORTABLE,
                     ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
                 ])),
-            'needs_review' => Tab::make(__('Needs review'))
-                ->modifyQueryUsing(fn (Builder $query): Builder => $this->applyNeedsReviewScope($query)),
-            'likely_reportable' => Tab::make(__('Report now'))
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', ReviewReportabilityStatus::LIKELY_REPORTABLE)),
-            'possibly_reportable' => Tab::make(__('Inspect before reporting'))
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', ReviewReportabilityStatus::POSSIBLY_REPORTABLE)),
-            'human_review' => Tab::make(__('Inspect'))
+            'possible' => Tab::make(__('Possible'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query
-                    ->where('status', ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW)
-                    ->whereIn('recommended_policy_category', array_keys(GoogleReviewReportCategory::options()))),
-            'not_reportable' => Tab::make(__('Not reportable'))
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', [ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::UNLIKELY_REPORTABLE])),
+                    ->where('status', ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW)),
+            'unlikely' => Tab::make(__('Unlikely'))
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', [
+                    ReviewReportabilityStatus::NOT_REPORTABLE,
+                    ReviewReportabilityStatus::UNLIKELY_REPORTABLE,
+                    ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE,
+                    ReviewReportabilityStatus::NOT_CHECKED,
+                ])),
             'reported_manually' => Tab::make(__('Reported manually'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereNotNull('manually_reported_at')),
             'resolved_dismissed' => Tab::make(__('Resolved / dismissed'))
@@ -164,16 +185,5 @@ class ListReviewReportabilityAnalyses extends ListRecords
                 ])),
             'all' => Tab::make(__('All')),
         ];
-    }
-
-    private function applyNeedsReviewScope(Builder $query): Builder
-    {
-        return $query
-            ->whereNull('manually_reported_at')
-            ->whereNotIn('report_status', [ReviewReportStatus::REPORTED_MANUALLY, ReviewReportStatus::REMOVED, ReviewReportStatus::NO_ACTION])
-            ->whereIn('status', [
-                ReviewReportabilityStatus::NOT_CHECKED,
-                ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE,
-            ]);
     }
 }

@@ -99,10 +99,15 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->firstCustomerEvidenceSnippet()),
                 TextColumn::make('report_success_chance')
                     ->label(__('Report chance'))
-                    ->tooltip(__('Report chance is an estimate, not a guarantee.'))
+                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->reportChanceLabel().' — '.__('score :score/100', ['score' => $record->reportChanceScore()]))
                     ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->reportSuccessChanceLabel())
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->reportChanceLabel())
                     ->color(fn (ReviewReportabilityAnalysis $record): string => self::reportChanceColor($record->reportSuccessChance())),
+                TextColumn::make('report_chance_score')
+                    ->label(__('Score'))
+                    ->tooltip(__('Estimated report success chance (1–100).'))
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->reportChanceScore().'/100')
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('confidence_score', $direction)),
                 TextColumn::make('recommended_google_reason')
                     ->label(__('Category Description'))
                     ->tooltip(__('Description of the Google report category that may apply.'))
@@ -261,8 +266,8 @@ class ReviewReportabilityAnalysisResource extends Resource
             ])
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->orderByRaw("CASE status WHEN 'likely_reportable' THEN 1 WHEN 'possibly_reportable' THEN 2 ELSE 3 END"))
             ->defaultSort('confidence_score', 'desc')
-            ->emptyStateHeading(__('No strong Google-reportable reviews found.'))
-            ->emptyStateDescription(__('These reviews may need a public response, but they do not clearly match Google’s report categories.'));
+            ->emptyStateHeading(__('No strong report candidates found.'))
+            ->emptyStateDescription(__('We still analyzed your reviews below. Low and very-low chance reviews are shown so you can decide whether to inspect them or focus on a public response.'));
     }
 
     private static function bulkAnalyze(Collection $records, ReviewReportabilityService $service, bool $force): void
@@ -811,9 +816,8 @@ class ReviewReportabilityAnalysisResource extends Resource
         return match ($state) {
             ReviewReportSuccessChance::HIGH => 'success',
             ReviewReportSuccessChance::MEDIUM => 'warning',
-            ReviewReportSuccessChance::LOW,
-            ReviewReportSuccessChance::VERY_LOW,
-            ReviewReportSuccessChance::NONE => 'gray',
+            ReviewReportSuccessChance::LOW => 'info',
+            ReviewReportSuccessChance::VERY_LOW => 'gray',
             default => 'gray',
         };
     }
@@ -832,7 +836,7 @@ class ReviewReportabilityAnalysisResource extends Resource
     {
         return response()->streamDownload(function () use ($records): void {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['location', 'rating', 'status', 'category', 'report_success_chance', 'google_reason', 'report_status', 'analyzed_at']);
+            fputcsv($handle, ['location', 'rating', 'status', 'category', 'report_chance_label', 'report_chance_score', 'report_recommendation', 'visible_queue', 'evidence_summary', 'google_reason', 'report_status', 'analyzed_at']);
 
             foreach ($records as $record) {
                 if ($record->tenant_id !== Filament::getTenant()->id) {
@@ -844,7 +848,11 @@ class ReviewReportabilityAnalysisResource extends Resource
                     $record->rating,
                     $record->status,
                     $record->googleReportCategoryLabel(),
-                    $record->reportSuccessChanceLabel(),
+                    $record->reportChanceLabel(),
+                    $record->reportChanceScore(),
+                    $record->reportRecommendation(),
+                    $record->visibleQueue(),
+                    $record->evidenceSummary(),
                     $record->recommended_google_reason,
                     $record->report_status,
                     $record->created_at?->toISOString(),

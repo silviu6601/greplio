@@ -433,7 +433,7 @@ class ReviewReportabilityService
         $isCustomerDispute = $this->containsCustomerDispute($this->normalizedReviewText($review));
 
         if ($category !== null && ! $gate['passed']) {
-            $status = $isRatingOnly ? ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE : ReviewReportabilityStatus::NOT_REPORTABLE;
+            $status = ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW;
             $category = null;
             $suggestedReportNote = null;
             $evidence = $isCustomerDispute
@@ -456,7 +456,9 @@ class ReviewReportabilityService
             $metadata['reportability_guardrail_reason'] = 'No Google report category was proposed.';
         }
 
-        if ($category === null && $status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW) {
+        $gateRejected = (bool) ($metadata['category_gate_rejected'] ?? false);
+
+        if ($category === null && $status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && ! $gateRejected) {
             $status = $this->fallbackStatusWithoutValidCategory($review);
         }
 
@@ -497,7 +499,7 @@ class ReviewReportabilityService
         $confidenceLevel = $this->safeString($analysis['confidence_level'] ?? null);
 
         if ($category === null) {
-            $confidenceLevel = null;
+            $confidenceLevel = $gateRejected ? 'low' : null;
         } elseif ($status === ReviewReportabilityStatus::LIKELY_REPORTABLE) {
             $confidenceLevel = 'high';
             $confidenceScore = max(70, $confidenceScore);
@@ -510,18 +512,31 @@ class ReviewReportabilityService
             $category !== null && $status === ReviewReportabilityStatus::LIKELY_REPORTABLE => ReviewReportSuccessChance::HIGH,
             $category !== null && $status === ReviewReportabilityStatus::POSSIBLY_REPORTABLE => ReviewReportSuccessChance::MEDIUM,
             $category !== null => ReviewReportSuccessChance::LOW,
+            $gateRejected && $isCustomerDispute => ReviewReportSuccessChance::VERY_LOW,
+            $gateRejected => ReviewReportSuccessChance::LOW,
             $isCustomerDispute => ReviewReportSuccessChance::VERY_LOW,
-            default => ReviewReportSuccessChance::NONE,
+            default => ReviewReportSuccessChance::VERY_LOW,
         };
 
         $metadata['report_success_chance'] = $reportSuccessChance;
 
+        // Customer-facing score (1–100) derived from chance tier + confidence.
+        $metadata['report_chance_score'] = ReviewReportSuccessChance::customerScore(
+            $reportSuccessChance,
+            $confidenceScore
+        );
+
         if ($isRatingOnly) {
             $metadata['recommended_action'] = (int) $review->rating <= $this->approvalThresholdForReview($review)
                 ? 'Review before replying'
-                : 'No report action';
+                 : 'No report action';
             $metadata['owner_internal_note'] = 'Rating-only review; no visible Google policy evidence.';
             $metadata['no_matching_google_category_reason'] = 'Rating-only review; no visible Google policy evidence.';
+            // Rating-only low-star: pin score to 5–15.
+            if ((int) $review->rating <= $this->approvalThresholdForReview($review)) {
+                $metadata['report_chance_score'] = min(15, max(5, (int) $review->rating * 3));
+                $metadata['report_success_chance'] = ReviewReportSuccessChance::VERY_LOW;
+            }
         } elseif ($category === null && $isCustomerDispute) {
             $metadata['owner_internal_note'] = 'Customer dispute/allegation, but no visible Google report-category violation.';
             $metadata['recommended_action'] = 'Respond normally or dismiss from reportability review';

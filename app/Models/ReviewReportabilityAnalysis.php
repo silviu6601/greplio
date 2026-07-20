@@ -160,11 +160,16 @@ class ReviewReportabilityAnalysis extends Model
 
         $hasCategory = $this->validGoogleReportCategory() !== null;
         $gatePassed = (bool) ($this->metadata['category_gate_passed'] ?? false);
+        $gateRejected = (bool) ($this->metadata['category_gate_rejected'] ?? false);
         $hasEvidence = $this->firstCustomerEvidenceSnippet() !== self::FALLBACK_EVIDENCE;
         $hasReportNote = filled($this->suggested_report_note);
 
         if (! $hasCategory || ! $gatePassed || ! $hasEvidence || ! $hasReportNote) {
-            return ReviewReportSuccessChance::NONE;
+            if ($gateRejected && ! $gatePassed) {
+                return ReviewReportSuccessChance::LOW;
+            }
+
+            return ReviewReportSuccessChance::VERY_LOW;
         }
 
         return match ($this->status) {
@@ -176,7 +181,101 @@ class ReviewReportabilityAnalysis extends Model
 
     public function reportSuccessChanceLabel(): string
     {
-        return ReviewReportSuccessChance::options()[$this->reportSuccessChance()];
+        return ReviewReportSuccessChance::customerLabel($this->reportSuccessChance());
+    }
+
+    /**
+     * Customer-facing label — never returns None.
+     */
+    public function reportChanceLabel(): string
+    {
+        return ReviewReportSuccessChance::customerLabel($this->reportSuccessChance());
+    }
+
+    /**
+     * Customer-facing score (1–100).
+     */
+    public function reportChanceScore(): int
+    {
+        $stored = $this->metadata['report_chance_score'] ?? null;
+
+        if (is_int($stored) && $stored >= 1 && $stored <= 100) {
+            return $stored;
+        }
+
+        return ReviewReportSuccessChance::customerScore(
+            $this->reportSuccessChance(),
+            $this->confidence_score
+        );
+    }
+
+    /**
+     * Customer-facing recommendation.
+     */
+    public function reportRecommendation(): string
+    {
+        return ReviewReportSuccessChance::customerRecommendation($this->reportSuccessChance());
+    }
+
+    /**
+     * Which queue/tab this analysis falls into for customer display.
+     * Returns 'best_candidates', 'possible', 'unlikely', or 'manual'.
+     */
+    public function visibleQueue(): string
+    {
+        if ($this->manually_reported_at !== null || $this->report_status === ReviewReportStatus::REPORTED_MANUALLY) {
+            return 'reported_manually';
+        }
+
+        if (in_array($this->report_status, [ReviewReportStatus::REMOVED, ReviewReportStatus::NO_ACTION], true)) {
+            return 'resolved_dismissed';
+        }
+
+        $chance = $this->reportSuccessChance();
+
+        if (in_array($chance, [ReviewReportSuccessChance::HIGH, ReviewReportSuccessChance::MEDIUM], true)) {
+            return 'best_candidates';
+        }
+
+        if ($chance === ReviewReportSuccessChance::LOW) {
+            return 'possible';
+        }
+
+        return 'unlikely';
+    }
+
+    /**
+     * Whether this analysis should appear in the default (first) tab.
+     */
+    public function shouldShowInDefaultQueue(): bool
+    {
+        return in_array($this->visibleQueue(), ['best_candidates', 'possible', 'unlikely'], true);
+    }
+
+    /**
+     * One-line evidence summary for export/audit.
+     */
+    public function evidenceSummary(): string
+    {
+        return str($this->firstCustomerEvidenceSnippet())->limit(120)->toString();
+    }
+
+    /**
+     * Policy source label for export/audit.
+     */
+    public function policySource(): string
+    {
+        return (string) ($this->metadata['policy_source_status'] ?? 'unknown');
+    }
+
+    /**
+     * Policy cache status for export/audit.
+     */
+    public function policyCacheStatus(): string
+    {
+        $status = (string) ($this->metadata['policy_source_status'] ?? 'unknown');
+
+        return $status === 'static_fallback' ? 'Fallback pack' : 'Live cached';
     }
 
     public function reportChanceGuardrail(): string
