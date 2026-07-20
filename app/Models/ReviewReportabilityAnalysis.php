@@ -75,6 +75,19 @@ class ReviewReportabilityAnalysis extends Model
         'not_reportable_negative_experience',
     ];
 
+    private const STOP_WORDS = [
+        'a', 'an', 'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
+        'of', 'with', 'from', 'by', 'as', 'is', 'are', 'was', 'were', 'be',
+        'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will',
+        'would', 'could', 'should', 'may', 'might', 'can', 'shall', 'you',
+        'your', 'yours', 'we', 'our', 'ours', 'they', 'them', 'their', 'it',
+        'its', 'he', 'she', 'him', 'her', 'his', 'hers', 'me', 'my', 'mine',
+        'us', 'i', 'not', 'no', 'so', 'if', 'than', 'then', 'also', 'very',
+        'just', 'now', 'here', 'there', 'when', 'where', 'how', 'all', 'this',
+        'that', 'these', 'those', 'am', 'too', 'up', 'down', 'out', 'off',
+        'over', 'about', 'into', 'some', 'any', 'each', 'every',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -373,7 +386,15 @@ class ReviewReportabilityAnalysis extends Model
     {
         $words = str_word_count($text, 1);
 
-        return count($words) >= 8 && max(array_count_values($words)) >= 4;
+        $meaningful = array_filter($words, function (string $word): bool {
+            return ! in_array(strtolower($word), self::STOP_WORDS, true) && strlen($word) > 1;
+        });
+
+        if (count($meaningful) < 4) {
+            return false;
+        }
+
+        return max(array_count_values($meaningful)) >= 4;
     }
 
     /**

@@ -181,6 +181,120 @@ class GreplioReportableReviewsTest extends FeatureTest
         $this->assertSame('unlikely', $unlikely->visibleQueue());
     }
 
+    public function test_food_service_complaint_maps_to_not_helpful(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 2,
+                'review_text' => 'The food was cold and the service was terrible.',
+            ])->id,
+            'rating' => 2,
+        ]);
+
+        $this->assertSame('not_helpful', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_reservation_wait_time_complaint_maps_to_not_helpful(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'We had a reservation but still waited 45 minutes for a table.',
+            ])->id,
+            'rating' => 1,
+        ]);
+
+        $this->assertSame('not_helpful', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_rating_only_maps_to_not_helpful(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => '',
+            ])->id,
+            'rating' => 1,
+        ]);
+
+        $this->assertSame('not_helpful', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_gibberish_repetitive_maps_to_low_quality_information(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'bad bad bad bad bad bad bad bad',
+            ])->id,
+            'rating' => 1,
+        ]);
+
+        $this->assertSame('low_quality_information', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Low quality information', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_off_topic_maps_to_low_quality_information(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'This is the wrong business. I was talking about somewhere else.',
+            ])->id,
+            'rating' => 1,
+        ]);
+
+        $this->assertSame('low_quality_information', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Low quality information', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_ads_promotional_maps_to_low_quality_information(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 5,
+                'review_text' => 'Check out my restaurant instead! Use my promo code for a discount.',
+            ])->id,
+            'rating' => 5,
+        ]);
+
+        $this->assertSame('low_quality_information', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Low quality information', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
     public function test_score_varies_by_scenario(): void
     {
         $tenant = $this->createTenant();
