@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Constants\ReviewReportabilityStatus;
 use App\Models\ReviewReportabilityAnalysis;
+use App\Models\Tenant;
 use App\Services\Greplio\AiReplySettingsResolver;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -42,10 +43,10 @@ class GreplioExportReportableReviewsCommand extends Command
         }
 
         $query = ReviewReportabilityAnalysis::query()
-           ->with(['review', 'location'])
-           ->where('tenant_id', $tenantId)
+            ->with(['review', 'location'])
+            ->where('tenant_id', $tenantId)
             ->when(! (bool) $this->option('all'), fn ($query) => $query->where('rating', '<=', $this->tenantThreshold($tenantId)))
-           ->when(filled($this->option('status')), fn ($query) => $query->where('status', (string) $this->option('status')))
+            ->when(filled($this->option('status')), fn ($query) => $query->where('status', (string) $this->option('status')))
             ->orderByDesc('id');
 
         $analyses = (bool) $this->option('all')
@@ -169,6 +170,7 @@ class GreplioExportReportableReviewsCommand extends Command
             'invalid_category_normalized' => (bool) ($metadata['invalid_category_normalized'] ?? false),
             'category_gate_rejected' => (bool) ($metadata['category_gate_rejected'] ?? false),
             'rejected_category' => $metadata['rejected_category'] ?? null,
+            'analyzer_suggested_google_category' => $metadata['analyzer_suggested_google_category'] ?? $metadata['rejected_category'] ?? null,
             'rejected_category_reason' => $metadata['rejected_category_reason'] ?? null,
             'category_gate_passed' => (bool) ($metadata['category_gate_passed'] ?? false),
             'reportability_guardrail_reason' => $metadata['reportability_guardrail_reason'] ?? null,
@@ -202,7 +204,7 @@ class GreplioExportReportableReviewsCommand extends Command
 
     private function tenantThreshold(int $tenantId): int
     {
-        $tenant = \App\Models\Tenant::query()->find($tenantId);
+        $tenant = Tenant::query()->find($tenantId);
 
         if ($tenant === null) {
             return 3;
@@ -211,7 +213,7 @@ class GreplioExportReportableReviewsCommand extends Command
         return app(AiReplySettingsResolver::class)->resolve($tenant)->requireApprovalForRatingLte ?? 3;
     }
 
-   private function thresholdForAnalysis(ReviewReportabilityAnalysis $analysis): int
+    private function thresholdForAnalysis(ReviewReportabilityAnalysis $analysis): int
     {
         if ($analysis->relationLoaded('tenant') && $analysis->tenant !== null) {
             return app(AiReplySettingsResolver::class)->resolve($analysis->tenant)->requireApprovalForRatingLte ?? 3;

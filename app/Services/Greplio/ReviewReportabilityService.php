@@ -26,6 +26,19 @@ class ReviewReportabilityService
 {
     private const VERSION = 'v1';
 
+    private const STOP_WORDS = [
+        'a', 'an', 'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
+        'of', 'with', 'from', 'by', 'as', 'is', 'are', 'was', 'were', 'be',
+        'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will',
+        'would', 'could', 'should', 'may', 'might', 'can', 'shall', 'you',
+        'your', 'yours', 'we', 'our', 'ours', 'they', 'them', 'their', 'it',
+        'its', 'he', 'she', 'him', 'her', 'his', 'hers', 'me', 'my', 'mine',
+        'us', 'i', 'not', 'no', 'so', 'if', 'than', 'then', 'also', 'very',
+        'just', 'now', 'here', 'there', 'when', 'where', 'how', 'all', 'this',
+        'that', 'these', 'those', 'am', 'too', 'up', 'down', 'out', 'off',
+        'over', 'about', 'into', 'some', 'any', 'each', 'every',
+    ];
+
     public function __construct(
         private GoogleReviewPolicySourceService $policySourceService,
         private ReviewOriginalUrlService $reviewOriginalUrlService,
@@ -317,7 +330,15 @@ class ReviewReportabilityService
     {
         $words = str_word_count($text, 1);
 
-        return count($words) >= 8 && max(array_count_values($words)) >= 4;
+        $meaningful = array_filter($words, function (string $word): bool {
+            return ! in_array(strtolower($word), self::STOP_WORDS, true) && strlen($word) > 1;
+        });
+
+        if (count($meaningful) < 4) {
+            return false;
+        }
+
+        return max(array_count_values($meaningful)) >= 4;
     }
 
     /**
@@ -441,6 +462,7 @@ class ReviewReportabilityService
                 'category_gate_rejected' => true,
                 'category_gate_passed' => false,
                 'rejected_category' => $proposedCategory,
+                'analyzer_suggested_google_category' => $proposedCategory,
                 'rejected_category_reason' => $gate['reason'],
                 'reportability_guardrail_reason' => $gate['reason'],
             ]);
@@ -512,6 +534,7 @@ class ReviewReportabilityService
             $category !== null && $status === ReviewReportabilityStatus::LIKELY_REPORTABLE => ReviewReportSuccessChance::HIGH,
             $category !== null && $status === ReviewReportabilityStatus::POSSIBLY_REPORTABLE => ReviewReportSuccessChance::MEDIUM,
             $category !== null => ReviewReportSuccessChance::LOW,
+            $gateRejected && $proposedCategory === GoogleReviewReportCategory::LOW_QUALITY_INFORMATION && ! $isCustomerDispute => ReviewReportSuccessChance::VERY_LOW,
             $gateRejected && $isCustomerDispute => ReviewReportSuccessChance::VERY_LOW,
             $gateRejected => ReviewReportSuccessChance::LOW,
             $isCustomerDispute => ReviewReportSuccessChance::VERY_LOW,
@@ -875,10 +898,10 @@ class ReviewReportabilityService
 
         if ($proposedCategory === 'low_quality_information') {
             if ($isCustomerDispute) {
-                return ['The review describes a customer experience. Google usually does not remove reviews only because the business disputes the experience.'];
+                return ['Mostly a customer experience dispute. The closest Google category is Not helpful; inspect only if the review contains false, abusive, private, or off-topic content.'];
             }
 
-            return ['The review is coherent and describes a customer experience, not low-quality or off-topic content.'];
+            return ['Mostly a customer experience complaint. The closest Google category is Not helpful, but Google may reject it unless the content clearly violates policy.'];
         }
 
         if ($isCustomerDispute) {
@@ -967,7 +990,7 @@ class ReviewReportabilityService
         }
 
         // Gate rejected but analyzer proposed something
-        if ($gateRejected && $proposedCategory !== null) {
+        if ($gateRejected && $proposedCategory !== null && $proposedCategory !== GoogleReviewReportCategory::LOW_QUALITY_INFORMATION) {
             return $proposedCategory;
         }
 

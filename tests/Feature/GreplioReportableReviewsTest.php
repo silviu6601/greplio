@@ -316,4 +316,176 @@ class GreplioReportableReviewsTest extends FeatureTest
         $this->assertLessThanOrEqual(25, $veryLow->reportChanceScore());
         $this->assertNotEquals($low->reportChanceScore(), $veryLow->reportChanceScore());
     }
+
+    public function test_low_quality_gate_rejected_maps_to_not_helpful(): void
+    {
+        // When analyzer suggests low_quality_information but gate rejects it
+        // (customer experience), bestMatchingGoogleCategory should be Not helpful
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 2,
+                'review_text' => 'The food was cold and the service was terrible.',
+            ])->id,
+            'rating' => 2,
+            'recommended_policy_category' => null, // nullified by gate
+            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'metadata' => [
+                'category_gate_rejected' => true,
+                'rejected_category' => 'low_quality_information',
+                'rejected_category_reason' => 'The review is coherent and describes a customer experience.',
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+                'report_chance_score' => 15,
+            ],
+        ]);
+
+        $this->assertSame('not_helpful', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_low_quality_gate_rejected_evidence_does_not_contradict_category(): void
+    {
+        // When gate rejects low_quality for customer experience reasons,
+        // evidence should not say "not low-quality" while showing Low quality category
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'The service was slow.',
+            ])->id,
+            'rating' => 1,
+            'recommended_policy_category' => null,
+            'evidence_snippets' => [
+                'Mostly a customer experience complaint. The closest Google category is Not helpful, but Google may reject it unless the content clearly violates policy.',
+            ],
+            'metadata' => [
+                'category_gate_rejected' => true,
+                'rejected_category' => 'low_quality_information',
+                'best_matching_google_category' => GoogleReviewReportCategory::NOT_HELPFUL,
+                'category_match_strength' => 'weak',
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+                'report_chance_score' => 15,
+            ],
+        ]);
+
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+        $this->assertNotSame('Low quality information', $analysis->bestMatchingGoogleCategoryLabel());
+        $this->assertStringNotContainsString('low-quality', $analysis->evidenceSummary());
+    }
+
+    public function test_reservation_complaint_best_category_is_not_helpful(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'We waited an hour even with a reservation.',
+            ])->id,
+            'rating' => 1,
+            'metadata' => [
+                'best_matching_google_category' => GoogleReviewReportCategory::NOT_HELPFUL,
+                'category_match_strength' => 'very_weak',
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+                'report_chance_score' => 15,
+            ],
+        ]);
+
+        $this->assertSame('not_helpful', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_real_gibberish_still_maps_to_low_quality(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'asdf qwerty gibberish random nonsense',
+            ])->id,
+            'rating' => 1,
+        ]);
+
+        $this->assertSame('low_quality_information', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Low quality information', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_real_repetitive_non_stop_word_content_maps_to_low_quality(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'bad bad bad bad terrible terrible terrible terrible',
+            ])->id,
+            'rating' => 1,
+        ]);
+
+        $this->assertSame('low_quality_information', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Low quality information', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_export_includes_category_diagnostics(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        // Simulate the full pipeline: analyzer suggested low_quality, gate rejected, best = not_helpful
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'The food was cold and service slow.',
+            ])->id,
+            'rating' => 1,
+            'recommended_policy_category' => null, // gate nullified it
+            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'confidence_score' => 15,
+            'metadata' => [
+                'category_gate_rejected' => true,
+                'category_gate_passed' => false,
+                'rejected_category' => 'low_quality_information',
+                'rejected_category_reason' => 'The review is coherent and describes a customer experience.',
+                'analyzer_suggested_google_category' => 'low_quality_information',
+                'best_matching_google_category' => GoogleReviewReportCategory::NOT_HELPFUL,
+                'category_match_strength' => 'weak',
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+                'report_chance_score' => 15,
+            ],
+        ]);
+
+        // All customer-facing category methods should be consistent
+        $this->assertSame('not_helpful', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+        $this->assertNull($analysis->confirmedGoogleReportCategoryLabel());
+        $this->assertSame('Very low', $analysis->reportChanceLabel());
+        $this->assertNotNull($analysis->visibleQueue());
+
+        // Export diagnostics should be present
+        $metadata = $analysis->metadata;
+        $this->assertTrue((bool) ($metadata['category_gate_rejected'] ?? false));
+        $this->assertSame('low_quality_information', $metadata['rejected_category'] ?? null);
+        $this->assertSame('not_helpful', $metadata['best_matching_google_category'] ?? null);
+        $this->assertSame('low_quality_information', $metadata['analyzer_suggested_google_category'] ?? null);
+    }
 }
