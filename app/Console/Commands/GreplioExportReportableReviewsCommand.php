@@ -56,7 +56,13 @@ class GreplioExportReportableReviewsCommand extends Command
         $counts = array_fill_keys([
             'total_exported', 'likely_reportable', 'possibly_reportable', 'human_review', 'not_reportable',
             'needs_review', 'no_matching_google_category', 'valid_google_category', 'invalid_category_normalized',
+            'confirmed_google_category_count', 'no_confirmed_google_category_count',
+            'best_matching_category_counts', 'category_match_strength_counts',
+            'report_chance_label_counts',
         ], 0);
+        $bestCategoryCounts = [];
+        $matchStrengthCounts = [];
+        $chanceLabelCounts = [];
         $policyStatuses = [];
         $models = [];
         $wroteHeader = false;
@@ -78,7 +84,15 @@ class GreplioExportReportableReviewsCommand extends Command
             $counts['total_exported']++;
             $counts[$this->summaryStatusKey($analysis->status)]++;
             $counts[$analysis->validGoogleReportCategory() === null ? 'no_matching_google_category' : 'valid_google_category']++;
+            $counts[$analysis->validGoogleReportCategory() !== null && ($analysis->metadata['category_gate_passed'] ?? false)
+                ? 'confirmed_google_category_count' : 'no_confirmed_google_category_count']++;
             $counts['invalid_category_normalized'] += (bool) ($analysis->metadata['invalid_category_normalized'] ?? false) ? 1 : 0;
+            $bestCat = $analysis->bestMatchingGoogleCategoryLabel();
+            $bestCategoryCounts[$bestCat] = ($bestCategoryCounts[$bestCat] ?? 0) + 1;
+            $matchStr = $analysis->categoryMatchStrengthLabel();
+            $matchStrengthCounts[$matchStr] = ($matchStrengthCounts[$matchStr] ?? 0) + 1;
+            $chanceLabel = $analysis->reportChanceLabel();
+            $chanceLabelCounts[$chanceLabel] = ($chanceLabelCounts[$chanceLabel] ?? 0) + 1;
             $policyStatus = (string) ($analysis->metadata['policy_source_status'] ?? 'unknown');
             $policyStatuses[$policyStatus] = ($policyStatuses[$policyStatus] ?? 0) + 1;
             $model = (string) ($analysis->metadata['model'] ?? 'unknown');
@@ -88,7 +102,15 @@ class GreplioExportReportableReviewsCommand extends Command
         fclose($handle);
 
         foreach ($counts as $key => $count) {
-            $this->line($key.': '.$count);
+            if ($key === 'best_matching_category_counts') {
+                $this->line('best_matching_category_counts: '.json_encode($bestCategoryCounts, JSON_UNESCAPED_SLASHES));
+            } elseif ($key === 'category_match_strength_counts') {
+                $this->line('category_match_strength_counts: '.json_encode($matchStrengthCounts, JSON_UNESCAPED_SLASHES));
+            } elseif ($key === 'report_chance_label_counts') {
+                $this->line('report_chance_label_counts: '.json_encode($chanceLabelCounts, JSON_UNESCAPED_SLASHES));
+            } else {
+                $this->line($key.': '.$count);
+            }
         }
         $this->line('policy_cache_status_counts: '.json_encode($policyStatuses, JSON_UNESCAPED_SLASHES));
         $this->line('model_values_observed: '.json_encode($models, JSON_UNESCAPED_SLASHES));
@@ -124,7 +146,7 @@ class GreplioExportReportableReviewsCommand extends Command
             'report_status' => $analysis->status,
             'report_status_label' => $this->statusLabel($analysis->status),
             'google_report_category' => $category,
-            'google_report_category_label' => $analysis->googleReportCategoryLabel(),
+            'google_report_category_label' => $analysis->confirmedGoogleReportCategoryLabel(),
             'valid_google_report_category' => $category !== null,
             'suggested_report_category_label' => $analysis->suggestedReportCategoryLabel(),
             'suggested_report_category_confidence' => $analysis->suggestedReportCategoryConfidence(),
@@ -157,7 +179,7 @@ class GreplioExportReportableReviewsCommand extends Command
             'policy_cache_status' => $metadata['policy_source_status'] ?? null,
             'reportability_rating_threshold' => $this->thresholdForAnalysis($analysis),
             'above_reportability_threshold' => (int) $analysis->rating > $this->thresholdForAnalysis($analysis),
-            'threshold_source' => $this->thresholdForAnalysis($analysis) === 3 ? 'default' : 'brand_voice_settings',
+            'threshold_source' => $this->thresholdSourceForAnalysis($analysis),
             'policy_source' => $analysis->policySource(),
             'policy_checked_at' => $metadata['policy_last_checked_at'] ?? null,
             'policy_category_version' => $metadata['policy_category_version'] ?? $analysis->policy_source_version,
@@ -215,10 +237,19 @@ class GreplioExportReportableReviewsCommand extends Command
 
     private function thresholdForAnalysis(ReviewReportabilityAnalysis $analysis): int
     {
-        if ($analysis->relationLoaded('tenant') && $analysis->tenant !== null) {
-            return app(AiReplySettingsResolver::class)->resolve($analysis->tenant)->requireApprovalForRatingLte ?? 3;
+        return $this->tenantThreshold($analysis->tenant_id);
+    }
+
+    private function thresholdSourceForAnalysis(ReviewReportabilityAnalysis $analysis): string
+    {
+        $tenant = Tenant::query()->find($analysis->tenant_id);
+
+        if ($tenant === null) {
+            return 'default';
         }
 
-        return 3;
+        $threshold = app(AiReplySettingsResolver::class)->resolve($tenant)->requireApprovalForRatingLte;
+
+        return $threshold === null || $threshold === 3 ? 'default' : 'brand_voice_settings';
     }
 }

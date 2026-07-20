@@ -338,7 +338,34 @@ class ReviewReportabilityService
             return false;
         }
 
-        return max(array_count_values($meaningful)) >= 4;
+        // For short texts (< 12 meaningful words), use original simple threshold:
+        // any non-stop word appearing 4+ times is suspicious.
+        if (count($meaningful) < 12) {
+            return max(array_count_values($meaningful)) >= 4;
+        }
+
+        // For longer texts, check for consecutive repetition of the same word
+        // to avoid false positives from natural word frequency in detailed reviews.
+        $consecutive = 1;
+        $maxConsecutive = 1;
+        $prev = null;
+        foreach ($words as $word) {
+            $low = strtolower($word);
+            if (in_array($low, self::STOP_WORDS, true) || strlen($word) <= 1) {
+                $prev = null;
+
+                continue;
+            }
+            if ($low === $prev) {
+                $consecutive++;
+                $maxConsecutive = max($maxConsecutive, $consecutive);
+            } else {
+                $consecutive = 1;
+            }
+            $prev = $low;
+        }
+
+        return $maxConsecutive >= 4;
     }
 
     /**
@@ -1027,7 +1054,14 @@ class ReviewReportabilityService
         if (preg_match('/\b(?:visit my website|promo code|buy now|advertisement|unrelated rant|wrong business)\b/i', $text) === 1
             || $this->looksRepeated($text)
             || $this->looksGibberish($text)) {
-            return GoogleReviewReportCategory::LOW_QUALITY_INFORMATION;
+            // Do not classify genuine customer experience reviews as low-quality.
+            // Only skip low-quality when the text looks like a real experience (>= 3 distinct
+            // meaningful words), not pure repetition spam.
+            $distinctMeaningful = count(array_unique(str_word_count($text, 1)));
+            if (! ($this->containsNormalComplaint($text) || $this->containsCustomerDispute($text))
+                || $distinctMeaningful < 3) {
+                return GoogleReviewReportCategory::LOW_QUALITY_INFORMATION;
+            }
         }
 
         return GoogleReviewReportCategory::NOT_HELPFUL;

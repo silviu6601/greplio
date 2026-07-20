@@ -488,4 +488,101 @@ class GreplioReportableReviewsTest extends FeatureTest
         $this->assertSame('not_helpful', $metadata['best_matching_google_category'] ?? null);
         $this->assertSame('low_quality_information', $metadata['analyzer_suggested_google_category'] ?? null);
     }
+
+    public function test_long_customer_experience_review_not_low_quality(): void
+    {
+        // A long detailed customer experience review with naturally repeated words
+        // (like "table", "reservation") should NOT be classified as low-quality
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'We had a reservation for our table. When we arrived the table was not ready. We waited at the bar table. Finally the table was ready. The food at our table was cold.',
+            ])->id,
+            'rating' => 1,
+        ]);
+
+        $this->assertSame('not_helpful', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_scam_overbooking_dispute_maps_to_not_helpful(): void
+    {
+        // Ordinary scam/overbooking customer dispute -> Not helpful, not Low quality
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'Ran a scam by overbooking tables for the fireworks. We had tickets but no table was available.',
+            ])->id,
+            'rating' => 1,
+        ]);
+
+        $this->assertSame('not_helpful', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_rejected_low_quality_never_reintroduced_by_model_fallback(): void
+    {
+        // When gate rejects low_quality but model fallback (inferBestCategory)
+        // would otherwise classify it as low_quality, the stored best match wins
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'Our table was reserved. The table was not ready. We asked about our table. No one could find our table.',
+            ])->id,
+            'rating' => 1,
+            'recommended_policy_category' => null,
+            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'metadata' => [
+                'category_gate_rejected' => true,
+                'rejected_category' => 'low_quality_information',
+                'best_matching_google_category' => GoogleReviewReportCategory::NOT_HELPFUL,
+                'category_match_strength' => 'weak',
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+                'report_chance_score' => 15,
+            ],
+        ]);
+
+        // Model must use stored best match, not its own inferBestCategory
+        $this->assertSame('not_helpful', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_no_stored_best_match_falls_back_to_not_helpful(): void
+    {
+        // When there is no stored best matching category and no rejected category,
+        // the model fallback should default to Not helpful for customer experience
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'The food was cold and the waiter was rude.',
+            ])->id,
+            'rating' => 1,
+            'metadata' => [
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+            ],
+        ]);
+
+        $this->assertSame('not_helpful', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+    }
 }
