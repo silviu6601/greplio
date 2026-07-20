@@ -25,6 +25,8 @@ class ListReviewReportabilityAnalyses extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
+        $threshold = ReviewReportabilityAnalysisResource::resolveThreshold();
+        $includeAbove = request()->boolean('include_above_threshold', false);
         $query = static::getResource()::getEloquentQuery();
 
         $total = (clone $query)->count();
@@ -56,9 +58,17 @@ class ListReviewReportabilityAnalyses extends ListRecords
 
         $summary = implode(' · ', $parts);
 
+        $thresholdLine = $includeAbove
+            ? __('Showing all ratings (above-threshold filter enabled).')
+            : __('Default queue: ≤ :threshold stars', ['threshold' => $threshold]);
+
+        $summary = $thresholdLine."\n".$summary;
+
         if ($total > 0 && $best === 0) {
             $summary .= "\n".__('No strong candidates right now. Possible and unlikely rows are still shown so you can inspect weak cases or prepare public replies.');
         }
+
+        $summary .= "\n".__('Greplio uses your Brand Voice approval threshold to decide which reviews appear in this reportability queue.');
 
         return $summary;
     }

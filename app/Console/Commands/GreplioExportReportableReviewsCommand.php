@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Constants\ReviewReportabilityStatus;
 use App\Models\ReviewReportabilityAnalysis;
+use App\Services\Greplio\AiReplySettingsResolver;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -41,9 +42,10 @@ class GreplioExportReportableReviewsCommand extends Command
         }
 
         $query = ReviewReportabilityAnalysis::query()
-            ->with(['review', 'location'])
-            ->where('tenant_id', $tenantId)
-            ->when(filled($this->option('status')), fn ($query) => $query->where('status', (string) $this->option('status')))
+           ->with(['review', 'location'])
+           ->where('tenant_id', $tenantId)
+            ->when(! (bool) $this->option('all'), fn ($query) => $query->where('rating', '<=', $this->tenantThreshold($tenantId)))
+           ->when(filled($this->option('status')), fn ($query) => $query->where('status', (string) $this->option('status')))
             ->orderByDesc('id');
 
         $analyses = (bool) $this->option('all')
@@ -125,6 +127,8 @@ class GreplioExportReportableReviewsCommand extends Command
             'valid_google_report_category' => $category !== null,
             'suggested_report_category_label' => $analysis->suggestedReportCategoryLabel(),
             'suggested_report_category_confidence' => $analysis->suggestedReportCategoryConfidence(),
+            'best_matching_google_category' => $analysis->bestMatchingGoogleCategoryLabel(),
+            'category_match_strength' => $analysis->categoryMatchStrengthLabel(),
             'confirmed_google_report_category_label' => $analysis->confirmedGoogleReportCategoryLabel(),
             'report_chance_label' => $analysis->reportChanceLabel(),
             'report_chance_score' => $analysis->reportChanceScore(),
@@ -150,6 +154,9 @@ class GreplioExportReportableReviewsCommand extends Command
             'owner_internal_note' => $metadata['owner_internal_note'] ?? null,
             'no_matching_google_category_reason' => $category === null ? ($metadata['no_matching_google_category_reason'] ?? 'No matching Google report category.') : null,
             'policy_cache_status' => $metadata['policy_source_status'] ?? null,
+            'reportability_rating_threshold' => $this->thresholdForAnalysis($analysis),
+            'above_reportability_threshold' => (int) $analysis->rating > $this->thresholdForAnalysis($analysis),
+            'threshold_source' => $this->thresholdForAnalysis($analysis) === 3 ? 'default' : 'brand_voice_settings',
             'policy_source' => $analysis->policySource(),
             'policy_checked_at' => $metadata['policy_last_checked_at'] ?? null,
             'policy_category_version' => $metadata['policy_category_version'] ?? $analysis->policy_source_version,
@@ -191,5 +198,25 @@ class GreplioExportReportableReviewsCommand extends Command
             ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::UNLIKELY_REPORTABLE => 'Not reportable',
             default => 'Needs review',
         };
+    }
+
+    private function tenantThreshold(int $tenantId): int
+    {
+        $tenant = \App\Models\Tenant::query()->find($tenantId);
+
+        if ($tenant === null) {
+            return 3;
+        }
+
+        return app(AiReplySettingsResolver::class)->resolve($tenant)->requireApprovalForRatingLte ?? 3;
+    }
+
+   private function thresholdForAnalysis(ReviewReportabilityAnalysis $analysis): int
+    {
+        if ($analysis->relationLoaded('tenant') && $analysis->tenant !== null) {
+            return app(AiReplySettingsResolver::class)->resolve($analysis->tenant)->requireApprovalForRatingLte ?? 3;
+        }
+
+        return 3;
     }
 }

@@ -531,9 +531,11 @@ class ReviewReportabilityService
         );
 
         // Suggested category metadata for customer display and export.
-        $metadata['suggested_report_category'] = $proposedCategory
-            ?? ($gateRejected ? ($metadata['rejected_category'] ?? null) : null);
-        $metadata['suggested_report_category_confidence'] = $gate['passed'] && $category !== null ? 'confirmed' : ($gateRejected ? 'weak' : null);
+        $bestCategory = $this->determineBestCategory($review, $category, $proposedCategory, $gate, $gateRejected);
+        $metadata['best_matching_google_category'] = $bestCategory;
+        $metadata['category_match_strength'] = $this->determineMatchStrength($category, $gate, $gateRejected, $isRatingOnly);
+        $metadata['suggested_report_category'] = $bestCategory;
+        $metadata['suggested_report_category_confidence'] = $metadata['category_match_strength'];
 
         if ($isRatingOnly) {
             $metadata['recommended_action'] = (int) $review->rating <= $this->approvalThresholdForReview($review)
@@ -955,5 +957,81 @@ class ReviewReportabilityService
 
         // Default: use tier floor + confidence modulation
         return ReviewReportSuccessChance::customerScore($chance, $confidenceScore);
+    }
+
+    private function determineBestCategory(Review $review, ?string $category, ?string $proposedCategory, array $gate, bool $gateRejected): string
+    {
+        // Confirmed category from gate
+        if ($category !== null && $gate['passed']) {
+            return $category;
+        }
+
+        // Gate rejected but analyzer proposed something
+        if ($gateRejected && $proposedCategory !== null) {
+            return $proposedCategory;
+        }
+
+        // Fall back to text-based heuristic (always returns one of 7)
+        $text = $this->normalizedReviewText($review);
+
+        if ($text === '') {
+            return GoogleReviewReportCategory::NOT_HELPFUL;
+        }
+
+        // Personal information check
+        if (preg_match('/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i', (string) ($review->review_text ?: $review->original_review_text)) === 1
+            || preg_match('/(?:\+?\d[\s().-]*){10,}/', (string) ($review->review_text ?: $review->original_review_text)) === 1
+            || preg_match('/\b\d{13,19}\b/', (string) ($review->review_text ?: $review->original_review_text)) === 1) {
+            return GoogleReviewReportCategory::PERSONAL_INFORMATION;
+        }
+
+        if (preg_match('/\b(?:fuck|shit|bitch|asshole|cunt|motherfucker|porn|sexually explicit|nude|dick|bastard)\b/i', $text) === 1) {
+            return GoogleReviewReportCategory::PROFANITY;
+        }
+
+        if (preg_match('/\b(?:kill yourself|how to make a bomb|graphic violence|burn down)\b/i', $text) === 1) {
+            return GoogleReviewReportCategory::HARMFUL;
+        }
+
+        if (preg_match('/\b(?:idiot|moron|loser|worthless|disgusting|stupid|should be fired)\b.{0,50}\b(?:manager|owner|employee|staff|waiter|waitress|doorman)\b|\b(?:manager|owner|employee|staff|waiter|waitress|doorman)\b.{0,50}\b(?:idiot|moron|loser|worthless|disgusting|stupid|should be fired)\b/i', $text) === 1) {
+            return GoogleReviewReportCategory::BULLYING_OR_HARASSMENT;
+        }
+
+        if (preg_match('/\b(?:go back to your country|racist|homophobic|xenophobic)\b.{0,80}\b(?:hate|inferior|disgusting)\b/i', $text) === 1) {
+            return GoogleReviewReportCategory::DISCRIMINATION_OR_HATE_SPEECH;
+        }
+
+        if (preg_match('/\b(?:visit my website|promo code|buy now|advertisement|unrelated rant|wrong business)\b/i', $text) === 1
+            || $this->looksRepeated($text)
+            || $this->looksGibberish($text)) {
+            return GoogleReviewReportCategory::LOW_QUALITY_INFORMATION;
+        }
+
+        return GoogleReviewReportCategory::NOT_HELPFUL;
+    }
+
+    private function determineMatchStrength(?string $category, array $gate, bool $gateRejected, bool $isRatingOnly): string
+    {
+        if ($category !== null && $gate['passed']) {
+            return 'strong';
+        }
+
+        if ($gateRejected) {
+            return 'weak';
+        }
+
+        if ($isRatingOnly) {
+            return 'very_weak';
+        }
+
+        return 'very_weak';
+    }
+
+    private function looksGibberish(string $text): bool
+    {
+        $compact = preg_replace('/[^a-z]/', '', $text) ?? '';
+
+        return (preg_match('/\b(?:asdf|qwerty|gibberish)\b/i', $text) === 1)
+            || (strlen($compact) >= 8 && preg_match('/[aeiouy]/', $compact) !== 1);
     }
 }

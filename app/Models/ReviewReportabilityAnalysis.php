@@ -269,75 +269,155 @@ class ReviewReportabilityAnalysis extends Model
     /**
      * Best-fit suggested Google report category to inspect, even when not confirmed.
      */
-    public function suggestedReportCategory(): ?string
+    public function suggestedReportCategory(): ?string  // kept for backward compat
     {
-        // Confirmed category takes priority
+        return $this->bestMatchingGoogleCategory();
+    }
+
+    /**
+     * Always returns one of the 7 exact Google report categories.
+     * Never returns null — falls back to 'not_helpful'.
+     */
+    public function bestMatchingGoogleCategory(): string
+    {
         if ($this->validGoogleReportCategory() !== null && (bool) ($this->metadata['category_gate_passed'] ?? false)) {
             return $this->validGoogleReportCategory();
         }
 
-        // Gate-rejected: the analyzer proposed something
         $rejected = $this->metadata['rejected_category'] ?? null;
-
         if (is_string($rejected) && $rejected !== '') {
             return $rejected;
         }
 
-        // Weak heuristic: check review text for category signals
+        // Use stored best match from analysis if available
+        $stored = $this->metadata['best_matching_google_category'] ?? null;
+        if (is_string($stored) && GoogleReviewReportCategory::isValid($stored)) {
+            return $stored;
+        }
+
+        // Fallback heuristic based on review text
         $text = str((string) ($this->review?->review_text ?: ''))->lower()->toString();
 
+        return $this->inferBestCategory($text);
+    }
+
+    /**
+     * Match strength: 'strong', 'moderate', 'weak', 'very_weak'.
+     */
+    public function categoryMatchStrength(): string
+    {
+        $stored = $this->metadata['category_match_strength'] ?? null;
+        if (is_string($stored) && in_array($stored, ['strong', 'moderate', 'weak', 'very_weak'], true)) {
+            return $stored;
+        }
+
+        $confirmed = $this->validGoogleReportCategory() !== null && (bool) ($this->metadata['category_gate_passed'] ?? false);
+        $gateRejected = (bool) ($this->metadata['category_gate_rejected'] ?? false);
+
+        if ($confirmed) {
+            return 'strong';
+        }
+
+        if ($gateRejected) {
+            return 'weak';
+        }
+
+        return 'very_weak';
+    }
+
+    private function inferBestCategory(string $text): string
+    {
         if ($text === '') {
-            return null;
+            return GoogleReviewReportCategory::NOT_HELPFUL;
         }
 
-        // Profanity signals
-        if (preg_match('/\b(?:fuck|shit|bitch|asshole|cunt|motherfucker|porn|sexually explicit|nude)\b/i', $text) === 1) {
-            return 'profanity';
-        }
-
-        // Personal information signals
+        // Personal information
         if (preg_match('/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i', $text) === 1
-            || preg_match('/(?:\+?\d[\s().-]*){10,}/', $text) === 1) {
-            return 'personal_information';
+            || preg_match('/(?:\+?\d[\s().-]*){10,}/', $text) === 1
+            || preg_match('/\b\d{13,19}\b/', $text) === 1) {
+            return GoogleReviewReportCategory::PERSONAL_INFORMATION;
         }
 
-        // Bullying/harassment signals
+        // Profanity
+        if (preg_match('/\b(?:fuck|shit|bitch|asshole|cunt|motherfucker|porn|sexually explicit|nude|dick|bastard)\b/i', $text) === 1) {
+            return GoogleReviewReportCategory::PROFANITY;
+        }
+
+        // Harmful
+        if (preg_match('/\b(?:kill yourself|how to make a bomb|graphic violence|burn down|hurt yourself|dangerous drug|illegal drug)\b/i', $text) === 1) {
+            return GoogleReviewReportCategory::HARMFUL;
+        }
+
+        // Bullying or harassment (personal attack on identifiable person)
         if (preg_match('/\b(?:idiot|moron|loser|worthless|disgusting|stupid|should be fired)\b.{0,50}\b(?:manager|owner|employee|staff|waiter|waitress|doorman)\b|\b(?:manager|owner|employee|staff|waiter|waitress|doorman)\b.{0,50}\b(?:idiot|moron|loser|worthless|disgusting|stupid|should be fired)\b/i', $text) === 1) {
-            return 'bullying_or_harassment';
+            return GoogleReviewReportCategory::BULLYING_OR_HARASSMENT;
         }
 
-        // Discrimination/hate speech signals
-        if (preg_match('/\b(?:go back to your country|race|racist|ethnicity|gay slur|transphobic)\b/i', $text) === 1) {
-            return 'discrimination_or_hate_speech';
+        // Discrimination or hate speech
+        if (preg_match('/\b(?:go back to your country|race|racist|ethnicity|gay slur|transphobic|homophobic|xenophobic)\b.{0,80}\b(?:hate|inferior|disgusting|not welcome)\b|\b(?:hate|inferior|disgusting|not welcome)\b.{0,80}\b(?:race|racist|ethnicity|gay|trans|religion)\b/i', $text) === 1) {
+            return GoogleReviewReportCategory::DISCRIMINATION_OR_HATE_SPEECH;
         }
 
-        // Harmful content signals
-        if (preg_match('/\b(?:kill yourself|how to make a bomb|graphic violence|burn down)\b/i', $text) === 1) {
-            return 'harmful';
+        // Low quality information (off-topic, ads, gibberish, repetitive)
+        if (preg_match('/\b(?:visit my website|promo code|discount code|buy now|advertisement|unrelated rant|wrong business|wrong location)\b/i', $text) === 1
+            || (preg_match('/\b(?:asdf|qwerty|gibberish)\b/i', $text) === 1)
+            || $this->looksRepeated($text)) {
+            return GoogleReviewReportCategory::LOW_QUALITY_INFORMATION;
         }
 
-        return null;
+        // Default: Not helpful (covers rating-only, vague, service/food complaints, normal disputes)
+        return GoogleReviewReportCategory::NOT_HELPFUL;
+    }
+
+    private function looksRepeated(string $text): bool
+    {
+        $words = str_word_count($text, 1);
+
+        return count($words) >= 8 && max(array_count_values($words)) >= 4;
     }
 
     /**
      * Customer-facing suggested category label.
      */
-    public function suggestedReportCategoryLabel(): string
+    public function suggestedReportCategoryLabel(): string  // kept for backward compat
     {
-        $category = $this->suggestedReportCategory();
+        return $this->bestMatchingGoogleCategoryLabel();
+    }
 
-        if ($category === null) {
-            return __('No clear category');
-        }
+    /**
+     * Customer-facing best matching Google category label — always one of the 7.
+     */
+    public function bestMatchingGoogleCategoryLabel(): string
+    {
+        return GoogleReviewReportCategory::label($this->bestMatchingGoogleCategory());
+    }
 
-        $confirmed = $this->validGoogleReportCategory() !== null && (bool) ($this->metadata['category_gate_passed'] ?? false);
-        $label = GoogleReviewReportCategory::label($category);
+    /**
+     * Customer-facing match strength label.
+     */
+    public function categoryMatchStrengthLabel(): string
+    {
+        return match ($this->categoryMatchStrength()) {
+            'strong' => __('Strong'),
+            'moderate' => __('Moderate'),
+            'weak' => __('Weak'),
+            'very_weak' => __('Very weak'),
+            default => __('Very weak'),
+        };
+    }
 
-        if (! $confirmed) {
-            return $label.' — '.__('weak match');
-        }
-
-        return $label;
+    /**
+     * Match strength badge color.
+     */
+    public function categoryMatchStrengthColor(): string
+    {
+        return match ($this->categoryMatchStrength()) {
+            'strong' => 'success',
+            'moderate' => 'warning',
+            'weak' => 'gray',
+            'very_weak' => 'gray',
+            default => 'gray',
+        };
     }
 
     /**
@@ -345,15 +425,7 @@ class ReviewReportabilityAnalysis extends Model
      */
     public function suggestedReportCategoryConfidence(): ?string
     {
-        $category = $this->suggestedReportCategory();
-
-        if ($category === null) {
-            return null;
-        }
-
-        $confirmed = $this->validGoogleReportCategory() !== null && (bool) ($this->metadata['category_gate_passed'] ?? false);
-
-        return $confirmed ? 'confirmed' : 'weak';
+        return $this->categoryMatchStrength();
     }
 
     /**
@@ -361,8 +433,8 @@ class ReviewReportabilityAnalysis extends Model
      */
     public function confirmedGoogleReportCategoryLabel(): ?string
     {
-        if ($this->validGoogleReportCategory() !== null && (bool) ($this->metadata['category_gate_passed'] ?? false)) {
-            return $this->googleReportCategoryLabel();
+        if ($this->categoryMatchStrength() === 'strong') {
+            return GoogleReviewReportCategory::label($this->bestMatchingGoogleCategory());
         }
 
         return null;

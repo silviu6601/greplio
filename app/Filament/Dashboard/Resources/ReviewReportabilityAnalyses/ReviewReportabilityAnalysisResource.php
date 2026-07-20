@@ -14,6 +14,7 @@ use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Filament\Dashboard\Support\ReviewManagementLocationColumn;
 use App\Models\ReviewReportabilityAnalysis;
+use App\Services\Greplio\AiReplySettingsResolver;
 use App\Services\Greplio\GooglePolicyValidationService;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\Greplio\ReviewReportabilityService;
@@ -84,13 +85,17 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->color(fn (ReviewReportabilityAnalysis $record): string => self::workflowStatusColor($record))
                     ->sortable(),
                 TextColumn::make('suggested_category')
-                    ->label(__('Suggested category'))
-                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->suggestedReportCategoryConfidence() === 'confirmed'
-                        ? $record->googleReportCategoryDescription()
-                        : __('Suggested category is Greplio\'s best-fit category to inspect. Google makes the final decision.'))
+                    ->label(__('Best matching category'))
+                    ->tooltip(__('Best matching category is Greplio\'s closest match from Google\'s report menu. Match strength and score show how likely the review is to be accepted as a policy report.'))
                     ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->suggestedReportCategoryLabel())
-                    ->color(fn (ReviewReportabilityAnalysis $record): string => $record->suggestedReportCategoryConfidence() === 'confirmed' ? 'success' : 'gray'),
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->bestMatchingGoogleCategoryLabel())
+                    ->color(fn (ReviewReportabilityAnalysis $record): string => $record->categoryMatchStrengthColor()),
+                TextColumn::make('match_strength')
+                    ->label(__('Match strength'))
+                    ->tooltip(__('How closely the review matches this Google report category.'))
+                    ->badge()
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->categoryMatchStrengthLabel())
+                    ->color(fn (ReviewReportabilityAnalysis $record): string => $record->categoryMatchStrengthColor()),
                 TextColumn::make('evidence_snippets')
                     ->label(__('Evidence'))
                     ->state(fn (ReviewReportabilityAnalysis $record): string => str($record->firstCustomerEvidenceSnippet())->limit(80)->toString())
@@ -173,6 +178,13 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->query(fn (Builder $query, array $data): Builder => $query
                         ->when($data['created_from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('created_at', '>=', $date))
                         ->when($data['created_until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('created_at', '<=', $date))),
+                TernaryFilter::make('include_above_threshold')
+                    ->label(__('Include reviews above threshold'))
+                    ->default(false)
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query,
+                        false: fn (Builder $query): Builder => $query->where('rating', '<=', self::resolveThreshold()),
+                    ),
             ])
             ->recordActions([
                 ActionGroup::make([
@@ -304,7 +316,19 @@ class ReviewReportabilityAnalysisResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with(['location', 'review', 'manuallyReportedBy'])
-            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
+            ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
+            ->when(! request()->boolean('include_above_threshold', false), function (Builder $query): Builder {
+                return $query->where('rating', '<=', self::resolveThreshold());
+            });
+    }
+
+    public static function resolveThreshold(): int
+    {
+        if (Filament::getTenant() === null) {
+            return 3;
+        }
+
+        return app(AiReplySettingsResolver::class)->resolve(Filament::getTenant())->requireApprovalForRatingLte ?? 3;
     }
 
     public static function canCreate(): bool
@@ -366,6 +390,7 @@ class ReviewReportabilityAnalysisResource extends Resource
 
         $count = ReviewReportabilityAnalysis::query()
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
+            ->where('rating', '<=', self::resolveThreshold())
             ->where(function (Builder $query): void {
                 $query
                     ->whereIn('status', [
@@ -376,10 +401,10 @@ class ReviewReportabilityAnalysisResource extends Resource
             })
             ->whereNull('manually_reported_at')
             ->whereNotIn('report_status', [
-                ReviewReportStatus::REPORTED_MANUALLY,
-                ReviewReportStatus::REMOVED,
-                ReviewReportStatus::NO_ACTION,
-            ])
+               ReviewReportStatus::REPORTED_MANUALLY,
+               ReviewReportStatus::REMOVED,
+               ReviewReportStatus::NO_ACTION,
+           ])
             ->count();
 
         return $count > 0 ? (string) $count : null;
@@ -670,7 +695,8 @@ class ReviewReportabilityAnalysisResource extends Resource
     {
         return [
             ['label' => __('Reportability status'), 'value' => self::statusLabel($record->status), 'badge' => self::statusColor($record->status)],
-            ['label' => __('Suggested category'), 'value' => $record->suggestedReportCategoryLabel()],
+            ['label' => __('Best matching category'), 'value' => $record->bestMatchingGoogleCategoryLabel()],
+            ['label' => __('Match strength'), 'value' => $record->categoryMatchStrengthLabel(), 'badge' => $record->categoryMatchStrengthColor()],
             ['label' => __('Report chance'), 'value' => $record->reportChanceLabel(), 'badge' => self::reportChanceColor($record->reportSuccessChance())],
             ['label' => __('Chance score'), 'value' => $record->reportChanceScore().'/100'],
             ['label' => __('Recommendation'), 'value' => $record->reportRecommendation()],
