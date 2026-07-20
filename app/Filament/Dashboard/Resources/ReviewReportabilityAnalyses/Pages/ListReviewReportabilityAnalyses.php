@@ -25,13 +25,42 @@ class ListReviewReportabilityAnalyses extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
-        $snapshot = app(GooglePolicyValidationService::class)->currentSnapshot();
-        $threshold = app(AiReplySettingsResolver::class)->resolve(Filament::getTenant())->requireApprovalForRatingLte ?? 3;
+        $query = static::getResource()::getEloquentQuery();
 
-        return view('filament.dashboard.review-reportability.header', [
-            'threshold' => $threshold,
-            'usesFallbackPolicyPack' => $snapshot['policy_source_status'] === 'static_fallback',
-        ]);
+        $total = (clone $query)->count();
+        $best = (clone $query)->whereIn('status', [
+            ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+        ])->count();
+        $possible = (clone $query)->where('status', ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW)->count();
+        $unlikely = (clone $query)->whereIn('status', [
+            ReviewReportabilityStatus::NOT_REPORTABLE,
+            ReviewReportabilityStatus::UNLIKELY_REPORTABLE,
+            ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE,
+            ReviewReportabilityStatus::NOT_CHECKED,
+        ])->count();
+
+        $parts = ["{$total} ".__('analyzed')];
+
+        if ($best > 0) {
+            $parts[] = "{$best} ".__('best candidates');
+        }
+
+        if ($possible > 0) {
+            $parts[] = "{$possible} ".__('possible');
+        }
+
+        if ($unlikely > 0) {
+            $parts[] = "{$unlikely} ".__('unlikely');
+        }
+
+        $summary = implode(' · ', $parts);
+
+        if ($total > 0 && $best === 0) {
+            $summary .= "\n".__('No strong candidates right now. Possible and unlikely rows are still shown so you can inspect weak cases or prepare public replies.');
+        }
+
+        return $summary;
     }
 
     public function getDefaultActiveTab(): string

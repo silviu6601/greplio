@@ -436,9 +436,7 @@ class ReviewReportabilityService
             $status = ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW;
             $category = null;
             $suggestedReportNote = null;
-            $evidence = $isCustomerDispute
-                ? ['Customer dispute/allegation, but no visible Google report-category violation.']
-                : [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE];
+            $evidence = $this->gateRejectedEvidence($review, $proposedCategory, $isCustomerDispute);
             $metadata = array_merge($metadata, [
                 'category_gate_rejected' => true,
                 'category_gate_passed' => false,
@@ -480,19 +478,21 @@ class ReviewReportabilityService
                 : ReviewReportabilityStatus::NOT_REPORTABLE;
             $category = null;
             $suggestedReportNote = null;
-            $evidence = ['Rating-only review; no visible Google policy evidence.'];
+            $evidence = ['Rating-only review; no visible text showing a Google policy violation.'];
         } elseif (in_array($status, [ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE], true)) {
             $category = null;
             $suggestedReportNote = null;
             $status = $isCustomerDispute ? ReviewReportabilityStatus::NOT_REPORTABLE : $status;
-            $evidence = $isCustomerDispute
-                ? ['Customer dispute/allegation, but no visible Google report-category violation.']
-                : [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE];
+            $evidence = $this->notReportableEvidence($review, $isCustomerDispute);
         }
 
         if ($status === ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW && $category === null) {
             $suggestedReportNote = null;
-            $evidence = $this->customerEvidenceSnippets($review, $status, null, $evidence);
+            // Keep gate-rejected specific evidence; only override if using fallback
+            $hasSpecificEvidence = collect($evidence)->contains(fn (string $s): bool => $s !== ReviewReportabilityAnalysis::FALLBACK_EVIDENCE && ! str_contains($s, 'Serious allegation'));
+            if (! $hasSpecificEvidence) {
+                $evidence = $this->customerEvidenceSnippets($review, $status, null, $evidence);
+            }
         }
 
         $confidenceScore = max(0, min(100, (int) ($analysis['confidence_score'] ?? $analysis['confidence'] ?? 0)));
@@ -521,10 +521,19 @@ class ReviewReportabilityService
         $metadata['report_success_chance'] = $reportSuccessChance;
 
         // Customer-facing score (1–100) derived from chance tier + confidence.
-        $metadata['report_chance_score'] = ReviewReportSuccessChance::customerScore(
+        $metadata['report_chance_score'] = $this->computeReportChanceScore(
             $reportSuccessChance,
-            $confidenceScore
+            $confidenceScore,
+            $review,
+            $isRatingOnly,
+            $isCustomerDispute,
+            $gateRejected
         );
+
+        // Suggested category metadata for customer display and export.
+        $metadata['suggested_report_category'] = $proposedCategory
+            ?? ($gateRejected ? ($metadata['rejected_category'] ?? null) : null);
+        $metadata['suggested_report_category_confidence'] = $gate['passed'] && $category !== null ? 'confirmed' : ($gateRejected ? 'weak' : null);
 
         if ($isRatingOnly) {
             $metadata['recommended_action'] = (int) $review->rating <= $this->approvalThresholdForReview($review)
@@ -837,5 +846,114 @@ class ReviewReportabilityService
             'message' => $message,
             'metadata' => $this->safeMetadata($metadata),
         ]);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function gateRejectedEvidence(Review $review, ?string $proposedCategory, bool $isCustomerDispute): array
+    {
+        $text = $this->normalizedReviewText($review);
+
+        if ($proposedCategory === 'profanity' && preg_match('/\b(?:fuck|shit|bitch|asshole|cunt|motherfucker|porn|sexually explicit|nude)\b/i', $text) === 0) {
+            return ['The review contains strong language but not explicit profanity under Google\'s policy definition. Inspect before reporting.'];
+        }
+
+        if ($proposedCategory === 'personal_information') {
+            return ['No private personal, financial, or medical data pattern was detected in the visible text.'];
+        }
+
+        if ($proposedCategory === 'bullying_or_harassment') {
+            return ['No clear personal attack targeting a specific identifiable individual was found in the visible text.'];
+        }
+
+        if ($proposedCategory === 'discrimination_or_hate_speech') {
+            return ['No harmful identity-based language was found in the visible text.'];
+        }
+
+        if ($proposedCategory === 'low_quality_information') {
+            if ($isCustomerDispute) {
+                return ['The review describes a customer experience. Google usually does not remove reviews only because the business disputes the experience.'];
+            }
+
+            return ['The review is coherent and describes a customer experience, not low-quality or off-topic content.'];
+        }
+
+        if ($isCustomerDispute) {
+            return ['Mostly a customer experience dispute. Google usually does not remove reviews only because the business disputes the experience.'];
+        }
+
+        return ['Possible policy signal detected, but the visible text does not clearly match a specific Google report category. Inspect before reporting.'];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function notReportableEvidence(Review $review, bool $isCustomerDispute): array
+    {
+        $text = $this->normalizedReviewText($review);
+
+        if ((int) $review->rating >= 4) {
+            return ['Positive or mostly positive review. Reporting is usually not appropriate unless hidden policy-violating content is present.'];
+        }
+
+        if ($this->containsNormalComplaint($text) && ! $isCustomerDispute) {
+            // Check for specific complaint types
+            if (preg_match('/\b(?:food|service|staff|waiter|waitress|manager|rude|cold|slow|disorganized|dirty)\b/i', $text) === 1) {
+                return ['Mostly a customer experience complaint about food/service. Google usually does not remove reviews only because the business disputes the experience.'];
+            }
+
+            if (preg_match('/\b(?:reservation|booking|wait|line|queue|overbook)\b/i', $text) === 1) {
+                return ['Mostly a reservation or wait-time dispute. Inspect only if the review contains false, off-topic, abusive, or private information.'];
+            }
+        }
+
+        if ($isCustomerDispute) {
+            return ['Mostly a customer experience dispute. Google usually does not remove reviews only because the business disputes the experience.'];
+        }
+
+        return ['No clear Google policy evidence found. Inspect before reporting or consider a public reply.'];
+    }
+
+    private function computeReportChanceScore(
+        string $chance,
+        int $confidenceScore,
+        Review $review,
+        bool $isRatingOnly,
+        bool $isCustomerDispute,
+        bool $gateRejected,
+    ): int {
+        $text = $this->normalizedReviewText($review);
+
+        // Rating-only low-star
+        if ($isRatingOnly && (int) $review->rating <= $this->approvalThresholdForReview($review)) {
+            return min(15, max(5, (int) $review->rating * 3));
+        }
+
+        // Positive/high-rating reviews — score very low
+        if ((int) $review->rating >= 4 && ! $gateRejected) {
+            return max(1, min(10, (int) $review->rating * 2));
+        }
+
+        // Normal service complaints without policy signal
+        if ($chance === ReviewReportSuccessChance::VERY_LOW && $isCustomerDispute) {
+            return max(15, min(25, 20));
+        }
+
+        if ($chance === ReviewReportSuccessChance::VERY_LOW && $this->containsNormalComplaint($text)) {
+            return max(10, min(20, 15));
+        }
+
+        // Low chance with gate rejection — vary score based on category
+        if ($chance === ReviewReportSuccessChance::LOW && $gateRejected) {
+            if ($isCustomerDispute) {
+                return max(26, min(35, 30));
+            }
+
+            return max(36, min(50, 42));
+        }
+
+        // Default: use tier floor + confidence modulation
+        return ReviewReportSuccessChance::customerScore($chance, $confidenceScore);
     }
 }

@@ -83,16 +83,14 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->state(fn (ReviewReportabilityAnalysis $record): string => self::workflowStatusLabel($record))
                     ->color(fn (ReviewReportabilityAnalysis $record): string => self::workflowStatusColor($record))
                     ->sortable(),
-                TextColumn::make('recommended_policy_category')
-                    ->label(__('Google Report Category'))
-                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->validGoogleReportCategory() === null
-                        ? __('No matching Google report category')
-                        : $record->googleReportCategoryDescription())
+                TextColumn::make('suggested_category')
+                    ->label(__('Suggested category'))
+                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->suggestedReportCategoryConfidence() === 'confirmed'
+                        ? $record->googleReportCategoryDescription()
+                        : __('Suggested category is Greplio\'s best-fit category to inspect. Google makes the final decision.'))
                     ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->validGoogleReportCategory() === null
-                        ? __('No matching category')
-                        : $record->googleReportCategoryLabel())
-                    ->sortable(),
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->suggestedReportCategoryLabel())
+                    ->color(fn (ReviewReportabilityAnalysis $record): string => $record->suggestedReportCategoryConfidence() === 'confirmed' ? 'success' : 'gray'),
                 TextColumn::make('evidence_snippets')
                     ->label(__('Evidence'))
                     ->state(fn (ReviewReportabilityAnalysis $record): string => str($record->firstCustomerEvidenceSnippet())->limit(80)->toString())
@@ -178,16 +176,19 @@ class ReviewReportabilityAnalysisResource extends Resource
             ])
             ->recordActions([
                 ActionGroup::make([
-                    self::detailsAction(),
+                    // All tiers: details and reanalyze
+                    self::detailsAction()->label(fn (ReviewReportabilityAnalysis $record): string => self::tieredInspectLabel($record)),
                     self::analyzeAction('reanalyze'),
                     self::refreshPolicyCacheAction(),
+                    // High/Medium only
                     self::openOriginalReviewAction(),
-                    self::copySuggestedReportNoteAction(),
-                    self::viewSuggestedPublicReplyAction(),
                     self::markManuallyReportedAction(),
+                    self::copySuggestedReportNoteAction(),
+                    // All tiers: reply and status
+                    self::viewSuggestedPublicReplyAction(),
+                    self::updateReportStatusAction(),
                     self::markNotReportableAction(),
                     self::markRemovedResolvedAction(),
-                    self::updateReportStatusAction(),
                     self::deleteAnalysisAction(),
                 ])
                     ->label(__('Actions'))
@@ -365,11 +366,15 @@ class ReviewReportabilityAnalysisResource extends Resource
 
         $count = ReviewReportabilityAnalysis::query()
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
+            ->where(function (Builder $query): void {
+                $query
+                    ->whereIn('status', [
+                        ReviewReportabilityStatus::LIKELY_REPORTABLE,
+                        ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+                    ])
+                    ->orWhere('status', ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW);
+            })
             ->whereNull('manually_reported_at')
-            ->whereIn('status', [
-                ReviewReportabilityStatus::LIKELY_REPORTABLE,
-                ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
-            ])
             ->whereNotIn('report_status', [
                 ReviewReportStatus::REPORTED_MANUALLY,
                 ReviewReportStatus::REMOVED,
@@ -406,6 +411,16 @@ class ReviewReportabilityAnalysisResource extends Resource
             auth()->user(),
             TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
         );
+    }
+
+    private static function tieredInspectLabel(ReviewReportabilityAnalysis $record): string
+    {
+        return match ($record->reportSuccessChance()) {
+            ReviewReportSuccessChance::HIGH => __('Report now'),
+            ReviewReportSuccessChance::MEDIUM => __('Inspect before reporting'),
+            ReviewReportSuccessChance::LOW => __('Inspect'),
+            default => __('View'),
+        };
     }
 
     private static function analyzeAction(string $name): Action
@@ -531,8 +546,7 @@ class ReviewReportabilityAnalysisResource extends Resource
             ->label(__('Mark reported manually'))
             ->icon('heroicon-o-flag')
             ->requiresConfirmation()
-            ->visible(fn (ReviewReportabilityAnalysis $record): bool => $record->validGoogleReportCategory() !== null
-                && in_array($record->status, [ReviewReportabilityStatus::LIKELY_REPORTABLE, ReviewReportabilityStatus::POSSIBLY_REPORTABLE], true))
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => in_array($record->reportSuccessChance(), [ReviewReportSuccessChance::HIGH, ReviewReportSuccessChance::MEDIUM], true))
             ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
                 if (auth()->user() === null) {
                     return;
@@ -656,15 +670,11 @@ class ReviewReportabilityAnalysisResource extends Resource
     {
         return [
             ['label' => __('Reportability status'), 'value' => self::statusLabel($record->status), 'badge' => self::statusColor($record->status)],
-            ['label' => __('Google report category'), 'value' => $record->googleReportCategoryLabel()],
-            ['label' => __('Category description'), 'value' => $record->googleReportCategoryDescription()],
-            ['label' => __('Report chance'), 'value' => $record->reportSuccessChanceLabel(), 'badge' => self::reportChanceColor($record->reportSuccessChance())],
-            ['label' => __('Estimated score'), 'value' => $record->validGoogleReportCategory() !== null && $record->confidence_score > 0
-                ? $record->confidence_score.'/100'
-                : '-'],
+            ['label' => __('Suggested category'), 'value' => $record->suggestedReportCategoryLabel()],
+            ['label' => __('Report chance'), 'value' => $record->reportChanceLabel(), 'badge' => self::reportChanceColor($record->reportSuccessChance())],
+            ['label' => __('Chance score'), 'value' => $record->reportChanceScore().'/100'],
+            ['label' => __('Recommendation'), 'value' => $record->reportRecommendation()],
             ['label' => __('Guidance'), 'value' => $record->reportChanceGuardrail()],
-            ['label' => __('Recommended action'), 'value' => (string) ($record->metadata['recommended_action'] ?? '-')],
-            ['label' => __('Why this may/may not be reportable'), 'value' => (string) ($record->metadata['why_not'] ?? '-')],
             ['label' => __('Google policy checked'), 'value' => ($record->metadata['policy_source_status'] ?? null) === 'static_fallback'
                 ? __('Fallback category pack. Refresh policy cache to verify against latest Google guidance.')
                 : __('Current cached policy data.')],

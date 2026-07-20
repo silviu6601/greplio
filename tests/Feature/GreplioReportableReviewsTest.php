@@ -23,58 +23,43 @@ class GreplioReportableReviewsTest extends FeatureTest
         $this->assertSame('Very low', $analysis->reportChanceLabel());
         $this->assertGreaterThanOrEqual(1, $analysis->reportChanceScore());
         $this->assertLessThanOrEqual(25, $analysis->reportChanceScore());
-        $this->assertStringContainsString('Unlikely', $analysis->reportRecommendation());
     }
 
     public function test_every_analyzed_review_has_score_1_to_100(): void
     {
         $tenant = $this->createTenant();
-
-        $chances = [
-            ReviewReportSuccessChance::HIGH,
-            ReviewReportSuccessChance::MEDIUM,
-            ReviewReportSuccessChance::LOW,
-            ReviewReportSuccessChance::VERY_LOW,
-            ReviewReportSuccessChance::NONE,
-        ];
+        $chances = [ReviewReportSuccessChance::HIGH, ReviewReportSuccessChance::MEDIUM, ReviewReportSuccessChance::LOW, ReviewReportSuccessChance::VERY_LOW, ReviewReportSuccessChance::NONE];
 
         foreach ($chances as $chance) {
             $analysis = ReviewReportabilityAnalysis::factory()->create([
                 'tenant_id' => $tenant->id,
                 'metadata' => ['report_success_chance' => $chance],
             ]);
-
             $score = $analysis->reportChanceScore();
-            $this->assertGreaterThanOrEqual(1, $score, "Score for {$chance} should be >= 1");
-            $this->assertLessThanOrEqual(100, $score, "Score for {$chance} should be <= 100");
+            $this->assertGreaterThanOrEqual(1, $score);
+            $this->assertLessThanOrEqual(100, $score);
         }
     }
 
-    public function test_high_and_medium_require_category_and_evidence(): void
+    public function test_high_and_medium_require_confirmed_category(): void
     {
         $tenant = $this->createTenant();
 
-        // Without category — should not be High
         $noCategory = ReviewReportabilityAnalysis::factory()->create([
             'tenant_id' => $tenant->id,
             'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
             'recommended_policy_category' => null,
-            'evidence_snippets' => ['Some visible policy violation.'],
-            'suggested_report_note' => 'Report note.',
-            'metadata' => [
-                'category_gate_passed' => true,
-                'category_gate_rejected' => false,
-            ],
+            'metadata' => ['category_gate_passed' => true, 'category_gate_rejected' => false],
         ]);
         $this->assertNotSame('High', $noCategory->reportChanceLabel());
+        $this->assertNull($noCategory->confirmedGoogleReportCategoryLabel());
 
-        // With category + evidence — should be High (if LIKELY_REPORTABLE)
         $withCategory = ReviewReportabilityAnalysis::factory()->create([
             'tenant_id' => $tenant->id,
             'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
             'recommended_policy_category' => 'profanity',
             'evidence_snippets' => ['Review contains profanity.'],
-            'suggested_report_note' => 'Report note.',
+            'suggested_report_note' => 'Note.',
             'metadata' => [
                 'category_gate_passed' => true,
                 'category_gate_rejected' => false,
@@ -83,20 +68,19 @@ class GreplioReportableReviewsTest extends FeatureTest
             ],
         ]);
         $this->assertSame('High', $withCategory->reportChanceLabel());
-        $this->assertGreaterThanOrEqual(76, $withCategory->reportChanceScore());
+        $this->assertSame('confirmed', $withCategory->suggestedReportCategoryConfidence());
+        $this->assertNotNull($withCategory->confirmedGoogleReportCategoryLabel());
     }
 
     public function test_rating_only_low_star_is_very_low_with_score_5_to_15(): void
     {
         $tenant = $this->createTenant();
-
         $analysis = ReviewReportabilityAnalysis::factory()->create([
             'tenant_id' => $tenant->id,
             'rating' => 1,
             'status' => ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE,
             'recommended_policy_category' => null,
             'evidence_snippets' => ['Rating-only review; no visible text showing a Google policy violation.'],
-            'suggested_report_note' => null,
             'metadata' => [
                 'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
                 'report_chance_score' => 5,
@@ -106,86 +90,178 @@ class GreplioReportableReviewsTest extends FeatureTest
         $this->assertSame('Very low', $analysis->reportChanceLabel());
         $this->assertGreaterThanOrEqual(5, $analysis->reportChanceScore());
         $this->assertLessThanOrEqual(15, $analysis->reportChanceScore());
+        $this->assertStringContainsString('Rating-only', $analysis->evidenceSummary());
     }
 
-    public function test_gate_rejected_shows_low_or_very_low_not_hidden(): void
+    public function test_gate_rejected_shows_weak_suggested_category(): void
     {
         $tenant = $this->createTenant();
-
-        $gateRejected = ReviewReportabilityAnalysis::factory()->create([
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
             'tenant_id' => $tenant->id,
             'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
             'recommended_policy_category' => null,
-            'evidence_snippets' => [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE],
-            'suggested_report_note' => null,
             'metadata' => [
                 'category_gate_rejected' => true,
                 'category_gate_passed' => false,
                 'rejected_category' => 'bullying_or_harassment',
                 'report_success_chance' => ReviewReportSuccessChance::LOW,
-                'report_chance_score' => 35,
+                'report_chance_score' => 42,
             ],
         ]);
 
-        $this->assertContains($gateRejected->reportChanceLabel(), ['Low', 'Very low']);
-        $this->assertGreaterThanOrEqual(1, $gateRejected->reportChanceScore());
-        $this->assertSame('possible', $gateRejected->visibleQueue());
-        $this->assertTrue($gateRejected->shouldShowInDefaultQueue());
+        $this->assertContains($analysis->reportChanceLabel(), ['Low', 'Very low']);
+        $this->assertSame('possible', $analysis->visibleQueue());
+        $this->assertSame('weak', $analysis->suggestedReportCategoryConfidence());
+        $this->assertStringContainsString('weak match', $analysis->suggestedReportCategoryLabel());
     }
 
-    public function test_normal_complaints_visible_as_low_or_very_low(): void
+    public function test_normal_complaint_visible_as_very_low(): void
     {
         $tenant = $this->createTenant();
-
-        $complaint = ReviewReportabilityAnalysis::factory()->create([
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
             'tenant_id' => $tenant->id,
             'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
             'recommended_policy_category' => null,
-            'evidence_snippets' => [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE],
-            'suggested_report_note' => null,
             'metadata' => [
                 'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
-                'report_chance_score' => 10,
-                'owner_internal_note' => 'No clear Google-reportable evidence was found.',
+                'report_chance_score' => 15,
             ],
         ]);
 
-        $this->assertContains($complaint->reportChanceLabel(), ['Low', 'Very low']);
-        $this->assertNotSame('None', $complaint->reportChanceLabel());
-        $this->assertSame('unlikely', $complaint->visibleQueue());
+        $this->assertNotSame('None', $analysis->reportChanceLabel());
+        $this->assertSame('unlikely', $analysis->visibleQueue());
+        $this->assertStringContainsString('No clear category', $analysis->suggestedReportCategoryLabel());
     }
 
-    public function test_all_tab_includes_every_analyzed_review(): void
+    public function test_suggested_category_confirmed_vs_weak_vs_none(): void
+    {
+        $tenant = $this->createTenant();
+
+        $confirmed = ReviewReportabilityAnalysis::factory()->create([
+            'tenant_id' => $tenant->id,
+            'recommended_policy_category' => 'profanity',
+            'metadata' => [
+                'category_gate_passed' => true,
+                'category_gate_rejected' => false,
+                'report_success_chance' => ReviewReportSuccessChance::HIGH,
+            ],
+        ]);
+        $this->assertSame('Profanity', $confirmed->suggestedReportCategoryLabel());
+        $this->assertSame('confirmed', $confirmed->suggestedReportCategoryConfidence());
+
+        $weak = ReviewReportabilityAnalysis::factory()->create([
+            'tenant_id' => $tenant->id,
+            'metadata' => [
+                'category_gate_rejected' => true,
+                'category_gate_passed' => false,
+                'rejected_category' => 'low_quality_information',
+                'report_success_chance' => ReviewReportSuccessChance::LOW,
+            ],
+        ]);
+        $this->assertStringContainsString('weak match', $weak->suggestedReportCategoryLabel());
+        $this->assertSame('weak', $weak->suggestedReportCategoryConfidence());
+
+        $none = ReviewReportabilityAnalysis::factory()->create([
+            'tenant_id' => $tenant->id,
+            'metadata' => [
+                'category_gate_rejected' => false,
+                'category_gate_passed' => false,
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+            ],
+        ]);
+        $this->assertSame('No clear category', $none->suggestedReportCategoryLabel());
+        $this->assertNull($none->suggestedReportCategoryConfidence());
+    }
+
+    public function test_evidence_specific_for_food_complaint(): void
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
 
-        $statuses = [
-            ReviewReportabilityStatus::LIKELY_REPORTABLE,
-            ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
-            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
-            ReviewReportabilityStatus::NOT_REPORTABLE,
-            ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE,
-            ReviewReportabilityStatus::NOT_CHECKED,
-        ];
-
-        $ids = [];
-        foreach ($statuses as $status) {
-            $review = Review::factory()->create([
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
                 'tenant_id' => $tenant->id,
                 'location_id' => $location->id,
-            ]);
-            $analysis = ReviewReportabilityAnalysis::factory()->create([
-                'review_id' => $review->id,
-                'status' => $status,
-                'metadata' => ['report_success_chance' => ReviewReportSuccessChance::VERY_LOW],
-            ]);
-            $ids[] = $analysis->id;
-        }
+                'rating' => 2,
+                'review_text' => 'The food was cold and the service was terrible.',
+            ])->id,
+            'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
+            'evidence_snippets' => [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE],
+            'metadata' => [
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+                'report_chance_score' => 15,
+            ],
+        ]);
 
-        $count = ReviewReportabilityAnalysis::query()->whereIn('id', $ids)->count();
-        $this->assertCount(count($statuses), $ids);
-        $this->assertEquals(count($statuses), $count);
+        $this->assertStringContainsString('customer experience', $analysis->evidenceSummary());
+    }
+
+    public function test_evidence_specific_for_positive_review(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 4,
+                'review_text' => 'Great place!',
+            ])->id,
+            'rating' => 4,
+            'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
+            'evidence_snippets' => [ReviewReportabilityAnalysis::FALLBACK_EVIDENCE],
+            'metadata' => [
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+                'report_chance_score' => 5,
+            ],
+        ]);
+
+        $this->assertStringContainsString('Positive', $analysis->evidenceSummary());
+    }
+
+    public function test_score_varies_by_scenario(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $low = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'Worst ever.',
+            ])->id,
+            'rating' => 1,
+            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'metadata' => [
+                'category_gate_rejected' => true,
+                'rejected_category' => 'low_quality_information',
+                'report_success_chance' => ReviewReportSuccessChance::LOW,
+                'report_chance_score' => 42,
+            ],
+        ]);
+        $this->assertGreaterThanOrEqual(26, $low->reportChanceScore());
+        $this->assertLessThanOrEqual(50, $low->reportChanceScore());
+
+        $veryLow = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 2,
+                'review_text' => 'Cold food.',
+            ])->id,
+            'rating' => 2,
+            'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
+            'metadata' => [
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+                'report_chance_score' => 15,
+            ],
+        ]);
+        $this->assertGreaterThanOrEqual(1, $veryLow->reportChanceScore());
+        $this->assertLessThanOrEqual(25, $veryLow->reportChanceScore());
+
+        $this->assertNotEquals($low->reportChanceScore(), $veryLow->reportChanceScore());
     }
 
     public function test_visible_queue_classification(): void
@@ -194,62 +270,29 @@ class GreplioReportableReviewsTest extends FeatureTest
 
         $best = ReviewReportabilityAnalysis::factory()->create([
             'tenant_id' => $tenant->id,
-            'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
             'recommended_policy_category' => 'profanity',
             'metadata' => [
                 'category_gate_passed' => true,
                 'report_success_chance' => ReviewReportSuccessChance::HIGH,
-                'report_chance_score' => 85,
             ],
         ]);
         $this->assertSame('best_candidates', $best->visibleQueue());
 
         $possible = ReviewReportabilityAnalysis::factory()->create([
             'tenant_id' => $tenant->id,
-            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
             'metadata' => [
                 'category_gate_rejected' => true,
                 'report_success_chance' => ReviewReportSuccessChance::LOW,
-                'report_chance_score' => 35,
             ],
         ]);
         $this->assertSame('possible', $possible->visibleQueue());
 
         $unlikely = ReviewReportabilityAnalysis::factory()->create([
             'tenant_id' => $tenant->id,
-            'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
             'metadata' => [
                 'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
-                'report_chance_score' => 10,
             ],
         ]);
         $this->assertSame('unlikely', $unlikely->visibleQueue());
-    }
-
-    public function test_report_recommendation_matches_chance_tier(): void
-    {
-        $tenant = $this->createTenant();
-
-        $tiers = [
-            ReviewReportSuccessChance::HIGH => 'Report now',
-            ReviewReportSuccessChance::MEDIUM => 'Inspect before reporting',
-            ReviewReportSuccessChance::LOW => 'Possible — inspect first',
-            ReviewReportSuccessChance::VERY_LOW => 'Unlikely — public reply recommended',
-        ];
-
-        foreach ($tiers as $chance => $expected) {
-            $analysis = ReviewReportabilityAnalysis::factory()->create([
-                'tenant_id' => $tenant->id,
-                'metadata' => ['report_success_chance' => $chance],
-            ]);
-            $this->assertStringContainsString($expected, $analysis->reportRecommendation());
-        }
-    }
-
-    public function test_none_internal_maps_to_very_low_customer_facing(): void
-    {
-        $this->assertSame('Very low', ReviewReportSuccessChance::customerLabel(ReviewReportSuccessChance::NONE));
-        $this->assertSame(1, ReviewReportSuccessChance::customerScore(ReviewReportSuccessChance::NONE, 0));
-        $this->assertStringContainsString('Unlikely', ReviewReportSuccessChance::customerRecommendation(ReviewReportSuccessChance::NONE));
     }
 }

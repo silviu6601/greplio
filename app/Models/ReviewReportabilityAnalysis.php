@@ -257,7 +257,155 @@ class ReviewReportabilityAnalysis extends Model
      */
     public function evidenceSummary(): string
     {
-        return str($this->firstCustomerEvidenceSnippet())->limit(120)->toString();
+        $snippet = $this->firstCustomerEvidenceSnippet();
+
+        if ($snippet === self::FALLBACK_EVIDENCE) {
+            return $this->inferredEvidenceSummary();
+        }
+
+        return str($snippet)->limit(120)->toString();
+    }
+
+    /**
+     * Best-fit suggested Google report category to inspect, even when not confirmed.
+     */
+    public function suggestedReportCategory(): ?string
+    {
+        // Confirmed category takes priority
+        if ($this->validGoogleReportCategory() !== null && (bool) ($this->metadata['category_gate_passed'] ?? false)) {
+            return $this->validGoogleReportCategory();
+        }
+
+        // Gate-rejected: the analyzer proposed something
+        $rejected = $this->metadata['rejected_category'] ?? null;
+
+        if (is_string($rejected) && $rejected !== '') {
+            return $rejected;
+        }
+
+        // Weak heuristic: check review text for category signals
+        $text = str((string) ($this->review?->review_text ?: ''))->lower()->toString();
+
+        if ($text === '') {
+            return null;
+        }
+
+        // Profanity signals
+        if (preg_match('/\b(?:fuck|shit|bitch|asshole|cunt|motherfucker|porn|sexually explicit|nude)\b/i', $text) === 1) {
+            return 'profanity';
+        }
+
+        // Personal information signals
+        if (preg_match('/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i', $text) === 1
+            || preg_match('/(?:\+?\d[\s().-]*){10,}/', $text) === 1) {
+            return 'personal_information';
+        }
+
+        // Bullying/harassment signals
+        if (preg_match('/\b(?:idiot|moron|loser|worthless|disgusting|stupid|should be fired)\b.{0,50}\b(?:manager|owner|employee|staff|waiter|waitress|doorman)\b|\b(?:manager|owner|employee|staff|waiter|waitress|doorman)\b.{0,50}\b(?:idiot|moron|loser|worthless|disgusting|stupid|should be fired)\b/i', $text) === 1) {
+            return 'bullying_or_harassment';
+        }
+
+        // Discrimination/hate speech signals
+        if (preg_match('/\b(?:go back to your country|race|racist|ethnicity|gay slur|transphobic)\b/i', $text) === 1) {
+            return 'discrimination_or_hate_speech';
+        }
+
+        // Harmful content signals
+        if (preg_match('/\b(?:kill yourself|how to make a bomb|graphic violence|burn down)\b/i', $text) === 1) {
+            return 'harmful';
+        }
+
+        return null;
+    }
+
+    /**
+     * Customer-facing suggested category label.
+     */
+    public function suggestedReportCategoryLabel(): string
+    {
+        $category = $this->suggestedReportCategory();
+
+        if ($category === null) {
+            return __('No clear category');
+        }
+
+        $confirmed = $this->validGoogleReportCategory() !== null && (bool) ($this->metadata['category_gate_passed'] ?? false);
+        $label = GoogleReviewReportCategory::label($category);
+
+        if (! $confirmed) {
+            return $label.' — '.__('weak match');
+        }
+
+        return $label;
+    }
+
+    /**
+     * Suggested category confidence: 'confirmed', 'weak', or null.
+     */
+    public function suggestedReportCategoryConfidence(): ?string
+    {
+        $category = $this->suggestedReportCategory();
+
+        if ($category === null) {
+            return null;
+        }
+
+        $confirmed = $this->validGoogleReportCategory() !== null && (bool) ($this->metadata['category_gate_passed'] ?? false);
+
+        return $confirmed ? 'confirmed' : 'weak';
+    }
+
+    /**
+     * Confirmed (gate-passed) Google report category label, or null.
+     */
+    public function confirmedGoogleReportCategoryLabel(): ?string
+    {
+        if ($this->validGoogleReportCategory() !== null && (bool) ($this->metadata['category_gate_passed'] ?? false)) {
+            return $this->googleReportCategoryLabel();
+        }
+
+        return null;
+    }
+
+    private function inferredEvidenceSummary(): string
+    {
+        $text = str((string) ($this->review?->review_text ?: ''))->lower()->toString();
+
+        if ($text === '') {
+            return __('Rating-only review; no visible text showing a Google policy violation.');
+        }
+
+        if ($this->containsServiceComplaint($text)) {
+            return __('Mostly a customer experience complaint about food/service. Google usually does not remove reviews only because the business disputes the experience.');
+        }
+
+        if ($this->containsReservationDispute($text)) {
+            return __('Mostly a reservation or wait-time dispute. Inspect only if the review contains false, off-topic, abusive, or private information.');
+        }
+
+        $isDispute = (bool) ($this->metadata['category_gate_rejected'] ?? false)
+            && in_array($this->metadata['rejected_category'] ?? null, ['bullying_or_harassment', 'discrimination_or_hate_speech', 'harmful'], true);
+
+        if ($isDispute || ($this->metadata['reportability_guardrail_reason'] ?? '') === 'Serious allegation, but no clear Google report category.') {
+            return __('Serious allegation, but the visible text does not clearly match a Google report category. Inspect before reporting.');
+        }
+
+        if ((int) $this->rating >= 4) {
+            return __('Positive or mostly positive review. Reporting is usually not appropriate unless hidden policy-violating content is present.');
+        }
+
+        return __('No clear Google policy evidence found. Inspect before reporting or consider a public reply.');
+    }
+
+    private function containsServiceComplaint(string $text): bool
+    {
+        return (bool) preg_match('/\b(?:food|service|staff|waiter|waitress|manager|rude|cold|slow|disorganized|dirty|terrible|awful|worst)\b/i', $text);
+    }
+
+    private function containsReservationDispute(string $text): bool
+    {
+        return (bool) preg_match('/\b(?:reservation|booking|wait|line|queue|overbook|ticket|event access)\b/i', $text);
     }
 
     /**
