@@ -2768,4 +2768,212 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertArrayHasKey('prompt_included_review_text_highlights', $draft->metadata);
         $this->assertArrayHasKey('review_text_highlights_used', $draft->metadata);
     }
+
+    public function test_system_prompt_contains_general_multilingual_quality_instruction(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Merci pour votre retour.',
+            ]),
+        ]);
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'detected_language' => 'fr',
+        ], [
+            'review_text' => 'Très bon.',
+            'original_language' => 'fr',
+        ]));
+
+        Http::assertSent(function (Request $request): bool {
+            $instructions = (string) $request['instructions'];
+
+            return str_contains($instructions, 'Write natural, grammatically correct text in that language')
+                && str_contains($instructions, 'correct accents, diacritics, punctuation, and script')
+                && str_contains($instructions, 'For Romanian, use ă, â, î');
+        });
+    }
+
+    public function test_romanian_prompt_includes_romanian_language_note(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Mulțumim pentru recenzie.',
+            ]),
+        ]);
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'detected_language' => 'ro',
+        ], [
+            'review_text' => 'Foarte bine.',
+            'original_language' => 'ro',
+        ]));
+
+        Http::assertSent(function (Request $request): bool {
+            $userPrompt = (string) $request['input'];
+
+            return str_contains($userPrompt, 'Use natural Romanian with ă, â, î')
+                && str_contains($userPrompt, 'Prefer polite forms like vă/dumneavoastră');
+        });
+    }
+
+    public function test_spanish_prompt_includes_spanish_language_note_only(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Gracias por su reseña.',
+            ]),
+        ]);
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'detected_language' => 'es',
+        ], [
+            'review_text' => 'Muy bueno.',
+            'original_language' => 'es',
+        ]));
+
+        Http::assertSent(function (Request $request): bool {
+            $userPrompt = (string) $request['input'];
+
+            return str_contains($userPrompt, 'Use natural Spanish with correct accents and punctuation.')
+                && ! str_contains($userPrompt, 'Romanian')
+                && ! str_contains($userPrompt, 'German');
+        });
+    }
+
+    public function test_english_prompt_does_not_include_romanian_examples(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the review.',
+            ]),
+        ]);
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'detected_language' => 'en',
+        ], [
+            'review_text' => 'Great place.',
+            'original_language' => 'en',
+        ]));
+
+        Http::assertSent(function (Request $request): bool {
+            $userPrompt = (string) $request['input'];
+
+            return ! str_contains($userPrompt, 'Romanian')
+                && ! str_contains($userPrompt, 'ne- acordat');
+        });
+    }
+
+    public function test_romanian_ne_acordat_normalized_to_neati_acordat(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Vă mulțumim pentru recenzie. Ne bucurăm că ne- acordat încrederea.',
+            ]),
+        ]);
+
+        $result = $this->analysisResult([
+            'detected_language' => 'ro',
+            'sentiment' => 'positive',
+        ], [
+            'rating' => 5,
+            'review_text' => 'Foarte bun.',
+            'original_language' => 'ro',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertStringContainsString('ne-ați acordat', $draft->draft_text);
+        $this->assertStringNotContainsString('ne- acordat', $draft->draft_text);
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertNull($draft->metadata['fallback_reason']);
+        $this->assertTrue($draft->metadata['provider_attempted']);
+        $this->assertTrue($draft->metadata['provider_succeeded']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_romanian_ne_ales_normalized_to_neati_ales(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Vă mulțumim că ne- ales pentru această experiență.',
+            ]),
+        ]);
+
+        $result = $this->analysisResult([
+            'detected_language' => 'ro',
+            'sentiment' => 'positive',
+        ], [
+            'rating' => 5,
+            'review_text' => 'Foarte bun.',
+            'original_language' => 'ro',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertStringContainsString('ne-ați ales', $draft->draft_text);
+        $this->assertStringNotContainsString('ne- ales', $draft->draft_text);
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertNull($draft->metadata['fallback_reason']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_romanian_ca_gasit_normalized_to_ca_ati_gasit(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Ne bucurăm că găsit totul pe plac.',
+            ]),
+        ]);
+
+        $result = $this->analysisResult([
+            'detected_language' => 'ro',
+            'sentiment' => 'positive',
+        ], [
+            'rating' => 5,
+            'review_text' => 'Foarte bun.',
+            'original_language' => 'ro',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertStringContainsString('că ați găsit', $draft->draft_text);
+        $this->assertStringNotContainsString('că găsit', $draft->draft_text);
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertNull($draft->metadata['fallback_reason']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_clean_romanian_remains_unchanged(): void
+    {
+        $this->enableAi();
+        $cleanReply = 'Vă mulțumim că ne-ați acordat încrederea.';
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => $cleanReply,
+            ]),
+        ]);
+
+        $result = $this->analysisResult([
+            'detected_language' => 'ro',
+            'sentiment' => 'positive',
+        ], [
+            'rating' => 5,
+            'review_text' => 'Foarte bun.',
+            'original_language' => 'ro',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        $this->assertSame($cleanReply, $draft->draft_text);
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertNull($draft->metadata['fallback_reason']);
+        Http::assertSentCount(1);
+    }
 }

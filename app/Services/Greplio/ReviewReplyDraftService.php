@@ -740,6 +740,8 @@ class ReviewReplyDraftService
         $fallbackReason = null;
         $finalSelectionReason = 'provider_generated';
         $failureDiagnostics = $this->safeFailureDiagnostics(null);
+        $languageQualityNormalized = false;
+        $languageQualityCorrections = [];
 
         if ($preflightFailureReason !== null) {
             $failureDiagnostics['failure_reason'] = $preflightFailureReason;
@@ -765,6 +767,10 @@ class ReviewReplyDraftService
             try {
                 $result = $provider->generate($input);
                 $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
+                $normalization = $this->normalizeRomanianGrammar($draftText, $input->language);
+                $draftText = $normalization['text'];
+                $languageQualityNormalized = $normalization['corrections'] !== [];
+                $languageQualityCorrections = $normalization['corrections'];
                 $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
 
                 if ($safetyFailure !== null) {
@@ -862,6 +868,8 @@ class ReviewReplyDraftService
                 'language_quality_mixed_language' => false,
                 'language_quality_corrupted_diacritics' => false,
                 'language_quality_placeholder' => false,
+                'language_quality_normalized' => $languageQualityNormalized,
+                'language_quality_corrections' => $languageQualityCorrections,
                 'forbidden_phrase_detected' => collect($input->forbiddenPhrases)->contains(
                     fn (string $phrase): bool => $phrase !== '' && str_contains(Str::lower($draftText), Str::lower($phrase)),
                 ),
@@ -1169,6 +1177,39 @@ class ReviewReplyDraftService
         $draft = preg_replace('/\s+/', ' ', $draft) ?? $draft;
 
         return trim($draft);
+    }
+
+    /**
+     * Normalize known fixable Romanian grammar glitches from AI output.
+     *
+     * @return array{text: string, corrections: array<int, string>}
+     */
+    private function normalizeRomanianGrammar(string $draftText, ?string $language): array
+    {
+        if ($language !== 'ro' || $draftText === '') {
+            return ['text' => $draftText, 'corrections' => []];
+        }
+
+        $corrections = [];
+        $replacements = [
+            'ne- acordat' => 'ne-ați acordat',
+            'ne- oferit' => 'ne-ați oferit',
+            'ne- ales' => 'ne-ați ales',
+            'că găsit' => 'că ați găsit',
+            'că apreciat' => 'că ați apreciat',
+            'că ales' => 'că ați ales',
+            'că oferit' => 'că ați oferit',
+            'că acordat' => 'că ați acordat',
+        ];
+
+        foreach ($replacements as $broken => $fixed) {
+            if (str_contains($draftText, $broken)) {
+                $draftText = str_replace($broken, $fixed, $draftText);
+                $corrections[] = str_replace('"', '', json_encode($broken)).' → '.str_replace('"', '', json_encode($fixed));
+            }
+        }
+
+        return ['text' => $draftText, 'corrections' => $corrections];
     }
 
     /**
@@ -3105,6 +3146,8 @@ class ReviewReplyDraftService
             'language_quality_mixed_language' => $generationMetadata['language_quality_mixed_language'] ?? false,
             'language_quality_corrupted_diacritics' => $generationMetadata['language_quality_corrupted_diacritics'] ?? false,
             'language_quality_placeholder' => $generationMetadata['language_quality_placeholder'] ?? false,
+            'language_quality_normalized' => $generationMetadata['language_quality_normalized'] ?? false,
+            'language_quality_corrections' => $generationMetadata['language_quality_corrections'] ?? [],
             'forbidden_phrase_detected' => $generationMetadata['forbidden_phrase_detected'],
             'reply_language' => $generationMetadata['reply_language'],
             'reply_language_source' => $generationMetadata['reply_language_source'],

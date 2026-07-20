@@ -178,8 +178,9 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 ";
         $prompt .= 'Sound like a real manager: warm, calm, natural, and concise.
 ';
-        $prompt .= 'Match the review language. Use correct Romanian diacritics when replying in Romanian.
+        $prompt .= 'Match the review language. Write natural, grammatically correct text in that language, using the correct accents, diacritics, punctuation, and script. If the review has no text, use the location/default language.
 ';
+        $prompt .= "For Romanian, use ă, â, î, ș, ț and avoid broken forms like 'ne- acordat'.\n";
         $prompt .= 'Never invent visit details, staff names, dishes, services, or complaints. Use only the review text, star rating, and provided Google review aspects when available.
 ';
 
@@ -262,6 +263,14 @@ Tone guidance: {$input->brandVoiceTone}
             $notes[] = "reply language: {$input->language}";
         }
 
+        if (filled($input->language)) {
+            $hint = $this->languageQualityNote($input->language);
+
+            if ($hint !== null) {
+                $notes[] = $hint;
+            }
+        }
+
         if (filled($input->publicContactMethod)) {
             $notes[] = "if private follow-up is needed, include: {$input->publicContactMethod}";
         } else {
@@ -277,6 +286,20 @@ Tone guidance: {$input->brandVoiceTone}
         return implode('
 
 ', $parts);
+    }
+
+    private function languageQualityNote(string $language): ?string
+    {
+        return match (true) {
+            $language === 'ro' => 'Use natural Romanian with ă, â, î, ș, ț. Prefer polite forms like vă/dumneavoastră.',
+            $language === 'es' => 'Use natural Spanish with correct accents and punctuation.',
+            $language === 'fr' => 'Use natural French with correct accents and punctuation.',
+            $language === 'it' => 'Use natural Italian with correct accents and punctuation.',
+            $language === 'pt' => 'Use natural Portuguese with correct accents and punctuation.',
+            $language === 'tr' => 'Use natural Turkish with correct characters such as ğ, ü, ş, ı, ö, ç.',
+            $language === 'de' => 'Use natural German with correct capitalization and characters such as ä, ö, ü, ß.',
+            default => null,
+        };
     }
 
     private function strategyHint(ReviewReplyGenerationInput $input): string
