@@ -180,14 +180,19 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 ';
         $prompt .= 'Match the review language. Use correct Romanian diacritics when replying in Romanian.
 ';
-        $prompt .= 'Never invent visit details, staff names, dishes, services, or complaints.
+        $prompt .= 'Never invent visit details, staff names, dishes, services, or complaints. Use only the review text, star rating, and provided Google review aspects when available.
 ';
 
         if ($input->isRatingOnly) {
-            $prompt .= 'This is a rating-only review with no text. Write a general reply based only on the star rating.
+            $prompt .= 'This is a rating-only review with no text. Write a short, general reply based on the star rating.
 ';
-            $prompt .= 'Do not mention food, service, atmosphere, or any visit-specific details.
+            if ($input->reviewAspects !== []) {
+                $prompt .= 'You may lightly reference provided Google review aspects (e.g. food, service, atmosphere) when positive, but keep it broad and natural. Do not list every aspect.
 ';
+            } else {
+                $prompt .= 'Stay general. Do not mention food, service, atmosphere, or any visit-specific details.
+';
+            }
         } else {
             $prompt .= 'For positive reviews, thank them naturally and mention only details from the review.
 ';
@@ -235,6 +240,16 @@ Tone guidance: {$input->brandVoiceTone}
         if ($reviewText !== '') {
             $parts[] = "Review text:
 {$reviewText}";
+        }
+
+        if ($input->reviewAspects !== []) {
+            $aspectLines = [];
+            foreach ($input->reviewAspects as $aspect) {
+                $aspectLines[] = ($aspect['label'] ?? '').': '.($aspect['value'] ?? '');
+            }
+            $parts[] = 'Google review aspects:
+'.implode('
+', $aspectLines);
         }
 
         $notes = [];

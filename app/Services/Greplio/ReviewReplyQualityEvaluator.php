@@ -41,6 +41,22 @@ class ReviewReplyQualityEvaluator
         'drinks',
     ];
 
+    /**
+     * Maps sensitive ungrounded terms to allowed Google structured-aspect synonyms.
+     *
+     * @var array<string, array<int, string>>
+     */
+    private const ASPECT_GROUNDING = [
+        'atmosphere' => ['Atmosphere', 'atmosfera', 'ambiente', 'ambiance', 'ambience', 'atmosfer', 'atmosphare', 'vibe'],
+        'food' => ['Food', 'Meal type'],
+        'service' => ['Service', 'servicio', 'servizio', 'atendimento', 'servico', 'servire', 'serviciu', 'hizmet'],
+        'drinks' => [],
+        'price' => ['Price per person'],
+        'prices' => ['Price per person'],
+        'pricing' => ['Price per person'],
+        'wait time' => ['Wait time'],
+    ];
+
     public function __construct(
         private ReviewReplyLanguageResolver $reviewReplyLanguageResolver,
     ) {}
@@ -424,8 +440,14 @@ class ReviewReplyQualityEvaluator
             return false;
         }
 
+        $hasAnyAspects = $input->reviewAspects !== [];
+
         foreach ($this->sensitiveUngroundedTerms as $term) {
             if ($this->containsExactTerm($reply, $term) && ! $this->containsSupportedDetail($term, $input)) {
+                if ($hasAnyAspects && $this->isTermGroundedByAspects($term, $input)) {
+                    continue;
+                }
+
                 return true;
             }
         }
@@ -483,11 +505,15 @@ class ReviewReplyQualityEvaluator
 
         foreach ($this->sensitiveUngroundedTerms as $term) {
             if (in_array($term, $unsupportedTerms, true) || in_array(Str::lower($term), $softUnsupportedTerms, true)) {
-                return true;
+                if (! $this->isTermGroundedByAspects($term, $input)) {
+                    return true;
+                }
             }
 
             if ($this->containsExactTerm($reply, $term) && ! $this->containsSupportedDetail($term, $input)) {
-                return true;
+                if (! $this->isTermGroundedByAspects($term, $input)) {
+                    return true;
+                }
             }
         }
 
@@ -510,6 +536,28 @@ class ReviewReplyQualityEvaluator
         $pattern = '/\b'.str_replace('\ ', '\s+', preg_quote($term, '/')).'\b/ui';
 
         return preg_match($pattern, $text) === 1;
+    }
+
+    private function isTermGroundedByAspects(string $term, ReviewReplyGenerationInput $input): bool
+    {
+        $synonyms = self::ASPECT_GROUNDING[$term] ?? null;
+
+        if ($synonyms === null || $synonyms === []) {
+            return false;
+        }
+
+        $aspectLabels = array_map(
+            static fn (array $aspect): string => Str::lower(trim((string) $aspect['label'])),
+            $input->reviewAspects,
+        );
+
+        foreach ($synonyms as $synonym) {
+            if (in_array(Str::lower($synonym), $aspectLabels, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

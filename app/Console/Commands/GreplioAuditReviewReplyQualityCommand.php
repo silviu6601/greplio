@@ -209,24 +209,25 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             $isAspectGrounded = false;
             if ($replyMentionsConcept && ! $reviewGroundsConcept) {
                 $availableAspectLabels = (array) data_get($draft->metadata, 'review_aspects_available_labels', []);
-                $localizedTerms = match ($label) {
-                    'food' => ['food', 'comida', 'cibo', 'nourriture', 'cuisine', 'mâncare', 'mâncarea', 'preparate', 'preparatele', 'essen', 'yemek', 'yemekler', 'plats', 'pratos'],
-                    'service' => ['service', 'servicio', 'servizio', 'atendimento', 'serviço', 'servire', 'servirea', 'serviciu', 'serviciul', 'hizmet', 'personal', 'personnel'],
-                    'atmosphere' => ['atmosphere', 'atmosfera', 'ambiente', 'ambiance', 'ambience', 'atmosfer', 'atmosphäre', 'vibe', 'vibes'],
-                    'cocktail' => ['drink', 'drinks', 'cocktail', 'cocktails', 'beer', 'beers', 'wine', 'wines', 'shot', 'shots'],
-                    'wait time' => ['wait', 'waited', 'waiting', 'delay', 'delayed', 'slow', 'minute', 'minutes', 'min', 'mins', 'hour', 'hours'],
-                    'price' => ['price', 'prices', 'pricey', 'expensive', 'cheap', 'cost', 'costs', 'money', 'paid', 'charge', 'charges', 'fee', 'fees'],
-                    default => $terms,
+                $normalizedAspectLabels = array_map('strtolower', array_map('trim', $availableAspectLabels));
+
+                // Map concept groups to allowed Google structured-aspect labels (case-insensitive).
+                $aspectGrounding = match ($label) {
+                    'atmosphere' => ['atmosphere', 'atmosfera', 'ambiente', 'ambiance', 'ambience', 'atmosfer', 'atmosphare', 'vibe'],
+                    'food' => ['food', 'meal type', 'cuisine'],
+                    'service' => ['service', 'servicio', 'servizio', 'atendimento', 'servico', 'servire', 'serviciu', 'hizmet'],
+                    'price' => ['price per person'],
+                    'wait time' => ['wait time'],
+                    'reservation' => ['seating type'],
+                    'music' => [],
+                    'view' => [],
+                    'cocktail' => [],
+                    default => [],
                 };
 
-                $replyMentionsLocalized = collect($localizedTerms)->contains(fn (string $term): bool => $this->containsWordOrPhrase($replyText, $term));
-
-                if ($replyMentionsLocalized && in_array($label, ['food', 'service', 'atmosphere'], true)) {
-                    $aspectLabelMatches = array_intersect(
-                        array_map('strtolower', array_map('trim', $availableAspectLabels)),
-                        ['food', 'service', 'atmosphere'],
-                    );
-                    $isAspectGrounded = $aspectLabelMatches !== [];
+                if ($aspectGrounding !== []) {
+                    $groundingMatch = array_intersect($normalizedAspectLabels, $aspectGrounding);
+                    $isAspectGrounded = $groundingMatch !== [];
                 }
             }
 
