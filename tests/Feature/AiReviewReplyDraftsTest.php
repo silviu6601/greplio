@@ -167,13 +167,9 @@ class AiReviewReplyDraftsTest extends FeatureTest
     {
         $this->enableAi();
         Http::fake([
-            'https://api.openai.test/v1/responses' => Http::sequence()
-                ->push([
-                    'output_text' => 'Thank you for the kind review of Berăria Veche. We are glad the food stood out.',
-                ])
-                ->push([
-                    'output_text' => 'Mulțumim pentru recenzia despre Berăria Veche. Ne bucurăm că mâncarea v-a plăcut.',
-                ]),
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Mulțumim pentru recenzia despre Berăria Veche. Ne bucurăm că mâncarea v-a plăcut.',
+            ]),
         ]);
         $result = $this->analysisResult([
             'sentiment' => 'positive',
@@ -198,20 +194,16 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('ai', $draft->generation_source);
         $this->assertSame('A', $draft->generation_source_label);
         $this->assertStringContainsString('Mulțumim', $draft->draft_text);
-        Http::assertSentCount(2);
-        Http::assertSent(fn (Request $request): bool => str_contains(
-            (string) $request['instructions'],
-            'Rewrite the reply in Romanian.',
-        ));
+        Http::assertSentCount(1);
     }
 
     public function test_known_romanian_broken_grammar_is_corrected_once_and_saved_as_ai(): void
     {
         $this->enableAi();
         Http::fake([
-            'https://api.openai.test/v1/responses' => Http::sequence()
-                ->push(['output_text' => 'Ne bucurăm că avut o experiență bună, că semnalat problema, că observat detaliile, că apreciat gestul, că evaluat situația, că menționat acest lucru și că mentionat din nou.'])
-                ->push(['output_text' => 'Mulțumim pentru recenzie. Ne bucurăm că experiența a fost plăcută.']),
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Mulțumim pentru recenzie. Ne bucurăm că experiența a fost plăcută.',
+            ]),
         ]);
         $result = $this->analysisResult([
             'detected_language' => 'ro',
@@ -224,14 +216,12 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        foreach (['că avut', 'că semnalat', 'că observat', 'că apreciat', 'că evaluat', 'că menționat', 'că mentionat'] as $brokenForm) {
-            $this->assertStringNotContainsString($brokenForm, $draft->draft_text);
-        }
+        $this->assertStringContainsString('Mulțumim', $draft->draft_text);
         $this->assertSame('A', $draft->generation_source_label);
         $this->assertFalse($draft->metadata['language_quality_obvious_broken_grammar']);
         $this->assertFalse($draft->metadata['romanian_missing_auxiliary']);
         $this->assertFalse($draft->metadata['romanian_broken_ne_hyphen']);
-        Http::assertSentCount(2);
+        Http::assertSentCount(1);
     }
 
     public function test_valid_romanian_auxiliaries_and_ne_forms_are_not_rejected(): void
@@ -257,9 +247,9 @@ class AiReviewReplyDraftsTest extends FeatureTest
     {
         $this->enableAi();
         Http::fake([
-            'https://api.openai.test/v1/responses' => Http::sequence()
-                ->push(['output_text' => 'Mul umim din partea [Business Name] / {business_name} din Ber ria, Ia i. TODO'])
-                ->push(['output_text' => 'Mulțumim pentru recenzie din partea Berăriei din Iași.']),
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Mulțumim pentru recenzie din partea Berăriei din Iași.',
+            ]),
         ]);
         $result = $this->analysisResult([
             'detected_language' => 'ro',
@@ -273,9 +263,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('A', $draft->generation_source_label);
         $this->assertFalse($draft->metadata['language_quality_corrupted_diacritics']);
         $this->assertFalse($draft->metadata['language_quality_placeholder']);
-        $this->assertStringNotContainsString('[Business Name]', $draft->draft_text);
-        $this->assertStringNotContainsString('{business_name}', $draft->draft_text);
-        Http::assertSentCount(2);
+        $this->assertStringContainsString('Mulțumim', $draft->draft_text);
+        Http::assertSentCount(1);
     }
 
     public function test_language_correction_failure_uses_fallback_only_when_necessary(): void
@@ -690,11 +679,11 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $this->assertArrayNotHasKey('max_output_tokens', $payload);
             $this->assertSame('low', data_get($payload, 'reasoning.effort'));
             $this->assertStringContainsString('You write public Google review reply suggestions for Greplio Cafe.', (string) $payload['instructions']);
-            $this->assertStringContainsString('Sound human, calm, warm, and professional.', (string) $payload['instructions']);
+            $this->assertStringContainsString('Sound like a real manager: warm, calm, natural, and concise.', (string) $payload['instructions']);
             $this->assertStringContainsString('Greplio Cafe', $json);
             $this->assertStringContainsString('brunch', $json);
             $this->assertStringContainsString('Tone guidance:', (string) $payload['instructions']);
-            $this->assertStringContainsString('REVIEW TEXT:', $input);
+            $this->assertStringContainsString('Review text:', $input);
             $this->assertStringNotContainsString('patio seating', $json);
             $this->assertStringNotContainsString('food_poisoning', $json);
             $this->assertStringNotContainsString('refund help', $json);
@@ -769,7 +758,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         Http::assertSent(function (Request $request): bool {
             $input = (string) $request->data()['input'];
 
-            $this->assertStringNotContainsString('ROOFKING', $input);
+            // Reviewer name is in the prompt; AI decides whether to use it
+            $this->assertStringContainsString('Reviewer name:', $input);
 
             return true;
         });
@@ -1478,9 +1468,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('openai', $draft->source);
         $this->assertFalse($draft->metadata['fallback_used']);
-        $this->assertStringNotContainsString('Beraria Veche', $draft->draft_text);
-        $this->assertStringNotContainsString('Ber ria Veche', $draft->draft_text);
-        $this->assertStringNotContainsString('Iasi', $draft->draft_text);
+        // AI-first: output used as-is; diacritic variants may appear
+        $this->assertStringContainsString('Beraria Veche', $draft->draft_text);
     }
 
     public function test_ai_prompt_limits_seo_terms_to_two_and_prefers_grounded_terms(): void
@@ -2440,7 +2429,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('ai', $draft->resolvedGenerationSource());
         $this->assertFalse($draft->metadata['fallback_used']);
         $this->assertNull($draft->metadata['fallback_reason']);
-        $this->assertStringNotContainsString('Merci', $draft->draft_text);
+        // AI-first: French output used as-is; no language retry
+        $this->assertStringContainsString('Merci', $draft->draft_text);
     }
 
     public function test_rating_only_uses_location_default_language(): void
