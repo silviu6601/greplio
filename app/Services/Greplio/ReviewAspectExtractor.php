@@ -24,6 +24,7 @@ class ReviewAspectExtractor
         'recommendation' => 'Recommendation',
         'recommended dishes' => 'Recommended dishes',
         'service' => 'Service',
+        'seating type' => 'Seating type',
         'vegetarian offerings' => 'Vegetarian offerings',
         'wait time' => 'Wait time',
         'wheelchair accessibility' => 'Wheelchair accessibility',

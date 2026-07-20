@@ -54,6 +54,7 @@ class GreplioExportReviewRepliesCommandTest extends FeatureTest
                 ],
                 'review_aspects_present' => true,
                 'review_aspects_available_labels' => ['Service', 'Atmosphere'],
+                'review_aspects_available_values' => [['label' => 'Service', 'value' => '5'], ['label' => 'Atmosphere', 'value' => '5']],
                 'review_aspects_used' => true,
                 'review_aspects_used_labels' => ['Service'],
                 'prompt_included_review_aspects' => true,
@@ -97,6 +98,7 @@ class GreplioExportReviewRepliesCommandTest extends FeatureTest
         $this->assertSame('local_variant_selected_after_duplicate', $row['final_selection_reason']);
         $this->assertTrue($row['review_aspects_present']);
         $this->assertSame(['Service', 'Atmosphere'], $row['review_aspects_available_labels']);
+        $this->assertSame([['label' => 'Service', 'value' => '5'], ['label' => 'Atmosphere', 'value' => '5']], $row['review_aspects_available_values']);
         $this->assertTrue($row['review_aspects_used']);
         $this->assertSame(['Service'], $row['review_aspects_used_labels']);
         $this->assertTrue($row['prompt_included_review_aspects']);
@@ -117,6 +119,7 @@ class GreplioExportReviewRepliesCommandTest extends FeatureTest
             'metadata' => [
                 'review_aspects_present' => true,
                 'review_aspects_available_labels' => ['Service', 'Atmosphere'],
+                'review_aspects_available_values' => [['label' => 'Service', 'value' => '5'], ['label' => 'Atmosphere', 'value' => '5']],
                 'review_aspects_used' => true,
                 'review_aspects_used_labels' => ['Atmosphere'],
                 'prompt_included_review_aspects' => true,

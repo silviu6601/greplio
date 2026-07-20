@@ -180,6 +180,7 @@ class GreplioAuditReviewReplyQualityCommand extends Command
 
         $groundingTexts = array_values(array_filter([
             data_get($draft->metadata, 'text_used_for_reply'),
+            (string) $draft->review?->location?->name,
             $draft->review?->original_review_text,
         ], fn (?string $text): bool => filled($text)));
 
@@ -195,7 +196,7 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             'service' => ['service', 'staff', 'waiter', 'waiters', 'waitress', 'waitresses', 'server', 'servers', 'host', 'hosts', 'hostess', 'hostesses', 'bartender', 'bartenders', 'attentive', 'rude', 'friendly', 'professional'],
             'reservation' => ['reservation', 'reservations', 'reserved', 'booking', 'bookings', 'table', 'tables', 'seating', 'seat', 'seats', 'seated'],
             'music' => ['music'],
-            'view' => ['view', 'views', 'skyline', 'rooftop', 'empire state building', 'manhattan'],
+            'view' => ['view', 'views', 'skyline', 'empire state building', 'manhattan'],
             'price' => ['price', 'prices', 'pricey', 'expensive', 'cheap', 'cost', 'costs', 'money', 'paid', 'charge', 'charges', 'fee', 'fees', 'cover'],
             'wait time' => ['wait', 'waited', 'waiting', 'delay', 'delayed', 'slow', 'minute', 'minutes', 'min', 'mins', 'hour', 'hours', 'long line', 'line', 'queue'],
             'food' => ['food', 'meal', 'meals', 'dish', 'dishes'],

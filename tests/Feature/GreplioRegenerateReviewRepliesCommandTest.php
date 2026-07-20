@@ -961,4 +961,38 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
         $this->assertContains($draft->fresh()->generation_source_label, ['A', 'F', 'M', 'U']);
         $this->assertSame('Published', $draft->fresh()->replyStatusLabel());
     }
+
+    public function test_business_name_rooftop_does_not_trigger_invented_view(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Rooftop Bars NYC',
+        ]);
+        $draft = $this->lowQualityDraft($tenant->id, $location->id, [
+            'draft_text' => 'Thank you for visiting Rooftop Bars NYC!',
+            'metadata' => ['text_used_for_reply' => 'Food really good, nice place!'],
+        ]);
+
+        $this->artisan('greplio:audit-review-reply-quality', ['--tenant' => $tenant->id])
+            ->doesntExpectOutputToContain('review_id='.$draft->review_id.' | problem=possible_invented_detail:view')
+            ->assertSuccessful();
+    }
+
+    public function test_great_view_still_requires_grounding_when_not_in_review_or_aspects(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Downtown Bistro',
+        ]);
+        $inventedView = $this->lowQualityDraft($tenant->id, $location->id, [
+            'draft_text' => 'We are glad you enjoyed the great view!',
+            'metadata' => ['text_used_for_reply' => 'Food really good, nice place!'],
+        ]);
+
+        $this->artisan('greplio:audit-review-reply-quality', ['--tenant' => $tenant->id])
+            ->expectsOutputToContain('review_id='.$inventedView->review_id.' | problem=possible_invented_detail:view')
+            ->assertSuccessful();
+    }
 }
