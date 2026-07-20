@@ -174,25 +174,44 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
     {
         $businessName = $input->businessName ?: $input->locationName ?: 'the business';
 
-        $prompt = "You write public Google review reply suggestions for {$businessName}.\n";
-        $prompt .= "Sound human, calm, warm, and professional.\n";
-        $prompt .= "Reply in the same language as the review.\n";
-        $prompt .= "Do not invent facts, dishes, drinks, wait times, prices, staff names, or visit details.\n";
-        $prompt .= "Do not convert 'nice place' or 'the place' into atmosphere, ambiance, or vibe unless the review uses those words.\n";
-        $prompt .= "For negative reviews, acknowledge broadly but naturally; do not repeat every negative detail.\n";
-        $prompt .= "Do not argue, sound defensive, or blame the customer.\n";
-        $prompt .= "Do not mention compensation, incentives, refunds, or changing/removing the review.\n";
-        $prompt .= "Do not mention internal risk scores, AI, or provider/debug wording.\n";
-        $prompt .= "Keep it concise and natural. Avoid paragraphs longer than 3 sentences.\n";
-        $prompt .= "Vary your openings. Avoid stock phrases and the same thank-you then restate then invite-back skeleton.\n";
-        $prompt .= "Return only the reply text. Do not add any prefix or explanation.\n";
+        $prompt = "You write public Google review reply suggestions for {$businessName}.
+";
+        $prompt .= 'Sound like a real manager: warm, calm, natural, and concise.
+';
+        $prompt .= 'Match the review language. Use correct Romanian diacritics when replying in Romanian.
+';
+        $prompt .= 'Never invent visit details, staff names, dishes, services, or complaints.
+';
 
-        if (filled($input->brandVoiceTone)) {
-            $prompt .= "\nTone guidance: {$input->brandVoiceTone}\n";
+        if ($input->isRatingOnly) {
+            $prompt .= 'This is a rating-only review with no text. Write a general reply based only on the star rating.
+';
+            $prompt .= 'Do not mention food, service, atmosphere, or any visit-specific details.
+';
+        } else {
+            $prompt .= 'For positive reviews, thank them naturally and mention only details from the review.
+';
+            $prompt .= 'For negative reviews, apologize for the experience, acknowledge broadly, and stay non-defensive.
+';
+            $prompt .= 'Do not repeat every negative detail.
+';
         }
 
-        if (filled($input->rewriteInstruction)) {
-            $prompt .= "\nCorrection task: {$input->rewriteInstruction}\n";
+        $prompt .= 'Do not mention compensation, incentives, discounts, or changing/removing the review.
+';
+        $prompt .= 'Avoid stock phrases and repetitive openings.
+';
+        $prompt .= 'Use the reviewer name at most once, only if it is real and non-generic.
+';
+        $prompt .= 'Do not mention internal risk scores, AI, or provider/debug wording.
+';
+        $prompt .= 'Return only the reply text.
+';
+
+        if (filled($input->brandVoiceTone)) {
+            $prompt .= "
+Tone guidance: {$input->brandVoiceTone}
+";
         }
 
         return $prompt;
@@ -203,27 +222,46 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         $reviewText = $input->textUsedForReply ?: ($input->reviewText ?: '');
         $parts = [];
 
-        if ($reviewText !== '') {
-            $parts[] = "REVIEW TEXT:\n{$reviewText}";
-        }
+        $parts[] = 'Business: '.($input->businessName ?: $input->locationName ?: 'local business');
 
         if ($input->rating !== null) {
-            $parts[] = "RATING: {$input->rating}/5";
+            $parts[] = "Rating: {$input->rating}/5";
         }
 
-        $strategyHint = $this->strategyHint($input);
-        if ($strategyHint !== '') {
-            $parts[] = "REPLY STYLE: {$strategyHint}";
+        if (filled($input->reviewerName)) {
+            $parts[] = "Reviewer name: {$input->reviewerName}";
         }
 
-        $contactEmail = $input->publicContactMethod;
-        if (filled($contactEmail)) {
-            $parts[] = "If a private follow-up is appropriate, you may include: {$contactEmail}";
+        if ($reviewText !== '') {
+            $parts[] = "Review text:
+{$reviewText}";
+        }
+
+        $notes = [];
+
+        if ($input->isRatingOnly) {
+            $notes[] = 'rating-only (no review text)';
+        }
+
+        if (filled($input->language)) {
+            $notes[] = "reply language: {$input->language}";
+        }
+
+        if (filled($input->publicContactMethod)) {
+            $notes[] = "if private follow-up is needed, include: {$input->publicContactMethod}";
         } else {
-            $parts[] = 'If a private follow-up is appropriate, say "please contact our management team directly."';
+            $notes[] = 'if private follow-up is needed, say "please contact our management team directly"';
         }
 
-        return implode("\n\n", $parts);
+        if ($notes !== []) {
+            $parts[] = 'Notes:
+- '.implode('
+- ', $notes);
+        }
+
+        return implode('
+
+', $parts);
     }
 
     private function strategyHint(ReviewReplyGenerationInput $input): string

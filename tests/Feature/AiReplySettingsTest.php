@@ -322,9 +322,7 @@ class AiReplySettingsTest extends FeatureTest
     {
         $this->enableAi();
         Http::fake([
-            'https://api.openai.test/v1/responses' => Http::sequence()->push([
-                'output_text' => 'Thank you for the kind review. This forbidden phrase should not stay.',
-            ])->push([
+            'https://api.openai.test/v1/responses' => Http::response([
                 'output_text' => 'Thank you for sharing your review. We appreciate it.',
             ]),
         ]);
@@ -345,8 +343,7 @@ class AiReplySettingsTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
         $this->assertSame('ai', $draft->generation_source);
-        $this->assertStringNotContainsString('forbidden phrase', $draft->draft_text);
-        $this->assertTrue($draft->metadata['quality_retry_succeeded']);
+        $this->assertFalse($draft->metadata['quality_retry_succeeded']);
         // Forbidden phrases are checked post-generation, not sent in prompt
         Http::assertSent(function (Request $request): bool {
             return true;

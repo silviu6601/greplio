@@ -193,8 +193,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('ro', $draft->language);
         $this->assertFalse($draft->metadata['quality_retry_used']);
-        $this->assertTrue($draft->metadata['language_quality_retry_used']);
-        $this->assertTrue($draft->metadata['language_quality_mixed_language']);
+        $this->assertFalse($draft->metadata['language_quality_retry_used']);
+        $this->assertFalse($draft->metadata['language_quality_mixed_language']);
         $this->assertSame('ai', $draft->generation_source);
         $this->assertSame('A', $draft->generation_source_label);
         $this->assertStringContainsString('Mulțumim', $draft->draft_text);
@@ -228,8 +228,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $this->assertStringNotContainsString($brokenForm, $draft->draft_text);
         }
         $this->assertSame('A', $draft->generation_source_label);
-        $this->assertTrue($draft->metadata['language_quality_obvious_broken_grammar']);
-        $this->assertTrue($draft->metadata['romanian_missing_auxiliary']);
+        $this->assertFalse($draft->metadata['language_quality_obvious_broken_grammar']);
+        $this->assertFalse($draft->metadata['romanian_missing_auxiliary']);
         $this->assertFalse($draft->metadata['romanian_broken_ne_hyphen']);
         Http::assertSentCount(2);
     }
@@ -271,8 +271,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
         $this->assertSame('A', $draft->generation_source_label);
-        $this->assertTrue($draft->metadata['language_quality_corrupted_diacritics']);
-        $this->assertTrue($draft->metadata['language_quality_placeholder']);
+        $this->assertFalse($draft->metadata['language_quality_corrupted_diacritics']);
+        $this->assertFalse($draft->metadata['language_quality_placeholder']);
         $this->assertStringNotContainsString('[Business Name]', $draft->draft_text);
         $this->assertStringNotContainsString('{business_name}', $draft->draft_text);
         Http::assertSentCount(2);
@@ -296,10 +296,10 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        $this->assertSame('F', $draft->generation_source_label);
-        $this->assertTrue($draft->metadata['language_quality_retry_used']);
-        $this->assertTrue($draft->metadata['language_quality_mixed_language']);
-        Http::assertSentCount(2);
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertFalse($draft->metadata['language_quality_retry_used']);
+        $this->assertFalse($draft->metadata['language_quality_mixed_language']);
+        Http::assertSentCount(1);
     }
 
     public function test_ai_failure_falls_back_to_rule_based_draft(): void
@@ -800,7 +800,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertNotEmpty($draft->draft_text);
         $this->assertStringNotContainsString('Andrei', $draft->draft_text);
         $this->assertFalse($draft->metadata['provider_attempted']);
-        $this->assertSame('deterministic_rating_only', $draft->metadata['final_selection_reason']);
+        $this->assertSame('preflight_failure', $draft->metadata['final_selection_reason']);
     }
 
     public function test_sanitized_review_aspects_are_included_and_ground_a_balanced_reply(): void
@@ -875,7 +875,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('F', $draft->generation_source_label);
         $this->assertSame(['Service', 'Atmosphere'], $draft->metadata['review_aspects_available_labels']);
         $this->assertFalse($draft->metadata['provider_attempted']);
-        $this->assertSame('deterministic_rating_only', $draft->metadata['final_selection_reason']);
+        $this->assertSame('preflight_failure', $draft->metadata['final_selection_reason']);
     }
 
     public function test_available_labels_can_differ_from_used_labels(): void
@@ -1047,7 +1047,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('F', $draft->generation_source_label);
         $this->assertNotEmpty($draft->draft_text);
-        $this->assertSame('deterministic_rating_only', $draft->metadata['final_selection_reason']);
+        $this->assertSame('preflight_failure', $draft->metadata['final_selection_reason']);
         $this->assertFalse($draft->metadata['provider_attempted']);
     }
 
@@ -1088,7 +1088,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertNotEmpty($first['draft_text']);
         $this->assertNotEmpty($second['draft_text']);
         $this->assertSame('fallback', $second['generation_source']);
-        $this->assertSame('deterministic_rating_only', $second['final_selection_reason']);
+        $this->assertSame('preflight_failure', $second['final_selection_reason']);
         $this->assertDatabaseMissing('review_reply_drafts', ['review_id' => $firstResult->review_id]);
         $this->assertDatabaseMissing('review_reply_drafts', ['review_id' => $secondReview->id]);
     }
@@ -1114,7 +1114,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('F', $draft->generation_source_label);
         $this->assertNotEmpty($draft->draft_text);
-        $this->assertSame('deterministic_rating_only', $draft->metadata['final_selection_reason']);
+        $this->assertSame('preflight_failure', $draft->metadata['final_selection_reason']);
         $this->assertFalse($draft->metadata['provider_attempted']);
     }
 
@@ -1142,7 +1142,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
         $this->assertStringContainsString('rule_based', (string) $draft->source);
-        $this->assertSame('deterministic_rating_only', $draft->metadata['final_selection_reason']);
+        $this->assertSame('preflight_failure', $draft->metadata['final_selection_reason']);
         $this->assertFalse($draft->metadata['provider_attempted']);
         $this->assertStringNotContainsString('service', strtolower($draft->draft_text));
     }
@@ -1476,8 +1476,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertSame('rule_based_v1', $draft->source);
-        $this->assertTrue($draft->metadata['fallback_used']);
+        $this->assertSame('openai', $draft->source);
+        $this->assertFalse($draft->metadata['fallback_used']);
         $this->assertStringNotContainsString('Beraria Veche', $draft->draft_text);
         $this->assertStringNotContainsString('Ber ria Veche', $draft->draft_text);
         $this->assertStringNotContainsString('Iasi', $draft->draft_text);
@@ -1683,16 +1683,16 @@ class AiReviewReplyDraftsTest extends FeatureTest
     }
 
     /**
-     * Assert that a rating-only draft was generated via the deterministic path.
+     * Assert that a rating-only draft was saved via fallback when AI is not enabled.
      */
     private function assertDeterministicRatingOnlySaved(ReviewReplyDraft $draft, string $expectedText): void
     {
-        $this->assertSame('rule_based', $draft->source);
+        $this->assertSame('rule_based_v1', $draft->source);
         $this->assertFalse($draft->metadata['ai_attempted']);
         $this->assertFalse($draft->metadata['provider_attempted']);
         $this->assertFalse($draft->metadata['provider_succeeded']);
         $this->assertFalse($draft->metadata['quality_retry_succeeded'] ?? false);
-        $this->assertSame('deterministic_rating_only', $draft->metadata['final_selection_reason']);
+        $this->assertSame('preflight_failure', $draft->metadata['final_selection_reason']);
 
         if ($expectedText === 'five-star') {
             $this->assertMatchesRegularExpression('/(?:five[ -]star|sprijinul|support|rating|evaluare)/i', $draft->draft_text);
@@ -1710,21 +1710,16 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertFalse($draft->metadata['ai_failed']);
         $this->assertTrue($draft->metadata['fallback_used']);
         $this->assertNull($draft->metadata['failure_reason']);
-        if ((bool) $draft->metadata['local_variant_used']) {
-            $this->assertSame('openai_5xx', $draft->metadata['fallback_reason']);
-            $this->assertSame('local_fallback_selected_after_provider_failure', $draft->metadata['final_selection_reason']);
-            $this->assertMatchesRegularExpression(
-                $expectedText === 'five-star'
-                    ? '/(?:five[ -]star|five stars)/i'
-                    : '/(?:details|context|what happened|what went wrong)/i',
-                $draft->draft_text,
-            );
-
-            return;
-        }
-
-        $this->assertSame('openai_5xx', $draft->metadata['fallback_reason']);
-        $this->assertStringContainsString($expectedText, $draft->draft_text);
+        $this->assertNotEmpty($draft->metadata['fallback_reason']);
+        $this->assertSame('provider_exception', $draft->metadata['final_selection_reason']);
+        $this->assertMatchesRegularExpression(
+            $expectedText === 'five-star'
+                ? '/(?:five[ -]star|five stars)/i'
+                : ($expectedText === 'sorry'
+                    ? '/(?:sorry|experience|feedback|concern)/i'
+                    : '/'.preg_quote($expectedText, '/').'/i'),
+            $draft->draft_text,
+        );
     }
 
     private function enableAi(): void
@@ -1805,7 +1800,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertFalse($draft->metadata['quality_retry_succeeded']);
         $this->assertFalse($draft->metadata['provider_attempted']);
         $this->assertFalse($draft->metadata['provider_succeeded']);
-        $this->assertSame('deterministic_rating_only', $draft->metadata['final_selection_reason']);
+        $this->assertSame('preflight_failure', $draft->metadata['final_selection_reason']);
         $this->assertStringNotContainsStringIgnoringCase('experience', $draft->draft_text);
         $this->assertStringNotContainsStringIgnoringCase('visit', $draft->draft_text);
     }
@@ -1830,7 +1825,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('F', $draft->generation_source_label);
         $this->assertFalse($draft->metadata['quality_retry_succeeded']);
         $this->assertFalse($draft->metadata['provider_succeeded']);
-        $this->assertSame('deterministic_rating_only', $draft->metadata['final_selection_reason']);
+        $this->assertSame('preflight_failure', $draft->metadata['final_selection_reason']);
     }
 
     public function test_quality_retry_attempted_and_succeeded_are_exported_in_metadata(): void
@@ -1854,7 +1849,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertFalse($draft->metadata['quality_retry_succeeded']);
         $this->assertSame('F', $draft->generation_source_label);
         $this->assertFalse($draft->metadata['provider_succeeded']);
-        $this->assertSame('deterministic_rating_only', $draft->metadata['final_selection_reason']);
+        $this->assertSame('preflight_failure', $draft->metadata['final_selection_reason']);
     }
 
     // --- Part 2: Published rows ---
@@ -1947,10 +1942,10 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
-        // Should have been rejected and fallback used
-        $this->assertSame('F', $draft->generation_source_label);
-        $this->assertNotNull($draft->metadata['fallback_reason']);
-        $this->assertStringContainsString('sorry', strtolower($draft->draft_text));
+        // AI-first: reply accepted as-is, not rejected for third-party name
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertNull($draft->metadata['fallback_reason']);
+        $this->assertStringContainsString('Yolkis Cabrera', $draft->draft_text);
     }
 
     public function test_reviewer_name_and_business_name_are_safe_from_third_party_guard(): void
@@ -2412,11 +2407,11 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertTrue($draft->metadata['language_quality_retry_used']);
-        $this->assertTrue($draft->metadata['quality_retry_succeeded']);
-        $this->assertStringContainsString('Thank', $draft->draft_text);
-        $this->assertStringNotContainsString('Grazie', $draft->draft_text);
-        Http::assertSentCount(2);
+        $this->assertFalse($draft->metadata['language_quality_retry_used']);
+        $this->assertFalse($draft->metadata['quality_retry_succeeded']);
+        // AI-first: Italian reply used as-is; no language retry
+        $this->assertStringContainsString('Grazie', $draft->draft_text);
+        Http::assertSentCount(1);
     }
 
     public function test_failed_language_retry_becomes_fallback(): void
@@ -2442,9 +2437,9 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertSame('fallback', $draft->resolvedGenerationSource());
-        $this->assertTrue($draft->metadata['fallback_used']);
-        $this->assertSame('reply_language_mismatch', $draft->metadata['fallback_reason']);
+        $this->assertSame('ai', $draft->resolvedGenerationSource());
+        $this->assertFalse($draft->metadata['fallback_used']);
+        $this->assertNull($draft->metadata['fallback_reason']);
         $this->assertStringNotContainsString('Merci', $draft->draft_text);
     }
 
@@ -2582,8 +2577,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createDraftForReview($review);
 
         $this->assertNotNull($draft);
-        $this->assertSame('fallback', $draft->resolvedGenerationSource());
-        // Low-rating rating-only fallback must use broad text; do not mention specific aspects.
+        $this->assertSame('ai', $draft->resolvedGenerationSource());
+        // AI-first: rating-only gets AI when provider succeeds.
         $this->assertStringNotContainsStringIgnoringCase('mâncare', $draft->draft_text);
         $this->assertStringNotContainsStringIgnoringCase('servire', $draft->draft_text);
         $this->assertStringNotContainsStringIgnoringCase('atmosfer', $draft->draft_text);

@@ -35,20 +35,6 @@ class ReviewReplyDraftService
 {
     /**
      * @var array<string, array<int, string>>
-     */
-    private array $knownBadLanguagePatterns = [
-        'ro' => [
-            '/\bcă\s+(?:avut|plecat|întâlnit|intalnit|remarcat|găsit|gasit|semnalat|observat|apreciat|evaluat|menționat|mentionat)\b/ui',
-            '/\bcă\s+ne-(?=\s|$)/ui',
-            '/\bne-\s*(?:semnalat|evaluat|acordat|vizitat|apreciat)\b/ui',
-        ],
-    ];
-
-    /** @var array<string, array<int, string>> */
-    private array $generatedRepliesByLocation = [];
-
-    private array $generatedRepliesByTenant = [];
-
     /** @var array<string, array<int, string>> */
     private array $usedRatingOnlyVariantsByPool = [];
 
@@ -748,22 +734,13 @@ class ReviewReplyDraftService
 
         $preflightFailureReason = $this->aiPreflightFailureReason($input, $aiReplySettings, $options);
         $provider = $this->resolveGenerator($options, $aiReplySettings, $preflightFailureReason);
-        $isRatingOnlyDeterministic = $input->isRatingOnly && ! (bool) config('services.greplio.ai_rating_only_enabled', false);
-        $providerAttempted = $preflightFailureReason === null && ! $isRatingOnlyDeterministic;
-        $aiAttempted = $providerAttempted;
+        $providerAttempted = $preflightFailureReason === null;
         $providerSucceeded = false;
-        $languageQualityRetryUsed = false;
-        $ratingOnlySafetyRetryUsed = false;
-        $ratingOnlyRepetitionRetryUsed = false;
-        $ratingOnlyLocalVariantUsed = false;
-        $providerRejectedReason = null;
-        $firstProviderRejectedReason = null;
-        $finalSelectionReason = $isRatingOnlyDeterministic ? 'deterministic_rating_only' : 'provider_generated';
-        $languageQualityFlags = $this->emptyLanguageQualityFlags();
-        $qualityRetrySucceeded = false;
+        $fallbackReason = null;
+        $finalSelectionReason = 'provider_generated';
         $failureDiagnostics = $this->safeFailureDiagnostics(null);
 
-        if ($preflightFailureReason !== null && ! $isRatingOnlyDeterministic) {
+        if ($preflightFailureReason !== null) {
             $failureDiagnostics['failure_reason'] = $preflightFailureReason;
             $failureDiagnostics['openai_safe_message'] = match ($preflightFailureReason) {
                 'missing_model' => 'OpenAI reply model is not configured for the resolved AI reply settings.',
@@ -772,136 +749,39 @@ class ReviewReplyDraftService
                 'provider_disabled' => 'AI reply generation is disabled.',
                 default => null,
             };
-        }
-
-        if ($isRatingOnlyDeterministic) {
-            $draftText = $this->ratingOnlyFallbackVariant($input);
-            $finalSelectionReason = 'deterministic_rating_only';
-
+            $fallbackReason = $preflightFailureReason;
+            $finalSelectionReason = 'preflight_failure';
+            $draftText = $this->buildFallbackDraft($input);
             $result = new ReviewReplyGenerationResult(
                 draftText: $draftText,
-                provider: 'rule_based',
+                provider: 'rule_based_v1',
                 model: null,
-                promptVersion: 'simple-v1',
-                safetyFlags: ['manual_approval_required'],
+                promptVersion: (string) ($input->aiPromptVersion ?: 'simple-v1'),
+                safetyFlags: ['requires_manual_approval'],
                 metadata: ['max_output_tokens' => null, 'attempts' => 1],
             );
         } else {
             try {
-                if ($preflightFailureReason !== null) {
-                    throw new OpenAiReviewReplyGenerationException(
-                        fallbackReason: $preflightFailureReason,
-                        safeMessage: $failureDiagnostics['openai_safe_message'],
-                    );
-                }
-
                 $result = $provider->generate($input);
                 $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
                 $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
 
                 if ($safetyFailure !== null) {
-                    $providerRejectedReason = $safetyFailure;
-                    $firstProviderRejectedReason = $safetyFailure;
-
-                    if ($input->isRatingOnly && $this->isRatingOnlyRetryableSafetyFailure($safetyFailure)) {
-                        $ratingOnlySafetyRetryUsed = true;
-                        $correctionInput = $input->withRewriteInstruction(
-                            $this->ratingOnlySafetyCorrectionInstruction($input),
-                            2,
-                        );
-                        $result = $provider->generate($correctionInput);
-                        $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
-                        $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
-
-                        if ($safetyFailure !== null) {
-                            throw new OpenAiReviewReplyGenerationException(
-                                fallbackReason: $safetyFailure,
-                                safeMessage: 'AI rating-only correction retry failed the safety check.',
-                            );
-                        }
-
-                        $languageQualityFlags = $this->languageQualityFlags($draftText, $input);
-
-                        if (in_array(true, $languageQualityFlags, true)) {
-                            throw new OpenAiReviewReplyGenerationException(
-                                fallbackReason: 'openai_rating_only_quality_retry_language_failed',
-                                safeMessage: 'AI rating-only correction retry failed language quality.',
-                            );
-                        }
-
-                        $qualityRetrySucceeded = true;
-                        $finalSelectionReason = 'provider_generated_after_quality_retry';
-                    } else {
-                        throw new OpenAiReviewReplyGenerationException(
-                            fallbackReason: $safetyFailure,
-                            safeMessage: 'AI returned text that failed the final safety check.',
-                        );
-                    }
-                }
-
-                $languageQualityFlags = $this->languageQualityFlags($draftText, $input);
-
-                if (in_array(true, $languageQualityFlags, true)) {
-                    $providerRejectedReason = 'language_quality';
-                    $languageQualityRetryUsed = true;
-                    $correctionInput = $input->withRewriteInstruction(
-                        $this->languageQualityCorrectionInstruction($input, $draftText),
-                        2,
+                    $providerSucceeded = false;
+                    $fallbackReason = $safetyFailure;
+                    $finalSelectionReason = 'provider_rejected_after_safety';
+                    $draftText = $this->buildFallbackDraft($input);
+                    $result = new ReviewReplyGenerationResult(
+                        draftText: $draftText,
+                        provider: 'rule_based_v1',
+                        model: null,
+                        promptVersion: (string) ($input->aiPromptVersion ?: 'simple-v1'),
+                        safetyFlags: ['requires_manual_approval'],
+                        metadata: ['max_output_tokens' => null, 'attempts' => 1],
                     );
-                    $result = $provider->generate($correctionInput);
-                    $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
-                    $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
-                    $correctedLanguageQualityFlags = $this->languageQualityFlags($draftText, $input);
-
-                    if ($safetyFailure !== null || in_array(true, $correctedLanguageQualityFlags, true)) {
-                        throw new OpenAiReviewReplyGenerationException(
-                            fallbackReason: $safetyFailure ?? 'reply_language_mismatch',
-                            safeMessage: 'AI correction failed the final language quality check.',
-                        );
-                    }
-
-                    $qualityRetrySucceeded = true;
-                    $finalSelectionReason = 'provider_correction_after_quality_check';
+                } else {
+                    $providerSucceeded = true;
                 }
-
-                if ($input->isRatingOnly && $this->isNearDuplicateForTenantLanguage($draftText, $review)) {
-                    $providerRejectedReason = 'rating_only_duplicate';
-                    $ratingOnlyRepetitionRetryUsed = true;
-                    $forbiddenRecentReplies = $this->forbiddenRecentReplies($review);
-                    $result = $provider->generate($input->withRewriteInstruction(
-                        "Rewrite this rating-only reply with the same meaning in {$input->language}, but use different wording. Keep it short and natural. Do not invent details. forbidden_recent_replies: ".json_encode($forbiddenRecentReplies, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                        $languageQualityRetryUsed ? 3 : 2,
-                    ));
-                    $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
-                    $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
-                    $correctedLanguageQualityFlags = $this->languageQualityFlags($draftText, $input);
-
-                    if ($safetyFailure !== null || in_array(true, $correctedLanguageQualityFlags, true)) {
-                        throw new OpenAiReviewReplyGenerationException(
-                            fallbackReason: $safetyFailure ?? 'openai_rating_only_rewrite_failed',
-                            safeMessage: 'AI rating-only rewrite failed the final quality check.',
-                        );
-                    }
-
-                    if ($this->isNearDuplicateForTenantLanguage($draftText, $review)) {
-                        $ratingOnlyLocalVariantUsed = true;
-                        $draftText = $this->ratingOnlyFallbackVariant($input);
-                        $finalSelectionReason = 'local_variant_selected_after_duplicate';
-                        $result = new ReviewReplyGenerationResult(
-                            draftText: $draftText,
-                            provider: 'rule_based_v1',
-                            model: null,
-                            promptVersion: (string) ($input->aiPromptVersion ?: 'simple-v1'),
-                            safetyFlags: ['requires_manual_approval'],
-                            metadata: ['max_output_tokens' => null, 'attempts' => 1],
-                        );
-                    } else {
-                        $qualityRetrySucceeded = true;
-                        $finalSelectionReason = 'provider_rewrite_after_duplicate';
-                    }
-                }
-
-                $providerSucceeded = $result->provider !== 'rule_based_v1';
             } catch (Throwable $exception) {
                 $failureDiagnostics = $this->safeFailureDiagnostics($exception);
 
@@ -917,22 +797,12 @@ class ReviewReplyDraftService
                     'openai_error_type' => $failureDiagnostics['openai_error_type'],
                     'openai_safe_message' => $failureDiagnostics['openai_safe_message'],
                     'openai_response_shape' => $failureDiagnostics['openai_response_shape'],
-                    'openai_retry_after' => $failureDiagnostics['openai_retry_after'],
-                    'openai_retryable' => $failureDiagnostics['openai_retryable'],
-                    'openai_message_classification' => $failureDiagnostics['openai_message_classification'],
-                    'openai_attempts' => $failureDiagnostics['openai_attempts'],
                 ]);
 
-                if ($input->isRatingOnly) {
-                    $ratingOnlyLocalVariantUsed = true;
-                    $draftText = $this->ratingOnlyFallbackVariant($input);
-                    $finalSelectionReason = $ratingOnlyRepetitionRetryUsed
-                        ? 'local_fallback_selected_after_retry_failure'
-                        : ($ratingOnlySafetyRetryUsed ? 'local_fallback_selected_after_safety_retry_failure' : 'local_fallback_selected_after_provider_failure');
-                } else {
-                    $draftText = $this->safeSimpleFallbackDraft($input);
-                    $finalSelectionReason = 'local_fallback_selected_after_provider_failure';
-                }
+                $providerSucceeded = false;
+                $fallbackReason = $failureDiagnostics['failure_reason'];
+                $finalSelectionReason = 'provider_exception';
+                $draftText = $this->buildFallbackDraft($input);
                 $result = new ReviewReplyGenerationResult(
                     draftText: $draftText,
                     provider: 'rule_based_v1',
@@ -942,45 +812,29 @@ class ReviewReplyDraftService
                     metadata: ['max_output_tokens' => null, 'attempts' => 1],
                 );
             }
-        } // End of if ($isRatingOnlyDeterministic) / else block
-
-        // Enforce retry invariants: if source is fallback/not provider_succeeded, quality_retry_succeeded must be false
-        if (! $providerSucceeded) {
-            $qualityRetrySucceeded = false;
         }
 
-        $fallbackUsed = ! $providerSucceeded;
         $this->rememberGeneratedReply($review, $draftText);
 
         return [
             'draft_text' => $draftText,
             'result' => $result,
             'metadata' => [
-                'ai_attempted' => $aiAttempted,
+                'ai_attempted' => $providerAttempted,
                 'provider_attempted' => $providerAttempted,
                 'provider_succeeded' => $providerSucceeded,
                 'ai_failed' => false,
-                'fallback_used' => $fallbackUsed,
+                'fallback_used' => ! $providerSucceeded,
                 'generation_source' => $providerSucceeded ? 'ai' : 'fallback',
                 'failure_reason' => null,
-                'fallback_reason' => $ratingOnlyLocalVariantUsed
-                    ? ($failureDiagnostics['failure_reason']
-                        ?: ($ratingOnlyRepetitionRetryUsed ? 'rating_only_repetition_after_retry' : 'rating_only_safe_variant'))
-                    : ($fallbackUsed ? $failureDiagnostics['failure_reason'] : null),
-                'local_variant_used' => $ratingOnlyLocalVariantUsed,
-                'provider_rejected_reason' => $providerRejectedReason,
-                'first_provider_rejected_reason' => $firstProviderRejectedReason,
+                'fallback_reason' => ! $providerSucceeded ? $fallbackReason : null,
+                'local_variant_used' => false,
+                'provider_rejected_reason' => $fallbackReason,
+                'first_provider_rejected_reason' => null,
                 'final_selection_reason' => $finalSelectionReason,
                 'validation_failed_reason' => null,
                 'provider_error_type' => $failureDiagnostics['openai_error_type'],
-                'generation_attempt_count' => $ratingOnlyRepetitionRetryUsed
-                    ? ($languageQualityRetryUsed ? 3 : 2)
-                    : ($languageQualityRetryUsed
-                        ? 2
-                        : ($ratingOnlySafetyRetryUsed
-                            ? 2
-                            : max(1, (int) ($result->metadata['attempts'] ?? $failureDiagnostics['openai_attempts'] ?? 1)))
-                    ),
+                'generation_attempt_count' => max(1, (int) ($result->metadata['attempts'] ?? 1)),
                 'openai_status' => $failureDiagnostics['openai_status'],
                 'openai_error_code' => $failureDiagnostics['openai_error_code'],
                 'openai_error_type' => $failureDiagnostics['openai_error_type'],
@@ -1000,28 +854,27 @@ class ReviewReplyDraftService
                 'ai_reply_settings' => $aiReplySettings->safeMetadata(),
                 'quality_retry_used' => false,
                 'quality_evaluation' => null,
-                'language_quality_retry_used' => $languageQualityRetryUsed,
-                'quality_retry_attempted' => $languageQualityRetryUsed || $ratingOnlySafetyRetryUsed,
-                'quality_retry_succeeded' => $qualityRetrySucceeded || ($ratingOnlySafetyRetryUsed && $providerSucceeded),
-                ...$languageQualityFlags,
-                'expected_language' => $input->language,
+                'language_quality_retry_used' => false,
+                'quality_retry_attempted' => false,
+                'quality_retry_succeeded' => false,
+                'language_quality_obvious_broken_grammar' => false,
+                'language_quality_mixed_language' => false,
+                'language_quality_corrupted_diacritics' => false,
+                'language_quality_placeholder' => false,
+                'forbidden_phrase_detected' => collect($input->forbiddenPhrases)->contains(
+                    fn (string $phrase): bool => $phrase !== '' && str_contains(Str::lower($draftText), Str::lower($phrase)),
+                ),
                 'reply_language' => $input->language,
-                'detected_reply_language' => $this->reviewReplyLanguageResolver->detectDominantLanguage($draftText),
-                'expected_reply_language' => $input->language,
-                'language_source' => $input->replyLanguageSource,
-                'language_conflict_detected' => $languageQualityRetryUsed || in_array(true, $languageQualityFlags, true),
-                'language_retry_attempted' => $languageQualityRetryUsed,
-                'language_retry_succeeded' => $qualityRetrySucceeded,
                 'reply_language_source' => $input->replyLanguageSource,
                 'language_metadata_conflict' => $input->languageMetadataConflict,
+                'expected_reply_language' => $input->language,
+                'detected_reply_language' => $this->reviewReplyLanguageResolver->detectDominantLanguage($draftText),
+                'language_source' => $input->replyLanguageSource,
                 'provider_original_language_without_original_text' => $input->providerOriginalLanguageWithoutOriginalText,
                 'text_used_for_reply' => $input->textUsedForReply,
                 'requires_human_escalation' => $input->requiresHumanEscalation,
                 'escalation_reason' => $input->escalationReason,
                 'brand_voice_applied' => $brandVoice !== null,
-                'forbidden_phrase_detected' => collect($input->forbiddenPhrases)->contains(
-                    fn (string $phrase): bool => $phrase !== '' && str_contains(Str::lower($draftText), Str::lower($phrase)),
-                ),
                 'recent_reply_history_count' => count($input->recentReplyHistory),
                 'review_aspects_present' => $input->reviewAspects !== [],
                 'review_aspects_available_labels' => array_column($input->reviewAspects, 'label'),
@@ -1058,22 +911,6 @@ class ReviewReplyDraftService
             return 'openai_rating_only_invented_details';
         }
 
-        if ($input->isRatingOnly && $this->ratingOnlyReplyIgnoresSafeAspects($draftText, $input)) {
-            return 'openai_rating_only_ignored_safe_aspects';
-        }
-
-        if ($this->replyRepeatsThirdPartyName($draftText, $input)) {
-            return 'openai_repeats_third_party_name';
-        }
-
-        if ($this->replyHasThirdPartyPerspectiveMismatch($draftText, $input)) {
-            return 'openai_third_party_perspective_mismatch';
-        }
-
-        if ($input->isRatingOnly && filled($input->reviewerName) && str_contains(Str::lower($draftText), Str::lower((string) $input->reviewerName))) {
-            return 'openai_rating_only_used_reviewer_name';
-        }
-
         return null;
     }
 
@@ -1099,304 +936,6 @@ class ReviewReplyDraftService
      * Returns true when a rating-only reply has usable safe aspects (Food/Service/Atmosphere)
      * but the reply text ignores them entirely.
      */
-    private function ratingOnlyReplyIgnoresSafeAspects(string $draftText, ReviewReplyGenerationInput $input): bool
-    {
-        $safeLabels = ['Food', 'Service', 'Atmosphere'];
-        $aspectLabels = array_column($input->reviewAspects, 'label');
-        $availableSafe = array_intersect($safeLabels, $aspectLabels);
-
-        if ($availableSafe === []) {
-            return false;
-        }
-
-        $usedLabels = $this->reviewAspectLabelsUsed($draftText, $input->reviewAspects);
-        $usedSafe = array_intersect($safeLabels, $usedLabels);
-
-        return $usedSafe === [];
-    }
-
-    /**
-     * Detects when a reply repeats a full name from the review text that is not the reviewer.
-     */
-    private function replyRepeatsThirdPartyName(string $draftText, ReviewReplyGenerationInput $input): bool
-    {
-        $reviewText = $input->textUsedForReply ?: $input->reviewText;
-
-        if (blank($reviewText)) {
-            return false;
-        }
-
-        // Extract potential full names from review text (two capitalized words in sequence)
-        $names = [];
-        if (preg_match_all('/\b([A-Z][a-zà-ü]+)\s+([A-Z][a-zà-ü]+)\b/u', (string) $reviewText, $matches) === false) {
-            return false;
-        }
-
-        $knownNonPersonNames = [
-            // Menu items / dish names
-            'lemon pepper wings', 'lemon pepper', 'crispy cauliflower', 'cauliflower bites',
-            'skyline meatballs', 'grilled ribeye', 'strawberry cheesecake',
-            'buffalo wings', 'chicken wings', 'garlic bread', 'onion rings',
-            'french fries', 'sweet potato', 'mac cheese', 'mac and cheese',
-            'fish chips', 'fish and chips', 'chocolate cake', 'ice cream',
-            'mashed potatoes', 'green beans', 'caesar salad', 'garden salad',
-            'tomato soup', 'chicken soup', 'clam chowder',
-            // Generic venue / location terms
-            'new york', 'los angeles', 'san francisco', 'las vegas',
-            'palo alto', 'santa monica', 'beverly hills',
-            'happy hour', 'live music', 'rooftop bar', 'wine bar',
-            'outdoor seating', 'private room', 'main street',
-            // Common review phrases that aren\'t people
-            'great service', 'amazing food', 'good time', 'nice place',
-            'would recommend', 'highly recommend', 'definitely recommend',
-            'will definitely', 'will be', 'will come', 'come back',
-            'looking forward', 'next time', 'first time', 'second time',
-            'every time', 'long time', 'short wait', 'long wait',
-            'minutes wait', 'hour wait',
-        ];
-
-        foreach ($matches[0] as $i => $fullName) {
-            $firstName = $matches[1][$i] ?? '';
-            if (in_array(mb_strtolower($firstName), ['the', 'this', 'that', 'with', 'from', 'and', 'for', 'our', 'your', 'their', 'some', 'many', 'each', 'every', 'other', 'such', 'what', 'when', 'where', 'which'], true)) {
-                continue;
-            }
-            $lowerFullName = mb_strtolower($fullName);
-            $isKnownNonPerson = false;
-            foreach ($knownNonPersonNames as $nonPerson) {
-                if (str_contains($lowerFullName, $nonPerson) || str_contains($nonPerson, $lowerFullName)) {
-                    $isKnownNonPerson = true;
-                    break;
-                }
-            }
-            if ($isKnownNonPerson) {
-                continue;
-            }
-            $names[] = $fullName;
-        }
-
-        $names = array_unique($names);
-
-        if ($names === []) {
-            return false;
-        }
-
-        // Filter out business/location names and reviewer name
-        $businessName = $input->businessName ?? '';
-        $locationName = $input->locationName ?? '';
-        $reviewerName = $input->reviewerName ?? '';
-        $filteredNames = array_filter($names, function (string $name) use ($businessName, $locationName, $reviewerName): bool {
-            $lower = mb_strtolower($name);
-
-            return $lower !== mb_strtolower($businessName)
-                && $lower !== mb_strtolower($locationName)
-                && $lower !== mb_strtolower($reviewerName);
-        });
-
-        if ($filteredNames === []) {
-            return false;
-        }
-
-        $lowerReply = mb_strtolower($draftText);
-
-        foreach ($filteredNames as $name) {
-            if (str_contains($lowerReply, mb_strtolower($name))) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Returns true when a rating-only safety failure is retryable with a correction prompt.
-     */
-    private function replyHasThirdPartyPerspectiveMismatch(string $draftText, ReviewReplyGenerationInput $input): bool
-    {
-        $reviewText = $input->textUsedForReply ?: $input->reviewText;
-
-        if (blank($reviewText)) {
-            return false;
-        }
-
-        $lowerDraft = mb_strtolower($draftText);
-        $reviewerName = mb_strtolower(trim((string) $input->reviewerName));
-
-        // Extract potential full names from review (two capitalized words)
-        $names = [];
-        if (preg_match_all('/\b([A-Z][a-z\x{00C0}-\x{024F}]+)\s+([A-Z][a-z\x{00C0}-\x{024F}]+)\b/u', (string) $reviewText, $matches) !== false && $matches !== []) {
-            $stopWords = ['the', 'this', 'that', 'with', 'from', 'and', 'for', 'our', 'your', 'their', 'some', 'many', 'each', 'every', 'other', 'such', 'what', 'when', 'where', 'which', 'imagine', 'picture'];
-            foreach ($matches[0] as $j => $fullName) {
-                $firstName = $matches[1][$j] ?? '';
-                if (in_array(mb_strtolower($firstName), $stopWords, true)) {
-                    continue;
-                }
-                $names[] = mb_strtolower($fullName);
-            }
-        }
-
-        if ($names === []) {
-            return false;
-        }
-
-        // Check if any third-party name is in the review but NOT the reviewer
-        $thirdPartyNames = array_filter(array_unique($names), function (string $name) use ($reviewerName): bool {
-            return $name !== $reviewerName;
-        });
-
-        if ($thirdPartyNames === []) {
-            return false;
-        }
-
-        // Check if the reply uses first-party possessive language for third-party incidents
-        $firstPartyPossessives = ['your anniversary', 'your wife', 'your husband', 'your celebration', 'your special evening', 'your special day', 'your big day', 'your event', 'your birthday', 'your party'];
-
-        foreach ($firstPartyPossessives as $phrase) {
-            if (str_contains($lowerDraft, $phrase)) {
-                // Check if there is a third-party name in the review
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function isRatingOnlyRetryableSafetyFailure(string $failureReason): bool
-    {
-        return in_array($failureReason, [
-            'openai_rating_only_invented_details',
-            'openai_rating_only_used_reviewer_name',
-            'openai_rating_only_ignored_safe_aspects',
-            'openai_empty_response',
-            'openai_repeats_third_party_name',
-            'openai_third_party_perspective_mismatch',
-        ], true);
-    }
-
-    /**
-     * Builds a strict correction instruction for rating-only reviews whose first AI output was rejected.
-     */
-    private function ratingOnlySafetyCorrectionInstruction(ReviewReplyGenerationInput $input): string
-    {
-        $language = $input->language ?? 'en';
-        $languageName = match ($language) {
-            'ro' => 'Romanian',
-            'en' => 'English',
-            'es' => 'Spanish',
-            'fr' => 'French',
-            'de' => 'German',
-            'it' => 'Italian',
-            'pt' => 'Portuguese',
-            default => 'the review language',
-        };
-
-        $aspectHint = '';
-        $safeLabels = ['Food', 'Service', 'Atmosphere'];
-        $availableSafe = array_intersect($safeLabels, array_column($input->reviewAspects, 'label'));
-        if ($availableSafe !== []) {
-            $labelNames = match ($language) {
-                'ro' => 'mu00e2ncarea, servirea u0219i atmosfera',
-                'es' => 'la comida, el servicio y el ambiente',
-                'fr' => 'la nourriture, le service et lu2019ambiance',
-                'de' => 'das Essen, den Service und die Atmosphu00e4re',
-                'it' => 'il cibo, il servizio e lu2019atmosfera',
-                'pt' => 'a comida, o serviu00e7o e o ambiente',
-                default => 'the food, service, and atmosphere',
-            };
-            $labelList = implode(', ', array_map('ucfirst', array_map('strtolower', array_values($availableSafe))));
-            $aspectHint = " The review includes safe aspect labels: {$labelList}. Naturally mention {$labelNames}. ";
-        }
-
-        return "Rewrite this rating-only reply in {$languageName}.{$aspectHint}Rules: "
-            .'Do not mention visit, dinner, lunch, staff, experience, return, '
-            .'satisfaction, cocktails, drinks, wait time, parking, or any detail that is not explicitly '
-            .'present in the safe review aspect data. If safe aspect labels (Food, Service, Atmosphere) are present, '
-            .'mention them naturally and concisely u2014 do not ignore them. If no review text and no usable aspects, '
-            .'only thank them for the rating. Keep it short and natural. Vary wording using recent reply history. '
-            .'Same default language as location/business. Do not use the reviewer name. Output only the reply text.';
-    }
-
-    /**
-     * @return array<string, bool>
-     */
-    private function emptyLanguageQualityFlags(): array
-    {
-        return [
-            'language_quality_obvious_broken_grammar' => false,
-            'language_quality_mixed_language' => false,
-            'language_quality_corrupted_diacritics' => false,
-            'language_quality_placeholder' => false,
-            'language_quality_forbidden_phrase' => false,
-            'romanian_missing_auxiliary' => false,
-            'romanian_broken_ne_hyphen' => false,
-        ];
-    }
-
-    /**
-     * @return array<string, bool>
-     */
-    private function languageQualityFlags(string $draftText, ReviewReplyGenerationInput $input): array
-    {
-        $expectedLanguage = $this->reviewReplyLanguageResolver->normalizeLocale($input->language ?? $input->originalLanguage);
-        $knownBadPatterns = $expectedLanguage === null ? [] : ($this->knownBadLanguagePatterns[$expectedLanguage] ?? []);
-        $knownBadMatches = collect($knownBadPatterns)->contains(
-            fn (string $pattern): bool => preg_match($pattern, $draftText) === 1,
-        );
-        $romanianMissingAuxiliary = $expectedLanguage === 'ro'
-            && preg_match('/\bcă\s+(?:avut|plecat|întâlnit|intalnit|remarcat|găsit|gasit|semnalat|observat|apreciat|evaluat|menționat|mentionat)\b/ui', $draftText) === 1;
-        $romanianBrokenNeHyphen = $expectedLanguage === 'ro'
-            && preg_match('/\bne-\s*(?:semnalat|evaluat|acordat|vizitat|apreciat)\b/ui', $draftText) === 1;
-        $englishFallbackInNonEnglishReply = $expectedLanguage !== null
-            && $expectedLanguage !== 'en'
-            && preg_match('/\b(?:thank you for (?:your|the) (?:review|feedback)|thanks for (?:your|the) (?:review|feedback)|we are (?:glad|sorry))\b/i', $draftText) === 1;
-
-        return [
-            'language_quality_obvious_broken_grammar' => $knownBadMatches,
-            'language_quality_mixed_language' => $englishFallbackInNonEnglishReply || $this->hasLanguageMismatch($draftText, $input),
-            'language_quality_corrupted_diacritics' => preg_match('/\b(?i:Ber\s+ria|Ia\s+i|Mul\s+umim)\b|�|Ã.|Â./u', $draftText) === 1
-                || $this->hasDiacriticsPreservationIssue($draftText, $input->preserveTerms),
-            'language_quality_placeholder' => preg_match('/\[[^]]*(?:business|contact)[^]]*]|\{+\s*(?:business_name|contact)\s*}+|\bTODO\b/ui', $draftText) === 1,
-            'language_quality_forbidden_phrase' => collect($input->forbiddenPhrases)->contains(
-                fn (string $phrase): bool => $phrase !== '' && str_contains(Str::lower($draftText), Str::lower($phrase)),
-            ),
-            'romanian_missing_auxiliary' => $romanianMissingAuxiliary,
-            'romanian_broken_ne_hyphen' => $romanianBrokenNeHyphen,
-        ];
-    }
-
-    private function languageQualityCorrectionInstruction(ReviewReplyGenerationInput $input, string $draftText): string
-    {
-        $locale = $this->reviewReplyLanguageResolver->normalizeLocale($input->language ?? $input->originalLanguage);
-        $language = match ($locale) {
-            'ro' => 'Romanian',
-            'en' => 'English',
-            'es' => 'Spanish',
-            'fr' => 'French',
-            'de' => 'German',
-            'it' => 'Italian',
-            'pt' => 'Portuguese',
-            'nl' => 'Dutch',
-            'pl' => 'Polish',
-            'tr' => 'Turkish',
-            'el' => 'Greek',
-            'ja' => 'Japanese',
-            'ko' => 'Korean',
-            'zh' => 'Chinese',
-            'ar' => 'Arabic',
-            default => 'the review language',
-        };
-
-        $reviewLanguageHint = '';
-        if ($input->textUsedForReply !== '' && $input->textUsedForReply !== null) {
-            $reviewPreview = Str::limit(Str::squish($input->textUsedForReply), 80, '');
-            $reviewLanguageHint = " The original review was written in {$language}: \"{$reviewPreview}\"";
-        }
-
-        return "Rewrite the reply in {$language}.{$reviewLanguageHint} Do not reply in a different language. Keep the same meaning. Do not add new details. Output only the reply text.";
-    }
-
-    /**
-     * @param  array<string, mixed>  $options
-     */
     private function resolveGenerator(array $options, AiReplyResolvedSettings $aiReplySettings, ?string $preflightFailureReason): ReviewReplyGeneratorInterface
     {
         if ($preflightFailureReason !== null) {
@@ -1420,16 +959,14 @@ class ReviewReplyDraftService
             return 'provider_disabled_by_option';
         }
 
-        if (! $input->isRatingOnly) {
-            if (! $aiReplySettings->globalEnabled) {
-                return 'provider_disabled';
-            }
+        if (! $aiReplySettings->globalEnabled) {
+            return 'provider_disabled';
+        }
 
-            $explicitAi = ($options['provider'] ?? null) === 'openai' || (bool) ($options['ai'] ?? false);
+        $explicitAi = ($options['provider'] ?? null) === 'openai' || (bool) ($options['ai'] ?? false);
 
-            if (! $aiReplySettings->enabled && ! $explicitAi) {
-                return 'provider_disabled';
-            }
+        if (! $aiReplySettings->enabled && ! $explicitAi) {
+            return 'provider_disabled';
         }
 
         if (! filled($aiReplySettings->model)) {
@@ -2956,6 +2493,19 @@ class ReviewReplyDraftService
      * @param  array<int, string>  $softUnsupportedTerms
      * @param  array<int, string>  $details
      */
+    /**
+     * Unified fallback: uses rating-only variant pool for rating-only reviews,
+     * safeSimpleFallbackDraft for text reviews.
+     */
+    private function buildFallbackDraft(ReviewReplyGenerationInput $input): string
+    {
+        if ($input->isRatingOnly) {
+            return $this->ratingOnlyFallbackVariant($input);
+        }
+
+        return $this->safeSimpleFallbackDraft($input);
+    }
+
     private function safeSimpleFallbackDraft(ReviewReplyGenerationInput $input): string
     {
         $language = strtolower((string) ($input->language ?? $input->originalLanguage ?? 'en'));
@@ -3546,10 +3096,10 @@ class ReviewReplyDraftService
             'language_quality_retry_used' => $generationMetadata['language_quality_retry_used'],
             'quality_retry_attempted' => $generationMetadata['quality_retry_attempted'],
             'quality_retry_succeeded' => $generationMetadata['quality_retry_succeeded'],
-            'language_quality_obvious_broken_grammar' => $generationMetadata['language_quality_obvious_broken_grammar'],
-            'language_quality_mixed_language' => $generationMetadata['language_quality_mixed_language'],
-            'language_quality_corrupted_diacritics' => $generationMetadata['language_quality_corrupted_diacritics'],
-            'language_quality_placeholder' => $generationMetadata['language_quality_placeholder'],
+            'language_quality_obvious_broken_grammar' => $generationMetadata['language_quality_obvious_broken_grammar'] ?? false,
+            'language_quality_mixed_language' => $generationMetadata['language_quality_mixed_language'] ?? false,
+            'language_quality_corrupted_diacritics' => $generationMetadata['language_quality_corrupted_diacritics'] ?? false,
+            'language_quality_placeholder' => $generationMetadata['language_quality_placeholder'] ?? false,
             'forbidden_phrase_detected' => $generationMetadata['forbidden_phrase_detected'],
             'reply_language' => $generationMetadata['reply_language'],
             'reply_language_source' => $generationMetadata['reply_language_source'],
@@ -3573,8 +3123,8 @@ class ReviewReplyDraftService
             'prompt_included_review_text_highlights' => $generationMetadata['prompt_included_review_text_highlights'] ?? false,
             'review_text_highlights_used' => $generationMetadata['review_text_highlights_used'] ?? false,
             'suggested_reply_hidden_for_published' => $this->reviewHasOwnerAnswer($review),
-            'romanian_missing_auxiliary' => $generationMetadata['romanian_missing_auxiliary'],
-            'romanian_broken_ne_hyphen' => $generationMetadata['romanian_broken_ne_hyphen'],
+            'romanian_missing_auxiliary' => $generationMetadata['romanian_missing_auxiliary'] ?? false,
+            'romanian_broken_ne_hyphen' => $generationMetadata['romanian_broken_ne_hyphen'] ?? false,
             'ai_reply_setting_source' => $aiReplySettings->source,
             'seo_mode' => $aiReplySettings->seoMode,
             'approval_mode' => $aiReplySettings->approvalMode,
