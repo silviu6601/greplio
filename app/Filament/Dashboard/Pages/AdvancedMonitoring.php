@@ -12,6 +12,8 @@ use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use UnitEnum;
 
 class AdvancedMonitoring extends Page
@@ -91,5 +93,137 @@ class AdvancedMonitoring extends Page
     public function googlePolicyChangeLog(): array
     {
         return app(GoogleReviewPolicySourceService::class)->changeLog();
+    }
+
+    /** @return array<string, mixed> */
+    public function reviewHealth(): array
+    {
+        $tenantId = Filament::getTenant()?->id;
+        $maxAgeHours = 30;
+        $threshold = now()->subHours($maxAgeHours);
+
+        $latestAt = DB::table('reviews')
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->max('created_at');
+
+        $latestSync = DB::table('review_sync_runs')
+            ->where('status', 'completed')
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->max('finished_at');
+
+        $last24h = DB::table('reviews')
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->where('created_at', '>=', now()->subDay())
+            ->count();
+
+        $stale = $latestAt === null || Carbon::parse($latestAt)->lt($threshold);
+        $status = $latestAt === null ? 'no_data' : ($stale ? 'stale' : 'healthy');
+
+        return [
+            'status' => $status,
+            'stale' => $stale,
+            'latest_at' => $latestAt,
+            'latest_sync_at' => $latestSync,
+            'imported_24h' => $last24h,
+            'action' => $stale ? __('Import may have missed a scheduled run.') : ($last24h > 0 ? __('Recent imports found.') : __('No new reviews today.')),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function profileHealth(): array
+    {
+        $tenantId = Filament::getTenant()?->id;
+        $maxAgeHours = 30;
+        $threshold = now()->subHours($maxAgeHours);
+
+        $latestAt = DB::table('business_profile_snapshots')
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->max('created_at');
+
+        $latestSync = DB::table('business_profile_sync_runs')
+            ->where('status', 'completed')
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->max('finished_at');
+
+        $last24h = DB::table('business_profile_snapshots')
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->where('created_at', '>=', now()->subDay())
+            ->count();
+
+        $stale = $latestAt === null || Carbon::parse($latestAt)->lt($threshold);
+        $status = $latestAt === null ? 'no_data' : ($stale ? 'stale' : 'healthy');
+
+        return [
+            'status' => $status,
+            'stale' => $stale,
+            'latest_at' => $latestAt,
+            'latest_sync_at' => $latestSync,
+            'imported_24h' => $last24h,
+            'action' => $stale ? __('Profile import may have missed a scheduled run.') : ($last24h > 0 ? __('Recent imports found.') : __('No new snapshots today.')),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function liveCheckHealth(): array
+    {
+        $tenantId = Filament::getTenant()?->id;
+        $maxAgeHours = 30;
+        $threshold = now()->subHours($maxAgeHours);
+
+        $latest = DB::table('location_seo_provider_tasks')
+            ->where('provider', 'dataforseo')
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->orderByDesc('updated_at')
+            ->first();
+
+        $latestAt = $latest?->last_checked_at ?? $latest?->updated_at;
+        $latestStatus = $latest?->status ?? null;
+
+        $stale = $latestAt === null || Carbon::parse($latestAt)->lt($threshold);
+        $status = $latestAt === null ? 'no_data' : ($stale ? 'stale' : ($latestStatus === 'failed' ? 'failing' : 'healthy'));
+
+        return [
+            'status' => $status,
+            'stale' => $stale,
+            'latest_at' => $latestAt,
+            'latest_status' => $latestStatus,
+            'action' => $stale ? __('Live checks may be stale. Check scheduling.') : ($latestStatus === 'failed' ? __('Last check failed.') : __('Recent check found.')),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function policyCacheHealth(): array
+    {
+        $snapshot = $this->googlePolicySnapshot();
+        $sourceStatus = $snapshot['policy_source_status'] ?? 'missing';
+
+        return [
+            'status' => $sourceStatus,
+            'label' => match ($sourceStatus) {
+                'live_cached' => __('Live Cached'),
+                'stale_cached' => __('Stale Cache'),
+                'static_fallback' => __('Static Fallback'),
+                default => __('Unknown'),
+            },
+            'badge' => match ($sourceStatus) {
+                'live_cached' => 'healthy',
+                'stale_cached' => 'warning',
+                'static_fallback' => 'fallback',
+                default => 'failing',
+            },
+            'action' => $sourceStatus === 'static_fallback'
+                ? __('Using bundled policy rules. Live refresh not enabled or failed.')
+                : ($sourceStatus === 'stale_cached' ? __('Cache stale. Refresh recommended.') : __('Cache is current.')),
+            'fallback_acceptable' => $sourceStatus === 'static_fallback',
+        ];
+    }
+
+    private function formatTimestamp(?string $value): string
+    {
+        if ($value === null) {
+            return __('never');
+        }
+
+        return Carbon::parse($value)->diffForHumans();
     }
 }
