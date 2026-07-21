@@ -296,7 +296,11 @@ class ReviewRiskAlertResource extends Resource
                         ->modalHeading(__('Delete selected records?')),
                 ]),
             ])
-            ->defaultSort('created_at', 'desc');
+            ->defaultSort(function (Builder $query): Builder {
+                return $query->orderByRaw(
+                    "FIELD(severity, 'critical', 'high', 'medium', 'low')"
+                )->orderBy('created_at', 'desc');
+            });
     }
 
     private static function viewAlertDetailsAction(): Action
@@ -341,24 +345,27 @@ class ReviewRiskAlertResource extends Resource
                     ->columns(3),
                 Section::make(__('Alert Details'))
                     ->schema([
-                        Placeholder::make('alert_risk_signals')
-                            ->label(__('Risk signals'))
-                            ->content(fn (ReviewRiskAlert $record): HtmlString => self::riskSignalsBadges($record->getRiskSignalsAttribute())),
+                        Placeholder::make('alert_biggest_risk')
+                            ->label(__('Biggest risk'))
+                            ->content(fn (ReviewRiskAlert $record): string => self::biggestRiskLabel($record->getBiggestRiskAttribute())),
                         Placeholder::make('alert_severity')
                             ->label(__('Severity'))
                             ->content(fn (ReviewRiskAlert $record): string => self::severityLabel($record->getCompositeSeverityAttribute())),
-                        Placeholder::make('alert_status')
-                            ->label(__('Status'))
-                            ->content(fn (ReviewRiskAlert $record): string => self::statusLabel($record->status)),
                         Placeholder::make('alert_next_step')
                             ->label(__('Recommended next step'))
                             ->content(fn (ReviewRiskAlert $record): string => $record->getRecommendedNextStepAttribute()),
                         Placeholder::make('alert_evidence')
                             ->label(__('Why'))
                             ->content(fn (ReviewRiskAlert $record): string => $record->getEvidenceAttribute()),
-                        Placeholder::make('alert_summary')
-                            ->label(__('Summary'))
-                            ->content(fn (ReviewRiskAlert $record): HtmlString => self::detailTextBlock($record->summary ?: '-', blank($record->summary)))
+                        Placeholder::make('alert_status')
+                            ->label(__('Status'))
+                            ->content(fn (ReviewRiskAlert $record): string => self::statusLabel($record->status)),
+                        Placeholder::make('alert_detected')
+                            ->label(__('Detected'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->detected_at?->format(config('app.datetime_format')) ?? '-'),
+                        Placeholder::make('alert_risk_signals')
+                            ->label(__('All risk signals'))
+                            ->content(fn (ReviewRiskAlert $record): HtmlString => self::riskSignalsBadges($record->getRiskSignalsAttribute()))
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
@@ -405,10 +412,11 @@ class ReviewRiskAlertResource extends Resource
             'Service recovery risk' => __('Service recovery risk'),
             'Event operations risk' => __('Event operations risk'),
             'Compliance concern' => __('Compliance concern'),
-            'Escalation needed' => __('Escalation needed'),
             'Reputation risk' => __('Reputation risk'),
+            'Staff/service risk' => __('Staff/service risk'),
             'Keyword match' => __('Keyword match'),
             'Low rating' => __('Low rating'),
+            'Low urgency' => __('Low urgency'),
             default => __($risk),
         };
     }
@@ -416,11 +424,11 @@ class ReviewRiskAlertResource extends Resource
     private static function biggestRiskColor(string $risk): string
     {
         return match ($risk) {
-            'Service recovery risk', 'Escalation needed' => 'danger',
-            'Event operations risk', 'Compliance concern' => 'warning',
-            'Reputation risk' => 'danger',
+            'Service recovery risk', 'Reputation risk' => 'danger',
+            'Event operations risk', 'Compliance concern', 'Staff/service risk' => 'warning',
             'Keyword match' => 'gray',
             'Low rating' => 'info',
+            'Low urgency' => 'success',
             default => 'gray',
         };
     }

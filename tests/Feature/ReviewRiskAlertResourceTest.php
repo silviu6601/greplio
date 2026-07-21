@@ -201,6 +201,186 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         $this->assertSame('Compliance concern', $biggestRisk, 'Safety keyword should override low rating');
     }
 
+    public function test_escalation_needed_is_not_shown_as_customer_facing_biggest_risk(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => 'The staff was rude and unhelpful.',
+            'reviewed_at' => now()->subDay(),
+        ]);
+
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::UNANSWERED_NEGATIVE,
+            'severity' => ReviewRiskSeverity::MEDIUM,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $biggestRisk = $review->riskAlerts()->first()->getBiggestRiskAttribute();
+        // Should NOT show "Escalation needed" but instead "Staff/service risk"
+        $this->assertNotSame('Escalation needed', $biggestRisk);
+        $this->assertSame('Staff/service risk', $biggestRisk);
+    }
+
+    public function test_mild_review_great_view_service_might_be_better_is_not_high(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 3,
+            'review_text' => 'Great view, service might be better.',
+            'reviewed_at' => now()->subHour(),
+        ]);
+
+        $alert = ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::LOW_RATING,
+            'severity' => ReviewRiskSeverity::LOW,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $biggestRisk = $alert->getBiggestRiskAttribute();
+        $severity = $alert->getCompositeSeverityAttribute();
+        $nextStep = $alert->getRecommendedNextStepAttribute();
+
+        $this->assertNotSame('Escalation needed', $biggestRisk);
+        $this->assertNotSame(ReviewRiskSeverity::HIGH, $severity);
+        $this->assertNotSame(ReviewRiskSeverity::CRITICAL, $severity);
+        $this->assertStringNotContainsString('Dismiss', $nextStep, 'Mild review should not say dismiss');
+    }
+
+    public function test_dismiss_monitor_action_cannot_have_high_or_critical_severity(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => 'This place is a complete scam and fraud.',
+            'reviewed_at' => now()->subDay(),
+        ]);
+
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::RISKY_KEYWORD,
+            'severity' => ReviewRiskSeverity::HIGH,
+            'matched_keyword' => 'scam',
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $alert = $review->riskAlerts()->first();
+        $severity = $alert->getCompositeSeverityAttribute();
+        $nextStep = $alert->getRecommendedNextStepAttribute();
+
+        $this->assertSame(ReviewRiskSeverity::HIGH, $severity);
+        $this->assertStringNotContainsString('Dismiss', $nextStep);
+        $this->assertStringNotContainsString('monitor', $nextStep);
+        $this->assertStringNotContainsString('low urgency', $nextStep);
+    }
+
+    public function test_biggest_risk_and_next_step_do_not_contradict(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+
+        $cases = [
+            ['text' => 'The food was cold and the waiter was rude.', 'rating' => 2],
+            ['text' => 'Scam operation, do not trust them.', 'rating' => 1],
+            ['text' => 'Overbooked and turned away at the door.', 'rating' => 1],
+            ['text' => '', 'rating' => 2],
+            ['text' => 'Great view, service might be better.', 'rating' => 3],
+        ];
+
+        foreach ($cases as $i => $case) {
+            $review = Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => $case['rating'],
+                'review_text' => $case['text'],
+            ]);
+
+            ReviewRiskAlert::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'review_id' => $review->id,
+                'category' => ReviewRiskCategory::LOW_RATING,
+                'severity' => ReviewRiskSeverity::LOW,
+                'status' => ReviewRiskAlertStatus::OPEN,
+            ]);
+
+            $alert = $review->riskAlerts()->first();
+            $nextStep = $alert->getRecommendedNextStepAttribute();
+            $severity = $alert->getCompositeSeverityAttribute();
+            $biggestRisk = $alert->getBiggestRiskAttribute();
+
+            $this->assertNotNull($nextStep, "Case {$i}: next step should not be null");
+            $this->assertNotNull($biggestRisk, "Case {$i}: biggest risk should not be null");
+
+            // If severity is HIGH or CRITICAL, next step must not be dismiss/monitor
+            if (in_array($severity, [ReviewRiskSeverity::HIGH, ReviewRiskSeverity::CRITICAL], true)) {
+                $this->assertStringNotContainsString('Dismiss', $nextStep, "Case {$i}: HIGH/CRITICAL should not have Dismiss");
+                $this->assertStringNotContainsString('monitor', $nextStep, "Case {$i}: HIGH/CRITICAL should not have monitor");
+            }
+        }
+    }
+
+    public function test_view_page_shows_biggest_risk_and_secondary_signals(): void
+    {
+        $resourceSource = file_get_contents((new ReflectionClass(ReviewRiskAlertResource::class))->getFileName());
+
+        $this->assertStringContainsString('Biggest risk', $resourceSource, 'View should show Biggest risk');
+        $this->assertStringContainsString('Recommended next step', $resourceSource, 'View should show next step');
+        $this->assertStringContainsString('All risk signals', $resourceSource, 'View should show secondary signals');
+        $this->assertStringContainsString('getEvidenceAttribute', $resourceSource, 'View should show Why');
+        $this->assertStringNotContainsString('Risk Type: Review Intelligence', $resourceSource, 'View should not show old generic labels');
+    }
+
+    public function test_critical_high_rows_sort_before_medium_low(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+
+        // Create alerts with different severities
+        $lowReview = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'rating' => 2, 'review_text' => 'Mild complaint.',
+            'reviewed_at' => now()->subDay(),
+        ]);
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $lowReview->id, 'severity' => ReviewRiskSeverity::LOW,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $criticalReview = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'rating' => 1, 'review_text' => 'Scam and fraud operation.',
+            'reviewed_at' => now()->subHours(2),
+        ]);
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $criticalReview->id, 'severity' => ReviewRiskSeverity::CRITICAL,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $component = Livewire::test(ListReviewRiskAlerts::class);
+        $records = $component->instance()->getTableRecords();
+
+        $this->assertCount(2, $records);
+        // Critical should come before Low
+        $this->assertSame(ReviewRiskSeverity::CRITICAL, $records->first()->severity);
+    }
+
     public function test_scam_refund_maps_to_service_recovery_risk(): void
     {
         [$tenant, $user, $location] = $this->tenantContext();
@@ -338,7 +518,7 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         $row = $records->first();
 
         $nextStep = $row->getRecommendedNextStepAttribute();
-        $this->assertStringContainsString('service recovery', strtolower($nextStep));
+        $this->assertStringContainsString('refund', strtolower($nextStep));
         $this->assertLessThan(60, mb_strlen($nextStep), 'Next step should be concise');
     }
 

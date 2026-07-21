@@ -150,6 +150,8 @@ class ReviewRiskAlert extends Model
     {
         $review = $this->review;
         $text = $review === null ? '' : Str::of((string) $review->review_text)->lower()->toString();
+        $isRatingOnly = $review !== null && blank($review->review_text);
+        $textLength = mb_strlen(trim((string) $review->review_text));
         $siblings = $this->getSiblingAlertsAttribute();
         $signals = $this->getRiskSignalsAttribute();
 
@@ -176,27 +178,46 @@ class ReviewRiskAlert extends Model
             return 'Compliance concern';
         }
 
-        // 4. Escalation needed
+        // 4. Staff/service risk — when unanswered negative with service/staff complaint text
         if (in_array('Escalation needed', $signals, true)) {
-            return 'Escalation needed';
+            if (Str::contains($text, 'staff') || Str::contains($text, 'service') ||
+                Str::contains($text, 'waiter') || Str::contains($text, 'waitress') ||
+                Str::contains($text, 'rude') || Str::contains($text, 'manager')) {
+                return 'Staff/service risk';
+            }
+            // Unanswered negative with other content → check if brand/reputation
+            if (in_array('Brand risk', $signals, true)) {
+                return 'Reputation risk';
+            }
+            // Mild/unclear → Low urgency
+            if ($textLength < 50 || $isRatingOnly) {
+                return 'Low urgency';
+            }
+
+            return 'Staff/service risk';
         }
 
-        // 5. Reputation risk
+        // 5. Reputation risk (Brand risk signal)
         if (in_array('Brand risk', $signals, true)) {
             return 'Reputation risk';
         }
 
-        // 6. Keyword match
+        // 6. Low rating — rating-only or genuine LOW_RATING signal
+        if ($isRatingOnly || in_array('Low rating', $signals, true)) {
+            return 'Low rating';
+        }
+
+        // 7. Keyword match
         if (in_array('Keyword match', $signals, true)) {
             return 'Keyword match';
         }
 
-        // 7. Low rating
-        if (in_array('Low rating', $signals, true)) {
-            return 'Low rating';
+        // 8. Low urgency — very short mild text without any stronger signals
+        if ($textLength < 50 && ! $this->matchesKeywords($text, ['scam', 'fraud', 'unsafe', 'danger', 'refund', 'discrimination'])) {
+            return 'Low urgency';
         }
 
-        return 'Low rating';
+        return 'Low urgency';
     }
 
     /**
@@ -230,6 +251,7 @@ class ReviewRiskAlert extends Model
     /**
      * Compute a specific recommended next step from the review text and risk signals.
      * Produces concise, action-oriented phrases suitable for a manager triage inbox.
+     * Invariant: HIGH/CRITICAL severity never returns dismiss/monitor/low-urgency.
      */
     public function getRecommendedNextStepAttribute(): string
     {
@@ -238,15 +260,14 @@ class ReviewRiskAlert extends Model
         $isRatingOnly = $review !== null && blank($review->review_text);
         $severity = $this->getCompositeSeverityAttribute();
         $siblings = $this->getSiblingAlertsAttribute();
+        $textLength = mb_strlen($text);
 
-        // Rating-only → dismiss or monitor
+        // Guard: HIGH/CRITICAL severity must never get dismiss/monitor
+        $isHighSeverity = in_array($severity, [ReviewRiskSeverity::HIGH, ReviewRiskSeverity::CRITICAL], true);
+
+        // Rating-only → low urgency only
         if ($isRatingOnly) {
-            return 'Dismiss or monitor; low urgency.';
-        }
-
-        // Low severity, short text → dismiss or monitor
-        if ($severity === ReviewRiskSeverity::LOW && mb_strlen($text) < 50) {
-            return 'Dismiss or monitor; low urgency.';
+            return 'Monitor only; low urgency.';
         }
 
         // Incident patterns — specific event name
@@ -255,7 +276,7 @@ class ReviewRiskAlert extends Model
             $incident = $siblings->first(fn ($a) => ($a->metadata['source'] ?? '') === 'incident_pattern');
             $label = $incident->metadata['incident_label'] ?? 'this incident';
 
-            return "Watch repeated {$label} complaint pattern.";
+            return "Review {$label} event operations.";
         }
 
         // Service recovery — scam, fraud, payment
@@ -263,12 +284,8 @@ class ReviewRiskAlert extends Model
             'false advertising', 'bait and switch', 'rip off', 'rip-off', 'ripoff']);
         $paymentKeywords = $this->matchesKeywords($text, ['refund', 'overcharge', 'overcharged', 'billing']);
 
-        if ($svcKeywords !== []) {
-            return 'Check refund/service recovery options.';
-        }
-
-        if ($paymentKeywords !== []) {
-            return 'Check refund/service recovery options.';
+        if ($svcKeywords !== [] || $paymentKeywords !== []) {
+            return 'Check refund or service recovery options.';
         }
 
         // Safety / compliance
@@ -282,24 +299,41 @@ class ReviewRiskAlert extends Model
         $eventKeywords = $this->matchesKeywords($text, ['overbook', 'overbooked', 'reservation',
             'cancelled', 'canceled', 'did not honor', "didn't honor", 'double booked']);
         if ($eventKeywords !== []) {
-            return 'Manager should review reservation handling.';
+            return 'Review reservation handling before replying.';
         }
 
-        // Detailed negative complaint — reply publicly with specifics
-        if ($severity === ReviewRiskSeverity::MEDIUM && mb_strlen($text) >= 50) {
-            // Try to identify complaint topic briefly
-            if (Str::contains($text, 'food') || Str::contains($text, 'meal') || Str::contains($text, 'dinner') || Str::contains($text, 'lunch') || Str::contains($text, 'breakfast')) {
+        // Unanswered negative with staff/service text
+        if (Str::contains($text, 'staff') || Str::contains($text, 'rude') ||
+            Str::contains($text, 'waiter') || Str::contains($text, 'waitress')) {
+            return 'Manager should review staff/service complaint.';
+        }
+
+        // Medium severity — reply with specifics
+        if ($severity === ReviewRiskSeverity::MEDIUM && $textLength >= 50) {
+            if (Str::contains($text, 'food') || Str::contains($text, 'meal') ||
+                Str::contains($text, 'dinner') || Str::contains($text, 'lunch') ||
+                Str::contains($text, 'breakfast')) {
                 return 'Reply publicly and acknowledge the food complaint.';
             }
-            if (Str::contains($text, 'service') || Str::contains($text, 'staff') || Str::contains($text, 'waiter') || Str::contains($text, 'waitress') || Str::contains($text, 'manager')) {
-                return 'Reply publicly and acknowledge the service concern.';
+            if (Str::contains($text, 'service')) {
+                return 'Reply publicly and acknowledge the service complaint.';
             }
 
             return 'Reply publicly to address the complaint.';
         }
 
-        // High severity
-        if (in_array($severity, [ReviewRiskSeverity::HIGH, ReviewRiskSeverity::CRITICAL], true)) {
+        // Low severity with text
+        if ($severity === ReviewRiskSeverity::LOW && $textLength >= 30) {
+            return 'Reply publicly to address the complaint.';
+        }
+
+        // Low severity, short text
+        if ($severity === ReviewRiskSeverity::LOW) {
+            return 'Monitor only; low urgency.';
+        }
+
+        // High/Critical severity — override guard
+        if ($isHighSeverity) {
             return 'Manager follow-up required.';
         }
 
