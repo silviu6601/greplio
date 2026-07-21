@@ -172,6 +172,16 @@ class ReviewRiskAlert extends Model
         $text = $review === null ? '' : Str::of((string) $review->review_text)->lower()->toString();
         $isRatingOnly = $review !== null && blank($review->review_text);
         $textLength = mb_strlen(trim((string) $review->review_text));
+
+        // Hard invariant: rating-only / empty reviews are never above Low rating/Low urgency
+        if ($isRatingOnly) {
+            return 'Low rating';
+        }
+
+        // Very short text (<10 chars) is essentially rating-only
+        if ($textLength < 10) {
+            return 'Low rating';
+        }
         $siblings = $this->getSiblingAlertsAttribute();
         $signals = $this->getRiskSignalsAttribute();
 
@@ -237,7 +247,7 @@ class ReviewRiskAlert extends Model
             return 'Low urgency';
         }
 
-        return 'Low urgency';
+        return 'Low rating';
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Constants\ReviewRiskAlertStatus;
 use App\Models\BrandVoiceSetting;
+use App\Models\IndustryOnboardingSetting;
 use App\Models\ReviewRiskAlert;
 use App\Services\Greplio\ReviewRiskTriageService;
 use Illuminate\Console\Attributes\Description;
@@ -39,6 +40,12 @@ class GreplioRegenerateRiskAlertTriageCommand extends Command
         }
 
         $this->info('=== Risk Alert Triage Regeneration ===');
+
+        $industry = IndustryOnboardingSetting::query()
+            ->where('tenant_id', (int) $tenantId)
+            ->first();
+
+        $this->info('Business type: '.($industry?->industry ?? 'none'));
         $this->info('Brand voice loaded: '.($brandVoice !== null ? 'yes' : 'no'));
 
         if ($brandVoice !== null) {

@@ -3,18 +3,21 @@
 namespace App\Console\Commands;
 
 use App\Models\BrandVoiceSetting;
+use App\Models\IndustryOnboardingSetting;
 use App\Models\ReviewRiskAlert;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 #[Signature('greplio:export-risk-alert-triage
     {--tenant= : Tenant id (required)}
     {--format=jsonl : Export format: jsonl or csv}
-    {--all : Export all including resolved/dismissed}')]
-#[Description('Export risk alert triage suggestions as JSONL or CSV.')]
+    {--all : Export all including resolved/dismissed}
+    {--raw-alerts : Export one row per alert record (debug only)}')]
+#[Description('Export risk alert triage suggestions as JSONL or CSV, grouped by review by default.')]
 class GreplioExportRiskAlertTriageCommand extends Command
 {
     public function handle(): int
@@ -22,6 +25,7 @@ class GreplioExportRiskAlertTriageCommand extends Command
         $tenantId = (int) $this->option('tenant');
         $format = $this->option('format') === 'csv' ? 'csv' : 'jsonl';
         $all = (bool) $this->option('all');
+        $rawAlerts = (bool) $this->option('raw-alerts');
 
         if ($tenantId <= 0) {
             $this->error('--tenant is required.');
@@ -30,7 +34,88 @@ class GreplioExportRiskAlertTriageCommand extends Command
         }
 
         $brandVoice = BrandVoiceSetting::query()->where('tenant_id', $tenantId)->first();
+        $industry = IndustryOnboardingSetting::query()->where('tenant_id', $tenantId)->first();
 
+        $timestamp = now()->format('Ymd-His');
+        $mode = $rawAlerts ? 'raw' : 'grouped';
+        $filename = "greplio/exports/tenant-{$tenantId}-risk-alert-triage-{$mode}-{$timestamp}.{$format}";
+
+        if ($rawAlerts) {
+            return $this->exportRawAlerts($tenantId, $all, $format, $filename, $brandVoice, $industry);
+        }
+
+        return $this->exportGroupedByReview($tenantId, $all, $format, $filename, $brandVoice, $industry);
+    }
+
+    private function exportGroupedByReview(
+        int $tenantId,
+        bool $all,
+        string $format,
+        string $filename,
+        ?BrandVoiceSetting $brandVoice,
+        ?IndustryOnboardingSetting $industry
+    ): int {
+        // Get distinct review_ids with open alerts (or all if --all)
+        $statusFilter = $all ? [] : ['open'];
+
+        $reviewIds = ReviewRiskAlert::query()
+            ->where('tenant_id', $tenantId)
+            ->when($statusFilter !== [], fn ($q) => $q->whereIn('status', $statusFilter))
+            ->distinct('review_id')
+            ->pluck('review_id');
+
+        $count = 0;
+        $handle = fopen('php://temp', 'r+');
+        $headerWritten = false;
+
+        foreach ($reviewIds as $reviewId) {
+            $alerts = ReviewRiskAlert::query()
+                ->with(['review', 'location'])
+                ->where('tenant_id', $tenantId)
+                ->where('review_id', $reviewId)
+                ->when($statusFilter !== [], fn ($q) => $q->whereIn('status', $statusFilter))
+                ->get();
+
+            if ($alerts->isEmpty()) {
+                continue;
+            }
+
+            $representative = $alerts->first();
+            $row = $this->buildGroupedRow($representative, $alerts, $brandVoice, $industry);
+
+            if ($format === 'csv') {
+                if (! $headerWritten) {
+                    fputcsv($handle, array_keys($row));
+                    $headerWritten = true;
+                }
+                fputcsv($handle, array_values(array_map(function ($v) {
+                    return is_array($v) ? json_encode($v) : (string) ($v ?? '');
+                }, $row)));
+            } else {
+                fwrite($handle, json_encode($row, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n");
+            }
+
+            $count++;
+        }
+
+        rewind($handle);
+        $content = stream_get_contents($handle);
+        fclose($handle);
+
+        Storage::disk('local')->put($filename, $content);
+        $this->info("Exported {$count} grouped review rows to storage/app/{$filename}");
+
+        return self::SUCCESS;
+    }
+
+    private function exportRawAlerts(
+        int $tenantId,
+        bool $all,
+        string $format,
+        string $filename,
+        ?BrandVoiceSetting $brandVoice,
+        ?IndustryOnboardingSetting $industry
+    ): int {
         $query = ReviewRiskAlert::query()
             ->with(['review', 'location'])
             ->where('tenant_id', $tenantId);
@@ -41,59 +126,26 @@ class GreplioExportRiskAlertTriageCommand extends Command
 
         $query->orderBy('id');
 
-        $timestamp = now()->format('Ymd-His');
-        $filename = "greplio/exports/tenant-{$tenantId}-risk-alert-triage-{$timestamp}.{$format}";
-
-        if ($format === 'csv') {
-            return $this->exportCsv($query, $filename, $brandVoice);
-        }
-
-        return $this->exportJsonl($query, $filename, $brandVoice);
-    }
-
-    private function exportJsonl($query, string $filename, ?BrandVoiceSetting $brandVoice): int
-    {
-        $count = 0;
-        $handle = fopen('php://temp', 'r+');
-
-        $query->chunkById(100, function ($alerts) use (&$count, $handle, $brandVoice): void {
-            foreach ($alerts as $alert) {
-                $row = $this->buildExportRow($alert, $brandVoice);
-                fwrite($handle, json_encode($row, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n");
-                $count++;
-            }
-        });
-
-        rewind($handle);
-        $content = stream_get_contents($handle);
-        fclose($handle);
-
-        Storage::disk('local')->put($filename, $content);
-        $this->info("Exported {$count} rows to storage/app/{$filename}");
-
-        return self::SUCCESS;
-    }
-
-    private function exportCsv($query, string $filename, ?BrandVoiceSetting $brandVoice): int
-    {
         $count = 0;
         $handle = fopen('php://temp', 'r+');
         $headerWritten = false;
 
-        $query->chunkById(100, function ($alerts) use (&$count, $handle, &$headerWritten, $brandVoice): void {
+        $query->chunkById(100, function ($alerts) use (&$count, $handle, &$headerWritten, $format, $brandVoice, $industry): void {
             foreach ($alerts as $alert) {
-                $row = $this->buildExportRow($alert, $brandVoice);
+                $row = $this->buildRawRow($alert, $brandVoice, $industry);
 
-                if (! $headerWritten) {
-                    fputcsv($handle, array_keys($row));
-                    $headerWritten = true;
+                if ($format === 'csv') {
+                    if (! $headerWritten) {
+                        fputcsv($handle, array_keys($row));
+                        $headerWritten = true;
+                    }
+                    fputcsv($handle, array_values(array_map(function ($v) {
+                        return is_array($v) ? json_encode($v) : (string) ($v ?? '');
+                    }, $row)));
+                } else {
+                    fwrite($handle, json_encode($row, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n");
                 }
 
-                $values = array_map(function ($v) {
-                    return is_array($v) ? json_encode($v) : (string) ($v ?? '');
-                }, $row);
-
-                fputcsv($handle, array_values($values));
                 $count++;
             }
         });
@@ -103,46 +155,109 @@ class GreplioExportRiskAlertTriageCommand extends Command
         fclose($handle);
 
         Storage::disk('local')->put($filename, $content);
-        $this->info("Exported {$count} rows to storage/app/{$filename}");
+        $this->info("Exported {$count} raw alert rows to storage/app/{$filename}");
 
         return self::SUCCESS;
     }
 
     /**
+     * @param  Collection<int, ReviewRiskAlert>  $alerts
      * @return array<string, mixed>
      */
-    private function buildExportRow(ReviewRiskAlert $alert, ?BrandVoiceSetting $brandVoice): array
+    private function buildGroupedRow(
+        ReviewRiskAlert $representative,
+        $alerts,
+        ?BrandVoiceSetting $brandVoice,
+        ?IndustryOnboardingSetting $industry
+    ): array {
+        $triage = $representative->metadata['risk_alert_triage'] ?? null;
+
+        // Collect all signals from all alerts, deduplicated
+        $allSignals = [];
+        foreach ($alerts as $a) {
+            foreach ($a->getRiskSignalsAttribute() as $s) {
+                if (! in_array($s, $allSignals, true)) {
+                    $allSignals[] = $s;
+                }
+            }
+        }
+
+        return [
+            'review_id' => $representative->review_id,
+            'alert_ids' => $alerts->pluck('id')->toArray(),
+            'grouped_alert_count' => $alerts->count(),
+            'location_name' => $representative->location?->name ?? '',
+            'rating' => $representative->review?->rating,
+            'review_text' => Str::limit((string) $representative->review?->review_text, 500),
+            'review_language' => $representative->review?->original_language ?? '',
+            'received_at' => $representative->review?->reviewed_at?->toIso8601String() ?? '',
+            'status' => $representative->status,
+            'biggest_risk_label' => $representative->getBiggestRiskAttribute(),
+            'severity' => $representative->getCompositeSeverityAttribute(),
+            'recommended_next_step' => $representative->getRecommendedNextStepAttribute(),
+            'why_this_alert_exists' => $representative->getEvidenceAttribute(),
+            'secondary_signals' => $allSignals,
+            'risk_signal_count' => count($allSignals),
+            'brand_voice_business_type' => $industry?->industry ?? '',
+            'brand_voice_business_type_label' => $this->businessTypeLabel($industry?->industry),
+            'brand_voice_tone' => $brandVoice?->tone ?? '',
+            'brand_voice_approved_phrases' => $brandVoice?->approved_phrases ?? [],
+            'brand_voice_forbidden_phrases' => $brandVoice?->forbidden_phrases ?? [],
+            'brand_voice_compliance_notes' => $brandVoice?->compliance_notes ?? '',
+            'brand_voice_default_apology_style' => $brandVoice?->default_apology_style ?? '',
+            'ai_draft_replies_enabled' => $triage['ai_reply_snapshot']['enabled'] ?? false,
+            'ai_approval_mode' => $triage['ai_reply_snapshot']['approval_mode'] ?? '',
+            'ai_require_approval_for_rating_lte' => $triage['ai_reply_snapshot']['require_approval_for_rating_lte'] ?? '',
+            'ai_allow_high_risk' => $triage['ai_reply_snapshot']['allow_ai_for_high_risk'] ?? '',
+            'ai_allow_critical_risk' => $triage['ai_reply_snapshot']['allow_ai_for_critical_risk'] ?? '',
+            'public_reply_allowed' => $triage['public_reply_allowed'] ?? false,
+            'human_review_required' => $triage['human_review_required'] ?? false,
+            'triage_source' => $triage['source'] ?? 'live',
+            'triage_version' => $triage['version'] ?? '',
+            'quality_flags' => $triage['quality_flags'] ?? [],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildRawRow(ReviewRiskAlert $alert, ?BrandVoiceSetting $brandVoice, ?IndustryOnboardingSetting $industry): array
     {
         $triage = $alert->metadata['risk_alert_triage'] ?? null;
 
         return [
-            'tenant_id' => $alert->tenant_id,
-            'location_id' => $alert->location_id,
-            'location_name' => $alert->location?->name ?? '',
-            'review_id' => $alert->review_id,
             'alert_id' => $alert->id,
+            'review_id' => $alert->review_id,
+            'location_name' => $alert->location?->name ?? '',
             'rating' => $alert->review?->rating,
             'review_text' => Str::limit((string) $alert->review?->review_text, 500),
-            'review_language' => $alert->review?->original_language ?? '',
-            'received_at' => $alert->review?->reviewed_at?->toIso8601String() ?? '',
             'status' => $alert->status,
             'biggest_risk_label' => $triage['biggest_risk_label'] ?? $alert->getBiggestRiskAttribute(),
             'severity' => $triage['severity'] ?? $alert->getCompositeSeverityAttribute(),
             'recommended_next_step' => $triage['recommended_next_step'] ?? $alert->getRecommendedNextStepAttribute(),
             'why_this_alert_exists' => $triage['why_this_alert_exists'] ?? $alert->getEvidenceAttribute(),
             'secondary_signals' => $triage['secondary_signals'] ?? $alert->getRiskSignalsAttribute(),
-            'public_reply_allowed' => $triage['public_reply_allowed'] ?? true,
-            'internal_manager_guidance' => $triage['internal_manager_guidance'] ?? '',
-            'brand_voice_business_type' => '',
+            'brand_voice_business_type' => $industry?->industry ?? '',
+            'brand_voice_business_type_label' => $this->businessTypeLabel($industry?->industry),
             'brand_voice_tone' => $brandVoice?->tone ?? '',
-            'brand_voice_approval_mode' => $triage['ai_reply_snapshot']['approval_mode'] ?? '',
-            'brand_voice_require_approval_rating_lte' => $triage['ai_reply_snapshot']['require_approval_for_rating_lte'] ?? '',
-            'brand_voice_allow_high_risk_ai' => $triage['ai_reply_snapshot']['allow_ai_for_high_risk'] ?? '',
-            'brand_voice_allow_critical_risk_ai' => $triage['ai_reply_snapshot']['allow_ai_for_critical_risk'] ?? '',
+            'public_reply_allowed' => $triage['public_reply_allowed'] ?? false,
+            'human_review_required' => $triage['human_review_required'] ?? false,
             'triage_source' => $triage['source'] ?? 'live',
-            'triage_model' => $triage['model'] ?? '',
             'triage_version' => $triage['version'] ?? '',
             'quality_flags' => $triage['quality_flags'] ?? [],
         ];
+    }
+
+    private function businessTypeLabel(?string $industry): string
+    {
+        return match ($industry) {
+            'bar_pub' => 'Bar / Pub',
+            'restaurant' => 'Restaurant',
+            'cafe' => 'Cafe',
+            'hotel' => 'Hotel',
+            'healthcare' => 'Healthcare',
+            'dental' => 'Dental',
+            default => (string) ($industry ?? ''),
+        };
     }
 }
