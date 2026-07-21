@@ -143,6 +143,63 @@ class ReviewRiskAlert extends Model
     }
 
     /**
+     * Single biggest risk label for the main table.
+     * Priority: Service recovery > Event ops > Compliance > Escalation > Reputation > Keyword > Low rating.
+     */
+    public function getBiggestRiskAttribute(): string
+    {
+        $review = $this->review;
+        $text = $review === null ? '' : Str::of((string) $review->review_text)->lower()->toString();
+        $siblings = $this->getSiblingAlertsAttribute();
+        $signals = $this->getRiskSignalsAttribute();
+
+        // 1. Service recovery risk — scam, fraud, refund, payment disputes
+        $svcKeywords = $this->matchesKeywords($text, ['scam', 'fraud', 'lawsuit', 'attorney', 'legal action',
+            'false advertising', 'bait and switch', 'rip off', 'rip-off', 'ripoff', 'refund', 'overcharge',
+            'overcharged', 'billing']);
+        if ($svcKeywords !== []) {
+            return 'Service recovery risk';
+        }
+
+        // 2. Event operations risk — overbooking, reservation failures
+        $eventKeywords = $this->matchesKeywords($text, ['overbook', 'overbooked', 'reservation',
+            'cancelled', 'canceled', 'did not honor', "didn't honor", 'double booked']);
+        if ($eventKeywords !== []) {
+            return 'Event operations risk';
+        }
+
+        // 3. Compliance concern — safety, discrimination, legal
+        $compKeywords = $this->matchesKeywords($text, ['unsafe', 'dangerous', 'injury', 'injured',
+            'sick', 'poisoning', 'discrimination', 'racist', 'harassment', 'police',
+            'health department']);
+        if ($compKeywords !== []) {
+            return 'Compliance concern';
+        }
+
+        // 4. Escalation needed
+        if (in_array('Escalation needed', $signals, true)) {
+            return 'Escalation needed';
+        }
+
+        // 5. Reputation risk
+        if (in_array('Brand risk', $signals, true)) {
+            return 'Reputation risk';
+        }
+
+        // 6. Keyword match
+        if (in_array('Keyword match', $signals, true)) {
+            return 'Keyword match';
+        }
+
+        // 7. Low rating
+        if (in_array('Low rating', $signals, true)) {
+            return 'Low rating';
+        }
+
+        return 'Low rating';
+    }
+
+    /**
      * Composite severity: the highest severity across all sibling alerts.
      */
     public function getCompositeSeverityAttribute(): string
@@ -171,7 +228,8 @@ class ReviewRiskAlert extends Model
     }
 
     /**
-     * Compute a recommended next step from the review text and risk signals.
+     * Compute a specific recommended next step from the review text and risk signals.
+     * Produces concise, action-oriented phrases suitable for a manager triage inbox.
      */
     public function getRecommendedNextStepAttribute(): string
     {
@@ -181,57 +239,71 @@ class ReviewRiskAlert extends Model
         $severity = $this->getCompositeSeverityAttribute();
         $siblings = $this->getSiblingAlertsAttribute();
 
-        // Rating-only → Reply publicly
+        // Rating-only → dismiss or monitor
         if ($isRatingOnly) {
-            return 'Reply publicly';
+            return 'Dismiss or monitor; low urgency.';
         }
 
-        // Check for incident patterns
+        // Low severity, short text → dismiss or monitor
+        if ($severity === ReviewRiskSeverity::LOW && mb_strlen($text) < 50) {
+            return 'Dismiss or monitor; low urgency.';
+        }
+
+        // Incident patterns — specific event name
         $hasIncident = $siblings->contains(fn ($a) => ($a->metadata['source'] ?? '') === 'incident_pattern');
-
-        // Scam / fraud / payment dispute → Service recovery
-        $criticalMatches = $this->matchesKeywords($text, ['scam', 'fraud', 'lawsuit', 'attorney', 'legal action', 'false advertising', 'bait and switch', 'rip off', 'rip-off', 'ripoff']);
-        $paymentMatches = $this->matchesKeywords($text, ['refund', 'overcharge', 'overcharged', 'billing']);
-
-        if ($criticalMatches !== []) {
-            return 'Service recovery / refund review';
-        }
-
-        if ($paymentMatches !== []) {
-            return 'Service recovery / refund review';
-        }
-
-        // Safety / compliance → Compliance review
-        $safetyMatches = $this->matchesKeywords($text, ['unsafe', 'dangerous', 'injury', 'injured', 'sick', 'poisoning', 'discrimination', 'racist', 'harassment', 'police', 'health department']);
-
-        if ($safetyMatches !== []) {
-            return 'Compliance review';
-        }
-
-        // Operational failure (overbooking, reservation, cancellation)
-        $opMatches = $this->matchesKeywords($text, ['overbook', 'overbooked', 'reservation', 'cancelled', 'canceled', 'did not honor', "didn't honor"]);
-
-        if ($opMatches !== []) {
-            return 'Check event operations';
-        }
-
-        // Repeated incident pattern
         if ($hasIncident) {
-            return 'Watch repeated complaint';
+            $incident = $siblings->first(fn ($a) => ($a->metadata['source'] ?? '') === 'incident_pattern');
+            $label = $incident->metadata['incident_label'] ?? 'this incident';
+
+            return "Watch repeated {$label} complaint pattern.";
         }
 
-        // High severity with text → Manager follow-up
-        if (in_array($severity, [ReviewRiskSeverity::HIGH, ReviewRiskSeverity::CRITICAL], true)) {
-            return 'Manager follow-up';
+        // Service recovery — scam, fraud, payment
+        $svcKeywords = $this->matchesKeywords($text, ['scam', 'fraud', 'lawsuit', 'attorney', 'legal action',
+            'false advertising', 'bait and switch', 'rip off', 'rip-off', 'ripoff']);
+        $paymentKeywords = $this->matchesKeywords($text, ['refund', 'overcharge', 'overcharged', 'billing']);
+
+        if ($svcKeywords !== []) {
+            return 'Check refund/service recovery options.';
         }
 
-        // Medium with detailed text
+        if ($paymentKeywords !== []) {
+            return 'Check refund/service recovery options.';
+        }
+
+        // Safety / compliance
+        $safetyKeywords = $this->matchesKeywords($text, ['unsafe', 'dangerous', 'injury', 'injured',
+            'sick', 'poisoning', 'discrimination', 'racist', 'harassment', 'police', 'health department']);
+        if ($safetyKeywords !== []) {
+            return 'Compliance review: safety or policy concern.';
+        }
+
+        // Event operations
+        $eventKeywords = $this->matchesKeywords($text, ['overbook', 'overbooked', 'reservation',
+            'cancelled', 'canceled', 'did not honor', "didn't honor", 'double booked']);
+        if ($eventKeywords !== []) {
+            return 'Manager should review reservation handling.';
+        }
+
+        // Detailed negative complaint — reply publicly with specifics
         if ($severity === ReviewRiskSeverity::MEDIUM && mb_strlen($text) >= 50) {
-            return 'Reply publicly';
+            // Try to identify complaint topic briefly
+            if (Str::contains($text, 'food') || Str::contains($text, 'meal') || Str::contains($text, 'dinner') || Str::contains($text, 'lunch') || Str::contains($text, 'breakfast')) {
+                return 'Reply publicly and acknowledge the food complaint.';
+            }
+            if (Str::contains($text, 'service') || Str::contains($text, 'staff') || Str::contains($text, 'waiter') || Str::contains($text, 'waitress') || Str::contains($text, 'manager')) {
+                return 'Reply publicly and acknowledge the service concern.';
+            }
+
+            return 'Reply publicly to address the complaint.';
         }
 
-        // Low or rating-only
-        return 'Reply publicly';
+        // High severity
+        if (in_array($severity, [ReviewRiskSeverity::HIGH, ReviewRiskSeverity::CRITICAL], true)) {
+            return 'Manager follow-up required.';
+        }
+
+        return 'Reply publicly to address the complaint.';
     }
 
     /**

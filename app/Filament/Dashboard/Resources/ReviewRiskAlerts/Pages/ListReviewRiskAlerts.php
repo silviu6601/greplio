@@ -24,9 +24,9 @@ class ListReviewRiskAlerts extends ListRecords
         $highCount = (clone $query)->where('severity', ReviewRiskSeverity::HIGH)->distinct('review_id')->count('review_id');
         $openCount = (clone $query)->distinct('review_id')->count('review_id');
 
-        $summary = "{$criticalCount} critical · {$highCount} high · {$openCount} open";
+        $summary = "{$criticalCount} critical \u{00b7} {$highCount} high \u{00b7} {$openCount} open";
 
-        return __('Prioritize reviews that may need manager attention, service recovery, or compliance review.');
+        return __('Prioritize reviews that may need manager attention, service recovery, or compliance review. Showing one row per review, ranked by biggest risk.');
     }
 
     public function getHeading(): string
@@ -35,11 +35,6 @@ class ListReviewRiskAlerts extends ListRecords
     }
 
     protected function getHeaderActions(): array
-    {
-        return [];
-    }
-
-    protected function getHeaderWidgets(): array
     {
         return [];
     }

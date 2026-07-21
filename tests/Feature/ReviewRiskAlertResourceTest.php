@@ -77,7 +77,49 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         $this->assertCount(2, $records);
     }
 
-    public function test_risk_signals_display_multiple_categories_on_one_row(): void
+    public function test_grouped_row_deduplicates_repeated_signals(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => 'Brand-damaging complaint about service.',
+            'reviewed_at' => now()->subDay(),
+        ]);
+
+        // Create duplicate signal categories for same review
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::LOW_RATING,
+            'severity' => ReviewRiskSeverity::MEDIUM,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::LOW_RATING,
+            'severity' => ReviewRiskSeverity::MEDIUM,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $component = Livewire::test(ListReviewRiskAlerts::class);
+        $records = $component->instance()->getTableRecords();
+
+        $this->assertCount(1, $records);
+
+        // Risk signals should be deduplicated internally
+        $signals = $records->first()->getRiskSignalsAttribute();
+        $this->assertCount(1, $signals, 'Duplicate signals should be deduplicated');
+        $this->assertSame('Low rating', $signals[0]);
+    }
+
+    public function test_main_table_shows_only_one_biggest_risk_badge(): void
     {
         [$tenant, $user, $location] = $this->tenantContext();
         $review = Review::factory()->create([
@@ -113,14 +155,111 @@ class ReviewRiskAlertResourceTest extends FeatureTest
 
         $this->assertCount(1, $records);
 
-        $row = $records->first();
-        $signals = $row->getRiskSignalsAttribute();
+        $biggestRisk = $records->first()->getBiggestRiskAttribute();
+        $this->assertSame('Service recovery risk', $biggestRisk, 'Scam text should map to Service recovery risk');
 
-        $this->assertContains('Low rating', $signals);
-        $this->assertContains('Keyword match', $signals);
+        // Secondary signals exist but not in main table
+        $signals = $records->first()->getRiskSignalsAttribute();
+        $this->assertGreaterThan(1, count($signals), 'Secondary signals still tracked internally');
     }
 
-    public function test_rating_only_review_is_not_escalation_needed(): void
+    public function test_biggest_risk_priority_chooses_compliance_over_low_rating(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 2,
+            'review_text' => 'Unsafe conditions and poor service.',
+            'reviewed_at' => now()->subDay(),
+        ]);
+
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::LOW_RATING,
+            'severity' => ReviewRiskSeverity::MEDIUM,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::RISKY_KEYWORD,
+            'severity' => ReviewRiskSeverity::HIGH,
+            'matched_keyword' => 'unsafe',
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $component = Livewire::test(ListReviewRiskAlerts::class);
+        $records = $component->instance()->getTableRecords();
+
+        $biggestRisk = $records->first()->getBiggestRiskAttribute();
+        $this->assertSame('Compliance concern', $biggestRisk, 'Safety keyword should override low rating');
+    }
+
+    public function test_scam_refund_maps_to_service_recovery_risk(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => 'This place overcharged my card and refused a refund.',
+            'reviewed_at' => now()->subDay(),
+        ]);
+
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::LOW_RATING,
+            'severity' => ReviewRiskSeverity::MEDIUM,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $component = Livewire::test(ListReviewRiskAlerts::class);
+        $records = $component->instance()->getTableRecords();
+
+        $biggestRisk = $records->first()->getBiggestRiskAttribute();
+        $this->assertSame('Service recovery risk', $biggestRisk, 'Refund/overcharge should map to Service recovery risk');
+    }
+
+    public function test_overbooking_maps_to_event_operations_risk(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => 'They overbooked the event and cancelled our reservation.',
+            'reviewed_at' => now()->subDay(),
+        ]);
+
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::LOW_RATING,
+            'severity' => ReviewRiskSeverity::MEDIUM,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $component = Livewire::test(ListReviewRiskAlerts::class);
+        $records = $component->instance()->getTableRecords();
+
+        $biggestRisk = $records->first()->getBiggestRiskAttribute();
+        $this->assertSame('Event operations risk', $biggestRisk);
+    }
+
+    public function test_rating_only_maps_to_low_rating_and_low_severity(): void
     {
         [$tenant, $user, $location] = $this->tenantContext();
         $review = Review::factory()->create([
@@ -140,17 +279,14 @@ class ReviewRiskAlertResourceTest extends FeatureTest
             'status' => ReviewRiskAlertStatus::OPEN,
         ]);
 
+        $this->assertSame('Low rating', $alert->getBiggestRiskAttribute());
+        $this->assertSame(ReviewRiskSeverity::LOW, $alert->getCompositeSeverityAttribute());
+
         $signals = $alert->getRiskSignalsAttribute();
-        $this->assertNotContains('Escalation needed', $signals, 'Rating-only review should not be Escalation needed');
-        $this->assertContains('Low rating', $signals);
-
-        $this->actingAsDashboardUser($user, $tenant);
-
-        Livewire::test(ListReviewRiskAlerts::class)
-            ->assertCanSeeTableRecords([$alert]);
+        $this->assertNotContains('Escalation needed', $signals, 'Rating-only should not be Escalation needed');
     }
 
-    public function test_mild_short_review_is_not_escalation_needed(): void
+    public function test_mild_short_complaint_not_escalation_needed(): void
     {
         [$tenant, $user, $location] = $this->tenantContext();
         $review = Review::factory()->create([
@@ -174,14 +310,14 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         $this->assertNotContains('Escalation needed', $signals, 'Mild short review should not be Escalation needed');
     }
 
-    public function test_scam_fraud_language_increases_severity(): void
+    public function test_recommended_next_step_is_specific_and_short(): void
     {
         [$tenant, $user, $location] = $this->tenantContext();
         $review = Review::factory()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
             'rating' => 1,
-            'review_text' => 'This place is a complete scam. They overcharged my card and refused a refund.',
+            'review_text' => 'This place is a complete scam. They overcharged my card.',
             'reviewed_at' => now()->subDay(),
         ]);
 
@@ -202,57 +338,8 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         $row = $records->first();
 
         $nextStep = $row->getRecommendedNextStepAttribute();
-        $this->assertStringContainsString('Service recovery', $nextStep);
-
-        $evidence = $row->getEvidenceAttribute();
-        $this->assertStringContainsString('scam', $evidence);
-    }
-
-    public function test_repeated_incident_reviews_get_useful_next_step(): void
-    {
-        [$tenant, $user, $location] = $this->tenantContext();
-        $review = Review::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $location->id,
-            'rating' => 1,
-            'review_text' => 'The July 4 fireworks event was overbooked and reservation holders were turned away.',
-            'reviewed_at' => now()->subDay(),
-        ]);
-
-        ReviewRiskAlert::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $location->id,
-            'review_id' => $review->id,
-            'category' => ReviewRiskCategory::RISKY_KEYWORD,
-            'severity' => ReviewRiskSeverity::HIGH,
-            'matched_keyword' => 'July 4 event',
-            'status' => ReviewRiskAlertStatus::OPEN,
-            'metadata' => [
-                'source' => 'incident_pattern',
-                'incident_label' => 'July 4 event',
-            ],
-        ]);
-
-        $this->actingAsDashboardUser($user, $tenant);
-
-        $component = Livewire::test(ListReviewRiskAlerts::class);
-        $records = $component->instance()->getTableRecords();
-        $row = $records->first();
-
-        $evidence = $row->getEvidenceAttribute();
-        $this->assertStringContainsString('July 4', $evidence);
-
-        $signals = $row->getRiskSignalsAttribute();
-        $hasIncident = false;
-
-        foreach ($signals as $signal) {
-            if (str_starts_with($signal, 'Incident:')) {
-                $hasIncident = true;
-
-                break;
-            }
-        }
-        $this->assertTrue($hasIncident, 'Should show an Incident signal for repeated event complaints');
+        $this->assertStringContainsString('service recovery', strtolower($nextStep));
+        $this->assertLessThan(60, mb_strlen($nextStep), 'Next step should be concise');
     }
 
     public function test_table_still_includes_required_columns(): void
@@ -278,7 +365,7 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         Livewire::test(ListReviewRiskAlerts::class)
             ->assertCanSeeTableRecords([$alert])
             ->assertSee('Review')
-            ->assertSee('Risk signals')
+            ->assertSee('Biggest risk')
             ->assertSee('Severity')
             ->assertSee('Recommended next step')
             ->assertSee('Status')

@@ -70,11 +70,18 @@ class ReviewRiskAlertResource extends Resource
                     ->lineClamp(2)
                     ->width('22rem')
                     ->searchable(),
-                TextColumn::make('risk_signals')
-                    ->label(__('Risk signals'))
-                    ->formatStateUsing(fn (mixed $state, ?ReviewRiskAlert $record = null): HtmlString => self::riskSignalsBadges(
-                        $record !== null ? $record->getRiskSignalsAttribute() : []
-                    )),
+                TextColumn::make('biggest_risk')
+                    ->label(__('Biggest risk'))
+                    ->formatStateUsing(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
+                        ? self::biggestRiskLabel($record->getBiggestRiskAttribute())
+                        : '-')
+                    ->tooltip(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
+                        ? $record->getEvidenceAttribute()
+                        : '-')
+                    ->badge()
+                    ->color(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
+                        ? self::biggestRiskColor($record->getBiggestRiskAttribute())
+                        : 'gray'),
                 TextColumn::make('severity')
                     ->label(__('Severity'))
                     ->formatStateUsing(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
@@ -359,6 +366,8 @@ class ReviewRiskAlertResource extends Resource
     }
 
     /**
+     * Render risk signal labels as inline chips for detail views only.
+     *
      * @param  array<int, string>  $signals
      */
     private static function riskSignalsBadges(array $signals): HtmlString
@@ -388,6 +397,32 @@ class ReviewRiskAlertResource extends Resource
         })->implode(' ');
 
         return new HtmlString('<div class="flex flex-wrap gap-1">'.$badges.'</div>');
+    }
+
+    private static function biggestRiskLabel(string $risk): string
+    {
+        return match ($risk) {
+            'Service recovery risk' => __('Service recovery risk'),
+            'Event operations risk' => __('Event operations risk'),
+            'Compliance concern' => __('Compliance concern'),
+            'Escalation needed' => __('Escalation needed'),
+            'Reputation risk' => __('Reputation risk'),
+            'Keyword match' => __('Keyword match'),
+            'Low rating' => __('Low rating'),
+            default => __($risk),
+        };
+    }
+
+    private static function biggestRiskColor(string $risk): string
+    {
+        return match ($risk) {
+            'Service recovery risk', 'Escalation needed' => 'danger',
+            'Event operations risk', 'Compliance concern' => 'warning',
+            'Reputation risk' => 'danger',
+            'Keyword match' => 'gray',
+            'Low rating' => 'info',
+            default => 'gray',
+        };
     }
 
     private static function severityLabel(string $severity): string
