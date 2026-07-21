@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewRiskCategory;
 use App\Constants\ReviewRiskSeverity;
+use App\Services\Greplio\ReviewRiskTriageService;
 use Database\Factories\ReviewRiskAlertFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -153,11 +154,79 @@ class ReviewRiskAlert extends Model
      * Priority: Service recovery > Event ops > Compliance > Escalation > Reputation > Keyword > Low rating.
      */
     /**
-     * Read saved triage from metadata if available, otherwise compute live.
+     * Read saved triage with sanitization. Stale/old versions are treated as missing.
+     * Rating-only reviews are force-corrected. Severity/action contradictions are repaired.
      */
     public function getSavedTriageAttribute(): ?array
     {
-        return $this->metadata['risk_alert_triage'] ?? null;
+        $triage = $this->metadata['risk_alert_triage'] ?? null;
+
+        if ($triage === null) {
+            return null;
+        }
+
+        // Ignore stale versions
+        $version = $triage['version'] ?? 'v0';
+        if ($version !== ReviewRiskTriageService::TRIAGE_VERSION) {
+            return null;
+        }
+
+        $review = $this->review;
+        $text = $review === null ? '' : (string) $review->review_text;
+        $isRatingOnly = $review !== null && blank($review->review_text);
+        $textLength = mb_strlen(trim($text));
+        $needsRepair = false;
+
+        // Hard invariant: rating-only / empty reviews
+        if ($isRatingOnly || $textLength < 10) {
+            if (($triage['biggest_risk_label'] ?? '') !== 'Low rating') {
+                $triage['biggest_risk_label'] = 'Low rating';
+                $needsRepair = true;
+            }
+            if (($triage['severity'] ?? '') !== 'low') {
+                $triage['severity'] = 'low';
+                $needsRepair = true;
+            }
+            if (! str_contains($triage['recommended_next_step'] ?? '', 'Monitor')) {
+                $triage['recommended_next_step'] = 'Monitor only; low urgency.';
+                $needsRepair = true;
+            }
+            if (! str_contains($triage['why_this_alert_exists'] ?? '', 'Rating-only')) {
+                $triage['why_this_alert_exists'] = 'Rating-only review without visible details.';
+                $needsRepair = true;
+            }
+        }
+
+        // Hard invariant: low-urgency action cannot have HIGH/CRITICAL severity
+        $action = $triage['recommended_next_step'] ?? '';
+        $severity = $triage['severity'] ?? '';
+        $isLowUrgency = stripos($action, 'monitor') !== false ||
+                        stripos($action, 'low urgency') !== false ||
+                        stripos($action, 'dismiss') !== false;
+
+        if ($isLowUrgency && in_array($severity, ['high', 'critical'], true)) {
+            $triage['severity'] = 'medium';
+            $needsRepair = true;
+        }
+
+        // Hard invariant: low-urgency action cannot have Reputation risk
+        $risk = $triage['biggest_risk_label'] ?? '';
+        if ($isLowUrgency && $risk === 'Reputation risk') {
+            $triage['biggest_risk_label'] = 'Low urgency';
+            $needsRepair = true;
+        }
+
+        // Hard invariant: Low urgency risk cannot have HIGH/CRITICAL severity
+        if ($risk === 'Low urgency' && in_array($severity, ['high', 'critical'], true)) {
+            $triage['severity'] = 'low';
+            $needsRepair = true;
+        }
+
+        if ($needsRepair) {
+            $triage['quality_flags'][] = 'sanitized_on_read';
+        }
+
+        return $triage;
     }
 
     public function getBiggestRiskAttribute(): string
@@ -299,14 +368,14 @@ class ReviewRiskAlert extends Model
             return ReviewRiskSeverity::MEDIUM;
         }
 
-        // Very short mild text without severe keywords → cap at MEDIUM
-        if ($textLength < 30 && ! $hasSevereKeywords && $order[$max] > $order[ReviewRiskSeverity::MEDIUM]) {
-            return ReviewRiskSeverity::MEDIUM;
+        // Very short mild text without severe keywords → cap at HIGH
+        if ($textLength < 30 && ! $hasSevereKeywords && $order[$max] > $order[ReviewRiskSeverity::HIGH]) {
+            return ReviewRiskSeverity::HIGH;
         }
 
-        // Short text (30-80 chars) without severe keywords → cap at MEDIUM
-        if ($textLength < 80 && ! $hasSevereKeywords && $order[$max] > $order[ReviewRiskSeverity::MEDIUM]) {
-            return ReviewRiskSeverity::MEDIUM;
+        // Short text (30-80 chars) without severe keywords → cap at HIGH
+        if ($textLength < 80 && ! $hasSevereKeywords && $order[$max] > $order[ReviewRiskSeverity::HIGH]) {
+            return ReviewRiskSeverity::HIGH;
         }
 
         return $max;
@@ -406,9 +475,39 @@ class ReviewRiskAlert extends Model
             return 'Monitor only; low urgency.';
         }
 
-        // High/Critical severity — override guard
+        // High/Critical severity — specific action based on text content
         if ($isHighSeverity) {
-            return 'Manager follow-up required.';
+            if (Str::contains($text, 'food') || Str::contains($text, 'drink') ||
+                Str::contains($text, 'meal') || Str::contains($text, 'kitchen') ||
+                Str::contains($text, 'quality') || Str::contains($text, 'taste') ||
+                Str::contains($text, 'cold') || Str::contains($text, 'mediocre')) {
+                return 'Review the food or drink complaint, then reply publicly.';
+            }
+            if (Str::contains($text, 'staff') || Str::contains($text, 'rude') ||
+                Str::contains($text, 'waiter') || Str::contains($text, 'waitress') ||
+                Str::contains($text, 'bartender') || Str::contains($text, 'service')) {
+                return 'Manager should review the staff/service complaint before replying.';
+            }
+            if (Str::contains($text, 'yolkis') || Str::contains($text, 'viral') ||
+                Str::contains($text, 'social') || Str::contains($text, 'pile-on') ||
+                Str::contains($text, 'cabrera')) {
+                return 'Watch the repeated Yolkis/social complaint pattern before replying.';
+            }
+            if (Str::contains($text, 'reservation') || Str::contains($text, 'wait') ||
+                Str::contains($text, 'table') || Str::contains($text, 'overbook') ||
+                Str::contains($text, 'event') || Str::contains($text, 'firework') ||
+                Str::contains($text, 'crowd') || Str::contains($text, 'line') ||
+                Str::contains($text, 'hour')) {
+                return 'Review reservation or event handling before replying.';
+            }
+            if (Str::contains($text, 'scam') || Str::contains($text, 'fraud') ||
+                Str::contains($text, 'refund') || Str::contains($text, 'payment') ||
+                Str::contains($text, 'paid') || Str::contains($text, 'charged') ||
+                Str::contains($text, 'advertising') || Str::contains($text, 'price')) {
+                return 'Check refund or service recovery options before replying.';
+            }
+
+            return 'Reply publicly and acknowledge the service complaint.';
         }
 
         return 'Reply publicly to address the complaint.';

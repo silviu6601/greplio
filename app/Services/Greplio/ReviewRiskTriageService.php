@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 class ReviewRiskTriageService
 {
-    public const TRIAGE_VERSION = 'v1';
+    public const TRIAGE_VERSION = 'v2';
 
     public const SOURCE_DETERMINISTIC = 'deterministic';
 
@@ -26,6 +26,7 @@ class ReviewRiskTriageService
     public function computeTriage(ReviewRiskAlert $alert, bool $force = false, bool $useAi = false): array
     {
         $existing = $alert->metadata['risk_alert_triage'] ?? null;
+        $wasStale = $existing !== null && ($existing['version'] ?? '') !== self::TRIAGE_VERSION;
 
         if ($existing !== null && ! $force) {
             return ['skipped' => true, 'reason' => 'existing', 'alert_id' => $alert->id];
@@ -41,7 +42,7 @@ class ReviewRiskTriageService
             ->orderByRaw('location_id IS NULL ASC')
             ->first();
 
-        $triage = $this->buildDeterministicTriage($alert, $brandVoice, $industry, $aiSetting);
+        $triage = $this->buildDeterministicTriage($alert, $brandVoice, $industry, $aiSetting, $wasStale);
         $triage['source'] = self::SOURCE_DETERMINISTIC;
         $triage['model'] = null;
 
@@ -63,7 +64,8 @@ class ReviewRiskTriageService
         ReviewRiskAlert $alert,
         ?BrandVoiceSetting $brandVoice,
         ?IndustryOnboardingSetting $industry,
-        ?AiReplySetting $aiSetting
+        ?AiReplySetting $aiSetting,
+        bool $wasStale = false,
     ): array {
         $review = $alert->review;
         $text = $review === null ? '' : (string) $review->review_text;
@@ -79,7 +81,6 @@ class ReviewRiskTriageService
         $isHigh = $severity === 'high';
         $rating = $review?->rating ?? 0;
 
-        // Public reply allowed — respects AI reply settings per severity
         $aiEnabled = $aiSetting?->enabled ?? false;
         $publicReplyAllowed = $aiEnabled;
         $humanReviewRequired = false;
@@ -89,7 +90,6 @@ class ReviewRiskTriageService
             $qualityFlags[] = 'ai_drafts_disabled';
         }
 
-        // Per-severity AI permission
         if ($isCritical && $aiSetting !== null && ! $aiSetting->allow_ai_for_critical_risk) {
             $publicReplyAllowed = false;
             $qualityFlags[] = 'critical_public_reply_blocked';
@@ -100,7 +100,6 @@ class ReviewRiskTriageService
             $qualityFlags[] = 'high_public_reply_blocked';
         }
 
-        // Approval mode
         if ($aiSetting !== null && $aiSetting->approval_mode === AiReplySetting::APPROVAL_ALWAYS_REVIEW) {
             $humanReviewRequired = true;
         }
@@ -113,16 +112,13 @@ class ReviewRiskTriageService
             $qualityFlags[] = 'human_review_required';
         }
 
-        // Rating-only / empty should always be low urgency
-        if ($isRatingOnly && ! in_array($biggestRisk, ['Low rating', 'Low urgency'], true)) {
-            $qualityFlags[] = 'classification_mismatch_rating_only';
+        if ($wasStale) {
+            $qualityFlags[] = 'replaced_stale_triage';
         }
 
-        // Forbidden phrases check
         $forbiddenHits = [];
         if ($brandVoice !== null && $brandVoice->forbidden_phrases !== null) {
             $lowerText = Str::lower($text);
-
             foreach ($brandVoice->forbidden_phrases as $phrase) {
                 if (filled($phrase) && Str::contains($lowerText, Str::lower((string) $phrase))) {
                     $forbiddenHits[] = $phrase;
@@ -134,7 +130,6 @@ class ReviewRiskTriageService
             $qualityFlags[] = 'forbidden_phrase_in_review';
         }
 
-        // Brand voice snapshot with business type
         $brandVoiceSnapshot = $brandVoice !== null ? [
             'business_type' => $industry?->industry ?? '',
             'business_type_label' => $this->businessTypeLabel($industry?->industry),
@@ -204,23 +199,12 @@ class ReviewRiskTriageService
     private function businessTypeLabel(?string $industry): string
     {
         return match ($industry) {
-            'healthcare' => 'Healthcare',
-            'dental' => 'Dental',
-            'med_spa' => 'Med Spa',
-            'spa_salon' => 'Spa & Salon',
-            'beauty_salon' => 'Beauty Salon',
-            'barbershop' => 'Barbershop',
-            'nail_salon' => 'Nail Salon',
-            'gym' => 'Gym',
-            'fitness_studio' => 'Fitness Studio',
-            'yoga_studio' => 'Yoga Studio',
-            'martial_arts' => 'Martial Arts',
-            'wellness_center' => 'Wellness Center',
-            'hotel' => 'Hotel',
+            'bar_pub' => 'Bar / Pub',
             'restaurant' => 'Restaurant',
             'cafe' => 'Cafe',
-            'bar_pub' => 'Bar / Pub',
-            'retail' => 'Retail',
+            'hotel' => 'Hotel',
+            'healthcare' => 'Healthcare',
+            'dental' => 'Dental',
             default => (string) ($industry ?? ''),
         };
     }

@@ -134,6 +134,79 @@ class GreplioRegenerateRiskAlertTriageCommand extends Command
             }
         });
 
+        // Collect quality counters
+        $qualityCounts = [
+            'rating_only_total' => 0,
+            'rating_only_low_rating' => 0,
+            'generic_action_total' => 0,
+            'public_reply_allowed_true' => 0,
+            'public_reply_allowed_false' => 0,
+            'ai_drafts_enabled' => 0,
+            'ai_drafts_disabled' => 0,
+            'stale_replaced' => 0,
+            'biggest_risk_counts' => [],
+            'severity_counts' => [],
+            'triage_version_counts' => [],
+        ];
+
+        // Re-query for quality summary
+        $summaryQuery = ReviewRiskAlert::query()->where('tenant_id', (int) $tenantId);
+        if ($onlyOpen) {
+            $summaryQuery->where('status', ReviewRiskAlertStatus::OPEN);
+        }
+        $reviewGrouped = $summaryQuery->get()->groupBy('review_id');
+
+        foreach ($reviewGrouped as $reviewId => $alerts) {
+            $rep = $alerts->first();
+            $triage = $rep->metadata['risk_alert_triage'] ?? null;
+
+            if ($triage === null) {
+                continue;
+            }
+
+            $review = $rep->review;
+            $isRO = $review !== null && blank($review->review_text);
+
+            if ($isRO) {
+                $qualityCounts['rating_only_total']++;
+                if (($triage['biggest_risk_label'] ?? '') === 'Low rating') {
+                    $qualityCounts['rating_only_low_rating']++;
+                }
+            }
+
+            $action = $triage['recommended_next_step'] ?? '';
+            if (str_contains($action, 'Manager follow-up required')) {
+                $qualityCounts['generic_action_total']++;
+            }
+
+            if ($triage['public_reply_allowed'] ?? false) {
+                $qualityCounts['public_reply_allowed_true']++;
+            } else {
+                $qualityCounts['public_reply_allowed_false']++;
+            }
+
+            $aiSnapshot = $triage['ai_reply_snapshot'] ?? [];
+            if ($aiSnapshot['enabled'] ?? false) {
+                $qualityCounts['ai_drafts_enabled']++;
+            } else {
+                $qualityCounts['ai_drafts_disabled']++;
+            }
+
+            if (in_array('sanitized_on_read', $triage['quality_flags'] ?? [], true) ||
+                in_array('replaced_stale_triage', $triage['quality_flags'] ?? [], true)) {
+                $qualityCounts['stale_replaced']++;
+            }
+
+            $risk = $triage['biggest_risk_label'] ?? 'unknown';
+            $qualityCounts['biggest_risk_counts'][$risk] = ($qualityCounts['biggest_risk_counts'][$risk] ?? 0) + 1;
+
+            $sev = $triage['severity'] ?? 'unknown';
+            $qualityCounts['severity_counts'][$sev] = ($qualityCounts['severity_counts'][$sev] ?? 0) + 1;
+
+            $ver = $triage['version'] ?? 'unknown';
+            $qualityCounts['triage_version_counts'][$ver] = ($qualityCounts['triage_version_counts'][$ver] ?? 0) + 1;
+        }
+
         $this->info("Total considered: {$total}");
         $this->info("Total written: {$written}");
         $this->info("  Deterministic saved: {$deterministic}");
@@ -141,7 +214,22 @@ class GreplioRegenerateRiskAlertTriageCommand extends Command
         $this->info("  Fallback saved: {$fallbackSaved}");
         $this->info("Skipped (existing): {$skippedExisting}");
         $this->info("Skipped (closed): {$skippedClosed}");
-        $this->info("High/critical public reply blocked: {$highCriticalBlocked}");
+        $this->info('');
+        $this->info('=== Quality Summary ===');
+        $this->info('Unique reviews grouped: '.count($reviewGrouped));
+        $this->info("Rating-only reviews: {$qualityCounts['rating_only_total']} (correctly Low rating: {$qualityCounts['rating_only_low_rating']})");
+        $this->info("Generic actions: {$qualityCounts['generic_action_total']}");
+        $this->info("Public reply allowed: {$qualityCounts['public_reply_allowed_true']} / blocked: {$qualityCounts['public_reply_allowed_false']}");
+        $this->info("AI drafts enabled: {$qualityCounts['ai_drafts_enabled']} / disabled: {$qualityCounts['ai_drafts_disabled']}");
+        $this->info("Stale triage replaced: {$qualityCounts['stale_replaced']}");
+
+        if ($qualityCounts['biggest_risk_counts'] !== []) {
+            $this->info('Biggest risk breakdown: '.json_encode($qualityCounts['biggest_risk_counts']));
+        }
+
+        if ($qualityCounts['severity_counts'] !== []) {
+            $this->info('Severity breakdown: '.json_encode($qualityCounts['severity_counts']));
+        }
         $this->info('');
         $this->info('Export hint: php artisan greplio:export-risk-alert-triage --tenant='.($tenantId ?? '{id}').' --format=jsonl');
 
