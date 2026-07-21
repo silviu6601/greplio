@@ -661,3 +661,24 @@
   2026-07-20 16:22:31 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 6s
   2026-07-20 16:22:38 /livewire-7ac45295/update .................... ~ 0.10ms
   2026-07-20 16:22:39 /_debugbar/open .............................. ~ 0.02ms
+  2026-07-20 17:19:04 /horizon/api/jobs/failed ..................... ~ 0.17ms
+  2026-07-20 17:42:26 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews  ~ 8s
+  2026-07-20 17:42:35 /fonts/filament/filament/inter/index.css?v=5.6.6.0  ~ 0.23ms
+  2026-07-20 17:42:35 /build/assets/theme-B773PuMd.css ............. ~ 0.06ms
+  2026-07-20 17:42:36 /fonts/filament/filament/inter/inter-latin-wght-normal-NRMW37G5.woff2  ~ 0.25ms
+  2026-07-20 17:42:36 /js/filament/actions/actions.js?v=5.6.6.0 .... ~ 0.09ms
+  2026-07-20 17:42:36 /js/filament/notifications/notifications.js?v=5.6.6.0  ~ 0.07ms
+  2026-07-20 17:42:36 /js/filament/schemas/schemas.js?v=5.6.6.0 .... ~ 0.04ms
+  2026-07-20 17:42:36 /js/filament/support/support.js?v=5.6.6.0 .... ~ 0.05ms
+  2026-07-20 17:42:36 /js/filament/tables/tables.js?v=5.6.6.0 ...... ~ 0.05ms
+  2026-07-20 17:42:36 /js/app/filament-breezy.js?v=5.6.6.0 ......... ~ 0.25ms
+  2026-07-20 17:42:36 /js/app/components-script.js?v=5.6.6.0 ....... ~ 0.04ms
+  2026-07-20 17:42:36 /js/filament/filament/echo.js?v=5.6.6.0 ...... ~ 0.06ms
+  2026-07-20 17:42:36 /js/filament/filament/app.js?v=5.6.6.0 ....... ~ 0.06ms
+  2026-07-20 17:42:36 /fonts/filament/filament/inter/inter-latin-ext-wght-normal-HA22NDSG.woff2  ~ 0.06ms
+  2026-07-20 17:42:37 /livewire-7ac45295/update .................. ~ 500.52ms
+  2026-07-20 17:42:37 /images/favicon.ico .......................... ~ 0.05ms
+  2026-07-20 17:42:37 /_debugbar/open .............................. ~ 0.04ms
+  2026-07-20 17:51:49 /dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews/201  ~ 500.51ms
+  2026-07-20 17:51:50 /livewire-7ac45295/update .................... ~ 0.11ms
+  2026-07-20 17:51:50 /_debugbar/open .............................. ~ 0.10ms
