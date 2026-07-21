@@ -58,6 +58,10 @@ Schedule::command('greplio:send-overdue-task-reminders')
     ->hourly()
     ->withoutOverlapping();
 
+Schedule::command('greplio:monitoring-watchdog --max-age-hours=30 --cooldown-hours=6')
+    ->hourly()
+    ->withoutOverlapping();
+
 Schedule::command('greplio:send-weekly-reports')
     ->weeklyOn(1, '08:00')
     ->withoutOverlapping();

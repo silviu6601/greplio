@@ -19,6 +19,7 @@ use App\Models\LocationSeoProviderTask;
 use App\Models\ReviewSyncRun;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 
 class GreplioDailyMonitoringService
 {
@@ -112,6 +113,8 @@ class GreplioDailyMonitoringService
                     }
                 }
             });
+
+        Log::info('greplio.monitor_daily.dispatched', ['counts' => $counts]);
 
         return $counts;
     }
