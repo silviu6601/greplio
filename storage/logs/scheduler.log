@@ -67394,3 +67394,11 @@
   2026-07-21 07:24:20 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  390.32ms DONE
   ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
 
+
+  2026-07-21 07:25:20 Running ['artisan' greplio:check-dataforseo-review-tasks]  669.28ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-review-tasks > '/dev/null' 2>&1  
+  2026-07-21 07:25:21 Running ['artisan' greplio:check-dataforseo-business-profile-tasks]  558.63ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:check-dataforseo-business-profile-tasks > '/dev/null' 2>&1  
+  2026-07-21 07:25:21 Running ['artisan' greplio:send-scheduled-review-request-campaigns]  373.34ms DONE
+  ⇂ '/usr/bin/php8.5' 'artisan' greplio:send-scheduled-review-request-campaigns > '/dev/null' 2>&1  
+
