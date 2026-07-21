@@ -2,6 +2,8 @@
 
 namespace App\Filament\Dashboard\Resources\ReviewRiskAlerts\Schemas;
 
+use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
+use App\Models\ReviewRiskAlert;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -12,52 +14,64 @@ class ReviewRiskAlertInfolist
     {
         return $schema
             ->components([
-                Section::make(__('Risk Alert'))
+                Section::make(__('Related Review'))
                     ->schema([
                         TextEntry::make('location.name')
                             ->label(__('Location'))
                             ->placeholder('-'),
-                        TextEntry::make('severity')
+                        TextEntry::make('review.reviewer_name')
+                            ->label(__('Reviewer'))
+                            ->placeholder('-'),
+                        TextEntry::make('review.rating')
+                            ->label(__('Rating'))
+                            ->formatStateUsing(fn (?int $state, ReviewRiskAlert $record): string => $state === null
+                                ? '-'
+                                : "{$state}/{$record->review?->rating_max}"),
+                        TextEntry::make('review.reviewed_at')
+                            ->label(__('Received'))
+                            ->dateTime(config('app.datetime_format'))
+                            ->placeholder('-'),
+                        TextEntry::make('review.review_text')
+                            ->label(__('Review text'))
+                            ->placeholder('-')
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2),
+                Section::make(__('Triage Assessment'))
+                    ->schema([
+                        TextEntry::make('biggest_risk')
+                            ->label(__('Biggest risk'))
+                            ->state(fn (ReviewRiskAlert $record): string => ReviewRiskAlertResource::biggestRiskLabel(
+                                $record->getBiggestRiskAttribute()
+                            )),
+                        TextEntry::make('composite_severity')
                             ->label(__('Severity'))
+                            ->state(fn (ReviewRiskAlert $record): string => ReviewRiskAlertResource::severityLabel(
+                                $record->getCompositeSeverityAttribute()
+                            ))
                             ->badge()
-                            ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
-                        TextEntry::make('category')
-                            ->label(__('Risk Type'))
-                            ->badge()
-                            ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
+                            ->color(fn (ReviewRiskAlert $record): string => ReviewRiskAlertResource::severityColor(
+                                $record->getCompositeSeverityAttribute()
+                            )),
+                        TextEntry::make('next_step')
+                            ->label(__('Recommended next step'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getRecommendedNextStepAttribute()),
+                        TextEntry::make('evidence')
+                            ->label(__('Why'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getEvidenceAttribute()),
+                        TextEntry::make('risk_signals')
+                            ->label(__('Risk signals'))
+                            ->state(fn (ReviewRiskAlert $record): string => implode(', ', $record->getRiskSignalsAttribute()) ?: '-'),
                         TextEntry::make('status')
                             ->label(__('Status'))
                             ->badge()
                             ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
                         TextEntry::make('detected_at')
-                            ->label(__('Detected At'))
+                            ->label(__('Detected'))
                             ->dateTime(config('app.datetime_format'))
                             ->placeholder('-'),
-                        TextEntry::make('risk_score')
-                            ->label(__('Risk Score'))
-                            ->placeholder('-'),
-                        TextEntry::make('matched_keyword')
-                            ->label(__('Matched Keyword'))
-                            ->placeholder('-'),
-                        TextEntry::make('recommended_action')
-                            ->label(__('Recommended Action'))
-                            ->placeholder('-')
-                            ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : __(str($state)->headline()->toString())),
-                        TextEntry::make('resolved_at')
-                            ->label(__('Resolved At'))
-                            ->dateTime(config('app.datetime_format'))
-                            ->placeholder('-'),
-                        TextEntry::make('summary')
-                            ->label(__('Safe Summary'))
-                            ->placeholder('-')
-                            ->columnSpanFull(),
-                        TextEntry::make('review.review_text')
-                            ->label(__('Related Review'))
-                            ->placeholder('-')
-                            ->columnSpanFull(),
                     ])
-                    ->columns(3)
-                    ->columnSpanFull(),
+                    ->columns(2),
             ]);
     }
 }

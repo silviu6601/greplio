@@ -254,7 +254,8 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         $this->assertNotSame('Escalation needed', $biggestRisk);
         $this->assertNotSame(ReviewRiskSeverity::HIGH, $severity);
         $this->assertNotSame(ReviewRiskSeverity::CRITICAL, $severity);
-        $this->assertStringNotContainsString('Dismiss', $nextStep, 'Mild review should not say dismiss');
+        // Mild review should get a reply action, not dismiss/monitor
+        $this->assertStringContainsString('Reply', $nextStep, 'Mild review should suggest replying');
     }
 
     public function test_dismiss_monitor_action_cannot_have_high_or_critical_severity(): void
@@ -342,6 +343,121 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         $this->assertStringContainsString('All risk signals', $resourceSource, 'View should show secondary signals');
         $this->assertStringContainsString('getEvidenceAttribute', $resourceSource, 'View should show Why');
         $this->assertStringNotContainsString('Risk Type: Review Intelligence', $resourceSource, 'View should not show old generic labels');
+    }
+
+    public function test_no_row_has_high_or_critical_with_monitor_dismiss_low_urgency(): void
+    {
+        // This test validates the invariant: HIGH/CRITICAL severity must never
+        // have a dismiss/monitor/low-urgency next step, regardless of alert composition.
+
+        [$tenant, $user, $location] = $this->tenantContext();
+
+        // Case: rating-only with a sibling HIGH alert — should cap severity
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'rating' => 2, 'review_text' => '',
+            'reviewed_at' => now()->subDay(),
+        ]);
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::REVIEW_INTELLIGENCE,
+            'severity' => ReviewRiskSeverity::HIGH,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $alert = $review->riskAlerts()->first();
+        $severity = $alert->getCompositeSeverityAttribute();
+        $nextStep = $alert->getRecommendedNextStepAttribute();
+
+        // Rating-only with HIGH sibling should be capped
+        $this->assertNotSame(ReviewRiskSeverity::HIGH, $severity, 'Rating-only should cap severity');
+        $this->assertNotSame(ReviewRiskSeverity::CRITICAL, $severity);
+        $this->assertStringNotContainsString('Dismiss', $nextStep);
+        $this->assertStringNotContainsString('monitor', $nextStep);
+        $this->assertStringContainsString("low urgency", $nextStep, "Rating-only with capped MEDIUM severity can say low urgency");
+    }
+
+    public function test_low_urgency_biggest_risk_never_has_high_or_critical_severity(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+
+        // Very short mild review
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'rating' => 3, 'review_text' => 'not great',
+            'reviewed_at' => now()->subDay(),
+        ]);
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::LOW_RATING,
+            'severity' => ReviewRiskSeverity::LOW,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $alert = $review->riskAlerts()->first();
+        $biggestRisk = $alert->getBiggestRiskAttribute();
+        $severity = $alert->getCompositeSeverityAttribute();
+
+        $this->assertTrue(
+            in_array($biggestRisk, ['Low urgency', 'Low rating'], true),
+            'Short mild review should be Low urgency or Low rating'
+        );
+        $this->assertNotSame(ReviewRiskSeverity::HIGH, $severity);
+        $this->assertNotSame(ReviewRiskSeverity::CRITICAL, $severity);
+    }
+
+    public function test_empty_or_rating_only_never_maps_to_reputation_risk(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'rating' => 1, 'review_text' => '',
+            'reviewed_at' => now()->subDay(),
+        ]);
+
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::LOW_RATING,
+            'severity' => ReviewRiskSeverity::LOW,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $alert = $review->riskAlerts()->first();
+        $biggestRisk = $alert->getBiggestRiskAttribute();
+
+        $this->assertNotSame('Reputation risk', $biggestRisk, 'Rating-only should not be Reputation risk');
+        $this->assertNotSame('Staff/service risk', $biggestRisk, 'Rating-only should not be Staff/service risk');
+    }
+
+    public function test_view_page_does_not_show_risk_type_review_intelligence(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+
+        $this->assertStringNotContainsString('Risk Type', $infolistSource, 'View should not show old Risk Type label');
+        $this->assertStringNotContainsString('Review Intelligence', $infolistSource);
+        $this->assertStringNotContainsString('Escalate To Manager', $infolistSource);
+        $this->assertStringNotContainsString('Safe Summary', $infolistSource);
+        $this->assertStringNotContainsString('recommended_action', $infolistSource, 'View should not show raw recommended_action column');
+        $this->assertStringNotContainsString('risk_score', $infolistSource, 'View should not show raw risk_score');
+        $this->assertStringNotContainsString('matched_keyword', $infolistSource, 'View should not show raw matched_keyword');
+    }
+
+    public function test_view_page_shows_triage_fields(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+
+        $this->assertStringContainsString('Biggest risk', $infolistSource);
+        $this->assertStringContainsString('Recommended next step', $infolistSource);
+        $this->assertStringContainsString('Why', $infolistSource);
+        $this->assertStringContainsString('Risk signals', $infolistSource);
+        $this->assertStringContainsString('getBiggestRiskAttribute', $infolistSource);
+        $this->assertStringContainsString('getRecommendedNextStepAttribute', $infolistSource);
+        $this->assertStringContainsString('getEvidenceAttribute', $infolistSource);
+        $this->assertStringContainsString('getRiskSignalsAttribute', $infolistSource);
     }
 
     public function test_critical_high_rows_sort_before_medium_low(): void

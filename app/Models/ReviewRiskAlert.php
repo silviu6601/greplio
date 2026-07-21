@@ -221,11 +221,16 @@ class ReviewRiskAlert extends Model
     }
 
     /**
-     * Composite severity: the highest severity across all sibling alerts.
+     * Composite severity: the highest severity across all sibling alerts,
+     * capped for rating-only and low-urgency contexts.
      */
     public function getCompositeSeverityAttribute(): string
     {
         $siblings = $this->getSiblingAlertsAttribute();
+        $review = $this->review;
+        $text = $review === null ? '' : Str::of((string) $review->review_text)->lower()->toString();
+        $isRatingOnly = $review !== null && blank($review->review_text);
+        $textLength = mb_strlen(trim((string) $review->review_text));
 
         $order = [
             ReviewRiskSeverity::LOW => 1,
@@ -243,6 +248,29 @@ class ReviewRiskAlert extends Model
             if ($currentOrder > $maxOrder) {
                 $max = (string) $alert->severity;
             }
+        }
+
+        // Cap severity for contexts that should never be HIGH/CRITICAL
+        $hasSevereKeywords = $this->matchesKeywords($text, [
+            'scam', 'fraud', 'lawsuit', 'attorney', 'legal action',
+            'discrimination', 'racist', 'harassment', 'unsafe', 'dangerous',
+            'injury', 'injured', 'sick', 'poisoning', 'police', 'health department',
+            'refund', 'overcharge', 'overcharged',
+        ]);
+
+        // Rating-only → never above MEDIUM
+        if ($isRatingOnly && $order[$max] > $order[ReviewRiskSeverity::MEDIUM]) {
+            return ReviewRiskSeverity::MEDIUM;
+        }
+
+        // Very short mild text without severe keywords → cap at MEDIUM
+        if ($textLength < 30 && ! $hasSevereKeywords && $order[$max] > $order[ReviewRiskSeverity::MEDIUM]) {
+            return ReviewRiskSeverity::MEDIUM;
+        }
+
+        // Short text (30-80 chars) without severe keywords → cap at MEDIUM
+        if ($textLength < 80 && ! $hasSevereKeywords && $order[$max] > $order[ReviewRiskSeverity::MEDIUM]) {
+            return ReviewRiskSeverity::MEDIUM;
         }
 
         return $max;
@@ -265,8 +293,12 @@ class ReviewRiskAlert extends Model
         // Guard: HIGH/CRITICAL severity must never get dismiss/monitor
         $isHighSeverity = in_array($severity, [ReviewRiskSeverity::HIGH, ReviewRiskSeverity::CRITICAL], true);
 
-        // Rating-only → low urgency only
+        // Rating-only → low urgency only, but never contradict high severity
         if ($isRatingOnly) {
+            if ($isHighSeverity) {
+                return 'Reply publicly to acknowledge the review.';
+            }
+
             return 'Monitor only; low urgency.';
         }
 

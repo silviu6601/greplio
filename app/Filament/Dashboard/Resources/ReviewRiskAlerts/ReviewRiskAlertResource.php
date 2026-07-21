@@ -406,7 +406,7 @@ class ReviewRiskAlertResource extends Resource
         return new HtmlString('<div class="flex flex-wrap gap-1">'.$badges.'</div>');
     }
 
-    private static function biggestRiskLabel(string $risk): string
+    public static function biggestRiskLabel(string $risk): string
     {
         return match ($risk) {
             'Service recovery risk' => __('Service recovery risk'),
@@ -421,7 +421,7 @@ class ReviewRiskAlertResource extends Resource
         };
     }
 
-    private static function biggestRiskColor(string $risk): string
+    public static function biggestRiskColor(string $risk): string
     {
         return match ($risk) {
             'Service recovery risk', 'Reputation risk' => 'danger',
@@ -433,7 +433,7 @@ class ReviewRiskAlertResource extends Resource
         };
     }
 
-    private static function severityLabel(string $severity): string
+    public static function severityLabel(string $severity): string
     {
         return match ($severity) {
             ReviewRiskSeverity::LOW => __('Low'),
@@ -444,7 +444,7 @@ class ReviewRiskAlertResource extends Resource
         };
     }
 
-    private static function severityColor(string $severity): string
+    public static function severityColor(string $severity): string
     {
         return match ($severity) {
             ReviewRiskSeverity::LOW => 'success',
