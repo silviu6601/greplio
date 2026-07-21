@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\Testing\TestingDatabaseSeeder;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class FeatureTest extends TestCase
@@ -14,6 +15,20 @@ class FeatureTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $dbName = DB::connection()->getDatabaseName();
+
+        if (empty($dbName)) {
+            throw new \RuntimeException('Refusing to run tests: no database name configured.');
+        }
+
+        if ($dbName === 'greplio') {
+            throw new \RuntimeException("Refusing to run tests on non-testing database: {$dbName}");
+        }
+
+        if (! str_contains($dbName, 'testing') && ! str_ends_with($dbName, '_testing')) {
+            throw new \RuntimeException("Refusing to run tests on non-testing database: {$dbName}");
+        }
 
         if (! static::$setUpHasRunOnce) {
             $this->artisan('migrate:fresh');

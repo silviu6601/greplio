@@ -69,6 +69,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->guardDestructiveCommands();
+        }
+
         if ((bool) config('app.force_https') || str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
@@ -76,5 +80,29 @@ class AppServiceProvider extends ServiceProvider
         FilamentAsset::register([
             Js::make('components-script', __DIR__.'/../../resources/js/components.js'),
         ]);
+    }
+
+    protected function guardDestructiveCommands(): void
+    {
+        if (app()->environment('testing')) {
+            return;
+        }
+
+        if (env('ALLOW_DESTRUCTIVE_DB_COMMANDS')) {
+            return;
+        }
+
+        $blocked = ['migrate:fresh', 'migrate:refresh', 'migrate:reset', 'db:wipe'];
+        $argv = $_SERVER['argv'] ?? [];
+
+        foreach ($argv as $arg) {
+            foreach ($blocked as $blockedCmd) {
+                if ($arg === $blockedCmd || str_starts_with($arg, $blockedCmd)) {
+                    throw new \RuntimeException(
+                        "Destructive command '{$blockedCmd}' is blocked. Set ALLOW_DESTRUCTIVE_DB_COMMANDS=true to bypass."
+                    );
+                }
+            }
+        }
     }
 }
