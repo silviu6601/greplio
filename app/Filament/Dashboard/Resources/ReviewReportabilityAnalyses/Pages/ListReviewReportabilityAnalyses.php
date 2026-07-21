@@ -44,10 +44,6 @@ class ListReviewReportabilityAnalyses extends ListRecords
 
         $parts = ["{$total} ".__('analyzed')];
 
-        if ($best > 0) {
-            $parts[] = "{$best} ".__('best candidates');
-        }
-
         if ($possible > 0) {
             $parts[] = "{$possible} ".__('possible');
         }

@@ -186,20 +186,20 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->setDashboardTenant($tenant);
 
         Livewire::test(ListReviewReportabilityAnalyses::class)
-            ->assertSee('Find reviews that may match Google’s report categories.')
             ->assertSee('Default queue: ≤ 4 stars')
-            ->assertSee('Policy source: Fallback pack')
-            ->assertSee('Refresh to verify latest Google guidance.')
             ->assertSee('How this works')
-            ->assertSee('No strong Google-reportable reviews found.')
-            ->assertSee('These reviews may need a public response, but they do not clearly match Google’s report categories.')
             ->assertSee('Google removes reviews only when they violate policy. Negative, harsh, or disputed reviews are not always removable.')
             ->assertSeeHtml('<details class="group text-sm">')
             ->assertSee('Important note')
             ->assertSee('Greplio estimates whether a review may match Google')
             ->assertSee('makes the final decision')
             ->assertSee('does not guarantee removal')
-            ->assertDontSeeHtml('<details open');
+            ->assertDontSeeHtml('<details open')
+            ->assertSee('analyzed')
+            ->assertSee('possible')
+            ->assertSee('unlikely')
+            ->assertSee('Greplio uses your Brand Voice approval threshold')
+            ->assertSee('No strong candidates right now.');
     }
 
     public function test_reportable_reviews_header_shows_live_cached_policy_source_compactly(): void
@@ -223,10 +223,12 @@ class ReviewReportabilityResourceTest extends FeatureTest
 
         Livewire::test(ListReviewReportabilityAnalyses::class)
             ->assertSee('Default queue: ≤ 3 stars')
-            ->assertSee('Policy source: Live cached')
-            ->assertDontSee('Refresh to verify latest Google guidance.')
             ->assertSee('Important note')
-            ->assertSee('Google makes the final decision');
+            ->assertSee('Google makes the final decision')
+            ->assertSee('analyzed')
+            ->assertSee('possible')
+            ->assertSee('unlikely')
+            ->assertSee('Greplio uses your Brand Voice approval threshold');
     }
 
     public function test_reportable_reviews_table_uses_report_chance_and_missing_category_labels(): void

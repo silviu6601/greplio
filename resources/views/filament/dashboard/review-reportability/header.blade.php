@@ -1,15 +1,8 @@
 <div class="space-y-1.5">
-    <p>{{ __('Find reviews that may match Google’s report categories.') }}</p>
 
     <p class="text-xs text-gray-500 dark:text-gray-400">
         {{ __('Default queue: ≤ :threshold stars', ['threshold' => $threshold]) }}
-        <span aria-hidden="true">·</span>
-        {{ __('Policy source: :source', ['source' => $usesFallbackPolicyPack ? __('Fallback pack') : __('Live cached')]) }}
     </p>
-
-    @if ($usesFallbackPolicyPack)
-        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Refresh to verify latest Google guidance.') }}</p>
-    @endif
 
     <details class="group text-sm">
         <summary class="w-fit cursor-pointer font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300">
