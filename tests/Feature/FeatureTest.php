@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Tenant;
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\Testing\TestingDatabaseSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -30,16 +31,18 @@ class FeatureTest extends TestCase
             throw new \RuntimeException("Refusing to run tests on non-testing database: {$dbName}");
         }
 
+        $this->withoutExceptionHandling();
+        $this->withoutVite();
+
         if (! static::$setUpHasRunOnce) {
             $this->artisan('migrate:fresh');
             $this->seed(TestingDatabaseSeeder::class);
+            $this->seed(RolesAndPermissionsSeeder::class);
 
             static::$setUpHasRunOnce = true;
         }
 
         $this->configureDefaultCurrency();
-        $this->withoutExceptionHandling();
-        $this->withoutVite();
     }
 
     protected function createUser(?Tenant $tenant = null, array $tenantPermissions = [], array $attributes = [])
@@ -67,10 +70,6 @@ class FeatureTest extends TestCase
         $user = User::factory()->create([
             'is_admin' => true,
         ]);
-
-        $user->each(function ($user) {
-            $user->assignRole('admin');
-        });
 
         return $user;
     }

@@ -21,7 +21,7 @@ class TestingDatabaseSeeder extends Seeder
             return;
         }
 
-        $this->callOnce([
+        $this->call([
             RolesAndPermissionsSeeder::class,
             UserSeeder::class,
             IntervalsSeeder::class,

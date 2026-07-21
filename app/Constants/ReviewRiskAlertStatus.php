@@ -9,4 +9,6 @@ class ReviewRiskAlertStatus
     public const ACKNOWLEDGED = 'acknowledged';
 
     public const RESOLVED = 'resolved';
+
+    public const DISMISSED = 'dismissed';
 }

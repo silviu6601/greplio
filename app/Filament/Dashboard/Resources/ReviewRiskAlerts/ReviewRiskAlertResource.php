@@ -3,7 +3,6 @@
 namespace App\Filament\Dashboard\Resources\ReviewRiskAlerts;
 
 use App\Constants\ReviewRiskAlertStatus;
-use App\Constants\ReviewRiskCategory;
 use App\Constants\ReviewRiskSeverity;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages\ListReviewRiskAlerts;
@@ -47,8 +46,7 @@ class ReviewRiskAlertResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        return $schema
-            ->components([]);
+        return $schema->components([]);
     }
 
     public static function infolist(Schema $schema): Schema
@@ -63,31 +61,41 @@ class ReviewRiskAlertResource extends Resource
                 ReviewManagementLocationColumn::make(),
                 TextColumn::make('review.review_text')
                     ->label(__('Review'))
-                    ->state(fn (ReviewRiskAlert $record): string => filled($record->review?->review_text)
-                        ? (string) $record->review?->review_text
-                        : __('Rating only'))
-                    ->tooltip(__('Customer review text or alert context.'))
-                    ->formatStateUsing(fn (string $state): HtmlString => self::reviewPreview($state))
+                    ->formatStateUsing(fn (mixed $state, ?ReviewRiskAlert $record = null): HtmlString => self::reviewPreview(
+                        $record !== null && filled($record->review?->review_text)
+                            ? (string) $record->review->review_text
+                            : __('Rating only')
+                    ))
                     ->wrap()
                     ->lineClamp(2)
-                    ->width('24rem')
+                    ->width('22rem')
                     ->searchable(),
-                TextColumn::make('category')
-                    ->label(__('Category'))
-                    ->badge()
-                    ->formatStateUsing(fn (string $state): string => self::categoryLabel($state))
-                    ->sortable(),
+                TextColumn::make('risk_signals')
+                    ->label(__('Risk signals'))
+                    ->formatStateUsing(fn (mixed $state, ?ReviewRiskAlert $record = null): HtmlString => self::riskSignalsBadges(
+                        $record !== null ? $record->getRiskSignalsAttribute() : []
+                    )),
                 TextColumn::make('severity')
                     ->label(__('Severity'))
+                    ->formatStateUsing(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
+                        ? self::severityLabel($record->getCompositeSeverityAttribute())
+                        : '-')
                     ->tooltip(__('Severity estimates how urgently this issue may need attention.'))
                     ->badge()
-                    ->color(fn (string $state): string => self::severityColor($state))
-                    ->formatStateUsing(fn (string $state): string => self::severityLabel($state))
-                    ->sortable(),
-                TextColumn::make('matched_keyword')
-                    ->label(__('Matched Keyword'))
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->color(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
+                        ? self::severityColor($record->getCompositeSeverityAttribute())
+                        : 'gray')
+                    ->sortable(query: function (Builder $query, string $direction): Builder {
+                        return $query->orderBy('severity', $direction);
+                    }),
+                TextColumn::make('recommended_next_step')
+                    ->label(__('Recommended next step'))
+                    ->formatStateUsing(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
+                        ? $record->getRecommendedNextStepAttribute()
+                        : '-')
+                    ->tooltip(__('Suggested action to address this risk.'))
+                    ->wrap()
+                    ->width('12rem'),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->tooltip(__('Shows whether this risk item is open, under review, or resolved.'))
@@ -95,13 +103,8 @@ class ReviewRiskAlertResource extends Resource
                     ->color(fn (string $state): string => self::statusColor($state))
                     ->formatStateUsing(fn (string $state): string => self::statusLabel($state))
                     ->sortable(),
-                TextColumn::make('created_at')
-                    ->label(__('Created At'))
-                    ->dateTime(config('app.datetime_format'))
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('review.reviewed_at')
-                    ->label(__('Reviewed At'))
+                    ->label(__('Received'))
                     ->dateTime(config('app.datetime_format'))
                     ->sortable(),
             ])
@@ -111,6 +114,7 @@ class ReviewRiskAlertResource extends Resource
                     ->options([
                         ReviewRiskAlertStatus::OPEN => __('Open'),
                         ReviewRiskAlertStatus::RESOLVED => __('Resolved'),
+                        ReviewRiskAlertStatus::DISMISSED => __('Dismissed'),
                     ]),
                 SelectFilter::make('severity')
                     ->label(__('Severity'))
@@ -135,12 +139,14 @@ class ReviewRiskAlertResource extends Resource
                             if ($record->tenant_id !== Filament::getTenant()->id) {
                                 return;
                             }
-
-                            $record->update([
-                                'status' => ReviewRiskAlertStatus::RESOLVED,
-                                'resolved_at' => now(),
-                            ]);
-
+                            ReviewRiskAlert::query()
+                                ->where('tenant_id', $record->tenant_id)
+                                ->where('review_id', $record->review_id)
+                                ->where('status', ReviewRiskAlertStatus::OPEN)
+                                ->update([
+                                    'status' => ReviewRiskAlertStatus::RESOLVED,
+                                    'resolved_at' => now(),
+                                ]);
                             Notification::make()
                                 ->title(__('Risk alert resolved.'))
                                 ->success()
@@ -155,14 +161,35 @@ class ReviewRiskAlertResource extends Resource
                             if ($record->tenant_id !== Filament::getTenant()->id) {
                                 return;
                             }
-
                             $record->update([
                                 'status' => ReviewRiskAlertStatus::OPEN,
                                 'resolved_at' => null,
                             ]);
-
                             Notification::make()
                                 ->title(__('Risk alert reopened.'))
+                                ->success()
+                                ->send();
+                        }),
+                    Action::make('dismiss')
+                        ->label(__('Dismiss'))
+                        ->icon('heroicon-o-x-circle')
+                        ->color('gray')
+                        ->visible(fn (ReviewRiskAlert $record): bool => $record->status !== ReviewRiskAlertStatus::DISMISSED)
+                        ->requiresConfirmation()
+                        ->action(function (ReviewRiskAlert $record): void {
+                            if ($record->tenant_id !== Filament::getTenant()->id) {
+                                return;
+                            }
+                            ReviewRiskAlert::query()
+                                ->where('tenant_id', $record->tenant_id)
+                                ->where('review_id', $record->review_id)
+                                ->where('status', ReviewRiskAlertStatus::OPEN)
+                                ->update([
+                                    'status' => ReviewRiskAlertStatus::DISMISSED,
+                                    'resolved_at' => now(),
+                                ]);
+                            Notification::make()
+                                ->title(__('Risk alert dismissed.'))
                                 ->success()
                                 ->send();
                         }),
@@ -189,19 +216,20 @@ class ReviewRiskAlertResource extends Resource
                         ->requiresConfirmation()
                         ->action(function (Collection $records): void {
                             $updated = 0;
-
                             foreach ($records as $record) {
                                 if ($record->tenant_id !== Filament::getTenant()->id) {
                                     continue;
                                 }
-
-                                $record->update([
-                                    'status' => ReviewRiskAlertStatus::RESOLVED,
-                                    'resolved_at' => now(),
-                                ]);
+                                ReviewRiskAlert::query()
+                                    ->where('tenant_id', $record->tenant_id)
+                                    ->where('review_id', $record->review_id)
+                                    ->where('status', ReviewRiskAlertStatus::OPEN)
+                                    ->update([
+                                        'status' => ReviewRiskAlertStatus::RESOLVED,
+                                        'resolved_at' => now(),
+                                    ]);
                                 $updated++;
                             }
-
                             Notification::make()
                                 ->title(__('Resolved :count selected risk alerts.', ['count' => $updated]))
                                 ->success()
@@ -214,21 +242,45 @@ class ReviewRiskAlertResource extends Resource
                         ->requiresConfirmation()
                         ->action(function (Collection $records): void {
                             $updated = 0;
-
                             foreach ($records as $record) {
                                 if ($record->tenant_id !== Filament::getTenant()->id) {
                                     continue;
                                 }
-
                                 $record->update([
                                     'status' => ReviewRiskAlertStatus::OPEN,
                                     'resolved_at' => null,
                                 ]);
                                 $updated++;
                             }
-
                             Notification::make()
                                 ->title(__('Reopened :count selected risk alerts.', ['count' => $updated]))
+                                ->success()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                    BulkAction::make('dismissSelected')
+                        ->label(__('Dismiss Selected'))
+                        ->icon('heroicon-o-x-circle')
+                        ->color('gray')
+                        ->requiresConfirmation()
+                        ->action(function (Collection $records): void {
+                            $updated = 0;
+                            foreach ($records as $record) {
+                                if ($record->tenant_id !== Filament::getTenant()->id) {
+                                    continue;
+                                }
+                                ReviewRiskAlert::query()
+                                    ->where('tenant_id', $record->tenant_id)
+                                    ->where('review_id', $record->review_id)
+                                    ->where('status', ReviewRiskAlertStatus::OPEN)
+                                    ->update([
+                                        'status' => ReviewRiskAlertStatus::DISMISSED,
+                                        'resolved_at' => now(),
+                                    ]);
+                                $updated++;
+                            }
+                            Notification::make()
+                                ->title(__('Dismissed :count selected risk alerts.', ['count' => $updated]))
                                 ->success()
                                 ->send();
                         })
@@ -247,9 +299,7 @@ class ReviewRiskAlertResource extends Resource
             ->icon('heroicon-o-eye')
             ->slideOver()
             ->modalWidth('4xl')
-            ->modalHeading(fn (ReviewRiskAlert $record): string => __('Risk alert · :location', [
-                'location' => self::locationLabel($record),
-            ]))
+            ->modalHeading(fn (ReviewRiskAlert $record): string => __('Risk alert :location', ['location' => self::locationLabel($record)]))
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('Close'))
             ->extraModalFooterActions([
@@ -276,7 +326,7 @@ class ReviewRiskAlertResource extends Resource
                         Placeholder::make('review_text_full')
                             ->label(__('Full review text'))
                             ->content(fn (ReviewRiskAlert $record): HtmlString => self::detailTextBlock(
-                                filled($record->review?->review_text) ? (string) $record->review?->review_text : __('Rating only'),
+                                filled($record->review?->review_text) ? (string) $record->review->review_text : __('Rating only'),
                                 blank($record->review?->review_text),
                             ))
                             ->columnSpanFull(),
@@ -284,55 +334,77 @@ class ReviewRiskAlertResource extends Resource
                     ->columns(3),
                 Section::make(__('Alert Details'))
                     ->schema([
-                        Placeholder::make('alert_category')
-                            ->label(__('Category'))
-                            ->content(fn (ReviewRiskAlert $record): string => self::categoryLabel($record->category)),
+                        Placeholder::make('alert_risk_signals')
+                            ->label(__('Risk signals'))
+                            ->content(fn (ReviewRiskAlert $record): HtmlString => self::riskSignalsBadges($record->getRiskSignalsAttribute())),
                         Placeholder::make('alert_severity')
                             ->label(__('Severity'))
-                            ->content(fn (ReviewRiskAlert $record): string => self::severityLabel($record->severity)),
+                            ->content(fn (ReviewRiskAlert $record): string => self::severityLabel($record->getCompositeSeverityAttribute())),
                         Placeholder::make('alert_status')
                             ->label(__('Status'))
                             ->content(fn (ReviewRiskAlert $record): string => self::statusLabel($record->status)),
-                        Placeholder::make('alert_matched_keyword')
-                            ->label(__('Matched Keyword'))
-                            ->content(fn (ReviewRiskAlert $record): string => $record->matched_keyword ?: '-'),
+                        Placeholder::make('alert_next_step')
+                            ->label(__('Recommended next step'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->getRecommendedNextStepAttribute()),
+                        Placeholder::make('alert_evidence')
+                            ->label(__('Why'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->getEvidenceAttribute()),
                         Placeholder::make('alert_summary')
                             ->label(__('Summary'))
                             ->content(fn (ReviewRiskAlert $record): HtmlString => self::detailTextBlock($record->summary ?: '-', blank($record->summary)))
-                            ->columnSpanFull(),
-                        Placeholder::make('alert_recommended_action')
-                            ->label(__('Recommended Action'))
-                            ->content(fn (ReviewRiskAlert $record): HtmlString => self::detailTextBlock(
-                                filled($record->recommended_action) ? __(str($record->recommended_action)->headline()->toString()) : '-',
-                                blank($record->recommended_action),
-                            ))
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
             ]);
     }
 
-    private static function categoryLabel(string $category): string
+    /**
+     * @param  array<int, string>  $signals
+     */
+    private static function riskSignalsBadges(array $signals): HtmlString
     {
-        return match ($category) {
-            ReviewRiskCategory::LOW_RATING => __('Low rating'),
-            ReviewRiskCategory::RISKY_KEYWORD => __('Keyword match'),
-            ReviewRiskCategory::UNANSWERED_NEGATIVE => __('Escalation needed'),
-            ReviewRiskCategory::INDUSTRY_KEYWORD => __('Compliance concern'),
-            ReviewRiskCategory::REVIEW_INTELLIGENCE => __('Brand risk'),
-            default => __(str($category)->replace('_', ' ')->headline()->toString()),
-        };
+        if ($signals === []) {
+            return new HtmlString('<span class="text-sm text-gray-400">-</span>');
+        }
+
+        $badges = collect($signals)->map(function (string $label): string {
+            $color = str_starts_with($label, 'Incident:') ? 'warning' : match ($label) {
+                'Brand risk' => 'danger',
+                'Low rating' => 'warning',
+                'Compliance concern' => 'info',
+                'Keyword match' => 'gray',
+                'Escalation needed' => 'danger',
+                default => 'gray',
+            };
+
+            $bg = match ($color) {
+                'danger' => 'bg-red-100 text-red-800 ring-red-600/10 dark:bg-red-400/10 dark:text-red-400 dark:ring-red-400/20',
+                'warning' => 'bg-amber-100 text-amber-800 ring-amber-600/10 dark:bg-amber-400/10 dark:text-amber-400 dark:ring-amber-400/20',
+                'info' => 'bg-blue-100 text-blue-800 ring-blue-600/10 dark:bg-blue-400/10 dark:text-blue-400 dark:ring-blue-400/20',
+                default => 'bg-gray-100 text-gray-700 ring-gray-600/10 dark:bg-gray-400/10 dark:text-gray-400 dark:ring-gray-400/20',
+            };
+
+            return '<span class="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset '.$bg.'">'.e($label).'</span>';
+        })->implode(' ');
+
+        return new HtmlString('<div class="flex flex-wrap gap-1">'.$badges.'</div>');
     }
 
     private static function severityLabel(string $severity): string
     {
-        return __(str($severity)->headline()->toString());
+        return match ($severity) {
+            ReviewRiskSeverity::LOW => __('Low'),
+            ReviewRiskSeverity::MEDIUM => __('Medium'),
+            ReviewRiskSeverity::HIGH => __('High'),
+            ReviewRiskSeverity::CRITICAL => __('Critical'),
+            default => __(str($severity)->headline()->toString()),
+        };
     }
 
     private static function severityColor(string $severity): string
     {
         return match ($severity) {
-            'low' => 'success',
+            ReviewRiskSeverity::LOW => 'success',
             ReviewRiskSeverity::MEDIUM => 'warning',
             ReviewRiskSeverity::HIGH => 'danger',
             ReviewRiskSeverity::CRITICAL => 'danger',
@@ -345,6 +417,7 @@ class ReviewRiskAlertResource extends Resource
         return match ($status) {
             ReviewRiskAlertStatus::OPEN => __('Open'),
             ReviewRiskAlertStatus::RESOLVED => __('Resolved'),
+            ReviewRiskAlertStatus::DISMISSED => __('Dismissed'),
             default => __('In review'),
         };
     }
@@ -354,13 +427,14 @@ class ReviewRiskAlertResource extends Resource
         return match ($status) {
             ReviewRiskAlertStatus::OPEN => 'warning',
             ReviewRiskAlertStatus::RESOLVED => 'success',
+            ReviewRiskAlertStatus::DISMISSED => 'gray',
             default => 'info',
         };
     }
 
     private static function reviewPreview(string $text): HtmlString
     {
-        return new HtmlString('<div class="line-clamp-2 max-w-[24rem] min-h-[3.5rem] whitespace-normal break-words text-sm leading-5">'.e(Str::limit(Str::squish($text), 160)).'</div>');
+        return new HtmlString('<div class="line-clamp-2 max-w-[22rem] min-h-[3.5rem] whitespace-normal break-words text-sm leading-5">'.e(Str::limit(Str::squish($text), 160)).'</div>');
     }
 
     private static function detailTextBlock(string $text, bool $isMuted = false): HtmlString
@@ -401,7 +475,13 @@ class ReviewRiskAlertResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['location', 'review'])
+            ->with(['location', 'review', 'review.riskAlerts'])
+            ->whereIn('id', function ($sub) {
+                $sub->selectRaw('MAX(id)')
+                    ->from('review_risk_alerts')
+                    ->where('status', ReviewRiskAlertStatus::OPEN)
+                    ->groupBy('review_id');
+            })
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
@@ -455,7 +535,8 @@ class ReviewRiskAlertResource extends Resource
         $count = ReviewRiskAlert::query()
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             ->where('status', ReviewRiskAlertStatus::OPEN)
-            ->count();
+            ->distinct('review_id')
+            ->count('review_id');
 
         return $count > 0 ? (string) $count : null;
     }
