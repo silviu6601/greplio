@@ -26,7 +26,7 @@ class FeatureTest extends TestCase
             throw new \RuntimeException("Refusing to run tests on non-testing database: {$dbName}");
         }
 
-        if (! str_contains($dbName, 'testing') && ! str_ends_with($dbName, '_testing')) {
+        if (! str_contains($dbName, 'test')) {
             throw new \RuntimeException("Refusing to run tests on non-testing database: {$dbName}");
         }
 

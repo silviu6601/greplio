@@ -1017,7 +1017,10 @@ class ReviewReportabilityService
         }
 
         // Gate rejected but analyzer proposed something
-        if ($gateRejected && $proposedCategory !== null && $proposedCategory !== GoogleReviewReportCategory::LOW_QUALITY_INFORMATION) {
+        if ($gateRejected && $proposedCategory !== null
+            && $proposedCategory !== GoogleReviewReportCategory::LOW_QUALITY_INFORMATION
+            && $proposedCategory !== GoogleReviewReportCategory::PERSONAL_INFORMATION
+        ) {
             return $proposedCategory;
         }
 

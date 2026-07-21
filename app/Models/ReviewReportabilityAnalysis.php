@@ -299,8 +299,10 @@ class ReviewReportabilityAnalysis extends Model
 
         $rejected = $this->metadata['rejected_category'] ?? null;
         if (is_string($rejected) && $rejected !== '') {
-            // Low quality gate rejections: let stored best match or fallback heuristic decide
-            if ($rejected !== GoogleReviewReportCategory::LOW_QUALITY_INFORMATION) {
+            // Gate-rejected low quality and personal info: let stored best match or fallback heuristic decide
+            if ($rejected !== GoogleReviewReportCategory::LOW_QUALITY_INFORMATION
+                && $rejected !== GoogleReviewReportCategory::PERSONAL_INFORMATION
+            ) {
                 return $rejected;
             }
         }

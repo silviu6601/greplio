@@ -200,6 +200,128 @@ class GreplioReportableReviewsTest extends FeatureTest
         $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
     }
 
+    public function test_personal_information_gate_rejected_maps_to_not_helpful(): void
+    {
+        // When analyzer suggests personal_information but gate rejects it
+        // (no actual private data), bestMatchingGoogleCategory should be Not helpful
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 2,
+                'review_text' => 'The food was cold and the service was terrible.',
+            ])->id,
+            'rating' => 2,
+            'recommended_policy_category' => null,
+            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'metadata' => [
+                'category_gate_rejected' => true,
+                'rejected_category' => 'personal_information',
+                'rejected_category_reason' => 'No private personal or financial data pattern was found.',
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+                'report_chance_score' => 20,
+            ],
+        ]);
+
+        $this->assertSame('not_helpful', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_real_private_data_still_maps_to_personal_information(): void
+    {
+        // When review contains actual phone/email/private data,
+        // Personal information should still be the best matching category
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $phoneAnalysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 1,
+                'review_text' => 'Call me at 555-123-4567 for a refund!',
+            ])->id,
+            'rating' => 1,
+            'recommended_policy_category' => 'personal_information',
+            'metadata' => [
+                'category_gate_passed' => true,
+                'best_matching_google_category' => 'personal_information',
+                'category_match_strength' => 'strong',
+                'report_success_chance' => ReviewReportSuccessChance::HIGH,
+                'report_chance_score' => 85,
+            ],
+        ]);
+
+        $this->assertSame('personal_information', $phoneAnalysis->bestMatchingGoogleCategory());
+        $this->assertSame('Personal information', $phoneAnalysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_rejected_personal_information_not_reintroduced_by_fallback(): void
+    {
+        // When personal_information is gate-rejected AND best_matching_google_category
+        // is explicitly set to not_helpful, the model fallback should not
+        // reintroduce personal_information via rejected_category
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 5,
+                'review_text' => 'Great food, amazing service! Five stars.',
+            ])->id,
+            'rating' => 5,
+            'recommended_policy_category' => null,
+            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'metadata' => [
+                'category_gate_rejected' => true,
+                'rejected_category' => 'personal_information',
+                'rejected_category_reason' => 'No private personal or financial data pattern was found.',
+                'best_matching_google_category' => GoogleReviewReportCategory::NOT_HELPFUL,
+                'category_match_strength' => 'very_weak',
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+                'report_chance_score' => 15,
+            ],
+        ]);
+
+        $this->assertSame('not_helpful', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
+    public function test_financial_complaint_without_private_data_maps_to_not_helpful(): void
+    {
+        // Price/payment complaint without private data should not show
+        // Personal information as best matching category
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 2,
+                'review_text' => 'Overpriced! $50 for a tiny portion. Not worth it.',
+            ])->id,
+            'rating' => 2,
+            'recommended_policy_category' => null,
+            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'metadata' => [
+                'category_gate_rejected' => true,
+                'rejected_category' => 'personal_information',
+                'rejected_category_reason' => 'No private personal, financial, or medical data pattern was detected.',
+                'report_success_chance' => ReviewReportSuccessChance::VERY_LOW,
+                'report_chance_score' => 20,
+            ],
+        ]);
+
+        $this->assertSame('not_helpful', $analysis->bestMatchingGoogleCategory());
+        $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
+    }
+
     public function test_reservation_wait_time_complaint_maps_to_not_helpful(): void
     {
         $tenant = $this->createTenant();
