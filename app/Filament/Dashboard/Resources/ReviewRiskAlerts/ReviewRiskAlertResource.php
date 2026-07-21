@@ -66,6 +66,11 @@ class ReviewRiskAlertResource extends Resource
                             ? (string) $record->review->review_text
                             : __('Rating only')
                     ))
+                    ->tooltip(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
+                        ? (filled($record->review?->review_text)
+                            ? Str::limit((string) $record->review->review_text, 1000)
+                            : __('Rating only'))
+                        : '-')
                     ->wrap()
                     ->lineClamp(2)
                     ->width('22rem')
@@ -76,7 +81,7 @@ class ReviewRiskAlertResource extends Resource
                         ? self::biggestRiskLabel($record->getBiggestRiskAttribute())
                         : '-')
                     ->tooltip(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
-                        ? $record->getEvidenceAttribute()
+                        ? __('Why: ').$record->getEvidenceAttribute()
                         : '-')
                     ->badge()
                     ->color(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null

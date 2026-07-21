@@ -114,6 +114,12 @@ class ReviewRiskAlert extends Model
      */
     public function getRiskSignalsAttribute(): array
     {
+        // Prefer saved triage
+        $saved = $this->getSavedTriageAttribute();
+        if ($saved !== null && isset($saved['secondary_signals'])) {
+            return (array) $saved['secondary_signals'];
+        }
+
         $siblings = $this->getSiblingAlertsAttribute();
 
         $signals = [];
@@ -146,8 +152,22 @@ class ReviewRiskAlert extends Model
      * Single biggest risk label for the main table.
      * Priority: Service recovery > Event ops > Compliance > Escalation > Reputation > Keyword > Low rating.
      */
+    /**
+     * Read saved triage from metadata if available, otherwise compute live.
+     */
+    public function getSavedTriageAttribute(): ?array
+    {
+        return $this->metadata['risk_alert_triage'] ?? null;
+    }
+
     public function getBiggestRiskAttribute(): string
     {
+        // Prefer saved triage
+        $saved = $this->getSavedTriageAttribute();
+        if ($saved !== null && isset($saved['biggest_risk_label'])) {
+            return (string) $saved['biggest_risk_label'];
+        }
+
         $review = $this->review;
         $text = $review === null ? '' : Str::of((string) $review->review_text)->lower()->toString();
         $isRatingOnly = $review !== null && blank($review->review_text);
@@ -226,6 +246,12 @@ class ReviewRiskAlert extends Model
      */
     public function getCompositeSeverityAttribute(): string
     {
+        // Prefer saved triage
+        $saved = $this->getSavedTriageAttribute();
+        if ($saved !== null && isset($saved['severity'])) {
+            return (string) $saved['severity'];
+        }
+
         $siblings = $this->getSiblingAlertsAttribute();
         $review = $this->review;
         $text = $review === null ? '' : Str::of((string) $review->review_text)->lower()->toString();
@@ -283,6 +309,12 @@ class ReviewRiskAlert extends Model
      */
     public function getRecommendedNextStepAttribute(): string
     {
+        // Prefer saved triage
+        $saved = $this->getSavedTriageAttribute();
+        if ($saved !== null && isset($saved['recommended_next_step'])) {
+            return (string) $saved['recommended_next_step'];
+        }
+
         $review = $this->review;
         $text = $review === null ? '' : Str::of((string) $review->review_text)->lower()->toString();
         $isRatingOnly = $review !== null && blank($review->review_text);
@@ -377,6 +409,12 @@ class ReviewRiskAlert extends Model
      */
     public function getEvidenceAttribute(): string
     {
+        // Prefer saved triage
+        $saved = $this->getSavedTriageAttribute();
+        if ($saved !== null && isset($saved['why_this_alert_exists'])) {
+            return (string) $saved['why_this_alert_exists'];
+        }
+
         $review = $this->review;
         $text = $review === null ? '' : Str::of((string) $review->review_text)->lower()->toString();
         $isRatingOnly = $review !== null && blank($review->review_text);
