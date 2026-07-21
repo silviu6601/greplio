@@ -262,9 +262,10 @@ class ReviewRiskAlert extends Model
             return 'Service recovery risk';
         }
 
-        // 2. Event operations risk — overbooking, reservation failures
-        $eventKeywords = $this->matchesKeywords($text, ['overbook', 'overbooked', 'reservation',
-            'cancelled', 'canceled', 'did not honor', "didn't honor", 'double booked']);
+        // 2. Event operations risk
+        $eventKeywords = $this->matchesKeywords($text, ['reserv', 'overbook', 'overbooked',
+            'cancelled', 'canceled', 'did not honor', "didn't honor", 'double booked',
+            'waited', 'waiting', 'firework', 'admission']);
         if ($eventKeywords !== []) {
             return 'Event operations risk';
         }
@@ -277,42 +278,60 @@ class ReviewRiskAlert extends Model
             return 'Compliance concern';
         }
 
-        // 4. Staff/service risk — when unanswered negative with service/staff complaint text
+        // 4. Staff/service risk
+        $staffKeywords = $this->matchesKeywords($text, ['staff', 'waiter', 'waitress',
+            'bartender', 'rude', 'manager', 'hospitality', 'unprofessional',
+            'employee']);
+        if ($staffKeywords !== []) {
+            return 'Staff/service risk';
+        }
+
+        // 5. Food/service risk
+        $foodKeywords = $this->matchesKeywords($text, ['food', 'drink', 'kitchen', 'frozen',
+            'greasy', 'meal', 'wings', 'dinner', 'lunch', 'breakfast']);
+        if ($foodKeywords !== []) {
+            return 'Food/service risk';
+        }
+
+        // 6. Reputation risk — only on specific viral/social/repeated-pattern keywords
+        $repKeywords = $this->matchesKeywords($text, ['yolkis', 'cabrera', 'viral',
+            'social', 'pile-on', 'social proof']);
+        if ($repKeywords !== []) {
+            return 'Reputation risk';
+        }
+
+        // 7. Escalation + Brand risk → Reputation risk (signal fallback)
+        if (in_array('Escalation needed', $signals, true)
+            && in_array('Brand risk', $signals, true)) {
+            return 'Reputation risk';
+        }
+
+        // 8. Escalation needed → Staff/service risk or Low urgency
         if (in_array('Escalation needed', $signals, true)) {
-            if (Str::contains($text, 'staff') || Str::contains($text, 'service') ||
-                Str::contains($text, 'waiter') || Str::contains($text, 'waitress') ||
-                Str::contains($text, 'rude') || Str::contains($text, 'manager')) {
-                return 'Staff/service risk';
-            }
-            // Unanswered negative with other content → check if brand/reputation
-            if (in_array('Brand risk', $signals, true)) {
-                return 'Reputation risk';
-            }
-            // Mild/unclear → Low urgency
-            if ($textLength < 50 || $isRatingOnly) {
+            if ($textLength < 50) {
                 return 'Low urgency';
             }
 
             return 'Staff/service risk';
         }
 
-        // 5. Reputation risk (Brand risk signal)
+        // 9. Brand risk signal → Reputation risk (generic fallback)
         if (in_array('Brand risk', $signals, true)) {
             return 'Reputation risk';
         }
 
-        // 6. Low rating — rating-only or genuine LOW_RATING signal
+        // 10. Low rating
         if ($isRatingOnly || in_array('Low rating', $signals, true)) {
             return 'Low rating';
         }
 
-        // 7. Keyword match
+        // 11. Keyword match
         if (in_array('Keyword match', $signals, true)) {
             return 'Keyword match';
         }
 
-        // 8. Low urgency — very short mild text without any stronger signals
-        if ($textLength < 50 && ! $this->matchesKeywords($text, ['scam', 'fraud', 'unsafe', 'danger', 'refund', 'discrimination'])) {
+        // 12. Low urgency
+        if ($textLength < 50) {
             return 'Low urgency';
         }
 
@@ -439,16 +458,35 @@ class ReviewRiskAlert extends Model
         }
 
         // Event operations
-        $eventKeywords = $this->matchesKeywords($text, ['overbook', 'overbooked', 'reservation',
-            'cancelled', 'canceled', 'did not honor', "didn't honor", 'double booked']);
+        $eventKeywords = $this->matchesKeywords($text, ['reserv', 'overbook', 'overbooked',
+            'cancelled', 'canceled', 'did not honor', "didn't honor", 'double booked',
+            'waited', 'waiting']);
         if ($eventKeywords !== []) {
             return 'Review reservation handling before replying.';
         }
 
         // Unanswered negative with staff/service text
         if (Str::contains($text, 'staff') || Str::contains($text, 'rude') ||
-            Str::contains($text, 'waiter') || Str::contains($text, 'waitress')) {
+            Str::contains($text, 'waiter') || Str::contains($text, 'waitress') ||
+            Str::contains($text, 'bartender') ||
+            Str::contains($text, 'hospitality') || Str::contains($text, 'unprofessional') ||
+            Str::contains($text, 'employee')) {
             return 'Manager should review staff/service complaint.';
+        }
+
+        // Reputation risk — Yolkis/social/viral (before severity fallbacks)
+        if (Str::contains($text, 'yolkis') || Str::contains($text, 'viral') ||
+            Str::contains($text, 'social') || Str::contains($text, 'pile-on') ||
+            Str::contains($text, 'cabrera') || Str::contains($text, 'social proof')) {
+            return 'Watch the repeated Yolkis/social complaint pattern before replying.';
+        }
+
+        // Food/drink complaint (before severity fallbacks)
+        if (Str::contains($text, 'food') || Str::contains($text, 'drink') ||
+            Str::contains($text, 'kitchen') || Str::contains($text, 'meal') ||
+            Str::contains($text, 'dinner') || Str::contains($text, 'lunch') ||
+            Str::contains($text, 'breakfast')) {
+            return 'Review the food or drink complaint, then reply publicly.';
         }
 
         // Medium severity — reply with specifics
@@ -485,7 +523,7 @@ class ReviewRiskAlert extends Model
             }
             if (Str::contains($text, 'staff') || Str::contains($text, 'rude') ||
                 Str::contains($text, 'waiter') || Str::contains($text, 'waitress') ||
-                Str::contains($text, 'bartender') || Str::contains($text, 'service')) {
+                Str::contains($text, 'bartender')) {
                 return 'Manager should review the staff/service complaint before replying.';
             }
             if (Str::contains($text, 'yolkis') || Str::contains($text, 'viral') ||

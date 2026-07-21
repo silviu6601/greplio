@@ -42,6 +42,11 @@ class ReviewRiskTriageService
             ->orderByRaw('location_id IS NULL ASC')
             ->first();
 
+        // Ensure fresh computation by clearing old triage before accessors read metadata
+        $meta = $alert->metadata ?? [];
+        unset($meta['risk_alert_triage']);
+        $alert->metadata = $meta;
+
         $triage = $this->buildDeterministicTriage($alert, $brandVoice, $industry, $aiSetting, $wasStale);
         $triage['source'] = self::SOURCE_DETERMINISTIC;
         $triage['model'] = null;
@@ -180,6 +185,7 @@ class ReviewRiskTriageService
             'Event operations risk' => 'Review event/reservation operations. ',
             'Compliance concern' => 'Review policies for compliance. ',
             'Staff/service risk' => 'Review staff/service handling. ',
+            'Food/service risk' => 'Review food/drink complaint. ',
             'Reputation risk' => 'Assess brand impact before responding. ',
             'Keyword match' => 'Check keyword match context. ',
             'Low rating' => 'Monitor for patterns. ',

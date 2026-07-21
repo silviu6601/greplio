@@ -375,7 +375,7 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         $this->assertNotSame(ReviewRiskSeverity::CRITICAL, $severity);
         $this->assertStringNotContainsString('Dismiss', $nextStep);
         $this->assertStringNotContainsString('monitor', $nextStep);
-        $this->assertStringContainsString("low urgency", $nextStep, "Rating-only with capped MEDIUM severity can say low urgency");
+        $this->assertStringContainsString('low urgency', $nextStep, 'Rating-only with capped MEDIUM severity can say low urgency');
     }
 
     public function test_low_urgency_biggest_risk_never_has_high_or_critical_severity(): void
@@ -776,6 +776,203 @@ class ReviewRiskAlertResourceTest extends FeatureTest
 
         $component = Livewire::test(ListReviewRiskAlerts::class);
         $this->assertCount(0, $component->instance()->getTableRecords());
+    }
+
+    public function test_service_complaint_maps_to_staff_service_risk(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 2,
+            'review_text' => 'The service is terrible, completely unprofessional behavior.',
+            'reviewed_at' => now()->subDay(),
+        ]);
+
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::LOW_RATING,
+            'severity' => ReviewRiskSeverity::MEDIUM,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $alert = $review->riskAlerts()->first();
+        $this->assertSame('Staff/service risk', $alert->getBiggestRiskAttribute());
+        $this->assertStringContainsString(
+            'complaint',
+            strtolower($alert->getRecommendedNextStepAttribute()),
+        );
+    }
+
+    public function test_reserved_keyword_maps_to_event_operations_risk(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => 'Waited over a hour never got our table that I reserved.',
+            'reviewed_at' => now()->subDay(),
+        ]);
+
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::LOW_RATING,
+            'severity' => ReviewRiskSeverity::MEDIUM,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $alert = $review->riskAlerts()->first();
+        $this->assertSame('Event operations risk', $alert->getBiggestRiskAttribute());
+        $this->assertStringContainsString(
+            'reservation',
+            strtolower($alert->getRecommendedNextStepAttribute()),
+        );
+    }
+
+    public function test_reputation_risk_does_not_override_staff_keywords(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => 'Terrible service. The waiter was extremely rude.',
+            'reviewed_at' => now()->subDay(),
+        ]);
+
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::LOW_RATING,
+            'severity' => ReviewRiskSeverity::MEDIUM,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $alert = $review->riskAlerts()->first();
+        $this->assertSame('Staff/service risk', $alert->getBiggestRiskAttribute());
+    }
+
+    public function test_reputation_risk_does_not_override_reservation_keywords(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => 'Made a reservation but they gave away our table.',
+            'reviewed_at' => now()->subDay(),
+        ]);
+
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::LOW_RATING,
+            'severity' => ReviewRiskSeverity::MEDIUM,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $alert = $review->riskAlerts()->first();
+        $this->assertSame('Event operations risk', $alert->getBiggestRiskAttribute());
+    }
+
+    public function test_yolkis_maps_to_reputation_risk(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 1,
+            'review_text' => 'Yolkis Cabrera disaster. Social media pile-on about this place.',
+            'reviewed_at' => now()->subDay(),
+        ]);
+
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'review_id' => $review->id,
+            'category' => ReviewRiskCategory::RISKY_KEYWORD,
+            'severity' => ReviewRiskSeverity::HIGH,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $alert = $review->riskAlerts()->first();
+        $this->assertSame('Reputation risk', $alert->getBiggestRiskAttribute());
+        $this->assertStringContainsString(
+            'yolkis',
+            strtolower($alert->getRecommendedNextStepAttribute()),
+        );
+    }
+
+    public function test_label_and_action_never_mismatch_for_known_action_phrases(): void
+    {
+        [$tenant, $user, $location] = $this->tenantContext();
+
+        $cases = [
+            [
+                'text' => 'The staff ignored us for 20 minutes.',
+                'expected_label' => 'Staff/service risk',
+                'action_marker' => 'staff',
+            ],
+            [
+                'text' => 'My reservation was not honored after driving an hour.',
+                'expected_label' => 'Event operations risk',
+                'action_marker' => 'reservation',
+            ],
+            [
+                'text' => 'They charged me twice and refused to refund.',
+                'expected_label' => 'Service recovery risk',
+                'action_marker' => 'refund',
+            ],
+            [
+                'text' => 'Yolkis is right. Social media will hear about this.',
+                'expected_label' => 'Reputation risk',
+                'action_marker' => 'yolkis',
+            ],
+            [
+                'text' => 'Food was cold and the kitchen was slow.',
+                'expected_label' => 'Food/service risk',
+                'action_marker' => 'food',
+            ],
+        ];
+
+        foreach ($cases as $i => $case) {
+            $review = Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'rating' => 2,
+                'review_text' => $case['text'],
+            ]);
+
+            ReviewRiskAlert::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'review_id' => $review->id,
+                'category' => ReviewRiskCategory::LOW_RATING,
+                'severity' => ReviewRiskSeverity::MEDIUM,
+                'status' => ReviewRiskAlertStatus::OPEN,
+            ]);
+
+            $alert = $review->riskAlerts()->first();
+
+            $this->assertSame(
+                $case['expected_label'],
+                $alert->getBiggestRiskAttribute(),
+                "Case {$i}: label mismatch for '{$case['text']}'"
+            );
+
+            $this->assertStringContainsString(
+                $case['action_marker'],
+                strtolower($alert->getRecommendedNextStepAttribute()),
+                "Case {$i}: action mismatch for '{$case['text']}'"
+            );
+        }
     }
 
     private function tenantContext(): array
