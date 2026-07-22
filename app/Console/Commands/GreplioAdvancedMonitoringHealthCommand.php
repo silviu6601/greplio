@@ -630,9 +630,9 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
 
                 'reportability_ai_mode' => $reportabilityAiMode,
                 'reportability_enabled' => $reportabilityAiEnabled,
-                'reportability_ai_model' => $reportabilityAiModel !== null ? ($reportabilityModel ?: null) : null,
-                'reportability_reasoning_effort' => $reportabilityAiModel !== null ? ($reportabilityReasoning ?: 'low') : null,
-                'reportability_max_output_tokens_configured' => $reportabilityAiModel !== null ? ($reportabilityMaxTokensConfigured ? 'yes' : 'no') : 'n/a',
+                'reportability_ai_model' => $reportabilityAiEnabled ? ($reportabilityModel ?: null) : null,
+                'reportability_reasoning_effort' => $reportabilityAiEnabled ? ($reportabilityReasoning ?: 'low') : null,
+                'reportability_max_output_tokens_configured' => $reportabilityAiEnabled ? ($reportabilityMaxTokensConfigured ? 'yes' : 'no') : 'n/a',
 
                 'risk_alert_triage_mode' => $riskAlertTriageMode,
                 'risk_alert_enabled' => (bool) config('services.greplio.risk_triage_ai_enabled', false),
