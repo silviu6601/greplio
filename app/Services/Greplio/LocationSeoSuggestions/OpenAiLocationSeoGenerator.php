@@ -154,7 +154,7 @@ PROMPT,
 
     public function model(): string
     {
-        return (string) (config('services.greplio.location_seo_model') ?: config('services.greplio.openai_reply_model'));
+        return (string) (config('services.greplio.location_seo_model') ?: config('services.greplio.greplio_openai_model'));
     }
 
     public function baseUrl(): string
@@ -177,9 +177,15 @@ PROMPT,
         return max(0, min(1, (int) config('services.greplio.location_seo_openai_retries', 1)));
     }
 
-    public function maxOutputTokens(): int
+    public function maxOutputTokens(): ?int
     {
-        return max(500, (int) config('services.greplio.location_seo_openai_max_output_tokens', 1800));
+        $value = config('services.greplio.location_seo_openai_max_output_tokens');
+
+        if ($value === null || $value === '' || $value === false) {
+            return null;
+        }
+
+        return max(500, (int) $value);
     }
 
     public function reasoningEffort(): string

@@ -29,7 +29,7 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
 
         $startedAt = microtime(true);
         $settings = $this->settingsResolver->resolveForReview($review);
-        $model = $settings->model ?? 'gpt-5.6-terra';
+        $model = $settings->model ?? config('services.greplio.greplio_openai_model');
         $maxOutputTokens = $settings->maxOutputTokens;
         $reasoningEffort = $settings->reasoningEffort ?: 'low';
 
@@ -97,7 +97,7 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
     public function isConfigured(?Review $review = null): bool
     {
         $model = $review === null
-            ? config('services.greplio.openai_reply_model', 'gpt-5.6-terra')
+            ? config('services.greplio.openai_reply_model', config('services.greplio.greplio_openai_model'))
             : $this->settingsResolver->resolveForReview($review)->model;
 
         return filled($this->apiKey()) && filled($model);

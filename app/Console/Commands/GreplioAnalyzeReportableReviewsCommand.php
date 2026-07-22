@@ -118,7 +118,7 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
                 $counts['rating_only_marked_reportable'] += $isReportable && $isRatingOnly ? 1 : 0;
                 $counts['not_helpful_rating_only'] += $isRatingOnly && $auditCategory === GoogleReviewReportCategory::NOT_HELPFUL ? 1 : 0;
                 $counts['personal_information_financial_complaint'] += $auditCategory === GoogleReviewReportCategory::PERSONAL_INFORMATION && ! $gateAudit['passed'] ? 1 : 0;
-                $models[] = (string) ($metadata['model'] ?? config('services.greplio.openai_reply_model', 'gpt-5.6-terra'));
+                $models[] = (string) ($metadata['model'] ?? config('services.greplio.openai_reply_model', config('services.greplio.greplio_openai_model')));
                 $efforts[] = (string) ($metadata['reasoning_effort'] ?? config('services.greplio.openai_reply_reasoning_effort', 'low'));
                 $maxTokens[] = $metadata['max_output_tokens'] ?? config('services.greplio.openai_reply_max_output_tokens');
             }
@@ -133,7 +133,7 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
         }
         $this->line('policy_cache_status: '.$snapshot['policy_source_status']);
         $this->line('policy_hash: '.$snapshot['policy_snapshot_version']);
-        $this->line('model: '.$this->observedValue($models, (string) config('services.greplio.openai_reply_model', 'gpt-5.6-terra')));
+        $this->line('model: '.$this->observedValue($models, (string) config('services.greplio.openai_reply_model', config('services.greplio.greplio_openai_model'))));
         $this->line('reasoning_effort: '.$this->observedValue($efforts, (string) config('services.greplio.openai_reply_reasoning_effort', 'low')));
         $this->line('max_output_tokens: '.$this->observedValue($maxTokens, 'null'));
         $this->line('external_google_report_calls: 0');

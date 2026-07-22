@@ -392,7 +392,7 @@ class ReviewReportabilityService
                 'safe_failure_reason' => null,
                 'prompt_version' => (string) $context['prompt_version'],
                 'policy_source_version' => $policySourceVersion,
-                'model' => $aiSettings->model ?? 'gpt-5.6-terra',
+                'model' => $aiSettings->model ?? config('services.greplio.greplio_openai_model'),
                 'reasoning_effort' => $aiSettings->reasoningEffort ?: 'low',
                 'max_output_tokens' => $aiSettings->maxOutputTokens,
             ]);
@@ -421,7 +421,7 @@ class ReviewReportabilityService
                 'safe_failure_reason' => $safeFailureReason,
                 'prompt_version' => (string) $context['prompt_version'],
                 'policy_source_version' => $policySourceVersion,
-                'model' => $aiSettings->model ?? 'gpt-5.6-terra',
+                'model' => $aiSettings->model ?? config('services.greplio.greplio_openai_model'),
                 'reasoning_effort' => $aiSettings->reasoningEffort ?: 'low',
                 'max_output_tokens' => $aiSettings->maxOutputTokens,
             ]);
@@ -652,7 +652,7 @@ class ReviewReportabilityService
                 'fallback_used' => false,
                 'safe_failure_reason' => null,
                 'prompt_version' => (string) config('services.greplio.review_reportability_prompt_version', 'v2'),
-                'model' => $this->aiReplySettingsResolver->resolveForReview($review)->model ?? 'gpt-5.6-terra',
+                'model' => $this->aiReplySettingsResolver->resolveForReview($review)->model ?? config('services.greplio.greplio_openai_model'),
                 'reasoning_effort' => $this->aiReplySettingsResolver->resolveForReview($review)->reasoningEffort ?: 'low',
                 'max_output_tokens' => $this->aiReplySettingsResolver->resolveForReview($review)->maxOutputTokens,
                 'input_hash' => $this->inputHash($review),

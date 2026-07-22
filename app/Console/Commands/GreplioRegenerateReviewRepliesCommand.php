@@ -866,7 +866,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
     {
         $maxOutputTokens = config('services.greplio.openai_reply_max_output_tokens');
 
-        $this->line('model: '.(string) config('services.greplio.openai_reply_model', 'gpt-5.6-terra'));
+        $this->line('model: '.(string) config('services.greplio.openai_reply_model', config('services.greplio.greplio_openai_model')));
         $this->line('reasoning_effort: '.(string) config('services.greplio.openai_reply_reasoning_effort', 'low'));
         $this->line('max_output_tokens: '.json_encode(filled($maxOutputTokens) ? (int) $maxOutputTokens : null, JSON_THROW_ON_ERROR));
         $this->line('google_api_calls: 0');

@@ -120,7 +120,7 @@ class AiReplySettingsResolver
 
     private function configuredModel(): ?string
     {
-        $model = config('services.greplio.openai_reply_model', 'gpt-5.6-terra');
+        $model = config('services.greplio.openai_reply_model', config('services.greplio.greplio_openai_model'));
 
         return filled($model) ? (string) $model : null;
     }

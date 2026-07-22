@@ -89,7 +89,7 @@ class GreplioAuditReviewReplyQualityCommand extends Command
 
         $tokenValues = collect($maxOutputTokens)->unique(strict: true)->values()->all();
         $report = [
-            'model' => (string) config('services.greplio.openai_reply_model', 'gpt-5.6-terra'),
+            'model' => (string) config('services.greplio.openai_reply_model', config('services.greplio.greplio_openai_model')),
             'reasoning_effort' => (string) config('services.greplio.openai_reply_reasoning_effort', 'low'),
             'max_output_tokens' => filled(config('services.greplio.openai_reply_max_output_tokens')) ? (int) config('services.greplio.openai_reply_max_output_tokens') : null,
             'deprecated_max_length_present' => config('services.greplio.ai_reply_max_length') !== null,
