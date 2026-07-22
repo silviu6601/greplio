@@ -10,6 +10,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Schema;
 
 #[Signature('greplio:advanced-monitoring-health
@@ -50,12 +51,12 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
         if ($this->option('json')) {
             $this->line(json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
-            return $this->anyStale($report) ? self::FAILURE : self::SUCCESS;
+            return $this->anyStaleOrWarning($report) ? self::FAILURE : self::SUCCESS;
         }
 
         $this->renderReport($report);
 
-        return $this->anyStale($report) ? self::FAILURE : self::SUCCESS;
+        return $this->anyStaleOrWarning($report) ? self::FAILURE : self::SUCCESS;
     }
 
     /**
@@ -79,6 +80,8 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
             'live_check_health' => $this->liveCheckHealth($tenantId, $locationId, $maxLiveCheckAgeHours),
             'policy_cache_health' => $this->policyCacheHealth($policyService, $maxPolicyCacheAgeHours),
             'queue_health' => $this->queueHealth(),
+            'provider_warnings' => $this->providerWarnings($tenantId),
+            'cron_recommendation' => $this->cronRecommendation(),
             'checked_at' => now()->toISOString(),
         ];
     }
@@ -283,6 +286,11 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
                 ->all();
         }
 
+        // Failed jobs detail
+        $failedJobsLatest = null;
+        $failedJobsOldest = null;
+        $staleFailedJobs = false;
+
         $recentFailedSummary = [];
         if (Schema::hasTable('failed_jobs') && $failedJobsCount > 0) {
             $recentFailedSummary = DB::table('failed_jobs')
@@ -294,21 +302,49 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
                     'failed_at' => $row->failed_at,
                 ])
                 ->toArray();
+
+            $failedJobsLatest = DB::table('failed_jobs')->max('failed_at');
+            $failedJobsOldest = DB::table('failed_jobs')->min('failed_at');
+
+            if ($failedJobsOldest !== null) {
+                $staleFailedJobs = Carbon::parse($failedJobsOldest)->diffInDays(now()) > 14;
+            }
         }
 
-        $horizon = $this->horizonStatus();
+        [$horizon, $horizonReason, $queuesCovered] = $this->horizonStatus();
 
         return [
             'jobs_count' => $jobsCount,
             'failed_jobs_count' => $failedJobsCount,
+            'failed_jobs_latest' => $failedJobsLatest,
+            'failed_jobs_oldest' => $failedJobsOldest,
+            'stale_failed_jobs' => $staleFailedJobs,
+            'queues_covered' => $queuesCovered,
             'pending_by_queue' => $pendingByQueue,
             'recent_failed_summary' => $recentFailedSummary,
-            'horizon' => $horizon,
-            'status' => $horizon === 'running' ? 'healthy' : 'warning',
+            'horizon_status' => $horizon,
+            'horizon_reason' => $horizonReason,
+            'status' => $horizon === 'healthy' ? 'healthy' : ($horizon === 'warning' ? 'warning' : 'failing'),
         ];
     }
 
-    private function horizonStatus(): string
+    /**
+     * @return array{0: string, 1: string, 2: array<string>}
+     */
+    private function horizonStatus(): array
+    {
+        // Prefer DB-based horizon_masters if the table exists (some deployments use DB driver)
+        if (Schema::hasTable('horizon_masters')) {
+            return $this->horizonStatusFromDatabase();
+        }
+
+        return $this->horizonStatusFromRedis();
+    }
+
+    /**
+     * @return array{0: string, 1: string, 2: array<string>}
+     */
+    private function horizonStatusFromDatabase(): array
     {
         try {
             $master = DB::table('horizon_masters')
@@ -316,7 +352,7 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
                 ->first();
 
             if ($master === null) {
-                return 'unknown';
+                return ['unknown', 'No Horizon master records found in database', []];
             }
 
             $status = $master->status ?? 'unknown';
@@ -325,13 +361,188 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
                 ->max('updated_at');
 
             if ($lastSeen !== null && Carbon::parse($lastSeen)->diffInMinutes(now()) > 10) {
-                return 'stale_'.$status;
+                return [
+                    'warning',
+                    "Horizon master status is '{$status}' but last seen over 10 minutes ago",
+                    [],
+                ];
             }
 
-            return $status;
-        } catch (\Throwable) {
-            return 'error';
+            $mappedStatus = $status === 'running' ? 'healthy' : 'warning';
+
+            return [$mappedStatus, "Horizon master reports status: {$status}", []];
+        } catch (\Throwable $e) {
+            return ['unknown', 'Horizon database check failed: '.$e->getMessage(), []];
         }
+    }
+
+    /**
+     * @return array{0: string, 1: string, 2: array<string>}
+     */
+    private function horizonStatusFromRedis(): array
+    {
+        try {
+            $redis = Redis::connection('horizon');
+
+            $masters = $redis->zrange('masters', 0, -1);
+
+            if (empty($masters)) {
+                return ['failing', 'No Horizon masters found in Redis — Horizon may not be running', []];
+            }
+
+            $runningMasters = [];
+            $queuesCovered = [];
+
+            foreach ($masters as $masterName) {
+                $masterData = $redis->hgetall('master:'.$masterName);
+
+                if (($masterData['status'] ?? '') === 'running') {
+                    $runningMasters[] = $masterName;
+                }
+
+                // Extract queues from supervisors
+                $supervisors = json_decode($masterData['supervisors'] ?? '[]', true);
+                if (is_array($supervisors)) {
+                    foreach ($supervisors as $supervisorName) {
+                        $supervisorData = $redis->hgetall('supervisor:'.$supervisorName);
+                        $options = json_decode($supervisorData['options'] ?? '{}', true);
+                        $queueStr = $options['queue'] ?? '';
+                        if (filled($queueStr)) {
+                            foreach (explode(',', $queueStr) as $q) {
+                                $q = trim($q);
+                                if (filled($q) && ! in_array($q, $queuesCovered)) {
+                                    $queuesCovered[] = $q;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (empty($runningMasters)) {
+                return [
+                    'warning',
+                    'Horizon masters found in Redis but none are in running state',
+                    $queuesCovered,
+                ];
+            }
+
+            return ['healthy', 'Horizon is running with '.count($runningMasters).' active master(s)', $queuesCovered];
+        } catch (\Throwable $e) {
+            return ['unknown', 'Redis connection unavailable for Horizon status: '.$e->getMessage(), []];
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function providerWarnings(?string $tenantId): array
+    {
+        $warnings = [];
+        $configWarningCount = 0;
+        $notFoundCount = 0;
+        $affectedTenantIds = [];
+        $affectedLocationIds = [];
+
+        // Check review sync run failures (last 7 days) — has error_message column
+        if (Schema::hasTable('review_sync_runs')) {
+            $recentReviewFailures = DB::table('review_sync_runs')
+                ->where('status', 'failed')
+                ->where('finished_at', '>=', now()->subDays(7))
+                ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+                ->get(['tenant_id', 'location_id', 'error_message']);
+
+            foreach ($recentReviewFailures as $failure) {
+                $msg = $failure->error_message ?? '';
+
+                if (str_contains($msg, '40102') || stripos($msg, 'config') !== false) {
+                    $configWarningCount++;
+                } elseif (str_contains($msg, '40403') || stripos($msg, 'not found') !== false) {
+                    $notFoundCount++;
+                }
+
+                if (! in_array($failure->tenant_id, $affectedTenantIds, true)) {
+                    $affectedTenantIds[] = $failure->tenant_id;
+                }
+
+                if (! in_array($failure->location_id, $affectedLocationIds, true)) {
+                    $affectedLocationIds[] = $failure->location_id;
+                }
+            }
+
+            $totalReviewFailures = $recentReviewFailures->count();
+            if ($totalReviewFailures > 0) {
+                $warnings[] = [
+                    'type' => 'review_sync_failures',
+                    'count' => $totalReviewFailures,
+                    'message' => "{$totalReviewFailures} review sync run(s) failed in the last 7 days",
+                    'recommended_action' => 'investigate_review_sync_logs',
+                ];
+            }
+        }
+
+        // Check business profile sync run failures
+        if (Schema::hasTable('business_profile_sync_runs')) {
+            $recentProfileFailures = DB::table('business_profile_sync_runs')
+                ->where('status', 'failed')
+                ->where('finished_at', '>=', now()->subDays(7))
+                ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+                ->count();
+
+            if ($recentProfileFailures > 0) {
+                $warnings[] = [
+                    'type' => 'profile_sync_failures',
+                    'count' => $recentProfileFailures,
+                    'message' => "{$recentProfileFailures} business profile sync run(s) failed in the last 7 days",
+                    'recommended_action' => 'investigate_profile_sync_logs',
+                ];
+            }
+        }
+
+        $anyProviderIssues = $configWarningCount > 0 || $notFoundCount > 0 || ! empty($warnings);
+
+        return [
+            'has_warnings' => $anyProviderIssues,
+            'dataforseo_config_warnings' => $configWarningCount,
+            'dataforseo_not_found_warnings' => $notFoundCount,
+            'affected_tenant_ids' => $affectedTenantIds,
+            'affected_location_ids' => $affectedLocationIds,
+            'recommended_action' => $anyProviderIssues ? 'review_provider_configuration_and_location_mappings' : 'no_action',
+            'warnings' => $warnings,
+            'status' => $anyProviderIssues ? 'warning' : 'healthy',
+        ];
+    }
+
+    private function cronRecommendation(): array
+    {
+        $recommended = '* * * * * cd /root/project/greplio && /usr/bin/php artisan schedule:run >> /root/project/greplio/storage/logs/scheduler.log 2>&1';
+
+        // Check if scheduler.log is being written to (evidence cron output is captured)
+        $schedulerLogPath = storage_path('logs/scheduler.log');
+        $logExists = file_exists($schedulerLogPath);
+        $logAge = $logExists ? Carbon::createFromTimestamp(filemtime($schedulerLogPath)) : null;
+        $logRecent = $logAge !== null && $logAge->diffInMinutes(now()) < 30;
+
+        $needsAttention = false;
+        $suggestion = '';
+
+        if (! $logRecent) {
+            $needsAttention = true;
+            $suggestion = 'Scheduler log is stale or missing. Ensure crontab entry captures output to scheduler.log.';
+        }
+
+        // Check if we can detect /dev/null usage (heuristic: scheduler.log exists but is tiny)
+        if ($logExists && filesize($schedulerLogPath) === 0) {
+            $needsAttention = true;
+            $suggestion = 'Scheduler log exists but is empty. Cron output may be discarded to /dev/null.';
+        }
+
+        return [
+            'recommended_cron_entry' => $recommended,
+            'needs_attention' => $needsAttention,
+            'suggestion' => $suggestion ?: 'Cron appears to be logging scheduler output correctly.',
+            'status' => $needsAttention ? 'warning' : 'healthy',
+        ];
     }
 
     private function monitoredLocationsCount(?string $tenantId): int
@@ -349,12 +560,18 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
             ->count();
     }
 
-    private function anyStale(array $report): bool
+    private function anyStaleOrWarning(array $report): bool
     {
-        return ($report['review_import_health']['stale'] ?? false)
+        $anyStale = ($report['review_import_health']['stale'] ?? false)
             || ($report['profile_data_health']['stale'] ?? false)
             || ($report['live_check_health']['stale'] ?? false)
             || ($report['policy_cache_health']['stale'] ?? false);
+
+        $anyWarning = ($report['queue_health']['status'] ?? '') === 'failing'
+            || ($report['provider_warnings']['has_warnings'] ?? false)
+            || ($report['cron_recommendation']['needs_attention'] ?? false);
+
+        return $anyStale || $anyWarning;
     }
 
     private function renderReport(array $report): void
@@ -407,7 +624,12 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
         $this->renderSection('E. Queue / Horizon Health', $report['queue_health'], [
             'Jobs in queue' => 'jobs_count',
             'Failed jobs' => 'failed_jobs_count',
-            'Horizon' => 'horizon',
+            'Failed jobs oldest' => 'failed_jobs_oldest',
+            'Failed jobs latest' => 'failed_jobs_latest',
+            'Stale failed jobs' => 'stale_failed_jobs',
+            'Queues covered' => 'queues_covered',
+            'Horizon status' => 'horizon_status',
+            'Horizon detail' => 'horizon_reason',
             'Status' => 'status',
         ]);
 
@@ -418,6 +640,23 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
                 $this->line("  {$queue}: {$count}");
             }
         }
+
+        $this->renderSection('F. Provider / API Warnings', $report['provider_warnings'], [
+            'Has warnings' => 'has_warnings',
+            'DataForSEO config warnings' => 'dataforseo_config_warnings',
+            'DataForSEO not found warnings' => 'dataforseo_not_found_warnings',
+            'Affected tenants' => 'affected_tenant_ids',
+            'Affected locations' => 'affected_location_ids',
+            'Recommended action' => 'recommended_action',
+            'Status' => 'status',
+        ]);
+
+        $this->renderSection('G. Cron Configuration', $report['cron_recommendation'], [
+            'Recommended cron entry' => 'recommended_cron_entry',
+            'Needs attention' => 'needs_attention',
+            'Suggestion' => 'suggestion',
+            'Status' => 'status',
+        ]);
     }
 
     /**
@@ -434,6 +673,8 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
 
             if (is_bool($value)) {
                 $value = $value ? '<fg=red>⚠ YES</>' : '<fg=green>✓ No</>';
+            } elseif (is_array($value)) {
+                $value = empty($value) ? '<fg=gray>none</>' : '<fg=yellow>'.implode(', ', $value).'</>';
             } elseif ($value === null) {
                 $value = '<fg=gray>never</>';
             } elseif (is_string($value) && $this->looksLikeTimestamp($value)) {

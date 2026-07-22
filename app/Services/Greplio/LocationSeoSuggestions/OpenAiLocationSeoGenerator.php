@@ -179,7 +179,7 @@ PROMPT,
 
     public function maxOutputTokens(): int
     {
-        return max(500, min(2000, (int) config('services.greplio.location_seo_openai_max_output_tokens', 1800)));
+        return max(500, (int) config('services.greplio.location_seo_openai_max_output_tokens', 1800));
     }
 
     public function reasoningEffort(): string
