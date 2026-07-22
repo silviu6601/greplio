@@ -564,8 +564,8 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
             ];
         }
 
-        $reportabilityAiMode = $reportabilityAiEnabled && $reportabilityProvider === 'openai'
-            ? 'ai_enabled'
+        $reportabilityAiMode = $reportabilityAiEnabled && $reportabilityHasModel
+            ? 'ai_first'
             : 'deterministic_policy_based';
 
         // Risk Alert Triage
@@ -575,8 +575,17 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
         $riskTriageHasModel = filled($riskTriageModel);
         $riskTriageMaxTokensConfigured = $riskTriageMaxTokens !== null && $riskTriageMaxTokens !== '' && $riskTriageMaxTokens !== false;
 
-        // Risk Alerts currently deterministic; AI triage is deferred (command-only path)
-        $riskAlertTriageMode = $riskTriageHasModel ? 'ai_available_command_only' : 'deterministic';
+        // Risk Alerts: AI-first in command/job path when enabled and configured
+        $riskTriageAiEnabled = (bool) config('services.greplio.risk_triage_ai_enabled', false);
+        $riskAlertTriageMode = $riskTriageAiEnabled && $riskTriageHasModel ? 'ai_first_command_job_only' : 'deterministic';
+
+        if ($riskTriageAiEnabled && ! $riskTriageHasModel) {
+            $aiConfigWarnings[] = [
+                'type' => 'missing_risk_triage_model',
+                'message' => 'Risk Alert AI triage is enabled but no GREPLIO_OPENAI_RISK_TRIAGE_MODEL is configured.',
+                'recommended_action' => 'set_greplio_openai_risk_triage_model',
+            ];
+        }
 
         $modelDiffers = false;
         $modelsWithValues = array_filter([$replyModel, $seoModel, $reportabilityModel, $riskTriageModel], fn ($m) => filled($m));
@@ -605,6 +614,9 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
             'recommended_action' => $anyProviderIssues ? 'review_provider_configuration_and_location_mappings' : 'no_action',
             'warnings' => $warnings,
             'ai_config' => [
+                'review_reply_enabled' => $replyAiEnabled,
+                'review_reply_provider' => (string) config('services.greplio.reply_draft_provider', 'rule_based'),
+                'review_reply_mode' => $replyAiEnabled && $replyHasModel ? 'ai_enabled' : ($replyAiEnabled ? 'fallback_only' : 'disabled'),
                 'review_reply_ai_model' => $replyModel ?: null,
                 'review_reply_reasoning_effort' => $replyHasModel ? $replyReasoning : null,
                 'review_reply_max_output_tokens_configured' => $replyAiEnabled ? ($replyMaxTokensConfigured ? 'yes' : 'no') : 'n/a',
@@ -617,14 +629,17 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
                 'seo_max_output_tokens_huge_warning' => $seoMaxTokensHuge,
 
                 'reportability_ai_mode' => $reportabilityAiMode,
+                'reportability_enabled' => $reportabilityAiEnabled,
                 'reportability_ai_model' => $reportabilityAiMode === 'ai_enabled' ? ($reportabilityModel ?: null) : null,
                 'reportability_reasoning_effort' => $reportabilityAiMode === 'ai_enabled' ? ($reportabilityReasoning ?: 'low') : null,
                 'reportability_max_output_tokens_configured' => $reportabilityAiMode === 'ai_enabled' ? ($reportabilityMaxTokensConfigured ? 'yes' : 'no') : 'n/a',
 
                 'risk_alert_triage_mode' => $riskAlertTriageMode,
+                'risk_alert_enabled' => (bool) config('services.greplio.risk_triage_ai_enabled', false),
                 'risk_alert_ai_model' => $riskAlertTriageMode !== 'deterministic' ? ($riskTriageModel ?: null) : null,
                 'risk_alert_reasoning_effort' => $riskAlertTriageMode !== 'deterministic' ? ($riskTriageReasoning ?: 'low') : null,
                 'risk_alert_max_output_tokens_configured' => $riskAlertTriageMode !== 'deterministic' ? ($riskTriageMaxTokensConfigured ? 'yes' : 'no') : 'n/a',
+                'risk_alert_table_render_ai' => false,
 
                 'models_differ' => $modelDiffers,
                 'warnings' => $aiConfigWarnings,
@@ -786,34 +801,48 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
         $this->newLine();
         $this->line('<fg=bright-yellow>G. AI Model Configuration</>');
 
-        $keys = [
-            'Review Reply AI Model' => 'review_reply_ai_model',
-            'Review Reply Reasoning Effort' => 'review_reply_reasoning_effort',
-            'Review Reply Max Output Tokens Configured' => 'review_reply_max_output_tokens_configured',
-            'Location SEO AI Model' => 'location_seo_ai_model',
-            'Location SEO Reasoning Effort' => 'location_seo_reasoning_effort',
-            'Location SEO Max Output Tokens Configured' => 'location_seo_max_output_tokens_configured',
-            'Reportability AI Mode' => 'reportability_ai_mode',
-            'Reportability AI Model' => 'reportability_ai_model',
-            'Reportability Reasoning Effort' => 'reportability_reasoning_effort',
-            'Reportability Max Output Tokens Configured' => 'reportability_max_output_tokens_configured',
-            'Risk Alert Triage Mode' => 'risk_alert_triage_mode',
-            'Risk Alert AI Model' => 'risk_alert_ai_model',
-            'Risk Alert Reasoning Effort' => 'risk_alert_reasoning_effort',
-            'Risk Alert Max Output Tokens Configured' => 'risk_alert_max_output_tokens_configured',
-        ];
+        // Reviews & A.I. Replies
+        $this->line('  <fg=cyan>Reviews & A.I. Replies</>');
+        $this->renderAiSubKeys([
+            'Enabled' => 'review_reply_enabled',
+            'Provider' => 'review_reply_provider',
+            'Mode' => 'review_reply_mode',
+            'Model' => 'review_reply_ai_model',
+            'Reasoning Effort' => 'review_reply_reasoning_effort',
+            'Max Output Tokens Configured' => 'review_reply_max_output_tokens_configured',
+        ], $aiConfig);
 
-        foreach ($keys as $label => $key) {
-            $value = $aiConfig[$key] ?? null;
+        // Reportable Reviews
+        $this->line('');
+        $this->line('  <fg=cyan>Reportable Reviews</>');
+        $this->renderAiSubKeys([
+            'Enabled' => 'reportability_enabled',
+            'Mode' => 'reportability_ai_mode',
+            'Model' => 'reportability_ai_model',
+            'Reasoning Effort' => 'reportability_reasoning_effort',
+            'Max Output Tokens Configured' => 'reportability_max_output_tokens_configured',
+        ], $aiConfig);
 
-            if ($value === null) {
-                $value = '<fg=gray>n/a</>';
-            } elseif (is_string($value) && $value === 'n/a') {
-                $value = '<fg=gray>n/a</>';
-            }
+        // Risk Alerts
+        $this->line('');
+        $this->line('  <fg=cyan>Risk Alerts</>');
+        $this->renderAiSubKeys([
+            'Enabled' => 'risk_alert_enabled',
+            'Mode' => 'risk_alert_triage_mode',
+            'Model' => 'risk_alert_ai_model',
+            'Reasoning Effort' => 'risk_alert_reasoning_effort',
+            'Max Output Tokens Configured' => 'risk_alert_max_output_tokens_configured',
+            'Table Render AI Calls' => 'risk_alert_table_render_ai',
+        ], $aiConfig);
 
-            $this->line("  {$label}: {$value}");
-        }
+        // Location SEO
+        $this->line('');
+        $this->line('  <fg=cyan>Location SEO</>');
+        $this->renderAiSubKeys([
+            'Model' => 'location_seo_ai_model',
+            'Reasoning Effort' => 'location_seo_reasoning_effort',
+            'Max Output Tokens Configured' => 'location_seo_max_output_tokens_configured',
+        ], $aiConfig);
 
         $warnings = $aiConfig['warnings'] ?? [];
         if (! empty($warnings)) {
@@ -821,6 +850,27 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
             foreach ($warnings as $warning) {
                 $this->line('  <fg=red>⚠ '.($warning['message'] ?? $warning['type'] ?? 'AI config warning').'</>');
             }
+        }
+    }
+
+    /**
+     * @param  array<string, string>  $keys
+     * @param  array<string, mixed>  $aiConfig
+     */
+    private function renderAiSubKeys(array $keys, array $aiConfig): void
+    {
+        foreach ($keys as $label => $key) {
+            $value = $aiConfig[$key] ?? null;
+
+            if ($value === null) {
+                $value = '<fg=gray>n/a</>';
+            } elseif (is_string($value) && $value === 'n/a') {
+                $value = '<fg=gray>n/a</>';
+            } elseif (is_bool($value)) {
+                $value = $value ? '<fg=green>yes</>' : '<fg=red>no</>';
+            }
+
+            $this->line("    {$label}: {$value}");
         }
     }
 

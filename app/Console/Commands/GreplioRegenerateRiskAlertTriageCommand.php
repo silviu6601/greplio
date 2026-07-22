@@ -30,7 +30,7 @@ class GreplioRegenerateRiskAlertTriageCommand extends Command
         $dryRun = (bool) $this->option('dry-run');
         $limit = $this->option('limit') !== null ? (int) $this->option('limit') : null;
         $onlyOpen = (bool) ($this->option('only-open') ?? true);
-        $useAi = (bool) $this->option('use-ai');
+        $useAi = (bool) ($this->option('use-ai') ?? (bool) config('services.greplio.risk_triage_ai_enabled', false));
 
         // Brand voice context
         $brandVoice = null;

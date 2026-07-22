@@ -195,6 +195,7 @@ return [
         'location_seo_event_intelligence_enabled' => env('GREPLIO_LOCATION_SEO_EVENT_INTELLIGENCE_ENABLED', true),
         'location_seo_event_lookahead_days' => env('GREPLIO_LOCATION_SEO_EVENT_LOOKAHEAD_DAYS', 45),
 
+        'risk_triage_ai_enabled' => env('GREPLIO_RISK_TRIAGE_AI_ENABLED', false),
         'risk_triage_model' => env('GREPLIO_OPENAI_RISK_TRIAGE_MODEL', env('GREPLIO_OPENAI_MODEL')),
         'risk_triage_max_output_tokens' => env('GREPLIO_OPENAI_RISK_TRIAGE_MAX_OUTPUT_TOKENS'),
         'risk_triage_reasoning_effort' => env('GREPLIO_OPENAI_RISK_TRIAGE_REASONING_EFFORT'),

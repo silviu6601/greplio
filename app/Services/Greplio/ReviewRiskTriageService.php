@@ -6,7 +6,11 @@ use App\Models\AiReplySetting;
 use App\Models\BrandVoiceSetting;
 use App\Models\IndustryOnboardingSetting;
 use App\Models\ReviewRiskAlert;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 class ReviewRiskTriageService
 {
@@ -47,12 +51,35 @@ class ReviewRiskTriageService
         unset($meta['risk_alert_triage']);
         $alert->metadata = $meta;
 
+        // Try AI first when requested and configured
+        if ($useAi && $this->aiTriageConfigured()) {
+            try {
+                $triage = $this->computeAiTriage($alert, $brandVoice, $industry, $aiSetting, $wasStale);
+
+                $metadata = $alert->metadata ?? [];
+                $metadata['risk_alert_triage'] = $triage;
+                $alert->update(['metadata' => $metadata]);
+
+                return ['created' => true, 'alert_id' => $alert->id, 'source' => $triage['source']];
+            } catch (Throwable $exception) {
+                Log::warning('greplio.risk_triage.ai_fallback', [
+                    'tenant_id' => $alert->tenant_id,
+                    'location_id' => $alert->location_id,
+                    'alert_id' => $alert->id,
+                    'exception_class' => $exception::class,
+                    'exception_message' => $exception->getMessage(),
+                ]);
+
+                // Fall through to deterministic
+            }
+        }
+
         $triage = $this->buildDeterministicTriage($alert, $brandVoice, $industry, $aiSetting, $wasStale);
         $triage['source'] = self::SOURCE_DETERMINISTIC;
         $triage['model'] = null;
 
-        if ($useAi) {
-            $triage['quality_flags'][] = 'ai_requested_but_not_called';
+        if ($useAi && ! $this->aiTriageConfigured()) {
+            $triage['quality_flags'][] = 'ai_requested_but_not_configured';
         }
 
         $metadata = $alert->metadata ?? [];
@@ -200,6 +227,135 @@ class ReviewRiskTriageService
         }
 
         return $base;
+    }
+
+    private function aiTriageConfigured(): bool
+    {
+        return (bool) config('services.greplio.risk_triage_ai_enabled', false)
+            && filled(config('services.greplio.risk_triage_model'))
+            && filled(config('services.greplio.openai_api_key', config('services.openai.api_key')));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function computeAiTriage(
+        ReviewRiskAlert $alert,
+        ?BrandVoiceSetting $brandVoice,
+        ?IndustryOnboardingSetting $industry,
+        ?AiReplySetting $aiSetting,
+        bool $wasStale = false,
+    ): array {
+        $model = config('services.greplio.risk_triage_model');
+        $reasoningEffort = config('services.greplio.risk_triage_reasoning_effort') ?: 'low';
+        $maxOutputTokens = $this->riskTriageMaxOutputTokens();
+        $apiKey = (string) config('services.greplio.openai_api_key', config('services.openai.api_key'));
+        $baseUrl = rtrim((string) config('services.greplio.openai_base_url', 'https://api.openai.com/v1'), '/');
+
+        $review = $alert->review;
+        $text = $review === null ? '' : (string) $review->review_text;
+        $rating = $review?->rating ?? 0;
+        $deterministicBaseline = $this->buildDeterministicTriage($alert, $brandVoice, $industry, $aiSetting, $wasStale);
+
+        try {
+            $response = Http::withToken($apiKey)
+                ->acceptJson()
+                ->asJson()
+                ->connectTimeout(5)
+                ->timeout(20)
+                ->post($baseUrl.'/responses', array_filter([
+                    'model' => $model,
+                    'instructions' => $this->aiTriageInstructions(),
+                    'input' => json_encode([
+                        'task' => 'Triage this review risk alert. Return JSON only.',
+                        'review_text' => Str::limit($text, 1200),
+                        'rating' => $rating,
+                        'biggest_risk' => $deterministicBaseline['biggest_risk_label'] ?? 'unknown',
+                        'severity' => $deterministicBaseline['severity'] ?? 'unknown',
+                        'evidence' => $deterministicBaseline['why_this_alert_exists'] ?? '',
+                        'brand' => $deterministicBaseline['brand_voice_snapshot'] ?? null,
+                    ], JSON_THROW_ON_ERROR),
+                    'reasoning' => [
+                        'effort' => $reasoningEffort,
+                    ],
+                    'max_output_tokens' => $maxOutputTokens,
+                ], fn (mixed $value): bool => $value !== null));
+        } catch (ConnectionException) {
+            throw new \RuntimeException('openai_risk_triage_network_error');
+        }
+
+        if ($response->failed()) {
+            throw new \RuntimeException('openai_risk_triage_http_'.$response->status());
+        }
+
+        $payload = $response->json();
+        $payload = is_array($payload) ? $payload : null;
+        $json = $this->extractText($payload);
+        $decoded = json_decode($json, true);
+
+        if (! is_array($decoded)) {
+            throw new \RuntimeException('openai_risk_triage_invalid_json');
+        }
+
+        return array_merge($deterministicBaseline, [
+            'source' => self::SOURCE_AI,
+            'model' => (string) $model,
+            'reasoning_effort' => $reasoningEffort,
+            'max_output_tokens' => $maxOutputTokens,
+            'triage_mode' => 'ai_enabled',
+            'ai_manager_guidance' => $decoded['internal_manager_guidance'] ?? $deterministicBaseline['internal_manager_guidance'],
+            'ai_recommended_next_step' => $decoded['recommended_next_step'] ?? $deterministicBaseline['recommended_next_step'],
+            'ai_risk_assessment' => $decoded['risk_assessment'] ?? null,
+            'fallback_used' => false,
+            'fallback_reason' => null,
+        ]);
+    }
+
+    private function riskTriageMaxOutputTokens(): ?int
+    {
+        $value = config('services.greplio.risk_triage_max_output_tokens');
+
+        return filled($value) ? (int) $value : null;
+    }
+
+    private function aiTriageInstructions(): string
+    {
+        return implode('
+', [
+            'You are a review risk triage assistant for Greplio. You analyze review risk alerts and provide management guidance.',
+            'Return only strict JSON with keys: internal_manager_guidance, recommended_next_step, risk_assessment.',
+            'internal_manager_guidance: One paragraph of actionable guidance for the business manager. Include specific next steps based on the risk type and severity.',
+            'recommended_next_step: Short one-line action recommendation.',
+            'risk_assessment: Brief assessment of the risk situation (2-3 sentences).',
+            'Do not recommend specific refund amounts or legal actions.',
+            'Do not recommend contacting the reviewer unless the business has an existing relationship.',
+            'Be professional and helpful. Focus on de-escalation and constructive action.',
+            'Do not include raw provider payloads, secrets, or API keys.',
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $payload
+     */
+    private function extractText(?array $payload): string
+    {
+        $outputText = data_get($payload, 'output_text');
+
+        if (is_string($outputText) && trim($outputText) !== '') {
+            return trim($outputText);
+        }
+
+        foreach ((array) data_get($payload, 'output', []) as $output) {
+            foreach ((array) data_get($output, 'content', []) as $content) {
+                $text = data_get($content, 'text');
+
+                if (is_string($text) && trim($text) !== '') {
+                    return trim($text);
+                }
+            }
+        }
+
+        return '';
     }
 
     private function businessTypeLabel(?string $industry): string
