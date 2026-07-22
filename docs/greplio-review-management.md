@@ -177,3 +177,79 @@ php artisan greplio:export-risk-alert-triage --tenant=2 --format=jsonl --raw-ale
 - Critical severity reviews block public replies entirely
 - Do-not-do warnings prevent risky public behavior
 - No Google write API calls are ever made for risk triage
+
+## Reportable Reviews — Google Removal Chance Engine
+
+### Purpose
+
+Help managers decide whether a review is worth reporting to Google, using Google's own report categories and policy rules. Greplio **never** reports reviews automatically — it only analyzes and recommends.
+
+### Report Chance Tiers
+
+| Label | Score | Meaning |
+|---|---|---|
+| High | 76-100 | Clear policy violation with strong evidence |
+| Medium | 51-75 | Good match with some evidence gaps |
+| Low | 26-50 | Partial match — Google may reject |
+| Very low | 1-25 | Weak or no policy evidence |
+| None | — | Never shown to customers |
+
+### Reportability Verdict
+
+- **Report candidate** — High/Medium chance with valid Google category and evidence
+- **Longshot** — Low chance, worth inspecting but Google likely rejects
+- **Insufficient evidence** — Rating-only or no text to evaluate
+- **Not reportable** — Normal customer-experience complaint
+- **Already handled** — Previously reported or resolved
+- **Inspect manually** — Needs human judgment before deciding
+
+### Experience Basis
+
+Greplio classifies each review's experiential basis:
+- Direct customer experience, Rating-only, Third-party hearsay, Viral/social pile-on, Competitor comparison, Spam/off-topic, Unclear
+
+### Best Owner Action
+
+For every review: Report review, Inspect manually, Reply publicly, Service recovery, Monitor only, Do not report
+
+### Evidence Pack
+
+Each analysis includes: matche Google category, evidence quote, why it may match, why Google may reject, confidence reason, suggested report note, disclaimer.
+
+### Why Not Reportable
+
+For non-reportable rows, Greplio provides:
+- Why this review is not reportable
+- Why it's normal customer feedback
+- A safer alternative action
+- A suggested public reply angle
+- Why you should avoid reporting
+
+### Google Policy Category Gates
+
+Greplio validates every category match against Google's actual report categories:
+- Low quality information, Profanity, Harmful, Bullying or harassment, Discrimination or hate speech, Personal information, Not helpful
+
+The deterministic gate ensures:
+- Normal 1-star complaints are NOT Low quality
+- Refund disputes are NOT Profanity
+- Customer email in review IS Personal information
+- Protected-class attacks ARE Discrimination
+
+### Commands
+
+```bash
+# Analyze reviews for reportability (dry-run safe)
+php artisan greplio:analyze-reportable-reviews --tenant=2 --all --dry-run --limit=20
+
+# Export reportability analysis
+php artisan greplio:export-reportable-reviews --tenant=2 --all --format=jsonl
+```
+
+### Safety Guarantees
+
+- **Greplio never reports reviews to Google**
+- Google makes the final removal decision
+- All report notes are diagnostic only
+- No auto-reporting, no auto-flagging
+- Policy cache can be live or static fallback

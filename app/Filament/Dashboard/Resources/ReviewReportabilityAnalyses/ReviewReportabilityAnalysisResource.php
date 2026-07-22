@@ -90,6 +90,16 @@ class ReviewReportabilityAnalysisResource extends Resource
                     ->badge()
                     ->state(fn (ReviewReportabilityAnalysis $record): string => $record->bestMatchingGoogleCategoryLabel())
                     ->color(fn (ReviewReportabilityAnalysis $record): string => $record->categoryMatchStrengthColor()),
+                TextColumn::make('reportability_verdict')
+                    ->label(__('Verdict'))
+                    ->tooltip(__('Overall reportability assessment: report candidate, longshot, insufficient evidence, or not reportable.'))
+                    ->badge()
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->reportabilityVerdictLabel())
+                    ->color(fn (ReviewReportabilityAnalysis $record): string => $record->reportabilityVerdictColor()),
+                TextColumn::make('best_owner_action')
+                    ->label(__('Best action'))
+                    ->tooltip(__('Recommended action: report review, inspect manually, reply publicly, or do not report.'))
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->bestOwnerActionLabel()),
                 TextColumn::make('match_strength')
                     ->label(__('Match strength'))
                     ->tooltip(__('How closely the review matches this Google report category.'))
@@ -401,10 +411,10 @@ class ReviewReportabilityAnalysisResource extends Resource
             })
             ->whereNull('manually_reported_at')
             ->whereNotIn('report_status', [
-               ReviewReportStatus::REPORTED_MANUALLY,
-               ReviewReportStatus::REMOVED,
-               ReviewReportStatus::NO_ACTION,
-           ])
+                ReviewReportStatus::REPORTED_MANUALLY,
+                ReviewReportStatus::REMOVED,
+                ReviewReportStatus::NO_ACTION,
+            ])
             ->count();
 
         return $count > 0 ? (string) $count : null;

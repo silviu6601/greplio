@@ -531,6 +531,308 @@ class ReviewReportabilityAnalysis extends Model
         return null;
     }
 
+    /**
+     * Overall reportability verdict: report_candidate, longshot, insufficient_evidence, not_reportable, etc.
+     */
+    public function reportabilityVerdict(): string
+    {
+        $chance = $this->reportSuccessChance();
+        $gateRejected = (bool) ($this->metadata['category_gate_rejected'] ?? false);
+        $text = trim((string) ($this->review?->review_text ?? ''));
+        $isRatingOnly = $text === '';
+
+        if (in_array($this->report_status, ['removed', 'no_action'], true)) {
+            return 'already_handled';
+        }
+
+        if (in_array($chance, ['High', 'Medium'], true) && ! $gateRejected) {
+            return 'report_candidate';
+        }
+
+        if ($isRatingOnly) {
+            return 'insufficient_evidence';
+        }
+
+        if ($chance === 'Low') {
+            return 'longshot';
+        }
+
+        if ($this->status === 'needs_human_review' || $gateRejected) {
+            return 'needs_manual_inspection';
+        }
+
+        return 'not_reportable';
+    }
+
+    /**
+     * Verdict label for UI display.
+     */
+    public function reportabilityVerdictLabel(): string
+    {
+        return match ($this->reportabilityVerdict()) {
+            'report_candidate' => __('Report candidate'),
+            'longshot' => __('Longshot'),
+            'insufficient_evidence' => __('Insufficient evidence'),
+            'not_reportable' => __('Not reportable'),
+            'already_handled' => __('Already handled'),
+            'needs_manual_inspection' => __('Inspect manually'),
+            default => __('Unknown'),
+        };
+    }
+
+    /**
+     * Verdict badge color.
+     */
+    public function reportabilityVerdictColor(): string
+    {
+        return match ($this->reportabilityVerdict()) {
+            'report_candidate' => 'danger',
+            'longshot' => 'warning',
+            'not_reportable' => 'success',
+            'insufficient_evidence' => 'gray',
+            'already_handled' => 'info',
+            'needs_manual_inspection' => 'warning',
+            default => 'gray',
+        };
+    }
+
+    /**
+     * Classify the reviewer's experiential basis for this review.
+     */
+    public function experienceBasis(): string
+    {
+        $text = str((string) ($this->review?->review_text ?: ''))->lower()->toString();
+        $isRatingOnly = $text === '';
+
+        if ($isRatingOnly) {
+            return 'rating_only';
+        }
+
+        // Third-party hearsay
+        if (preg_match('/\b(?:my (?:wife|husband|friend|cousin|brother|sister|son|daughter|mom|dad|partner|colleague|girlfriend|boyfriend)|they told me|i heard|i witnessed|i saw|the person i was with|someone i know|the other guest)\b/ui', $text) === 1) {
+            return 'third_party_hearsay';
+        }
+
+        // Viral/social pile-on references
+        if (preg_match('/\b(?:yolkis|cabrera|viral|tiktok|instagram|social media|pile.on|everyone.s talking|all over social|influencer)\b/ui', $text) === 1) {
+            return 'viral_or_social_pile_on';
+        }
+
+        // Competitor comparison
+        if (preg_match('/\b(?:better than here|instead go to|instead of here|competitor|across the street|next door|their prices are|way cheaper|half the price)\b/ui', $text) === 1) {
+            return 'competitor_or_comparison';
+        }
+
+        // Spam or off-topic
+        if (preg_match('/\b(?:visit my website|promo code|discount code|buy now|advertisement|unrelated rant|wrong business|wrong location|asdf|qwerty|buy my)\b/ui', $text) === 1) {
+            return 'spam_or_off_topic';
+        }
+
+        // Direct customer experience (default for most reviews)
+        if (preg_match('/\b(?:i (?:had|came|went|visited|ordered|ate|tried|got|received|experienced)|we (?:had|came|went|visited|ordered|ate|tried|got)|my (?:visit|experience|meal|order|food|service)|our (?:visit|experience|meal|order))\b/ui', $text) === 1) {
+            return 'direct_customer_experience';
+        }
+
+        // Default: assume direct experience unless signals suggest otherwise
+        if (mb_strlen($text) >= 30) {
+            return 'direct_customer_experience';
+        }
+
+        return 'unclear';
+    }
+
+    /**
+     * Experience basis label for UI.
+     */
+    public function experienceBasisLabel(): string
+    {
+        return match ($this->experienceBasis()) {
+            'direct_customer_experience' => __('Direct experience'),
+            'rating_only' => __('Rating only'),
+            'third_party_hearsay' => __('Third party'),
+            'viral_or_social_pile_on' => __('Viral/social'),
+            'competitor_or_comparison' => __('Competitor'),
+            'spam_or_off_topic' => __('Spam/off-topic'),
+            default => __('Unclear'),
+        };
+    }
+
+    /**
+     * Best owner action — what the business should do.
+     */
+    public function bestOwnerAction(): string
+    {
+        $verdict = $this->reportabilityVerdict();
+        $chance = $this->reportSuccessChance();
+        $gateRejected = (bool) ($this->metadata['category_gate_rejected'] ?? false);
+        $text = str((string) ($this->review?->review_text ?: ''))->lower()->toString();
+
+        if ($verdict === 'report_candidate') {
+            return 'report_review';
+        }
+
+        if ($verdict === 'longshot') {
+            if ($gateRejected && $this->experienceBasis() === 'third_party_hearsay') {
+                return 'public_reply_recommended';
+            }
+
+            return 'inspect_manually';
+        }
+
+        if ($verdict === 'needs_manual_inspection') {
+            return 'inspect_manually';
+        }
+
+        if ($verdict === 'insufficient_evidence') {
+            return 'monitor_only';
+        }
+
+        // Not reportable — suggest public reply for real complaints
+        if ($this->experienceBasis() === 'direct_customer_experience' && (int) ($this->rating ?? 5) <= 3) {
+            return 'public_reply_recommended';
+        }
+
+        if (preg_match('/\b(?:scam|fraud|refund|billing|overcharg)\b/ui', $text) === 1) {
+            return 'internal_service_recovery';
+        }
+
+        return 'do_not_report';
+    }
+
+    /**
+     * Best owner action label.
+     */
+    public function bestOwnerActionLabel(): string
+    {
+        return match ($this->bestOwnerAction()) {
+            'report_review' => __('Report review'),
+            'inspect_manually' => __('Inspect manually'),
+            'public_reply_recommended' => __('Reply publicly'),
+            'internal_service_recovery' => __('Service recovery'),
+            'monitor_only' => __('Monitor'),
+            'do_not_report' => __('Do not report'),
+            default => __('Review manually'),
+        };
+    }
+
+    /**
+     * Evidence pack — structured fields explaining the reportability analysis.
+     *
+     * @return array<string, string>
+     */
+    public function evidencePack(): array
+    {
+        $category = $this->bestMatchingGoogleCategory();
+        $gateRejected = (bool) ($this->metadata['category_gate_rejected'] ?? false);
+        $gatePassed = (bool) ($this->metadata['category_gate_passed'] ?? false);
+
+        return [
+            'matched_google_category' => $category,
+            'evidence_quote' => $this->firstCustomerEvidenceSnippet(),
+            'why_it_may_match' => $gatePassed
+                ? __('This review contains text that matches the Google report category: :category.', ['category' => GoogleReviewReportCategory::label($category)])
+                : ($gateRejected
+                    ? __('A potential match was identified but the deterministic gate rejected it: :reason', ['reason' => $this->metadata['rejected_category_reason'] ?? 'unknown'])
+                    : __('No clear Google policy evidence was found.')),
+            'why_google_may_reject' => ! $gatePassed
+                ? __('The category gate did not pass. Google will likely reject this report.')
+                : ($this->confidence_score < 51
+                    ? __('Low confidence. Google may reject this because the evidence is ambiguous.')
+                    : __('Google may still decline removal because they make the final decision independently.')),
+            'confidence_reason' => match ($this->confidence_level) {
+                'high' => __('Multiple strong signals match the Google report category.'),
+                'medium' => __('Some signals match, but the evidence is not conclusive.'),
+                default => __('Evidence is weak or unclear.'),
+            },
+            'suggested_report_note' => $this->canCopyReportNote() ? ($this->augmentedReportNote() ?? '') : '',
+            'owner_action_reason' => $this->bestOwnerActionReason(),
+            'disclaimer' => __('Greplio estimates whether a review may match Google report categories. Google makes the final decision. Reporting does not guarantee removal.'),
+        ];
+    }
+
+    private function bestOwnerActionReason(): string
+    {
+        return match ($this->bestOwnerAction()) {
+            'report_review' => __('Strong evidence matches a Google report category. Reporting is likely to succeed.'),
+            'inspect_manually' => __('Some signals are present but require human judgment before reporting.'),
+            'public_reply_recommended' => __('A public reply is usually more effective than reporting for customer-experience disputes.'),
+            'internal_service_recovery' => __('Address the billing/service issue internally before considering a public report or reply.'),
+            'monitor_only' => __('No actionable evidence exists. Continue monitoring for patterns.'),
+            default => __('Review manually to decide the best course of action.'),
+        };
+    }
+
+    /**
+     * Why-not-reportable explanation — useful for non-reportable rows.
+     *
+     * @return array<string, string>
+     */
+    public function whyNotReportable(): array
+    {
+        $text = str((string) ($this->review?->review_text ?: ''))->lower()->toString();
+        $isRatingOnly = $text === '';
+        $basis = $this->experienceBasis();
+
+        if ($isRatingOnly) {
+            return [
+                'why_not_reportable' => __('There is no review text to evaluate against a Google report category.'),
+                'normal_feedback_reason' => __('Rating-only reviews lack the visible content needed for a policy report.'),
+                'safer_owner_action' => __('Consider a short public reply thanking the customer for the rating.'),
+                'suggested_public_reply_angle' => __('Thank the reviewer for the rating and invite them to share more detail if they had a specific concern.'),
+                'avoid_reporting_because' => __('Google does not remove star ratings without accompanying policy-violating text.'),
+            ];
+        }
+
+        if ($basis === 'third_party_hearsay') {
+            return [
+                'why_not_reportable' => __('This review describes someone else\'s experience, not the reviewer\'s own. Google may consider it opinion.'),
+                'normal_feedback_reason' => __('Third-party accounts are not inherently policy violations.'),
+                'safer_owner_action' => __('A professional public reply clarifying the situation may be more effective than reporting.'),
+                'suggested_public_reply_angle' => __('Acknowledge the concern and invite the actual customer to contact you directly.'),
+                'avoid_reporting_because' => __('Google usually does not remove third-party accounts unless they contain clear violations.'),
+            ];
+        }
+
+        if ((int) ($this->rating ?? 5) >= 4) {
+            return [
+                'why_not_reportable' => __('This review is positive. Google does not remove positive reviews based on policy reports.'),
+                'normal_feedback_reason' => __('The review expresses satisfaction rather than policy-violating content.'),
+                'safer_owner_action' => __('A warm public thank-you reply is more appropriate than reporting.'),
+                'suggested_public_reply_angle' => __('Thank the customer warmly and mention something specific they enjoyed.'),
+                'avoid_reporting_because' => __('Reporting a positive review may damage customer goodwill without achieving removal.'),
+            ];
+        }
+
+        if ($this->containsServiceComplaint($text)) {
+            return [
+                'why_not_reportable' => __('Google usually does not remove reviews simply because they describe poor service or a bad customer experience.'),
+                'normal_feedback_reason' => __('Customer-experience complaints about food, service, or atmosphere are not policy violations.'),
+                'safer_owner_action' => __('A thoughtful public reply and internal service recovery is more effective than reporting.'),
+                'suggested_public_reply_angle' => __('Acknowledge the specific complaint, apologize sincerely, and invite a private follow-up.'),
+                'avoid_reporting_because' => __('Google treats customer-experience reviews as protected opinion unless they contain separate policy violations.'),
+            ];
+        }
+
+        if ($this->containsReservationDispute($text)) {
+            return [
+                'why_not_reportable' => __('This appears to be a reservation or wait-time dispute. Google does not adjudicate factual disputes between customers and businesses.'),
+                'normal_feedback_reason' => __('Reservation and wait-time complaints are normal customer-experience feedback.'),
+                'safer_owner_action' => __('Review your reservation/event operations and reply publicly with a factual, non-defensive explanation.'),
+                'suggested_public_reply_angle' => __('Explain your booking policy briefly and invite the customer to contact you for a future visit.'),
+                'avoid_reporting_because' => __('Google treats operational disputes as opinion, not policy violations.'),
+            ];
+        }
+
+        // Generic customer experience not reportable
+        return [
+            'why_not_reportable' => __('No clear Google policy evidence was found in this review.'),
+            'normal_feedback_reason' => __('The review appears to describe a normal customer experience without policy-violating content.'),
+            'safer_owner_action' => __('A public reply is usually more effective than reporting for customer-experience feedback.'),
+            'suggested_public_reply_angle' => __('Acknowledge the feedback professionally and invite the customer to share more detail.'),
+            'avoid_reporting_because' => __('Google does not remove customer-experience reviews unless they contain specific policy violations.'),
+        ];
+    }
+
     private function inferredEvidenceSummary(): string
     {
         $text = str((string) ($this->review?->review_text ?: ''))->lower()->toString();

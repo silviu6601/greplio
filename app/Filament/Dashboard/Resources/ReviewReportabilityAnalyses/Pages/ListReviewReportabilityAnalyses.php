@@ -201,6 +201,13 @@ class ListReviewReportabilityAnalyses extends ListRecords
                     ReviewReportabilityStatus::LIKELY_REPORTABLE,
                     ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
                 ])),
+            'longshots' => Tab::make(__('Longshots'))
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where(function ($q) {
+                    $q->whereIn('status', [
+                        ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+                        ReviewReportabilityStatus::UNLIKELY_REPORTABLE,
+                    ]);
+                })),
             'possible' => Tab::make(__('Possible'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query
                     ->where('status', ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW)),
@@ -211,6 +218,8 @@ class ListReviewReportabilityAnalyses extends ListRecords
                     ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE,
                     ReviewReportabilityStatus::NOT_CHECKED,
                 ])),
+            'insufficient_evidence' => Tab::make(__('Insufficient evidence'))
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', ReviewReportabilityStatus::INSUFFICIENT_EVIDENCE)),
             'reported_manually' => Tab::make(__('Reported manually'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereNotNull('manually_reported_at')),
             'resolved_dismissed' => Tab::make(__('Resolved / dismissed'))
