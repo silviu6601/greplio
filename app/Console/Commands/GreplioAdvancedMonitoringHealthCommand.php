@@ -499,7 +499,41 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
             }
         }
 
-        $anyProviderIssues = $configWarningCount > 0 || $notFoundCount > 0 || ! empty($warnings);
+        // AI config health
+        $aiConfigWarnings = [];
+        $replyModel = config('services.greplio.openai_reply_model');
+        $seoModel = config('services.greplio.location_seo_model');
+        $seoMaxTokens = config('services.greplio.location_seo_openai_max_output_tokens');
+        $replyMaxTokens = config('services.greplio.openai_reply_max_output_tokens');
+        $seoReasoning = config('services.greplio.location_seo_openai_reasoning_effort', 'low');
+        $replyReasoning = config('services.greplio.openai_reply_reasoning_effort', 'low');
+
+        $seoMaxTokensHuge = false;
+        if ($seoMaxTokens !== null && $seoMaxTokens !== '' && $seoMaxTokens !== false) {
+            $seoTokensVal = (int) $seoMaxTokens;
+            if ($seoTokensVal > 16384) {
+                $seoMaxTokensHuge = true;
+                $aiConfigWarnings[] = [
+                    'type' => 'seo_max_output_tokens_huge',
+                    'message' => "Location SEO max_output_tokens is {$seoTokensVal}. Consider leaving blank to use OpenAI defaults instead.",
+                    'recommended_action' => 'set_blank_for_no_app_side_cap',
+                ];
+            }
+        }
+
+        $modelDiffers = false;
+        if (filled($replyModel) && filled($seoModel) && $replyModel !== $seoModel) {
+            $modelDiffers = true;
+            $aiConfigWarnings[] = [
+                'type' => 'ai_models_differ',
+                'message' => "Review reply model ({$replyModel}) differs from Location SEO model ({$seoModel}).",
+                'recommended_action' => 'review_ai_model_configuration',
+            ];
+        }
+
+        $anyAiIssues = ! empty($aiConfigWarnings);
+
+        $anyProviderIssues = $configWarningCount > 0 || $notFoundCount > 0 || ! empty($warnings) || $anyAiIssues;
 
         return [
             'has_warnings' => $anyProviderIssues,
@@ -509,6 +543,17 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
             'affected_location_ids' => $affectedLocationIds,
             'recommended_action' => $anyProviderIssues ? 'review_provider_configuration_and_location_mappings' : 'no_action',
             'warnings' => $warnings,
+            'ai_config' => [
+                'review_reply_model' => $replyModel ?: null,
+                'location_seo_model' => $seoModel ?: null,
+                'review_reply_reasoning_effort' => $replyReasoning,
+                'seo_reasoning_effort' => $seoReasoning,
+                'review_reply_max_output_tokens' => $replyMaxTokens !== null && $replyMaxTokens !== '' && $replyMaxTokens !== false ? (int) $replyMaxTokens : null,
+                'seo_max_output_tokens' => $seoMaxTokens !== null && $seoMaxTokens !== '' && $seoMaxTokens !== false ? (int) $seoMaxTokens : null,
+                'seo_max_output_tokens_huge_warning' => $seoMaxTokensHuge,
+                'models_differ' => $modelDiffers,
+                'warnings' => $aiConfigWarnings,
+            ],
             'status' => $anyProviderIssues ? 'warning' : 'healthy',
         ];
     }

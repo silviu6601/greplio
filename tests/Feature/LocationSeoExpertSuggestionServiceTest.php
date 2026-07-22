@@ -108,7 +108,7 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
         $this->assertSame(25, $generator->timeout());
         $this->assertSame(5, $generator->connectTimeout());
         $this->assertSame(1, $generator->retries());
-        $this->assertSame(2000, $generator->maxOutputTokens());
+        $this->assertSame(8000, $generator->maxOutputTokens());
         $this->assertSame('low', $generator->reasoningEffort());
     }
 
