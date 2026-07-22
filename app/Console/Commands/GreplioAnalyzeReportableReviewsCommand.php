@@ -13,13 +13,16 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('greplio:analyze-reportable-reviews {--tenant=} {--review=} {--all} {--rating-threshold=} {--rating-max=} {--only-unreviewed} {--refresh-policy} {--dry-run} {--force}')]
-#[Description('Safely analyze tenant reviews against current Google report categories; never reports, edits reviews, or posts replies.')]
+#[Signature('greplio:analyze-reportable-reviews {--tenant=} {--review=} {--all} {--rating-threshold=} {--rating-max=} {--only-unreviewed} {--refresh-policy} {--dry-run} {--force} {--limit=}')]
+#[Description('Safely analyze tenant reviews against current Google report categories; never reports, edits reviews, or posts replies. Use --dry-run to simulate without DB writes or AI API calls.')]
 class GreplioAnalyzeReportableReviewsCommand extends Command
 {
     public function handle(ReviewReportabilityService $service, GooglePolicyValidationService $policyService, GoogleReviewCategoryGate $categoryGate): int
     {
         $tenantId = (int) $this->option('tenant');
+        $limit = $this->option('limit') !== null ? max(1, (int) $this->option('limit')) : null;
+        $dryRun = (bool) $this->option('dry-run');
+        $force = (bool) $this->option('force') || (bool) $this->option('all') || filled($this->option('review'));
 
         if ($tenantId < 1) {
             $this->error('Provide --tenant=TENANT_ID.');
@@ -27,8 +30,25 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
             return self::FAILURE;
         }
 
+        // AI model validation before API calls
+        $aiEnabled = (bool) config('services.greplio.review_reportability_ai_enabled', false);
+        if ($aiEnabled && ! $dryRun) {
+            $model = config('services.greplio.review_reportability_model');
+            if (blank($model)) {
+                $this->error('AI is enabled for reportable reviews but no model is configured (GREPLIO_OPENAI_REPORTABILITY_MODEL).');
+
+                return self::FAILURE;
+            }
+            $apiKey = config('services.greplio.openai_api_key', config('services.openai.api_key'));
+            if (blank($apiKey)) {
+                $this->error('AI is enabled for reportable reviews but no API key is configured.');
+
+                return self::FAILURE;
+            }
+        }
+
         if ((bool) $this->option('refresh-policy')) {
-            $refresh = $policyService->refresh((bool) $this->option('dry-run'), true);
+            $refresh = $policyService->refresh($dryRun, true);
             $this->line('policy_refresh_status: '.$refresh['source_status']);
         }
 
@@ -44,8 +64,19 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
             ->when(filled($this->option('review')), fn ($query) => $query->whereKey((int) $this->option('review')))
             ->orderBy('id');
 
-        $query->chunkById(100, function ($reviews) use ($service, $categoryGate, &$counts, &$models, &$efforts, &$maxTokens): void {
+        // Pre-run count estimate
+        $estimatedRowCount = $this->estimateRowCount($tenantId, filled($this->option('review')) ? (int) $this->option('review') : null);
+        $this->line('estimated_review_count: '.$estimatedRowCount);
+        if ($limit !== null) {
+            $this->line('limit: '.$limit);
+        }
+        $this->line('');
+
+        $query->chunkById(100, function ($reviews) use ($service, $categoryGate, &$counts, &$models, &$efforts, &$maxTokens, $dryRun, $force, $limit): void {
             foreach ($reviews as $review) {
+                if ($limit !== null && $counts['total_analyzed'] >= $limit) {
+                    continue;
+                }
                 $existing = $review->latestReportabilityAnalysis;
                 $thresholdOption = $this->option('rating-threshold') ?? $this->option('rating-max');
                 $threshold = filled($thresholdOption)
@@ -74,10 +105,11 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
                 $oldStatus = $existing?->status ?? 'none';
                 $oldCategory = $existing?->recommended_policy_category ?: 'none';
 
-                if ((bool) $this->option('dry-run')) {
+                if ($dryRun) {
                     $result = $service->previewReviewAnalysis($review);
+                    $counts['total_dry_run']++;
                 } else {
-                    $analysis = $service->analyzeReview($review, (bool) $this->option('force') || (bool) $this->option('all') || filled($this->option('review')));
+                    $analysis = $service->analyzeReview($review, $force);
 
                     if ($beforeInvalid) {
                         $analysis->update(['metadata' => array_merge($analysis->metadata ?? [], ['invalid_category_normalized' => true])]);
@@ -98,9 +130,14 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
                     && $category === null
                     && ! in_array($status, [ReviewReportabilityStatus::POSSIBLY_REPORTABLE, ReviewReportabilityStatus::LIKELY_REPORTABLE], true) ? 1 : 0;
 
-                $this->line("review_id: {$review->id} {$oldStatus} -> {$status} category: {$oldCategory} -> ".($category ?? 'none'));
-
                 $metadata = (array) ($result['metadata'] ?? []);
+                $analysisSource = $metadata['provider_used'] ?? ($dryRun ? 'dry_run_simulated' : 'unknown');
+                $analysisModel = $metadata['model'] ?? config('services.greplio.review_reportability_model', 'none');
+                $fallbackUsed = (bool) ($metadata['fallback_used'] ?? false);
+                $fallbackReason = $metadata['safe_failure_reason'] ?? null;
+
+                $this->line("review_id: {$review->id} analysis_source: {$analysisSource} model: {$analysisModel} fallback_used: ".($fallbackUsed ? 'yes' : 'no').($fallbackReason !== null ? " fallback_reason: {$fallbackReason}" : ''));
+                $this->line("  {$oldStatus} -> {$status} category: {$oldCategory} -> ".($category ?? 'none'));
                 $reviewText = (string) ($review->review_text ?: $review->original_review_text);
                 $gateRejected = (bool) ($metadata['category_gate_rejected'] ?? false);
                 $auditCategory = $category ?? GoogleReviewReportCategory::validValue($metadata['rejected_category'] ?? null);
@@ -118,7 +155,7 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
                 $counts['rating_only_marked_reportable'] += $isReportable && $isRatingOnly ? 1 : 0;
                 $counts['not_helpful_rating_only'] += $isRatingOnly && $auditCategory === GoogleReviewReportCategory::NOT_HELPFUL ? 1 : 0;
                 $counts['personal_information_financial_complaint'] += $auditCategory === GoogleReviewReportCategory::PERSONAL_INFORMATION && ! $gateAudit['passed'] ? 1 : 0;
-                $models[] = (string) ($metadata['model'] ?? config('services.greplio.review_reportability_model'));
+                $models[] = (string) $analysisModel;
                 $efforts[] = (string) ($metadata['reasoning_effort'] ?? config('services.greplio.review_reportability_reasoning_effort') ?: 'low');
                 $maxTokens[] = $metadata['max_output_tokens'] ?? config('services.greplio.review_reportability_max_output_tokens');
             }
@@ -126,6 +163,10 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
 
         $this->line('total_considered: '.$counts['total_considered']);
         $this->line('total_analyzed: '.$counts['total_analyzed']);
+        if ($dryRun) {
+            $this->line('total_dry_run: '.($counts['total_dry_run'] ?? 0));
+            $this->line('dry_run_note: No database writes or AI API calls were made');
+        }
         $this->line('total_checked: '.$counts['total_considered']);
         $this->line('total_written: '.$counts['total_analyzed']);
         foreach (['likely_reportable', 'possibly_reportable', 'human_review', 'not_reportable', 'needs_review', 'invalid_category_normalized', 'no_matching_category_count'] as $key) {
@@ -152,7 +193,7 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
     private function emptySummary(): array
     {
         return array_fill_keys([
-            'total_considered', 'total_analyzed', 'likely_reportable', 'possibly_reportable', 'human_review',
+            'total_considered', 'total_analyzed', 'total_dry_run', 'likely_reportable', 'possibly_reportable', 'human_review',
             'not_reportable', 'needs_review', 'invalid_category_normalized', 'no_matching_category_count',
             'internal_evidence_cleaned', 'reportable_downgraded_without_category',
             'category_gate_rejected', 'personal_information_without_private_data', 'low_quality_customer_experience',
@@ -169,6 +210,7 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
             ReviewReportabilityStatus::POSSIBLY_REPORTABLE => 'possibly_reportable',
             ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW => 'human_review',
             ReviewReportabilityStatus::NOT_REPORTABLE, ReviewReportabilityStatus::UNLIKELY_REPORTABLE => 'not_reportable',
+            ReviewReportabilityStatus::NOT_CHECKED => 'not_checked',
             default => 'needs_review',
         };
     }
@@ -179,5 +221,15 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
         $values = collect($values)->map(fn (mixed $value): string => $value === null || $value === '' ? 'null' : (string) $value)->unique()->values();
 
         return $values->isEmpty() ? $fallback : $values->implode(',');
+    }
+
+    private function estimateRowCount(int $tenantId, ?int $reviewId = null): int
+    {
+        $query = Review::query()->where('tenant_id', $tenantId);
+        if ($reviewId !== null) {
+            $query->whereKey($reviewId);
+        }
+
+        return $query->count();
     }
 }

@@ -280,4 +280,108 @@ class GreplioRiskAlertTriageTest extends FeatureTest
 
         return [$tenant, $location];
     }
+
+    public function test_review_id_filters_to_single_alert(): void
+    {
+        [$tenant, $location] = $this->context();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'rating' => 1, 'review_text' => 'Test review.',
+        ]);
+        $otherReview = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'rating' => 2, 'review_text' => 'Other review.',
+        ]);
+
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $review->id, 'severity' => ReviewRiskSeverity::LOW,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $otherReview->id, 'severity' => ReviewRiskSeverity::LOW,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $this->artisan('greplio:regenerate-risk-alert-triage', [
+            '--tenant' => $tenant->id, '--force' => true, '--review-id' => $review->id,
+        ])->assertSuccessful();
+
+        // Only the targeted alert was triaged
+        $targetAlert = ReviewRiskAlert::query()->where('review_id', $review->id)->first();
+        $this->assertNotNull($targetAlert->metadata['risk_alert_triage'] ?? null);
+
+        // Other alert was NOT triaged (still has no triage or old state)
+        $otherAlert = ReviewRiskAlert::query()->where('review_id', $otherReview->id)->first();
+        $this->assertArrayNotHasKey('risk_alert_triage', $otherAlert->metadata ?? []);
+    }
+
+    public function test_dry_run_shows_per_alert_triage_source_and_makes_no_writes(): void
+    {
+        [$tenant, $location] = $this->context();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'rating' => 1, 'review_text' => 'Bad service.',
+        ]);
+
+        $alert = ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $review->id, 'severity' => ReviewRiskSeverity::HIGH,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        // Snapshot pre-run metadata
+        $beforeMeta = $alert->metadata;
+
+        $this->artisan('greplio:regenerate-risk-alert-triage', [
+            '--tenant' => $tenant->id, '--force' => true, '--dry-run' => true,
+        ])->assertSuccessful();
+
+        // Metadata should be unchanged after dry-run
+        $alert->refresh();
+        $this->assertEquals($beforeMeta, $alert->metadata);
+    }
+
+    public function test_ai_enabled_without_model_fails_before_api_calls(): void
+    {
+        config()->set('services.greplio.risk_triage_ai_enabled', true);
+        config()->set('services.greplio.risk_triage_model', null);
+
+        [$tenant, $location] = $this->context();
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id, 'location_id' => $location->id,
+                'rating' => 1, 'review_text' => 'Test.',
+            ])->id,
+            'severity' => ReviewRiskSeverity::LOW,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $this->artisan('greplio:regenerate-risk-alert-triage', [
+            '--tenant' => $tenant->id, '--force' => true, '--use-ai' => true,
+        ])->assertFailed();
+    }
+
+    public function test_dry_run_bypasses_ai_model_validation(): void
+    {
+        config()->set('services.greplio.risk_triage_ai_enabled', true);
+        config()->set('services.greplio.risk_triage_model', null);
+
+        [$tenant, $location] = $this->context();
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => Review::factory()->create([
+                'tenant_id' => $tenant->id, 'location_id' => $location->id,
+                'rating' => 1, 'review_text' => 'Test.',
+            ])->id,
+            'severity' => ReviewRiskSeverity::LOW,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $this->artisan('greplio:regenerate-risk-alert-triage', [
+            '--tenant' => $tenant->id, '--force' => true, '--use-ai' => true, '--dry-run' => true,
+        ])->assertSuccessful();
+    }
 }

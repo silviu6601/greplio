@@ -18,19 +18,37 @@ use Illuminate\Console\Command;
     {--dry-run : Show counts without writing}
     {--limit= : Max alerts to process}
     {--only-open : Only process open alerts (default true)}
+    {--review-id= : Process a single alert by review id}
     {--use-ai : Use AI for triage generation}')]
-#[Description('Regenerate risk alert triage suggestions using deterministic rules and optional AI.')]
+#[Description('Regenerate risk alert triage suggestions using deterministic rules and optional AI. Use --dry-run to simulate without DB writes or AI API calls.')]
 class GreplioRegenerateRiskAlertTriageCommand extends Command
 {
     public function handle(ReviewRiskTriageService $triageService): int
     {
         $tenantId = $this->option('tenant');
         $locationId = $this->option('location');
+        $reviewId = $this->option('review-id') !== null ? (int) $this->option('review-id') : null;
         $force = (bool) $this->option('force');
         $dryRun = (bool) $this->option('dry-run');
         $limit = $this->option('limit') !== null ? (int) $this->option('limit') : null;
         $onlyOpen = (bool) ($this->option('only-open') ?? true);
         $useAi = (bool) ($this->option('use-ai') ?? (bool) config('services.greplio.risk_triage_ai_enabled', false));
+
+        // AI model validation before API calls
+        if ($useAi && ! $dryRun) {
+            $model = config('services.greplio.risk_triage_model');
+            if (blank($model)) {
+                $this->error('AI is enabled for risk triage but no model is configured (GREPLIO_OPENAI_RISK_TRIAGE_MODEL).');
+
+                return self::FAILURE;
+            }
+            $apiKey = config('services.greplio.openai_api_key', config('services.openai.api_key'));
+            if (blank($apiKey)) {
+                $this->error('AI is enabled for risk triage but no API key is configured.');
+
+                return self::FAILURE;
+            }
+        }
 
         // Brand voice context
         $brandVoice = null;
@@ -71,6 +89,10 @@ class GreplioRegenerateRiskAlertTriageCommand extends Command
             $query->where('location_id', (int) $locationId);
         }
 
+        if ($reviewId !== null) {
+            $query->where('review_id', $reviewId);
+        }
+
         if ($onlyOpen) {
             $query->where('status', ReviewRiskAlertStatus::OPEN);
         }
@@ -80,6 +102,17 @@ class GreplioRegenerateRiskAlertTriageCommand extends Command
         }
 
         $query->orderBy('id');
+
+        // Pre-run count estimate
+        $estimatedRowCount = (clone $query)->count();
+        $this->info('Estimated alert count: '.$estimatedRowCount);
+        if ($limit !== null) {
+            $this->info('Limit: '.$limit);
+        }
+        if ($dryRun) {
+            $this->info('Dry run: No database writes or AI API calls will be made');
+        }
+        $this->info('');
 
         $total = 0;
         $written = 0;
@@ -104,7 +137,16 @@ class GreplioRegenerateRiskAlertTriageCommand extends Command
                     continue;
                 }
 
-                if (! $dryRun) {
+                if ($dryRun) {
+                    // Dry-run: inspect existing triage without recomputing
+                    $triage = $alert->metadata['risk_alert_triage'] ?? null;
+                    $triageSource = $triage['source'] ?? 'none';
+                    $triageModel = $triage['model'] ?? 'none';
+                    $fallbackUsed = ($triage['fallback_used'] ?? false) ? 'yes' : 'no';
+                    $fallbackReason = $triage['fallback_reason'] ?? 'n/a';
+
+                    $this->line("alert_id: {$alert->id} review_id: {$alert->review_id} triage_source: {$triageSource} model: {$triageModel} fallback_used: {$fallbackUsed} fallback_reason: {$fallbackReason} (dry-run, not recomputed)");
+                } else {
                     $result = $triageService->computeTriage($alert, $force, $useAi);
 
                     if (($result['skipped'] ?? false)) {
@@ -124,9 +166,16 @@ class GreplioRegenerateRiskAlertTriageCommand extends Command
                         $fallbackSaved++;
                     }
 
-                    // Check high/critical public reply blocked
+                    // Emit per-alert triage metadata
                     $triage = $alert->metadata['risk_alert_triage'] ?? null;
+                    $triageSource = $triage['source'] ?? 'unknown';
+                    $triageModel = $triage['model'] ?? 'none';
+                    $fallbackUsed = ($triage['fallback_used'] ?? false) ? 'yes' : 'no';
+                    $fallbackReason = $triage['fallback_reason'] ?? 'n/a';
 
+                    $this->line("alert_id: {$alert->id} review_id: {$alert->review_id} triage_source: {$triageSource} model: {$triageModel} fallback_used: {$fallbackUsed} fallback_reason: {$fallbackReason}");
+
+                    // Check high/critical public reply blocked
                     if ($triage !== null && in_array('high_or_critical_public_reply_blocked', $triage['quality_flags'] ?? [], true)) {
                         $highCriticalBlocked++;
                     }
@@ -207,6 +256,9 @@ class GreplioRegenerateRiskAlertTriageCommand extends Command
             $qualityCounts['triage_version_counts'][$ver] = ($qualityCounts['triage_version_counts'][$ver] ?? 0) + 1;
         }
 
+        if ($dryRun) {
+            $this->info('dry_run_note: No database writes or AI API calls were made');
+        }
         $this->info("Total considered: {$total}");
         $this->info("Total written: {$written}");
         $this->info("  Deterministic saved: {$deterministic}");
