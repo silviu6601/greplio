@@ -302,11 +302,6 @@ class ReviewRiskTriageService
                         'brand' => $deterministicBaseline['brand_voice_snapshot'] ?? null,
                     ], JSON_THROW_ON_ERROR),
                     'reasoning' => [
-                        'text' => [
-                            'format' => [
-                                'type' => 'json_object',
-                            ],
-                        ],
                         'effort' => $reasoningEffort,
                     ],
                     'max_output_tokens' => $maxOutputTokens,
