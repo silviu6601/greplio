@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\ReviewReplyDrafts\Schemas;
 
 use App\Constants\ReviewReplyPublishStatus;
+use App\Models\ReviewReplyDraft;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -52,7 +53,22 @@ class ReviewReplyDraftInfolist
                             ->columnSpanFull(),
                         TextEntry::make('draft_text')
                             ->label(__('Suggested Reply'))
+                            ->state(fn (ReviewReplyDraft $record): ?string => $record->isGooglePublished() ? null : $record->draft_text)
                             ->placeholder('-')
+                            ->columnSpanFull(),
+                        TextEntry::make('google_reply')
+                            ->label(__('Actual Google reply'))
+                            ->state(fn (ReviewReplyDraft $record): ?string => $record->isGooglePublished()
+                                ? ($record->review?->owner_answer ?: $record->review?->owner_reply_text ?: $record->review?->original_owner_answer)
+                                : null)
+                            ->placeholder('-')
+                            ->visible(fn (ReviewReplyDraft $record): bool => $record->isGooglePublished())
+                            ->columnSpanFull(),
+                        TextEntry::make('greplio_suggestion')
+                            ->label(__('Greplio suggested reply'))
+                            ->state(fn (ReviewReplyDraft $record): ?string => $record->isGooglePublished() ? $record->draft_text : null)
+                            ->placeholder('-')
+                            ->visible(fn (ReviewReplyDraft $record): bool => $record->isGooglePublished())
                             ->columnSpanFull(),
                     ])
                     ->columns(3)

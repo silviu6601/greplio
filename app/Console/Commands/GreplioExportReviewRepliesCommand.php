@@ -364,6 +364,9 @@ class GreplioExportReviewRepliesCommand extends Command
             'offline_resolution_enabled' => (bool) data_get($metadata, 'ai_reply_settings.offline_resolution_enabled', true),
             'customer_facing_suggested_reply' => $draft?->customerFacingSuggestedReply(),
             'customer_facing_reply_source' => $draft?->customerFacingStatusLabel(),
+            'is_actionable_reply' => ! $hasOwnerReply,
+            'suggested_reply_ready_for_posting' => ! $hasOwnerReply && $draft !== null && in_array($draft->status, ['pending_review', 'needs_approval', 'approved', 'draft'], true),
+            'suggested_reply_visible_for_quality_review' => $draft !== null,
             'created_at' => $review->created_at?->toISOString(),
             'updated_at' => $review->updated_at?->toISOString(),
         ];

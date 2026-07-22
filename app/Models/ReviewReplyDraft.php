@@ -204,13 +204,14 @@ class ReviewReplyDraft extends Model
     }
 
     /**
-     * Always returns the latest Greplio suggested reply. Published rows return a placeholder.
+     * Returns the suggested reply for customer-facing contexts.
+     * Published rows return null — the raw suggested_reply field in exports
+     * preserves the local draft for quality review.
      */
     public function customerFacingSuggestedReply(): ?string
     {
-        // Published rows already have a Google owner reply; hide the local draft from customer UI.
         if ($this->isGooglePublished()) {
-            return __('Already replied on Google');
+            return null;
         }
 
         return $this->draft_text;

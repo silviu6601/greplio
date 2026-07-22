@@ -109,8 +109,8 @@ class ReviewReplyDraftResource extends Resource
                         ? str((string) $record->draft_text)->limit(300)->toString()
                         : __('No suggested reply available yet.'))
                     ->state(fn (ReviewReplyDraft $record): string => $record->isGooglePublished()
-                        ? (string) $record->customerFacingSuggestedReply()
-                        : (filled($record->draft_text) ? (string) $record->draft_text : ''))
+                         ? __('[Greplio suggestion] ').(string) ($record->draft_text ?: '')
+                         : (filled($record->draft_text) ? (string) $record->draft_text : ''))
                     ->limit(100)
                     ->searchable(),
                 TextColumn::make('generation_source_label')
@@ -142,7 +142,7 @@ class ReviewReplyDraftResource extends Resource
                 TextColumn::make('reply_status_label')
                     ->label(__('Reply Status'))
                     ->tooltip(fn (ReviewReplyDraft $record): string => match (true) {
-                        $record->isGooglePublished() => __('Google owner reply is already live. The Greplio draft below is a diagnostic copy only.'),
+                        $record->isGooglePublished() => __('Google owner reply is already live. The Greplio suggestion shown here is for quality comparison only.'),
                         $record->resolvedGenerationSource() === 'fallback' && filled($record->review?->review_text) => __('Fallback reply — AI output did not pass quality checks.'),
                         $record->resolvedGenerationSource() === 'fallback' => __('Rating-only template — no AI generation needed for reviews without text.'),
                         default => __('AI-generated reply suggestion ready for review.'),
