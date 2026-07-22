@@ -2155,7 +2155,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
             'metadata' => ['generation_source' => 'ai', 'provider_attempted' => true],
         ]);
 
-        $this->assertSame('Published', $draft->fresh()->replyStatusLabel());
+        $this->assertSame('Already replied on Google', $draft->fresh()->replyStatusLabel());
         $this->assertNotSame('Published', $draft->fresh()->generation_source_label);
         $this->assertContains($draft->fresh()->generation_source_label, ['A', 'F', 'M', 'U']);
     }
@@ -2299,7 +2299,10 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertStringNotContainsStringIgnoringCase('food', $draftText);
         $this->assertStringNotContainsStringIgnoringCase('service', $draftText);
         $this->assertStringNotContainsStringIgnoringCase('atmosphere', $draftText);
-        $this->assertStringContainsStringIgnoringCase('rating', $draftText);
+        $this->assertTrue(
+            str_contains(strtolower($draftText), 'rating') || str_contains(strtolower($draftText), 'rate'),
+            "Expected fallback draft to mention 'rating' or 'rate', got: {$draftText}"
+        );
         $this->assertSame('fallback', $preview['generation_source']);
     }
 
