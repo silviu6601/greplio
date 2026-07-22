@@ -429,4 +429,37 @@ class GreplioExportReviewRepliesCommand extends Command
             $counts[$source]++;
         }
     }
+    private function customerFacingStatus(bool $hasOwnerReply, ?ReviewReplyDraft $draft): string
+    {
+        if ($hasOwnerReply) {
+            return 'published_on_google';
+        }
+
+        $internal = $draft?->status ?? 'unknown';
+
+        return match ($internal) {
+            'needs_approval' => 'draft_pending_review',
+            'pending_review' => 'draft_pending_review',
+            'approved' => 'draft_approved_not_published',
+            'rejected' => 'draft_rejected',
+            default => $internal,
+        };
+    }
+
+    /** @param  array<string, mixed>  $metadata */
+    private function aspectProvenance(Review $review, array $metadata): string
+    {
+        $isNoText = blank($review->review_text) && blank($review->original_review_text);
+        $hasAspects = (bool) ($metadata['review_aspects_present'] ?? false);
+
+        if ($isNoText && $hasAspects) {
+            return 'aspects_only';
+        }
+
+        if ($isNoText) {
+            return 'rating_only_no_aspects';
+        }
+
+        return 'review_text';
+    }
 }
