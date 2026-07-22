@@ -959,7 +959,7 @@ class GreplioRegenerateReviewRepliesCommandTest extends FeatureTest
 
         $this->assertNotSame('Published', $draft->fresh()->generation_source_label);
         $this->assertContains($draft->fresh()->generation_source_label, ['A', 'F', 'M', 'U']);
-        $this->assertSame('Published', $draft->fresh()->replyStatusLabel());
+        $this->assertSame('Already replied on Google', $draft->fresh()->replyStatusLabel());
     }
 
     public function test_business_name_rooftop_does_not_trigger_invented_view(): void

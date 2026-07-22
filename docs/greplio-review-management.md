@@ -122,6 +122,21 @@ Exports include:
 - Provider attempt/success tracking
 - Quality evaluation results
 
+
+
+### Rating-only reply behavior (updated)
+
+Rating-only reviews use AI-first generation with strict safety rules:
+
+- **Safe semantic aspects** (Food, Service, Atmosphere): AI may mention only these when positive aspects exist
+- **No safe aspects**: AI writes general rating-based reply with no invented facts
+- **Never inferred**: meal type, price, group size, wait time, parking, noise, seating
+- **Deduplication**: rating-only replies within same tenant/location/language/rating are varied naturally
+- **Contact CTA**: Only suggests contacting management when a configured contact method exists
+- **Fallback**: Deterministic template only when AI fails or invents details
+
+Source label: successful AI rating-only replies remain **A / A.I.** (not Template/Fallback).
+
 ## Risk Alerts — Manager Command Center
 
 ### Severity vs Urgency vs Confidence

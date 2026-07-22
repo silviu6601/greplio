@@ -188,12 +188,18 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
             $prompt .= 'This is a rating-only review with no text. Write a short, general reply based on the star rating.
 ';
             if ($input->reviewAspects !== []) {
-                $prompt .= 'You may lightly reference provided Google review aspects (e.g. food, service, atmosphere) when positive, but keep it broad and natural. Do not list every aspect.
+                $prompt .= 'You may ONLY mention these safe semantic aspects if they are positive: Food, Service, Atmosphere. Never mention meal type, price, group size, wait time, parking, noise, or seating. Keep it broad and natural. Do not list every aspect.
 ';
             } else {
-                $prompt .= 'Stay general. Do not mention food, service, atmosphere, or any visit-specific details.
+                $prompt .= 'Stay general. Do not mention food, service, atmosphere, visit, experience, meal, dinner, lunch, wait, parking, price, or any visit-specific details.
 ';
             }
+            $prompt .= 'Do not say things like "We are glad you enjoyed" or "We are sorry the service fell short" because you do not know what happened.
+';
+            $prompt .= 'For 5-star: just thank them warmly. For 4-star: appreciative thank-you. For 3-star: thank-you + invite feedback. For 1-2 star: sorry to see low rating + invite more details.
+';
+            $prompt .= 'Never infer enjoyment or dissatisfaction from rating alone.
+';
         } else {
             $prompt .= 'For positive reviews, thank them naturally and mention only details from the review.
 ';
@@ -276,7 +282,7 @@ Tone guidance: {$input->brandVoiceTone}
         if (filled($input->publicContactMethod)) {
             $notes[] = "if private follow-up is needed, include: {$input->publicContactMethod}";
         } else {
-            $notes[] = 'if private follow-up is needed, say "please contact our management team directly"';
+            $notes[] = 'do not invite the reviewer to contact the business directly; instead say something like "we will share this with the team"';
         }
 
         if ($notes !== []) {

@@ -39,6 +39,11 @@ class ReviewReplyDraftService
     private array $usedRatingOnlyVariantsByPool = [];
 
     /**
+     * @var array<string, array<int, string>>
+     */
+    private array $usedAiRatingOnlyRepliesByPool = [];
+
+    /**
      * @var array<int, string>
      */
     private array $blockedPhrases = [
@@ -1999,7 +2004,7 @@ class ReviewReplyDraftService
         $improvement = [];
 
         $positiveSignals = [
-            '/(?:loved|love|enjoyed|enjoy|great|excellent|amazing|fantastic|wonderful|delicious|best|beautiful|perfect|recommend|priceless|hit|gem|favorite|favourite|outstanding|incredible|superb|impressive|lovely|tasty|fresh|cannot wait|can\'t wait|will be back|must try|must visit|hidden gem|blown away|exceeded|worth|definitely|absolutely|phenomenal|exceptional|spectacular|divine|heavenly|nice|stunning|friendly)/i',
+            '/(?:loved|love|enjoyed|enjoy|great|excellent|amazing|fantastic|wonderful|delicious|best|beautiful|perfect|recommend|priceless|hit|gem|favorite|favourite|outstanding|incredible|superb|impressive|lovely|tasty|fresh|cannot wait|can\'t wait|will be back|must try|must visit|hidden gem|blown away|exceeded|worth|definitely|absolutely|phenomenal|exceptional|spectacular|divine|heavenly|nice|stunning|friendly|adorat|ador|recomand|recomandăm|gustos|gustoase|delicios|delicioasă|generoase|reveni|revenit|plăcut|plăcută|plăcere|frumos|frumoasă|locație|perfectă|impecabil|impecabilă|excelent|excelentă|minunat|minunată|superb|superbă|multumit|mulțumit|mulțumită|love|adoramos|recomendo|maravilhoso|maravilhosa|ótimo|ótima|excelente|lindo|linda)/i',
             '/(?:(?:was|were|is|are)\s+(?:so\s+)?(?:good|great|amazing|excellent|fantastic|fabulous|delicious|perfect|wonderful|beautiful|incredible))/i',
             '/(?:(?:nice|beautiful|stunning|great|lovely|excellent|gorgeous|amazing)\s+(?:views?|view|rooftop|food|staff|service|atmosphere|location))/i',
         ];
@@ -2009,7 +2014,16 @@ class ReviewReplyDraftService
             '/(?:(?:was|were|is|are)\s+(?:so\s+)?(?:bad|terrible|awful|horrible|poor|disgusting|gross|nasty|inedible|disappointing|underwhelming))/i',
         ];
 
+        // Split on sentence boundaries and contrast words for better positive/improvement separation
         $sentences = preg_split('/(?<=[.!?])\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY);
+        $contrastSentences = [];
+        foreach ($sentences as $sentence) {
+            $parts = preg_split('/\s+(?:but|however|although|dar|insa|însă|totuși|pero|però|sin embargo|no obstante|mais|porém|però)\s+/ui', $sentence, -1, PREG_SPLIT_NO_EMPTY);
+            foreach ($parts as $part) {
+                $contrastSentences[] = trim($part);
+            }
+        }
+        $sentences = $contrastSentences;
 
         foreach ($sentences as $sentence) {
             $sentence = trim($sentence);
@@ -2104,7 +2118,7 @@ class ReviewReplyDraftService
             }
         }
 
-        return $matchCount >= (count($allHighlights) >= 4 ? 2 : 1);
+        return $matchCount >= (count($allHighlights) >= 4 ? (int) max(1, ceil(count($allHighlights) / 2)) : 1);
     }
 
     private function aspectLabelAppearsInReply(string $draftText, string $label): bool
