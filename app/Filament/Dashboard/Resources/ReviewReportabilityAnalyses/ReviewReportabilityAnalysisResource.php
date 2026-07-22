@@ -668,6 +668,7 @@ class ReviewReportabilityAnalysisResource extends Resource
         return [
             ['label' => __('Location'), 'value' => (string) ($record->location?->name ?? '-')],
             ['label' => __('Rating'), 'value' => $record->rating.'/5', 'badge' => 'gray'],
+            ['label' => __('Experience basis'), 'value' => $record->experienceBasisLabel()],
             ['label' => __('Full review text'), 'value' => filled($record->review?->review_text) ? (string) $record->review?->review_text : __('No written review')],
             ['label' => __('Received'), 'value' => $record->review?->reviewed_at?->format(config('app.datetime_format')) ?? '-'],
             ['label' => __('Original review link'), 'value' => $record->original_review_url_present ? (string) ($record->report_url ?: __('Available')) : __('Unavailable')],
@@ -703,17 +704,25 @@ class ReviewReportabilityAnalysisResource extends Resource
      */
     private static function recommendationRows(ReviewReportabilityAnalysis $record): array
     {
+        $evidencePack = $record->evidencePack();
+        $whyNot = $record->whyNotReportable();
+
         return [
             ['label' => __('Reportability status'), 'value' => self::statusLabel($record->status), 'badge' => self::statusColor($record->status)],
+            ['label' => __('Verdict'), 'value' => $record->reportabilityVerdictLabel(), 'badge' => $record->reportabilityVerdictColor()],
+            ['label' => __('Best action'), 'value' => $record->bestOwnerActionLabel()],
             ['label' => __('Best matching category'), 'value' => $record->bestMatchingGoogleCategoryLabel()],
             ['label' => __('Match strength'), 'value' => $record->categoryMatchStrengthLabel(), 'badge' => $record->categoryMatchStrengthColor()],
             ['label' => __('Report chance'), 'value' => $record->reportChanceLabel(), 'badge' => self::reportChanceColor($record->reportSuccessChance())],
             ['label' => __('Chance score'), 'value' => $record->reportChanceScore().'/100'],
             ['label' => __('Recommendation'), 'value' => $record->reportRecommendation()],
             ['label' => __('Guidance'), 'value' => $record->reportChanceGuardrail()],
+            ['label' => __('Why it may match'), 'value' => $evidencePack['why_it_may_match'] ?? '-'],
+            ['label' => __('Why Google may reject'), 'value' => $evidencePack['why_google_may_reject'] ?? '-'],
+            ['label' => __('Safer action'), 'value' => $whyNot['safer_owner_action'] ?? '-'],
             ['label' => __('Google policy checked'), 'value' => ($record->metadata['policy_source_status'] ?? null) === 'static_fallback'
-                ? __('Fallback category pack. Refresh policy cache to verify against latest Google guidance.')
-                : __('Current cached policy data.')],
+                 ? __('Fallback category pack. Refresh policy cache to verify against latest Google guidance.')
+                 : __('Current cached policy data.')],
             ['label' => __('Manual status'), 'value' => self::reportStatusLabel($record->report_status)],
             ['label' => __('Suggested reply'), 'value' => self::suggestedReplySummary($record)],
         ];

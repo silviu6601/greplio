@@ -73,27 +73,55 @@
         </div>
     </section>
 
+   <section class="space-y-2">
+       <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Google policy analysis') }}</h3>
+       <div class="overflow-hidden rounded-lg ring-1 ring-gray-950/10 dark:ring-white/10">
+           <table class="w-full table-fixed divide-y divide-gray-950/10 text-sm dark:divide-white/10">
+               <tbody class="divide-y divide-gray-950/10 dark:divide-white/10">
+                   @foreach ($recommendationRows as $row)
+                       <tr>
+                           <th class="w-56 bg-gray-50 px-3 py-2 text-left font-medium text-gray-700 dark:bg-white/5 dark:text-gray-300">{{ $row['label'] }}</th>
+                           <td class="px-3 py-2 text-gray-950 dark:text-gray-100">
+                               @if (isset($row['badge']))
+                                   <span class="inline-flex rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset {{ $badgeClasses[$row['badge']] ?? $badgeClasses['gray'] }}">{{ $row['value'] }}</span>
+                               @else
+                                   {{ $row['value'] }}
+                               @endif
+                           </td>
+                       </tr>
+                   @endforeach
+               </tbody>
+           </table>
+       </div>
+   </section>
+
+    @php
+        $whyNot = $record->whyNotReportable();
+        $verdict = $record->reportabilityVerdict();
+    @endphp
+    @if (in_array($verdict, ['not_reportable', 'insufficient_evidence', 'longshot']) && isset($whyNot['why_not_reportable']))
     <section class="space-y-2">
-        <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Google policy analysis') }}</h3>
+        <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Why this review is not a strong report candidate') }}</h3>
         <div class="overflow-hidden rounded-lg ring-1 ring-gray-950/10 dark:ring-white/10">
             <table class="w-full table-fixed divide-y divide-gray-950/10 text-sm dark:divide-white/10">
                 <tbody class="divide-y divide-gray-950/10 dark:divide-white/10">
-                    @foreach ($recommendationRows as $row)
-                        <tr>
-                            <th class="w-56 bg-gray-50 px-3 py-2 text-left font-medium text-gray-700 dark:bg-white/5 dark:text-gray-300">{{ $row['label'] }}</th>
-                            <td class="px-3 py-2 text-gray-950 dark:text-gray-100">
-                                @if (isset($row['badge']))
-                                    <span class="inline-flex rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset {{ $badgeClasses[$row['badge']] ?? $badgeClasses['gray'] }}">{{ $row['value'] }}</span>
-                                @else
-                                    {{ $row['value'] }}
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
+                    <tr>
+                        <th class="w-48 bg-gray-50 px-3 py-2 text-left font-medium text-gray-700 dark:bg-white/5 dark:text-gray-300">{{ __('Why not reportable') }}</th>
+                        <td class="px-3 py-2 text-gray-950 dark:text-gray-100">{{ $whyNot['why_not_reportable'] }}</td>
+                    </tr>
+                    <tr>
+                        <th class="w-48 bg-gray-50 px-3 py-2 text-left font-medium text-gray-700 dark:bg-white/5 dark:text-gray-300">{{ __('Suggested reply angle') }}</th>
+                        <td class="px-3 py-2 text-gray-950 dark:text-gray-100">{{ $whyNot['suggested_public_reply_angle'] }}</td>
+                    </tr>
+                    <tr>
+                        <th class="w-48 bg-gray-50 px-3 py-2 text-left font-medium text-gray-700 dark:bg-white/5 dark:text-gray-300">{{ __('Avoid reporting because') }}</th>
+                        <td class="px-3 py-2 text-gray-950 dark:text-gray-100">{{ $whyNot['avoid_reporting_because'] }}</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
     </section>
+    @endif
 
     <section class="space-y-2">
         <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Evidence') }}</h3>

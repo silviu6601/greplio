@@ -676,6 +676,10 @@ class ReviewReportabilityAnalysis extends Model
                 return 'public_reply_recommended';
             }
 
+            if ($verdict === 'longshot' && $this->experienceBasis() === 'viral_or_social_pile_on') {
+                return 'escalate_to_hq';
+            }
+
             return 'inspect_manually';
         }
 
@@ -687,6 +691,10 @@ class ReviewReportabilityAnalysis extends Model
             return 'monitor_only';
         }
 
+        if ($verdict === 'needs_manual_inspection') {
+            return 'collect_more_evidence';
+        }
+
         // Not reportable — suggest public reply for real complaints
         if ($this->experienceBasis() === 'direct_customer_experience' && (int) ($this->rating ?? 5) <= 3) {
             return 'public_reply_recommended';
@@ -694,6 +702,10 @@ class ReviewReportabilityAnalysis extends Model
 
         if (preg_match('/\b(?:scam|fraud|refund|billing|overcharg)\b/ui', $text) === 1) {
             return 'internal_service_recovery';
+        }
+
+        if (preg_match('/\b(?:wrong.business|wrong.location|visit.my.website|discount.code|promo.code)\b/ui', $text) === 1) {
+            return 'collect_more_evidence';
         }
 
         return 'do_not_report';
@@ -711,6 +723,8 @@ class ReviewReportabilityAnalysis extends Model
             'internal_service_recovery' => __('Service recovery'),
             'monitor_only' => __('Monitor'),
             'do_not_report' => __('Do not report'),
+            'collect_more_evidence' => __('Collect evidence'),
+            'escalate_to_hq' => __('Escalate to HQ'),
             default => __('Review manually'),
         };
     }
@@ -758,6 +772,8 @@ class ReviewReportabilityAnalysis extends Model
             'public_reply_recommended' => __('A public reply is usually more effective than reporting for customer-experience disputes.'),
             'internal_service_recovery' => __('Address the billing/service issue internally before considering a public report or reply.'),
             'monitor_only' => __('No actionable evidence exists. Continue monitoring for patterns.'),
+            'collect_more_evidence' => __('Gather more context or evidence before deciding whether to report.'),
+            'escalate_to_hq' => __('Escalate to senior management or HQ for review before any public action.'),
             default => __('Review manually to decide the best course of action.'),
         };
     }
