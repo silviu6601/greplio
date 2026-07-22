@@ -211,6 +211,8 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 ';
         $prompt .= 'Do not mention internal risk scores, AI, or provider/debug wording.
 ';
+        $prompt .= "IMPORTANT â Third-party reviews: If the reviewer describes someone else's experience (e.g. 'my wife/friend/cousin', 'I saw', 'I witnessed'), do not use possessive or first-person-experience wording. Do not say 'your wife', 'your anniversary', 'your special evening', or 'your experience'. Instead use neutral phrasing like 'the situation described', 'the guests involved', 'the celebration mentioned', or 'what was reported'.
+";
         $prompt .= 'Return only the reply text.
 ';
 

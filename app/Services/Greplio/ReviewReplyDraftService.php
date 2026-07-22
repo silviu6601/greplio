@@ -580,7 +580,7 @@ class ReviewReplyDraftService
                 'generator_slug' => $generationResult->provider,
                 'source' => $generationResult->provider,
                 'tone' => $brandVoice?->tone,
-                'language' => $generation['metadata']['expected_language'] ?? $analysisResult?->detected_language ?? $review->original_language,
+                'language' => $generation['metadata']['reply_language'] ?? $analysisResult?->detected_language ?? $review->original_language,
                 'risk_level' => $analysisResult?->risk_level,
                 'sentiment' => $analysisResult?->sentiment ?? $review->sentiment,
                 'reply_strategy' => $strategy,
@@ -897,7 +897,11 @@ class ReviewReplyDraftService
                 'review_text_positive_highlights' => $input->reviewTextHighlights['positive'] ?? [],
                 'review_text_improvement_highlights' => $input->reviewTextHighlights['improvement'] ?? [],
                 'prompt_included_review_text_highlights' => $providerAttempted && (($input->reviewTextHighlights['positive'] ?? []) !== [] || ($input->reviewTextHighlights['improvement'] ?? []) !== []),
-                'review_text_highlights_used' => false,
+                'review_text_highlights_used' => $this->reviewTextHighlightsUsed(
+                    $draftText,
+                    $input->reviewTextHighlights['positive'] ?? [],
+                    $input->reviewTextHighlights['improvement'] ?? [],
+                ),
             ],
         ];
     }
@@ -2054,6 +2058,53 @@ class ReviewReplyDraftService
             ->filter(fn (string $label): bool => $this->aspectLabelAppearsInReply($draftText, $label))
             ->values()
             ->all();
+    }
+
+    /**
+     * Checks if review text highlights are used in the draft reply.
+     * Uses fuzzy, multilingual detection with accent normalization.
+     *
+     * @param  array<int, string>  $positiveHighlights
+     * @param  array<int, string>  $improvementHighlights
+     */
+    private function reviewTextHighlightsUsed(string $draftText, array $positiveHighlights, array $improvementHighlights): bool
+    {
+        $allHighlights = array_merge($positiveHighlights, $improvementHighlights);
+
+        if ($allHighlights === []) {
+            return false;
+        }
+
+        $normalizedDraft = $this->normalizeAccents(mb_strtolower($draftText));
+        $matchCount = 0;
+
+        foreach ($allHighlights as $highlight) {
+            if (! is_string($highlight) || $highlight === '') {
+                continue;
+            }
+
+            $words = array_filter(
+                explode(' ', $this->normalizeAccents(mb_strtolower($highlight))),
+                fn (string $w): bool => mb_strlen($w) >= 3,
+            );
+
+            if ($words === []) {
+                continue;
+            }
+
+            $found = 0;
+            foreach ($words as $word) {
+                if (mb_stripos($normalizedDraft, $word) !== false) {
+                    $found++;
+                }
+            }
+
+            if ($found / count($words) >= 0.6) {
+                $matchCount++;
+            }
+        }
+
+        return $matchCount >= (count($allHighlights) >= 4 ? 2 : 1);
     }
 
     private function aspectLabelAppearsInReply(string $draftText, string $label): bool

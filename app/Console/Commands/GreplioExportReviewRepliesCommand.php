@@ -303,7 +303,7 @@ class GreplioExportReviewRepliesCommand extends Command
             'source_display' => $draft?->generation_source_label ?? '',
             'reply_source_label' => $draft === null ? '' : match ($draft->resolvedGenerationSource()) {
                 'ai' => 'A.I.',
-                'fallback' => 'Safe fallback',
+                'fallback' => filled($review->review_text) ? 'Fallback (AI failure)' : 'Rating-only template',
                 'manual' => 'Manual',
                 default => 'Legacy',
             },

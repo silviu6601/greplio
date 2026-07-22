@@ -184,7 +184,7 @@ class ReviewReplyDraft extends Model
     public function replyStatusLabel(): string
     {
         if ($this->isGooglePublished()) {
-            return 'Published';
+            return __('Already replied on Google');
         }
 
         return match ($this->resolvedGenerationSource()) {
@@ -204,19 +204,28 @@ class ReviewReplyDraft extends Model
     }
 
     /**
-     * Always returns the latest Greplio suggested reply, even for Published rows.
+     * Always returns the latest Greplio suggested reply. Published rows return a placeholder.
      */
     public function customerFacingSuggestedReply(): ?string
     {
+        // Published rows already have a Google owner reply; hide the local draft from customer UI.
+        if ($this->isGooglePublished()) {
+            return __('Already replied on Google');
+        }
+
         return $this->draft_text;
     }
 
     /**
      * The customer-facing status label.
-     * Always returns A/F/M/U; Published is a reply status, not a source.
+     * Returns 'Published' for Google-published rows, otherwise A/F/M/U.
      */
     public function customerFacingStatusLabel(): string
     {
+        if ($this->isGooglePublished()) {
+            return 'Published';
+        }
+
         return match ($this->resolvedGenerationSource()) {
             'ai' => 'A',
             'fallback' => 'F',

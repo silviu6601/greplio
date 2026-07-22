@@ -77,26 +77,56 @@ class ReviewReplyDraftResource extends Resource
                     ->state(fn (ReviewReplyDraft $record): string => filled($record->review?->review_text)
                         ? (string) $record->review?->review_text
                         : __('No written review'))
-                    ->limit(80)
+                    ->limit(70)
                     ->tooltip(fn (ReviewReplyDraft $record): string => filled($record->review?->review_text)
                         ? str((string) $record->review?->review_text)->limit(300)->toString()
                         : __('No written review'))
                     ->searchable(),
+                TextColumn::make('review_language_context')
+                    ->label(__('Language'))
+                    ->tooltip(fn (ReviewReplyDraft $record): string => match (true) {
+                        $record->review === null => '',
+                        filled($record->review->original_review_text) && $record->review->original_review_text !== $record->review->review_text => __('Original review: :lang (text used for reply). Google-translated preview shown in Review column.', ['lang' => strtoupper((string) ($record->review->original_language ?: $record->review->provider_review_language ?: '??'))]),
+                        filled($record->review->provider_text_was_translated) && $record->review->provider_text_was_translated => __('Google translated this review. Reply language: :lang', ['lang' => strtoupper((string) ($record->review->reply_language ?: $record->review->original_language ?: 'en'))]),
+                        default => __('Review and reply in: :lang', ['lang' => strtoupper((string) ($record->review->reply_language ?: $record->review->original_language ?: 'en'))]),
+                    })
+                    ->badge()
+                    ->state(fn (ReviewReplyDraft $record): string => match (true) {
+                        $record->review === null => '-',
+                        filled($record->review->original_review_text) && $record->review->original_review_text !== $record->review->review_text => __('Reply: :lang (original)', ['lang' => strtoupper((string) ($record->review->reply_language ?: $record->review->original_language ?: '??'))]),
+                        filled($record->review->provider_text_was_translated) && $record->review->provider_text_was_translated => __('Translated → :lang reply', ['lang' => strtoupper((string) ($record->review->reply_language ?: $record->review->original_language ?: 'en'))]),
+                        default => strtoupper((string) ($record->review->reply_language ?: $record->review->original_language ?: 'en')),
+                    })
+                    ->color(fn (ReviewReplyDraft $record): string => match (true) {
+                        filled($record->review?->original_review_text) && $record->review->original_review_text !== $record->review->review_text => 'warning',
+                        filled($record->review?->provider_text_was_translated) && $record->review->provider_text_was_translated => 'warning',
+                        default => 'gray',
+                    })
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('draft_text')
                     ->label(__('Suggested Reply'))
                     ->tooltip(fn (ReviewReplyDraft $record): string => filled($record->draft_text)
                         ? str((string) $record->draft_text)->limit(300)->toString()
                         : __('No suggested reply available yet.'))
-                    ->state(fn (ReviewReplyDraft $record): string => filled($record->draft_text) ? (string) $record->draft_text : '')
+                    ->state(fn (ReviewReplyDraft $record): string => $record->isGooglePublished()
+                        ? (string) $record->customerFacingSuggestedReply()
+                        : (filled($record->draft_text) ? (string) $record->draft_text : ''))
                     ->limit(100)
                     ->searchable(),
                 TextColumn::make('generation_source_label')
                     ->label(__('Reply Source'))
                     ->badge()
-                    ->formatStateUsing(fn (ReviewReplyDraft $record): string => $record->generation_source_label)
+                    ->formatStateUsing(fn (ReviewReplyDraft $record): string => match ($record->resolvedGenerationSource()) {
+                        'ai' => 'A.I.',
+                        'fallback' => filled($record->review?->review_text) ? 'Fallback' : 'Template',
+                        'manual' => 'Manual',
+                        default => 'Legacy',
+                    })
                     ->tooltip(fn (ReviewReplyDraft $record): string => match ($record->resolvedGenerationSource()) {
                         'ai' => __('AI-generated reply that passed quality checks.'),
-                        'fallback' => __('Fallback used after AI output failed quality checks.'),
+                        'fallback' => filled($record->review?->review_text)
+                            ? __('Fallback used after AI output failed quality checks.')
+                            : __('Rating-only template — no AI generation needed for reviews without text.'),
                         'manual' => __('Manually edited or created reply.'),
                         'unknown' => __('Legacy or unknown generation source.'),
                         default => '',
@@ -111,14 +141,18 @@ class ReviewReplyDraftResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('reply_status_label')
                     ->label(__('Reply Status'))
-                    ->tooltip(fn (ReviewReplyDraft $record): string => $record->isGooglePublished()
-                        ? __('Google owner reply already published. Greplio suggestion is a local draft for reference only.')
-                        : __('Local AI draft suggestion status.'))
+                    ->tooltip(fn (ReviewReplyDraft $record): string => match (true) {
+                        $record->isGooglePublished() => __('Google owner reply is already live. The Greplio draft below is a diagnostic copy only.'),
+                        $record->resolvedGenerationSource() === 'fallback' && filled($record->review?->review_text) => __('Fallback reply — AI output did not pass quality checks.'),
+                        $record->resolvedGenerationSource() === 'fallback' => __('Rating-only template — no AI generation needed for reviews without text.'),
+                        default => __('AI-generated reply suggestion ready for review.'),
+                    })
                     ->badge()
-                    ->color(fn (ReviewReplyDraft $record): string => $record->isGooglePublished() ? 'success' : match ($record->resolvedGenerationSource()) {
-                        'ai' => 'success',
-                        'fallback' => 'warning',
-                        'manual' => 'info',
+                    ->color(fn (ReviewReplyDraft $record): string => match (true) {
+                        $record->isGooglePublished() => 'success',
+                        $record->resolvedGenerationSource() === 'ai' => 'success',
+                        $record->resolvedGenerationSource() === 'fallback' => 'warning',
+                        $record->resolvedGenerationSource() === 'manual' => 'info',
                         default => 'gray',
                     })
                     ->state(fn (ReviewReplyDraft $record): string => $record->replyStatusLabel())
