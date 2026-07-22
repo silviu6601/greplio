@@ -1,0 +1,637 @@
+===== GREPLIO FINAL LIVE AI REVIEW MANAGEMENT REGEN START 2026-07-22T19:24:47+03:00 =====
+model: gpt-5.6-terra
+reasoning_effort: high
+max_output_tokens: null
+google_api_calls: 0
+DANGER: overwriting all local Greplio review reply suggestions for tenant 2.
+This command does not publish to Google and does not update any public Google reply.
+Dry-run provider calls: n/a
+dry_run_provider_calls=n/a
+Live provider calls: yes
+google_api_calls: 0
+Review 73 overwritten: Kiki, we’re sorry your visit felt crowded and impersonal. While we’re glad you enjoyed the rooftop views, we regret that -> Kiki, we’re sorry to hear we missed the mark. While we’re glad you enjoyed the rooftop views, we regret that the atmosph | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 74 overwritten: Lamentamos mucho la experiencia que tuvo. La actitud del personal y la forma en que se gestionó su consulta sobre el acc -> Lamentamos mucho la experiencia que tuvo, Emilio. Lo que describe sobre la actitud del personal y la falta de atención n | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 75 overwritten: We're grateful for the five-star rating. -> We're grateful for the five-star rating. | fallback -> fallback | provider_attempted=yes | provider_succeeded=no | fallback_reason=openai_rating_only_invented_details | old_status=pending_review
+Review 76 overwritten: Güzel ve samimi atmosferimizi beğenmenize çok sevindik. Değerli yorumunuz için teşekkür ederiz; sizi tekrar ağırlamayı d -> Güzel ve samimi atmosferimizi beğenmenize çok sevindik. Değerli yorumunuz için teşekkür ederiz, sizi tekrar ağırlamayı d | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 77 overwritten: Thanks for your rating. We'd welcome any additional details that could help us understand what happened. -> Thanks for your rating. We'd welcome any additional details that could help us understand what happened. | fallback -> fallback | provider_attempted=yes | provider_succeeded=no | fallback_reason=openai_rating_only_invented_details | old_status=needs_approval
+Review 78 overwritten: Thank you for leaving a rating. We would value the chance to learn more. -> Thank you for leaving a rating. We would value the chance to learn more. | fallback -> fallback | provider_attempted=yes | provider_succeeded=no | fallback_reason=openai_rating_only_invented_details | old_status=needs_approval
+Review 79 overwritten: Thank you for the rating. If you're open to sharing more, we'd appreciate the chance to understand what happened. -> Thank you for the rating. If you're open to sharing more, we'd appreciate the chance to understand what happened. | fallback -> fallback | provider_attempted=yes | provider_succeeded=no | fallback_reason=openai_rating_only_invented_details | old_status=needs_approval
+Review 80 overwritten: We appreciate the rating. If you'd like to add more context, we'd be glad to understand it better. -> We’re sorry to see your 1-star rating. We’d appreciate the chance to better understand what fell short—please contact ou | fallback -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 81 overwritten: Eddie, thank you for the 5-star rating! We’re so glad you enjoyed the food, service, and atmosphere. We hope to welcome -> Thank you for the 5-star rating, Eddie! We’re so glad you enjoyed the food, service, and atmosphere. We hope to welcome | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 82 overwritten: ¡Gracias por recomendarnos, Angel! Nos alegra mucho que disfrutaras del encanto del lugar tanto de día como de noche y d -> ¡Gracias por tu recomendación, Angel! Nos alegra que hayas disfrutado de la energía del lugar, su encanto y todo lo que | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 83 overwritten: Vă mulțumim pentru aprecierea de 5 stele, Corina! Ne bucurăm că v-a plăcut experiența la Berăria Veche și vă mai așteptă -> Vă mulțumim pentru cele 5 stele, Corina! Ne bucurăm că ați apreciat mâncarea, serviciul și atmosfera. Vă mai așteptăm cu | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 84 overwritten: Vă mulțumim pentru recomandare! Ne bucurăm că v-au plăcut atmosfera și coastele cu cartofi. Vă mai așteptăm cu drag! -> Vă mulțumim pentru recomandare! Ne bucurăm că v-au plăcut atmosfera și porțiile sățioase. Vă mai așteptăm cu drag la Ber | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 85 overwritten: Thank you for your feedback. We’re delighted you enjoyed the food, and we’re sorry the service did not feel as kind and -> Thank you for your feedback. We’re glad you enjoyed the food, and we’re sorry the service did not feel as kind and promp | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 86 overwritten: Vă mulțumim, Alexandru, pentru apreciere! Ne bucură mult că ați remarcat ospitalitatea echipei noastre și că mâncarea v- -> Vă mulțumim, Alexandru, pentru apreciere! Ne bucurăm că ospitalitatea echipei și mâncarea v-au oferit o experiență atât | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 87 overwritten: Grazie mille, Emilio! Siamo felici che abbia apprezzato il nostro cibo. Saremo lieti di rivederla con piacere alla sua p -> Grazie mille, Emilio! Siamo felici che il cibo ti sia piaciuto. Ti aspettiamo con piacere alla tua prossima visita a Iaș | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 88 overwritten: Thank you, Radu! We’re glad you enjoyed the food and the atmosphere. Hope to welcome you back soon! -> Thank you, Radu! We’re delighted you enjoyed the food and the atmosphere. Hope to welcome you back soon! | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 89 overwritten: Vă mulțumim pentru aprecierea de 5 stele! Ne bucurăm că v-au plăcut mâncarea, serviciul și atmosfera. Vă mai așteptăm cu -> Vă mulțumim pentru aprecierea de 5 stele! Ne bucurăm că v-au plăcut mâncarea, serviciul și atmosfera. Vă mai așteptăm cu | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 90 overwritten: Vă mulțumim pentru cele 5 stele! Ne bucurăm că v-ați simțit bine la Berăria Veche și vă mai așteptăm cu drag. -> Vă mulțumim pentru cele 5 stele! Ne bucurăm că ați avut o experiență plăcută la Berăria Veche și vă așteptăm cu drag să | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 91 overwritten: Vă mulțumim pentru cuvintele frumoase! Ne bucurăm că ați apreciat atmosfera liniștită și servirea promptă. Vă mai aștept -> Vă mulțumim pentru apreciere! Ne bucurăm că ați găsit la Berăria Veche o atmosferă liniștită, servire promptă și amabilă | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 92 overwritten: Vă mulțumim pentru apreciere, Constantin! Ne bucurăm mult că ne-ați acordat 5 stele și vă mai așteptăm cu drag. -> Vă mulțumim pentru apreciere, Constantin! Ne bucurăm că ne-ați acordat 5 stele. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 93 overwritten: Ne pare sincer rău că experiența dumneavoastră nu a fost la nivelul așteptărilor. Vă rugăm să contactați direct echipa n -> Ne pare rău că experiența dumneavoastră nu s-a ridicat la nivelul așteptărilor. Vă rugăm să contactați direct echipa noa | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 94 overwritten: Vă mulțumim pentru aprecierea de 5 stele! Ne bucură să știm că serviciul și atmosfera v-au plăcut. Vă așteptăm cu drag s -> Vă mulțumim pentru cele 5 stele! Ne bucurăm că v-au plăcut serviciul și atmosfera de la La Umbreluțe. Vă mai așteptăm cu | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 95 overwritten: Ne pare rău pentru experiența descrisă. Modul în care ați perceput interacțiunea nu corespunde standardelor pe care ni l -> Ne pare sincer rău pentru experiența neplăcută descrisă. Atitudinea și modul de servire menționate nu reflectă standarde | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 96 overwritten: Ne pare sincer rău că experiența dumneavoastră a fost atât de neplăcută. Luăm în serios observațiile despre servire, ati -> Ne pare sincer rău că experiența dumneavoastră a fost atât de neplăcută. Luăm în serios observațiile legate de servire, | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 97 overwritten: Vă mulțumim pentru evaluarea excelentă! Ne bucurăm că mâncarea, servirea și atmosfera v-au oferit o experiență plăcută. -> Vă mulțumim pentru aprecierea de 5 stele! Ne bucurăm că v-au plăcut experiența, preparatele și atmosfera de la La Umbrel | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 98 overwritten: Vă mulțumim pentru feedback. Ne pare rău că selecția de bere nu a fost pe măsura așteptărilor dumneavoastră. Apreciem ob -> Vă mulțumim pentru feedback. Ne pare rău că selecția de bere nu a fost pe măsura așteptărilor dumneavoastră. Apreciem ob | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 99 overwritten: Vă mulțumim pentru apreciere! Ne bucurăm că personalul nostru v-a lăsat o impresie atât de plăcută. Vă mai așteptăm cu d -> Vă mulțumim pentru apreciere, Eduard! Ne bucurăm că ați întâlnit un personal atât de drăguț. Vă mai așteptăm cu drag! | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 100 overwritten: Vă mulțumim pentru evaluarea de 5 stele, Mihai! Ne bucurăm mult de aprecierea dumneavoastră. -> Vă mulțumim pentru apreciere, Mihai! Ne bucură mult să primim cele 5 stele. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 101 overwritten: Vă mulțumim pentru apreciere, Ioan! Ne bucură mult ratingul oferit și vă mai așteptăm cu drag. -> Vă mulțumim, Ioan, pentru aprecierea de 5 stele! Ne bucură mult susținerea dumneavoastră și vă așteptăm cu drag oricând. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 102 overwritten: Vă mulțumim pentru evaluarea de 5 stele! Ne bucurăm că ne-ați ales și vă mai așteptăm cu drag. -> Vă mulțumim pentru apreciere! Ne bucurăm că ne-ați acordat 5 stele și vă mai așteptăm cu drag. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 103 overwritten: Vă mulțumim pentru apreciere, Ramona! Ne bucurăm că experiența dumneavoastră a fost una plăcută și sperăm să reveniți cu -> Vă mulțumim pentru apreciere, Ramona! Ne bucurăm că experiența dumneavoastră a fost una plăcută și sperăm să reveniți cu | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 104: Local record overwritten only; Google public reply was not changed.
+Review 104 overwritten: Vă mulțumim pentru apreciere! Ne bucurăm că v-au plăcut mâncarea și servirea. Vă mai așteptăm cu drag! -> Vă mulțumim pentru apreciere! Ne bucurăm că v-au plăcut mâncarea și servirea. Vă mai așteptăm cu drag! | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 105 overwritten: Vă mulțumim pentru apreciere! Ne bucurăm că v-au plăcut mâncarea, servirea și atmosfera. Vă mai așteptăm cu drag la Beră -> Vă mulțumim pentru apreciere! Ne bucurăm că v-au plăcut preparatele, serviciul și atmosfera de la Berăria Veche. Vă mai | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 106: Local record overwritten only; Google public reply was not changed.
+Review 106 overwritten: Thank you, Anthony! We’re glad Melly A could come through with that last-minute beer. We appreciate the great feedback! -> Thank you, Anthony! We’re glad Melly A could come through for you. We appreciate the great feedback on the food, service | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 107: Local record overwritten only; Google public reply was not changed.
+Review 107 overwritten: Thank you for the five-star rating, Lucas! We’re delighted you enjoyed the food, service, and atmosphere, and we hope to -> Thank you, Lucas, for the five-star rating! We’re delighted you enjoyed the food, service, and atmosphere, and we hope t | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 108: Local record overwritten only; Google public reply was not changed.
+Review 108 overwritten: Ariderson, thank you for the wonderful feedback! We’re so glad Chris’s attentive service and drink recommendations, alon -> Ariderson, thank you for the wonderful feedback! We’re so glad Chris and Avy helped make your visit especially enjoyable | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 109: Local record overwritten only; Google public reply was not changed.
+Review 109 overwritten: John, thank you for the 5-star rating. We truly appreciate your support and hope to welcome you back soon. -> Thank you for the 5-star rating, John! We truly appreciate your support and hope to welcome you back again soon. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 110: Local record overwritten only; Google public reply was not changed.
+Review 110 overwritten: Thank you for the lovely review! We’re so glad you enjoyed the Manhattan skyline and had a great Saturday night with us. -> Thank you for the wonderful review! We’re glad you enjoyed the Manhattan skyline and still found room to make the most o | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 111: Local record overwritten only; Google public reply was not changed.
+Review 111 overwritten: Ashree, we’re sorry your birthday eve experience fell short. While we’re glad you enjoyed the views and atmosphere, the -> Ashree, we’re sorry your birthday eve did not receive the care and service it deserved. While we’re glad you enjoyed the | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 112: Local record overwritten only; Google public reply was not changed.
+Review 112 overwritten: Thank you for the 4-star rating, Angel. We appreciate your support and hope to welcome you again soon. -> Thank you, Angel, for the 4-star rating. We appreciate your support and hope to welcome you back soon. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 113: Local record overwritten only; Google public reply was not changed.
+Review 113 overwritten: Thank you, Yaz! We’re so glad you enjoyed the service and that Rachel made such a great impression. We look forward to w -> Thank you, Yaz! We’re so glad Rachel made your dinner experience memorable. We truly appreciate the kind words about the | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 114: Local record overwritten only; Google public reply was not changed.
+Review 114 overwritten: Thank you, Anna, for the five-star rating. We’re delighted you enjoyed the food, service, and atmosphere at RoofTop at E -> Thank you, Anna, for the wonderful 5-star rating! We’re delighted you enjoyed the food, service, and atmosphere, and we | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 115: Local record overwritten only; Google public reply was not changed.
+Review 115 overwritten: Racquel, thank you for the thoughtful feedback. We’re so glad your family enjoyed the stunning views, Lemon Pepper Wings -> Thank you for sharing such thoughtful feedback, Racquel. We’re delighted your family enjoyed the stunning views, present | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 116: Local record overwritten only; Google public reply was not changed.
+Review 116 overwritten: Thank you for the 5-star rating, Danny! We truly appreciate your support and hope to welcome you back soon. -> Thank you for the 5-star rating, Danny! We truly appreciate your support. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 117: Local record overwritten only; Google public reply was not changed.
+Review 117 overwritten: Thank you, Victoria! We’re so glad you loved the views, food, and photo-worthy atmosphere. We appreciate your kind words -> Thank you, Victoria! We’re so glad you loved the views, food, and photo-worthy atmosphere. We hope to welcome you back s | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 118: Local record overwritten only; Google public reply was not changed.
+Review 118 overwritten: Chhandak, we’re sorry to hear your experience fell so far short of expectations. While we’re glad you enjoyed the view, -> Chhandak, we’re sorry to hear that your visit fell so far short of expectations. While we’re glad you enjoyed the view, | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 119 overwritten: Thank you for the wonderful review, Lin! We’re so glad you enjoyed the skyline views, outdoor atmosphere, inventive drin -> Thank you, Lin Jia! We’re so glad you enjoyed the skyline views, chic setting, inventive drinks, and crispy calamari. It | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 120 overwritten: Vă mulțumim pentru apreciere, Mihai! Ne bucurăm că ne-ați acordat 5 stele. -> Vă mulțumim pentru apreciere, Mihai! Ne bucurăm să primim cele 5 stele. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 121 overwritten: Vă mulțumim pentru cele 5 stele, Ana-Maria! Ne bucurăm mult de aprecierea dumneavoastră și vă mai așteptăm cu drag. -> Vă mulțumim pentru apreciere, Ana-Maria! Ne bucurăm mult că ne-ați acordat 5 stele. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 122 overwritten: Vă mulțumim pentru apreciere! Ne bucurăm că v-au plăcut mâncarea, prețurile și servirea. Vă mai așteptăm cu drag la Beră -> Vă mulțumim pentru apreciere, Ana Maria! Ne bucurăm că v-au plăcut mâncarea, prețurile și servirea. Vă mai așteptăm cu d | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 123: Local record overwritten only; Google public reply was not changed.
+Review 123 overwritten: Noelia, we’re sorry your visit fell short of expectations. We understand how important the city view is to the experienc -> Noelia, we’re sorry your visit fell short of expectations. We understand how important the view is to the experience, an | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 124: Local record overwritten only; Google public reply was not changed.
+Review 124 overwritten: Lamentamos profundamente que su celebración se haya visto afectada por la falta de comunicación y el servicio recibido. -> Lamentamos sinceramente que su celebración no haya recibido la atención ni el servicio que esperaba. Agradecemos que des | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 125: Local record overwritten only; Google public reply was not changed.
+Review 125 overwritten: Lamentamos mucho que su celebración haya sido tan decepcionante. Lo que describe sobre la atención, los tiempos de esper -> Lamentamos mucho que la celebración haya sido tan decepcionante. Entendemos su frustración por las demoras, los pedidos | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 126: Local record overwritten only; Google public reply was not changed.
+Review 126 overwritten: Lamentamos mucho que su experiencia haya sido tan decepcionante. La atención que describe no refleja el nivel de servici -> Lamentamos mucho que su experiencia haya sido tan decepcionante. Tomamos muy en serio sus comentarios sobre la atención | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 127: Local record overwritten only; Google public reply was not changed.
+Review 127 overwritten: We’re very sorry to hear about your experience, especially with a large group and a reservation. The delays, rushed orde -> We’re very sorry to hear about your experience, especially with a large group and a reservation. The delays, rushed orde | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 128: Local record overwritten only; Google public reply was not changed.
+Review 128 overwritten: David, thank you for taking the time to share this. We’re so glad you enjoyed the flatbread, the skyline views, and the -> David, thank you for sharing such a thoughtful review. We’re so glad you enjoyed the flatbread, the skyline views, and t | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 129: Local record overwritten only; Google public reply was not changed.
+Review 129 overwritten: Thank you for the 5-star rating, Rafy! We truly appreciate your support. -> Thank you for the 5-star rating, Rafy! We truly appreciate your support. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 130 overwritten: Vă mulțumim pentru recomandarea sinceră și pentru aprecierea mâncării tradiționale! Ne bucurăm mult că v-au plăcut și se -> Vă mulțumim pentru recomandare și pentru aprecierile frumoase! Ne bucurăm tare mult că mâncarea tradițională, serviciul | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 131: Local record overwritten only; Google public reply was not changed.
+Review 131 overwritten: Mariam, we’re very sorry for the frustration and difficulty reaching us. We understand how concerning this is, especiall -> Mariam, we’re very sorry for the frustration and difficulty reaching us regarding your reservation. This is not the leve | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 135 overwritten: Vă mulțumim pentru apreciere! Ne bucurăm mult că v-au plăcut atmosfera, echipa și varietatea din meniu. Vă mai așteptăm -> Vă mulțumim pentru apreciere! Ne bucurăm că v-au plăcut atmosfera, personalul și varietatea din meniu. Vă mai așteptăm c | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 136 overwritten: Vă mulțumim pentru cele 5 stele! Ne bucurăm că experiența dumneavoastră la cină a fost una plăcută și vă mai așteptăm cu -> Vă mulțumim pentru cele 5 stele! Ne bucurăm că experiența dumneavoastră la Berăria Veche a fost una plăcută. Vă mai aște | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 137: Local record overwritten only; Google public reply was not changed.
+Review 137 overwritten: We’re sorry your 4th of July experience fell short. We understand how frustrating it is to feel unclear about cover char -> We’re sorry your Fourth of July experience fell short. We understand your concerns about the cover charge, crowding, and | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 138 overwritten: Mark, we’re sorry for the confusion and frustration around the July 4th admission policy. The information should have be -> Mark, we’re sorry for the confusion and frustration around the July 4 admission information. We understand how disappoin | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 139: Local record overwritten only; Google public reply was not changed.
+Review 139 overwritten: Nicolas, thank you for the wonderful recommendation. We’re delighted you had an unforgettable dinner and enjoyed the ele -> Thank you, Nicolas! We’re delighted you had such an unforgettable dinner and enjoyed the elegant atmosphere and spectacu | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 140: Local record overwritten only; Google public reply was not changed.
+Review 140 overwritten: Joyce, thank you for your wonderful words. We’re so glad Tymeka and Avy could help make your daughter’s birthday and Fou -> Joyce, thank you for sharing this wonderful feedback. We’re so glad Tymeka and Avy could help make your daughter’s birth | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 141: Local record overwritten only; Google public reply was not changed.
+Review 141 overwritten: Thank you for the 4 stars. We're happy the food, service, and atmosphere were to your liking. -> Thank you for the 4-star rating. We're glad the food, service, and atmosphere stood out. | fallback -> fallback | provider_attempted=yes | provider_succeeded=no | fallback_reason=openai_rating_only_invented_details | old_status=pending_review
+Review 142: Local record overwritten only; Google public reply was not changed.
+Review 142 overwritten: Jerome, thank you for the detailed feedback! We’re thrilled you enjoyed the skyline views, DJ atmosphere, food, and atte -> Jerome, thank you for the detailed review! We’re thrilled you enjoyed the skyline views, lively DJ atmosphere, food, and | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 143: Local record overwritten only; Google public reply was not changed.
+Review 143 overwritten: Benjamin, we’re sorry to hear your dinner experience fell so far short. We understand how frustrating slow service and a -> Benjamin, we’re sorry your dinner fell so far short of expectations. The service and atmosphere you describe are not wha | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 144: Local record overwritten only; Google public reply was not changed.
+Review 144 overwritten: Thank you, Shams! We’re so glad you had such a great evening and enjoyed both the food and service. We hope to welcome y -> Thank you, Shams! We’re so glad you had such a great evening and enjoyed both the food and service. We look forward to w | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 145: Local record overwritten only; Google public reply was not changed.
+Review 145 overwritten: Kevin, we’re very sorry for your experience on July 4. The wait, lack of clear communication, and uncertainty around you -> Kevin, we’re sorry for the experience you had on July 4. The wait, confusion around your reservation, and lack of clear | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 146: Local record overwritten only; Google public reply was not changed.
+Review 146 overwritten: Chad, we’re sorry to hear about the long wait despite your reservation. This is not the experience we want for our guest -> Chad, we’re sorry to hear your reservation was not honored and for the long wait. This is not the experience we aim to p | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 147: Local record overwritten only; Google public reply was not changed.
+Review 147 overwritten: Stephanie, we’re truly sorry that a place tied to so many special memories became such a disappointing experience on the -> Stephanie, we’re truly sorry that your Fourth of July experience fell so far short of the celebrations you’ve enjoyed wi | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 148: Local record overwritten only; Google public reply was not changed.
+Review 148 overwritten: Roger & Nicole, we’re very sorry your Fourth of July visit was so frustrating. We understand how disappointing it must h -> Roger & Nicole, we’re truly sorry for the frustrating experience you had on the 4th of July. We understand how disappoin | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 149: Local record overwritten only; Google public reply was not changed.
+Review 149 overwritten: Vic, we’re very sorry to hear about your experience. This is not the level of organization, service, or hospitality we a -> Vic, we’re very sorry to hear about your experience at our 4th of July event. This is not the level of organization, ser | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 150 overwritten: Vă mulțumim pentru cele 5 stele, Alexandru! Ne bucurăm de aprecierea dumneavoastră și vă mai așteptăm cu drag. -> Vă mulțumim pentru apreciere, Alexandru! Ne bucurăm că ne-ați acordat 5 stele și vă mai așteptăm cu drag. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 151 overwritten: Vă mulțumim pentru evaluare, Raluca. Ne-ar plăcea să vă oferim o experiență mai bună data viitoare. -> Vă mulțumim pentru evaluare, Raluca. Apreciem feedbackul dumneavoastră și sperăm să vă oferim o experiență mai bună data | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 152: Local record overwritten only; Google public reply was not changed.
+Review 152 overwritten: Thank you for sharing your feedback, Caroline. We’re glad you enjoyed the view, atmosphere, drinks, and appetizers, but -> Caroline, thank you for sharing your feedback. We’re glad you enjoyed the view, atmosphere, and drinks, but we’re sorry | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 153: Local record overwritten only; Google public reply was not changed.
+Review 153 overwritten: Agradecemos pela avaliação e pelo bom humor! Ficamos felizes que tenha gostado da experiência conosco. -> Agradecemos a sua avaliação e o bom humor! Ficamos muito felizes por saber que tudo foi perfeito. Esperamos recebê-lo no | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 154: Local record overwritten only; Google public reply was not changed.
+Review 154 overwritten: Daytona, we’re sorry for the frustration and disappointment you experienced. We understand how upsetting the lack of cle -> Daytona, we’re sorry your reservation experience was so frustrating. This is not the level of organization or service we | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 155: Local record overwritten only; Google public reply was not changed.
+Review 155 overwritten: Tiffany, we’re sorry the 4th of July event did not meet your expectations. We appreciate your kind words about the venue -> Tiffany, we’re sorry the 4th of July event fell short of expectations. We appreciate your feedback about the entry delay | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 156: Local record overwritten only; Google public reply was not changed.
+Review 156 overwritten: Sunny, we’re truly sorry for the frustrating experience you had. The lack of organization, communication, and clear chec -> Sunny, we’re truly sorry for the disorganized experience you described. Guests with reservations should have received cl | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 157: Local record overwritten only; Google public reply was not changed.
+Review 157 overwritten: Kelly, we’re very sorry to hear about your experience. This is not the level of service or atmosphere we aim to provide, -> Kelly, we’re truly sorry to hear about your experience. This is not the level of organization, communication, or hospita | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 158: Local record overwritten only; Google public reply was not changed.
+Review 158 overwritten: Johnson, thank you for the fantastic review! We’re so glad you enjoyed the panoramic NYC skyline views, lively DJ atmosp -> Johnson, thank you for the wonderful review! We’re thrilled you enjoyed the panoramic NYC skyline views, lively DJ atmos | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 159: Local record overwritten only; Google public reply was not changed.
+Review 159 overwritten: Thank you for the 5-star rating, Gina! We truly appreciate your support and hope to welcome you back soon. -> We're grateful for the five-star rating. | ai -> fallback | provider_attempted=yes | provider_succeeded=no | fallback_reason=openai_rating_only_invented_details | old_status=pending_review
+Review 160: Local record overwritten only; Google public reply was not changed.
+Review 160 overwritten: Agradecemos pelo seu feedback, Marco. Lamentamos que o atendimento não tenha sido tão atencioso quanto deveria. Vamos le -> Marco, agradecemos o seu feedback. Lamentamos que o atendimento não tenha sido tão atencioso quanto deveria. Vamos levar | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 161: Local record overwritten only; Google public reply was not changed.
+Review 161 overwritten: Thank you for the 5-star rating, Roki! We’re so glad you enjoyed your evening with us and hope to welcome you back soon. -> Thank you for the five-star rating—we truly appreciate it. | ai -> fallback | provider_attempted=yes | provider_succeeded=no | fallback_reason=openai_rating_only_invented_details | old_status=pending_review
+Review 162: Local record overwritten only; Google public reply was not changed.
+Review 162 overwritten: Thank you for the five-star rating, Ruth. We truly appreciate your support and hope to welcome you back again soon. -> Thank you for the five-star rating, Ruth! We truly appreciate your support. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 163: Local record overwritten only; Google public reply was not changed.
+Review 163 overwritten: Thank you for the 5-star rating, Varun. We truly appreciate your support and hope to welcome you back again soon. -> Thank you for the 5-star rating, Varun! We truly appreciate your support and hope to welcome you back soon. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 164 overwritten: Thank you for the wonderful recommendation! We’re so glad you enjoyed the views, relaxed atmosphere, music, and cocktail -> Thank you for the wonderful recommendation! We’re so glad you enjoyed the views, relaxed atmosphere, music, and cocktail | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 165 overwritten: Thank you for the 4-star rating! We’re glad you enjoyed your time with us and hope to welcome you back to Rooftop Bars N -> Thank you for the 4-star rating! We’re glad you enjoyed your time with us and hope to welcome you back to Rooftop Bars N | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 166: Local record overwritten only; Google public reply was not changed.
+Review 166 overwritten: Thank you, Keyshla, for the five-star rating! We’re delighted you enjoyed the food, service, and atmosphere during your -> Thank you for the 5-star rating, Keyshla! We’re delighted you enjoyed your dinner, along with the food, service, and atm | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 167 overwritten: Merci Nadia ! Nous sommes ravis que la vue sur l’Empire State Building et les cocktails vous aient plu. Au plaisir de vo -> Merci Nadia ! Nous sommes ravis que la vue sur l’Empire State Building et les cocktails vous aient plu. Au plaisir de vo | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 168 overwritten: Thank you, Ovidiu! We’re glad you enjoyed the food and professional service. We hope to welcome you back soon! -> Thank you, Ovidiu! We’re glad you enjoyed the food and found the service professional. We hope to welcome you back soon! | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 169 overwritten: Ne bucurăm că ați găsit la noi un loc de relaxare. Vă mulțumim pentru apreciere și vă mai așteptăm cu drag! -> Ne bucurăm că ați găsit la noi un loc de relaxare. Vă mulțumim pentru apreciere și vă mai așteptăm cu drag! | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 170 overwritten: Vă mulțumim pentru evaluare, Ciprian. Ne dorim ca fiecare experiență să fie cât mai plăcută și sperăm să ne mai oferiți -> Vă mulțumim pentru evaluare, Ciprian. Ne-ar plăcea să aflăm ce am putea îmbunătăți pentru a vă oferi o experiență mai bu | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 171 overwritten: Vă mulțumim pentru cele 5 stele! Ne bucurăm că v-au plăcut mâncarea, serviciul și atmosfera. Vă mai așteptăm cu drag! -> Vă mulțumim pentru apreciere! Ne bucurăm că v-au plăcut mâncarea, serviciul și atmosfera. Vă mai așteptăm cu drag! | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 172 overwritten: Thank you for the wonderful 5-star rating, Katherine! We’re delighted you enjoyed the food, service, and atmosphere. We -> Thank you for the 5-star rating, Katherine! We’re delighted you enjoyed the food, service, and atmosphere. We hope to we | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 173: Local record overwritten only; Google public reply was not changed.
+Review 173 overwritten: Thank you for your feedback. We’re glad you enjoyed the view and atmosphere, and we appreciate your comments about the s -> Thank you for your feedback. We’re glad you enjoyed the view and atmosphere, and we appreciate your comments about the s | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 174: Local record overwritten only; Google public reply was not changed.
+Review 174 overwritten: Thank you for the 5-star rating! We’re glad you enjoyed your dinner with us and hope to welcome you back soon. -> Thank you for the 5-star rating! We’re delighted you enjoyed your dinner at RoofTop at Exchange Place and hope to welcom | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 175: Local record overwritten only; Google public reply was not changed.
+Review 175 overwritten: Thank you for the 5-star rating, Shirley! We’re glad you enjoyed your lunch with us and hope to welcome you back soon. -> Thank you for the 5-star rating, Shirley! We’re so glad you enjoyed your lunch with us and hope to welcome you back soon | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 176: Local record overwritten only; Google public reply was not changed.
+Review 176 overwritten: Ruth, we’re sorry to hear this and understand why the situation left a disappointing impression. Guests should always fe -> Ruth, we’re sorry to hear this. We understand how disappointing it is when a situation leaves guests feeling uncomfortab | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 177: Local record overwritten only; Google public reply was not changed.
+Review 177 overwritten: Yolkis, we’re very sorry to hear about your experience. Guests should never feel rushed or unwelcome while enjoying thei -> Yolkis, we’re very sorry your evening left you feeling rushed and unwelcome. That is not the experience we want for any | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 178: Local record overwritten only; Google public reply was not changed.
+Review 178 overwritten: We’re sorry to hear this left you feeling uncomfortable. We understand how important it is for guests to feel welcomed a -> We’re sorry to hear that your experience felt uncomfortable. We understand how important it is for guests to feel welcom | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 179: Local record overwritten only; Google public reply was not changed.
+Review 179 overwritten: We’re very sorry your anniversary dinner left you feeling rushed and unwelcome. Being asked to give up your table is not -> We’re sorry to hear about your experience, especially on what should have been a special anniversary dinner. Being asked | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 180: Local record overwritten only; Google public reply was not changed.
+Review 180 overwritten: Nancy, we’re very sorry to hear this. A celebration should feel special and welcoming, and we regret that the experience -> Nancy, we’re sorry to hear this was your experience, especially during a celebration. This is not the level of service w | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 181: Local record overwritten only; Google public reply was not changed.
+Review 181 overwritten: Maye, we’re very sorry to hear this. Guests should never feel displaced, especially during an important celebration. Ple -> We’re very sorry this happened, Maye. Guests should never feel rushed or displaced during a special occasion. Please con | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 182: Local record overwritten only; Google public reply was not changed.
+Review 182 overwritten: We’re very sorry to hear this. An anniversary should feel special and comfortable, and we regret that this was not the c -> We’re very sorry to hear this anniversary visit resulted in an uncomfortable experience. This is not the kind of atmosph | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 183: Local record overwritten only; Google public reply was not changed.
+Review 183 overwritten: Grazie Cesario per la splendida recensione! Siamo felici che abbia apprezzato la cucina, il nostro rooftop e la vista mo -> Grazie mille per la splendida recensione! Siamo felici che abbiate apprezzato la cucina, l’atmosfera e la vista mozzafia | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 184: Local record overwritten only; Google public reply was not changed.
+Review 184 overwritten: Yas, thank you for sharing this honest feedback. We’re glad you enjoyed the view and atmosphere, but we’re sorry the ser -> Yas, thank you for sharing your feedback. We’re sorry your experience did not live up to the expectations you and your f | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 185: Local record overwritten only; Google public reply was not changed.
+Review 185 overwritten: Thank you, Marian. We’re glad you enjoyed the amazing views and atmosphere on our terrace. We appreciate your honest fee -> Thank you, Marian! We’re glad you enjoyed the amazing views and terrace atmosphere. We appreciate your feedback on the f | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 186: Local record overwritten only; Google public reply was not changed.
+Review 186 overwritten: Thank you for the 5-star rating, Romeo! We truly appreciate your support and hope to welcome you again soon. -> Thank you for the 5-star rating, Romeo! We truly appreciate your support and hope to welcome you again soon. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 187: Local record overwritten only; Google public reply was not changed.
+Review 187 overwritten: Thanks for taking the time to rate us. We would love to learn more. -> Thanks for taking the time to rate us. We would love to learn more. | fallback -> fallback | provider_attempted=yes | provider_succeeded=no | fallback_reason=openai_rating_only_invented_details | old_status=needs_approval
+Review 191 overwritten: Vă mulțumim pentru recomandare! Ne bucurăm că v-a plăcut atmosfera și amabilitatea colegei noastre. Vă mai așteptăm cu d -> Vă mulțumim pentru recomandare! Ne bucurăm că v-a plăcut atmosfera și amabilitatea colegei noastre. Vă mai așteptăm cu d | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 192 overwritten: Ne pare rău că recomandarea primită nu a corespuns așteptărilor dumneavoastră, mai ales în raport cu numărul de persoane -> Ne pare rău că recomandarea primită nu a corespuns așteptărilor dumneavoastră, mai ales în raport cu numărul de persoane | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 193: Local record overwritten only; Google public reply was not changed.
+Review 193 overwritten: Elsa, thank you for the wonderful review! We’re so glad you enjoyed the dinner, views, and atmosphere. Cristina will be -> Elsa, thank you for the wonderful review! We’re so glad you enjoyed the dinner, views, and atmosphere. Cristina will be | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 194: Local record overwritten only; Google public reply was not changed.
+Review 194 overwritten: Thank you for the 5-star rating, Karina! We truly appreciate your support and hope to welcome you back again soon. -> Thank you for the 5-star rating, Karina! We truly appreciate your support and hope to welcome you again soon. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 195 overwritten: Thank you, Joseph! We’re glad you enjoyed the city views, atmosphere, inventive drinks, and small plates. It’s great to -> Thank you, Joseph! We’re glad you enjoyed the city views, ambiance, inventive drinks, and small plates. It’s great to he | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 196: Local record overwritten only; Google public reply was not changed.
+Review 196 overwritten: Thank you for the 5-star rating, Rupesh! We’re delighted you enjoyed the atmosphere and appreciate your support. -> Thank you, Rupesh, for the 5-star rating! We’re glad you enjoyed the atmosphere and appreciate your support. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 197: Local record overwritten only; Google public reply was not changed.
+Review 197 overwritten: We're sorry to hear the food fell so far short of expectations, especially during your celebration. We appreciate your f -> We're sorry your celebration meal left you disappointed. We appreciate your feedback and will share it with our team as | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 198 overwritten: Vă mulțumim, George, pentru aprecierea de 5 stele! Ne bucurăm că v-au plăcut mâncarea, servirea și atmosfera. Vă mai așt -> Vă mulțumim pentru cele 5 stele! Ne bucurăm că v-au plăcut preparatele, serviciul și atmosfera. Vă mai așteptăm cu drag | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 199 overwritten: Vă mulțumim pentru cele 5 stele! Ne bucurăm că ați avut o experiență plăcută și vă mai așteptăm cu drag. -> Vă mulțumim pentru apreciere, Elvis! Ne bucurăm că ne-ați acordat 5 stele. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 200: Local record overwritten only; Google public reply was not changed.
+Review 200 overwritten: Thank you for the wonderful review! We’re delighted you enjoyed the elegant atmosphere, breakfast, and peaceful indoor s -> Thank you for the wonderful review! We’re delighted you enjoyed the elegance, food, service, and peaceful atmosphere. | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 201: Local record overwritten only; Google public reply was not changed.
+Review 201 overwritten: Alonso, thank you for the wonderful review! We’re thrilled you enjoyed the skyline views, delicious food, cocktails, and -> Alonso, thank you for the wonderful review! We’re so glad you enjoyed the skyline views, food, cocktails, and atmosphere | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 202: Local record overwritten only; Google public reply was not changed.
+Review 202 overwritten: Thank you for the 5-star rating, Vivek! We’re glad you enjoyed the food and atmosphere, and we appreciate your support. -> Thank you for the 5-star rating, Vivek! We’re so glad you enjoyed the food and atmosphere, and we appreciate your feedba | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+Review 203: Local record overwritten only; Google public reply was not changed.
+Review 203 overwritten: Jennifer, thank you for sharing your feedback. We’re glad you enjoyed the views, but we’re sorry the food and overall di -> Jennifer, thank you for sharing your feedback. We’re glad you enjoyed the views, but we’re sorry the food did not meet e | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=needs_approval
+Review 204 overwritten: Vă mulțumim pentru recomandare și pentru că reveniți la noi! Ne bucurăm că apreciați mâncarea, porțiile generoase și rap -> Vă mulțumim pentru recomandare și pentru că reveniți la noi! Ne bucurăm că apreciați gustul preparatelor, porțiile gener | ai -> ai | provider_attempted=yes | provider_succeeded=yes | fallback_reason=none | old_status=pending_review
+total_considered: 126
+total_overwritten: 126
+ai_saved: 118
+fallback_saved: 8
+blocked: 0
+failed_true_safety_only: 0
+google_api_calls: 0
+policy_refresh_status: live_cached
+estimated_review_count: 126
+
+review_id: 73 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 74 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 75 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 76 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 77 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  insufficient_evidence -> insufficient_evidence category: none -> none
+review_id: 78 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  insufficient_evidence -> insufficient_evidence category: none -> none
+review_id: 79 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  insufficient_evidence -> insufficient_evidence category: none -> none
+review_id: 80 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  insufficient_evidence -> insufficient_evidence category: none -> none
+review_id: 81 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 82 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 83 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 84 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 85 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 86 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 87 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 88 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 89 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 90 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 91 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 92 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 93 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  insufficient_evidence -> insufficient_evidence category: none -> none
+review_id: 94 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 95 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 96 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  needs_human_review -> not_reportable category: none -> none
+review_id: 97 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 98 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 99 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 100 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 101 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 102 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 103 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 104 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 105 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 106 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 107 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 108 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 109 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 110 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 111 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 112 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 113 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 114 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 115 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 116 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 117 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 118 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 119 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 120 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 121 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 122 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 123 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 124 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 125 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 126 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 127 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 128 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 129 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 130 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 131 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 135 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 136 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 137 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 138 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 139 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 140 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 141 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 142 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 143 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 144 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 145 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 146 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 147 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 148 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 149 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 150 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 151 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  insufficient_evidence -> insufficient_evidence category: none -> none
+review_id: 152 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 153 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  needs_human_review -> not_reportable category: none -> none
+review_id: 154 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 155 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 156 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 157 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 158 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 159 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 160 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 161 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 162 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 163 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 164 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 165 analysis_source: deterministic_v1 model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_reportability_network_error
+  not_reportable -> not_reportable category: none -> none
+review_id: 166 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 167 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 168 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 169 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 170 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  insufficient_evidence -> insufficient_evidence category: none -> none
+review_id: 171 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 172 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 173 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 174 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 175 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 176 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 177 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 178 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 179 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 180 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 181 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 182 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 183 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 184 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 185 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 186 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 187 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  insufficient_evidence -> insufficient_evidence category: none -> none
+review_id: 191 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 192 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 193 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 194 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 195 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 196 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 197 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 198 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 199 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 200 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 201 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 202 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 203 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+review_id: 204 analysis_source: openai_v1 model: gpt-5.6-terra fallback_used: no
+  not_reportable -> not_reportable category: none -> none
+total_considered: 126
+total_analyzed: 126
+total_checked: 126
+total_written: 126
+likely_reportable: 0
+possibly_reportable: 0
+human_review: 0
+not_reportable: 118
+needs_review: 8
+invalid_category_normalized: 0
+no_matching_category_count: 126
+policy_cache_status: live_cached
+policy_hash: google-policy:e0d2cb885d3e9fb278de084ef8762ec3eb35418d8cde06078629d12e3fb58337
+model: gpt-5.6-terra
+reasoning_effort: high
+max_output_tokens: null
+external_google_report_calls: 0
+manual_status_preserved: yes
+invalid_categories_cleaned: 0
+internal_evidence_cleaned: 0
+possibly_reportable_downgraded_without_category: 0
+category_gate_rejected: 12
+personal_information_without_private_data: 0
+low_quality_customer_experience: 0
+valid_category_gate_failed: 0
+report_note_after_gate_rejection: 0
+reportable_without_valid_category: 0
+report_note_without_valid_category: 0
+customer_dispute_marked_reportable: 0
+rating_only_marked_reportable: 0
+not_helpful_rating_only: 12
+personal_information_financial_complaint: 0
+=== Risk Alert Triage Regeneration ===
+Business type: bar_pub
+Brand voice loaded: yes
+  Tone: calm-warm-casual-professional
+  Compliance notes: Keep responses factual, respectful, and neutral. Do not incentivize positive reviews.
+Dry run: no
+Force: yes
+Use AI: yes
+
+Estimated alert count: 104
+
+alert_id: 54 review_id: 73 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 55 review_id: 73 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 56 review_id: 73 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 57 review_id: 74 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 58 review_id: 74 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 59 review_id: 74 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 60 review_id: 77 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 61 review_id: 77 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 62 review_id: 77 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 63 review_id: 78 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 64 review_id: 78 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 65 review_id: 78 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 66 review_id: 79 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 67 review_id: 79 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 68 review_id: 79 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 69 review_id: 80 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 70 review_id: 80 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 71 review_id: 80 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 72 review_id: 93 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 73 review_id: 93 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 74 review_id: 93 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 75 review_id: 95 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 76 review_id: 95 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 77 review_id: 95 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 78 review_id: 96 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 79 review_id: 96 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 80 review_id: 96 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 81 review_id: 98 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 82 review_id: 115 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 83 review_id: 118 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 84 review_id: 118 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 85 review_id: 123 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 86 review_id: 124 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 87 review_id: 124 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 88 review_id: 124 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 89 review_id: 125 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 90 review_id: 125 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 91 review_id: 125 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 92 review_id: 126 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 93 review_id: 126 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 94 review_id: 127 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 95 review_id: 127 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 96 review_id: 127 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 97 review_id: 131 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 98 review_id: 131 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 99 review_id: 131 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 100 review_id: 137 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 101 review_id: 137 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 102 review_id: 137 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 103 review_id: 137 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 104 review_id: 138 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 105 review_id: 138 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 106 review_id: 138 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 107 review_id: 143 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 108 review_id: 143 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 109 review_id: 145 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 110 review_id: 145 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 111 review_id: 145 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 112 review_id: 146 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 113 review_id: 146 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 114 review_id: 147 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 115 review_id: 147 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 116 review_id: 147 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 117 review_id: 148 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 118 review_id: 148 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 119 review_id: 148 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 120 review_id: 149 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 121 review_id: 149 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 122 review_id: 149 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 123 review_id: 151 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 124 review_id: 154 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 125 review_id: 154 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 126 review_id: 154 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 127 review_id: 156 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 128 review_id: 156 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 129 review_id: 156 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 130 review_id: 157 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 131 review_id: 157 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 132 review_id: 157 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 133 review_id: 170 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 134 review_id: 173 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 135 review_id: 176 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 136 review_id: 176 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 137 review_id: 177 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 138 review_id: 177 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 139 review_id: 178 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 140 review_id: 178 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 141 review_id: 179 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 142 review_id: 179 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 143 review_id: 180 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 144 review_id: 180 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 145 review_id: 181 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 146 review_id: 181 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 147 review_id: 182 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 148 review_id: 182 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 149 review_id: 184 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 153 review_id: 192 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 154 review_id: 192 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 155 review_id: 192 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 156 review_id: 197 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 157 review_id: 197 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 158 review_id: 203 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 159 review_id: 203 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+alert_id: 160 review_id: 203 triage_source: deterministic_fallback model: gpt-5.6-terra fallback_used: yes fallback_reason: openai_risk_triage_http_400
+Total considered: 104
+Total written: 104
+  Deterministic saved: 0
+  Deterministic fallback saved: 104
+  AI saved: 0
+  Fallback saved: 0
+Skipped (existing): 0
+Skipped (closed): 0
+
+=== Quality Summary ===
+Unique reviews grouped: 43
+Rating-only reviews: 7 (correctly Low rating: 7)
+Generic actions: 0
+Public reply allowed: 0 / blocked: 43
+AI drafts enabled: 0 / disabled: 43
+Stale triage replaced: 0
+Biggest risk breakdown: {"Food\/service risk":5,"Staff\/service risk":7,"Low rating":7,"Low urgency":2,"Service recovery risk":8,"Event operations risk":8,"Reputation risk":6}
+Severity breakdown: {"high":17,"critical":13,"medium":11,"low":2}
+
+Export hint: php artisan greplio:export-risk-alert-triage --tenant=2 --format=jsonl
+===== GREPLIO FINAL LIVE AI REVIEW MANAGEMENT REGEN END 2026-07-22T19:51:19+03:00 =====
