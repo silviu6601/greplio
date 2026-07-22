@@ -37,6 +37,50 @@ class ReviewRiskAlertInfolist
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
+                Section::make(__('Manager Command Center'))
+                    ->schema([
+                        TextEntry::make('playbook_urgency')
+                            ->label(__('Urgency'))
+                            ->state(fn (ReviewRiskAlert $record): string => ReviewRiskAlertResource::urgencyLabel($record->getUrgencyAttribute()))
+                            ->badge()
+                            ->color(fn (ReviewRiskAlert $record): string => ReviewRiskAlertResource::urgencyColor($record->getUrgencyAttribute())),
+                        TextEntry::make('playbook_confidence')
+                            ->label(__('Confidence'))
+                            ->state(fn (ReviewRiskAlert $record): string => ucfirst($record->getConfidenceAttribute()))
+                            ->badge()
+                            ->color(fn (ReviewRiskAlert $record): string => ReviewRiskAlertResource::confidenceColor($record->getConfidenceAttribute())),
+                        TextEntry::make('playbook_team')
+                            ->label(__('Assigned team'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getManagerPlaybookAttribute()['assigned_team_hint'] ?? '-'),
+                        TextEntry::make('playbook_sla')
+                            ->label(__('SLA'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getManagerPlaybookAttribute()['sla'] ?? '-'),
+                        TextEntry::make('playbook_what')
+                            ->label(__('What happened'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getManagerPlaybookAttribute()['what_happened'] ?? '-')
+                            ->columnSpanFull(),
+                        TextEntry::make('playbook_why')
+                            ->label(__('Why it matters'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getManagerPlaybookAttribute()['why_it_matters'] ?? '-')
+                            ->columnSpanFull(),
+                        TextEntry::make('playbook_steps')
+                            ->label(__('Immediate next steps'))
+                            ->state(fn (ReviewRiskAlert $record): string => implode("\n", $record->getManagerPlaybookAttribute()['immediate_next_steps'] ?? []) ?: '-')
+                            ->columnSpanFull(),
+                        TextEntry::make('playbook_evidence')
+                            ->label(__('Evidence to collect'))
+                            ->state(fn (ReviewRiskAlert $record): string => implode("\n", $record->getManagerPlaybookAttribute()['evidence_to_collect'] ?? []) ?: '-')
+                            ->columnSpanFull(),
+                        TextEntry::make('playbook_reply_guidance')
+                            ->label(__('Public reply guidance'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getManagerPlaybookAttribute()['public_reply_guidance'] ?? '-')
+                            ->columnSpanFull(),
+                        TextEntry::make('playbook_do_not')
+                            ->label(__('Do not do'))
+                            ->state(fn (ReviewRiskAlert $record): string => implode("\n", $record->getManagerPlaybookAttribute()['do_not_do'] ?? []) ?: '-')
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2),
                 Section::make(__('Triage Assessment'))
                     ->schema([
                         TextEntry::make('biggest_risk')

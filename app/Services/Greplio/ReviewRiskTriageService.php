@@ -188,6 +188,18 @@ class ReviewRiskTriageService
             $qualityFlags[] = 'forbidden_phrase_in_review';
         }
 
+        // ─── Urgency ────────────────────────────────────────────
+        $urgency = $this->computeUrgency($severity, $biggestRisk, $text);
+
+        // ─── Confidence ─────────────────────────────────────────
+        $confidence = $this->computeConfidence($text, $isRatingOnly, $rating, $biggestRisk);
+
+        // ─── Incident cluster ───────────────────────────────────
+        $cluster = $this->computeIncidentCluster($text, $isRatingOnly, $biggestRisk, $review?->id);
+
+        // ─── Manager playbook ───────────────────────────────────
+        $playbook = $this->buildManagerPlaybook($biggestRisk, $severity, $urgency, $nextStep, $text, $isRatingOnly, $brandVoice, $cluster);
+
         $brandVoiceSnapshot = $brandVoice !== null ? [
             'business_type' => $industry?->industry ?? '',
             'business_type_label' => $this->businessTypeLabel($industry?->industry),
@@ -226,6 +238,10 @@ class ReviewRiskTriageService
             'review_text' => Str::limit($text, 500),
             'rating' => $rating,
             'is_rating_only' => $isRatingOnly,
+            'urgency' => $urgency,
+            'confidence' => $confidence,
+            'incident_cluster' => $cluster,
+            'manager_playbook' => $playbook,
         ];
     }
 
@@ -253,6 +269,262 @@ class ReviewRiskTriageService
         }
 
         return $base;
+    }
+
+    /**
+     * Compute urgency — how quickly a manager should act.
+     */
+    private function computeUrgency(string $severity, string $biggestRisk, string $text): string
+    {
+        $lower = Str::lower($text);
+        $hasViral = Str::contains($lower, 'yolkis') || Str::contains($lower, 'viral') || Str::contains($lower, 'social') || Str::contains($lower, 'pile-on');
+        $hasSafety = Str::contains($lower, 'unsafe') || Str::contains($lower, 'dangerous') || Str::contains($lower, 'injury') || Str::contains($lower, 'discrimination') || Str::contains($lower, 'harassment');
+        $hasLegal = Str::contains($lower, 'scam') || Str::contains($lower, 'fraud') || Str::contains($lower, 'lawsuit') || Str::contains($lower, 'attorney');
+
+        if ($severity === 'critical') {
+            return ($hasSafety || $hasLegal || $hasViral) ? 'immediate' : 'same_day';
+        }
+
+        if ($severity === 'high') {
+            return $hasViral ? 'same_day' : 'within_24h';
+        }
+
+        if ($severity === 'medium') {
+            return 'within_3_days';
+        }
+
+        return 'monitor';
+    }
+
+    /**
+     * Compute confidence — how reliable the risk classification is.
+     */
+    private function computeConfidence(string $text, bool $isRatingOnly, int $rating, string $biggestRisk): string
+    {
+        if ($isRatingOnly) {
+            return 'low';
+        }
+
+        $textLength = mb_strlen(trim($text));
+
+        if ($textLength < 30) {
+            return 'low';
+        }
+
+        $lower = Str::lower($text);
+        $keywordHits = 0;
+
+        foreach (['staff', 'waiter', 'rude', 'manager', 'service', 'food', 'drink', 'reservation', 'refund', 'scam', 'unsafe', 'viral', 'yolkis'] as $kw) {
+            if (Str::contains($lower, $kw)) {
+                $keywordHits++;
+            }
+        }
+
+        if ($textLength >= 100 && $keywordHits >= 3) {
+            return 'high';
+        }
+
+        if ($textLength >= 50 && $keywordHits >= 2) {
+            return 'medium';
+        }
+
+        return 'low';
+    }
+
+    /**
+     * Compute incident cluster — group related risky reviews into themes.
+     *
+     * @return array{key: string, name: string, reason: string}|null
+     */
+    private function computeIncidentCluster(string $text, bool $isRatingOnly, string $biggestRisk, ?int $reviewId): ?array
+    {
+        if ($isRatingOnly || trim($text) === '') {
+            return null;
+        }
+
+        $lower = Str::lower($text);
+
+        $patterns = [
+            ['yolkis', 'cabrera', 'viral', 'social.*proof'],
+            ['overbook', 'reservation', 'double.book', 'did.not.honor', 'cancelled'],
+            ['staff', 'waiter', 'waitress', 'bartender', 'manager', 'rude', 'unprofessional', 'hospitality', 'employee'],
+            ['food', 'drink', 'kitchen', 'meal', 'dinner', 'lunch', 'breakfast', 'cold', 'greasy', 'taste', 'mediocre', 'quality'],
+            ['refund', 'overcharge', 'billing', 'scam', 'fraud', 'false.advertising', 'rip.off', 'paid', 'charged', 'price'],
+            ['rain', 'weather', 'crowd', 'crowded', 'crowding', 'line', 'wait', 'waited', 'waiting', 'hour', 'july', 'firework'],
+            ['unsafe', 'dangerous', 'injury', 'injured', 'sick', 'poisoning', 'clean', 'dirty', 'filthy', 'health'],
+            ['discrimination', 'racist', 'harassment', 'accessibility'],
+        ];
+
+        $names = [
+            'Social/viral incident',
+            'Reservation/booking issue',
+            'Staff/service complaint',
+            'Food/drink quality complaint',
+            'Refund/billing/payment issue',
+            'Event/crowding/wait issue',
+            'Safety/cleanliness concern',
+            'Discrimination/accessibility concern',
+        ];
+
+        foreach ($patterns as $i => $keywords) {
+            foreach ($keywords as $kw) {
+                if (preg_match('/\b'.$kw.'\b/ui', $lower)) {
+                    return [
+                        'key' => 'cluster_'.($i + 1),
+                        'name' => $names[$i],
+                        'reason' => 'Matched keyword: '.$kw,
+                    ];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Build manager playbook with actionable guidance.
+     *
+     * @param  array{key: string, name: string, reason: string}|null  $cluster
+     * @return array<string, mixed>
+     */
+    private function buildManagerPlaybook(string $biggestRisk, string $severity, string $urgency, string $nextStep, string $text, bool $isRatingOnly, ?BrandVoiceSetting $brandVoice, ?array $cluster): array
+    {
+        $lower = Str::lower($text);
+        $textLength = mb_strlen(trim($text));
+
+        // what_happened
+        $whatHappened = $isRatingOnly
+            ? 'Rating-only review with no written text.'
+            : sprintf('Customer left a %s review mentioning %s.', $severity, match ($biggestRisk) {
+                'Service recovery risk' => 'billing/payment/refund concerns',
+                'Event operations risk' => 'reservation or event operations issues',
+                'Compliance concern' => 'safety, discrimination, or legal concerns',
+                'Staff/service risk' => 'staff or service complaints',
+                'Food/service risk' => 'food or drink quality complaints',
+                'Reputation risk' => 'potential brand or social media risks',
+                default => 'a concern',
+            });
+
+        // why_it_matters
+        $whyItMatters = match (true) {
+            Str::contains($lower, 'viral') || Str::contains($lower, 'yolkis') || Str::contains($lower, 'social') => 'Potential viral/social amplification could harm brand reputation.',
+            $severity === 'critical' => 'This issue risks significant brand damage, legal exposure, or customer loss.',
+            $severity === 'high' => 'This complaint could escalate or indicate a pattern.',
+            Str::contains($lower, 'refund') || Str::contains($lower, 'scam') => 'Payment disputes can lead to chargebacks or regulatory issues.',
+            default => 'Negative reviews affect local search ranking and customer trust.',
+        };
+
+        // recommended_owner_action
+        $recommendedOwnerAction = match (true) {
+            Str::contains($lower, 'scam') || Str::contains($lower, 'fraud') || Str::contains($lower, 'lawsuit') => 'legal_or_compliance_review',
+            Str::contains($lower, 'discrimination') || Str::contains($lower, 'racist') || Str::contains($lower, 'harassment') => 'escalate_to_hq',
+            Str::contains($lower, 'viral') || Str::contains($lower, 'yolkis') || $biggestRisk === 'Reputation risk' => 'escalate_to_hq',
+            $severity === 'critical' || $severity === 'high' => 'investigate_with_manager',
+            Str::contains($lower, 'staff') || Str::contains($lower, 'waiter') || Str::contains($lower, 'rude') => 'gather_staff_context',
+            Str::contains($lower, 'food') || Str::contains($lower, 'drink') || Str::contains($lower, 'kitchen') => 'investigate_with_manager',
+            $isRatingOnly => 'monitor_only',
+            default => 'public_reply_recommended',
+        };
+
+        // immediate_next_steps
+        $immediateNextSteps = [];
+
+        if ($recommendedOwnerAction === 'escalate_to_hq' || $recommendedOwnerAction === 'legal_or_compliance_review') {
+            $immediateNextSteps[] = 'Notify senior management or legal/compliance team immediately.';
+            $immediateNextSteps[] = 'Collect all relevant evidence before any public response.';
+            $immediateNextSteps[] = 'Do not engage publicly until reviewed by leadership.';
+        } elseif ($recommendedOwnerAction === 'investigate_with_manager') {
+            $immediateNextSteps[] = 'Review the specific complaint details with the relevant team.';
+            $immediateNextSteps[] = 'Gather internal context: reservation records, staffing, or kitchen notes.';
+            $immediateNextSteps[] = 'Prepare a factual, non-defensive public reply draft.';
+        } elseif ($recommendedOwnerAction === 'gather_staff_context') {
+            $immediateNextSteps[] = 'Speak with the staff members mentioned or on duty.';
+            $immediateNextSteps[] = 'Review any relevant policies or training gaps.';
+            $immediateNextSteps[] = 'Prepare a reply that acknowledges the concern without assigning blame.';
+        } else {
+            $immediateNextSteps[] = 'Acknowledge the review publicly with a short, professional reply.';
+            $immediateNextSteps[] = 'Invite the customer to share more detail privately if appropriate.';
+            $immediateNextSteps[] = 'Monitor for additional reviews mentioning the same issue.';
+        }
+
+        if ($cluster !== null) {
+            $immediateNextSteps[] = "Check for other reviews in the '{$cluster['name']}' cluster for patterns.";
+        }
+
+        // evidence_to_collect
+        $evidenceToCollect = [];
+
+        if (Str::contains($lower, 'reservation') || Str::contains($lower, 'book') || Str::contains($lower, 'table')) {
+            $evidenceToCollect[] = 'Reservation record and booking confirmation';
+        }
+        if (Str::contains($lower, 'staff') || Str::contains($lower, 'waiter') || Str::contains($lower, 'waitress') || Str::contains($lower, 'bartender')) {
+            $evidenceToCollect[] = 'Staff schedule for the date of visit';
+            $evidenceToCollect[] = 'Manager on duty notes';
+        }
+        if (Str::contains($lower, 'food') || Str::contains($lower, 'drink') || Str::contains($lower, 'kitchen') || Str::contains($lower, 'meal')) {
+            $evidenceToCollect[] = 'Kitchen/order logs for the date';
+        }
+        if (Str::contains($lower, 'refund') || Str::contains($lower, 'charge') || Str::contains($lower, 'paid') || Str::contains($lower, 'price') || Str::contains($lower, 'billing')) {
+            $evidenceToCollect[] = 'Receipt or payment transaction record';
+        }
+        if (Str::contains($lower, 'crowd') || Str::contains($lower, 'line') || Str::contains($lower, 'wait') || Str::contains($lower, 'hour') || Str::contains($lower, 'event')) {
+            $evidenceToCollect[] = 'Event capacity and staffing notes';
+            $evidenceToCollect[] = 'Weather or external event context';
+        }
+
+        if ($evidenceToCollect === []) {
+            $evidenceToCollect[] = 'Customer review details and location context';
+        }
+
+        // public_reply_guidance
+        $publicReplyGuidance = match (true) {
+            Str::contains($lower, 'scam') || Str::contains($lower, 'fraud') || Str::contains($lower, 'lawsuit') => 'Do not address this publicly. Route to legal/compliance.',
+            Str::contains($lower, 'discrimination') || Str::contains($lower, 'racist') || Str::contains($lower, 'harassment') => 'Acknowledge concern, state commitment to inclusive service, invite private follow-up. Do not detail internal discipline.',
+            $isRatingOnly => 'Thank the reviewer for the rating. Keep it short and warm.',
+            default => 'Acknowledge the concern professionally, avoid defensiveness, and invite private follow-up if appropriate.',
+        };
+
+        // do_not_do
+        $doNotDo = [
+            'Do not argue publicly with the reviewer.',
+            'Do not reveal private customer or staff information.',
+            'Do not admit legal liability or fault.',
+            'Do not promise compensation, refunds, or special treatment publicly unless approved.',
+            'Do not mention internal discipline or staff performance publicly.',
+            'Do not ask the reviewer to change or remove their review.',
+        ];
+
+        // sla
+        $sla = match ($urgency) {
+            'immediate' => 'Same day — escalate immediately',
+            'same_day' => 'Same day',
+            'within_24h' => 'Within 24 hours',
+            'within_3_days' => 'Within 3 days',
+            default => 'Monitor / next routine review',
+        };
+
+        // assigned_team_hint
+        $assignedTeamHint = match (true) {
+            Str::contains($lower, 'food') || Str::contains($lower, 'drink') || Str::contains($lower, 'kitchen') || Str::contains($lower, 'meal') => 'Kitchen Manager',
+            Str::contains($lower, 'staff') || Str::contains($lower, 'waiter') || Str::contains($lower, 'rude') || Str::contains($lower, 'service') => 'General Manager / Service Manager',
+            Str::contains($lower, 'viral') || Str::contains($lower, 'yolkis') || Str::contains($lower, 'social') => 'HQ Reputation Lead / Marketing',
+            Str::contains($lower, 'scam') || Str::contains($lower, 'fraud') || Str::contains($lower, 'lawsuit') || Str::contains($lower, 'discrimination') => 'Legal/Compliance',
+            Str::contains($lower, 'reservation') || Str::contains($lower, 'event') || Str::contains($lower, 'book') => 'Events Manager',
+            $severity === 'critical' => 'General Manager / HQ',
+            default => 'General Manager',
+        };
+
+        return [
+            'what_happened' => $whatHappened,
+            'why_it_matters' => $whyItMatters,
+            'recommended_owner_action' => $recommendedOwnerAction,
+            'immediate_next_steps' => $immediateNextSteps,
+            'evidence_to_collect' => $evidenceToCollect,
+            'public_reply_guidance' => $publicReplyGuidance,
+            'do_not_do' => $doNotDo,
+            'sla' => $sla,
+            'assigned_team_hint' => $assignedTeamHint,
+        ];
     }
 
     private function aiTriageConfigured(): bool

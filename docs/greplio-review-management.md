@@ -121,3 +121,59 @@ Exports include:
 - Fallback reasons with detailed diagnostics
 - Provider attempt/success tracking
 - Quality evaluation results
+
+## Risk Alerts — Manager Command Center
+
+### Severity vs Urgency vs Confidence
+
+| Concept | Meaning | Values |
+|---|---|---|
+| **Severity** | Brand/business impact of the issue | critical, high, medium, low |
+| **Urgency** | How quickly a manager should act | immediate, same_day, within_24h, within_3_days, monitor |
+| **Confidence** | How reliable the risk classification is | high, medium, low |
+
+### Incident Clustering
+
+Greplio detects patterns across reviews and groups them into incident clusters:
+- **Social/viral incident** — Yolkis/Cabrera style social pile-ons
+- **Reservation/booking issue** — Overbooking, cancellations, double booking
+- **Staff/service complaint** — Rude staff, unprofessional behavior
+- **Food/drink quality complaint** — Cold food, poor taste, kitchen issues
+- **Refund/billing/payment issue** — Overcharges, scam concerns, payment disputes
+- **Event/crowding/wait issue** — July 4 style overcrowding, long waits, weather issues
+- **Safety/cleanliness concern** — Unsafe conditions, dirty facilities
+- **Discrimination/accessibility concern** — Harassment, discrimination claims
+
+### Manager Playbook
+
+Every risk alert includes:
+- **What happened** — plain-English summary
+- **Why it matters** — business impact
+- **Recommended owner action** — e.g. investigate_with_manager, escalate_to_hq, gather_staff_context
+- **Immediate next steps** — 3-5 actionable bullets
+- **Evidence to collect** — reservation records, staff schedule, receipts
+- **Public reply guidance** — safe reply approach
+- **Do not do** — 6 safety warnings (no public arguing, no privacy violations, no compensation promises, etc.)
+- **SLA** — same day / 24h / 3 days / monitor
+- **Assigned team hint** — Kitchen Manager, General Manager, HQ Reputation Lead, Legal/Compliance
+
+### Commands
+
+```bash
+# Regenerate risk triage (deterministic, no AI by default)
+php artisan greplio:regenerate-risk-alert-triage --tenant=2 --force
+
+# Export grouped risk alerts
+php artisan greplio:export-risk-alert-triage --tenant=2 --format=jsonl
+
+# Export raw (ungrouped) alerts
+php artisan greplio:export-risk-alert-triage --tenant=2 --format=jsonl --raw-alerts
+```
+
+### Safety Guarantees
+
+- `public_reply_allowed` remains **false** in Risk Alerts
+- AI drafts are disabled by default for risk alerts
+- Critical severity reviews block public replies entirely
+- Do-not-do warnings prevent risky public behavior
+- No Google write API calls are ever made for risk triage

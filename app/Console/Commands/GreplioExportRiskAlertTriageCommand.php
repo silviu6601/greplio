@@ -221,6 +221,19 @@ class GreplioExportRiskAlertTriageCommand extends Command
             'fallback_used' => (bool) ($triage['fallback_used'] ?? false),
             'fallback_reason' => $triage['fallback_reason'] ?? null,
             'quality_flags' => $triage['quality_flags'] ?? [],
+            'urgency' => $triage['urgency'] ?? '',
+            'confidence' => $triage['confidence'] ?? '',
+            'incident_cluster_name' => $triage['incident_cluster']['name'] ?? null,
+            'incident_cluster_reason' => $triage['incident_cluster']['reason'] ?? null,
+            'what_happened' => $triage['manager_playbook']['what_happened'] ?? '',
+            'why_it_matters' => $triage['manager_playbook']['why_it_matters'] ?? '',
+            'recommended_owner_action' => $triage['manager_playbook']['recommended_owner_action'] ?? '',
+            'immediate_next_steps' => $triage['manager_playbook']['immediate_next_steps'] ?? [],
+            'evidence_to_collect' => $triage['manager_playbook']['evidence_to_collect'] ?? [],
+            'public_reply_guidance' => $triage['manager_playbook']['public_reply_guidance'] ?? '',
+            'do_not_do' => $triage['manager_playbook']['do_not_do'] ?? [],
+            'sla' => $triage['manager_playbook']['sla'] ?? '',
+            'assigned_team_hint' => $triage['manager_playbook']['assigned_team_hint'] ?? '',
         ];
     }
 
@@ -257,6 +270,9 @@ class GreplioExportRiskAlertTriageCommand extends Command
             'fallback_used' => (bool) ($triage['fallback_used'] ?? false),
             'fallback_reason' => $triage['fallback_reason'] ?? null,
             'quality_flags' => $triage['quality_flags'] ?? [],
+            'urgency' => $triage['urgency'] ?? '',
+            'confidence' => $triage['confidence'] ?? '',
+            'incident_cluster_name' => $triage['incident_cluster']['name'] ?? null,
         ];
     }
 

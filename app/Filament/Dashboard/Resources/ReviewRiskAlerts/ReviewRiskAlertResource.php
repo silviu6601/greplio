@@ -108,6 +108,29 @@ class ReviewRiskAlertResource extends Resource
                     ->tooltip(__('Suggested action to address this risk.'))
                     ->wrap()
                     ->width('12rem'),
+                TextColumn::make('urgency')
+                    ->label(__('Urgency'))
+                    ->formatStateUsing(fn (?ReviewRiskAlert $record = null): string => $record !== null
+                        ? self::urgencyLabel($record->getUrgencyAttribute())
+                        : '-')
+                    ->tooltip(__('How quickly a manager should act: immediate, same day, within 24h, within 3 days, or monitor.'))
+                    ->badge()
+                    ->color(fn (?ReviewRiskAlert $record = null): string => self::urgencyColor($record?->getUrgencyAttribute() ?? ''))
+                    ->toggleable(isToggledHiddenByDefault: false),
+                TextColumn::make('confidence')
+                    ->label(__('Confidence'))
+                    ->formatStateUsing(fn (?ReviewRiskAlert $record = null): string => $record !== null
+                        ? ucfirst($record->getConfidenceAttribute())
+                        : '-')
+                    ->tooltip(__('How reliable the risk classification is: high, medium, or low.'))
+                    ->badge()
+                    ->color(fn (?ReviewRiskAlert $record = null): string => self::confidenceColor($record?->getConfidenceAttribute() ?? ''))
+                    ->toggleable(isToggledHiddenByDefault: false),
+                TextColumn::make('incident_cluster_name')
+                    ->label(__('Cluster'))
+                    ->formatStateUsing(fn (?ReviewRiskAlert $record = null): string => $record?->getIncidentClusterNameAttribute() ?? '-')
+                    ->tooltip(__('Incident pattern detected across reviews.'))
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->tooltip(__('Shows whether this risk item is open, under review, or resolved.'))
@@ -456,6 +479,40 @@ class ReviewRiskAlertResource extends Resource
             ReviewRiskSeverity::MEDIUM => 'warning',
             ReviewRiskSeverity::HIGH => 'danger',
             ReviewRiskSeverity::CRITICAL => 'danger',
+            default => 'gray',
+        };
+    }
+
+    public static function urgencyLabel(string $urgency): string
+    {
+        return match ($urgency) {
+            'immediate' => __('Immediate'),
+            'same_day' => __('Same day'),
+            'within_24h' => __('24 hours'),
+            'within_3_days' => __('3 days'),
+            'monitor' => __('Monitor'),
+            default => '-',
+        };
+    }
+
+    public static function urgencyColor(string $urgency): string
+    {
+        return match ($urgency) {
+            'immediate' => 'danger',
+            'same_day' => 'danger',
+            'within_24h' => 'warning',
+            'within_3_days' => 'info',
+            'monitor' => 'success',
+            default => 'gray',
+        };
+    }
+
+    public static function confidenceColor(string $confidence): string
+    {
+        return match ($confidence) {
+            'high' => 'success',
+            'medium' => 'warning',
+            'low' => 'danger',
             default => 'gray',
         };
     }

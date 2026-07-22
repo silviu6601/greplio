@@ -638,6 +638,48 @@ class ReviewRiskAlert extends Model
     }
 
     /**
+     * Urgency — how quickly a manager should act.
+     */
+    public function getUrgencyAttribute(): string
+    {
+        $saved = $this->getSavedTriageAttribute();
+
+        return $saved['urgency'] ?? 'unknown';
+    }
+
+    /**
+     * Confidence — how reliable the risk classification is.
+     */
+    public function getConfidenceAttribute(): string
+    {
+        $saved = $this->getSavedTriageAttribute();
+
+        return $saved['confidence'] ?? 'unknown';
+    }
+
+    /**
+     * Incident cluster name from triage metadata.
+     */
+    public function getIncidentClusterNameAttribute(): ?string
+    {
+        $saved = $this->getSavedTriageAttribute();
+
+        return $saved['incident_cluster']['name'] ?? null;
+    }
+
+    /**
+     * Manager playbook data from triage metadata.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getManagerPlaybookAttribute(): ?array
+    {
+        $saved = $this->getSavedTriageAttribute();
+
+        return $saved['manager_playbook'] ?? null;
+    }
+
+    /**
      * @param  array<int, string>  $keywords
      * @return array<int, string>
      */
