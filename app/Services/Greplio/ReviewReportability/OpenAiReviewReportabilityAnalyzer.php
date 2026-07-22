@@ -29,9 +29,9 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
 
         $startedAt = microtime(true);
         $settings = $this->settingsResolver->resolveForReview($review);
-        $model = $settings->model ?? config('services.greplio.greplio_openai_model');
-        $maxOutputTokens = $settings->maxOutputTokens;
-        $reasoningEffort = $settings->reasoningEffort ?: 'low';
+        $model = $this->reportabilityModel($review);
+        $maxOutputTokens = $this->reportabilityMaxOutputTokens();
+        $reasoningEffort = $this->reportabilityReasoningEffort();
 
         try {
             $response = Http::withToken($this->apiKey())
@@ -96,11 +96,37 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
 
     public function isConfigured(?Review $review = null): bool
     {
-        $model = $review === null
-            ? config('services.greplio.openai_reply_model', config('services.greplio.greplio_openai_model'))
-            : $this->settingsResolver->resolveForReview($review)->model;
+        $model = $this->reportabilityModel($review);
 
         return filled($this->apiKey()) && filled($model);
+    }
+
+    private function reportabilityModel(?Review $review = null): ?string
+    {
+        if ($review !== null) {
+            $settings = $this->settingsResolver->resolveForReview($review);
+            if (filled($settings->model)) {
+                return $settings->model;
+            }
+        }
+
+        $model = config('services.greplio.review_reportability_model');
+
+        return filled($model) ? (string) $model : null;
+    }
+
+    private function reportabilityMaxOutputTokens(): ?int
+    {
+        $value = config('services.greplio.review_reportability_max_output_tokens');
+
+        return filled($value) ? (int) $value : null;
+    }
+
+    private function reportabilityReasoningEffort(): string
+    {
+        $value = config('services.greplio.review_reportability_reasoning_effort');
+
+        return filled($value) ? (string) $value : 'low';
     }
 
     private function apiKey(): string

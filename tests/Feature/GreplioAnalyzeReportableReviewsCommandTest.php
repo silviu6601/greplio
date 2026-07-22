@@ -10,9 +10,9 @@ class GreplioAnalyzeReportableReviewsCommandTest extends FeatureTest
 {
     public function test_command_is_tenant_scoped_and_preserves_reportability_model_configuration(): void
     {
-        config()->set('services.greplio.openai_reply_model', 'gpt-5.6-terra');
-        config()->set('services.greplio.openai_reply_reasoning_effort', 'low');
-        config()->set('services.greplio.openai_reply_max_output_tokens', null);
+        config()->set('services.greplio.review_reportability_model', 'gpt-5.6-terra');
+        config()->set('services.greplio.review_reportability_reasoning_effort', 'low');
+        config()->set('services.greplio.review_reportability_max_output_tokens', null);
 
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);

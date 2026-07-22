@@ -501,15 +501,41 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
 
         // AI config health
         $aiConfigWarnings = [];
+
+        // Review Replies
         $replyModel = config('services.greplio.openai_reply_model');
-        $seoModel = config('services.greplio.location_seo_model');
-        $seoMaxTokens = config('services.greplio.location_seo_openai_max_output_tokens');
-        $replyMaxTokens = config('services.greplio.openai_reply_max_output_tokens');
-        $seoReasoning = config('services.greplio.location_seo_openai_reasoning_effort', 'low');
         $replyReasoning = config('services.greplio.openai_reply_reasoning_effort', 'low');
+        $replyMaxTokens = config('services.greplio.openai_reply_max_output_tokens');
+        $replyAiEnabled = (bool) config('services.greplio.ai_reply_drafts_enabled', false);
+        $replyHasModel = filled($replyModel);
+        $replyMaxTokensConfigured = $replyMaxTokens !== null && $replyMaxTokens !== '' && $replyMaxTokens !== false;
+
+        if ($replyAiEnabled && ! $replyHasModel) {
+            $aiConfigWarnings[] = [
+                'type' => 'missing_reply_model',
+                'message' => 'AI review replies are enabled but no GREPLIO_OPENAI_REPLY_MODEL is configured.',
+                'recommended_action' => 'set_greplio_openai_reply_model',
+            ];
+        }
+
+        // Location SEO
+        $seoModel = config('services.greplio.location_seo_model');
+        $seoReasoning = config('services.greplio.location_seo_openai_reasoning_effort', 'low');
+        $seoMaxTokens = config('services.greplio.location_seo_openai_max_output_tokens');
+        $seoAiEnabled = (bool) config('services.greplio.location_seo_ai_enabled', true);
+        $seoHasModel = filled($seoModel);
+        $seoMaxTokensConfigured = $seoMaxTokens !== null && $seoMaxTokens !== '' && $seoMaxTokens !== false;
+
+        if ($seoAiEnabled && ! $seoHasModel) {
+            $aiConfigWarnings[] = [
+                'type' => 'missing_seo_model',
+                'message' => 'Location SEO AI is enabled but no GREPLIO_LOCATION_SEO_MODEL is configured.',
+                'recommended_action' => 'set_greplio_location_seo_model',
+            ];
+        }
 
         $seoMaxTokensHuge = false;
-        if ($seoMaxTokens !== null && $seoMaxTokens !== '' && $seoMaxTokens !== false) {
+        if ($seoMaxTokensConfigured) {
             $seoTokensVal = (int) $seoMaxTokens;
             if ($seoTokensVal > 16384) {
                 $seoMaxTokensHuge = true;
@@ -521,14 +547,49 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
             }
         }
 
-        $modelDiffers = false;
-        if (filled($replyModel) && filled($seoModel) && $replyModel !== $seoModel) {
-            $modelDiffers = true;
+        // Reportability
+        $reportabilityAiEnabled = (bool) config('services.greplio.review_reportability_ai_enabled', false);
+        $reportabilityProvider = config('services.greplio.review_reportability_provider', 'deterministic');
+        $reportabilityModel = config('services.greplio.review_reportability_model');
+        $reportabilityReasoning = config('services.greplio.review_reportability_reasoning_effort');
+        $reportabilityMaxTokens = config('services.greplio.review_reportability_max_output_tokens');
+        $reportabilityHasModel = filled($reportabilityModel);
+        $reportabilityMaxTokensConfigured = $reportabilityMaxTokens !== null && $reportabilityMaxTokens !== '' && $reportabilityMaxTokens !== false;
+
+        if ($reportabilityAiEnabled && $reportabilityProvider === 'openai' && ! $reportabilityHasModel) {
             $aiConfigWarnings[] = [
-                'type' => 'ai_models_differ',
-                'message' => "Review reply model ({$replyModel}) differs from Location SEO model ({$seoModel}).",
-                'recommended_action' => 'review_ai_model_configuration',
+                'type' => 'missing_reportability_model',
+                'message' => 'Reportability AI is enabled but no GREPLIO_OPENAI_REPORTABILITY_MODEL is configured.',
+                'recommended_action' => 'set_greplio_openai_reportability_model',
             ];
+        }
+
+        $reportabilityAiMode = $reportabilityAiEnabled && $reportabilityProvider === 'openai'
+            ? 'ai_enabled'
+            : 'deterministic_policy_based';
+
+        // Risk Alert Triage
+        $riskTriageModel = config('services.greplio.risk_triage_model');
+        $riskTriageReasoning = config('services.greplio.risk_triage_reasoning_effort');
+        $riskTriageMaxTokens = config('services.greplio.risk_triage_max_output_tokens');
+        $riskTriageHasModel = filled($riskTriageModel);
+        $riskTriageMaxTokensConfigured = $riskTriageMaxTokens !== null && $riskTriageMaxTokens !== '' && $riskTriageMaxTokens !== false;
+
+        // Risk Alerts currently deterministic; AI triage is deferred (command-only path)
+        $riskAlertTriageMode = $riskTriageHasModel ? 'ai_available_command_only' : 'deterministic';
+
+        $modelDiffers = false;
+        $modelsWithValues = array_filter([$replyModel, $seoModel, $reportabilityModel, $riskTriageModel], fn ($m) => filled($m));
+        if (count($modelsWithValues) >= 2) {
+            $uniqueModels = array_unique($modelsWithValues);
+            if (count($uniqueModels) > 1) {
+                $modelDiffers = true;
+                $aiConfigWarnings[] = [
+                    'type' => 'ai_models_differ',
+                    'message' => 'AI models differ across modules: '.implode(', ', $uniqueModels),
+                    'recommended_action' => 'review_ai_model_configuration',
+                ];
+            }
         }
 
         $anyAiIssues = ! empty($aiConfigWarnings);
@@ -544,13 +605,27 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
             'recommended_action' => $anyProviderIssues ? 'review_provider_configuration_and_location_mappings' : 'no_action',
             'warnings' => $warnings,
             'ai_config' => [
-                'review_reply_model' => $replyModel ?: null,
-                'location_seo_model' => $seoModel ?: null,
-                'review_reply_reasoning_effort' => $replyReasoning,
-                'seo_reasoning_effort' => $seoReasoning,
-                'review_reply_max_output_tokens' => $replyMaxTokens !== null && $replyMaxTokens !== '' && $replyMaxTokens !== false ? (int) $replyMaxTokens : null,
-                'seo_max_output_tokens' => $seoMaxTokens !== null && $seoMaxTokens !== '' && $seoMaxTokens !== false ? (int) $seoMaxTokens : null,
+                'review_reply_ai_model' => $replyModel ?: null,
+                'review_reply_reasoning_effort' => $replyHasModel ? $replyReasoning : null,
+                'review_reply_max_output_tokens_configured' => $replyAiEnabled ? ($replyMaxTokensConfigured ? 'yes' : 'no') : 'n/a',
+                'review_reply_max_output_tokens' => $replyMaxTokensConfigured ? (int) $replyMaxTokens : null,
+
+                'location_seo_ai_model' => $seoModel ?: null,
+                'location_seo_reasoning_effort' => $seoHasModel ? $seoReasoning : null,
+                'location_seo_max_output_tokens_configured' => $seoAiEnabled ? ($seoMaxTokensConfigured ? 'yes' : 'no') : 'n/a',
+                'location_seo_max_output_tokens' => $seoMaxTokensConfigured ? (int) $seoMaxTokens : null,
                 'seo_max_output_tokens_huge_warning' => $seoMaxTokensHuge,
+
+                'reportability_ai_mode' => $reportabilityAiMode,
+                'reportability_ai_model' => $reportabilityAiMode === 'ai_enabled' ? ($reportabilityModel ?: null) : null,
+                'reportability_reasoning_effort' => $reportabilityAiMode === 'ai_enabled' ? ($reportabilityReasoning ?: 'low') : null,
+                'reportability_max_output_tokens_configured' => $reportabilityAiMode === 'ai_enabled' ? ($reportabilityMaxTokensConfigured ? 'yes' : 'no') : 'n/a',
+
+                'risk_alert_triage_mode' => $riskAlertTriageMode,
+                'risk_alert_ai_model' => $riskAlertTriageMode !== 'deterministic' ? ($riskTriageModel ?: null) : null,
+                'risk_alert_reasoning_effort' => $riskAlertTriageMode !== 'deterministic' ? ($riskTriageReasoning ?: 'low') : null,
+                'risk_alert_max_output_tokens_configured' => $riskAlertTriageMode !== 'deterministic' ? ($riskTriageMaxTokensConfigured ? 'yes' : 'no') : 'n/a',
+
                 'models_differ' => $modelDiffers,
                 'warnings' => $aiConfigWarnings,
             ],
@@ -696,12 +771,57 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
             'Status' => 'status',
         ]);
 
-        $this->renderSection('G. Cron Configuration', $report['cron_recommendation'], [
+        $this->renderAiConfigSection($report['provider_warnings']['ai_config'] ?? []);
+
+        $this->renderSection('H. Cron Configuration', $report['cron_recommendation'], [
             'Recommended cron entry' => 'recommended_cron_entry',
             'Needs attention' => 'needs_attention',
             'Suggestion' => 'suggestion',
             'Status' => 'status',
         ]);
+    }
+
+    private function renderAiConfigSection(array $aiConfig): void
+    {
+        $this->newLine();
+        $this->line('<fg=bright-yellow>G. AI Model Configuration</>');
+
+        $keys = [
+            'Review Reply AI Model' => 'review_reply_ai_model',
+            'Review Reply Reasoning Effort' => 'review_reply_reasoning_effort',
+            'Review Reply Max Output Tokens Configured' => 'review_reply_max_output_tokens_configured',
+            'Location SEO AI Model' => 'location_seo_ai_model',
+            'Location SEO Reasoning Effort' => 'location_seo_reasoning_effort',
+            'Location SEO Max Output Tokens Configured' => 'location_seo_max_output_tokens_configured',
+            'Reportability AI Mode' => 'reportability_ai_mode',
+            'Reportability AI Model' => 'reportability_ai_model',
+            'Reportability Reasoning Effort' => 'reportability_reasoning_effort',
+            'Reportability Max Output Tokens Configured' => 'reportability_max_output_tokens_configured',
+            'Risk Alert Triage Mode' => 'risk_alert_triage_mode',
+            'Risk Alert AI Model' => 'risk_alert_ai_model',
+            'Risk Alert Reasoning Effort' => 'risk_alert_reasoning_effort',
+            'Risk Alert Max Output Tokens Configured' => 'risk_alert_max_output_tokens_configured',
+        ];
+
+        foreach ($keys as $label => $key) {
+            $value = $aiConfig[$key] ?? null;
+
+            if ($value === null) {
+                $value = '<fg=gray>n/a</>';
+            } elseif (is_string($value) && $value === 'n/a') {
+                $value = '<fg=gray>n/a</>';
+            }
+
+            $this->line("  {$label}: {$value}");
+        }
+
+        $warnings = $aiConfig['warnings'] ?? [];
+        if (! empty($warnings)) {
+            $this->line('');
+            foreach ($warnings as $warning) {
+                $this->line('  <fg=red>⚠ '.($warning['message'] ?? $warning['type'] ?? 'AI config warning').'</>');
+            }
+        }
     }
 
     /**

@@ -146,7 +146,7 @@ class AiReplySettingsTest extends FeatureTest
 
     public function test_openai_enabled_uses_configured_model(): void
     {
-        $this->enableAi('gpt-5-mini');
+        $this->enableAi('gpt-test');
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::response([
                 'output_text' => 'Thank you for the review of Greplio Test Location. We are glad the coffee stood out.',
@@ -172,13 +172,13 @@ class AiReplySettingsTest extends FeatureTest
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
 
         $this->assertSame('openai', $draft->source);
-        $this->assertSame('gpt-5-mini', $draft->metadata['model']);
+        $this->assertSame('gpt-test', $draft->metadata['model']);
         $this->assertFalse($draft->metadata['fallback_used']);
         Http::assertSent(function (Request $request): bool {
             $data = $request->data();
             $input = (string) $data['input'];
 
-            $this->assertSame('gpt-5-mini', $data['model']);
+            $this->assertSame('gpt-test', $data['model']);
             $this->assertStringContainsString('Great coffee.', $input);
             $this->assertStringNotContainsString(AiReplySetting::SEO_STRICT_GROUNDED, $input);
 
