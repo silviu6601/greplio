@@ -244,6 +244,11 @@ class ReviewReportabilityAnalysis extends Model
             return 'resolved_dismissed';
         }
 
+        // Gate-rejected: the AI suggestion was explicitly rejected — not a real candidate
+        if ((bool) ($this->metadata['category_gate_rejected'] ?? false)) {
+            return 'unlikely';
+        }
+
         $chance = $this->reportSuccessChance();
 
         if (in_array($chance, [ReviewReportSuccessChance::HIGH, ReviewReportSuccessChance::MEDIUM], true)) {
@@ -262,6 +267,12 @@ class ReviewReportabilityAnalysis extends Model
      */
     public function shouldShowInDefaultQueue(): bool
     {
+        // Exclude reviews rated above the reportability threshold
+        $threshold = $this->metadata['reportability_rating_threshold'] ?? 3;
+        if ((int) $this->rating > $threshold) {
+            return false;
+        }
+
         return in_array($this->visibleQueue(), ['best_candidates', 'possible', 'unlikely'], true);
     }
 

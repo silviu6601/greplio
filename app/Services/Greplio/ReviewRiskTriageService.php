@@ -55,6 +55,9 @@ class ReviewRiskTriageService
         if ($useAi && $this->aiTriageConfigured()) {
             try {
                 $triage = $this->computeAiTriage($alert, $brandVoice, $industry, $aiSetting, $wasStale);
+                $triage['triage_mode'] = 'ai_first';
+                $triage['fallback_used'] = false;
+                $triage['fallback_reason'] = null;
 
                 $metadata = $alert->metadata ?? [];
                 $metadata['risk_alert_triage'] = $triage;
@@ -70,13 +73,28 @@ class ReviewRiskTriageService
                     'exception_message' => $exception->getMessage(),
                 ]);
 
-                // Fall through to deterministic
+                // Fall through to deterministic with fallback metadata
+                $triage = $this->buildDeterministicTriage($alert, $brandVoice, $industry, $aiSetting, $wasStale);
+                $triage['source'] = self::SOURCE_DETERMINISTIC;
+                $triage['triage_mode'] = 'ai_first';
+                $triage['model'] = config('services.greplio.risk_triage_model');
+                $triage['fallback_used'] = true;
+                $triage['fallback_reason'] = $exception->getMessage();
+
+                $metadata = $alert->metadata ?? [];
+                $metadata['risk_alert_triage'] = $triage;
+                $alert->update(['metadata' => $metadata]);
+
+                return ['created' => true, 'alert_id' => $alert->id, 'source' => $triage['source']];
             }
         }
 
         $triage = $this->buildDeterministicTriage($alert, $brandVoice, $industry, $aiSetting, $wasStale);
         $triage['source'] = self::SOURCE_DETERMINISTIC;
-        $triage['model'] = null;
+        $triage['triage_mode'] = $useAi ? 'ai_first' : 'deterministic';
+        $triage['model'] = $useAi ? config('services.greplio.risk_triage_model') : null;
+        $triage['fallback_used'] = false;
+        $triage['fallback_reason'] = null;
 
         if ($useAi && ! $this->aiTriageConfigured()) {
             $triage['quality_flags'][] = 'ai_requested_but_not_configured';
@@ -290,10 +308,17 @@ class ReviewRiskTriageService
 
         $payload = $response->json();
         $payload = is_array($payload) ? $payload : null;
-        $json = $this->extractText($payload);
-        $decoded = json_decode($json, true);
+        $rawText = $this->extractText($payload);
+        $decoded = $this->safeDecodeJson($rawText);
 
         if (! is_array($decoded)) {
+            // Log a short redacted excerpt for debugging
+            Log::warning('greplio.risk_triage.invalid_json', [
+                'alert_id' => $alert->id,
+                'raw_preview' => mb_substr($rawText, 0, 200),
+                'raw_length' => mb_strlen($rawText),
+            ]);
+
             throw new \RuntimeException('openai_risk_triage_invalid_json');
         }
 
@@ -337,6 +362,35 @@ class ReviewRiskTriageService
     /**
      * @param  array<string, mixed>|null  $payload
      */
+    /**
+     * Attempt to decode JSON, with resilience for markdown fences and extra text.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function safeDecodeJson(string $raw): ?array
+    {
+        // Strip markdown code fences: ```json ... ```
+        $cleaned = preg_replace('/^```(?:json)?\s*\n?/m', '', $raw);
+        $cleaned = preg_replace('/\n?```\s*$/m', '', $cleaned);
+        $cleaned = trim($cleaned);
+
+        // Try direct decode first
+        $decoded = json_decode($cleaned, true);
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+
+        // Try to extract first JSON object from mixed text
+        if (preg_match('/\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/s', $cleaned, $matches)) {
+            $decoded = json_decode($matches[0], true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        return null;
+    }
+
     private function extractText(?array $payload): string
     {
         $outputText = data_get($payload, 'output_text');

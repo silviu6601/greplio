@@ -213,7 +213,13 @@ class GreplioExportRiskAlertTriageCommand extends Command
             'public_reply_allowed' => $triage['public_reply_allowed'] ?? false,
             'human_review_required' => $triage['human_review_required'] ?? false,
             'triage_source' => $triage['source'] ?? 'live',
+            'triage_mode' => $triage['triage_mode'] ?? ($triage['source'] === 'ai' ? 'ai_first' : 'deterministic'),
+            'triage_model' => $triage['model'] ?? null,
+            'triage_reasoning_effort' => $triage['reasoning_effort'] ?? null,
+            'triage_max_output_tokens' => $triage['max_output_tokens'] ?? null,
             'triage_version' => $triage['version'] ?? '',
+            'fallback_used' => (bool) ($triage['fallback_used'] ?? false),
+            'fallback_reason' => $triage['fallback_reason'] ?? null,
             'quality_flags' => $triage['quality_flags'] ?? [],
         ];
     }
@@ -243,7 +249,13 @@ class GreplioExportRiskAlertTriageCommand extends Command
             'public_reply_allowed' => $triage['public_reply_allowed'] ?? false,
             'human_review_required' => $triage['human_review_required'] ?? false,
             'triage_source' => $triage['source'] ?? 'live',
+            'triage_mode' => $triage['triage_mode'] ?? ($triage['source'] === 'ai' ? 'ai_first' : 'deterministic'),
+            'triage_model' => $triage['model'] ?? null,
+            'triage_reasoning_effort' => $triage['reasoning_effort'] ?? null,
+            'triage_max_output_tokens' => $triage['max_output_tokens'] ?? null,
             'triage_version' => $triage['version'] ?? '',
+            'fallback_used' => (bool) ($triage['fallback_used'] ?? false),
+            'fallback_reason' => $triage['fallback_reason'] ?? null,
             'quality_flags' => $triage['quality_flags'] ?? [],
         ];
     }

@@ -64,6 +64,27 @@ class GreplioAdvancedMonitoringHealthTest extends FeatureTest
         Bus::assertNothingDispatched();
     }
 
+    public function test_reportability_model_is_shown_when_ai_first(): void
+    {
+        config()->set('services.greplio.review_reportability_ai_enabled', true);
+        config()->set('services.greplio.review_reportability_model', 'gpt-5.6-terra');
+        config()->set('services.greplio.review_reportability_reasoning_effort', 'high');
+
+        $tenant = $this->createTenant();
+        Review::factory()->create(['tenant_id' => $tenant->id, 'created_at' => now()->subHour()]);
+
+        $this->artisan('greplio:advanced-monitoring-health --max-review-age-hours=2 --json')
+            ->assertSuccessful();
+
+        $output = Artisan::output();
+        $json = json_decode($output, true);
+
+        $this->assertIsArray($json);
+        $this->assertSame('gpt-5.6-terra', $json['ai_config']['reportability_ai_model']);
+        $this->assertSame('high', $json['ai_config']['reportability_reasoning_effort']);
+        $this->assertSame('ai_first', $json['ai_config']['reportability_ai_mode']);
+    }
+
     public function test_health_command_reports_stale_data(): void
     {
         $tenant = $this->createTenant();

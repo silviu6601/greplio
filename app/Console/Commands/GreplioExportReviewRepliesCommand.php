@@ -298,6 +298,7 @@ class GreplioExportReviewRepliesCommand extends Command
             'provider_text_was_translated' => $review->provider_text_was_translated,
             'reviewed_at' => $review->reviewed_at?->toISOString(),
             'reply_status' => $hasOwnerReply ? 'Published' : $draft?->status,
+            'customer_facing_status' => $this->customerFacingStatus($hasOwnerReply, $draft),
             'generation_source' => $generationSource,
             'source_display' => $draft?->generation_source_label ?? '',
             'reply_source_label' => $draft === null ? '' : match ($draft->resolvedGenerationSource()) {

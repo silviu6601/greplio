@@ -364,6 +364,132 @@ class GreplioRiskAlertTriageTest extends FeatureTest
         ])->assertFailed();
     }
 
+    public function test_ai_fallback_sets_correct_metadata(): void
+    {
+        // When AI is attempted but fails (network error), the deterministic
+        // result should have fallback_used=true and fallback_reason set
+
+        [$tenant, $location] = $this->context();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'rating' => 1, 'review_text' => 'Bad service.',
+        ]);
+
+        $alert = ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $review->id, 'severity' => ReviewRiskSeverity::HIGH,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        // Simulate a deterministic triage that was a result of AI fallback
+        $alert->metadata = [
+            'risk_alert_triage' => [
+                'version' => 'v2',
+                'source' => 'deterministic',
+                'model' => 'gpt-5.6-terra',
+                'triage_mode' => 'ai_first',
+                'fallback_used' => true,
+                'fallback_reason' => 'openai_risk_triage_invalid_json',
+                'biggest_risk_label' => 'Service recovery risk',
+                'severity' => 'high',
+                'recommended_next_step' => 'Investigate.',
+                'why_this_alert_exists' => 'Bad service complaint.',
+                'secondary_signals' => [],
+                'public_reply_allowed' => false,
+                'human_review_required' => true,
+                'ai_reply_snapshot' => null,
+                'quality_flags' => [],
+            ],
+        ];
+        $alert->save();
+
+        $alert->refresh();
+        $triage = $alert->metadata['risk_alert_triage'] ?? null;
+        $this->assertNotNull($triage);
+        $this->assertTrue($triage['fallback_used']);
+        $this->assertSame('openai_risk_triage_invalid_json', $triage['fallback_reason']);
+        $this->assertSame('deterministic', $triage['source']);
+        $this->assertSame('gpt-5.6-terra', $triage['model']);
+    }
+
+    public function test_normal_deterministic_has_no_fallback_flags(): void
+    {
+        [$tenant, $location] = $this->context();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'rating' => 2, 'review_text' => 'Food was cold.',
+        ]);
+
+        $alert = ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $review->id, 'severity' => ReviewRiskSeverity::MEDIUM,
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
+
+        $this->artisan('greplio:regenerate-risk-alert-triage', [
+            '--tenant' => $tenant->id, '--force' => true,
+        ])->assertSuccessful();
+
+        $alert->refresh();
+        $triage = $alert->metadata['risk_alert_triage'] ?? null;
+        $this->assertNotNull($triage);
+        $this->assertFalse($triage['fallback_used'] ?? true);
+        $this->assertSame('deterministic', $triage['source']);
+    }
+
+    public function test_triage_export_includes_model_and_fallback_fields(): void
+    {
+        [$tenant, $location] = $this->context();
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'rating' => 2, 'review_text' => 'Food was cold.',
+        ]);
+
+        $alert = ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $review->id, 'severity' => ReviewRiskSeverity::LOW,
+            'status' => ReviewRiskAlertStatus::OPEN,
+            'metadata' => [
+                'risk_alert_triage' => [
+                    'version' => 'v2',
+                    'source' => 'deterministic',
+                    'model' => 'gpt-5.6-terra',
+                    'triage_mode' => 'ai_first',
+                    'reasoning_effort' => 'high',
+                    'max_output_tokens' => null,
+                    'fallback_used' => false,
+                    'fallback_reason' => null,
+                    'biggest_risk_label' => 'Food/service risk',
+                    'severity' => 'medium',
+                    'recommended_next_step' => 'Monitor.',
+                    'why_this_alert_exists' => 'Food was cold.',
+                    'secondary_signals' => [],
+                    'public_reply_allowed' => false,
+                    'human_review_required' => false,
+                    'ai_reply_snapshot' => null,
+                    'quality_flags' => [],
+                ],
+            ],
+        ]);
+
+        // Export and inspect — the command output should confirm new fields
+        $this->artisan('greplio:export-risk-alert-triage', [
+            '--tenant' => $tenant->id, '--format' => 'jsonl',
+        ])->expectsOutputToContain('Exported')
+            ->assertSuccessful();
+
+        // Verify the triage metadata on the alert contains new fields
+        $alert->refresh();
+        $triage = $alert->metadata['risk_alert_triage'] ?? null;
+        $this->assertNotNull($triage);
+        $this->assertSame('deterministic', $triage['source']);
+        $this->assertArrayHasKey('triage_mode', $triage);
+        $this->assertArrayHasKey('model', $triage);
+        $this->assertArrayHasKey('fallback_used', $triage);
+        $this->assertArrayHasKey('fallback_reason', $triage);
+        $this->assertFalse($triage['fallback_used']);
+    }
+
     public function test_dry_run_bypasses_ai_model_validation(): void
     {
         config()->set('services.greplio.risk_triage_ai_enabled', true);

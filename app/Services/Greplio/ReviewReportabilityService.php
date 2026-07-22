@@ -388,6 +388,8 @@ class ReviewReportabilityService
             $analysis['metadata'] = array_merge($analysis['metadata'], [
                 'provider_requested' => $requestedProvider,
                 'provider_used' => $analyzer instanceof OpenAiReviewReportabilityAnalyzer ? 'openai_v1' : 'deterministic_v1',
+                'analysis_source' => $analyzer instanceof OpenAiReviewReportabilityAnalyzer ? 'openai_v1' : 'deterministic_v1',
+                'analysis_mode' => $analyzer instanceof OpenAiReviewReportabilityAnalyzer ? 'ai_first' : 'deterministic',
                 'fallback_used' => false,
                 'safe_failure_reason' => null,
                 'prompt_version' => (string) $context['prompt_version'],
@@ -417,6 +419,8 @@ class ReviewReportabilityService
             $analysis['metadata'] = array_merge($analysis['metadata'], [
                 'provider_requested' => $requestedProvider,
                 'provider_used' => 'deterministic_v1',
+                'analysis_source' => 'deterministic_fallback',
+                'analysis_mode' => 'ai_first',
                 'fallback_used' => true,
                 'safe_failure_reason' => $safeFailureReason,
                 'prompt_version' => (string) $context['prompt_version'],
@@ -982,6 +986,11 @@ class ReviewReportabilityService
             return min(15, max(5, (int) $review->rating * 3));
         }
 
+        // Rating-only reviews with high ratings — never reportable
+        if ($isRatingOnly && (int) $review->rating >= 4) {
+            return max(1, min(5, (int) $review->rating));
+        }
+
         // Positive/high-rating reviews — score very low
         if ((int) $review->rating >= 4 && ! $gateRejected) {
             return max(1, min(10, (int) $review->rating * 2));
@@ -996,13 +1005,18 @@ class ReviewReportabilityService
             return max(10, min(20, 15));
         }
 
-        // Low chance with gate rejection — vary score based on category
+        // Gate rejected: force very low score — the AI suggestion was rejected
+        if ($gateRejected) {
+            return max(1, min(15, (int) $review->rating * 3));
+        }
+
+        // Low chance with gate rejection (no longer reached, kept as safety)
         if ($chance === ReviewReportSuccessChance::LOW && $gateRejected) {
             if ($isCustomerDispute) {
-                return max(26, min(35, 30));
+                return max(5, min(15, 10));
             }
 
-            return max(36, min(50, 42));
+            return max(5, min(20, 10));
         }
 
         // Default: use tier floor + confidence modulation
