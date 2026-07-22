@@ -429,6 +429,7 @@ class GreplioExportReviewRepliesCommand extends Command
             $counts[$source]++;
         }
     }
+
     private function customerFacingStatus(bool $hasOwnerReply, ?ReviewReplyDraft $draft): string
     {
         if ($hasOwnerReply) {
@@ -447,19 +448,42 @@ class GreplioExportReviewRepliesCommand extends Command
     }
 
     /** @param  array<string, mixed>  $metadata */
+    /** @param  array<string, mixed>  $metadata */
     private function aspectProvenance(Review $review, array $metadata): string
     {
-        $isNoText = blank($review->review_text) && blank($review->original_review_text);
-        $hasAspects = (bool) ($metadata['review_aspects_present'] ?? false);
+        $hasText = filled($review->review_text) || filled($review->original_review_text);
 
-        if ($isNoText && $hasAspects) {
+        if ($hasText) {
+            return 'review_text';
+        }
+
+        // No visible text: check aspects
+        $aspectsUsed = $metadata['review_aspects_used_labels'] ?? $metadata['review_aspects_available_labels'] ?? [];
+        $hasSemanticAspects = false;
+        $hasNonsemanticAspects = false;
+
+        $semanticCategories = ['Food', 'Service', 'Atmosphere', 'Value', 'Cleanliness', 'Beverages', 'Drinks'];
+        $nonsemanticCategories = ['Meal type', 'Price', 'Noise', 'Group size', 'Wait time', 'Occasion'];
+
+        foreach ((array) $aspectsUsed as $label) {
+            if (in_array($label, $semanticCategories, true)) {
+                $hasSemanticAspects = true;
+            } elseif (in_array($label, $nonsemanticCategories, true)) {
+                $hasNonsemanticAspects = true;
+            }
+        }
+
+        if ($hasSemanticAspects) {
             return 'aspects_only';
         }
 
-        if ($isNoText) {
-            return 'rating_only_no_aspects';
+        if ($hasNonsemanticAspects) {
+            return 'rating_only_with_nonsemantic_aspects';
         }
 
-        return 'review_text';
+        // No aspects at all
+        $hasAnyAspects = (bool) ($metadata['review_aspects_present'] ?? false);
+
+        return $hasAnyAspects ? 'unknown' : 'rating_only_no_aspects';
     }
 }

@@ -684,6 +684,90 @@ class GreplioReportableReviewsTest extends FeatureTest
         $this->assertSame('Not helpful', $analysis->bestMatchingGoogleCategoryLabel());
     }
 
+    public function test_gate_rejected_with_low_score_has_very_low_label(): void
+    {
+        $tenant = $this->createTenant();
+
+        // Gate-rejected with score=5 → label must be Very low
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'tenant_id' => $tenant->id,
+            'rating' => 5,
+            'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
+            'metadata' => [
+                'category_gate_rejected' => true,
+                'category_gate_passed' => false,
+                'report_success_chance' => ReviewReportSuccessChance::LOW,
+                'report_chance_score' => 5,
+            ],
+        ]);
+
+        $this->assertSame('Very low', $analysis->reportChanceLabel());
+        $this->assertSame('Unlikely — public reply recommended', $analysis->reportRecommendation());
+        $this->assertSame('unlikely', $analysis->visibleQueue());
+    }
+
+    public function test_gate_rejected_high_score_keeps_low_label(): void
+    {
+        $tenant = $this->createTenant();
+
+        // Gate-rejected with score=30 → label can stay Low
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'tenant_id' => $tenant->id,
+            'rating' => 3,
+            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'metadata' => [
+                'category_gate_rejected' => true,
+                'category_gate_passed' => false,
+                'report_success_chance' => ReviewReportSuccessChance::LOW,
+                'report_chance_score' => 30,
+            ],
+        ]);
+
+        $this->assertSame('Low', $analysis->reportChanceLabel());
+    }
+
+    public function test_gate_rejected_with_low_score_has_very_low_label(): void
+    {
+        $tenant = $this->createTenant();
+
+        // Gate-rejected with score=5 → label must be Very low
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'tenant_id' => $tenant->id,
+            'rating' => 5,
+            'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
+            'metadata' => [
+                'category_gate_rejected' => true,
+                'category_gate_passed' => false,
+                'report_success_chance' => ReviewReportSuccessChance::LOW,
+                'report_chance_score' => 5,
+            ],
+        ]);
+
+        $this->assertSame('Very low', $analysis->reportChanceLabel());
+        $this->assertSame('Unlikely — public reply recommended', $analysis->reportRecommendation());
+        $this->assertSame('unlikely', $analysis->visibleQueue());
+    }
+
+    public function test_gate_rejected_high_score_keeps_low_label(): void
+    {
+        $tenant = $this->createTenant();
+
+        // Gate-rejected with score=30 → label can stay Low
+        $analysis = ReviewReportabilityAnalysis::factory()->create([
+            'tenant_id' => $tenant->id,
+            'rating' => 3,
+            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'metadata' => [
+                'category_gate_rejected' => true,
+                'category_gate_passed' => false,
+                'report_success_chance' => ReviewReportSuccessChance::LOW,
+                'report_chance_score' => 30,
+            ],
+        ]);
+
+        $this->assertSame('Low', $analysis->reportChanceLabel());
+    }
+
     public function test_no_stored_best_match_falls_back_to_not_helpful(): void
     {
         // When there is no stored best matching category and no rejected category,
@@ -752,10 +836,14 @@ class GreplioReportableReviewsTest extends FeatureTest
     public function test_within_threshold_shows_in_default_queue(): void
     {
         $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
 
-        // 2-star review: rating <= threshold(3) → should show in default queue
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id, 'rating' => 2,
+        ]);
         $analysis = ReviewReportabilityAnalysis::factory()->create([
             'tenant_id' => $tenant->id,
+            'review_id' => $review->id,
             'rating' => 2,
             'metadata' => [
                 'reportability_rating_threshold' => 3,

@@ -20,6 +20,8 @@ class ReviewRiskTriageService
 
     public const SOURCE_AI = 'ai';
 
+    public const SOURCE_DETERMINISTIC_FALLBACK = 'deterministic_fallback';
+
     public const SOURCE_FALLBACK = 'fallback';
 
     /**
@@ -75,7 +77,7 @@ class ReviewRiskTriageService
 
                 // Fall through to deterministic with fallback metadata
                 $triage = $this->buildDeterministicTriage($alert, $brandVoice, $industry, $aiSetting, $wasStale);
-                $triage['source'] = self::SOURCE_DETERMINISTIC;
+                $triage['source'] = self::SOURCE_DETERMINISTIC_FALLBACK;
                 $triage['triage_mode'] = 'ai_first';
                 $triage['model'] = config('services.greplio.risk_triage_model');
                 $triage['fallback_used'] = true;
@@ -135,6 +137,12 @@ class ReviewRiskTriageService
         $publicReplyAllowed = $aiEnabled;
         $humanReviewRequired = false;
         $qualityFlags = [];
+
+        // Normalize: Low urgency label must not have medium or higher severity
+        if ($biggestRisk === 'Low urgency' && in_array($severity, ['medium', 'high', 'critical'], true)) {
+            $severity = 'low';
+            $qualityFlags[] = 'severity_normalized_for_low_urgency';
+        }
 
         if (! $aiEnabled) {
             $qualityFlags[] = 'ai_drafts_disabled';
@@ -294,6 +302,11 @@ class ReviewRiskTriageService
                         'brand' => $deterministicBaseline['brand_voice_snapshot'] ?? null,
                     ], JSON_THROW_ON_ERROR),
                     'reasoning' => [
+                        'text' => [
+                            'format' => [
+                                'type' => 'json_object',
+                            ],
+                        ],
                         'effort' => $reasoningEffort,
                     ],
                     'max_output_tokens' => $maxOutputTokens,

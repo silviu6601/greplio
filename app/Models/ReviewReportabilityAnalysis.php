@@ -165,6 +165,17 @@ class ReviewReportabilityAnalysis extends Model
 
     public function reportSuccessChance(): string
     {
+        $gateRejected = (bool) ($this->metadata['category_gate_rejected'] ?? false);
+        $gatePassed = (bool) ($this->metadata['category_gate_passed'] ?? false);
+
+        // Gate-rejected with low score: force VERY_LOW regardless of stored chance
+        if ($gateRejected && ! $gatePassed) {
+            $storedScore = $this->metadata['report_chance_score'] ?? null;
+            if (is_int($storedScore) && $storedScore <= 15) {
+                return ReviewReportSuccessChance::VERY_LOW;
+            }
+        }
+
         $storedChance = $this->metadata['report_success_chance'] ?? null;
 
         if (is_string($storedChance) && array_key_exists($storedChance, ReviewReportSuccessChance::options())) {
@@ -172,8 +183,6 @@ class ReviewReportabilityAnalysis extends Model
         }
 
         $hasCategory = $this->validGoogleReportCategory() !== null;
-        $gatePassed = (bool) ($this->metadata['category_gate_passed'] ?? false);
-        $gateRejected = (bool) ($this->metadata['category_gate_rejected'] ?? false);
         $hasEvidence = $this->firstCustomerEvidenceSnippet() !== self::FALLBACK_EVIDENCE;
         $hasReportNote = filled($this->suggested_report_note);
 
@@ -227,7 +236,18 @@ class ReviewReportabilityAnalysis extends Model
      */
     public function reportRecommendation(): string
     {
-        return ReviewReportSuccessChance::customerRecommendation($this->reportSuccessChance());
+        $queue = $this->visibleQueue();
+        $chance = $this->reportSuccessChance();
+
+        // When queue says unlikely, override the recommendation wording
+        if ($queue === 'unlikely' && $chance === ReviewReportSuccessChance::LOW) {
+            $score = $this->reportChanceScore();
+            if ($score <= 15) {
+                return 'Unlikely — public reply recommended';
+            }
+        }
+
+        return ReviewReportSuccessChance::customerRecommendation($chance);
     }
 
     /**

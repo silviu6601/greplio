@@ -118,13 +118,14 @@ class GreplioRegenerateRiskAlertTriageCommand extends Command
         $written = 0;
         $deterministic = 0;
         $aiSaved = 0;
+        $deterministicFallback = 0;
         $fallbackSaved = 0;
         $skippedExisting = 0;
         $skippedClosed = 0;
         $highCriticalBlocked = 0;
 
         $query->chunkById(100, function ($alerts) use (
-            &$total, &$written, &$deterministic, &$aiSaved, &$fallbackSaved,
+            &$total, &$written, &$deterministic, &$aiSaved, &$deterministicFallback, &$fallbackSaved,
             &$skippedExisting, &$skippedClosed, &$highCriticalBlocked,
             $triageService, $force, $dryRun, $useAi
         ): void {
@@ -158,7 +159,9 @@ class GreplioRegenerateRiskAlertTriageCommand extends Command
                     $written++;
                     $source = $result['source'] ?? 'deterministic';
 
-                    if ($source === ReviewRiskTriageService::SOURCE_DETERMINISTIC) {
+                    if ($source === ReviewRiskTriageService::SOURCE_DETERMINISTIC_FALLBACK) {
+                        $deterministicFallback++;
+                    } elseif ($source === ReviewRiskTriageService::SOURCE_DETERMINISTIC) {
                         $deterministic++;
                     } elseif ($source === ReviewRiskTriageService::SOURCE_AI) {
                         $aiSaved++;
@@ -262,6 +265,7 @@ class GreplioRegenerateRiskAlertTriageCommand extends Command
         $this->info("Total considered: {$total}");
         $this->info("Total written: {$written}");
         $this->info("  Deterministic saved: {$deterministic}");
+        $this->info("  Deterministic fallback saved: {$deterministicFallback}");
         $this->info("  AI saved: {$aiSaved}");
         $this->info("  Fallback saved: {$fallbackSaved}");
         $this->info("Skipped (existing): {$skippedExisting}");
