@@ -1,0 +1,551 @@
+<!--
+  MAINTENANCE NOTE:
+  Whenever Brand Voice, review reply generation, provider highlights,
+  AI fallback, rating-only behavior, published review behavior, or export
+  semantics change, this doc must be updated in the same commit.
+-->
+
+# Greplio Review Reply Generation Pipeline
+
+## Overview
+
+Greplio generates AI-first review reply drafts from Google reviews imported by
+DataForSEO. Every reply is a **draft** — never published automatically. A human
+must review and approve before any Google action.
+
+Key guarantee: **When the AI feature flag is enabled, Greplio attempts the AI
+provider first.** Fallback to deterministic/rules-based output is only allowed
+when AI is explicitly disabled, the provider fails, output fails validation, a
+retry fails, or a safety gate requires fallback.
+
+---
+
+## 1. Generation Flow
+
+### 1.1 Entry Points
+
+| Path | Trigger | Called From | generation_trigger |
+|---|---|---|---|
+| Manual regenerate | `greplio:regenerate-review-replies --force` | `ReviewReplyDraftService::createDraftForReview()` | `manual_regenerate` |
+| Manual single | `greplio:test-ai-reply-draft --review=N` | `ReviewReplyDraftService::createDraftForReview()` | `manual_test` |
+| DataForSEO import | cron → Horizon `DataForSeoReviewSyncJob` | `ReviewSyncService::upsertReviews()` → `createDraftForImportedReview()` | `dataforseo_import` |
+
+### 1.2 Core Pipeline (`createOrUpdateDraft`)
+
+```
+createOrUpdateDraft(review, analysisResult, riskAlert, force, options)
+  │
+  ├─ 1. Load brand voice setting
+  ├─ 2. Resolve AI reply settings (AiReplySettingsResolver)
+  ├─ 3. Determine reply strategy (thank_positive / address_complaint / …)
+  ├─ 4. Determine requiresApproval
+  ├─ 5. Check for existing draft → return early if not force
+  ├─ 6. generateDraft()
+  │     ├─ Build ReviewReplyGenerationInput
+  │     ├─ aiPreflightFailureReason() → null or reason
+  │     ├─ If preflight fails → buildFallbackDraft()
+  │     ├─ If preflight passes → provider->generate(input)
+  │     │     ├─ Success → sanitize → quality evaluate → save as A
+  │     │     └─ Failure → buildFallbackDraft() → save as F
+  │     └─ Return {draft_text, result, metadata}
+  ├─ 7. Upsert ReviewReplyDraft record
+  └─ 8. Create/update ReputationTask if needed
+```
+
+### 1.3 AI Enablement Preflight (`aiPreflightFailureReason`)
+
+Returns `null` (pass) or a failure reason:
+
+1. `options['no_ai']` → `provider_disabled_by_option`
+2. `! aiReplySettings->globalEnabled` → `provider_disabled`
+3. `! aiReplySettings->enabled && ! explicitAi` → `provider_disabled`
+4. `! filled(aiReplySettings->model)` → `missing_model`
+5. `! openAiConfigured(model)` → `openai_not_configured`
+
+`explicitAi` is true when `options['ai'] === true` (used by regenerate `--force`).
+
+### 1.4 AI Settings Resolution (`AiReplySettingsResolver`)
+
+Three-tier resolution:
+
+1. **Location-level** `AiReplySetting` row → `source = 'location'`
+2. **Tenant-level** `AiReplySetting` row (location_id null) → `source = 'tenant'`
+3. **Config fallback** (`fromConfig()`) → `source = 'config'` / export label `env`
+
+The config fallback uses `GREPLIO_AI_REPLY_DRAFTS_ENABLED` for `globalEnabled`
+and `enabled`. The default provider is `GREPLIO_REPLY_DRAFT_PROVIDER` (defaults
+to `rule_based`). When `globalEnabled` is true and no settings row exists,
+`enabled` resolves to `true` regardless of the default provider.
+
+---
+
+## 2. Brand Voice
+
+### 2.1 Storage
+
+`BrandVoiceSetting` model, one row per tenant (`tenant_id` unique).
+
+### 2.2 Fields and How Each Is Used
+
+| Field | Type | Used In Prompt | Used In Validation | Notes |
+|---|---|---|---|---|
+| `tone` | string (BrandVoiceTone enum) | Yes — injected as `Tone guidance:` in system prompt | No | e.g. "calm_warm_casual_professional" |
+| `approved_phrases` | JSON array | No (stored in metadata only) | Yes — merged with AiReplySetting approved phrases | Available as `approvedPhrases` in generation input |
+| `forbidden_phrases` | JSON array | No (stored in metadata only) | Yes — merged with AiReplySetting forbidden phrases; checked after generation via `blockedPhrases()` | Causes reply rejection if found |
+| `compliance_notes` | string | Yes — passed as `complianceNotes` in input metadata | No | Stored in metadata, visible in exports |
+| `default_apology_style` | string | Yes — passed as `defaultApologyStyle` in input metadata | No | e.g. "we are sorry", "we apologize" |
+| `response_length_preference` | string | No | No | UI-only setting |
+
+### 2.3 Prompt Injection
+
+From `OpenAiReviewReplyGenerator::buildSystemPrompt()`:
+- `brandVoiceTone` → `"Tone guidance: {$input->brandVoiceTone}"`
+- `brandVoiceStyle` (summary including approved/forbidden phrases, apology style, compliance notes) → passed in `$input` metadata, not directly in system prompt
+- `complianceNotes` → stored in input metadata
+- `defaultApologyStyle` → stored in input metadata
+
+### 2.4 Post-Generation Validation
+
+The `sanitize()` method runs `blockedPhrases()` which checks both Brand Voice
+and AiReplySetting forbidden phrases against the draft text. If a forbidden
+phrase is found, the draft is rejected and falls back to deterministic.
+
+---
+
+## 3. Review Highlights and Aspects
+
+### 3.1 Where Highlights Come From
+
+`ReviewAspectExtractor::extract()` reads from `review.raw_payload` (DataForSEO
+response), scanning these keys in order:
+- `review_highlights`
+- `review_aspects`
+- `review_attributes`
+- `aspects`
+- `details`
+
+### 3.2 Extracted Aspect Labels
+
+The extractor normalizes 19 Google review aspect labels including:
+Atmosphere, Dietary restrictions, Food, Group size, Kid friendliness,
+Meal type, Noise level, Parking, Price per person, Recommendation,
+Recommended dishes, Service, Seating type, Vegetarian offerings,
+Wait time, Wheelchair accessibility.
+
+Meal type values of "other" are excluded.
+
+### 3.3 Safe vs Weak Aspects
+
+**Safe semantic aspects** (can be mentioned without grounding text):
+- Food
+- Service
+- Atmosphere
+
+These are considered safe because they map to Google's structured review aspects
+and have multilingual grounding (`ASPECT_GROUNDING` in evaluator).
+
+**Weak metadata** (requires review text grounding):
+- Meal type, Price per person, Group size, Wait time, Parking, Noise level,
+  Seating type, Dietary restrictions, Kid friendliness, Wheelchair accessibility,
+  Vegetarian offerings, Recommendation.
+
+These require explicit mention in the review text to be used in the reply.
+
+**Recommended dishes**: Treated with special nuance — used when grounded but not
+amplified as a repetitive pattern.
+
+### 3.4 How Aspects Are Used In Generation
+
+Aspects are passed in the **user prompt** under "Google review aspects:":
+```
+Google review aspects:
+Food: positive
+Service: positive
+Atmosphere: positive
+```
+
+They are **NOT** passed in the system prompt. The AI is told: "Use only the
+review text, star rating, and provided Google review aspects when available."
+
+### 3.5 Rating-Only Aspect Behavior
+
+For rating-only reviews, the system prompt instructs:
+- "You may ONLY mention these safe semantic aspects if they are positive: Food,
+  Service, Atmosphere."
+- "Never mention meal type, price, group size, wait time, parking, noise, or
+  seating."
+- "If no safe aspects, stay general."
+
+### 3.6 Review Text Highlights
+
+`extractReviewTextHighlights()` and `supportedReplyDetails()` extract positive
+and improvement highlights from the review text itself. These are also passed in
+the generation input. The evaluator checks whether the generated reply uses them
+(`review_text_highlights_used` in metadata).
+
+---
+
+## 4. Review Text and Translation
+
+### 4.1 Which Text Is Used
+
+| Field | Source | Used for Generation |
+|---|---|---|
+| `review.original_review_text` | Reviewer's original language | **Yes** — preferred |
+| `review.review_text` | Google-translated preview | Only if original is empty |
+| `reply_language` | Resolved by `ReviewReplyLanguageResolver` | Sets reply language |
+
+The `text_used_for_reply` field is always the original language text when
+available, falling back to the translated preview.
+
+### 4.2 Language Resolution
+
+`ReviewReplyLanguageResolver::resolve()` determines:
+- `replyLanguage`: the language to write the reply in
+- `replyLanguageSource`: how it was determined (original text, location config, default)
+- `languageMetadataConflict`: whether there's a conflict between review language and location language
+
+The reply is written in the **reviewer's original language** (not the Google
+translation language), unless the original language is unknown.
+
+### 4.3 Language Quality Rules
+
+The OpenAI prompt includes language-specific quality notes for:
+Romanian, Spanish, French, Italian, Portuguese, Turkish, German.
+
+The evaluator checks:
+- Language mismatch between expected and detected
+- Broken diacritics (especially Romanian)
+- Romanian missing auxiliary and broken "ne-" hyphen patterns
+
+---
+
+## 5. Rating-Only Behavior
+
+### 5.1 Definition
+
+A review is rating-only when both `review_text` and `original_review_text` are empty/null.
+
+### 5.2 AI Attempted First
+
+Rating-only reviews **do attempt AI first** when enabled. The AI is given:
+- Star rating
+- Location name
+- Review aspects (from DataForSEO if available)
+- Rating-only-specific system prompt instructions
+
+### 5.3 System Prompt Differences
+
+For rating-only, the prompt adds strict constraints:
+- "This is a rating-only review with no text."
+- Safe aspect mention rules (see §3.5)
+- "Do not say 'We are glad you enjoyed' or 'We are sorry the service fell short'"
+- "For 5-star: just thank. For 4-star: appreciative. For 3-star: invite feedback.
+  For 1-2 star: sorry + invite details."
+- "Never infer enjoyment or dissatisfaction from rating alone."
+
+### 5.4 Fallback
+
+When AI fails or is rejected by the evaluator, `buildFallbackDraft()` generates
+a deterministic reply using per-language, per-rating templates with
+anti-repetition variation.
+
+The evaluator rejects rating-only replies for:
+- `rating_only_invented_details`: Reply mentions visit/experience details not in review
+- `invented_topic`: Reply mentions sensitive topics without grounding
+- General safety failures (empty, language mismatch, forbidden phrases, etc.)
+
+### 5.5 Expected Source
+
+Successful AI rating-only replies are labeled **A** (AI), not F/Template.
+Only fallback templates are labeled F.
+
+---
+
+## 6. Safety and Quality Evaluation
+
+### 6.1 Evaluator (`ReviewReplyQualityEvaluator`)
+
+Called after generation, before saving. Returns `ReviewReplyQualityEvaluation`
+with `passed: true/false`.
+
+**Hard failures** (cause rejection and fallback):
+- `empty_useless_reply` — blank or no letters/numbers
+- `language_mismatch` — reply in wrong language
+- `broken_diacritics` — corrupted characters (especially Romanian)
+- `unsupported_topics` — mentions topics not in review
+- `contains_needs_approval` — reply includes "needs approval" text
+- `asks_for_review_change` — suggests editing/removing review
+- `offers_compensation` — offers refunds, discounts, gift cards
+- `unsafe_promotional_claim` — SEO/marketing language in reply
+- `invented_topic` — mentions sensitive topics (food, service, wait time, price)
+  without grounding in the review
+- `rating_only_invented_details` — rating-only reply invents visit details
+- `positive_review_apology` — apologizes in reply to positive review
+- `repetitive_template` — near-duplicate of existing reply (score -8, hard fail
+  only if `near_duplicate` flag is true)
+
+**Soft warnings** (reduce score but don't cause rejection):
+- `negative_generic_reply` — negative review gets generic template reply
+- `generic_stale_template` — matches known stale template patterns
+
+### 6.2 Third-Party / Witness Review Handling
+
+The system prompt instructs:
+"If the reviewer describes someone else's experience (e.g. 'my wife/friend/cousin',
+'I saw', 'I witnessed'), do not use possessive or first-person-experience wording.
+Use neutral phrasing like 'the situation described', 'the guests involved',
+'the celebration mentioned'."
+
+### 6.3 High-Risk and Critical-Risk Reviews
+
+AiReplySetting controls:
+- `allow_ai_for_high_risk` (default true)
+- `allow_ai_for_critical_risk` (default false)
+
+`createOrUpdateDraft()` still generates a draft for high-risk reviews. The
+`requires_approval` flag is always true for high/critical risk.
+The draft strategy changes to `deescalate_risk` for critical reviews and
+`address_complaint` for high-risk.
+
+### 6.4 Blocked Content (Always Rejected)
+
+| Category | Detection |
+|---|---|
+| Compensation/refunds/discounts | `containsUnsafeCompensation()` |
+| Review change requests | `containsReviewChangeRequest()` |
+| Internal risk scores / AI / debug wording | System prompt instruction |
+| Private customer details | System prompt instruction |
+| Promotional / SEO keyword stuffing | `containsPromotionalOrUnsafeClaim()` |
+| "needs approval" in reply text | Pattern match |
+
+---
+
+## 7. Repetition Prevention
+
+### 7.1 Near-Duplicate Detection
+
+`textsAreNearDuplicates()` uses `similar_text()` with 92% threshold.
+`isNearDuplicateForTenantLanguage()` checks against recent drafts for the same
+tenant and language.
+
+### 7.2 Rating-Only Variation
+
+`ratingOnlyDraft()` uses per-location, per-language, per-rating-bucket pools
+to cycle through deterministic fallback variants without repeating. Variants
+are pre-defined for English, Spanish, French, German, Italian, and Portuguese
+at 5-star, 4-star, and 3-star ratings.
+
+### 7.3 Recent Reply History
+
+`recentSuggestedRepliesForAntiRepetition()` fetches the 8 most recent draft
+texts for the same tenant/location and passes them in the generation input as
+`styleHints.recent_suggested_replies`. The AI can use these to avoid repetition.
+
+### 7.4 Manual Reply Style Hints
+
+`manualReplyStyleHints()` reads the 5 most recent manually-edited drafts for the
+same tenant/location/language and passes `preferred_length` and
+`example_openings` to the generation input.
+
+---
+
+## 8. Source Labels and Export Semantics
+
+### 8.1 Source Labels
+
+| Source | Internal Code | Customer Label | When |
+|---|---|---|---|
+| AI | A | A.I. | Provider succeeded, quality passed |
+| Fallback | F | Fallback (AI failure) | Provider failed, quality rejected, or AI disabled |
+| Manual | M | Manual | Human edited |
+| Unknown | U | Legacy | No generation_source in metadata, no edit events |
+
+### 8.2 Published Row Behavior
+
+When a review already has a Google owner reply (`has_owner_answer` / `is_answered`):
+- `customerFacingSuggestedReply()` returns null (not the AI draft)
+- `customerFacingStatusLabel()` returns "Published"
+- `suggested_reply_hidden_for_published` → true
+- Published rows are excluded from "Ready" count
+- Local draft text is preserved as diagnostic metadata only
+- `source_display` never equals "Published"
+
+### 8.3 Export Fields
+
+Review reply exports (JSONL/CSV) include these key fields:
+- `source_display`, `generation_source`, `reply_source_label`
+- `provider_attempted`, `provider_succeeded`, `model`
+- `fallback_reason`, `fallback_used`
+- `generation_trigger`, `ai_enabled_resolved`, `ai_enabled_source`
+- `ai_disabled_reason`, `force_used`, `google_api_calls`
+- `review_aspects_present`, `review_aspects_used_labels`
+- `review_text_highlights_used`
+- `customer_facing_suggested_reply`, `customer_facing_reply_source`
+- `language_source`, `language_conflict_detected`
+- Full quality evaluation and safety flags
+
+---
+
+## 9. Google Public-Write Safety
+
+- Greplio **never** posts replies to Google automatically
+- All replies are drafts requiring human review and manual approval
+- `google_api_calls` is always 0 for draft generation
+- The "Mark Manually Published" action only updates local state
+- No Google My Business / Business Profile write API calls exist in the codebase
+- Review imports from DataForSEO are read-only
+
+---
+
+## 10. Diagnostic Metadata (Per Draft)
+
+Every `ReviewReplyDraft.metadata` JSON includes:
+
+```
+generation_trigger     # dataforseo_import | manual_regenerate | manual_test
+ai_enabled_resolved    # boolean
+ai_enabled_source      # env | tenant | location | default
+ai_disabled_reason     # null | provider_disabled | missing_model | …
+force_used             # boolean
+provider_attempted     # boolean
+provider_succeeded     # boolean
+model                  # gpt-5.6-terra | null
+fallback_used          # boolean
+fallback_reason        # null | provider_disabled | openai_503 | …
+generation_source      # ai | fallback
+ai_reply_settings      # {source, seo_mode, approval_mode, …}
+generator_context      # {brand_voice, forbidden_phrases, approved_phrases, …}
+google_api_calls       # always 0
+```
+
+---
+
+## 11. AI-First Rule
+
+When `GREPLIO_AI_REPLY_DRAFTS_ENABLED=true`, Greplio must attempt AI first.
+Fallback is allowed ONLY when:
+
+1. AI is explicitly disabled by effective config/settings
+2. Provider fails (network error, rate limit, HTTP 5xx, invalid JSON)
+3. AI output fails quality evaluation
+4. Retry fails
+5. Safety gate requires fallback (blank response, forbidden phrase)
+
+Never silently fall back because of:
+- Missing settings rows (use global env config as default)
+- Wrong provider defaults
+- Import/cron context differences from manual commands
+
+---
+
+## 12. Fallback Reasons Reference
+
+| Reason | Meaning |
+|---|---|
+| `provider_disabled` | AI enabled=false in effective settings or global AI off |
+| `provider_disabled_by_option` | `--no-provider` or `no_ai` option passed |
+| `missing_model` | No AI model configured |
+| `openai_not_configured` | API key or endpoint not configured |
+| `openai_empty_response` | AI returned blank text |
+| `openai_unsafe_response` | AI returned text that fails minimal safety check |
+| `openai_503` / `openai_5xx` | Provider HTTP error |
+| `openai_429_rate_limit` | Rate limited |
+| `openai_timeout` | Request timed out |
+| `openai_network_error` | Connection failed |
+| `openai_invalid_json` | Response not valid JSON |
+| `openai_rating_only_invented_details` | Rating-only reply invented visit details |
+| `validation_rejected` | Quality evaluator rejected output |
+| `missing_triage_metadata` | (Risk alerts only) Triage never computed |
+
+---
+
+## 13. Current Strengths (Preserve)
+
+- AI-first with deterministic fallback is reliable and well-tested
+- Three-tier AI settings resolution (location > tenant > env) is correct
+- Rating-only reviews attempt AI with strict safety rules
+- Quality evaluator catches invented details, forbidden phrases, language issues
+- Near-duplicate detection prevents repetitive replies
+- Repetition prevention pools work across languages and ratings
+- Published rows are properly hidden from actionable UX
+- `google_api_calls=0` guarantee is verified in exports
+- Diagnostic metadata is comprehensive and exportable
+- Health command monitors fallback rates and provider_disabled rows
+
+---
+
+## 14. Evidence-Backed Risks / Weak Points
+
+1. **Brand Voice `approved_phrases` not used in prompt**: They are merged into the
+   generation input but neither the system prompt nor user prompt instructs the AI
+   to use them. They are only visible in metadata/exports. The AI never sees them.
+   (Verified: `buildSystemPrompt()` and `buildUserPrompt()` in `OpenAiReviewReplyGenerator.php`
+   do not reference `approvedPhrases`.)
+
+2. **Brand Voice `compliance_notes` not enforced post-generation**: They are stored
+   in metadata but there is no automated check that the draft complies with them.
+   Human review is required.
+
+3. **`default_apology_style` not enforced**: Passed in metadata but not injected
+   into the prompt or validated post-generation. The AI may use any apology style.
+
+4. **Risk triage has no AI-first for cron**: The `--use-ai` flag must be explicitly
+   passed. The scheduled command (`greplio:process-review-risk-alerts`) does not
+   compute triage. Triage regeneration is manual-only currently.
+
+5. **Reportability export does not expose AI diagnostics**: The new
+   `ai_enabled_resolved`/`provider_attempted` fields in `ReviewReportabilityAnalysis`
+   metadata are stored but the export command (`GreplioExportReportableReviewsCommand`)
+   doesn't extract them yet.
+
+6. **Rating-only AI replies may still produce `invented_topic`**: When the AI
+   receives positive aspects (Food/Service/Atmosphere) but no review text, it
+   sometimes invents general visit details like "your dining experience" or
+   "the atmosphere was welcoming." The evaluator catches most of these but edge
+   cases exist (see audit warning for review_id=88).
+
+7. **No Brand Voice `ai_draft_rules` field**: The model has no dedicated field for
+   AI-specific generation rules beyond tone. Custom instructions must go through
+   `compliance_notes` (not enforced) or `forbidden_phrases` (only blocks, doesn't guide).
+
+---
+
+## 15. Do Not Break These Behaviors
+
+1. **AI-first rule**: When `GREPLIO_AI_REPLY_DRAFTS_ENABLED=true`, AI must be attempted.
+2. **Google public-write guarantee**: `google_api_calls` must stay 0.
+3. **Published row semantics**: Published rows are non-actionable; local drafts are
+   preserved as diagnostics only; `source_display` never equals "Published".
+4. **Rating-only AI attempt**: Rating-only reviews must attempt AI first.
+5. **Reviewer's original language**: Replies are in the reviewer's language,
+   not Google's translation language.
+6. **Three-tier AI settings**: Location > tenant > env resolution must be preserved.
+7. **Deterministic fallback**: When AI fails, fallback must produce a safe reply.
+8. **Quality evaluator**: Must run before saving any AI-generated draft.
+9. **Anti-repetition**: Per-location/language/rating variant cycling must not be removed.
+10. **No fake reviews, no incentives, no review gating, no auto-posting.**
+
+---
+
+## 16. Files Reference
+
+| File | Role |
+|---|---|
+| `app/Services/Greplio/ReviewReplyDraftService.php` | Core orchestration (~3300 lines) |
+| `app/Services/Greplio/ReviewReplies/OpenAiReviewReplyGenerator.php` | OpenAI prompt + API calls |
+| `app/Services/Greplio/ReviewReplies/RuleBasedReviewReplyGenerator.php` | Deterministic fallback |
+| `app/Services/Greplio/ReviewReplies/ReviewReplyGeneratorResolver.php` | Resolves which generator to use |
+| `app/Services/Greplio/ReviewReplyQualityEvaluator.php` | Post-generation quality checks |
+| `app/Services/Greplio/ReviewAspectExtractor.php` | Extracts Google review aspects from raw_payload |
+| `app/Services/Greplio/ReviewReplyLanguageResolver.php` | Language detection and resolution |
+| `app/Services/Greplio/AiReplySettingsResolver.php` | Three-tier AI settings resolution |
+| `app/Services/Greplio/BrandVoiceSettingsService.php` | Brand voice loading |
+| `app/Services/Greplio/ReviewReplyContextAnalyzer.php` | SEO + trust context analysis |
+| `app/Services/Greplio/ReviewReplySeoContextService.php` | Location SEO context |
+| `app/Models/BrandVoiceSetting.php` | Brand voice model |
+| `app/Models/AiReplySetting.php` | Per-tenant/location AI settings |
+| `app/Models/ReviewReplyDraft.php` | Draft model with source label logic |
+| `app/Console/Commands/GreplioRegenerateReviewRepliesCommand.php` | Manual regenerate |
+| `app/Jobs/Greplio/DataForSeoReviewSyncJob.php` | Cron/Horizon import job |
+| `app/Services/Greplio/ReviewSyncService.php` | Import pipeline entry |
