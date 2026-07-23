@@ -857,6 +857,14 @@ class ReviewReplyDraftService
         $failureDiagnostics = $this->safeFailureDiagnostics(null);
         $languageQualityNormalized = false;
         $languageQualityCorrections = [];
+        $evaluatorPassed = false;
+        $evaluatorScore = null;
+        $evaluatorHardFailures = [];
+        $evaluatorWarnings = [];
+        $qualityRetryAttempted = false;
+        $qualityRetrySucceeded = false;
+        $firstProviderRejectedReason = null;
+        $rejectedProviderReply = null;
 
         if ($preflightFailureReason !== null) {
             $failureDiagnostics['failure_reason'] = $preflightFailureReason;
@@ -902,7 +910,92 @@ class ReviewReplyDraftService
                         metadata: ['max_output_tokens' => null, 'attempts' => 1],
                     );
                 } else {
-                    $providerSucceeded = true;
+                    $groundingDiagnostics = $this->groundingDiagnostics($draftText, $input);
+                    $qualityEvaluation = $this->qualityEvaluation($draftText, $review, $input, $groundingDiagnostics);
+
+                    if ($qualityEvaluation->passed) {
+                        $providerSucceeded = true;
+                        $evaluatorPassed = true;
+                        $evaluatorScore = $qualityEvaluation->score;
+                        $evaluatorHardFailures = [];
+                        $evaluatorWarnings = $qualityEvaluation->warnings();
+                        $qualityRetryAttempted = false;
+                        $qualityRetrySucceeded = false;
+                    } elseif ($this->shouldRetryQualityRewrite($result, $qualityEvaluation)) {
+                        $rejectedProviderReply = $draftText;
+                        $firstProviderRejectedReason = $qualityEvaluation->reasons[0] ?? 'validation_rejected';
+                        $retryInput = $input->withRewriteInstruction($qualityEvaluation->rewriteInstruction, 2);
+
+                        try {
+                            $retryResult = $provider->generate($retryInput);
+                            $retryDraftText = $this->sanitize($retryResult->draftText, $brandVoice, $aiReplySettings);
+                            $retryNorm = $this->normalizeRomanianGrammar($retryDraftText, $input->language);
+                            $retryDraftText = $retryNorm['text'];
+                            $retrySafety = $this->minimalSafetyFailure($retryDraftText, $input);
+
+                            if ($retrySafety !== null) {
+                                $providerSucceeded = false;
+                                $fallbackReason = $retrySafety;
+                                $finalSelectionReason = 'provider_rejected_after_retry_safety';
+                            } else {
+                                $retryGrounding = $this->groundingDiagnostics($retryDraftText, $input);
+                                $retryEvaluation = $this->qualityEvaluation($retryDraftText, $review, $input, $retryGrounding);
+
+                                if ($retryEvaluation->passed) {
+                                    $draftText = $retryDraftText;
+                                    $result = $retryResult;
+                                    $groundingDiagnostics = $retryGrounding;
+                                    $qualityEvaluation = $retryEvaluation;
+                                    $providerSucceeded = true;
+                                    $evaluatorPassed = true;
+                                    $evaluatorScore = $retryEvaluation->score;
+                                    $evaluatorHardFailures = [];
+                                    $evaluatorWarnings = $retryEvaluation->warnings();
+                                    $qualityRetryAttempted = true;
+                                    $qualityRetrySucceeded = true;
+                                    $languageQualityNormalized = $retryNorm['corrections'] !== [];
+                                    $languageQualityCorrections = $retryNorm['corrections'];
+                                } else {
+                                    $providerSucceeded = false;
+                                    $evaluatorPassed = false;
+                                    $evaluatorScore = $retryEvaluation->score;
+                                    $evaluatorHardFailures = $retryEvaluation->hardFailures();
+                                    $evaluatorWarnings = $retryEvaluation->warnings();
+                                    $fallbackReason = 'validation_rejected';
+                                    $finalSelectionReason = 'provider_rejected_after_retry';
+                                    $qualityRetryAttempted = true;
+                                    $qualityRetrySucceeded = false;
+                                }
+                            }
+                        } catch (Throwable $retryException) {
+                            $providerSucceeded = false;
+                            $fallbackReason = 'openai_retry_failed';
+                            $finalSelectionReason = 'provider_exception_on_retry';
+                            $qualityRetryAttempted = true;
+                            $qualityRetrySucceeded = false;
+                        }
+                    } else {
+                        $rejectedProviderReply = $draftText;
+                        $evaluatorPassed = false;
+                        $evaluatorScore = $qualityEvaluation->score;
+                        $evaluatorHardFailures = $qualityEvaluation->hardFailures();
+                        $evaluatorWarnings = $qualityEvaluation->warnings();
+                        $providerSucceeded = false;
+                        $fallbackReason = 'validation_rejected';
+                        $finalSelectionReason = 'provider_rejected_after_quality';
+                    }
+
+                    if (! $providerSucceeded) {
+                        $draftText = $this->buildFallbackDraft($input);
+                        $result = new ReviewReplyGenerationResult(
+                            draftText: $draftText,
+                            provider: 'rule_based_v1',
+                            model: null,
+                            promptVersion: (string) ($input->aiPromptVersion ?: 'simple-v1'),
+                            safetyFlags: ['requires_manual_approval'],
+                            metadata: ['max_output_tokens' => null, 'attempts' => 1],
+                        );
+                    }
                 }
             } catch (Throwable $exception) {
                 $failureDiagnostics = $this->safeFailureDiagnostics($exception);
@@ -952,9 +1045,10 @@ class ReviewReplyDraftService
                 'fallback_reason' => ! $providerSucceeded ? $fallbackReason : null,
                 'local_variant_used' => false,
                 'provider_rejected_reason' => $fallbackReason,
-                'first_provider_rejected_reason' => null,
+                'first_provider_rejected_reason' => $firstProviderRejectedReason,
+                'rejected_provider_reply' => $rejectedProviderReply,
                 'final_selection_reason' => $finalSelectionReason,
-                'validation_failed_reason' => null,
+                'validation_failed_reason' => ! $providerSucceeded ? $fallbackReason : null,
                 'provider_error_type' => $failureDiagnostics['openai_error_type'],
                 'generation_attempt_count' => max(1, (int) ($result->metadata['attempts'] ?? 1)),
                 'openai_status' => $failureDiagnostics['openai_status'],
@@ -974,11 +1068,16 @@ class ReviewReplyDraftService
                 'soft_unsupported_terms' => [],
                 'grounding_warnings' => [],
                 'ai_reply_settings' => $aiReplySettings->safeMetadata(),
-                'quality_retry_used' => false,
-                'quality_evaluation' => null,
-                'language_quality_retry_used' => false,
-                'quality_retry_attempted' => false,
-                'quality_retry_succeeded' => false,
+                'quality_retry_used' => $qualityRetryAttempted,
+                'quality_evaluation' => [
+                    'passed' => $evaluatorPassed,
+                    'score' => $evaluatorScore,
+                    'hard_failures' => $evaluatorHardFailures,
+                    'warnings' => $evaluatorWarnings,
+                ],
+                'language_quality_retry_used' => $qualityRetryAttempted,
+                'quality_retry_attempted' => $qualityRetryAttempted,
+                'quality_retry_succeeded' => $qualityRetrySucceeded,
                 'language_quality_obvious_broken_grammar' => false,
                 'language_quality_mixed_language' => false,
                 'language_quality_corrupted_diacritics' => false,
@@ -3349,8 +3448,16 @@ class ReviewReplyDraftService
             'google_api_calls' => (int) ($options['google_api_calls'] ?? 0),
             'failure_reason' => $generationMetadata['failure_reason'],
             'fallback_reason' => $generationMetadata['fallback_reason'],
+            'evaluator_passed' => $generationMetadata['quality_evaluation']['passed'] ?? null,
+            'evaluator_score' => $generationMetadata['quality_evaluation']['score'] ?? null,
+            'evaluator_hard_failures' => $generationMetadata['quality_evaluation']['hard_failures'] ?? [],
+            'evaluator_warnings' => $generationMetadata['quality_evaluation']['warnings'] ?? [],
+            'rejected_provider_reply_internal' => $generationMetadata['rejected_provider_reply'] ?? null,
             'local_variant_used' => $generationMetadata['local_variant_used'],
             'provider_rejected_reason' => $generationMetadata['provider_rejected_reason'],
+            'validation_failed_reason' => $generationMetadata['fallback_reason'],
+            'quality_retry_attempted' => $generationMetadata['quality_retry_attempted'],
+            'quality_retry_succeeded' => $generationMetadata['quality_retry_succeeded'],
             'first_provider_rejected_reason' => $generationMetadata['first_provider_rejected_reason'] ?? null,
             'final_selection_reason' => $generationMetadata['final_selection_reason'],
             'provider_error_type' => $generationMetadata['provider_error_type'],

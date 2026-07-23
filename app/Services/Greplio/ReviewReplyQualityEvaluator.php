@@ -192,6 +192,7 @@ class ReviewReplyQualityEvaluator
             passed: $passed,
             score: $score,
             reasons: $reasons,
+            hardFailureReasons: $hardFailureReasons,
             rewriteInstruction: $passed ? null : $this->rewriteInstruction($input, $reasons, $metadata),
             languageDetected: $detectedLanguage,
             languageExpected: $expectedLanguage,

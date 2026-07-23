@@ -16,7 +16,20 @@ readonly class ReviewReplyQualityEvaluation
         public ?string $languageExpected = null,
         public array $groundedTermsUsed = [],
         public array $unsupportedTermsFound = [],
+        public array $hardFailureReasons = [],
     ) {}
+
+    /** @return array<int, string> */
+    public function warnings(): array
+    {
+        return array_values(array_diff($this->reasons, $this->hardFailureReasons));
+    }
+
+    /** @return array<int, string> */
+    public function hardFailures(): array
+    {
+        return $this->hardFailureReasons;
+    }
 
     /**
      * @return array{passed: bool, score: int, reasons: array<int, string>, rewrite_instruction: ?string, language_detected: ?string, language_expected: ?string, grounded_terms_used: array<int, string>, unsupported_terms_found: array<int, string>}
