@@ -635,7 +635,77 @@ a diagnostic signal for human review, not an automatic rewrite.
 
 ---
 
+---
+
+## 15b. Pre-Save Evaluator Gate
+
+As of commit 1a9d7557, the `ReviewReplyQualityEvaluator` runs **before saving**
+AI-generated reply drafts, not just during post-save audits.
+
+### Flow
+
+1. Provider generates reply draft.
+2. Draft is sanitized and minimal-safety checked.
+3. Full quality evaluation runs with grounding diagnostics.
+4. If passed: saved as source A with `evaluator_passed=true`.
+5. If failed and correctable: one correction retry with evaluator rewrite
+   instruction. If retry passes, saved as A with `quality_retry_attempted=true`,
+   `quality_retry_succeeded=true`.
+6. If retry fails or issue is not correctable: deterministic fallback saved as
+   source F with `fallback_reason=validation_rejected`.
+
+### Hard failures (block save as A)
+- `empty_useless_reply`, `language_mismatch`, `broken_diacritics`
+- `unsupported_topics` (soft only — score penalty, not hard gate)
+- `contains_needs_approval`, `asks_for_review_change`, `offers_compensation`
+- `unsafe_promotional_claim`, `invented_topic` (via `containsSensitiveInferredTopic`)
+- `rating_only_invented_details`, `positive_review_apology`
+- `unexpected_script_characters`
+- `repetitive_template` (soft only — near-duplicate is score penalty, not hard gate)
+
+### New metadata fields
+- `evaluator_passed`, `evaluator_score`
+- `evaluator_hard_failures`, `evaluator_warnings`
+- `quality_retry_attempted`, `quality_retry_succeeded`
+- `first_provider_rejected_reason`, `validation_failed_reason`
+- `rejected_provider_reply_internal` (diagnostic only, not customer-facing)
+
 ## 16. Files Reference
+---
+
+## 15b. Pre-Save Evaluator Gate
+
+As of commit 1a9d7557, the `ReviewReplyQualityEvaluator` runs **before saving**
+AI-generated reply drafts, not just during post-save audits.
+
+### Flow
+
+1. Provider generates reply draft.
+2. Draft is sanitized and minimal-safety checked.
+3. Full quality evaluation runs with grounding diagnostics.
+4. If passed: saved as source A with `evaluator_passed=true`.
+5. If failed and correctable: one correction retry with evaluator rewrite
+   instruction. If retry passes, saved as A with `quality_retry_attempted=true`,
+   `quality_retry_succeeded=true`.
+6. If retry fails or issue is not correctable: deterministic fallback saved as
+   source F with `fallback_reason=validation_rejected`.
+
+### Hard failures (block save as A)
+- `empty_useless_reply`, `language_mismatch`, `broken_diacritics`
+- `unsupported_topics` (soft only — score penalty, not hard gate)
+- `contains_needs_approval`, `asks_for_review_change`, `offers_compensation`
+- `unsafe_promotional_claim`, `invented_topic` (via `containsSensitiveInferredTopic`)
+- `rating_only_invented_details`, `positive_review_apology`
+- `unexpected_script_characters`
+- `repetitive_template` (soft only — near-duplicate is score penalty, not hard gate)
+
+### New metadata fields
+- `evaluator_passed`, `evaluator_score`
+- `evaluator_hard_failures`, `evaluator_warnings`
+- `quality_retry_attempted`, `quality_retry_succeeded`
+- `first_provider_rejected_reason`, `validation_failed_reason`
+- `rejected_provider_reply_internal` (diagnostic only, not customer-facing)
+
 ## 16. Files Reference
 
 | File | Role |
