@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Models\AiReplySetting;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
@@ -110,6 +111,140 @@ class DataForSeoReviewSyncTest extends FeatureTest
         $this->app->instance(ReviewReplyDraftService::class, $draftService);
 
         $this->syncReview($this->reviewData(reviewId: 'central-entrypoint'));
+    }
+
+    public function test_import_with_global_ai_disabled_saves_provider_disabled(): void
+    {
+        Http::fake();
+        config()->set('services.greplio.ai_reply_drafts_enabled', false);
+
+        $review = $this->syncReview($this->reviewData(reviewId: 'global-disabled'));
+        $draft = ReviewReplyDraft::query()->where('review_id', $review->id)->firstOrFail();
+
+        $this->assertSame('fallback', $draft->resolvedGenerationSource());
+        $this->assertSame('provider_disabled', data_get($draft->metadata, 'fallback_reason'));
+        $this->assertFalse((bool) data_get($draft->metadata, 'provider_attempted'));
+        $this->assertFalse((bool) data_get($draft->metadata, 'provider_succeeded'));
+        $this->assertSame('dataforseo_import', data_get($draft->metadata, 'generation_trigger'));
+        $this->assertFalse((bool) data_get($draft->metadata, 'ai_enabled_resolved'));
+        $this->assertSame('env', data_get($draft->metadata, 'ai_enabled_source'));
+        Http::assertNothingSent();
+    }
+
+    public function test_import_with_tenant_ai_setting_disabled_saves_provider_disabled(): void
+    {
+        Http::fake();
+        $tenant = $this->createTenant();
+        AiReplySetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'enabled' => false,
+            'provider' => AiReplySetting::PROVIDER_OPENAI,
+        ]);
+
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'US']);
+        $provider = Mockery::mock(ReviewProviderInterface::class);
+        $provider->shouldReceive('providerSlug')->andReturn('dataforseo');
+        $provider->shouldReceive('fetchReviews')->once()->andReturn([$this->reviewData(reviewId: 'tenant-disabled')]);
+
+        app(ReviewSyncService::class)->sync($location, $provider);
+
+        $draft = ReviewReplyDraft::query()
+            ->whereHas('review', fn ($q) => $q->where('external_review_id', 'tenant-disabled'))
+            ->firstOrFail();
+
+        $this->assertSame('fallback', $draft->resolvedGenerationSource());
+        $this->assertSame('provider_disabled', data_get($draft->metadata, 'fallback_reason'));
+        $this->assertFalse((bool) data_get($draft->metadata, 'provider_attempted'));
+        $this->assertSame('dataforseo_import', data_get($draft->metadata, 'generation_trigger'));
+        $this->assertFalse((bool) data_get($draft->metadata, 'ai_enabled_resolved'));
+        $this->assertSame('tenant', data_get($draft->metadata, 'ai_enabled_source'));
+        Http::assertNothingSent();
+    }
+
+    public function test_import_without_ai_reply_setting_row_falls_back_to_product_enabled_default(): void
+    {
+        $tenant = $this->createTenant();
+        $this->assertSame(0, AiReplySetting::query()->where('tenant_id', $tenant->id)->count());
+
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the wonderful feedback. We are glad you enjoyed your visit.',
+            ]),
+        ]);
+
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'country' => 'US']);
+        $provider = Mockery::mock(ReviewProviderInterface::class);
+        $provider->shouldReceive('providerSlug')->andReturn('dataforseo');
+        $provider->shouldReceive('fetchReviews')->once()->andReturn([$this->reviewData(reviewId: 'no-setting-row')]);
+
+        app(ReviewSyncService::class)->sync($location, $provider);
+
+        $review = Review::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('external_review_id', 'no-setting-row')
+            ->firstOrFail();
+        $draft = ReviewReplyDraft::query()->where('review_id', $review->id)->firstOrFail();
+
+        $this->assertSame('ai', $draft->resolvedGenerationSource());
+        $this->assertTrue((bool) data_get($draft->metadata, 'provider_attempted'));
+        $this->assertTrue((bool) data_get($draft->metadata, 'provider_succeeded'));
+        $this->assertSame('dataforseo_import', data_get($draft->metadata, 'generation_trigger'));
+        $this->assertTrue((bool) data_get($draft->metadata, 'ai_enabled_resolved'));
+        $this->assertSame('env', data_get($draft->metadata, 'ai_enabled_source'));
+        Http::assertSentCount(1);
+    }
+
+    public function test_imported_draft_has_diagnostics_metadata(): void
+    {
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thanks for the great review. We appreciate your kind words.',
+            ]),
+        ]);
+
+        $review = $this->syncReview($this->reviewData(reviewId: 'diagnostics-test'));
+        $draft = ReviewReplyDraft::query()->where('review_id', $review->id)->firstOrFail();
+
+        $this->assertSame('dataforseo_import', data_get($draft->metadata, 'generation_trigger'));
+        $this->assertTrue((bool) data_get($draft->metadata, 'ai_enabled_resolved'));
+        $this->assertNull(data_get($draft->metadata, 'ai_disabled_reason'));
+        $this->assertSame('env', data_get($draft->metadata, 'ai_enabled_source'));
+        $this->assertFalse((bool) data_get($draft->metadata, 'force_used'));
+        $this->assertSame(0, data_get($draft->metadata, 'google_api_calls'));
+    }
+
+    public function test_import_never_calls_google_public_apis(): void
+    {
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for your review.',
+            ]),
+        ]);
+
+        $this->syncReview($this->reviewData(reviewId: 'no-google-calls'));
+
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'googleapis.com')
+            || str_contains($request->url(), 'mybusiness.googleapis.com')
+            || str_contains($request->url(), 'businessprofileperformance.googleapis.com'));
+    }
+
+    public function test_published_rows_never_show_published_source_display(): void
+    {
+        Http::fake();
+        $reviewData = $this->reviewData(reviewId: 'published-source-display');
+        $reviewData['owner_answer'] = 'Thanks!';
+        $reviewData['owner_reply_text'] = 'Thanks!';
+        $reviewData['has_owner_answer'] = true;
+        $reviewData['is_answered'] = true;
+
+        $review = $this->syncReview($reviewData);
+
+        // No draft created for already-answered review
+        $this->assertSame(0, ReviewReplyDraft::query()->where('review_id', $review->id)->count());
+
+        // Customer-facing label should not say "Published" for non-draft rows
+        $this->assertNull(ReviewResource::suggestedReplySourceLabel($review));
+        Http::assertNothingSent();
     }
 
     /**

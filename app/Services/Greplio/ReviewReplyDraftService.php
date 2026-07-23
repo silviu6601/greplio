@@ -122,6 +122,7 @@ class ReviewReplyDraftService
             'generator' => 'central_ai_reply_service',
             'google_api_calls' => 0,
             'allow_reply_not_needed' => true,
+            'generation_trigger' => 'dataforseo_import',
         ]);
 
         if ($review->latestAnalysisResult !== null) {
@@ -907,6 +908,16 @@ class ReviewReplyDraftService
                     $input->reviewTextHighlights['positive'] ?? [],
                     $input->reviewTextHighlights['improvement'] ?? [],
                 ),
+                'generation_trigger' => $options['generation_trigger'] ?? null,
+                'ai_enabled_resolved' => $aiReplySettings->enabled,
+                'ai_disabled_reason' => ! $providerAttempted ? $preflightFailureReason : null,
+                'ai_enabled_source' => match ($aiReplySettings->source) {
+                    'config' => 'env',
+                    'tenant' => 'tenant',
+                    'location' => 'location',
+                    default => 'default',
+                },
+                'force_used' => (bool) ($options['ai'] ?? false) && ! $aiReplySettings->enabled,
             ],
         ];
     }
@@ -3240,6 +3251,16 @@ class ReviewReplyDraftService
             'romanian_missing_auxiliary' => $generationMetadata['romanian_missing_auxiliary'] ?? false,
             'romanian_broken_ne_hyphen' => $generationMetadata['romanian_broken_ne_hyphen'] ?? false,
             'ai_reply_setting_source' => $aiReplySettings->source,
+            'generation_trigger' => $options['generation_trigger'] ?? null,
+            'ai_enabled_resolved' => $aiReplySettings->enabled,
+            'ai_disabled_reason' => ! ($generationMetadata['provider_attempted'] ?? false) ? ($generationMetadata['fallback_reason'] ?? null) : null,
+            'ai_enabled_source' => match ($aiReplySettings->source) {
+                'config' => 'env',
+                'tenant' => 'tenant',
+                'location' => 'location',
+                default => 'default',
+            },
+            'force_used' => (bool) ($options['ai'] ?? false) && ! $aiReplySettings->enabled,
             'seo_mode' => $aiReplySettings->seoMode,
             'approval_mode' => $aiReplySettings->approvalMode,
             'ai_reply_settings' => $generationMetadata['ai_reply_settings'],

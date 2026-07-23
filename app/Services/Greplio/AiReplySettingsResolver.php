@@ -63,7 +63,7 @@ class AiReplySettingsResolver
 
         return new AiReplyResolvedSettings(
             globalEnabled: $globalEnabled,
-            enabled: $globalEnabled && $provider === AiReplySetting::PROVIDER_OPENAI,
+            enabled: $globalEnabled,
             provider: $provider,
             model: $this->configuredModel(),
             promptVersion: (string) config('services.greplio.ai_reply_prompt_version', 'v1'),

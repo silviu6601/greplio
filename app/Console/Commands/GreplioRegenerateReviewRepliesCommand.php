@@ -23,6 +23,7 @@ use Illuminate\Support\Str;
     {--only-missing : Generate missing suggestions}
     {--only-failed : Regenerate failed or fallback suggestions}
     {--only-fallback : Regenerate fallback suggestions}
+    {--only-provider-disabled : Regenerate only fallback rows with fallback_reason=provider_disabled}
     {--only-ai : Regenerate AI suggestions}
     {--only-unknown : Regenerate unknown or legacy suggestions}
     {--only-rating-only : Restrict to rating-only reviews}
@@ -54,13 +55,14 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             'only-missing' => (bool) $this->option('only-missing'),
             'only-failed' => (bool) $this->option('only-failed'),
             'only-fallback' => (bool) $this->option('only-fallback'),
+            'only-provider-disabled' => (bool) $this->option('only-provider-disabled'),
             'only-ai' => (bool) $this->option('only-ai'),
             'only-unknown' => (bool) $this->option('only-unknown'),
             'only-quality-issues' => (bool) $this->option('only-quality-issues') || (bool) $this->option('only-failing-quality'),
         ]);
 
         if (count($exclusiveOptions) > 1) {
-            $this->error('Use only one of --all-eligible, --only-ready, --only-missing, --only-failed, --only-fallback, --only-ai, --only-unknown, or --only-quality-issues.');
+            $this->error('Use only one of --all-eligible, --only-ready, --only-missing, --only-failed, --only-fallback, --only-provider-disabled, --only-ai, --only-unknown, or --only-quality-issues.');
 
             return self::INVALID;
         }
@@ -77,6 +79,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             (bool) $this->option('all-eligible')
             || (bool) $this->option('only-ready')
             || (bool) $this->option('only-fallback')
+            || (bool) $this->option('only-provider-disabled')
             || (bool) $this->option('only-ai')
             || (bool) $this->option('only-unknown')
             || (bool) $this->option('only-quality-issues')
@@ -531,7 +534,10 @@ class GreplioRegenerateReviewRepliesCommand extends Command
         }
 
         if (filled($this->option('failed-reason'))) {
-            $query->where('metadata->failure_reason', (string) $this->option('failed-reason'));
+            $query->where(function ($query): void {
+                $query->where('metadata->failure_reason', (string) $this->option('failed-reason'))
+                    ->orWhere('metadata->fallback_reason', (string) $this->option('failed-reason'));
+            });
         }
 
         $considered = 0;
@@ -643,6 +649,12 @@ class GreplioRegenerateReviewRepliesCommand extends Command
             return 'source filter';
         }
 
+        if ((bool) $this->option('only-fallback') && filled($this->option('failed-reason'))) {
+            if (data_get($draft->metadata, 'fallback_reason') !== (string) $this->option('failed-reason')) {
+                return 'fallback reason filter';
+            }
+        }
+
         if (((bool) $this->option('only-quality-issues') || (bool) $this->option('only-failing-quality')) && $reviewReplyDraftService->qualityEvaluationForDraft($draft)?->passed !== false) {
             return 'no quality issue';
         }
@@ -657,6 +669,11 @@ class GreplioRegenerateReviewRepliesCommand extends Command
     private function matchesSourceFilter(ReviewReplyDraft $draft): bool
     {
         $source = $draft->resolvedGenerationSource();
+
+        if ((bool) $this->option('only-provider-disabled')) {
+            return $source === 'fallback'
+                && data_get($draft->metadata, 'fallback_reason') === 'provider_disabled';
+        }
 
         if ((bool) $this->option('only-fallback')) {
             return $source === 'fallback';
@@ -685,6 +702,7 @@ class GreplioRegenerateReviewRepliesCommand extends Command
     {
         return (bool) $this->option('only-ready')
             || (bool) $this->option('only-fallback')
+            || (bool) $this->option('only-provider-disabled')
             || (bool) $this->option('only-ai')
             || (bool) $this->option('only-unknown')
             || (bool) $this->option('only-quality-issues')

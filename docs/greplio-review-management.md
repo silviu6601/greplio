@@ -11,6 +11,8 @@ Review Management is the core operating system for Google review monitoring, AI-
 | `greplio:regenerate-review-replies` | Generate or regenerate reply drafts using AI or deterministic fallback |
 | `greplio:export-review-replies` | Export tenant review reply data for quality investigation |
 | `greplio:audit-review-reply-quality` | Audit draft quality without modifying data |
+| `greplio:doctor-ai-reply` | Diagnose AI reply configuration for a tenant |
+| `greplio:test-ai-reply-draft` | Smoke-test AI generation for a specific review |
 | `greplio:analyze-reportable-reviews` | Analyze reviews for Google policy reportability |
 | `greplio:export-reportable-reviews` | Export reportability analysis data |
 | `greplio:regenerate-risk-alert-triage` | Regenerate risk triage with AI-first + deterministic fallback |
@@ -28,6 +30,75 @@ Review Management is the core operating system for Google review monitoring, AI-
 | Unknown | U | Legacy | Legacy or unknown source |
 
 **Rating-only reviews (no text):** Intentionally use a deterministic "Rating-only template" without calling AI. These are labeled "Template" in the UI, not "Safe fallback." The AI is skipped because there is no review text to ground the reply in.
+
+### Automatic Imported Review Reply Generation
+
+When DataForSEO imports new reviews, Greplio automatically generates reply drafts:
+
+- **generation_trigger** is set to `dataforseo_import`
+- AI provider is attempted by default when AI is enabled at the effective config level
+- Text reviews and rating-only reviews both attempt AI generation
+- Successful AI results save as source `A` (AI)
+- Fallback `F` is used only when the provider fails or the output fails quality validation
+- **No Google API calls are made** during import reply generation (`google_api_calls=0`)
+
+### Effective AI Enabled Resolution
+
+AI reply generation is controlled by a layered settings system:
+
+1. **Global/Env** (`GREPLIO_AI_REPLY_DRAFTS_ENABLED`): Master switch. When `false`, all AI generation is disabled.
+2. **Tenant-level** (`AiReplySetting` with `location_id=null`): Overrides global default for a specific tenant.
+3. **Location-level** (`AiReplySetting` with `location_id` set): Most specific override.
+
+The effective `enabled` state is resolved in this order (first match wins):
+- Location-specific setting row → uses `enabled` from that row
+- Tenant-specific setting row → uses `enabled` from that row
+- No setting row → uses global env config (`GREPLIO_AI_REPLY_DRAFTS_ENABLED`)
+
+Each generated draft records diagnostic metadata:
+- `generation_trigger`: What triggered generation (`dataforseo_import`, `regenerate`, `manual`)
+- `ai_enabled_resolved`: The effective enabled state (true/false)
+- `ai_enabled_source`: Where the setting came from (`env`, `tenant`, `location`, `default`)
+- `ai_disabled_reason`: Why AI was not attempted (null if AI was attempted)
+- `force_used`: Whether AI was force-enabled despite a disabled setting
+
+### provider_disabled Meaning
+
+`fallback_reason=provider_disabled` means the AI provider was not called because:
+
+- **Global AI is off** (`GREPLIO_AI_REPLY_DRAFTS_ENABLED=false`): Correct — enable globally to use AI.
+- **Tenant/location explicitly disabled** (`AiReplySetting.enabled=0`): Correct — the tenant admin chose to disable AI.
+- **No setting row exists and global provider is not `openai`**: The `fromConfig()` fallback now uses the global enabled flag directly. Ensure `GREPLIO_REPLY_DRAFT_PROVIDER=openai` in env for AI generation.
+
+### Repairing provider_disabled F Rows
+
+To regenerate fallback `F` rows that have `fallback_reason=provider_disabled`:
+
+```bash
+# Regenerate only provider_disabled fallback rows for a tenant (dry-run)
+php artisan greplio:regenerate-review-replies --tenant=2 --only-provider-disabled --dry-run
+
+# Execute the repair (will attempt AI generation)
+php artisan greplio:regenerate-review-replies --tenant=2 --only-provider-disabled --force
+
+# Alternatively, use --only-fallback with --failed-reason filter
+php artisan greplio:regenerate-review-replies --tenant=2 --only-fallback --failed-reason=provider_disabled --force
+```
+
+This command:
+- Only targets fallback rows with `fallback_reason=provider_disabled`
+- Does not overwrite good `A` (AI) rows
+- Does not touch manually edited drafts (unless `--include-manual` is passed)
+- Does not make any Google public write calls
+- Published rows (already replied on Google) are skipped
+
+To verify the repair worked, check:
+```bash
+php artisan greplio:audit-review-reply-quality --tenant=2 --limit=300
+php artisan greplio:export-review-replies --tenant=2 --all --format=jsonl
+```
+
+Look for: `provider_attempted=true`, `provider_succeeded=true`, `model=gpt-5.6-terra`, `google_api_calls=0`.
 
 ### Published Row Behavior (Google owner reply exists)
 
