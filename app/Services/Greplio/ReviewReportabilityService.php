@@ -376,6 +376,9 @@ class ReviewReportabilityService
         $requestedProvider = $this->requestedProvider($provider, $review);
         $analyzer = $this->analyzer($requestedProvider, $review);
         $aiSettings = $this->aiReplySettingsResolver->resolveForReview($review);
+        $aiConfigured = $this->openAiConfigured($review);
+        $aiAttempted = $analyzer instanceof OpenAiReviewReportabilityAnalyzer;
+        $aiEnabledSource = $aiSettings->source === 'config' ? 'env' : $aiSettings->source;
         $context = [
             'policy_summaries' => $this->policySourceService->safePolicySummaries(),
             'policy_rule_pack' => $this->policySourceService->safePolicyRulePack(),
@@ -385,7 +388,14 @@ class ReviewReportabilityService
 
         try {
             $analysis = $this->validatedAnalysis($analyzer->analyze($review, $context), $review);
-            $analysis['metadata'] = array_merge($analysis['metadata'], [
+            $aiSuccess = true;
+            $analysis['metadata'] = array_merge($analysis['metadata'] ?? [], [
+                'analysis_trigger' => null,
+                'ai_enabled_resolved' => $aiConfigured,
+                'ai_enabled_source' => $aiEnabledSource,
+                'ai_disabled_reason' => ! $aiAttempted ? ($aiConfigured ? null : 'ai_not_configured') : null,
+                'provider_attempted' => $aiAttempted,
+                'provider_succeeded' => $aiSuccess,
                 'provider_requested' => $requestedProvider,
                 'provider_used' => $analyzer instanceof OpenAiReviewReportabilityAnalyzer ? 'openai_v1' : 'deterministic_v1',
                 'analysis_source' => $analyzer instanceof OpenAiReviewReportabilityAnalyzer ? 'openai_v1' : 'deterministic_v1',
@@ -407,16 +417,28 @@ class ReviewReportabilityService
 
             $safeFailureReason = $this->safeFailureReason($exception);
 
+            $aiSuccess = false;
             Log::warning('greplio.review_reportability.ai_fallback', [
                 'tenant_id' => $review->tenant_id,
                 'location_id' => $review->location_id,
                 'review_id' => $review->id,
+                'analysis_trigger' => null,
+                'ai_enabled_resolved' => $aiConfigured,
+                'ai_enabled_source' => $aiEnabledSource,
+                'provider_attempted' => $aiAttempted,
+                'provider_succeeded' => false,
                 'exception_class' => $exception::class,
                 'safe_failure_reason' => $safeFailureReason,
             ]);
 
             $analysis = $this->validatedAnalysis($this->deterministicAnalyzer->analyze($review, $context), $review);
-            $analysis['metadata'] = array_merge($analysis['metadata'], [
+            $analysis['metadata'] = array_merge($analysis['metadata'] ?? [], [
+                'analysis_trigger' => null,
+                'ai_enabled_resolved' => $aiConfigured,
+                'ai_enabled_source' => $aiEnabledSource,
+                'ai_disabled_reason' => null,
+                'provider_attempted' => $aiAttempted,
+                'provider_succeeded' => $aiSuccess,
                 'provider_requested' => $requestedProvider,
                 'provider_used' => 'deterministic_v1',
                 'analysis_source' => 'deterministic_fallback',

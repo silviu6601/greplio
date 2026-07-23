@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Constants\LocationStatus;
+use App\Models\ReviewReplyDraft;
 use App\Services\Greplio\GoogleReviewPolicySourceService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -81,6 +82,7 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
             'policy_cache_health' => $this->policyCacheHealth($policyService, $maxPolicyCacheAgeHours),
             'queue_health' => $this->queueHealth(),
             'provider_warnings' => $this->providerWarnings($tenantId),
+            'ai_fallback_health' => $this->aiFallbackHealth($tenantId),
             'cron_recommendation' => $this->cronRecommendation(),
             'checked_at' => now()->toISOString(),
         ];
@@ -648,6 +650,84 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function aiFallbackHealth(?string $tenantId): array
+    {
+        $replyAiEnabled = (bool) config('services.greplio.ai_reply_drafts_enabled', false);
+        $warnings = [];
+        $fallbackStats = [
+            'review_replies' => ['total' => 0, 'ai' => 0, 'fallback' => 0, 'provider_disabled' => 0],
+        ];
+
+        // Check review reply drafts for recent provider_disabled when AI is enabled
+        if ($replyAiEnabled) {
+            $recentCutoff = now()->subHours(24);
+
+            $replyQuery = ReviewReplyDraft::query()
+                ->where('created_at', '>=', $recentCutoff)
+                ->when($tenantId, fn ($q) => $q->where('tenant_id', (int) $tenantId));
+
+            $fallbackStats['review_replies']['total'] = (clone $replyQuery)->count();
+
+            $fallbackStats['review_replies']['ai'] = (clone $replyQuery)
+                ->where('metadata->generation_source', 'ai')
+                ->count();
+
+            $fallbackStats['review_replies']['fallback'] = (clone $replyQuery)
+                ->where('metadata->generation_source', 'fallback')
+                ->count();
+
+            $providerDisabledCount = (clone $replyQuery)
+                ->where('metadata->fallback_reason', 'provider_disabled')
+                ->count();
+            $fallbackStats['review_replies']['provider_disabled'] = $providerDisabledCount;
+
+            if ($providerDisabledCount > 0) {
+                $warnings[] = [
+                    'feature' => 'review_replies',
+                    'type' => 'provider_disabled_detected',
+                    'count' => $providerDisabledCount,
+                    'message' => "{$providerDisabledCount} recent reply draft(s) have fallback_reason=provider_disabled while AI is enabled.",
+                    'recommended_action' => 'Run greplio:regenerate-review-replies --tenant='.($tenantId ?? 'TENANT_ID').' --only-provider-disabled --force',
+                ];
+            }
+
+            // Check for provider_attempted=false on recent imported reviews
+            $notAttempted = (clone $replyQuery)
+                ->where('metadata->generation_trigger', 'dataforseo_import')
+                ->where('metadata->provider_attempted', false)
+                ->count();
+
+            if ($notAttempted > 0) {
+                $warnings[] = [
+                    'feature' => 'review_replies',
+                    'type' => 'imported_provider_not_attempted',
+                    'count' => $notAttempted,
+                    'message' => "{$notAttempted} recent imported review reply draft(s) have provider_attempted=false while AI is enabled.",
+                    'recommended_action' => 'Check AiReplySetting for tenant and run health audit.',
+                ];
+            }
+        }
+
+        $hasWarnings = ! empty($warnings);
+
+        return [
+            'checked_at' => now()->toISOString(),
+            'has_warnings' => $hasWarnings,
+            'ai_enabled_features' => [
+                'review_replies' => $replyAiEnabled,
+                'reportability' => (bool) config('services.greplio.review_reportability_ai_enabled', false),
+                'risk_triage' => (bool) config('services.greplio.risk_triage_ai_enabled', false),
+                'location_seo' => (bool) config('services.greplio.location_seo_ai_enabled', true),
+            ],
+            'fallback_stats' => $fallbackStats,
+            'warnings' => $warnings,
+            'status' => $hasWarnings ? 'warning' : 'healthy',
+        ];
+    }
+
     private function cronRecommendation(): array
     {
         $recommended = '* * * * * cd /root/project/greplio && /usr/bin/php artisan schedule:run >> /root/project/greplio/storage/logs/scheduler.log 2>&1';
@@ -788,12 +868,47 @@ class GreplioAdvancedMonitoringHealthCommand extends Command
 
         $this->renderAiConfigSection($report['provider_warnings']['ai_config'] ?? []);
 
+        $this->renderAiFallbackSection($report['ai_fallback_health'] ?? []);
+
+        if (! empty($report['ai_fallback_health']['warnings'] ?? [])) {
+            $this->line('');
+            $this->warn('AI fallback warnings:');
+            foreach ($report['ai_fallback_health']['warnings'] as $warning) {
+                $this->warn("  [{$warning['feature']}] {$warning['message']}");
+                $this->line("    Recommended: {$warning['recommended_action']}");
+            }
+        }
+
         $this->renderSection('H. Cron Configuration', $report['cron_recommendation'], [
             'Recommended cron entry' => 'recommended_cron_entry',
             'Needs attention' => 'needs_attention',
             'Suggestion' => 'suggestion',
             'Status' => 'status',
         ]);
+    }
+
+    private function renderAiFallbackSection(array $fallback): void
+    {
+        $this->newLine();
+        $this->line('<fg=bright-yellow>I. AI Fallback Health</>');
+
+        $hasWarnings = (bool) ($fallback['has_warnings'] ?? false);
+        $this->line('  Has warnings: '.($hasWarnings ? '<fg=red>⚠ YES</>' : '<fg=green>✓ No</>'));
+
+        $features = $fallback['ai_enabled_features'] ?? [];
+        $this->line('  AI features enabled:');
+        $this->line('    Review replies: '.($features['review_replies'] ?? false ? '<fg=green>yes</>' : '<fg=gray>no</>'));
+        $this->line('    Reportability: '.($features['reportability'] ?? false ? '<fg=green>yes</>' : '<fg=gray>no</>'));
+        $this->line('    Risk triage: '.($features['risk_triage'] ?? false ? '<fg=green>yes</>' : '<fg=gray>no</>'));
+        $this->line('    Location SEO: '.($features['location_seo'] ?? false ? '<fg=green>yes</>' : '<fg=gray>no</>'));
+
+        $replyStats = $fallback['fallback_stats']['review_replies'] ?? [];
+        $providerDisabled = (int) ($replyStats['provider_disabled'] ?? 0);
+        $this->line('  Recent reply fallback count (24h): '.($replyStats['fallback'] ?? 0));
+        $this->line('  Recent reply provider_disabled: '.($providerDisabled > 0 ? '<fg=red>'.$providerDisabled.'</>' : '<fg=green>0</>'));
+
+        $status = (string) ($fallback['status'] ?? 'healthy');
+        $this->line('  Status: '.($status === 'healthy' ? '<fg=green>'.$status.'</>' : '<fg=yellow>'.$status.'</>'));
     }
 
     private function renderAiConfigSection(array $aiConfig): void

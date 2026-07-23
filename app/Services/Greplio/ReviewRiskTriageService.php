@@ -29,8 +29,10 @@ class ReviewRiskTriageService
      *
      * @return array<string, mixed>
      */
-    public function computeTriage(ReviewRiskAlert $alert, bool $force = false, bool $useAi = false): array
+    public function computeTriage(ReviewRiskAlert $alert, bool $force = false, bool $useAi = false, ?string $trigger = null): array
     {
+        $aiConfigured = $this->aiTriageConfigured();
+        $aiEnabledSource = 'env';
         $existing = $alert->metadata['risk_alert_triage'] ?? null;
         $wasStale = $existing !== null && ($existing['version'] ?? '') !== self::TRIAGE_VERSION;
 
@@ -57,6 +59,12 @@ class ReviewRiskTriageService
         if ($useAi && $this->aiTriageConfigured()) {
             try {
                 $triage = $this->computeAiTriage($alert, $brandVoice, $industry, $aiSetting, $wasStale);
+                $triage['provider_attempted'] = true;
+                $triage['provider_succeeded'] = true;
+                $triage['ai_enabled_resolved'] = true;
+                $triage['ai_enabled_source'] = $aiEnabledSource;
+                $triage['ai_disabled_reason'] = null;
+                $triage['triage_trigger'] = $trigger;
                 $triage['triage_mode'] = 'ai_first';
                 $triage['fallback_used'] = false;
                 $triage['fallback_reason'] = null;
@@ -77,6 +85,12 @@ class ReviewRiskTriageService
 
                 // Fall through to deterministic with fallback metadata
                 $triage = $this->buildDeterministicTriage($alert, $brandVoice, $industry, $aiSetting, $wasStale);
+                $triage['provider_attempted'] = true;
+                $triage['provider_succeeded'] = false;
+                $triage['ai_enabled_resolved'] = $aiConfigured;
+                $triage['ai_enabled_source'] = $aiEnabledSource;
+                $triage['ai_disabled_reason'] = null;
+                $triage['triage_trigger'] = $trigger;
                 $triage['source'] = self::SOURCE_DETERMINISTIC_FALLBACK;
                 $triage['triage_mode'] = 'ai_first';
                 $triage['model'] = config('services.greplio.risk_triage_model');
@@ -92,6 +106,12 @@ class ReviewRiskTriageService
         }
 
         $triage = $this->buildDeterministicTriage($alert, $brandVoice, $industry, $aiSetting, $wasStale);
+        $triage['provider_attempted'] = false;
+        $triage['provider_succeeded'] = false;
+        $triage['ai_enabled_resolved'] = $aiConfigured;
+        $triage['ai_enabled_source'] = $aiEnabledSource;
+        $triage['ai_disabled_reason'] = $useAi && ! $aiConfigured ? 'ai_not_configured' : ($useAi ? null : 'ai_not_requested');
+        $triage['triage_trigger'] = $trigger;
         $triage['source'] = self::SOURCE_DETERMINISTIC;
         $triage['triage_mode'] = $useAi ? 'ai_first' : 'deterministic';
         $triage['model'] = $useAi ? config('services.greplio.risk_triage_model') : null;

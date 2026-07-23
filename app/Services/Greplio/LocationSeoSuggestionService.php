@@ -100,7 +100,7 @@ class LocationSeoSuggestionService
             $ruleBasedUsed = 1;
         }
 
-        $metadata = $this->generationMetadata($input, $requestedProvider, $resolvedProvider, $aiAttempted === 1, $aiSuccess === 1, $fallbackReason, $aiModel, $aiFailureDiagnostics, $aiSuggestionsReturned, $aiSuggestionsAccepted, $aiSuggestionsRejected);
+        $metadata = $this->generationMetadata($input, $requestedProvider, $resolvedProvider, $aiAttempted === 1, $aiSuccess === 1, $fallbackReason, $aiModel, $aiFailureDiagnostics, $aiSuggestionsReturned, $aiSuggestionsAccepted, $aiSuggestionsRejected, $options['trigger'] ?? null);
 
         if ($options['dry_run'] ?? false) {
             $sanitized = collect($suggestions)
@@ -282,10 +282,12 @@ class LocationSeoSuggestionService
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
      */
-    private function generationMetadata(array $input, string $requestedProvider, string $resolvedProvider, bool $aiAttempted, bool $aiSuccess, ?string $fallbackReason, string $aiModel, array $aiFailureDiagnostics = [], int $aiSuggestionsReturned = 0, int $aiSuggestionsAccepted = 0, int $aiSuggestionsRejected = 0): array
+    private function generationMetadata(array $input, string $requestedProvider, string $resolvedProvider, bool $aiAttempted, bool $aiSuccess, ?string $fallbackReason, string $aiModel, array $aiFailureDiagnostics = [], int $aiSuggestionsReturned = 0, int $aiSuggestionsAccepted = 0, int $aiSuggestionsRejected = 0, ?string $generationTrigger = null): array
     {
         return [
             'disclaimer' => self::DISCLAIMER,
+            'generation_trigger' => $generationTrigger,
+            'ai_enabled_source' => 'env',
             'safe_input_hash' => hash('sha256', json_encode($input)),
             'requested_provider' => $requestedProvider,
             'resolved_provider' => $resolvedProvider,
