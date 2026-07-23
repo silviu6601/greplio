@@ -241,4 +241,20 @@ readonly class ReviewReplyGenerationInput
             generationAttempt: $generationAttempt,
         );
     }
+
+    /** @return array<int, string> */
+    public function safeAspectLabels(): array
+    {
+        $safeLabels = ['Food', 'Service', 'Atmosphere'];
+
+        return array_values(array_intersect(array_column($this->reviewAspects, 'label'), $safeLabels));
+    }
+
+    /** @return array<int, string> */
+    public function weakMetadataAspectLabels(): array
+    {
+        $safeLabels = ['Food', 'Service', 'Atmosphere'];
+
+        return array_values(array_diff(array_column($this->reviewAspects, 'label'), $safeLabels));
+    }
 }

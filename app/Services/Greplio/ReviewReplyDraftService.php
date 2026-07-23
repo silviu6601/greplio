@@ -196,6 +196,10 @@ class ReviewReplyDraftService
             'review_aspects_used' => $generationMetadata['review_aspects_used'],
             'review_aspects_used_labels' => $generationMetadata['review_aspects_used_labels'],
             'prompt_included_review_aspects' => $generationMetadata['prompt_included_review_aspects'],
+            'safe_review_aspects_present' => $generationMetadata['safe_review_aspects_present'] ?? false,
+            'weak_metadata_aspects_present' => $generationMetadata['weak_metadata_aspects_present'] ?? false,
+            'prompt_included_safe_review_aspects' => $generationMetadata['prompt_included_safe_review_aspects'] ?? false,
+            'prompt_included_weak_metadata_context' => $generationMetadata['prompt_included_weak_metadata_context'] ?? false,
         ];
     }
 
@@ -1005,6 +1009,10 @@ class ReviewReplyDraftService
                 'review_aspects_used' => $this->reviewAspectLabelsUsed($draftText, $input->reviewAspects) !== [],
                 'review_aspects_used_labels' => $this->reviewAspectLabelsUsed($draftText, $input->reviewAspects),
                 'prompt_included_review_aspects' => $providerAttempted && $input->reviewAspects !== [],
+                'safe_review_aspects_present' => $input->safeAspectLabels() !== [],
+                'weak_metadata_aspects_present' => $input->weakMetadataAspectLabels() !== [],
+                'prompt_included_safe_review_aspects' => $providerAttempted && $input->safeAspectLabels() !== [],
+                'prompt_included_weak_metadata_context' => $providerAttempted && $input->weakMetadataAspectLabels() !== [] && ! $input->isRatingOnly,
                 'review_text_positive_highlights' => $input->reviewTextHighlights['positive'] ?? [],
                 'review_text_improvement_highlights' => $input->reviewTextHighlights['improvement'] ?? [],
                 'prompt_included_review_text_highlights' => $providerAttempted && (($input->reviewTextHighlights['positive'] ?? []) !== [] || ($input->reviewTextHighlights['improvement'] ?? []) !== []),
@@ -2266,6 +2274,12 @@ class ReviewReplyDraftService
             foreach ($words as $word) {
                 if (mb_stripos($normalizedDraft, $word) !== false) {
                     $found++;
+
+                    continue;
+                }
+                $stem4 = mb_substr($word, 0, min(4, mb_strlen($word)));
+                if (mb_strlen($stem4) >= 3 && mb_stripos($normalizedDraft, $stem4) !== false) {
+                    $found++;
                 }
             }
 
@@ -3388,6 +3402,10 @@ class ReviewReplyDraftService
             'review_aspects_used' => $generationMetadata['review_aspects_used'],
             'review_aspects_used_labels' => $generationMetadata['review_aspects_used_labels'],
             'prompt_included_review_aspects' => $generationMetadata['prompt_included_review_aspects'],
+            'safe_review_aspects_present' => $generationMetadata['safe_review_aspects_present'] ?? false,
+            'weak_metadata_aspects_present' => $generationMetadata['weak_metadata_aspects_present'] ?? false,
+            'prompt_included_safe_review_aspects' => $generationMetadata['prompt_included_safe_review_aspects'] ?? false,
+            'prompt_included_weak_metadata_context' => $generationMetadata['prompt_included_weak_metadata_context'] ?? false,
             'review_text_positive_highlights' => $generationMetadata['review_text_positive_highlights'] ?? [],
             'review_text_improvement_highlights' => $generationMetadata['review_text_improvement_highlights'] ?? [],
             'prompt_included_review_text_highlights' => $generationMetadata['prompt_included_review_text_highlights'] ?? false,

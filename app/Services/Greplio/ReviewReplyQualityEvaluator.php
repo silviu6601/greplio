@@ -525,6 +525,12 @@ class ReviewReplyQualityEvaluator
                     return true;
                 }
             }
+
+            if ($term === 'atmosphere' && $this->containsExactTerm($reply, $term)) {
+                if (! $this->isTermGroundedByAspects($term, $input)) {
+                    return true;
+                }
+            }
         }
 
         return false;

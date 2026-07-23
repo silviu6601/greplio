@@ -216,6 +216,8 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 ';
             $prompt .= 'For 5-star: just thank them warmly. For 4-star: appreciative thank-you. For 3-star: thank-you + invite feedback. For 1-2 star: sorry to see low rating + invite more details.
 ';
+            $prompt .= 'Vary your phrasing across reviews. Do not produce the exact same text for different reviews.
+';
             $prompt .= 'Never infer enjoyment or dissatisfaction from rating alone.
 ';
         } else {
@@ -314,7 +316,11 @@ Tone guidance: {$input->brandVoiceTone}
         if (filled($input->publicContactMethod)) {
             $notes[] = "if private follow-up is needed, include: {$input->publicContactMethod}";
         } else {
-            $notes[] = 'do not invite the reviewer to contact the business directly; instead say something like "we will share this with the team"';
+            if ($input->isRatingOnly && str_starts_with($input->reviewMode, 'rating_only_positive')) {
+                $notes[] = 'keep it short, warm and genuine — vary your phrasing, do not say the same thing every time';
+            } else {
+                $notes[] = 'do not invite the reviewer to contact the business directly; instead say something like "we will share this with the team"';
+            }
         }
 
         if ($notes !== []) {
