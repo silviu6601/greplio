@@ -108,20 +108,15 @@ class ReviewReplyQualityEvaluator
             $hardFailureReasons[] = 'broken_diacritics';
         }
 
-        if (($metadata['unsupported_terms'] ?? []) !== []) {
-            $score -= 35;
-            $reasons[] = 'unsupported_topics';
-            $hardFailureReasons[] = 'unsupported_topics';
-        }
+       if (($metadata['unsupported_terms'] ?? []) !== []) {
+           $score -= 35;
+           $reasons[] = 'unsupported_topics';
+       }
 
-        if (($metadata['near_duplicate'] ?? false) === true || ($metadata['repetitive_opening'] ?? false) === true || ($metadata['repetitive_closing'] ?? false) === true) {
-            $score -= 8;
-            $reasons[] = 'repetitive_template';
-
-            if (($metadata['near_duplicate'] ?? false) === true) {
-                $hardFailureReasons[] = 'repetitive_template';
-            }
-        }
+       if (($metadata['near_duplicate'] ?? false) === true || ($metadata['repetitive_opening'] ?? false) === true || ($metadata['repetitive_closing'] ?? false) === true) {
+           $score -= 8;
+           $reasons[] = 'repetitive_template';
+       }
 
         if ($this->matchesStaleTemplate($normalizedReply)) {
             $score -= 12;

@@ -1553,12 +1553,12 @@ class ReviewReplyDraftService
         ];
     }
 
-    private function shouldRetryQualityRewrite(ReviewReplyGenerationResult $result, ReviewReplyQualityEvaluation $qualityEvaluation): bool
-    {
-        return $result->provider === 'openai_v2'
-            && ! $qualityEvaluation->passed
-            && filled($qualityEvaluation->rewriteInstruction);
-    }
+   private function shouldRetryQualityRewrite(ReviewReplyGenerationResult $result, ReviewReplyQualityEvaluation $qualityEvaluation): bool
+   {
+        return ($result->provider === 'openai' || $result->provider === 'openai_v2')
+           && ! $qualityEvaluation->passed
+           && filled($qualityEvaluation->rewriteInstruction);
+   }
 
     /**
      * @return array<int, string>
