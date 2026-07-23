@@ -170,7 +170,7 @@ class GreplioExportRiskAlertTriageCommand extends Command
         ?BrandVoiceSetting $brandVoice,
         ?IndustryOnboardingSetting $industry
     ): array {
-        $triage = $representative->metadata['risk_alert_triage'] ?? null;
+        $triage = $this->safeTriage($representative);
 
         // Collect all signals from all alerts, deduplicated
         $allSignals = [];
@@ -212,12 +212,17 @@ class GreplioExportRiskAlertTriageCommand extends Command
             'ai_allow_critical_risk' => $triage['ai_reply_snapshot']['allow_ai_for_critical_risk'] ?? '',
             'public_reply_allowed' => $triage['public_reply_allowed'] ?? false,
             'human_review_required' => $triage['human_review_required'] ?? false,
-            'triage_source' => $triage['source'] ?? 'live',
-            'triage_mode' => $triage['triage_mode'] ?? ($triage['source'] === 'ai' ? 'ai_first' : 'deterministic'),
+            'triage_source' => $triage['source'] ?? 'missing',
+            'triage_mode' => $triage['triage_mode'] ?? 'missing',
             'triage_model' => $triage['model'] ?? null,
             'triage_reasoning_effort' => $triage['reasoning_effort'] ?? null,
             'triage_max_output_tokens' => $triage['max_output_tokens'] ?? null,
             'triage_version' => $triage['version'] ?? '',
+            'provider_attempted' => $triage['provider_attempted'] ?? false,
+            'provider_succeeded' => $triage['provider_succeeded'] ?? false,
+            'ai_enabled_resolved' => $triage['ai_enabled_resolved'] ?? null,
+            'ai_enabled_source' => $triage['ai_enabled_source'] ?? null,
+            'ai_disabled_reason' => $triage['ai_disabled_reason'] ?? null,
             'fallback_used' => (bool) ($triage['fallback_used'] ?? false),
             'fallback_reason' => $triage['fallback_reason'] ?? null,
             'quality_flags' => $triage['quality_flags'] ?? [],
@@ -242,7 +247,7 @@ class GreplioExportRiskAlertTriageCommand extends Command
      */
     private function buildRawRow(ReviewRiskAlert $alert, ?BrandVoiceSetting $brandVoice, ?IndustryOnboardingSetting $industry): array
     {
-        $triage = $alert->metadata['risk_alert_triage'] ?? null;
+        $triage = $this->safeTriage($alert);
 
         return [
             'alert_id' => $alert->id,
@@ -261,12 +266,17 @@ class GreplioExportRiskAlertTriageCommand extends Command
             'brand_voice_tone' => $brandVoice?->tone ?? '',
             'public_reply_allowed' => $triage['public_reply_allowed'] ?? false,
             'human_review_required' => $triage['human_review_required'] ?? false,
-            'triage_source' => $triage['source'] ?? 'live',
-            'triage_mode' => $triage['triage_mode'] ?? ($triage['source'] === 'ai' ? 'ai_first' : 'deterministic'),
+            'triage_source' => $triage['source'] ?? 'missing',
+            'triage_mode' => $triage['triage_mode'] ?? 'missing',
             'triage_model' => $triage['model'] ?? null,
             'triage_reasoning_effort' => $triage['reasoning_effort'] ?? null,
             'triage_max_output_tokens' => $triage['max_output_tokens'] ?? null,
             'triage_version' => $triage['version'] ?? '',
+            'provider_attempted' => $triage['provider_attempted'] ?? false,
+            'provider_succeeded' => $triage['provider_succeeded'] ?? false,
+            'ai_enabled_resolved' => $triage['ai_enabled_resolved'] ?? null,
+            'ai_enabled_source' => $triage['ai_enabled_source'] ?? null,
+            'ai_disabled_reason' => $triage['ai_disabled_reason'] ?? null,
             'fallback_used' => (bool) ($triage['fallback_used'] ?? false),
             'fallback_reason' => $triage['fallback_reason'] ?? null,
             'quality_flags' => $triage['quality_flags'] ?? [],
@@ -287,5 +297,49 @@ class GreplioExportRiskAlertTriageCommand extends Command
             'dental' => 'Dental',
             default => (string) ($industry ?? ''),
         };
+    }
+
+    /**
+     * Return a safe triage array from an alert, never null.
+     * When triage metadata is missing, returns defaults that mark the row as missing.
+     *
+     * @return array<string, mixed>
+     */
+    private function safeTriage(ReviewRiskAlert $alert): array
+    {
+        $triage = $alert->metadata['risk_alert_triage'] ?? null;
+
+        if (is_array($triage)) {
+            return $triage;
+        }
+
+        return [
+            'source' => 'missing',
+            'triage_mode' => 'missing',
+            'model' => null,
+            'reasoning_effort' => null,
+            'max_output_tokens' => null,
+            'version' => '',
+            'provider_attempted' => false,
+            'provider_succeeded' => false,
+            'ai_enabled_resolved' => (bool) config('services.greplio.risk_triage_ai_enabled', false),
+            'ai_enabled_source' => 'env',
+            'ai_disabled_reason' => 'missing_triage_metadata',
+            'fallback_used' => true,
+            'fallback_reason' => 'missing_triage_metadata',
+            'public_reply_allowed' => false,
+            'human_review_required' => false,
+            'quality_flags' => [],
+            'urgency' => '',
+            'confidence' => '',
+            'incident_cluster' => null,
+            'manager_playbook' => null,
+            'ai_reply_snapshot' => null,
+            'biggest_risk_label' => $alert->getBiggestRiskAttribute(),
+            'severity' => $alert->getCompositeSeverityAttribute(),
+            'recommended_next_step' => $alert->getRecommendedNextStepAttribute(),
+            'why_this_alert_exists' => $alert->getEvidenceAttribute(),
+            'secondary_signals' => $alert->getRiskSignalsAttribute(),
+        ];
     }
 }
