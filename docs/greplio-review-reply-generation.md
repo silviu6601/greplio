@@ -317,6 +317,13 @@ with `passed: true/false`.
 - `negative_generic_reply` — negative review gets generic template reply
 - `generic_stale_template` — matches known stale template patterns
 
+**New hard failures (added post-Brand-Voice regeneration audit):**
+- `unexpected_script_characters` — reply in a Latin-script language (ro/en/es/fr/it/pt/tr/de) contains characters from unexpected scripts (Georgian, Cyrillic, Arabic, Hebrew, CJK, etc.)
+- `invented_topic` now correctly rejects `atmosphere` when the review text does not explicitly mention atmosphere/ambience/vibe/environment ("nice place" alone does not count)
+
+**New soft warnings:**
+- `repetitive_phrase_overuse` — reply contains common overused phrases like "share it with the team", "we'll be sure to share", "situation described"
+
 ### 6.2 Third-Party / Witness Review Handling
 
 The system prompt instructs:
@@ -434,6 +441,10 @@ Every `ReviewReplyDraft.metadata` JSON includes:
 generation_trigger     # dataforseo_import | manual_regenerate | manual_test
 ai_enabled_resolved    # boolean
 ai_enabled_source      # env | tenant | location | default
+ai_setting_enabled     # boolean — effective AI setting before force override
+ai_setting_source      # env | tenant | location | default — same as ai_enabled_source
+ai_attempt_allowed     # boolean — whether AI attempt was actually allowed
+ai_attempt_reason      # enabled | forced_manual | disabled | missing_model | provider_not_configured | disabled_by_option
 ai_disabled_reason     # null | provider_disabled | missing_model | …
 force_used             # boolean
 provider_attempted     # boolean
@@ -567,6 +578,64 @@ Never silently fall back because of:
 
 ---
 
+---
+
+## 15a. Post-Brand-Voice Safety Improvements
+
+### AI Diagnostics Clarity
+
+Four new metadata fields were added to remove ambiguity when `--force` overrides
+disabled AI settings:
+- `ai_setting_enabled` — effective setting before any force override
+- `ai_attempt_allowed` — whether the AI attempt was actually allowed
+- `ai_attempt_reason` — `enabled` | `forced_manual` | `disabled` | `missing_model` | `provider_not_configured`
+- `ai_setting_source` — same as `ai_enabled_source` (env/tenant/location/default)
+
+Existing fields `ai_enabled_resolved`, `ai_enabled_source`, `force_used` are preserved.
+
+### Foreign Script Detection
+
+Replies in Latin-script languages (ro, en, es, fr, it, pt, tr, de) are now rejected
+if they contain characters from unexpected scripts: Georgian, Cyrillic, Arabic,
+Hebrew, CJK, Devanagari, Thai, or Greek. This catches AI corruption like Georgian
+characters mixed into Romanian text. Valid Romanian diacritics (ă, â, î, ș, ț)
+pass through. The evaluator produces `unexpected_script_characters` hard failure.
+
+### Rating-Only Weak Metadata Exclusion
+
+For rating-only reviews, weak metadata aspects (Price per person, Noise level,
+Group size, Meal type, etc.) are no longer sent to the AI at all. Safe aspects
+(Food, Service, Atmosphere) are still sent when present. This prevents the AI
+from being influenced by metadata it should not use for rating-only replies.
+
+### Atmosphere Grounding
+
+The evaluator now requires explicit review text support for "atmosphere" when no
+Atmosphere aspect exists. "nice place" alone does not support "atmosphere."
+Explicit words like atmosphere, ambience, vibe, environment, or ambient count.
+
+### Highlight-Used Diagnostics
+
+More multilingual equivalent terms added to `aspectNaturalLanguageTerms`:
+- Romanian: porții, porție, gustos, gustoasă, gustoase, serviciul, ospătar,
+  ospătari, chelner, chelneri, preț, prețuri, valoare, calitate-preț, raport
+
+### Reviewer Name Hygiene
+
+Low-quality reviewer names are now filtered before reaching the AI prompt:
+- Duplicated names (e.g. "stein stein")
+- Blank/placeholder names (anonymous, unknown, guest, digits-only, punctuation-only)
+
+### Repetition Audit Warning
+
+A lightweight soft warning `repetitive_phrase_overuse` has been added to the
+evaluator. It detects overused phrases like "share it with the team", "we will
+be sure to share", "situation described" without causing hard failure. This is
+a diagnostic signal for human review, not an automatic rewrite.
+
+---
+
+## 16. Files Reference
 ## 16. Files Reference
 
 | File | Role |

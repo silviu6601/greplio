@@ -84,6 +84,12 @@ class ReviewReplyQualityEvaluator
             $hardFailureReasons[] = 'empty_useless_reply';
         }
 
+        if ($this->hasUnexpectedScript($reply, $expectedLanguage)) {
+            $score -= 40;
+            $reasons[] = 'unexpected_script_characters';
+            $hardFailureReasons[] = 'unexpected_script_characters';
+        }
+
         if (($metadata['language_issue'] ?? false) === true || ($expectedLanguage !== null && $detectedLanguage !== null && $expectedLanguage !== $detectedLanguage)) {
             $score -= 20;
             $reasons[] = 'language_mismatch';
@@ -172,6 +178,10 @@ class ReviewReplyQualityEvaluator
             $score -= 18;
             $reasons[] = 'negative_generic_reply';
             $reasons[] = 'ignores_negative_complaint';
+        }
+
+        if ($this->containsRepetitivePhrase($normalizedReply)) {
+            $reasons[] = 'repetitive_phrase_overuse';
         }
 
         $score = max(0, min(100, $score));
@@ -557,6 +567,62 @@ class ReviewReplyQualityEvaluator
             }
         }
 
+        if ($term === 'atmosphere') {
+            return $this->reviewTextSupportsAtmosphere($input);
+        }
+
+        return false;
+    }
+
+    /**
+     * Lightweight audit-only check for repetitive phrase overuse across replies.
+     * Does not cause hard failure; surfaces patterns for human review.
+     */
+    private function containsRepetitivePhrase(string $normalizedReply): bool
+    {
+        $repetitivePatterns = [
+            'share it with the team',
+            'share this with the team',
+            'we will be sure to share',
+            'we will surely share',
+            'situation described',
+            'share your feedback with the team',
+            'we will share this',
+            'we will gladly share',
+            'we will share your',
+        ];
+
+        foreach ($repetitivePatterns as $pattern) {
+            if (str_contains($normalizedReply, $pattern)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Check whether the review text explicitly supports atmosphere.
+     * 'nice place' alone does NOT support atmosphere.
+     */
+    private function reviewTextSupportsAtmosphere(ReviewReplyGenerationInput $input): bool
+    {
+        $text = Str::lower($input->textUsedForReply ?: $input->reviewText ?: '');
+        $atmospherePatterns = [
+            '/\batmosphere\b/iu',
+            '/\bambience\b/iu',
+            '/\bambianță\b/iu',
+            '/\bvibe\b/iu',
+            '/\bambiente\b/iu',
+            '/\bambient\b/iu',
+        ];
+
+        foreach ($atmospherePatterns as $pattern) {
+            if (preg_match($pattern, $text) === 1) {
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -678,5 +744,46 @@ class ReviewReplyQualityEvaluator
         }
 
         return implode(' ', array_values(array_unique($instructions)));
+    }
+
+    /**
+     * Reject Latin-script-language replies that contain unexpected non-Latin scripts.
+     * This catches AI corruption like Georgian chars mixed into Romanian text.
+     * Valid Romanian diacritics pass through.
+     */
+    private function hasUnexpectedScript(string $reply, ?string $expectedLanguage): bool
+    {
+        $latinLanguages = ['ro', 'en', 'es', 'fr', 'it', 'pt', 'tr', 'de'];
+
+        if ($expectedLanguage === null || ! in_array($expectedLanguage, $latinLanguages, true)) {
+            return false;
+        }
+
+        $unexpectedRanges = [
+            [0x10A0, 0x10FF],
+            [0x0400, 0x04FF],
+            [0x0600, 0x06FF],
+            [0x0590, 0x05FF],
+            [0x4E00, 0x9FFF],
+            [0x3040, 0x30FF],
+            [0xAC00, 0xD7AF],
+            [0x0900, 0x097F],
+            [0x0E00, 0x0E7F],
+            [0x0370, 0x03FF],
+        ];
+
+        foreach (mb_str_split($reply) as $char) {
+            $cp = mb_ord($char);
+            if ($cp === null || $cp === false) {
+                continue;
+            }
+            foreach ($unexpectedRanges as [$low, $high]) {
+                if ($cp >= $low && $cp <= $high) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

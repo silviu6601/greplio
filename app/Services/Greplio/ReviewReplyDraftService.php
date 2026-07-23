@@ -1230,7 +1230,7 @@ class ReviewReplyDraftService
             reviewMode: $reviewMode,
             requiresApproval: $requiresApproval,
             replyStrategy: $strategy,
-            reviewerName: $this->safeText($review->reviewer_name),
+            reviewerName: $this->cleanedReviewerName($review->reviewer_name),
             textUsedForReply: $this->safeText($languageResolution->textUsedForReply) ?? '',
             replyLanguageSource: $languageResolution->replyLanguageSource,
             languageMetadataConflict: $languageResolution->languageMetadataConflict,
@@ -1477,6 +1477,46 @@ class ReviewReplyDraftService
         $value = preg_replace('/\s+/', ' ', $value) ?? $value;
 
         return trim(Str::limit($value, 1200, ''));
+    }
+
+    /**
+     * Filter out low-quality reviewer names before they reach the AI prompt.
+     * Detects duplicated names (e.g. "stein stein"), blank, placeholder, or spammy names.
+     */
+    private function cleanedReviewerName(?string $name): ?string
+    {
+        $raw = $this->safeText($name);
+
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        // Reject explicit blank/placeholder names
+        $placeholderPatterns = [
+            '/^[-_.]+$/',
+            '/^[0-9]+$/',
+            '/^anonymous$/ui',
+            '/^unknown$/ui',
+            '/^guest$/ui',
+        ];
+
+        foreach ($placeholderPatterns as $pattern) {
+            if (preg_match($pattern, $raw) === 1) {
+                return null;
+            }
+        }
+
+        // Detect duplicated first/last names like "stein stein"
+        $parts = preg_split('/\s+/u', $raw, -1, PREG_SPLIT_NO_EMPTY);
+
+        if (count($parts) === 2) {
+            $partLower = array_map(fn (string $s): string => Str::lower($s), $parts);
+            if ($partLower[0] === $partLower[1]) {
+                return null;
+            }
+        }
+
+        return $raw;
     }
 
     private function hasWrittenReview(Review $review, ?string $textUsedForReply = null): bool
@@ -2289,8 +2329,8 @@ class ReviewReplyDraftService
     {
         return match ($label) {
             'Atmosphere' => ['atmosferă', 'ambianță', 'priveliște', 'vedere', 'ambiente', 'vistas', 'atmosfera', 'vista', 'ambiance', 'vue', 'atmosfer', 'manzara', 'atmosphere', 'ambiance', 'ambience', 'view', 'vibe', 'setting', 'decor', 'surroundings'],
-            'Service' => ['servire', 'serviciu', 'personal', 'ospitalitate', 'servicio', 'atención', 'servizio', 'personale', 'camerieri', 'atendimento', 'serviço', 'equipe', 'personnel', 'accueil', 'hizmet', 'service', 'staff', 'server', 'waitstaff', 'waiter', 'waitress', 'bartender', 'host', 'hostess'],
-            'Food' => ['mâncare', 'preparate', 'bucătărie', 'comida', 'cocina', 'platos', 'cibo', 'cucina', 'piatti', 'pratos', 'nourriture', 'cuisine', 'plats', 'yemek', 'mutfak', 'food', 'dish', 'dishes', 'meal', 'cuisine', 'taste', 'flavor', 'flavors', 'menu', 'plate', 'cooking', 'kitchen'],
+            'Service' => ['servire', 'serviciu', 'serviciul', 'personal', 'ospitalitate', 'ospătar', 'ospătari', 'chelner', 'chelneri', 'servicio', 'atención', 'servizio', 'personale', 'camerieri', 'atendimento', 'serviço', 'equipe', 'personnel', 'accueil', 'hizmet', 'service', 'staff', 'server', 'waitstaff', 'waiter', 'waitress', 'bartender', 'host', 'hostess'],
+            'Food' => ['mâncare', 'preparate', 'bucătărie', 'porții', 'porție', 'gustos', 'gustoasă', 'gustoase', 'comida', 'cocina', 'platos', 'cibo', 'cucina', 'piatti', 'pratos', 'nourriture', 'cuisine', 'plats', 'yemek', 'mutfak', 'food', 'dish', 'dishes', 'meal', 'cuisine', 'taste', 'flavor', 'flavors', 'menu', 'plate', 'cooking', 'kitchen'],
             'Noise level' => ['noise', 'quiet', 'loud', 'noisy', 'sound'],
             'Price per person' => ['price', 'pricing', 'prices', 'cost', 'affordable', 'expensive', 'reasonable', 'value'],
             'Wait time' => ['wait', 'waited', 'waiting', 'delay', 'delayed', 'timely', 'quick', 'slow'],
@@ -3366,6 +3406,23 @@ class ReviewReplyDraftService
                 default => 'default',
             },
             'force_used' => (bool) ($options['ai'] ?? false) && ! $aiReplySettings->enabled,
+            'ai_setting_enabled' => $aiReplySettings->enabled,
+            'ai_setting_source' => match ($aiReplySettings->source) {
+                'config' => 'env',
+                'tenant' => 'tenant',
+                'location' => 'location',
+                default => 'default',
+            },
+            'ai_attempt_allowed' => ($generationMetadata['provider_attempted'] ?? false),
+            'ai_attempt_reason' => match (true) {
+                ($options['ai'] ?? false) && ! $aiReplySettings->enabled => 'forced_manual',
+                ($generationMetadata['provider_attempted'] ?? false) => 'enabled',
+                ($options['no_ai'] ?? false) => 'disabled_by_option',
+                ! $aiReplySettings->globalEnabled => 'disabled',
+                ! $aiReplySettings->enabled => 'disabled',
+                empty($aiReplySettings->model) => 'missing_model',
+                default => $generationMetadata['fallback_reason'] ?? 'provider_not_configured',
+            },
             'seo_mode' => $aiReplySettings->seoMode,
             'approval_mode' => $aiReplySettings->approvalMode,
             'ai_reply_settings' => $generationMetadata['ai_reply_settings'],

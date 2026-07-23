@@ -286,7 +286,7 @@ Tone guidance: {$input->brandVoiceTone}
 '.implode('
 ', $safeAspects);
             }
-            if ($weakAspects !== []) {
+            if ($weakAspects !== [] && ! $input->isRatingOnly) {
                 $parts[] = 'Provider metadata for context only. Do not mention unless also stated in the review text:
 '.implode('
 ', $weakAspects);
