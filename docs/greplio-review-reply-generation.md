@@ -110,6 +110,25 @@ The `sanitize()` method runs `blockedPhrases()` which checks both Brand Voice
 and AiReplySetting forbidden phrases against the draft text. If a forbidden
 phrase is found, the draft is rejected and falls back to deterministic.
 
+### 2.5 Brand Voice Prompt Injection
+
+Brand Voice fields are injected into the prompt **only when filled**:
+
+| Field | Prompt Location | Condition |
+|---|---|---|
+| `tone` | System prompt end | Always when filled |
+| `approved_phrases` | User prompt "Brand voice guidance" | Only when non-empty array |
+| `forbidden_phrases` | User prompt "Brand voice guidance" | Only when non-empty array |
+| `compliance_notes` | User prompt "Brand voice guidance" | Only when filled |
+| `default_apology_style` | System prompt (negative review guidance) + User prompt (negative/complaint strategies only) | Only for negative/complaint strategies when filled |
+
+Empty or missing fields do not create blank sections or fail generation.
+Approved phrases are presented as optional examples ("optional examples, not required"),
+not mandatory text. Forbidden phrases are shown as "Strictly avoid."
+Compliance notes appear as "Compliance rules."
+Apology style only appears for negative-review strategies (`address_complaint`,
+`deescalate_risk`, `mixed_written`); positive reviews never receive apology guidance.
+
 ---
 
 ## 3. Review Highlights and Aspects
@@ -156,16 +175,25 @@ amplified as a repetitive pattern.
 
 ### 3.4 How Aspects Are Used In Generation
 
-Aspects are passed in the **user prompt** under "Google review aspects:":
+Aspects are passed in the **user prompt** in two separate sections:
+
+**Safe semantic aspects** (Food, Service, Atmosphere) appear as:
 ```
-Google review aspects:
-Food: positive
-Service: positive
-Atmosphere: positive
+Safe Google review highlights you may mention when relevant:
+Food: 4
+Service: 3
+Atmosphere: 5
 ```
 
-They are **NOT** passed in the system prompt. The AI is told: "Use only the
-review text, star rating, and provided Google review aspects when available."
+**Weak metadata** (Meal type, Price per person, Group size, etc.) appear as:
+```
+Provider metadata for context only. Do not mention unless also stated in the review text:
+Meal type: Brunch
+```
+
+Weak metadata is explicitly restricted — the AI is instructed not to mention it
+unless the review text independently supports it.
+Safe aspects and weak metadata are NOT passed in the system prompt.
 
 ### 3.5 Rating-Only Aspect Behavior
 

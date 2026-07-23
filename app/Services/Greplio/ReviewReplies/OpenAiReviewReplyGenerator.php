@@ -221,7 +221,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         } else {
             $prompt .= 'For positive reviews, thank them naturally and mention only details from the review.
 ';
-            $prompt .= 'For negative reviews, apologize for the experience, acknowledge broadly, and stay non-defensive.
+            $prompt .= 'For negative reviews, apologize for the experience, acknowledge broadly, and stay non-defensive.'.(filled($input->defaultApologyStyle) ? ' When apologizing, '.lcfirst($input->defaultApologyStyle).'.' : '').'
 ';
             $prompt .= 'Do not repeat every negative detail.
 ';
@@ -270,13 +270,27 @@ Tone guidance: {$input->brandVoiceTone}
         }
 
         if ($input->reviewAspects !== []) {
-            $aspectLines = [];
+            $safeAspects = [];
+            $weakAspects = [];
+            $safeLabels = ['Food', 'Service', 'Atmosphere'];
             foreach ($input->reviewAspects as $aspect) {
-                $aspectLines[] = ($aspect['label'] ?? '').': '.($aspect['value'] ?? '');
+                $line = ($aspect['label'] ?? '').': '.($aspect['value'] ?? '');
+                if (in_array($aspect['label'] ?? '', $safeLabels, true)) {
+                    $safeAspects[] = $line;
+                } else {
+                    $weakAspects[] = $line;
+                }
             }
-            $parts[] = 'Google review aspects:
+            if ($safeAspects !== []) {
+                $parts[] = 'Safe Google review highlights you may mention when relevant:
 '.implode('
-', $aspectLines);
+', $safeAspects);
+            }
+            if ($weakAspects !== []) {
+                $parts[] = 'Provider metadata for context only. Do not mention unless also stated in the review text:
+'.implode('
+', $weakAspects);
+            }
         }
 
         $notes = [];
@@ -307,6 +321,26 @@ Tone guidance: {$input->brandVoiceTone}
             $parts[] = 'Notes:
 - '.implode('
 - ', $notes);
+        }
+
+        // Brand Voice guidance — only when fields are filled
+        $brandNotes = [];
+        if (($input->approvedPhrases ?? []) !== []) {
+            $brandNotes[] = 'Approved phrases (optional examples, not required): '.implode('; ', $input->approvedPhrases);
+        }
+        if (($input->forbiddenPhrases ?? []) !== []) {
+            $brandNotes[] = 'Strictly avoid these phrases: '.implode('; ', $input->forbiddenPhrases);
+        }
+        if (filled($input->complianceNotes)) {
+            $brandNotes[] = 'Compliance rules: '.$input->complianceNotes;
+        }
+        if (filled($input->defaultApologyStyle) && in_array($input->replyStrategy, ['address_complaint', 'deescalate_risk', 'mixed_written'], true)) {
+            $brandNotes[] = 'Apology style for negative reviews: '.$input->defaultApologyStyle;
+        }
+        if ($brandNotes !== []) {
+            $parts[] = 'Brand voice guidance:
+- '.implode('
+- ', $brandNotes);
         }
 
         return implode('
