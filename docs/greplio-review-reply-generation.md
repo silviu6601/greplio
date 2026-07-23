@@ -505,18 +505,21 @@ Never silently fall back because of:
 
 ## 14. Evidence-Backed Risks / Weak Points
 
-1. **Brand Voice `approved_phrases` not used in prompt**: They are merged into the
-   generation input but neither the system prompt nor user prompt instructs the AI
-   to use them. They are only visible in metadata/exports. The AI never sees them.
-   (Verified: `buildSystemPrompt()` and `buildUserPrompt()` in `OpenAiReviewReplyGenerator.php`
-   do not reference `approvedPhrases`.)
+1. **Brand Voice `approved_phrases` now injected into prompt** (addressed in 9ea7b891):
+   When non-empty, they appear as "Approved phrases (optional examples, not required)"
+   in the user prompt. The AI sees them as style guidance, not mandatory text.
+   ~~They were only visible in metadata/exports. The AI never saw them.~~
 
-2. **Brand Voice `compliance_notes` not enforced post-generation**: They are stored
-   in metadata but there is no automated check that the draft complies with them.
-   Human review is required.
+2. **Brand Voice `compliance_notes` now injected into prompt** (addressed in 9ea7b891):
+   When non-empty, they appear as "Compliance rules" in the user prompt. The AI sees
+   them as guidance. There is still no automated post-generation compliance check;
+   human review is required.
 
-3. **`default_apology_style` not enforced**: Passed in metadata but not injected
-   into the prompt or validated post-generation. The AI may use any apology style.
+3. **`default_apology_style` now injected into prompt** (addressed in 9ea7b891):
+   When non-empty and the review is negative/complaint, it appears in both the
+   system prompt ("When apologizing, …") and user prompt ("Apology style for
+   negative reviews"). Positive reviews never receive apology guidance.
+   ~~The AI previously could use any apology style.~~
 
 4. **Risk triage has no AI-first for cron**: The `--use-ai` flag must be explicitly
    passed. The scheduled command (`greplio:process-review-risk-alerts`) does not
@@ -553,6 +556,14 @@ Never silently fall back because of:
 8. **Quality evaluator**: Must run before saving any AI-generated draft.
 9. **Anti-repetition**: Per-location/language/rating variant cycling must not be removed.
 10. **No fake reviews, no incentives, no review gating, no auto-posting.**
+11. **Safe/weak aspect split**: Food/Service/Atmosphere are safe usable highlights.
+    Meal type, price, group size, wait time, parking, noise, seating, and other
+    weak metadata must appear as restricted context-only ("Do not mention unless
+    also stated in the review text").
+12. **Brand Voice prompt injection**: approved_phrases, forbidden_phrases,
+    compliance_notes, and default_apology_style are injected into prompts only
+    when filled. Empty fields must not create blank sections or fail generation.
+    Apology style only appears for negative/complaint strategies.
 
 ---
 
