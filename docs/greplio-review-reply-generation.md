@@ -549,3 +549,62 @@ Never silently fall back because of:
 | `app/Console/Commands/GreplioRegenerateReviewRepliesCommand.php` | Manual regenerate |
 | `app/Jobs/Greplio/DataForSeoReviewSyncJob.php` | Cron/Horizon import job |
 | `app/Services/Greplio/ReviewSyncService.php` | Import pipeline entry |
+
+---
+
+## 17. Prompt Tracing / Debug Diagnostics
+
+Use `greplio:inspect-review-reply-prompt` to trace the full generation pipeline
+for a single review. This command is **diagnostic only** — it never writes to the
+database or publishes to Google.
+
+```bash
+# Full trace including final prompts and AI result
+php artisan greplio:inspect-review-reply-prompt --tenant=2 --review=144
+
+# Skip AI call, show what would be sent to AI only
+php artisan greplio:inspect-review-reply-prompt --tenant=2 --review=144 --no-ai
+```
+
+### Output Sections
+
+**A. Review Input** — review_id, rating, review text, original text,
+text_used_for_reply, language, rating-only detection.
+
+**B. Brand Voice Input** — tone, approved_phrases, forbidden_phrases,
+compliance_notes, default_apology_style. Empty/missing fields show as
+`present: no` and do not fail generation.
+
+**C. AI Settings Input** — ai_enabled_resolved, ai_enabled_source, model,
+reasoning_effort, max_output_tokens, force_used, generation_trigger.
+
+**D. Highlights / Aspects Input** — raw provider aspects, safe aspects
+(Food/Service/Atmosphere), weak metadata aspects, trusted review highlights,
+review text positive/improvement highlights. Shows exactly what is passed
+to the AI prompt.
+
+**E. Anti-Repetition / Style Input** — recent suggested replies (count +
+values), manual style example openings, strategy, risk level.
+
+**F. Final Prompts Sent to AI** — the exact system prompt and user prompt
+that would be sent to the AI provider. This is the most important section
+for understanding generation behavior.
+
+**G. AI Result** — provider_attempted, provider_succeeded, model, error
+diagnostics, sanitized draft text.
+
+**H. Evaluator Result** — fallback_used, fallback_reason, unsupported_terms,
+grounding_warnings.
+
+**I. Final Result** — generation_source, source_display (A/F/M/U),
+google_api_calls (always 0).
+
+### Safety
+
+- Full prompts are only shown through this explicit manual command.
+- Normal cron/Horizon production logs only include summary fields
+  (review_id, trigger, provider_attempted, provider_succeeded, model,
+  source, fallback_reason, ai_enabled_resolved, google_api_calls).
+- No secrets, API keys, or auth headers are ever output.
+- `google_api_calls` is always 0.
+- No database writes. No Google publishes.

@@ -200,6 +200,111 @@ class ReviewReplyDraftService
     }
 
     /**
+     * Full prompt trace for debugging. Returns everything previewDraftForReview
+     * returns, plus the system prompt, user prompt, and raw generation input.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    public function debugPromptForReview(Review $review, array $options = []): array
+    {
+        $review->loadMissing(['latestAnalysisResult', 'tenant', 'location']);
+        $analysisResult = $review->latestAnalysisResult;
+
+        if ($analysisResult !== null) {
+            $analysisResult->loadMissing(['review', 'tenant', 'location']);
+        }
+
+        $brandVoice = $this->brandVoiceSetting($review, $options);
+        $aiReplySettings = $this->aiReplySettingsResolver->resolveForReview($review);
+        $strategy = $this->replyStrategy($review, $analysisResult);
+        $requiresApproval = $this->requiresApproval($review, $analysisResult, $aiReplySettings);
+
+        // Build the generation input — same as normal generation
+        $input = $this->generationInput($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $aiReplySettings);
+
+        // Build prompts for debugging
+        $systemPrompt = '';
+        $userPrompt = '';
+        $gen = $this->reviewReplyGeneratorResolver->resolve(
+            providerOverride: 'openai',
+            forceAi: true,
+            modelOverride: $input->aiReplyModel,
+        );
+        try {
+            $systemPrompt = $gen->buildDebugSystemPrompt($input);
+        } catch (Throwable $e) {
+            $systemPrompt = '(build error: '.$e->getMessage().')';
+        }
+        try {
+            $userPrompt = $gen->buildDebugUserPrompt($input);
+        } catch (Throwable $e) {
+            $userPrompt = '(build error: '.$e->getMessage().')';
+        }
+
+        // Get the normal preview (runs actual generation)
+        $preview = $this->previewDraftForReview($review, $options);
+
+        return array_merge($preview, [
+            'debug_system_prompt' => $systemPrompt,
+            'debug_user_prompt' => $userPrompt,
+            'debug_input' => [
+                'review_id' => $review->id,
+                'tenant_id' => $review->tenant_id,
+                'location_id' => $review->location_id,
+                'rating' => $review->rating,
+                'original_review_text' => $review->original_review_text,
+                'review_text' => $review->review_text,
+                'text_used_for_reply' => $input->textUsedForReply,
+                'text_used_for_reply_source' => $input->hasWrittenReview
+                    ? (filled($review->original_review_text) ? 'original_review_text' : 'review_text')
+                    : 'rating_only',
+                'is_rating_only' => ! $input->hasWrittenReview,
+                'language' => $input->language,
+                'language_source' => $input->replyLanguageSource,
+                'language_conflict_detected' => $input->languageMetadataConflict,
+                'has_owner_answer' => $input->hasOwnerAnswer,
+                'brand_voice_tone' => $brandVoice?->tone,
+                'brand_voice_tone_present' => filled($brandVoice?->tone),
+                'brand_voice_approved_phrases_count' => count($brandVoice?->approved_phrases ?? []),
+                'brand_voice_approved_phrases_present' => ($brandVoice?->approved_phrases ?? []) !== [],
+                'brand_voice_approved_phrases' => $brandVoice?->approved_phrases ?? [],
+                'brand_voice_forbidden_phrases_count' => count($brandVoice?->forbidden_phrases ?? []),
+                'brand_voice_forbidden_phrases_present' => ($brandVoice?->forbidden_phrases ?? []) !== [],
+                'brand_voice_forbidden_phrases' => $brandVoice?->forbidden_phrases ?? [],
+                'brand_voice_compliance_notes_present' => filled($brandVoice?->compliance_notes),
+                'brand_voice_compliance_notes' => $brandVoice?->compliance_notes,
+                'brand_voice_default_apology_style_present' => filled($brandVoice?->default_apology_style),
+                'brand_voice_default_apology_style' => $brandVoice?->default_apology_style,
+                'ai_enabled_resolved' => $aiReplySettings->enabled,
+                'ai_enabled_source' => $aiReplySettings->source,
+                'ai_disabled_reason' => $preview['fallback_reason'] ?? null,
+                'provider' => $aiReplySettings->provider,
+                'model' => $aiReplySettings->model,
+                'reasoning_effort' => $aiReplySettings->reasoningEffort,
+                'max_output_tokens' => $aiReplySettings->maxOutputTokens,
+                'force_used' => (bool) ($options['force'] ?? false),
+                'generation_trigger' => $options['generation_trigger'] ?? 'manual_debug',
+                'review_aspects_raw' => $input->reviewAspects,
+                'review_aspects_safe' => array_values(array_filter($input->reviewAspects, fn ($a) => in_array($a['label'] ?? '', ['Food', 'Service', 'Atmosphere'], true))),
+                'review_aspects_weak' => array_values(array_filter($input->reviewAspects, fn ($a) => ! in_array($a['label'] ?? '', ['Food', 'Service', 'Atmosphere'], true))),
+                'review_aspects_in_prompt' => $input->reviewAspects !== [],
+                'review_highlights_trusted' => $input->reviewHighlights,
+                'review_text_positive_highlights' => $input->reviewTextHighlights['positive'] ?? [],
+                'review_text_improvement_highlights' => $input->reviewTextHighlights['improvement'] ?? [],
+                'recent_suggested_replies_count' => count($input->styleHints['recent_suggested_replies'] ?? []),
+                'recent_suggested_replies' => $input->styleHints['recent_suggested_replies'] ?? [],
+                'manual_style_example_openings_count' => count($input->styleHints['example_openings'] ?? []),
+                'manual_style_example_openings' => $input->styleHints['example_openings'] ?? [],
+                'strategy' => $strategy,
+                'risk_level' => $input->riskLevel,
+                'requires_approval' => $requiresApproval,
+                'requires_human_escalation' => $input->requiresHumanEscalation,
+            ],
+        ]);
+    }
+
+    /**
      * @param  array<string, mixed>  $options
      */
     public function createOrUpdateDraftFromAnalysis(ReviewAnalysisResult $analysisResult, bool $force = false, array $options = []): ?ReviewReplyDraft

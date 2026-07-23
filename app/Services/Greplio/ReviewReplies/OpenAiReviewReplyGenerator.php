@@ -170,6 +170,24 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         );
     }
 
+    /**
+     * Build the system prompt for debugging / prompt tracing only.
+     * Read-only — does not call the API or change any state.
+     */
+    public function buildDebugSystemPrompt(ReviewReplyGenerationInput $input): string
+    {
+        return $this->buildSystemPrompt($input);
+    }
+
+    /**
+     * Build the user prompt for debugging / prompt tracing only.
+     * Read-only — does not call the API or change any state.
+     */
+    public function buildDebugUserPrompt(ReviewReplyGenerationInput $input): string
+    {
+        return $this->buildUserPrompt($input);
+    }
+
     private function buildSystemPrompt(ReviewReplyGenerationInput $input): string
     {
         $businessName = $input->businessName ?: $input->locationName ?: 'the business';
