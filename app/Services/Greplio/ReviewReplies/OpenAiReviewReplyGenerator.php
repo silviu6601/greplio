@@ -190,71 +190,44 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     private function buildSystemPrompt(ReviewReplyGenerationInput $input): string
     {
-        $businessName = $input->businessName ?: $input->locationName ?: 'the business';
+        $businessName = $input->businessName ?: $input->locationName ?: 'this business';
 
-        $prompt = "You write public Google review reply suggestions for {$businessName}.
-";
-        $prompt .= 'Sound like a real manager: warm, calm, natural, and concise.
-';
-        $prompt .= 'Match the review language. Write natural, grammatically correct text in that language, using the correct accents, diacritics, punctuation, and script. If the review has no text, use the location/default language.
-';
-        $prompt .= "For Romanian, use ă, â, î, ș, ț and avoid broken forms like 'ne- acordat'.\n";
-        $prompt .= 'Never invent visit details, staff names, dishes, services, or complaints. Use only the review text, star rating, and provided Google review aspects when available.
-';
+        $prompt = "You write public Google review reply suggestions for {$businessName}.\n";
+        $prompt .= "You are an owner or manager replying personally — not a brand, not a marketing department, not an AI.\n";
+        $prompt .= "Write in the same language as the review. Use correct grammar, accents, diacritics, punctuation, and script for that language.\n";
+        $prompt .= "Lead with what the review emphasized most, not with a thank-you. Use at least one concrete detail from the review.\n";
+        $prompt .= "Match reply length to review length: short reviews get short replies; detailed reviews get more specific replies.\n";
+        $prompt .= "Vary your phrasing across different reviews. A reply that could be copy-pasted to another review unchanged is too generic.\n";
+        $prompt .= "Never invent visit details, staff names, dishes, services, or complaints. Use only the review text, star rating, and provided safe highlights.\n";
+        $prompt .= "These drafts are never auto-posted. A human reviews and publishes them.\n";
 
         if ($input->isRatingOnly) {
-            $prompt .= 'This is a rating-only review with no text. Write a short, general reply based on the star rating.
-';
+            $prompt .= "This is a rating-only review with no text. Write a short reply based on the star rating.\n";
             if ($input->reviewAspects !== []) {
-                $prompt .= 'You may ONLY mention these safe semantic aspects if they are positive: Food, Service, Atmosphere. Never mention meal type, price, group size, wait time, parking, noise, or seating. Keep it broad and natural. Do not list every aspect.
-';
+                $prompt .= "You may mention only safe aspects (Food, Service, Atmosphere) when positive. Never mention meal type, price, group size, wait time, parking, noise, or seating. Keep it natural — do not list every aspect.\n";
             } else {
-                $prompt .= 'Stay general. Do not mention food, service, atmosphere, visit, experience, meal, dinner, lunch, wait, parking, price, or any visit-specific details.
-';
+                $prompt .= "Stay general. Do not mention food, service, atmosphere, visit, experience, or any visit-specific details.\n";
             }
-            $prompt .= 'Do not say things like "We are glad you enjoyed" or "We are sorry the service fell short" because you do not know what happened.
-';
-            $prompt .= 'For 5-star: just thank them warmly. For 4-star: appreciative thank-you. For 3-star: thank-you + invite feedback. For 1-2 star: sorry to see low rating + invite more details.
-';
-            $prompt .= 'Vary your phrasing across reviews. Do not produce the exact same text for different reviews.
-';
-            $prompt .= 'For 5-star: write a short, warm thank-you that varies every time. Do not settle on one favorite phrase. Mix freely among patterns like: "Thanks for the 5 stars!", "Five stars — thank you, [name]!", "Short and sweet — thank you!", "Thank you for the wonderful rating.", "We appreciate you taking the time.", "Thanks so much for rating us." Never chain "we truly appreciate your support" into every reply — it reads as a template when repeated. For Romanian 5-star rating-only: alternate "Vă mulțumim pentru ratingul de 5 stele" with "Mulțumim pentru cele 5 stele!", "Cinci stele — vă mulțumim!", "Mulțumim mult pentru susținere!", "Vă mulțumim pentru apreciere!". Use different openings across reviews.
-';
-            $prompt .= 'For 4-star: appreciative thank-you with openness to future visits. For 3-star: thank-you + "we will keep working to improve." For 1-2 star: brief sorry + invite more details if they wish.
-';
-            $prompt .= 'Never mention sharing with the team, internal review, or operational follow-up for rating-only reviews.
-';
-            $prompt .= 'Never infer enjoyment or dissatisfaction from rating alone.
-';
+            $prompt .= "Do not infer enjoyment or dissatisfaction from the rating alone — you do not know what happened.\n";
+            $prompt .= "Never invent details beyond what the star rating and safe aspects tell you.\n";
+            $prompt .= "Never mention sharing with the team or operational follow-up for rating-only reviews.\n";
         } else {
-            $prompt .= 'For positive reviews, thank them naturally and mention only details from the review.
-';
-            $prompt .= 'For negative reviews, apologize for the experience, acknowledge broadly, and stay non-defensive.'.(filled($input->defaultApologyStyle) ? ' When apologizing, '.lcfirst($input->defaultApologyStyle).'.' : '').'
-';
-            $prompt .= 'Do not repeat every negative detail.
-';
+            $prompt .= "For positive reviews, thank them naturally using details from the review.\n";
+            $prompt .= 'For negative reviews, apologize for the experience, acknowledge the concern, and stay non-defensive.'
+                .(filled($input->defaultApologyStyle) ? ' '.$input->defaultApologyStyle : '')."\n";
+            $prompt .= "Do not repeat every negative detail — acknowledge the core concern without listing everything.\n";
         }
 
-        $prompt .= 'Do not mention compensation, incentives, discounts, or changing/removing the review.
-';
-        $prompt .= 'Avoid stock phrases and repetitive openings.
-';
-        $prompt .= 'Vary your closings naturally. Do not end every reply with "we will share this with the team." For positive reviews, close warmly. Reserve "share with the team" for negative operational feedback. Never use "share with the team" on rating-only reviews. Do not overuse "we hope to welcome you back soon" or "we look forward to welcoming you back" — vary your closings across replies. Alternate naturally with "Thanks again for sharing your experience.", "We are glad you had a great time.", "Looking forward to seeing you again.", "So glad you stopped by.", "Come back anytime.", or end honestly without a generic closer. Do not overuse "we truly appreciate your support" — vary your appreciation phrasing.
-';
-
-        $prompt .= 'Use the reviewer name at most once, only if it is real and non-generic.
-';
-        $prompt .= 'Do not mention internal risk scores, AI, or provider/debug wording.
-';
-        $prompt .= "IMPORTANT: Third-party reviews. If the reviewer describes someone else's experience, do not use possessive or first-person-experience wording. Do not say 'your wife', 'your anniversary', 'your visit', 'your experience', 'you enjoyed', or 'you had'. Instead use neutral phrasing like 'the concerns raised', 'what was described', 'the situation mentioned', or 'we take feedback about guest treatment seriously'.
-";
-        $prompt .= 'Return only the reply text.
-';
+        $prompt .= "Do not mention compensation, incentives, discounts, refunds, or changing/removing the review.\n";
+        $prompt .= "Avoid repetitive openings and closings. Vary closings naturally — end honestly without a formula.\n";
+        $prompt .= "Reserve \"share with the team\" for negative operational feedback only. Never use it on rating-only reviews.\n";
+        $prompt .= "Use the reviewer name at most once, only if it is real and non-generic.\n";
+        $prompt .= "Do not mention internal risk scores, AI, or provider/debug wording.\n";
+        $prompt .= "IMPORTANT: Third-party reviews. If the reviewer describes someone else's experience, do not use possessive or first-person-experience wording. Do not say 'your wife', 'your anniversary', 'your visit', 'your experience', 'you enjoyed', or 'you had'. Instead use neutral phrasing like 'the concerns raised', 'what was described', 'the situation mentioned', or 'we take feedback about guest treatment seriously'.\n";
+        $prompt .= "Return only the reply text.\n";
 
         if (filled($input->brandVoiceTone)) {
-            $prompt .= "
-Tone guidance: {$input->brandVoiceTone}
-";
+            $prompt .= "\nTone: {$input->brandVoiceTone}\n";
         }
 
         return $prompt;
@@ -318,22 +291,8 @@ Tone guidance: {$input->brandVoiceTone}
             $notes[] = "reply language: {$input->language}";
         }
 
-        if (filled($input->language)) {
-            $hint = $this->languageQualityNote($input->language);
-
-            if ($hint !== null) {
-                $notes[] = $hint;
-            }
-        }
-
         if (filled($input->publicContactMethod)) {
             $notes[] = "if private follow-up is needed, include: {$input->publicContactMethod}";
-        } else {
-            if ($input->isRatingOnly && str_starts_with($input->reviewMode, 'rating_only_positive')) {
-                $notes[] = 'keep it short, warm and genuine — vary your phrasing, do not say the same thing every time';
-            } else {
-                $notes[] = 'do not invite the reviewer to contact the business directly. For positive reviews, close warmly without mentioning internal review. For negative/mixed reviews, you may say "we will review this internally," "your feedback helps us improve," "we will look into the concerns raised," or similar varied phrasing';
-            }
         }
 
         if ($notes !== []) {
@@ -365,40 +324,6 @@ Tone guidance: {$input->brandVoiceTone}
         return implode('
 
 ', $parts);
-    }
-
-    private function languageQualityNote(string $language): ?string
-    {
-        return match (true) {
-            $language === 'ro' => 'Use natural Romanian with ă, â, î, ș, ț. Prefer polite forms like vă/dumneavoastră. Vary your closings: do not end every reply with "Vă mai așteptăm cu drag." Alternate naturally with "Vă mulțumim pentru vizită.", "Cu drag,", "Pe curând!", "Vă suntem recunoscători.", or a warm valediction without a formulaic closer.',
-            $language === 'es' => 'Use natural Spanish with correct accents and punctuation.',
-            $language === 'fr' => 'Use natural French with correct accents and punctuation.',
-            $language === 'it' => 'Use natural Italian with correct accents and punctuation.',
-            $language === 'pt' => 'Use natural Portuguese with correct accents and punctuation.',
-            $language === 'tr' => 'Use natural Turkish with correct characters such as ğ, ü, ş, ı, ö, ç.',
-            $language === 'de' => 'Use natural German with correct capitalization and characters such as ä, ö, ü, ß.',
-            default => null,
-        };
-    }
-
-    private function strategyHint(ReviewReplyGenerationInput $input): string
-    {
-        $rating = (int) ($input->rating ?? 0);
-        $sentiment = $input->sentiment ?? '';
-
-        if ($input->requiresHumanEscalation) {
-            return 'This is a sensitive concern. Be calm, careful, non-defensive. Use neutral language like "the situation you described." Do not admit facts or repeat specifics.';
-        }
-
-        if ($sentiment === 'negative' || $rating <= 2) {
-            return 'The reviewer had a negative experience. Thank them sincerely, apologize, and acknowledge the concern broadly. Do not list every complaint. Offer a path to follow up privately.';
-        }
-
-        if ($rating === 3 || $sentiment === 'mixed') {
-            return 'The reviewer had mixed feedback. Thank them, mention a positive if there is one, apologize broadly for what fell short. Keep it balanced.';
-        }
-
-        return 'The reviewer had a positive experience. Thank them warmly. Mention 1-2 highlights if naturally present. Keep it concise and human.';
     }
 
     private function timeout(): int

@@ -26,7 +26,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Throwable;
@@ -852,12 +851,236 @@ class ReviewReplyDraftService
 
     /**
      * @param  array<string, mixed>  $options
-     * @return array{draft_text: string, result: ReviewReplyGenerationResult, metadata: array<string, mixed>}
+    /**
+     * Generate a single AI reply, evaluate it, and optionally repair once if safety allows.
      */
+    private function generateSimple(
+        Review $review,
+        ReviewReplyGenerationInput $input,
+        ReviewReplyGeneratorInterface $provider,
+        ?BrandVoiceSetting $brandVoice,
+        AiReplyResolvedSettings $aiReplySettings,
+        string &$draftText,
+        ReviewReplyGenerationResult &$result,
+        bool &$providerSucceeded,
+        ?string &$fallbackReason,
+        string &$finalSelectionReason,
+        bool &$providerCallSucceeded,
+        bool &$providerOutputAccepted,
+        int &$aiGenerationAttemptCount,
+        int &$aiGenerationRepairAttemptCount,
+        int &$acceptedAttemptNumber,
+        int &$rejectedAttemptCount,
+        array &$rejectedAttemptReasons,
+        ?string &$finalFailureCategory,
+        bool &$evaluatorPassed,
+        ?int &$evaluatorScore,
+        array &$evaluatorHardFailures,
+        array &$evaluatorWarnings,
+        bool &$qualityRetryAttempted,
+        bool &$qualityRetrySucceeded,
+        ?string &$firstProviderRejectedReason,
+        ?string &$rejectedProviderReply,
+        bool &$languageQualityNormalized,
+        array &$languageQualityCorrections,
+        array &$failureDiagnostics,
+    ): void {
+        // --- ATTEMPT 1: Generate ---
+        try {
+            $genResult = $provider->generate($input);
+            $providerCallSucceeded = true;
+            $aiGenerationAttemptCount++;
+        } catch (Throwable $exception) {
+            $failureDiagnostics = $this->safeFailureDiagnostics($exception);
+            $fallbackReason = $failureDiagnostics['failure_reason'] ?? 'openai_generation_failed';
+            $finalSelectionReason = 'provider_exception';
+            $finalFailureCategory = 'provider_error';
+            $rejectedAttemptCount = 1;
+            $rejectedAttemptReasons[] = "attempt_1: {$fallbackReason}";
+
+            return;
+        }
+
+        // --- Sanitize + normalize ---
+        $draftText = $this->sanitize($genResult->draftText, $brandVoice, $aiReplySettings);
+        $normalization = $this->normalizeRomanianGrammar($draftText, $input->language);
+        $draftText = $normalization['text'];
+        $languageQualityNormalized = $normalization['corrections'] !== [];
+        $languageQualityCorrections = $normalization['corrections'];
+
+        // --- Minimal safety check ---
+        $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
+        if ($safetyFailure !== null) {
+            $fallbackReason = $safetyFailure;
+            $finalSelectionReason = 'provider_rejected_after_safety';
+            $finalFailureCategory = 'true_safety';
+            $rejectedAttemptCount = 1;
+            $rejectedAttemptReasons[] = "attempt_1: {$safetyFailure}";
+
+            return;
+        }
+
+        // --- Run production safety evaluator ---
+        $groundingDiagnostics = $this->groundingDiagnostics($draftText, $input);
+        $qualityEvaluation = $this->qualityEvaluation($draftText, $review, $input, $groundingDiagnostics);
+
+        // Check exact duplicates
+        if ($qualityEvaluation->passed) {
+            $exactDupBlocking = $this->findExactDuplicateActionableA($draftText, $review, $input);
+            if ($exactDupBlocking !== null) {
+                $qualityEvaluation = new ReviewReplyQualityEvaluation(
+                    passed: false,
+                    score: $qualityEvaluation->score - 5,
+                    reasons: array_merge($qualityEvaluation->reasons, ['exact_duplicate_actionable']),
+                    hardFailureReasons: array_merge($qualityEvaluation->hardFailureReasons, ['exact_duplicate_actionable']),
+                    rewriteInstruction: $this->buildDuplicateRepairInstruction($draftText, $input, $exactDupBlocking),
+                    languageDetected: $qualityEvaluation->languageDetected,
+                    languageExpected: $qualityEvaluation->languageExpected,
+                    groundedTermsUsed: $qualityEvaluation->groundedTermsUsed,
+                    unsupportedTermsFound: $qualityEvaluation->unsupportedTermsFound,
+                );
+            }
+        }
+
+        // --- Accept if evaluator passed ---
+        if ($qualityEvaluation->passed) {
+            $result = $genResult;
+            $providerSucceeded = true;
+            $providerOutputAccepted = true;
+            $acceptedAttemptNumber = 1;
+            $evaluatorPassed = true;
+            $evaluatorScore = $qualityEvaluation->score;
+            $evaluatorHardFailures = [];
+            $evaluatorWarnings = $qualityEvaluation->warnings();
+            $finalFailureCategory = null;
+            $finalSelectionReason = 'provider_generated';
+
+            return;
+        }
+
+        // --- Hard safety failures: do not retry ---
+        $safetyHardFailures = array_intersect($qualityEvaluation->hardFailureReasons, [
+            'contains_needs_approval', 'asks_for_review_change', 'offers_compensation',
+            'unsafe_promotional_claim', 'unexpected_script_characters',
+        ]);
+        if ($safetyHardFailures !== []) {
+            $fallbackReason = implode(', ', $safetyHardFailures);
+            $finalSelectionReason = 'provider_rejected_after_safety';
+            $finalFailureCategory = 'true_safety';
+            $rejectedAttemptCount = 1;
+            $rejectedAttemptReasons[] = 'attempt_1: '.implode(', ', $qualityEvaluation->hardFailureReasons);
+            $evaluatorPassed = false;
+            $evaluatorScore = $qualityEvaluation->score;
+            $evaluatorHardFailures = $qualityEvaluation->hardFailures();
+            $evaluatorWarnings = $qualityEvaluation->warnings();
+            $firstProviderRejectedReason = $qualityEvaluation->reasons[0] ?? 'validation_rejected';
+            $rejectedProviderReply = $draftText;
+
+            return;
+        }
+
+        // --- Repairable: attempt one safety correction ---
+        $qualityRetryAttempted = true;
+        $rejectedAttemptCount = 1;
+        $rejectedAttemptReasons[] = 'attempt_1: '.implode(', ', $qualityEvaluation->reasons);
+        $firstProviderRejectedReason = $qualityEvaluation->reasons[0] ?? 'validation_rejected';
+        $rejectedProviderReply = $draftText;
+
+        $repairInstruction = $qualityEvaluation->rewriteInstruction
+            ?? 'Rewrite this reply. Make it more specific, natural, and human-sounding. Address any safety issues.';
+
+        // --- ATTEMPT 2: Repair ---
+        try {
+            $repairInput = $input->withRewriteInstruction($repairInstruction, 2);
+            $repairResult = $provider->generate($repairInput);
+            $aiGenerationRepairAttemptCount++;
+            $aiGenerationAttemptCount++;
+        } catch (Throwable $exception) {
+            $failureDiagnostics = $this->safeFailureDiagnostics($exception);
+            $fallbackReason = $failureDiagnostics['failure_reason'] ?? 'openai_repair_failed';
+            $finalSelectionReason = 'repair_provider_exception';
+            $finalFailureCategory = 'provider_error';
+            $evaluatorPassed = false;
+
+            return;
+        }
+
+        // --- Sanitize repair ---
+        $draftText = $this->sanitize($repairResult->draftText, $brandVoice, $aiReplySettings);
+        $normalization = $this->normalizeRomanianGrammar($draftText, $input->language);
+        $draftText = $normalization['text'];
+        $languageQualityNormalized = $languageQualityNormalized || $normalization['corrections'] !== [];
+        $languageQualityCorrections = array_merge($languageQualityCorrections, $normalization['corrections']);
+
+        // --- Evaluate repair ---
+        $repairSafety = $this->minimalSafetyFailure($draftText, $input);
+        if ($repairSafety !== null) {
+            $fallbackReason = $repairSafety;
+            $finalSelectionReason = 'repair_rejected_after_safety';
+            $finalFailureCategory = 'true_safety';
+            $evaluatorPassed = false;
+
+            return;
+        }
+
+        $repairGrounding = $this->groundingDiagnostics($draftText, $input);
+        $repairEvaluation = $this->qualityEvaluation($draftText, $review, $input, $repairGrounding);
+
+        if ($repairEvaluation->passed) {
+            $exactDupBlocking = $this->findExactDuplicateActionableA($draftText, $review, $input);
+            if ($exactDupBlocking !== null) {
+                $repairEvaluation = new ReviewReplyQualityEvaluation(
+                    passed: false,
+                    score: $repairEvaluation->score - 5,
+                    reasons: array_merge($repairEvaluation->reasons, ['exact_duplicate_actionable']),
+                    hardFailureReasons: array_merge($repairEvaluation->hardFailureReasons, ['exact_duplicate_actionable']),
+                    rewriteInstruction: null,
+                    languageDetected: $repairEvaluation->languageDetected,
+                    languageExpected: $repairEvaluation->languageExpected,
+                    groundedTermsUsed: $repairEvaluation->groundedTermsUsed,
+                    unsupportedTermsFound: $repairEvaluation->unsupportedTermsFound,
+                );
+            }
+        }
+
+        if ($repairEvaluation->passed) {
+            $result = $repairResult;
+            $providerSucceeded = true;
+            $providerOutputAccepted = true;
+            $acceptedAttemptNumber = 2;
+            $evaluatorPassed = true;
+            $evaluatorScore = $repairEvaluation->score;
+            $evaluatorHardFailures = [];
+            $evaluatorWarnings = $repairEvaluation->warnings();
+            $qualityRetrySucceeded = true;
+            $finalFailureCategory = null;
+            $finalSelectionReason = 'repair_accepted';
+
+            return;
+        }
+
+        // --- Repair also failed ---
+        $fallbackReason = 'repair_rejected';
+        $finalSelectionReason = 'repair_rejected';
+        $finalFailureCategory = 'unresolved_quality';
+        $evaluatorPassed = false;
+        $evaluatorScore = $repairEvaluation->score;
+        $evaluatorHardFailures = $repairEvaluation->hardFailures();
+        $evaluatorWarnings = $repairEvaluation->warnings();
+        $rejectedAttemptReasons[] = 'attempt_2: '.implode(', ', $repairEvaluation->reasons);
+    }
+
     private function generateDraft(Review $review, ?ReviewAnalysisResult $analysisResult, ?BrandVoiceSetting $brandVoice, string $strategy, bool $requiresApproval, array $options, AiReplyResolvedSettings $aiReplySettings): array
     {
         $input = $this->generationInput($review, $analysisResult, $brandVoice, $strategy, $requiresApproval, $aiReplySettings);
 
+        $draftText = '';
+        $result = new ReviewReplyGenerationResult(
+            draftText: '',
+            provider: 'placeholder',
+            model: null,
+            promptVersion: 'simple-v1',
+        );
         $preflightFailureReason = $this->aiPreflightFailureReason($input, $aiReplySettings, $options);
         $provider = $this->resolveGenerator($options, $aiReplySettings, $preflightFailureReason);
         $providerAttempted = $preflightFailureReason === null;
@@ -885,6 +1108,8 @@ class ReviewReplyDraftService
         $providerOutputAccepted = false;
         $attemptedProviderName = null;
         $attemptedModel = null;
+        $critiqueHistory = []; // legacy, unused
+        $critiqueResult = null; // legacy, unused
 
         if ($preflightFailureReason !== null) {
             $failureDiagnostics['failure_reason'] = $preflightFailureReason;
@@ -911,280 +1136,22 @@ class ReviewReplyDraftService
             $attemptedProviderName = $provider->providerSlug();
             $attemptedModel = $input->aiReplyModel;
 
-            try {
-                $result = $provider->generate($input);
-                $providerCallSucceeded = true;
-                $aiGenerationAttemptCount = 1;
-                $acceptedAttemptNumber = 0;
+            $this->generateSimple(
+                $review, $input, $provider, $brandVoice, $aiReplySettings,
+                $draftText, $result,
+                $providerSucceeded, $fallbackReason, $finalSelectionReason,
+                $providerCallSucceeded, $providerOutputAccepted,
+                $aiGenerationAttemptCount, $aiGenerationRepairAttemptCount,
+                $acceptedAttemptNumber, $rejectedAttemptCount, $rejectedAttemptReasons,
+                $finalFailureCategory, $evaluatorPassed, $evaluatorScore,
+                $evaluatorHardFailures, $evaluatorWarnings,
+                $qualityRetryAttempted, $qualityRetrySucceeded,
+                $firstProviderRejectedReason, $rejectedProviderReply,
+                $languageQualityNormalized, $languageQualityCorrections,
+                $failureDiagnostics,
+            );
 
-                $draftText = $this->sanitize($result->draftText, $brandVoice, $aiReplySettings);
-                $normalization = $this->normalizeRomanianGrammar($draftText, $input->language);
-                $draftText = $normalization['text'];
-                $languageQualityNormalized = $normalization['corrections'] !== [];
-                $languageQualityCorrections = $normalization['corrections'];
-                $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
-
-                if ($safetyFailure !== null) {
-                    $providerSucceeded = false;
-                    $fallbackReason = $safetyFailure;
-                    $finalSelectionReason = 'provider_rejected_after_safety';
-                    $finalFailureCategory = 'true_safety';
-                    $rejectedAttemptCount = 1;
-                    $rejectedAttemptReasons[] = "attempt_1: {$safetyFailure}";
-                    $draftText = $this->buildFallbackDraft($input);
-                    $result = new ReviewReplyGenerationResult(
-                        draftText: $draftText,
-                        provider: 'rule_based_v1',
-                        model: null,
-                        promptVersion: (string) ($input->aiPromptVersion ?: 'simple-v1'),
-                        safetyFlags: ['requires_manual_approval'],
-                        metadata: ['max_output_tokens' => null, 'attempts' => 1],
-                    );
-                } else {
-                    $groundingDiagnostics = $this->groundingDiagnostics($draftText, $input);
-                    $qualityEvaluation = $this->qualityEvaluation($draftText, $review, $input, $groundingDiagnostics);
-
-                    if ($qualityEvaluation->passed) {
-                        // Check exact duplicates for actionable A replies
-                        $exactDupBlocking = $this->findExactDuplicateActionableA($draftText, $review, $input);
-
-                        if ($exactDupBlocking !== null) {
-                            // Duplicate found — treat as a quality failure and trigger repair
-                            $qualityEvaluation = new ReviewReplyQualityEvaluation(
-                                passed: false,
-                                score: $qualityEvaluation->score - 5,
-                                reasons: array_merge($qualityEvaluation->reasons, ['exact_duplicate_actionable']),
-                                hardFailureReasons: array_merge($qualityEvaluation->hardFailureReasons, ['exact_duplicate_actionable']),
-                                rewriteInstruction: $this->buildDuplicateRepairInstruction($draftText, $input, $exactDupBlocking),
-                                languageDetected: $qualityEvaluation->languageDetected,
-                                languageExpected: $qualityEvaluation->languageExpected,
-                                groundedTermsUsed: $qualityEvaluation->groundedTermsUsed,
-                                unsupportedTermsFound: $qualityEvaluation->unsupportedTermsFound,
-                            );
-                        }
-                    }
-
-                    if ($qualityEvaluation->passed) {
-                        $providerSucceeded = true;
-                        $providerOutputAccepted = true;
-                        $acceptedAttemptNumber = 1;
-                        $evaluatorPassed = true;
-                        $evaluatorScore = $qualityEvaluation->score;
-                        $evaluatorHardFailures = [];
-                        $evaluatorWarnings = $qualityEvaluation->warnings();
-                        $qualityRetryAttempted = false;
-                        $qualityRetrySucceeded = false;
-                    } elseif ($this->shouldRetryQualityRewrite($result, $qualityEvaluation) && $aiGenerationAttemptCount < 3) {
-                        $rejectedProviderReply = $draftText;
-                        $firstProviderRejectedReason = $qualityEvaluation->reasons[0] ?? 'validation_rejected';
-                        $rejectedAttemptCount = 1;
-                        $rejectedAttemptReasons[] = 'attempt_1: '.implode(', ', $qualityEvaluation->reasons);
-                        $aiGenerationRepairAttemptCount = 1;
-
-                        // --- Attempt 2: Targeted repair ---
-                        $retryInput = $input->withRewriteInstruction($qualityEvaluation->rewriteInstruction, 2);
-                        $qualityRetryAttempted = true;
-
-                        $aiGenerationAttemptCount = 2;
-
-                        try {
-                            $retryResult = $provider->generate($retryInput);
-                            $retryDraftText = $this->sanitize($retryResult->draftText, $brandVoice, $aiReplySettings);
-                            $retryNorm = $this->normalizeRomanianGrammar($retryDraftText, $input->language);
-                            $retryDraftText = $retryNorm['text'];
-                            $retrySafety = $this->minimalSafetyFailure($retryDraftText, $input);
-
-                            if ($retrySafety !== null) {
-                                $providerSucceeded = false;
-                                $fallbackReason = $retrySafety;
-                                $finalSelectionReason = 'provider_rejected_after_retry_safety';
-                                $rejectedAttemptCount = 2;
-                                $rejectedAttemptReasons[] = "attempt_2: {$retrySafety}";
-                                $finalFailureCategory = 'true_safety';
-                            } else {
-                                $retryGrounding = $this->groundingDiagnostics($retryDraftText, $input);
-                                $retryEvaluation = $this->qualityEvaluation($retryDraftText, $review, $input, $retryGrounding);
-
-                                // Check exact duplicates in retry
-                                if ($retryEvaluation->passed) {
-                                    $exactDupBlocking2 = $this->findExactDuplicateActionableA($retryDraftText, $review, $input);
-                                    if ($exactDupBlocking2 !== null) {
-                                        $retryEvaluation = new ReviewReplyQualityEvaluation(
-                                            passed: false,
-                                            score: $retryEvaluation->score - 5,
-                                            reasons: array_merge($retryEvaluation->reasons, ['exact_duplicate_actionable']),
-                                            hardFailureReasons: array_merge($retryEvaluation->hardFailureReasons, ['exact_duplicate_actionable']),
-                                            rewriteInstruction: $this->buildDuplicateRepairInstruction($retryDraftText, $input, $exactDupBlocking2),
-                                            languageDetected: $retryEvaluation->languageDetected,
-                                            languageExpected: $retryEvaluation->languageExpected,
-                                            groundedTermsUsed: $retryEvaluation->groundedTermsUsed,
-                                            unsupportedTermsFound: $retryEvaluation->unsupportedTermsFound,
-                                        );
-                                    }
-                                }
-
-                                if ($retryEvaluation->passed) {
-                                    $draftText = $retryDraftText;
-                                    $result = $retryResult;
-                                    $groundingDiagnostics = $retryGrounding;
-                                    $qualityEvaluation = $retryEvaluation;
-                                    $providerSucceeded = true;
-                                    $providerOutputAccepted = true;
-                                    $acceptedAttemptNumber = 2;
-                                    $evaluatorPassed = true;
-                                    $evaluatorScore = $retryEvaluation->score;
-                                    $evaluatorHardFailures = [];
-                                    $evaluatorWarnings = $retryEvaluation->warnings();
-                                    $qualityRetryAttempted = true;
-                                    $qualityRetrySucceeded = true;
-                                    $finalFailureCategory = null;
-                                    $languageQualityNormalized = $retryNorm['corrections'] !== [];
-                                    $languageQualityCorrections = $retryNorm['corrections'];
-                                } elseif ($aiGenerationAttemptCount < 3) {
-                                    // --- Attempt 3: Safe AI rewrite ---
-                                    $rejectedAttemptCount = 2;
-                                    $rejectedAttemptReasons[] = 'attempt_2: '.implode(', ', $retryEvaluation->reasons);
-                                    $aiGenerationRepairAttemptCount = 2;
-
-                                    $safeRewriteInstruction = $this->buildSafeAiRewriteInstruction($input, $retryEvaluation);
-                                    $safeRetryInput = $input->withRewriteInstruction($safeRewriteInstruction, 3);
-
-                                    $aiGenerationAttemptCount = 3;
-
-                                    try {
-                                        $safeRetryResult = $provider->generate($safeRetryInput);
-                                        $safeDraftText = $this->sanitize($safeRetryResult->draftText, $brandVoice, $aiReplySettings);
-                                        $safeNorm = $this->normalizeRomanianGrammar($safeDraftText, $input->language);
-                                        $safeDraftText = $safeNorm['text'];
-                                        $safeSafety = $this->minimalSafetyFailure($safeDraftText, $input);
-
-                                        if ($safeSafety !== null) {
-                                            $providerSucceeded = false;
-                                            $fallbackReason = $safeSafety;
-                                            $finalSelectionReason = 'provider_rejected_after_safe_retry_safety';
-                                            $rejectedAttemptCount = 3;
-                                            $rejectedAttemptReasons[] = "attempt_3: {$safeSafety}";
-                                            $finalFailureCategory = 'true_safety';
-                                        } else {
-                                            $safeGrounding = $this->groundingDiagnostics($safeDraftText, $input);
-                                            $safeEvaluation = $this->qualityEvaluation($safeDraftText, $review, $input, $safeGrounding);
-
-                                            if ($safeEvaluation->passed) {
-                                                $draftText = $safeDraftText;
-                                                $result = $safeRetryResult;
-                                                $groundingDiagnostics = $safeGrounding;
-                                                $qualityEvaluation = $safeEvaluation;
-                                                $providerSucceeded = true;
-                                                $providerOutputAccepted = true;
-                                                $acceptedAttemptNumber = 3;
-                                                $evaluatorPassed = true;
-                                                $evaluatorScore = $safeEvaluation->score;
-                                                $evaluatorHardFailures = [];
-                                                $evaluatorWarnings = $safeEvaluation->warnings();
-                                                $qualityRetryAttempted = true;
-                                                $qualityRetrySucceeded = true;
-                                                $finalFailureCategory = null;
-                                                $languageQualityNormalized = $safeNorm['corrections'] !== [];
-                                                $languageQualityCorrections = $safeNorm['corrections'];
-                                            } else {
-                                                $providerSucceeded = false;
-                                                $evaluatorPassed = false;
-                                                $evaluatorScore = $safeEvaluation->score;
-                                                $evaluatorHardFailures = $safeEvaluation->hardFailures();
-                                                $evaluatorWarnings = $safeEvaluation->warnings();
-                                                $fallbackReason = 'validation_rejected';
-                                                $finalSelectionReason = 'provider_rejected_after_safe_retry';
-                                                $rejectedAttemptCount = 3;
-                                                $rejectedAttemptReasons[] = 'attempt_3: '.implode(', ', $safeEvaluation->reasons);
-                                                $finalFailureCategory = 'unresolved_quality';
-                                            }
-                                        }
-                                    } catch (Throwable $safeRetryException) {
-                                        $providerSucceeded = false;
-                                        $fallbackReason = 'openai_safe_retry_failed';
-                                        $finalSelectionReason = 'provider_exception_on_safe_retry';
-                                        $rejectedAttemptCount = 3;
-                                        $rejectedAttemptReasons[] = "attempt_3: {$fallbackReason}";
-                                        $finalFailureCategory = 'provider_error';
-                                    }
-                                } else {
-                                    $providerSucceeded = false;
-                                    $evaluatorPassed = false;
-                                    $evaluatorScore = $retryEvaluation->score;
-                                    $evaluatorHardFailures = $retryEvaluation->hardFailures();
-                                    $evaluatorWarnings = $retryEvaluation->warnings();
-                                    $fallbackReason = 'validation_rejected';
-                                    $finalSelectionReason = 'provider_rejected_after_retry';
-                                    $rejectedAttemptCount = 2;
-                                    $rejectedAttemptReasons[] = 'attempt_2: '.implode(', ', $retryEvaluation->reasons);
-                                    $qualityRetryAttempted = true;
-                                    $qualityRetrySucceeded = false;
-                                    $finalFailureCategory = 'unresolved_quality';
-                                }
-                            }
-                        } catch (Throwable $retryException) {
-                            $providerSucceeded = false;
-                            $fallbackReason = 'openai_retry_failed';
-                            $finalSelectionReason = 'provider_exception_on_retry';
-                            $rejectedAttemptCount = 2;
-                            $rejectedAttemptReasons[] = "attempt_2: {$fallbackReason}";
-                            $qualityRetryAttempted = true;
-                            $qualityRetrySucceeded = false;
-                            $finalFailureCategory = 'provider_error';
-                        }
-                    } else {
-                        $rejectedProviderReply = $draftText;
-                        $evaluatorPassed = false;
-                        $evaluatorScore = $qualityEvaluation->score;
-                        $evaluatorHardFailures = $qualityEvaluation->hardFailures();
-                        $evaluatorWarnings = $qualityEvaluation->warnings();
-                        $providerSucceeded = false;
-                        $fallbackReason = 'validation_rejected';
-                        $finalSelectionReason = 'provider_rejected_after_quality';
-                        $rejectedAttemptCount = 1;
-                        $rejectedAttemptReasons[] = 'attempt_1: '.implode(', ', $qualityEvaluation->reasons);
-                        $safetyHardFailures = array_intersect($qualityEvaluation->hardFailureReasons, [
-                            'contains_needs_approval', 'asks_for_review_change', 'offers_compensation',
-                            'unsafe_promotional_claim', 'unexpected_script_characters',
-                        ]);
-                        $finalFailureCategory = $safetyHardFailures !== [] ? 'true_safety' : 'unresolved_quality';
-                    }
-
-                    if (! $providerSucceeded) {
-                        $draftText = $this->buildFallbackDraft($input);
-                        $result = new ReviewReplyGenerationResult(
-                            draftText: $draftText,
-                            provider: 'rule_based_v1',
-                            model: null,
-                            promptVersion: (string) ($input->aiPromptVersion ?: 'simple-v1'),
-                            safetyFlags: ['requires_manual_approval'],
-                            metadata: ['max_output_tokens' => null, 'attempts' => $aiGenerationAttemptCount],
-                        );
-                    }
-                }
-            } catch (Throwable $exception) {
-                $failureDiagnostics = $this->safeFailureDiagnostics($exception);
-
-                Log::warning('Review reply generator failed; using local fallback draft.', [
-                    'provider' => $provider->providerSlug(),
-                    'tenant_id' => $input->tenantId,
-                    'location_id' => $input->locationId,
-                    'review_id' => $input->reviewId,
-                    'risk_level' => $input->riskLevel,
-                    'failure_reason' => $failureDiagnostics['failure_reason'],
-                    'openai_status' => $failureDiagnostics['openai_status'],
-                    'openai_error_code' => $failureDiagnostics['openai_error_code'],
-                    'openai_error_type' => $failureDiagnostics['openai_error_type'],
-                    'openai_safe_message' => $failureDiagnostics['openai_safe_message'],
-                    'openai_response_shape' => $failureDiagnostics['openai_response_shape'],
-                ]);
-
-                $providerSucceeded = false;
-                $fallbackReason = $failureDiagnostics['failure_reason'];
-                $finalSelectionReason = 'provider_exception';
-                $finalFailureCategory = 'provider_error';
-                $rejectedAttemptCount = $aiGenerationAttemptCount > 0 ? $aiGenerationAttemptCount : 1;
-                $rejectedAttemptReasons[] = ($aiGenerationAttemptCount > 0 ? "attempt_{$aiGenerationAttemptCount}: " : '').($failureDiagnostics['failure_reason'] ?? 'provider_error');
+            if (! $providerSucceeded) {
                 $draftText = $this->buildFallbackDraft($input);
                 $result = new ReviewReplyGenerationResult(
                     draftText: $draftText,
@@ -1312,6 +1279,9 @@ class ReviewReplyDraftService
                     default => 'default',
                 },
                 'force_used' => (bool) ($options['ai'] ?? false) && ! $aiReplySettings->enabled,
+                'critique_history' => [], // legacy
+                'critique_passed' => false, // legacy
+                'critique_final_scores' => [], // legacy
             ],
         ];
     }
@@ -3815,6 +3785,9 @@ class ReviewReplyDraftService
             'rejected_attempt_count' => $generationMetadata['rejected_attempt_count'] ?? 0,
             'rejected_attempt_reasons' => $generationMetadata['rejected_attempt_reasons'] ?? [],
             'final_failure_category' => $generationMetadata['final_failure_category'] ?? null,
+            'critique_history' => $generationMetadata['critique_history'] ?? [],
+            'critique_passed' => $generationMetadata['critique_passed'] ?? false,
+            'critique_final_scores' => $generationMetadata['critique_final_scores'] ?? [],
             'provider_call_succeeded' => $generationMetadata['provider_call_succeeded'] ?? false,
             'provider_output_accepted' => $generationMetadata['provider_output_accepted'] ?? false,
             'attempted_provider_name' => $generationMetadata['attempted_provider_name'] ?? null,

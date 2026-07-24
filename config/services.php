@@ -158,6 +158,9 @@ return [
         'openai_reply_retry_max_delay_ms' => env('GREPLIO_OPENAI_REPLY_RETRY_MAX_DELAY_MS', 30000),
         'openai_reply_retry_sleep' => env('GREPLIO_OPENAI_REPLY_RETRY_SLEEP', true),
         'openai_reply_batch_delay_ms' => env('GREPLIO_OPENAI_REPLY_BATCH_DELAY_MS', 0),
+        'openai_reply_critique_enabled' => env('GREPLIO_OPENAI_REPLY_CRITIQUE_ENABLED', false), // deprecated: critique loop removed
+        'openai_reply_critique_max_attempts' => env('GREPLIO_OPENAI_REPLY_CRITIQUE_MAX_ATTEMPTS', 1), // deprecated
+        'openai_reply_critique_pass_threshold' => env('GREPLIO_OPENAI_REPLY_CRITIQUE_PASS_THRESHOLD', 7), // deprecated
         'ai_reply_drafts_enabled' => env('GREPLIO_AI_REPLY_DRAFTS_ENABLED', false),
         'ai_reply_prompt_version' => env('GREPLIO_AI_REPLY_PROMPT_VERSION', 'v1'),
         'ai_reply_max_length' => env('GREPLIO_AI_REPLY_MAX_LENGTH'),

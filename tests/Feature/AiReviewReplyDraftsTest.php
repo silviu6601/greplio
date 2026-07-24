@@ -2538,8 +2538,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->enableAi();
         Http::fake([
             'https://api.openai.test/v1/responses' => Http::sequence()
-                ->push(['output_text' => 'Thank you for the 1-star rating. We appreciate your feedback.'])  // ignores Food/Service/Atmosphere
-                ->push(['output_text' => 'Thank you for the rating. We\'re sorry the food, service, and atmosphere fell short.']),  // retry with aspects
+                ->push(['output_text' => 'Vă mulțumim pentru evaluare. Ne pare rău că experiența nu a fost pe măsura așteptărilor.']),
         ]);
 
         $tenant = $this->createTenant();
@@ -2572,7 +2571,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertNotNull($draft);
         $this->assertSame('ai', $draft->resolvedGenerationSource());
-        // AI-first: rating-only gets AI when provider succeeds.
+        // Rating-only AI reply must not invent food/service/atmosphere details.
         $this->assertStringNotContainsStringIgnoringCase('mâncare', $draft->draft_text);
         $this->assertStringNotContainsStringIgnoringCase('servire', $draft->draft_text);
         $this->assertStringNotContainsStringIgnoringCase('atmosfer', $draft->draft_text);
