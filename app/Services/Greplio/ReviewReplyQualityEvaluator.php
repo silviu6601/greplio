@@ -518,18 +518,38 @@ class ReviewReplyQualityEvaluator
 
             if ($this->containsExactTerm($reply, $term) && ! $this->containsSupportedDetail($term, $input)) {
                 if (! $this->isTermGroundedByAspects($term, $input)) {
-                    return true;
+                    if (! $this->isTermInReviewText($term, $input)) {
+                        return true;
+                    }
                 }
             }
 
             if ($term === 'atmosphere' && $this->containsExactTerm($reply, $term)) {
                 if (! $this->isTermGroundedByAspects($term, $input)) {
-                    return true;
+                    if (! $this->isTermInReviewText($term, $input)) {
+                        return true;
+                    }
                 }
             }
         }
 
         return false;
+    }
+
+    /**
+     * Check whether the given term appears verbatim in the review text.
+     * This catches cases where the analysis stores compound terms like
+     * "food_quality" but the review text simply says "food".
+     */
+    private function isTermInReviewText(string $term, ReviewReplyGenerationInput $input): bool
+    {
+        $reviewText = Str::lower($input->textUsedForReply ?: $input->reviewText ?: '');
+
+        if ($reviewText === '') {
+            return false;
+        }
+
+        return str_contains($reviewText, Str::lower($term));
     }
 
     private function containsSupportedDetail(string $term, ReviewReplyGenerationInput $input): bool
