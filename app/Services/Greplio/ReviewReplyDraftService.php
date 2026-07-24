@@ -3183,8 +3183,10 @@ class ReviewReplyDraftService
     private function reviewTextHasComplaintWords(string $lowerReviewText): bool
     {
         $complaintPatterns = [
-            '/\b(but|however|although|unfortunately|sadly|regrettably|dar|ins[ăa]|totu[șs]i|pero|mais|por[eé]m)\b/ui',
             '/\b(slow|poor|mediocre|disappoint|bad|terrible|awful|horrible|worst|not|won\'t|never|sorry|bland|dry|cold|overcooked|undercooked|tasteless|flavorless|flavourless|stale|soggy|greasy|burnt|burned|tough|chewy|inedible|unpleasant|underwhelming|overpriced|overrated|subpar|sub-par|lacked|lacking|needed|needs|should have|wish|wished)\b/ui',
+            '/\b(unfortunately|sadly|regrettably)\b/ui',
+            '/\b(slow|poor|mediocre|disappoint|bad|terrible|awful|horrible|worst|not|won\'t|never|sorry|bland|dry|cold|overcooked|undercooked|tasteless|flavorless|flavourless|stale|soggy|greasy|burnt|burned|tough|chewy|inedible|unpleasant|underwhelming|overpriced|overrated|subpar|sub-par|lacked|lacking|needs|should have|wish|wished)\b/ui',
+            '/\b(but|however|although|dar|ins[ăa]|totu[șs]i|pero|mais|por[eé]m)\b.+\b(slow|poor|mediocre|disappoint|bad|terrible|awful|horrible|worst|not|sorry|bland|dry|cold|overcooked|undercooked|tasteless|stale|soggy|greasy|burnt|burned|lacked|lacking|needs|should have|irritating|overpriced|overrated|subpar)\b/ui',
         ];
 
         foreach ($complaintPatterns as $pattern) {
