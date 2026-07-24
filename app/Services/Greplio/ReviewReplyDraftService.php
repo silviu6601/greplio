@@ -1805,6 +1805,16 @@ class ReviewReplyDraftService
             }
         }
 
+        // Title-case all-caps names (e.g., "ROMEO" → "Romeo")
+        if (mb_strtoupper($raw) === $raw && preg_match('/^[A-Z\s]+$/u', $raw) === 1 && mb_strlen($raw) >= 2 && mb_strlen($raw) <= 30) {
+            $raw = Str::title(mb_strtolower($raw));
+        }
+
+        // Reject names with mixed unusual characters (e.g., "VALY-MATEO*73")
+        if (preg_match('/[*#@!$%^&()+=]+/u', $raw) === 1) {
+            return null;
+        }
+
         return $raw;
     }
 

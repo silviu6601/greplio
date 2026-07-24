@@ -233,7 +233,21 @@ class GreplioAuditReviewReplyQualityCommand extends Command
             }
 
             if ($replyMentionsConcept && ! $reviewGroundsConcept && ! $isAspectGrounded) {
-                $problems[] = 'possible_invented_detail:'.$label;
+                // 'nice place' grounds 'setting/settings/environment'
+                // but NOT atmosphere/ambiance/vibe. Skip warning for this case.
+                $skipForNicePlace = $label === 'atmosphere'
+                    && $this->containsWordOrPhrase($reviewText, 'place')
+                    && ! $this->containsWordOrPhrase($replyText, 'atmosphere')
+                    && ! $this->containsWordOrPhrase($replyText, 'ambiance')
+                    && ! $this->containsWordOrPhrase($replyText, 'ambience')
+                    && ! $this->containsWordOrPhrase($replyText, 'vibe')
+                    && ! $this->containsWordOrPhrase($replyText, 'vibes')
+                    && ! $this->containsWordOrPhrase($replyText, 'mood')
+                    && ! $this->containsWordOrPhrase($replyText, 'energy');
+
+                if (! $skipForNicePlace) {
+                    $problems[] = 'possible_invented_detail:'.$label;
+                }
             }
         }
 

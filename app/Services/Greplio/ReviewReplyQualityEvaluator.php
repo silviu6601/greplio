@@ -196,6 +196,23 @@ class ReviewReplyQualityEvaluator
             $reasons[] = 'generic_closing_for_rich_positive_review';
         }
 
+        // Remaining phrase-overuse audit warnings
+        if ($this->overusesPhrase($normalizedReply, 'we truly appreciate')) {
+            $reasons[] = 'overused_phrase_we_truly_appreciate';
+        }
+
+        if ($this->overusesPhrase($normalizedReply, 'hope to welcome you back') || $this->overusesPhrase($normalizedReply, 'welcome you back soon')) {
+            $reasons[] = 'overused_hope_to_welcome_back';
+        }
+
+        if ($this->overusesPhrase($normalizedReply, "we're sorry to hear about")) {
+            $reasons[] = 'overused_sorry_to_hear_about';
+        }
+
+        if ($this->overusesPhrase($normalizedReply, 'vă mai așteptăm cu drag')) {
+            $reasons[] = 'overused_va_mai_asteptam_cu_drag';
+        }
+
         $score = max(0, min(100, $score));
         $reasons = array_values(array_unique($reasons));
         $passed = array_intersect($reasons, $hardFailureReasons) === [];
@@ -860,26 +877,13 @@ class ReviewReplyQualityEvaluator
             return false;
         }
 
-        $unexpectedRanges = [
-            [0x10A0, 0x10FF],
-            [0x0400, 0x04FF],
-            [0x0600, 0x06FF],
-            [0x0590, 0x05FF],
-            [0x4E00, 0x9FFF],
-            [0x3040, 0x30FF],
-            [0xAC00, 0xD7AF],
-            [0x0900, 0x097F],
-            [0x0E00, 0x0E7F],
-            [0x0370, 0x03FF],
-        ];
-
-        foreach (mb_str_split($reply) as $char) {
-            $cp = mb_ord($char);
-            if ($cp === null || $cp === false) {
-                continue;
-            }
-            foreach ($unexpectedRanges as [$low, $high]) {
-                if ($cp >= $low && $cp <= $high) {
+        // Robust whitelist: for Latin-script reply languages, reject any
+        // letter that is not Latin script. Catches Armenian, Georgian,
+        // Cyrillic, Arabic, Hebrew, CJK, Greek, Devanagari, Thai, and any
+        // other non-Latin script — including scripts not manually listed.
+        if (preg_match_all('/\p{L}/u', $reply, $matches) && $matches[0] !== []) {
+            foreach ($matches[0] as $letter) {
+                if (preg_match('/\p{Latin}/u', $letter) !== 1) {
                     return true;
                 }
             }
@@ -972,5 +976,13 @@ class ReviewReplyQualityEvaluator
         }
 
         return false;
+    }
+
+    /**
+     * Simple phrase detection for audit warnings. Non-blocking only.
+     */
+    private function overusesPhrase(string $normalizedReply, string $phrase): bool
+    {
+        return str_contains($normalizedReply, mb_strtolower($phrase));
     }
 }
