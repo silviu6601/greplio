@@ -722,6 +722,29 @@ All diagnostic fields are surfaced in JSONL/CSV exports. Healthy A rows show:
 | `rejected_attempt_count` | 0 (or >0 if retried) |
 | `rejected_attempt_reasons` | [] (or per-attempt reasons if retried) |
 
+## 16.5. Style Audit Warnings (Non-Blocking)
+
+These are soft warnings added by the evaluator during quality checks. They do
+NOT cause rejection or fallback. They are surfaced in audits for human review.
+
+| Warning | Trigger |
+|---|---|
+| `overused_share_with_team` | Reply mentions "share with team" on positive or rating-only review |
+| `positive_rating_only_too_long` | Rating-only reply exceeds 25 words |
+| `third_party_assumes_personal_experience` | Third-party/hearsay review uses "your experience/visit" language |
+| `generic_closing_for_rich_positive_review` | Rich positive review gets a 12-word generic closing |
+| `repetitive_phrase_overuse` | Overused phrases like "share it with the team" |
+
+### Premium Style Guidance (System Prompt)
+
+- For positive reviews: close warmly without mentioning internal review.
+  Reserve "share with the team" for negative operational feedback.
+- For rating-only: never mention sharing with the team or internal review.
+  Use varied short thanks. 5-star examples: "Thank you for the rating!", "We appreciate your support!"
+- For third-party/hearsay: avoid "your visit", "your experience", "you enjoyed".
+  Use "the concerns raised", "what was described", "the situation mentioned".
+- Vary closings naturally. Do not end every reply the same way.
+
 ## 17. Files Reference
 
 | File | Role |

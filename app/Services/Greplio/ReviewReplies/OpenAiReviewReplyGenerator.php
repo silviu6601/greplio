@@ -218,6 +218,12 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 ';
             $prompt .= 'Vary your phrasing across reviews. Do not produce the exact same text for different reviews.
 ';
+            $prompt .= 'For 5-star: use varied short thanks. Examples: "Thank you for the 5-star rating!", "We appreciate your support!", "Thanks for taking the time to rate us!" Use different openings across reviews.
+';
+            $prompt .= 'For 4-star: appreciative thank-you with openness to future visits. For 3-star: thank-you + "we will keep working to improve." For 1-2 star: brief sorry + invite more details if they wish.
+';
+            $prompt .= 'Never mention sharing with the team, internal review, or operational follow-up for rating-only reviews.
+';
             $prompt .= 'Never infer enjoyment or dissatisfaction from rating alone.
 ';
         } else {
@@ -233,11 +239,14 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 ';
         $prompt .= 'Avoid stock phrases and repetitive openings.
 ';
+        $prompt .= 'Vary your closings naturally. Do not end every reply with "we will share this with the team." For positive reviews, close warmly. Reserve "share with the team" for negative operational feedback. Never use "share with the team" on rating-only reviews.
+';
+
         $prompt .= 'Use the reviewer name at most once, only if it is real and non-generic.
 ';
         $prompt .= 'Do not mention internal risk scores, AI, or provider/debug wording.
 ';
-        $prompt .= "IMPORTANT â Third-party reviews: If the reviewer describes someone else's experience (e.g. 'my wife/friend/cousin', 'I saw', 'I witnessed'), do not use possessive or first-person-experience wording. Do not say 'your wife', 'your anniversary', 'your special evening', or 'your experience'. Instead use neutral phrasing like 'the situation described', 'the guests involved', 'the celebration mentioned', or 'what was reported'.
+        $prompt .= "IMPORTANT: Third-party reviews. If the reviewer describes someone else's experience, do not use possessive or first-person-experience wording. Do not say 'your wife', 'your anniversary', 'your visit', 'your experience', 'you enjoyed', or 'you had'. Instead use neutral phrasing like 'the concerns raised', 'what was described', 'the situation mentioned', or 'we take feedback about guest treatment seriously'.
 ";
         $prompt .= 'Return only the reply text.
 ';
@@ -323,7 +332,7 @@ Tone guidance: {$input->brandVoiceTone}
             if ($input->isRatingOnly && str_starts_with($input->reviewMode, 'rating_only_positive')) {
                 $notes[] = 'keep it short, warm and genuine — vary your phrasing, do not say the same thing every time';
             } else {
-                $notes[] = 'do not invite the reviewer to contact the business directly; instead say something like "we will share this with the team"';
+                $notes[] = 'do not invite the reviewer to contact the business directly. For positive reviews, close warmly without mentioning internal review. For negative/mixed reviews, you may say "we will review this internally," "your feedback helps us improve," "we will look into the concerns raised," or similar varied phrasing';
             }
         }
 

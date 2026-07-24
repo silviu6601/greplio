@@ -179,6 +179,23 @@ class ReviewReplyQualityEvaluator
             $reasons[] = 'repetitive_phrase_overuse';
         }
 
+        // Non-blocking style audit warnings
+        if ($this->overusesShareWithTeam($normalizedReply, $input)) {
+            $reasons[] = 'overused_share_with_team';
+        }
+
+        if (str_starts_with($input->reviewMode, 'rating_only') && $this->ratingOnlyReplyTooLong($reply)) {
+            $reasons[] = 'positive_rating_only_too_long';
+        }
+
+        if ($this->thirdPartyAssumesPersonalExperience($normalizedReply, $input)) {
+            $reasons[] = 'third_party_assumes_personal_experience';
+        }
+
+        if ($this->genericClosingForRichPositiveReview($normalizedReply, $input)) {
+            $reasons[] = 'generic_closing_for_rich_positive_review';
+        }
+
         $score = max(0, min(100, $score));
         $reasons = array_values(array_unique($reasons));
         $passed = array_intersect($reasons, $hardFailureReasons) === [];
@@ -866,6 +883,92 @@ class ReviewReplyQualityEvaluator
                     return true;
                 }
             }
+        }
+
+        return false;
+    }
+
+    /**
+     * Style audit: reply overuses "share with the team" on positive or rating-only reviews.
+     * Non-blocking warning only.
+     */
+    private function overusesShareWithTeam(string $normalizedReply, ReviewReplyGenerationInput $input): bool
+    {
+        if (! str_contains($normalizedReply, 'share') || ! str_contains($normalizedReply, 'team')) {
+            return false;
+        }
+
+        if ($input->isRatingOnly && ($input->rating ?? 0) >= 3) {
+            return true;
+        }
+
+        if (str_starts_with($input->reviewMode, 'positive_written') || ($input->reviewMode === 'mixed_written' && ($input->rating ?? 0) >= 4)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Style audit: rating-only reply is too verbose.
+     * Non-blocking warning only.
+     */
+    private function ratingOnlyReplyTooLong(string $reply): bool
+    {
+        $wordCount = count(preg_split('/\s+/u', trim($reply), -1, PREG_SPLIT_NO_EMPTY));
+
+        return $wordCount > 25;
+    }
+
+    /**
+     * Style audit: third-party/hearsay review uses first-person-experience language.
+     * Non-blocking warning only.
+     */
+    private function thirdPartyAssumesPersonalExperience(string $normalizedReply, ReviewReplyGenerationInput $input): bool
+    {
+        $reviewText = Str::lower($input->textUsedForReply ?: $input->reviewText ?: '');
+
+        $thirdPartySignals = ['my wife', 'my husband', 'my friend', 'my cousin', 'my daughter', 'my son', 'i saw', 'i witnessed', 'i heard', 'someone'];
+        $isThirdParty = false;
+        foreach ($thirdPartySignals as $signal) {
+            if (str_contains($reviewText, $signal)) {
+                $isThirdParty = true;
+                break;
+            }
+        }
+
+        if (! $isThirdParty) {
+            return false;
+        }
+
+        $personalPhrases = ['your experience', 'your visit', 'you enjoyed', 'you had', 'your anniversary', 'your celebration', 'your special'];
+        foreach ($personalPhrases as $phrase) {
+            if (str_contains($normalizedReply, $phrase)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Style audit: rich positive review receives a generic short closing.
+     * Non-blocking warning only.
+     */
+    private function genericClosingForRichPositiveReview(string $normalizedReply, ReviewReplyGenerationInput $input): bool
+    {
+        if ($input->isRatingOnly || ! str_starts_with($input->reviewMode, 'positive_written')) {
+            return false;
+        }
+
+        $reviewText = $input->textUsedForReply ?: $input->reviewText ?: '';
+        if (mb_strlen($reviewText) < 120) {
+            return false;
+        }
+
+        $wordCount = count(preg_split('/\s+/u', trim($normalizedReply), -1, PREG_SPLIT_NO_EMPTY));
+        if ($wordCount <= 12 && preg_match('/\b(thank you|thanks)\b.*\b(welcome|appreciate|feedback)\b/ui', $normalizedReply)) {
+            return true;
         }
 
         return false;
