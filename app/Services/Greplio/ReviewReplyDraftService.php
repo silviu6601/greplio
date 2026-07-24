@@ -3893,7 +3893,7 @@ class ReviewReplyDraftService
                 'location' => 'location',
                 default => 'default',
             },
-            'force_used' => (bool) ($options['ai'] ?? false) && ! $aiReplySettings->enabled,
+            'force_used' => (bool) ($options['force'] ?? false) || ((bool) ($options['ai'] ?? false) && ! $aiReplySettings->enabled),
             'ai_setting_enabled' => $aiReplySettings->enabled,
             'ai_setting_source' => match ($aiReplySettings->source) {
                 'config' => 'env',
