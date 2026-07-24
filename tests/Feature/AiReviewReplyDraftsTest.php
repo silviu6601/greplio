@@ -3085,8 +3085,9 @@ class AiReviewReplyDraftsTest extends FeatureTest
             'https://api.openai.test/v1/responses' => function () use (&$callCount) {
                 $callCount++;
                 if ($callCount === 1) {
+                    // Mentions "atmosphere" without grounding → rejected
                     return Http::response([
-                        'output_text' => 'Thank you for the wonderful feedback about our food. We hope to welcome you back soon.',
+                        'output_text' => 'Thank you for the wonderful feedback about our food and atmosphere. We hope to welcome you back soon.',
                     ]);
                 }
 
@@ -3115,7 +3116,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('A', $draft->generation_source_label);
         $this->assertTrue($meta['evaluator_passed'] ?? false);
         $this->assertStringContainsStringIgnoringCase('food', $draft->draft_text);
-        $this->assertStringContainsStringIgnoringCase('service', $draft->draft_text);
+        // The repaired reply should NOT contain the rejected term
+        $this->assertStringNotContainsStringIgnoringCase('atmosphere', $draft->draft_text);
         $this->assertSame(2, $meta['ai_generation_attempt_count'], 'ai attempts');
     }
 

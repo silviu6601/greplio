@@ -703,11 +703,30 @@ generation calls** before falling back to deterministic output.
 ## 16. Files Reference
 ---
 
-## 16. Files Reference
+## 16. Export Diagnostic Fields
+
+All diagnostic fields are surfaced in JSONL/CSV exports. Healthy A rows show:
+
+| Field | Expected (A row) |
+|---|---|
+| `provider_call_succeeded` | true |
+| `provider_output_accepted` | true |
+| `evaluator_passed` | true |
+| `final_failure_category` | null |
+| `fallback_provider_name` | null |
+| `attempted_provider_name` | openai |
+| `attempted_model` | gpt-5.6-terra |
+| `final_provider_name` | openai |
+| `ai_generation_attempt_count` | 1-3 |
+| `accepted_attempt_number` | 1-3 |
+| `rejected_attempt_count` | 0 (or >0 if retried) |
+| `rejected_attempt_reasons` | [] (or per-attempt reasons if retried) |
+
+## 17. Files Reference
 
 | File | Role |
 |---|---|
-| `app/Services/Greplio/ReviewReplyDraftService.php` | Core orchestration (~3300 lines) |
+| `app/Services/Greplio/ReviewReplyDraftService.php` | Core orchestration |
 | `app/Services/Greplio/ReviewReplies/OpenAiReviewReplyGenerator.php` | OpenAI prompt + API calls |
 | `app/Services/Greplio/ReviewReplies/RuleBasedReviewReplyGenerator.php` | Deterministic fallback |
 | `app/Services/Greplio/ReviewReplies/ReviewReplyGeneratorResolver.php` | Resolves which generator to use |
