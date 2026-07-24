@@ -256,6 +256,10 @@ Tone guidance: {$input->brandVoiceTone}
         $reviewText = $input->textUsedForReply ?: ($input->reviewText ?: '');
         $parts = [];
 
+        if (filled($input->rewriteInstruction)) {
+            $parts[] = "REWRITE INSTRUCTION:\n{$input->rewriteInstruction}";
+        }
+
         $parts[] = 'Business: '.($input->businessName ?: $input->locationName ?: 'local business');
 
         if ($input->rating !== null) {

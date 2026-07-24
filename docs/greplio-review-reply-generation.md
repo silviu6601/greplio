@@ -637,74 +637,71 @@ a diagnostic signal for human review, not an automatic rewrite.
 
 ---
 
-## 15b. Pre-Save Evaluator Gate
+## 15c. Multi-Attempt AI Repair Loop
 
-As of commit 1a9d7557, the `ReviewReplyQualityEvaluator` runs **before saving**
-AI-generated reply drafts, not just during post-save audits.
+As of the multi-attempt repair loop change, the pipeline attempts up to **3 AI
+generation calls** before falling back to deterministic output.
 
 ### Flow
 
-1. Provider generates reply draft.
+1. **Attempt 1**: Normal provider generation.
 2. Draft is sanitized and minimal-safety checked.
 3. Full quality evaluation runs with grounding diagnostics.
-4. If passed: saved as source A with `evaluator_passed=true`.
-5. If failed and correctable: one correction retry with evaluator rewrite
-   instruction. If retry passes, saved as A with `quality_retry_attempted=true`,
-   `quality_retry_succeeded=true`.
-6. If retry fails or issue is not correctable: deterministic fallback saved as
-   source F with `fallback_reason=validation_rejected`.
+4. If passed (and no exact duplicate actionable A): saved as A with `accepted_attempt_number=1`.
+5. **Exact duplicate check**: Before saving as A, the pipeline checks for *exact*
+   duplicate reply text among existing actionable A drafts for the same tenant.
+   If found, the draft is treated as a quality failure and retried.
+6. **Attempt 2 (targeted repair)**: If attempt 1 fails evaluation, the rewrite
+   instruction is injected into the user prompt with:
+   - The original review text excerpt
+   - Allowed facts from the review
+   - Safe aspects that may be mentioned
+   - Exact terms/phrases that caused rejection and must be removed
+   - Specific guidance to vary phrasing for repetitive_template failures
+   If passed: saved as A with `accepted_attempt_number=2`.
+7. **Attempt 3 (safe AI rewrite)**: If attempt 2 fails, a highly constrained
+   prompt is used:
+   - "FINAL ATTEMPT" instruction
+   - 1-3 sentence limit
+   - Only facts explicitly in the review text
+   - Explicitly forbidden terms from the evaluation
+   - Anti-template guidance ("do NOT use generic closings")
+   - Sentiment-aware tone guidance
+   If passed: saved as A with `accepted_attempt_number=3`.
+8. **Deterministic fallback**: Only after all 3 AI attempts fail. Sentiment-aware:
+   - Positive reviews with NO complaint words → "wonderful feedback" fallback
+   - Positive reviews that contain complaint words → mixed-aware fallback acknowledging both
+   - Mixed → balanced acknowledgment
+   - Negative → sincere concern acknowledgment
 
-### Hard failures (block save as A)
-- `empty_useless_reply`, `language_mismatch`, `broken_diacritics`
-- `unsupported_topics` (soft only — score penalty, not hard gate)
-- `contains_needs_approval`, `asks_for_review_change`, `offers_compensation`
-- `unsafe_promotional_claim`, `invented_topic` (via `containsSensitiveInferredTopic`)
-- `rating_only_invented_details`, `positive_review_apology`
-- `unexpected_script_characters`
-- `repetitive_template` (soft only — near-duplicate is score penalty, not hard gate)
+### Failure classification
 
-### New metadata fields
-- `evaluator_passed`, `evaluator_score`
-- `evaluator_hard_failures`, `evaluator_warnings`
-- `quality_retry_attempted`, `quality_retry_succeeded`
-- `first_provider_rejected_reason`, `validation_failed_reason`
-- `rejected_provider_reply_internal` (diagnostic only, not customer-facing)
+| Category | Meaning |
+|---|---|
+| `none` | Saved as A successfully |
+| `true_safety` | Hard safety failure (forbidden phrases, compensation, etc.) |
+| `provider_error` | Provider network/API error |
+| `unresolved_quality` | All 3 AI attempts failed quality evaluation |
+| `provider_disabled` | AI was not configured or disabled |
+
+### New diagnostic fields
+- `ai_generation_attempt_count` — total AI calls made (1-3)
+- `ai_generation_repair_attempt_count` — repair attempts (1-2)
+- `accepted_attempt_number` — which attempt succeeded (1-3, 0 if fallback)
+- `rejected_attempt_count` — total failed attempts
+- `rejected_attempt_reasons` — array of per-attempt failure reasons
+- `final_failure_category` — none / true_safety / provider_error / unresolved_quality / provider_disabled
+- `provider_call_succeeded` — true if OpenAI returned text (even if rejected by evaluator)
+- `provider_output_accepted` — true if evaluator passed
+- `attempted_provider_name` — provider that was actually called
+- `attempted_model` — model that was actually used
+- `evaluator_passed` — boolean
+- `evaluator_score` — numeric score
+- `evaluator_hard_failures` — array of hard failure reasons
+- `evaluator_warnings` — array of soft warnings
 
 ## 16. Files Reference
 ---
-
-## 15b. Pre-Save Evaluator Gate
-
-As of commit 1a9d7557, the `ReviewReplyQualityEvaluator` runs **before saving**
-AI-generated reply drafts, not just during post-save audits.
-
-### Flow
-
-1. Provider generates reply draft.
-2. Draft is sanitized and minimal-safety checked.
-3. Full quality evaluation runs with grounding diagnostics.
-4. If passed: saved as source A with `evaluator_passed=true`.
-5. If failed and correctable: one correction retry with evaluator rewrite
-   instruction. If retry passes, saved as A with `quality_retry_attempted=true`,
-   `quality_retry_succeeded=true`.
-6. If retry fails or issue is not correctable: deterministic fallback saved as
-   source F with `fallback_reason=validation_rejected`.
-
-### Hard failures (block save as A)
-- `empty_useless_reply`, `language_mismatch`, `broken_diacritics`
-- `unsupported_topics` (soft only — score penalty, not hard gate)
-- `contains_needs_approval`, `asks_for_review_change`, `offers_compensation`
-- `unsafe_promotional_claim`, `invented_topic` (via `containsSensitiveInferredTopic`)
-- `rating_only_invented_details`, `positive_review_apology`
-- `unexpected_script_characters`
-- `repetitive_template` (soft only — near-duplicate is score penalty, not hard gate)
-
-### New metadata fields
-- `evaluator_passed`, `evaluator_score`
-- `evaluator_hard_failures`, `evaluator_warnings`
-- `quality_retry_attempted`, `quality_retry_succeeded`
-- `first_provider_rejected_reason`, `validation_failed_reason`
-- `rejected_provider_reply_internal` (diagnostic only, not customer-facing)
 
 ## 16. Files Reference
 

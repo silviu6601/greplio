@@ -108,15 +108,15 @@ class ReviewReplyQualityEvaluator
             $hardFailureReasons[] = 'broken_diacritics';
         }
 
-       if (($metadata['unsupported_terms'] ?? []) !== []) {
-           $score -= 35;
-           $reasons[] = 'unsupported_topics';
-       }
+        if (($metadata['unsupported_terms'] ?? []) !== []) {
+            $score -= 35;
+            $reasons[] = 'unsupported_topics';
+        }
 
-       if (($metadata['near_duplicate'] ?? false) === true || ($metadata['repetitive_opening'] ?? false) === true || ($metadata['repetitive_closing'] ?? false) === true) {
-           $score -= 8;
-           $reasons[] = 'repetitive_template';
-       }
+        if (($metadata['near_duplicate'] ?? false) === true || ($metadata['repetitive_opening'] ?? false) === true || ($metadata['repetitive_closing'] ?? false) === true) {
+            $score -= 8;
+            $reasons[] = 'repetitive_template';
+        }
 
         if ($this->matchesStaleTemplate($normalizedReply)) {
             $score -= 12;
@@ -683,17 +683,44 @@ class ReviewReplyQualityEvaluator
     private function rewriteInstruction(ReviewReplyGenerationInput $input, array $reasons, array $metadata): string
     {
         $instructions = [
-            'Rewrite the reply from scratch and fix every issue below.',
+            'You previously generated a reply that failed quality checks. Rewrite from scratch.',
             'Write for the customer first and keep it concise, human, and natural.',
-            'Use the exact review language and preserve all business, location, staff, and local names with diacritics exactly.',
+            'Use the exact review language and preserve all names with diacritics exactly.',
+            'Do NOT produce a generic fallback. Ground every detail in the review text or safe aspects only.',
+            'Preserve the reviewer sentiment — positive, negative, or mixed — exactly as expressed.',
         ];
+
+        // Include review text summary for context
+        $reviewText = $input->textUsedForReply ?: ($input->reviewText ?: '');
+        if ($reviewText !== '') {
+            $excerpt = mb_strlen($reviewText) > 300
+                ? mb_substr($reviewText, 0, 300).'…'
+                : $reviewText;
+            $instructions[] = "Review text: {$excerpt}";
+        }
+
+        // Include safe allowed details
+        $safeAllowed = array_values(array_unique(array_merge(
+            $input->supportedPositiveDetails,
+            $input->supportedNegativeDetails,
+        )));
+        if ($safeAllowed !== []) {
+            $instructions[] = 'Allowed facts from review: '.implode(', ', array_slice($safeAllowed, 0, 5)).'.';
+        }
+
+        // Include safe aspects
+        $safeAspects = $input->safeAspectLabels();
+        if ($safeAspects !== []) {
+            $instructions[] = 'Safe aspects you may mention: '.implode(', ', $safeAspects).'.';
+        }
 
         if ($input->businessName !== null) {
             $instructions[] = "Mention {$input->businessName} naturally no more than once.";
         }
 
         if (in_array('language_mismatch', $reasons, true)) {
-            $instructions[] = 'Write the full reply only in the expected review language.';
+            $expectedLang = $input->language ?? $input->originalLanguage ?? 'the review language';
+            $instructions[] = "Write ONLY in {$expectedLang}. Do not mix languages.";
         }
 
         if (in_array('forced_location', $reasons, true)) {
@@ -704,13 +731,19 @@ class ReviewReplyQualityEvaluator
             $instructions[] = 'Do not repeat the business name; use we or our team naturally after the first mention.';
         }
 
-        if (in_array('missing_review_details', $reasons, true) || in_array('ignores_negative_complaint', $reasons, true)) {
-            $details = $input->reviewMode === 'negative_written'
-                ? $input->supportedNegativeDetails
-                : $input->supportedPositiveDetails;
+        if (in_array('ignores_negative_complaint', $reasons, true)) {
+            $negDetails = $input->supportedNegativeDetails;
+            if ($negDetails !== []) {
+                $instructions[] = 'You MUST acknowledge these improvement points: '.implode(', ', array_slice($negDetails, 0, 3)).'.';
+            } else {
+                $instructions[] = 'Acknowledge the customer\'s concerns genuinely. Do not ignore complaints.';
+            }
+        }
 
-            if ($details !== []) {
-                $instructions[] = 'Ground the reply in these real review details only: '.implode(', ', array_slice($details, 0, 2)).'.';
+        if (in_array('missing_review_details', $reasons, true)) {
+            $posDetails = $input->supportedPositiveDetails;
+            if ($posDetails !== []) {
+                $instructions[] = 'Reference these specific positive details: '.implode(', ', array_slice($posDetails, 0, 3)).'.';
             }
         }
 
@@ -718,15 +751,28 @@ class ReviewReplyQualityEvaluator
             $instructions[] = 'This is a rating-only review, so keep the reply short and do not invent visit details.';
         }
 
-        if (in_array('invented_topic', $reasons, true) || in_array('unsupported_topics', $reasons, true)) {
+        if (in_array('invented_topic', $reasons, true)) {
+            $inventedTerms = array_values(array_unique((array) ($metadata['unsupported_terms'] ?? [])));
+            if ($inventedTerms !== []) {
+                $instructions[] = 'STRICTLY REMOVE these invented/ungrounded topics: '.implode(', ', $inventedTerms).'.';
+            }
+            $instructions[] = 'Only mention topics explicitly present in the review text or safe aspects. If a topic caused rejection, replace it with a grounded alternative.';
+        }
+
+        if (in_array('unsupported_topics', $reasons, true) && ! in_array('invented_topic', $reasons, true)) {
             $unsupportedTerms = array_values(array_unique((array) ($metadata['unsupported_terms'] ?? [])));
-            $instructions[] = $unsupportedTerms !== []
-                ? 'Do not mention these unsupported topics: '.implode(', ', $unsupportedTerms).'.'
-                : 'Remove invented or unsupported topics.';
+            if ($unsupportedTerms !== []) {
+                $instructions[] = 'Do not mention: '.implode(', ', $unsupportedTerms).'.';
+            }
+            $instructions[] = 'Use only facts explicitly present in the review text or safe aspects.';
         }
 
         if (in_array('generic_stale_template', $reasons, true) || in_array('repetitive_template', $reasons, true)) {
-            $instructions[] = 'Avoid generic templates and vary the opening, middle, and closing phrasing.';
+            $instructions[] = 'This was rejected as repetitive/generic template. Completely vary your opening, middle, and closing. Use specific details from the review text. Do not use generic closings like "we hope to welcome you back soon."';
+        }
+
+        if (in_array('negative_generic_reply', $reasons, true)) {
+            $instructions[] = 'This review has complaints. Do not reply with a generic positive template. Acknowledge the specific concerns.';
         }
 
         if (in_array('unsafe_follow_up_claim', $reasons, true)) {
@@ -743,6 +789,22 @@ class ReviewReplyQualityEvaluator
 
         if (in_array('asks_for_review_change', $reasons, true) || in_array('offers_compensation', $reasons, true)) {
             $instructions[] = 'Do not ask for review changes or offer incentives, discounts, refunds, or compensation.';
+        }
+
+        if (in_array('positive_review_apology', $reasons, true)) {
+            $instructions[] = 'This is a positive or neutral review. Do not apologize. Keep the reply appreciative.';
+        }
+
+        if (in_array('rating_only_invented_details', $reasons, true)) {
+            $instructions[] = 'This is a rating-only review. Do not mention any visit details, experiences, or items. Keep it minimal.';
+        }
+
+        if (in_array('unexpected_script_characters', $reasons, true)) {
+            $instructions[] = 'Use only Latin-script characters appropriate for the reply language. Remove any non-Latin characters.';
+        }
+
+        if (in_array('broken_diacritics', $reasons, true)) {
+            $instructions[] = 'Fix all diacritics. Use proper accented characters, not ASCII replacements.';
         }
 
         return implode(' ', array_values(array_unique($instructions)));

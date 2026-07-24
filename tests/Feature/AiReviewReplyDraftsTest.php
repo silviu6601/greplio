@@ -158,7 +158,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('openai', $draft->source);
         $this->assertFalse($draft->metadata['fallback_used']);
         $this->assertFalse($draft->metadata['quality_retry_used']);
-        $this->assertNull($draft->metadata['quality_evaluation']);
+        $this->assertIsArray($draft->metadata['quality_evaluation']);
+        $this->assertTrue($draft->metadata['quality_evaluation']['passed'] ?? false);
         $this->assertStringContainsString('coffee choice', strtolower($draft->draft_text));
         Http::assertSentCount(1);
     }
@@ -2978,5 +2979,258 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertSame('A', $draft->generation_source_label);
         $this->assertNull($draft->metadata['fallback_reason']);
         Http::assertSentCount(1);
+    }
+
+    // ── Multi-Attempt Repair Loop ─────────────────────────────────────────
+
+    public function test_multi_attempt_repair_succeeds_on_second_attempt(): void
+    {
+        $this->enableAi();
+        $callCount = 0;
+        Http::fake([
+            'https://api.openai.test/v1/responses' => function () use (&$callCount) {
+                $callCount++;
+                if ($callCount === 1) {
+                    return Http::response([
+                        'output_text' => 'Thank you for the review! We are glad you enjoyed the food and atmosphere.',
+                    ]);
+                }
+
+                return Http::response([
+                    'output_text' => 'Thank you! We are happy you enjoyed the food and found the place nice. We hope to see you again.',
+                ]);
+            },
+        ]);
+
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'praise_categories' => ['food'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Food really good, nice place!',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame(2, Http::recorded()->count(), 'Http calls');
+        $meta = $draft->metadata;
+        $this->assertSame(2, $meta['ai_generation_attempt_count'], 'ai attempts');
+        $this->assertSame(2, $meta['accepted_attempt_number'], 'accepted');
+        $this->assertSame(1, $meta['ai_generation_repair_attempt_count'], 'repair attempts');
+        $this->assertTrue($meta['provider_call_succeeded'], 'call succeeded');
+        $this->assertTrue($meta['provider_output_accepted'], 'output accepted');
+        $this->assertTrue($meta['evaluator_passed'], 'eval passed');
+        $this->assertNull($meta['final_failure_category'], 'failure category should be null');
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertNull($meta['fallback_reason']);
+        $this->assertStringNotContainsStringIgnoringCase('atmosphere', $draft->draft_text);
+    }
+
+    public function test_multi_attempt_repair_succeeds_on_third_attempt(): void
+    {
+        $this->enableAi();
+        $callCount = 0;
+        Http::fake([
+            'https://api.openai.test/v1/responses' => function () use (&$callCount) {
+                $callCount++;
+                if ($callCount === 1) {
+                    return Http::response([
+                        'output_text' => 'Thank you for the wonderful feedback. We hope to welcome you back soon.',
+                    ]);
+                }
+                if ($callCount === 2) {
+                    return Http::response([
+                        'output_text' => 'Thanks for the great review! We hope to see you again soon.',
+                    ]);
+                }
+
+                return Http::response([
+                    'output_text' => 'We appreciate your kind words about the rooftop and drinks. Glad you had a great time with us.',
+                ]);
+            },
+        ]);
+
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'praise_categories' => ['rooftop', 'drinks'],
+            'topics' => ['rooftop', 'drinks'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great rooftop and drinks!',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $meta = $draft->metadata;
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertSame(3, $meta['ai_generation_attempt_count'], 'ai attempts');
+        $this->assertSame(3, $meta['accepted_attempt_number'], 'accepted');
+        $this->assertSame(2, $meta['ai_generation_repair_attempt_count'], 'repair attempts');
+        $this->assertTrue($meta['evaluator_passed'], 'eval passed');
+        $this->assertTrue($meta['provider_output_accepted'], 'output accepted');
+        $this->assertNull($meta['fallback_reason']);
+    }
+
+    public function test_repair_preserves_review_sentiment_for_mixed_review(): void
+    {
+        $this->enableAi();
+        $callCount = 0;
+        Http::fake([
+            'https://api.openai.test/v1/responses' => function () use (&$callCount) {
+                $callCount++;
+                if ($callCount === 1) {
+                    return Http::response([
+                        'output_text' => 'Thank you for the wonderful feedback about our food. We hope to welcome you back soon.',
+                    ]);
+                }
+
+                return Http::response([
+                    'output_text' => 'Thank you for your feedback. We are glad you enjoyed the food, and we are sorry the service was not as prompt as it should be. We will review this with the team.',
+                ]);
+            },
+        ]);
+
+        $result = $this->analysisResult([
+            'sentiment' => 'mixed',
+            'risk_level' => 'none',
+            'risk_score' => 10,
+            'praise_categories' => ['food'],
+            'complaint_categories' => ['service'],
+            'topics' => ['food', 'service'],
+        ], [
+            'rating' => 4,
+            'review_text' => 'the food was amazing but for service the waiters must be more kind and prompt',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $meta = $draft->metadata;
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertTrue($meta['evaluator_passed'] ?? false);
+        $this->assertStringContainsStringIgnoringCase('food', $draft->draft_text);
+        $this->assertStringContainsStringIgnoringCase('service', $draft->draft_text);
+        $this->assertSame(2, $meta['ai_generation_attempt_count'], 'ai attempts');
+    }
+
+    // ── Sentiment-Aware Fallback ────────────────────────────────────────────
+
+    public function test_fallback_never_says_wonderful_feedback_for_complaint_review(): void
+    {
+        $this->enableAi();
+        // AI fails completely — throws exception
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response('', 503),
+        ]);
+
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'praise_categories' => ['food'],
+            'complaint_categories' => ['service'],
+            'topics' => ['food', 'service'],
+        ], [
+            'rating' => 4,
+            'review_text' => 'the food was amazing but the service was slow',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('F', $draft->generation_source_label);
+        $this->assertStringNotContainsStringIgnoringCase('wonderful', $draft->draft_text);
+        $this->assertStringContainsStringIgnoringCase('positive', $draft->draft_text);
+    }
+
+    public function test_fallback_is_sentiment_appropriate_for_negative_review(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response('', 503),
+        ]);
+
+        $result = $this->analysisResult([
+            'sentiment' => 'negative',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'complaint_categories' => ['atmosphere', 'drinks'],
+        ], [
+            'rating' => 2,
+            'review_text' => 'Touristy bar, mediocre drinks, no atmosphere. Will not return.',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('F', $draft->generation_source_label);
+        $this->assertStringNotContainsStringIgnoringCase('wonderful', $draft->draft_text);
+        $this->assertStringNotContainsStringIgnoringCase('welcome you back', strtolower($draft->draft_text));
+        $this->assertStringContainsStringIgnoringCase('sorry', $draft->draft_text);
+    }
+
+    // ── Diagnostic Fields ───────────────────────────────────────────────────
+
+    public function test_new_diagnostic_fields_present_for_ai_success(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thanks for the great review! We are glad you enjoyed our coffee.',
+            ]),
+        ]);
+
+        $result = $this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'praise_categories' => ['coffee'],
+        ], [
+            'rating' => 5,
+            'review_text' => 'Great coffee.',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertSame(1, $draft->metadata['ai_generation_attempt_count'] ?? 0);
+        $this->assertSame(1, $draft->metadata['accepted_attempt_number'] ?? 0);
+        $this->assertTrue($draft->metadata['provider_call_succeeded'] ?? false);
+        $this->assertTrue($draft->metadata['provider_output_accepted'] ?? false);
+        $this->assertTrue($draft->metadata['evaluator_passed'] ?? false);
+        $this->assertNull($draft->metadata['final_failure_category'] ?? null);
+        $this->assertNotNull($draft->metadata['attempted_provider_name'] ?? null);
+        $this->assertNotNull($draft->metadata['attempted_model'] ?? null);
+        $this->assertIsArray($draft->metadata['rejected_attempt_reasons'] ?? null);
+        $this->assertEmpty($draft->metadata['rejected_attempt_reasons'] ?? []);
+    }
+
+    public function test_diagnostic_fields_for_fallback_show_correct_failure_category(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response('', 503),
+        ]);
+
+        $result = $this->analysisResult([
+            'sentiment' => 'negative',
+            'risk_level' => 'none',
+        ], [
+            'rating' => 2,
+            'review_text' => 'Bad experience.',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
+
+        $this->assertSame('F', $draft->generation_source_label);
+        $this->assertEquals('provider_error', $draft->metadata['final_failure_category'] ?? null);
+        $this->assertFalse($draft->metadata['provider_call_succeeded'] ?? true);
+        $this->assertFalse($draft->metadata['provider_output_accepted'] ?? true);
+        $this->assertFalse($draft->metadata['evaluator_passed'] ?? true);
+        $this->assertNotEmpty($draft->metadata['rejected_attempt_reasons'] ?? []);
     }
 }
