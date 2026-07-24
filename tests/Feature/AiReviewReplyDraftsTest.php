@@ -3145,7 +3145,8 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
         $this->assertSame('F', $draft->generation_source_label);
         $this->assertStringNotContainsStringIgnoringCase('wonderful', $draft->draft_text);
-        $this->assertStringContainsStringIgnoringCase('positive', $draft->draft_text);
+        // Mixed reviews with complaints get the mixed fallback (balanced acknowledgment)
+        $this->assertStringContainsStringIgnoringCase('sorry', $draft->draft_text);
     }
 
     public function test_fallback_is_sentiment_appropriate_for_negative_review(): void
