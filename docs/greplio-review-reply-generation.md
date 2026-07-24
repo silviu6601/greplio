@@ -269,7 +269,7 @@ For rating-only, the prompt adds strict constraints:
 - Safe aspect mention rules (see §3.5)
 - "Do not say 'We are glad you enjoyed' or 'We are sorry the service fell short'"
 - "For 5-star: just thank. For 4-star: appreciative. For 3-star: invite feedback.
-  For 1-2 star: sorry + invite details."
+- "For 5-star: write varied short thanks with multiple alternative patterns. Never chain \"we truly appreciate your support\" into every reply. Specific guidance for Romanian, Spanish, Italian, Portuguese, French, Turkish, and German variations."
 - "Never infer enjoyment or dissatisfaction from rating alone."
 
 ### 5.4 Fallback
@@ -734,6 +734,7 @@ NOT cause rejection or fallback. They are surfaced in audits for human review.
 | `third_party_assumes_personal_experience` | Third-party/hearsay review uses "your experience/visit" language |
 | `generic_closing_for_rich_positive_review` | Rich positive review gets a 12-word generic closing |
 | `repetitive_phrase_overuse` | Overused phrases like "share it with the team" |
+| `generic_rating_only_template` | Rating-only reply matches common template pattern (e.g. "Thank you for the N-star rating…we truly appreciate your support") |
 
 ### Premium Style Guidance (System Prompt)
 

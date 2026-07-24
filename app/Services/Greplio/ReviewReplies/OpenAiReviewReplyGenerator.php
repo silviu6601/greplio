@@ -218,7 +218,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 ';
             $prompt .= 'Vary your phrasing across reviews. Do not produce the exact same text for different reviews.
 ';
-            $prompt .= 'For 5-star: use varied short thanks. Examples: "Thank you for the 5-star rating!", "We appreciate your support!", "Thanks for taking the time to rate us!" Use different openings across reviews.
+            $prompt .= 'For 5-star: write a short, warm thank-you that varies every time. Do not settle on one favorite phrase. Mix freely among patterns like: "Thanks for the 5 stars!", "Five stars — thank you, [name]!", "Short and sweet — thank you!", "Thank you for the wonderful rating.", "We appreciate you taking the time.", "Thanks so much for rating us." Never chain "we truly appreciate your support" into every reply — it reads as a template when repeated. For Romanian 5-star rating-only: alternate "Vă mulțumim pentru ratingul de 5 stele" with "Mulțumim pentru cele 5 stele!", "Cinci stele — vă mulțumim!", "Mulțumim mult pentru susținere!", "Vă mulțumim pentru apreciere!". Use different openings across reviews.
 ';
             $prompt .= 'For 4-star: appreciative thank-you with openness to future visits. For 3-star: thank-you + "we will keep working to improve." For 1-2 star: brief sorry + invite more details if they wish.
 ';
@@ -239,7 +239,7 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 ';
         $prompt .= 'Avoid stock phrases and repetitive openings.
 ';
-        $prompt .= 'Vary your closings naturally. Do not end every reply with "we will share this with the team." For positive reviews, close warmly. Reserve "share with the team" for negative operational feedback. Never use "share with the team" on rating-only reviews.
+        $prompt .= 'Vary your closings naturally. Do not end every reply with "we will share this with the team." For positive reviews, close warmly. Reserve "share with the team" for negative operational feedback. Never use "share with the team" on rating-only reviews. Do not overuse "we hope to welcome you back soon" or "we look forward to welcoming you back" — vary your closings across replies. Alternate naturally with "Thanks again for sharing your experience.", "We are glad you had a great time.", "Looking forward to seeing you again.", "So glad you stopped by.", "Come back anytime.", or end honestly without a generic closer. Do not overuse "we truly appreciate your support" — vary your appreciation phrasing.
 ';
 
         $prompt .= 'Use the reviewer name at most once, only if it is real and non-generic.
@@ -370,7 +370,7 @@ Tone guidance: {$input->brandVoiceTone}
     private function languageQualityNote(string $language): ?string
     {
         return match (true) {
-            $language === 'ro' => 'Use natural Romanian with ă, â, î, ș, ț. Prefer polite forms like vă/dumneavoastră.',
+            $language === 'ro' => 'Use natural Romanian with ă, â, î, ș, ț. Prefer polite forms like vă/dumneavoastră. Vary your closings: do not end every reply with "Vă mai așteptăm cu drag." Alternate naturally with "Vă mulțumim pentru vizită.", "Cu drag,", "Pe curând!", "Vă suntem recunoscători.", or a warm valediction without a formulaic closer.',
             $language === 'es' => 'Use natural Spanish with correct accents and punctuation.',
             $language === 'fr' => 'Use natural French with correct accents and punctuation.',
             $language === 'it' => 'Use natural Italian with correct accents and punctuation.',

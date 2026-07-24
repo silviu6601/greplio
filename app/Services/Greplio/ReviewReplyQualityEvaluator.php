@@ -196,6 +196,10 @@ class ReviewReplyQualityEvaluator
             $reasons[] = 'generic_closing_for_rich_positive_review';
         }
 
+        if (str_starts_with($input->reviewMode, 'rating_only') && $this->genericRatingOnlyTemplate($normalizedReply)) {
+            $reasons[] = 'generic_rating_only_template';
+        }
+
         // Remaining phrase-overuse audit warnings
         if ($this->overusesPhrase($normalizedReply, 'we truly appreciate')) {
             $reasons[] = 'overused_phrase_we_truly_appreciate';
@@ -973,6 +977,30 @@ class ReviewReplyQualityEvaluator
         $wordCount = count(preg_split('/\s+/u', trim($normalizedReply), -1, PREG_SPLIT_NO_EMPTY));
         if ($wordCount <= 12 && preg_match('/\b(thank you|thanks)\b.*\b(welcome|appreciate|feedback)\b/ui', $normalizedReply)) {
             return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Style audit: rating-only reply matches a common generic template pattern.
+     * Detects patterns like "Thank you for the N-star rating, Name! We truly appreciate your support!"
+     * Non-blocking warning only.
+     */
+    private function genericRatingOnlyTemplate(string $normalizedReply): bool
+    {
+        $patterns = [
+            '/thank (you|you so much) for the \d-?star rating.*we (truly )?appreciate (your support|it)/ui',
+            '/thanks for the \d-?star rating.*we (truly )?appreciate (your support|it)/ui',
+            '/thank (you|you so much) for the wonderful \d-?star rating.*we (truly )?appreciate/ui',
+            '/va mulțumim pentru (ratingul|aprecierea|evaluarea) de 5 stele.*va mai așteptăm cu drag/ui',
+            '/va mulțumim pentru (ratingul|aprecierea|evaluarea) de 5 stele.*ne bucurăm de susținerea/ui',
+        ];
+
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $normalizedReply) === 1) {
+                return true;
+            }
         }
 
         return false;
