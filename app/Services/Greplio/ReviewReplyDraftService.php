@@ -3054,7 +3054,7 @@ class ReviewReplyDraftService
         $duplicate = ReviewReplyDraft::query()
             ->where('tenant_id', $review->tenant_id)
             ->where('review_id', '!=', $review->id)
-            ->where('source', 'A')
+            ->whereIn('source', ['openai', 'openai_v2'])
             ->where('publish_status', '!=', ReviewReplyPublishStatus::PUBLISHED)
             ->whereNotNull('draft_text')
             ->whereRaw('LOWER(TRIM(draft_text)) = ?', [$normalized])
@@ -3090,6 +3090,10 @@ class ReviewReplyDraftService
         }
 
         $instructions[] = 'Do NOT produce a generic fallback. Be specific to this review.';
+
+        if ($input->isRatingOnly) {
+            $instructions[] = 'This is a rating-only review with no text. The duplicate reply was: '.$draftText.'. You MUST produce a completely different reply. Use a different thank-you phrase, different structure, different closing. Do NOT repeat any part of the duplicated text.';
+        }
 
         return implode(' ', $instructions);
     }
