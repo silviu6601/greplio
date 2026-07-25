@@ -1108,8 +1108,6 @@ class ReviewReplyDraftService
         $providerOutputAccepted = false;
         $attemptedProviderName = null;
         $attemptedModel = null;
-        $critiqueHistory = []; // legacy, unused
-        $critiqueResult = null; // legacy, unused
 
         if ($preflightFailureReason !== null) {
             $failureDiagnostics['failure_reason'] = $preflightFailureReason;
@@ -1279,9 +1277,6 @@ class ReviewReplyDraftService
                     default => 'default',
                 },
                 'force_used' => (bool) ($options['ai'] ?? false) && ! $aiReplySettings->enabled,
-                'critique_history' => [], // legacy
-                'critique_passed' => false, // legacy
-                'critique_final_scores' => [], // legacy
             ],
         ];
     }
@@ -3785,9 +3780,6 @@ class ReviewReplyDraftService
             'rejected_attempt_count' => $generationMetadata['rejected_attempt_count'] ?? 0,
             'rejected_attempt_reasons' => $generationMetadata['rejected_attempt_reasons'] ?? [],
             'final_failure_category' => $generationMetadata['final_failure_category'] ?? null,
-            'critique_history' => $generationMetadata['critique_history'] ?? [],
-            'critique_passed' => $generationMetadata['critique_passed'] ?? false,
-            'critique_final_scores' => $generationMetadata['critique_final_scores'] ?? [],
             'provider_call_succeeded' => $generationMetadata['provider_call_succeeded'] ?? false,
             'provider_output_accepted' => $generationMetadata['provider_output_accepted'] ?? false,
             'attempted_provider_name' => $generationMetadata['attempted_provider_name'] ?? null,

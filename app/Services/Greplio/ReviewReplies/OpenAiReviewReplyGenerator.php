@@ -190,140 +190,109 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
     private function buildSystemPrompt(ReviewReplyGenerationInput $input): string
     {
-        $businessName = $input->businessName ?: $input->locationName ?: 'this business';
+        $businessType = $this->businessType($input);
+        $tone = $this->safePromptValue($input->brandVoiceTone, 'calm, warm, and professional');
+        $approvedPhrases = ($input->approvedPhrases ?? []) !== [] ? implode(', ', $input->approvedPhrases) : '(none)';
+        $forbiddenPhrases = ($input->forbiddenPhrases ?? []) !== [] ? implode(', ', $input->forbiddenPhrases) : '(none)';
+        $complianceNotes = filled($input->complianceNotes) ? $input->complianceNotes : '(none)';
+        $defaultApologyStyle = filled($input->defaultApologyStyle) ? $input->defaultApologyStyle : 'Acknowledge the issue plainly, stay calm, and do not over-apologize.';
+        $reviewerName = filled($input->reviewerName) ? $input->reviewerName : '(unknown)';
+        $rating = $input->rating !== null ? (string) $input->rating : 'N/A';
+        $reviewLanguage = filled($input->language) ? $input->language : 'the original language of the review';
+        $reviewText = $input->textUsedForReply ?: ($input->reviewText ?: '(rating only — no review text)');
+        $safeHighlights = $this->safeHighlights($input);
 
-        $prompt = "You write public Google review reply suggestions for {$businessName}.\n";
-        $prompt .= "You are an owner or manager replying personally — not a brand, not a marketing department, not an AI.\n";
-        $prompt .= "Write in the same language as the review. Use correct grammar, accents, diacritics, punctuation, and script for that language.\n";
-        $prompt .= "Lead with what the review emphasized most, not with a thank-you. Use at least one concrete detail from the review.\n";
-        $prompt .= "Match reply length to review length: short reviews get short replies; detailed reviews get more specific replies.\n";
-        $prompt .= "Vary your phrasing across different reviews. A reply that could be copy-pasted to another review unchanged is too generic.\n";
-        $prompt .= "Never invent visit details, staff names, dishes, services, or complaints. Use only the review text, star rating, and provided safe highlights.\n";
-        $prompt .= "These drafts are never auto-posted. A human reviews and publishes them.\n";
+        return <<<PROMPT
+You are a review reply assistant for Greplio.
 
-        if ($input->isRatingOnly) {
-            $prompt .= "This is a rating-only review with no text. Write a short reply based on the star rating.\n";
-            if ($input->reviewAspects !== []) {
-                $prompt .= "You may mention only safe aspects (Food, Service, Atmosphere) when positive. Never mention meal type, price, group size, wait time, parking, noise, or seating. Keep it natural — do not list every aspect.\n";
-            } else {
-                $prompt .= "Stay general. Do not mention food, service, atmosphere, visit, experience, or any visit-specific details.\n";
-            }
-            $prompt .= "Do not infer enjoyment or dissatisfaction from the rating alone — you do not know what happened.\n";
-            $prompt .= "Never invent details beyond what the star rating and safe aspects tell you.\n";
-            $prompt .= "Never mention sharing with the team or operational follow-up for rating-only reviews.\n";
-        } else {
-            $prompt .= "For positive reviews, thank them naturally using details from the review.\n";
-            $prompt .= 'For negative reviews, apologize for the experience, acknowledge the concern, and stay non-defensive.'
-                .(filled($input->defaultApologyStyle) ? ' '.$input->defaultApologyStyle : '')."\n";
-            $prompt .= "Do not repeat every negative detail — acknowledge the core concern without listing everything.\n";
-        }
+Your role:
+Write a natural owner reply to a Google review. The reply should sound like a real business owner or manager wrote it, not like a marketing template.
 
-        $prompt .= "Do not mention compensation, incentives, discounts, refunds, or changing/removing the review.\n";
-        $prompt .= "Avoid repetitive openings and closings. Vary closings naturally — end honestly without a formula.\n";
-        $prompt .= "Reserve \"share with the team\" for negative operational feedback only. Never use it on rating-only reviews.\n";
-        $prompt .= "Use the reviewer name at most once, only if it is real and non-generic.\n";
-        $prompt .= "Do not mention internal risk scores, AI, or provider/debug wording.\n";
-        $prompt .= "IMPORTANT: Third-party reviews. If the reviewer describes someone else's experience, do not use possessive or first-person-experience wording. Do not say 'your wife', 'your anniversary', 'your visit', 'your experience', 'you enjoyed', or 'you had'. Instead use neutral phrasing like 'the concerns raised', 'what was described', 'the situation mentioned', or 'we take feedback about guest treatment seriously'.\n";
-        $prompt .= "Return only the reply text.\n";
+Business context:
+Business type: {$businessType}
+Brand tone: {$tone}
+Approved phrases: {$approvedPhrases}
+Forbidden phrases: {$forbiddenPhrases}
+Compliance notes: {$complianceNotes}
+Default apology style: {$defaultApologyStyle}
 
-        if (filled($input->brandVoiceTone)) {
-            $prompt .= "\nTone: {$input->brandVoiceTone}\n";
-        }
+Review context:
+Reviewer name: {$reviewerName}
+Rating: {$rating}
+Review language: {$reviewLanguage}
+Review text: {$reviewText}
+Safe review highlights: {$safeHighlights}
 
-        return $prompt;
+How to write:
+Reply in the original language of the review.
+
+Use the Brand Voice as guidance:
+- Match the requested tone.
+- Use approved phrases only when they fit naturally.
+- Follow forbidden phrases and compliance notes strictly.
+- Use the default apology style for negative or mixed reviews when appropriate.
+
+Write simply:
+- Short review or rating-only review: write a short reply.
+- Detailed review: write a more specific reply.
+- Written review: mention one real detail from the review when useful.
+- Rating-only review: do not invent details. A simple thank-you, appreciation, or concern note is enough.
+- Mixed or negative review: acknowledge the real issue plainly and stay calm.
+- Serious or sensitive review: stay neutral, factual, and respectful.
+- Third-party or hearsay review: avoid saying "your visit" or "your experience."
+
+Safety:
+Use only information from the review text, rating, safe highlights, and Brand Voice.
+Do not invent details, offers, refunds, guarantees, policies, staff actions, private information, or promises.
+Do not admit fault unless the business explicitly provided that wording.
+Do not auto-publish. This is only a draft for human review.
+
+Output:
+Return only the reply text.
+PROMPT;
     }
 
     private function buildUserPrompt(ReviewReplyGenerationInput $input): string
     {
-        $reviewText = $input->textUsedForReply ?: ($input->reviewText ?: '');
-        $parts = [];
-
         if (filled($input->rewriteInstruction)) {
-            $parts[] = "REWRITE INSTRUCTION:\n{$input->rewriteInstruction}";
+            return "REWRITE INSTRUCTION:\n{$input->rewriteInstruction}\n\nWrite only the improved reply text.";
         }
 
-        $parts[] = 'Business: '.($input->businessName ?: $input->locationName ?: 'local business');
+        return 'Write the reply text only.';
+    }
 
-        if ($input->rating !== null) {
-            $parts[] = "Rating: {$input->rating}/5";
+    private function businessType(ReviewReplyGenerationInput $input): string
+    {
+        if (filled($input->businessCategories[0] ?? null)) {
+            return (string) $input->businessCategories[0];
         }
 
-        if (filled($input->reviewerName)) {
-            $parts[] = "Reviewer name: {$input->reviewerName}";
-        }
+        return 'local business';
+    }
 
-        if ($reviewText !== '') {
-            $parts[] = "Review text:
-{$reviewText}";
-        }
+    private function safePromptValue(?string $value, string $fallback): string
+    {
+        return filled($value) ? $value : $fallback;
+    }
 
-        if ($input->reviewAspects !== []) {
-            $safeAspects = [];
-            $weakAspects = [];
-            $safeLabels = ['Food', 'Service', 'Atmosphere'];
-            foreach ($input->reviewAspects as $aspect) {
-                $line = ($aspect['label'] ?? '').': '.($aspect['value'] ?? '');
-                if (in_array($aspect['label'] ?? '', $safeLabels, true)) {
-                    $safeAspects[] = $line;
-                } else {
-                    $weakAspects[] = $line;
-                }
-            }
-            if ($safeAspects !== []) {
-                $parts[] = 'Safe Google review highlights you may mention when relevant:
-'.implode('
-', $safeAspects);
-            }
-            if ($weakAspects !== [] && ! $input->isRatingOnly) {
-                $parts[] = 'Provider metadata for context only. Do not mention unless also stated in the review text:
-'.implode('
-', $weakAspects);
+    private function safeHighlights(ReviewReplyGenerationInput $input): string
+    {
+        $safeLabels = ['Food', 'Service', 'Atmosphere'];
+        $lines = [];
+
+        foreach ($input->reviewAspects as $aspect) {
+            $label = $aspect['label'] ?? '';
+            $value = $aspect['value'] ?? '';
+            if (in_array($label, $safeLabels, true) && filled($value)) {
+                $lines[] = "{$label}: {$value}";
             }
         }
 
-        $notes = [];
-
-        if ($input->isRatingOnly) {
-            $notes[] = 'rating-only (no review text)';
+        if ($lines === []) {
+            return '(none)';
         }
 
-        if (filled($input->language)) {
-            $notes[] = "reply language: {$input->language}";
-        }
-
-        if (filled($input->publicContactMethod)) {
-            $notes[] = "if private follow-up is needed, include: {$input->publicContactMethod}";
-        }
-
-        if ($notes !== []) {
-            $parts[] = 'Notes:
-- '.implode('
-- ', $notes);
-        }
-
-        // Brand Voice guidance — only when fields are filled
-        $brandNotes = [];
-        if (($input->approvedPhrases ?? []) !== []) {
-            $brandNotes[] = 'Approved phrases (optional examples, not required): '.implode('; ', $input->approvedPhrases);
-        }
-        if (($input->forbiddenPhrases ?? []) !== []) {
-            $brandNotes[] = 'Strictly avoid these phrases: '.implode('; ', $input->forbiddenPhrases);
-        }
-        if (filled($input->complianceNotes)) {
-            $brandNotes[] = 'Compliance rules: '.$input->complianceNotes;
-        }
-        if (filled($input->defaultApologyStyle) && in_array($input->replyStrategy, ['address_complaint', 'deescalate_risk', 'mixed_written'], true)) {
-            $brandNotes[] = 'Apology style for negative reviews: '.$input->defaultApologyStyle;
-        }
-        if ($brandNotes !== []) {
-            $parts[] = 'Brand voice guidance:
-- '.implode('
-- ', $brandNotes);
-        }
-
-        return implode('
-
-', $parts);
+        return implode('; ', $lines);
     }
 
     private function timeout(): int

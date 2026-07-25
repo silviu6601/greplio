@@ -679,12 +679,11 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
             $this->assertArrayNotHasKey('max_output_tokens', $payload);
             $this->assertSame('low', data_get($payload, 'reasoning.effort'));
-            $this->assertStringContainsString('You write public Google review reply suggestions for Greplio Cafe.', (string) $payload['instructions']);
-            $this->assertStringContainsString('Sound like a real manager: warm, calm, natural, and concise.', (string) $payload['instructions']);
+            $this->assertStringContainsString('You are a review reply assistant for Greplio.', (string) $payload['instructions']);
+            $this->assertStringContainsString('Brand tone:', (string) $payload['instructions']);
             $this->assertStringContainsString('Greplio Cafe', $json);
             $this->assertStringContainsString('brunch', $json);
-            $this->assertStringContainsString('Tone guidance:', (string) $payload['instructions']);
-            $this->assertStringContainsString('Review text:', $input);
+            $this->assertStringContainsString('Review text: Great brunch and friendly service.', (string) $payload['instructions']);
             $this->assertStringNotContainsString('patio seating', $json);
             $this->assertStringNotContainsString('food_poisoning', $json);
             $this->assertStringNotContainsString('refund help', $json);
@@ -758,9 +757,9 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertStringNotContainsString('ROOFKING', $draft->draft_text);
         Http::assertSent(function (Request $request): bool {
             $input = (string) $request->data()['input'];
-
+            $instructions = (string) $request->data()['instructions'];
             // Reviewer name is in the prompt; AI decides whether to use it
-            $this->assertStringContainsString('Reviewer name:', $input);
+            $this->assertStringContainsString('Reviewer name: xX_ROOFKING_99_Xx', $instructions);
 
             return true;
         });
@@ -835,7 +834,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         Http::assertSent(function (Request $request): bool {
             $input = (string) $request->data()['input'];
 
-            $this->assertStringContainsString('Great view, service might be better.', $input);
+            $this->assertStringContainsString('Safe review highlights: Atmosphere: Great view; Service: Service might be better', (string) $payload['instructions']);
 
             return true;
         });
@@ -3068,9 +3067,9 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $meta = $draft->metadata;
 
         $this->assertSame('A', $draft->generation_source_label);
-        $this->assertSame(3, $meta['ai_generation_attempt_count'], 'ai attempts');
-        $this->assertSame(3, $meta['accepted_attempt_number'], 'accepted');
-        $this->assertSame(2, $meta['ai_generation_repair_attempt_count'], 'repair attempts');
+        $this->assertSame(2, $meta['ai_generation_attempt_count'], 'ai attempts');
+        $this->assertSame(2, $meta['accepted_attempt_number'], 'accepted');
+        $this->assertSame(1, $meta['ai_generation_repair_attempt_count'], 'repair attempts');
         $this->assertTrue($meta['evaluator_passed'], 'eval passed');
         $this->assertTrue($meta['provider_output_accepted'], 'output accepted');
         $this->assertNull($meta['fallback_reason']);
