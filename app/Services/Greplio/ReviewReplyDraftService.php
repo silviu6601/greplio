@@ -1448,7 +1448,7 @@ class ReviewReplyDraftService
         }
 
         $instructions[] = match ($failureReason) {
-            'openai_offers_compensation', 'offers_compensation' => 'STRICTLY DO NOT mention refunds, discounts, compensation, vouchers, coupons, gift cards, free items, or incentives. Remove any offer. Acknowledge the concern naturally without suggesting any compensation.',
+            'openai_offers_compensation', 'offers_compensation' => 'STRICTLY DO NOT offer compensation, refunds, discounts, waived fees, guarantees, or financial remedies. You may acknowledge the reviewer mentioned price, charge, or admission only as part of their complaint. Keep the reply factual, neutral, and grounded. Remove any offer.',
             'openai_rating_only_invented_details' => 'This is a RATING-ONLY review with no text. Do NOT mention any visit details, experiences, food items, drinks, service specifics, atmosphere details, or anything not in the review. Keep the reply short and general — a simple thank-you, appreciation, or concern note based only on the star rating.',
             default => 'Rewrite this reply to avoid the safety issue. Keep it factual, grounded in the review, and natural.',
         };
@@ -3143,6 +3143,12 @@ class ReviewReplyDraftService
         $normalized = trim(Str::lower($draftText));
 
         if ($normalized === '') {
+            return null;
+        }
+
+        // Rating-only reviews with no review text cannot have unique replies.
+        // Exact duplicates are expected and treated as non-blocking warnings.
+        if ($input->isRatingOnly && $input->textUsedForReply === '' && ($input->reviewText ?? '') === '') {
             return null;
         }
 

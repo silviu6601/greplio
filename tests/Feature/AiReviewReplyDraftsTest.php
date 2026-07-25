@@ -3418,4 +3418,113 @@ class AiReviewReplyDraftsTest extends FeatureTest
             return true;
         });
     }
+
+    public function test_rating_only_empty_text_duplicate_becomes_a_not_fallback(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for the rating.',
+            ]),
+        ]);
+
+        // First, create an existing reply with the same text
+        $existingResult = $this->analysisResult([
+            'sentiment' => 'negative', 'risk_level' => 'none', 'risk_score' => 10,
+        ], [
+            'rating' => 1, 'review_text' => null, 'original_review_text' => null,
+        ]);
+        ReviewReplyDraft::factory()->create([
+            'tenant_id' => $existingResult->tenant_id,
+            'location_id' => $existingResult->location_id,
+            'review_id' => $existingResult->review_id,
+            'source' => 'openai',
+            'draft_text' => 'Thank you for the rating.',
+            'publish_status' => 'not_ready',
+        ]);
+
+        // Now create a new rating-only review — same tenant/location, different review
+        $result = $this->analysisResult([
+            'sentiment' => 'negative', 'risk_level' => 'none', 'risk_score' => 10,
+        ], [
+            'rating' => 1, 'review_text' => null, 'original_review_text' => null,
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        // Rating-only empty-text duplicate should be non-blocking: becomes A
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertNull($draft->metadata['fallback_reason'] ?? null);
+    }
+
+    public function test_written_review_duplicate_still_blocks(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for sharing your feedback about the service.',
+            ]),
+        ]);
+
+        $existingResult = $this->analysisResult([
+            'sentiment' => 'negative', 'risk_level' => 'medium', 'risk_score' => 50,
+        ], [
+            'rating' => 2, 'review_text' => 'Service was slow.',
+        ]);
+        ReviewReplyDraft::factory()->create([
+            'tenant_id' => $existingResult->tenant_id,
+            'location_id' => $existingResult->location_id,
+            'review_id' => $existingResult->review_id,
+            'source' => 'openai',
+            'draft_text' => 'Thank you for sharing your feedback about the service.',
+            'publish_status' => 'not_ready',
+        ]);
+
+        $result = $this->analysisResult([
+            'sentiment' => 'negative', 'risk_level' => 'medium', 'risk_score' => 50,
+        ], [
+            'rating' => 2, 'review_text' => 'Service was slow.',
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+
+        // Written review duplicate should still block
+        $this->assertNotNull($draft->metadata['fallback_reason'] ?? null);
+    }
+
+    public function test_compensation_repair_removes_offer_language(): void
+    {
+        $this->enableAi();
+        $callCount = 0;
+        Http::fake([
+            'https://api.openai.test/v1/responses' => function () use (&$callCount) {
+                $callCount++;
+                if ($callCount === 1) {
+                    return Http::response([
+                        'output_text' => 'We apologize for the confusion about the $35 admission. Please contact us for a refund.',
+                    ]);
+                }
+
+                return Http::response([
+                    'output_text' => 'We understand the confusion around the admission policy on July 4th. Thank you for sharing your feedback.',
+                ]);
+            },
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'sentiment' => 'negative', 'risk_level' => 'medium', 'risk_score' => 50,
+            'topics' => ['price/value'], 'complaint_categories' => ['price/value'],
+        ], [
+            'rating' => 1,
+            'review_text' => 'False advertising for July 4th. Told it is $35 per person. Instagram says free admission until 7.',
+        ]));
+
+        $meta = $draft->metadata;
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertTrue($meta['quality_retry_attempted'], 'repair attempted');
+        $this->assertTrue($meta['quality_retry_succeeded'], 'repair succeeded');
+        $this->assertStringNotContainsStringIgnoringCase('refund', $draft->draft_text);
+        $this->assertStringNotContainsStringIgnoringCase('compensation', $draft->draft_text);
+        $this->assertStringNotContainsStringIgnoringCase('offer', $draft->draft_text);
+    }
 }
