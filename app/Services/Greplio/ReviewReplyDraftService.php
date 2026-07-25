@@ -1001,10 +1001,27 @@ class ReviewReplyDraftService
         }
 
         // --- Repairable: attempt one safety correction ---
+        // --- Quality warnings only: no hard safety failures → accept as-is ---
+        if ($qualityEvaluation->hardFailureReasons === []) {
+            $result = $genResult;
+            $providerSucceeded = true;
+            $providerOutputAccepted = true;
+            $acceptedAttemptNumber = 1;
+            $evaluatorPassed = true;
+            $evaluatorScore = $qualityEvaluation->score;
+            $evaluatorHardFailures = [];
+            $evaluatorWarnings = $qualityEvaluation->warnings();
+            $finalFailureCategory = null;
+            $finalSelectionReason = 'provider_generated_quality_warnings';
+
+            return;
+        }
+
+        // --- Quality + real hard failures: attempt one safety correction ---
         $qualityRetryAttempted = true;
         $rejectedAttemptCount = 1;
-        $rejectedAttemptReasons[] = 'attempt_1: '.implode(', ', $qualityEvaluation->reasons);
-        $firstProviderRejectedReason = $qualityEvaluation->reasons[0] ?? 'validation_rejected';
+        $rejectedAttemptReasons[] = 'attempt_1: '.implode(', ', $qualityEvaluation->hardFailureReasons);
+        $firstProviderRejectedReason = $qualityEvaluation->hardFailureReasons[0] ?? 'validation_rejected';
         $rejectedProviderReply = $draftText;
 
         $repairInstruction = $qualityEvaluation->rewriteInstruction
@@ -1139,6 +1156,23 @@ class ReviewReplyDraftService
             $qualityRetrySucceeded = true;
             $finalFailureCategory = null;
             $finalSelectionReason = 'repair_accepted';
+
+            return;
+        }
+
+        // --- Quality warnings only: accept repair despite quality warnings ---
+        if ($repairEvaluation->hardFailureReasons === []) {
+            $result = $repairResult;
+            $providerSucceeded = true;
+            $providerOutputAccepted = true;
+            $acceptedAttemptNumber = 2;
+            $evaluatorPassed = true;
+            $evaluatorScore = $repairEvaluation->score;
+            $evaluatorHardFailures = [];
+            $evaluatorWarnings = $repairEvaluation->warnings();
+            $qualityRetrySucceeded = true;
+            $finalFailureCategory = null;
+            $finalSelectionReason = 'repair_accepted_quality_warnings';
 
             return;
         }
