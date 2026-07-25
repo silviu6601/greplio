@@ -264,7 +264,11 @@ PROMPT;
         $rating = $input->rating !== null ? (string) $input->rating : 'N/A';
         $reviewLanguage = filled($input->language) ? $input->language : 'the original language of the review';
         $reviewText = $input->textUsedForReply ?: ($input->reviewText ?: '(rating only)');
-        $safeHighlights = $this->safeHighlights($input);
+        // Rating-only reviews with no text: do not include aspect labels as reply-grounding context.
+        // Aspect labels without written review text cause the AI to invent details.
+        $safeHighlights = ($input->isRatingOnly && $input->textUsedForReply === '' && ($input->reviewText ?? '') === '')
+            ? '(none)'
+            : $this->safeHighlights($input);
 
         return <<<USER
 Review to reply to:

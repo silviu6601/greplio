@@ -3466,27 +3466,42 @@ class AiReviewReplyDraftsTest extends FeatureTest
             ]),
         ]);
 
-        $existingResult = $this->analysisResult([
-            'sentiment' => 'negative', 'risk_level' => 'medium', 'risk_score' => 50,
-        ], [
+        // Use same tenant so duplicate check can find the existing draft
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        // Create an existing draft that the new review will duplicate
+        $existingReview = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
             'rating' => 2, 'review_text' => 'Service was slow.',
         ]);
+        ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $existingReview->id,
+            'sentiment' => 'negative', 'risk_level' => 'medium', 'risk_score' => 50,
+            'analysis_version' => 'v1', 'reply_needed' => true,
+        ]);
         ReviewReplyDraft::factory()->create([
-            'tenant_id' => $existingResult->tenant_id,
-            'location_id' => $existingResult->location_id,
-            'review_id' => $existingResult->review_id,
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $existingReview->id,
             'source' => 'openai',
             'draft_text' => 'Thank you for sharing your feedback about the service.',
             'publish_status' => 'not_ready',
         ]);
 
-        $result = $this->analysisResult([
-            'sentiment' => 'negative', 'risk_level' => 'medium', 'risk_score' => 50,
-        ], [
+        // Now create a new review on the same tenant that will produce the same reply
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
             'rating' => 2, 'review_text' => 'Service was slow.',
         ]);
+        $analysis = ReviewAnalysisResult::factory()->create([
+            'tenant_id' => $tenant->id, 'location_id' => $location->id,
+            'review_id' => $review->id,
+            'sentiment' => 'negative', 'risk_level' => 'medium', 'risk_score' => 50,
+            'analysis_version' => 'v1', 'reply_needed' => true,
+        ]);
 
-        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result);
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($analysis);
 
         // Written review duplicate should still block
         $this->assertNotNull($draft->metadata['fallback_reason'] ?? null);
