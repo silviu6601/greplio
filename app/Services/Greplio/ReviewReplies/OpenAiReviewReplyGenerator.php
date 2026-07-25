@@ -248,6 +248,8 @@ Do not invent facts, refunds, discounts, guarantees, private details, staff acti
 Do not admit fault unless Brand Voice explicitly says to.
 This is a draft only. It is never auto-published.
 
+Use normal punctuation. Avoid em dashes and en dashes.
+
 Return only the reply text.
 PROMPT;
     }

@@ -1056,17 +1056,74 @@ class ReviewReplyDraftService
         if ($repairEvaluation->passed) {
             $exactDupBlocking = $this->findExactDuplicateActionableA($draftText, $review, $input);
             if ($exactDupBlocking !== null) {
-                $repairEvaluation = new ReviewReplyQualityEvaluation(
-                    passed: false,
-                    score: $repairEvaluation->score - 5,
-                    reasons: array_merge($repairEvaluation->reasons, ['exact_duplicate_actionable']),
-                    hardFailureReasons: array_merge($repairEvaluation->hardFailureReasons, ['exact_duplicate_actionable']),
-                    rewriteInstruction: null,
-                    languageDetected: $repairEvaluation->languageDetected,
-                    languageExpected: $repairEvaluation->languageExpected,
-                    groundedTermsUsed: $repairEvaluation->groundedTermsUsed,
-                    unsupportedTermsFound: $repairEvaluation->unsupportedTermsFound,
-                );
+                // Run one focused duplicate repair before giving up
+                $dupRepairInstruction = $this->buildDuplicateRepairInstruction($draftText, $input, $exactDupBlocking);
+                $rejectedAttemptReasons[] = 'attempt_2: exact_duplicate_actionable';
+
+                try {
+                    $dupRepairInput = $input->withRewriteInstruction($dupRepairInstruction, 3);
+                    $dupRepairResult = $provider->generate($dupRepairInput);
+                    $aiGenerationRepairAttemptCount++;
+                    $aiGenerationAttemptCount++;
+                } catch (Throwable $exception) {
+                    $fallbackReason = 'duplicate_repair_failed';
+                    $finalSelectionReason = 'duplicate_repair_exception';
+                    $finalFailureCategory = 'provider_error';
+                    $evaluatorPassed = false;
+
+                    return;
+                }
+
+                $draftText = $this->sanitize($dupRepairResult->draftText, $brandVoice, $aiReplySettings);
+
+                $dupSafety = $this->minimalSafetyFailure($draftText, $input);
+                if ($dupSafety !== null && ! $this->isRepairableSafetyFailure($dupSafety)) {
+                    $fallbackReason = $dupSafety;
+                    $finalSelectionReason = 'duplicate_repair_rejected_after_safety';
+                    $finalFailureCategory = 'true_safety';
+                    $evaluatorPassed = false;
+
+                    return;
+                }
+
+                $dupGrounding = $this->groundingDiagnostics($draftText, $input);
+                $repairEvaluation = $this->qualityEvaluation($draftText, $review, $input, $dupGrounding);
+
+                if ($repairEvaluation->passed) {
+                    $dupBlocking = $this->findExactDuplicateActionableA($draftText, $review, $input);
+                    if ($dupBlocking !== null) {
+                        $repairEvaluation = new ReviewReplyQualityEvaluation(
+                            passed: false,
+                            score: $repairEvaluation->score - 5,
+                            reasons: array_merge($repairEvaluation->reasons, ['exact_duplicate_actionable']),
+                            hardFailureReasons: array_merge($repairEvaluation->hardFailureReasons, ['exact_duplicate_actionable']),
+                            rewriteInstruction: null,
+                            languageDetected: $repairEvaluation->languageDetected,
+                            languageExpected: $repairEvaluation->languageExpected,
+                            groundedTermsUsed: $repairEvaluation->groundedTermsUsed,
+                            unsupportedTermsFound: $repairEvaluation->unsupportedTermsFound,
+                        );
+                    }
+                }
+
+                if ($repairEvaluation->passed) {
+                    $result = $dupRepairResult;
+                    $providerSucceeded = true;
+                    $providerOutputAccepted = true;
+                    $acceptedAttemptNumber = 3;
+                    $evaluatorPassed = true;
+                    $evaluatorScore = $repairEvaluation->score;
+                    $evaluatorHardFailures = [];
+                    $evaluatorWarnings = $repairEvaluation->warnings();
+                    $qualityRetrySucceeded = true;
+                    $finalFailureCategory = null;
+                    $finalSelectionReason = 'duplicate_repair_accepted';
+
+                    return;
+                }
+
+                // Duplicate repair also failed
+                $rejectedAttemptReasons[] = 'attempt_3: '.implode(', ', $repairEvaluation->reasons);
             }
         }
 

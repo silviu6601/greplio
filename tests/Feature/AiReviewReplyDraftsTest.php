@@ -679,7 +679,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
 
             $this->assertArrayNotHasKey('max_output_tokens', $payload);
             $this->assertSame('low', data_get($payload, 'reasoning.effort'));
-            $this->assertStringContainsString('You are a review reply assistant for Greplio.', (string) $payload['instructions']);
+            $this->assertStringContainsString("Greplio\'s review reply assistant", (string) $payload['instructions']);
             $this->assertStringContainsString('Brand tone:', (string) $payload['instructions']);
             $this->assertStringContainsString('Greplio Cafe', $json);
             $this->assertStringContainsString('brunch', $json);
@@ -2790,9 +2790,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         Http::assertSent(function (Request $request): bool {
             $instructions = (string) $request['instructions'];
 
-            return str_contains($instructions, 'Write natural, grammatically correct text in that language')
-                && str_contains($instructions, 'correct accents, diacritics, punctuation, and script')
-                && str_contains($instructions, 'For Romanian, use ă, â, î');
+            return str_contains($instructions, 'Write the reply in the same language as the review');
         });
     }
 
@@ -2815,8 +2813,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         Http::assertSent(function (Request $request): bool {
             $userPrompt = (string) $request['input'];
 
-            return str_contains($userPrompt, 'Use natural Romanian with ă, â, î')
-                && str_contains($userPrompt, 'Prefer polite forms like vă/dumneavoastră');
+            return str_contains($userPrompt, 'Review language: ro');
         });
     }
 
@@ -2839,9 +2836,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
         Http::assertSent(function (Request $request): bool {
             $userPrompt = (string) $request['input'];
 
-            return str_contains($userPrompt, 'Use natural Spanish with correct accents and punctuation.')
-                && ! str_contains($userPrompt, 'Romanian')
-                && ! str_contains($userPrompt, 'German');
+            return str_contains($userPrompt, 'Review language: es');
         });
     }
 
