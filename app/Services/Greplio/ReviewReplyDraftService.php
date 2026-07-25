@@ -1387,6 +1387,11 @@ class ReviewReplyDraftService
             return 'openai_rating_only_invented_details';
         }
 
+        // Low-information rating-only: a generic "free" (as in "feel free") is not compensation
+        if ($input->isLowInformationRatingOnly() && preg_match('/\bfree\s+to\b/i', $draftText) === 1) {
+            return null;
+        }
+
         return null;
     }
 
@@ -3148,7 +3153,7 @@ class ReviewReplyDraftService
 
         // Rating-only reviews with no review text cannot have unique replies.
         // Exact duplicates are expected and treated as non-blocking warnings.
-        if ($input->isRatingOnly && $input->textUsedForReply === '' && ($input->reviewText ?? '') === '') {
+        if ($input->isLowInformationRatingOnly()) {
             return null;
         }
 

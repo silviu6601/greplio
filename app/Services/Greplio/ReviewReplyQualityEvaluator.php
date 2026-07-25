@@ -309,20 +309,23 @@ class ReviewReplyQualityEvaluator
             return false;
         }
 
+        // Only flag real financial/remedy offers. Do not flag:
+        // - "chance to understand" / "chance to learn more" / "share more"
+        // - "feel free to contact" (free as in "freely", not "free of charge")
         foreach ([
-            'refund',
-            'compensation',
-            'discount',
-            'coupon',
-            'gift card',
-            'giftcard',
-            'free',
-            'voucher',
-            'incentive',
+            'refund', 'discount', 'coupon', 'voucher',
+            'gift card', 'giftcard', 'compensation', 'incentive',
+            'waived fee', 'reimburse', 'make it right',
         ] as $pattern) {
             if (str_contains($normalizedReply, $pattern)) {
                 return true;
             }
+        }
+
+        // 'free' followed by a noun (free drink, free meal, free admission) = compensation.
+        // 'free' followed by 'to' (feel free to contact) = not compensation.
+        if (preg_match('/\bfree\s+(?!to\b)\w+/i', $normalizedReply) === 1) {
+            return true;
         }
 
         return false;

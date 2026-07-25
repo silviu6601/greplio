@@ -96,6 +96,20 @@ readonly class ReviewReplyGenerationInput
     ) {}
 
     /**
+     * Returns true when this is a rating-only review with absolutely no review text
+     * from any source. These reviews cannot support grounded AI replies with specific
+     * details — only rating, language, and Brand Voice are available.
+     */
+    public function isLowInformationRatingOnly(): bool
+    {
+        return $this->rating !== null
+            && ($this->reviewText ?? '') === ''
+            && ($this->originalReviewText ?? '') === ''
+            && $this->textUsedForReply === ''
+            && $this->isRatingOnly;
+    }
+
+    /**
      * Safe provider input. This intentionally excludes raw provider payloads,
      * reviewer profile URLs, profile image URLs, full image URLs, and secrets.
      *
