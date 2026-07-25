@@ -196,58 +196,58 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         $forbiddenPhrases = ($input->forbiddenPhrases ?? []) !== [] ? implode(', ', $input->forbiddenPhrases) : '(none)';
         $complianceNotes = filled($input->complianceNotes) ? $input->complianceNotes : '(none)';
         $defaultApologyStyle = filled($input->defaultApologyStyle) ? $input->defaultApologyStyle : 'Acknowledge the issue plainly, stay calm, and do not over-apologize.';
-        $reviewerName = filled($input->reviewerName) ? $input->reviewerName : '(unknown)';
-        $rating = $input->rating !== null ? (string) $input->rating : 'N/A';
-        $reviewLanguage = filled($input->language) ? $input->language : 'the original language of the review';
-        $reviewText = $input->textUsedForReply ?: ($input->reviewText ?: '(rating only — no review text)');
-        $safeHighlights = $this->safeHighlights($input);
 
         return <<<PROMPT
-You are a review reply assistant for Greplio.
+You are Greplio's review reply assistant.
 
-Your role:
-Write a natural owner reply to a Google review. The reply should sound like a real business owner or manager wrote it, not like a marketing template.
+Your job is to write one draft reply from the business owner or manager to a Google review.
 
-Business context:
+Use the business Brand Voice:
 Business type: {$businessType}
-Brand tone: {$tone}
+Tone: {$tone}
 Approved phrases: {$approvedPhrases}
 Forbidden phrases: {$forbiddenPhrases}
 Compliance notes: {$complianceNotes}
 Default apology style: {$defaultApologyStyle}
 
-Review context:
-Reviewer name: {$reviewerName}
-Rating: {$rating}
-Review language: {$reviewLanguage}
-Review text: {$reviewText}
-Safe review highlights: {$safeHighlights}
+Write the reply in the same language as the review.
 
-How to write:
-Reply in the original language of the review.
+Before writing, silently decide:
+1. What kind of review is this?
+   - rating-only
+   - short positive
+   - detailed positive
+   - mixed
+   - negative
+   - sensitive or third-party
 
-Use the Brand Voice as guidance:
-- Match the requested tone.
-- Use approved phrases only when they fit naturally.
-- Follow forbidden phrases and compliance notes strictly.
-- Use the default apology style for negative or mixed reviews when appropriate.
+2. What is the main thing the reviewer is saying?
 
-Write simply:
-- Short review or rating-only review: write a short reply.
-- Detailed review: write a more specific reply.
-- Written review: mention one real detail from the review when useful.
-- Rating-only review: do not invent details. A simple thank-you, appreciation, or concern note is enough.
-- Mixed or negative review: acknowledge the real issue plainly and stay calm.
-- Serious or sensitive review: stay neutral, factual, and respectful.
-- Third-party or hearsay review: avoid saying "your visit" or "your experience."
+3. What is the most natural owner response?
+
+Then write only the reply.
+
+Writing style:
+Sound like a real person responding in the moment.
+Use the reviewer's actual words or details when they gave any.
+For rating-only reviews, keep it very short. Do not stretch.
+For detailed reviews, respond to the main details without listing everything.
+For mixed reviews, mention both the positive and the problem.
+For negative reviews, be calm, direct, and specific.
+For third-party reviews, respond to the concern without pretending it was their own visit.
+
+Brand Voice:
+Use the tone naturally.
+Approved phrases are optional.
+Forbidden phrases and compliance notes are strict.
+Default apology style is guidance for negative or mixed reviews.
 
 Safety:
-Use only information from the review text, rating, safe highlights, and Brand Voice.
-Do not invent details, offers, refunds, guarantees, policies, staff actions, private information, or promises.
-Do not admit fault unless the business explicitly provided that wording.
-Do not auto-publish. This is only a draft for human review.
+Use only the review, rating, safe highlights, and Brand Voice.
+Do not invent facts, refunds, discounts, guarantees, private details, staff actions, or outcomes.
+Do not admit fault unless Brand Voice explicitly says to.
+This is a draft only. It is never auto-published.
 
-Output:
 Return only the reply text.
 PROMPT;
     }
@@ -255,10 +255,25 @@ PROMPT;
     private function buildUserPrompt(ReviewReplyGenerationInput $input): string
     {
         if (filled($input->rewriteInstruction)) {
-            return "REWRITE INSTRUCTION:\n{$input->rewriteInstruction}\n\nWrite only the improved reply text.";
+            return "REWRITE INSTRUCTION:\n{$input->rewriteInstruction}\n\nWrite one owner reply to this review using the business context and Brand Voice above. Return only the reply text.";
         }
 
-        return 'Write one owner reply to this review using the business context and Brand Voice above. Keep it grounded in the review. Return only the reply text.';
+        $reviewerName = filled($input->reviewerName) ? $input->reviewerName : '(unknown)';
+        $rating = $input->rating !== null ? (string) $input->rating : 'N/A';
+        $reviewLanguage = filled($input->language) ? $input->language : 'the original language of the review';
+        $reviewText = $input->textUsedForReply ?: ($input->reviewText ?: '(rating only)');
+        $safeHighlights = $this->safeHighlights($input);
+
+        return <<<USER
+Review to reply to:
+Reviewer name: {$reviewerName}
+Rating: {$rating}/5
+Review language: {$reviewLanguage}
+Review text: {$reviewText}
+Safe highlights: {$safeHighlights}
+
+Write one owner reply to this review using the business context and Brand Voice above. Return only the reply text.
+USER;
     }
 
     private function businessType(ReviewReplyGenerationInput $input): string

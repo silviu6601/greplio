@@ -3336,7 +3336,7 @@ class AiReviewReplyDraftsTest extends FeatureTest
             $input = (string) $request->data()['input'];
 
             $this->assertStringContainsString('Write one owner reply', $input);
-            $this->assertStringContainsString('Keep it grounded in the review', $input);
+            $this->assertStringContainsString('Return only the reply text', $input);
 
             return true;
         });
