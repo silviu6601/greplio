@@ -826,3 +826,56 @@ google_api_calls (always 0).
 - No secrets, API keys, or auth headers are ever output.
 - `google_api_calls` is always 0.
 - No database writes. No Google publishes.
+
+---
+
+## 18. KISS Baseline (2026-07-25)
+
+### Active Architecture
+
+```
+AI generate (single call) → hard safety evaluator → one safety repair retry → save A
+Fallback only for: provider failure | truly unrepairable hard safety failure
+```
+
+No critique loop. No LLM scoring. No multi-agent. No phrase banks. No language-specific prompt sections.
+
+### Prompt
+
+Simple transparent Brand Voice prompt. Review context in user prompt. Reply in original review language. "Write one owner reply to this review... Return only the reply text."
+
+### Safety Rules
+
+| Hard safety (blocks) | Quality warning (never blocks) |
+|---|---|
+| compensation/refund/discount/free/remedy offers | repetitive_template |
+| invented details (rating-only or ungrounded) | generic_stale_template |
+| review change requests | negative_generic_reply |
+| unsafe promotional claims | ignores_negative_complaint |
+| wrong language / script corruption | overused phrases |
+| contains "needs approval" text | generic closings |
+| empty/useless reply | |
+| written-review exact duplicate | |
+
+### Low-Information Rating-Only Reviews
+
+- `isLowInformationRatingOnly()`: rating exists AND all three text fields empty
+- Aspects/highlights excluded from AI prompt
+- Exact duplicates are soft warnings (not hard-blocked)
+- Short safe replies based on rating + Brand Voice only
+
+### Diagnostics
+
+- `prompt_included_safe_review_aspects` → false for low-info rating-only
+- `prompt_included_review_aspects` → false for low-info rating-only
+- Audit labels: `soft_duplicate_low_info_rating_only` vs `exact_duplicate_actionable_reply`
+
+### Proven Baseline
+
+- 129 A / 0 F
+- google_api_calls: 0
+- published rows: 70 (non-actionable)
+- force_used: true
+- provider_succeeded: true on all rows
+- evaluator_passed: true on all rows
+- em dash count: 0
