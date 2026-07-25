@@ -911,6 +911,16 @@ class ReviewReplyDraftService
         // --- Minimal safety check ---
         $safetyFailure = $this->minimalSafetyFailure($draftText, $input);
         if ($safetyFailure !== null) {
+            if ($this->isRepairableSafetyFailure($safetyFailure)) {
+                $qualityRetryAttempted = true;
+                $rejectedAttemptCount = 1;
+                $rejectedAttemptReasons[] = "attempt_1: {$safetyFailure}";
+                $firstProviderRejectedReason = $safetyFailure;
+                $rejectedProviderReply = $draftText;
+                $repairInstruction = $this->buildSafetyRepairInstruction($safetyFailure, $input);
+                goto repair_block;
+            }
+
             $fallbackReason = $safetyFailure;
             $finalSelectionReason = 'provider_rejected_after_safety';
             $finalFailureCategory = 'true_safety';
@@ -958,13 +968,13 @@ class ReviewReplyDraftService
             return;
         }
 
-        // --- Hard safety failures: do not retry ---
-        $safetyHardFailures = array_intersect($qualityEvaluation->hardFailureReasons, [
-            'contains_needs_approval', 'asks_for_review_change', 'offers_compensation',
+        // --- Truly unrepairable hard safety failures: do not retry ---
+        $unrepairableHardFailures = array_intersect($qualityEvaluation->hardFailureReasons, [
+            'contains_needs_approval', 'asks_for_review_change',
             'unsafe_promotional_claim', 'unexpected_script_characters',
         ]);
-        if ($safetyHardFailures !== []) {
-            $fallbackReason = implode(', ', $safetyHardFailures);
+        if ($unrepairableHardFailures !== []) {
+            $fallbackReason = implode(', ', $unrepairableHardFailures);
             $finalSelectionReason = 'provider_rejected_after_safety';
             $finalFailureCategory = 'true_safety';
             $rejectedAttemptCount = 1;
@@ -979,6 +989,17 @@ class ReviewReplyDraftService
             return;
         }
 
+        // --- Repairable hard safety: offers_compensation → repair ---
+        if (in_array('offers_compensation', $qualityEvaluation->hardFailureReasons, true)) {
+            $qualityRetryAttempted = true;
+            $rejectedAttemptCount = 1;
+            $rejectedAttemptReasons[] = 'attempt_1: offers_compensation';
+            $firstProviderRejectedReason = 'offers_compensation';
+            $rejectedProviderReply = $draftText;
+            $repairInstruction = $this->buildSafetyRepairInstruction('offers_compensation', $input);
+            goto repair_block;
+        }
+
         // --- Repairable: attempt one safety correction ---
         $qualityRetryAttempted = true;
         $rejectedAttemptCount = 1;
@@ -988,6 +1009,8 @@ class ReviewReplyDraftService
 
         $repairInstruction = $qualityEvaluation->rewriteInstruction
             ?? 'Rewrite this reply. Make it more specific, natural, and human-sounding. Address any safety issues.';
+
+        repair_block:
 
         // --- ATTEMPT 2: Repair ---
         try {
@@ -1015,12 +1038,16 @@ class ReviewReplyDraftService
         // --- Evaluate repair ---
         $repairSafety = $this->minimalSafetyFailure($draftText, $input);
         if ($repairSafety !== null) {
-            $fallbackReason = $repairSafety;
-            $finalSelectionReason = 'repair_rejected_after_safety';
-            $finalFailureCategory = 'true_safety';
-            $evaluatorPassed = false;
+            if (! $this->isRepairableSafetyFailure($repairSafety)) {
+                $fallbackReason = $repairSafety;
+                $finalSelectionReason = 'repair_rejected_after_safety';
+                $finalFailureCategory = 'true_safety';
+                $evaluatorPassed = false;
 
-            return;
+                return;
+            }
+            // Repairable safety failure on repair: add to reasons and continue evaluation
+            $rejectedAttemptReasons[] = "repair_safety: {$repairSafety}";
         }
 
         $repairGrounding = $this->groundingDiagnostics($draftText, $input);
@@ -1328,6 +1355,52 @@ class ReviewReplyDraftService
      * Returns true when a rating-only reply has usable safe aspects (Food/Service/Atmosphere)
      * but the reply text ignores them entirely.
      */
+
+    /**
+     * Safety failures that can be repaired by telling the AI what to avoid.
+     */
+    private function isRepairableSafetyFailure(string $failureReason): bool
+    {
+        return in_array($failureReason, [
+            'openai_offers_compensation',
+            'openai_rating_only_invented_details',
+        ], true);
+    }
+
+    /**
+     * Build a focused repair instruction that tells the AI exactly what went wrong.
+     */
+    private function buildSafetyRepairInstruction(string $failureReason, ReviewReplyGenerationInput $input): string
+    {
+        $instructions = ['You previously wrote a reply that was rejected for a safety issue. Rewrite from scratch.'];
+
+        $reviewText = $input->textUsedForReply ?: ($input->reviewText ?: '');
+        if ($reviewText !== '') {
+            $excerpt = mb_strlen($reviewText) > 300
+                ? mb_substr($reviewText, 0, 300).'…'
+                : $reviewText;
+            $instructions[] = "Original review text: {$excerpt}";
+        }
+
+        if (filled($input->language)) {
+            $instructions[] = "Reply language: {$input->language}";
+        }
+
+        if ($input->rating !== null) {
+            $instructions[] = "Rating: {$input->rating}/5";
+        }
+
+        $instructions[] = match ($failureReason) {
+            'openai_offers_compensation', 'offers_compensation' => 'STRICTLY DO NOT mention refunds, discounts, compensation, vouchers, coupons, gift cards, free items, or incentives. Remove any offer. Acknowledge the concern naturally without suggesting any compensation.',
+            'openai_rating_only_invented_details' => 'This is a RATING-ONLY review with no text. Do NOT mention any visit details, experiences, food items, drinks, service specifics, atmosphere details, or anything not in the review. Keep the reply short and general — a simple thank-you, appreciation, or concern note based only on the star rating.',
+            default => 'Rewrite this reply to avoid the safety issue. Keep it factual, grounded in the review, and natural.',
+        };
+
+        $instructions[] = 'Return only the reply text.';
+
+        return implode(' ', $instructions);
+    }
+
     private function resolveGenerator(array $options, AiReplyResolvedSettings $aiReplySettings, ?string $preflightFailureReason): ReviewReplyGeneratorInterface
     {
         if ($preflightFailureReason !== null) {

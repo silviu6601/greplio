@@ -3234,4 +3234,193 @@ class AiReviewReplyDraftsTest extends FeatureTest
         $this->assertFalse($draft->metadata['evaluator_passed'] ?? true);
         $this->assertNotEmpty($draft->metadata['rejected_attempt_reasons'] ?? []);
     }
+
+    public function test_offers_compensation_gets_repair_attempt_before_fallback(): void
+    {
+        $this->enableAi();
+        $callCount = 0;
+        Http::fake([
+            'https://api.openai.test/v1/responses' => function () use (&$callCount) {
+                $callCount++;
+                if ($callCount === 1) {
+                    return Http::response([
+                        'output_text' => 'We are sorry about your experience. Please contact us for a refund or discount.',
+                    ]);
+                }
+
+                return Http::response([
+                    'output_text' => 'We hear your concerns and appreciate the honest feedback. We are continuously working to improve.',
+                ]);
+            },
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'sentiment' => 'negative',
+            'risk_level' => 'medium',
+            'risk_score' => 50,
+            'topics' => ['service'],
+            'complaint_categories' => ['service'],
+        ], [
+            'rating' => 1,
+            'review_text' => 'Terrible service, waited an hour for our food.',
+        ]));
+
+        $meta = $draft->metadata;
+
+        // Repair was attempted and succeeded
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertTrue($meta['quality_retry_attempted'], 'repair should be attempted');
+        $this->assertTrue($meta['quality_retry_succeeded'], 'repair should succeed');
+        $this->assertSame(2, $meta['ai_generation_attempt_count'], 'should have 2 ai attempts');
+        $this->assertNull($meta['fallback_reason']);
+        $this->assertStringNotContainsStringIgnoringCase('refund', $draft->draft_text);
+        $this->assertStringNotContainsStringIgnoringCase('discount', $draft->draft_text);
+    }
+
+    public function test_rating_only_invented_details_gets_repair_attempt_before_fallback(): void
+    {
+        $this->enableAi();
+        $callCount = 0;
+        Http::fake([
+            'https://api.openai.test/v1/responses' => function () use (&$callCount) {
+                $callCount++;
+                if ($callCount === 1) {
+                    return Http::response([
+                        'output_text' => 'Thank you for the 5-star rating! We are glad you enjoyed the food and service.',
+                    ]);
+                }
+
+                return Http::response([
+                    'output_text' => 'Thank you for the 5-star rating! We really appreciate your support.',
+                ]);
+            },
+        ]);
+
+        $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'sentiment' => 'positive',
+            'risk_level' => 'none',
+            'risk_score' => 5,
+            'topics' => [],
+            'praise_categories' => [],
+            'complaint_categories' => [],
+        ], [
+            'rating' => 5,
+            'review_text' => null,
+            'original_review_text' => null,
+        ]));
+
+        $meta = $draft->metadata;
+
+        // Repair was attempted and succeeded
+        $this->assertSame('A', $draft->generation_source_label);
+        $this->assertTrue($meta['quality_retry_attempted'], 'repair should be attempted');
+        $this->assertTrue($meta['quality_retry_succeeded'], 'repair should succeed');
+        $this->assertSame(2, $meta['ai_generation_attempt_count'], 'should have 2 ai attempts');
+        $this->assertNull($meta['fallback_reason']);
+        $this->assertStringNotContainsStringIgnoringCase('food', $draft->draft_text);
+        $this->assertStringNotContainsStringIgnoringCase('service', $draft->draft_text);
+    }
+
+    public function test_user_prompt_is_descriptive_not_bare(): void
+    {
+        $this->enableAi();
+        Http::fake([
+            'https://api.openai.test/v1/responses' => Http::response([
+                'output_text' => 'Thank you for sharing your feedback.',
+            ]),
+        ]);
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult());
+
+        Http::assertSent(function (Request $request): bool {
+            $input = (string) $request->data()['input'];
+
+            $this->assertStringContainsString('Write one owner reply', $input);
+            $this->assertStringContainsString('Keep it grounded in the review', $input);
+
+            return true;
+        });
+    }
+
+    public function test_repair_prompt_includes_review_text(): void
+    {
+        $this->enableAi();
+        $callCount = 0;
+        Http::fake([
+            'https://api.openai.test/v1/responses' => function () use (&$callCount) {
+                $callCount++;
+                if ($callCount === 1) {
+                    return Http::response([
+                        'output_text' => 'We are sorry about the wait. Please contact us for a refund.',
+                    ]);
+                }
+
+                return Http::response([
+                    'output_text' => 'Thank you for your honest feedback. We are sorry the wait was too long.',
+                ]);
+            },
+        ]);
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'sentiment' => 'negative',
+            'risk_level' => 'medium',
+            'risk_score' => 50,
+            'topics' => ['wait_time'],
+            'complaint_categories' => ['wait_time'],
+        ], [
+            'rating' => 1,
+            'review_text' => 'Waited over an hour for cold food.',
+        ]));
+
+        Http::assertSent(function (Request $request): bool {
+            $input = (string) $request->data()['input'];
+
+            if (str_contains($input, 'REWRITE INSTRUCTION')) {
+                // Repair call: should include review text
+                $this->assertStringContainsString('Waited over an hour for cold food', $input);
+                $this->assertStringContainsString('STRICTLY DO NOT mention refunds', $input);
+            }
+
+            return true;
+        });
+    }
+
+    public function test_repair_prompt_includes_evaluator_reasons(): void
+    {
+        $this->enableAi();
+        $callCount = 0;
+        Http::fake([
+            'https://api.openai.test/v1/responses' => function () use (&$callCount) {
+                $callCount++;
+                if ($callCount === 1) {
+                    return Http::response([
+                        'output_text' => 'Sorry about the experience. We would like to offer you a free drink.',
+                    ]);
+                }
+
+                return Http::response([
+                    'output_text' => 'We appreciate your honest feedback about the service and will work to improve.',
+                ]);
+            },
+        ]);
+
+        app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($this->analysisResult([
+            'sentiment' => 'negative',
+            'risk_level' => 'medium',
+            'risk_score' => 50,
+        ], [
+            'rating' => 1,
+            'review_text' => 'Service was slow and disappointing.',
+        ]));
+
+        Http::assertSent(function (Request $request): bool {
+            $input = (string) $request->data()['input'];
+
+            if (str_contains($input, 'REWRITE INSTRUCTION')) {
+                $this->assertStringContainsString('STRICTLY DO NOT mention refunds, discounts, compensation', $input);
+            }
+
+            return true;
+        });
+    }
 }

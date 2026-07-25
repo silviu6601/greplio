@@ -258,7 +258,7 @@ PROMPT;
             return "REWRITE INSTRUCTION:\n{$input->rewriteInstruction}\n\nWrite only the improved reply text.";
         }
 
-        return 'Write the reply text only.';
+        return 'Write one owner reply to this review using the business context and Brand Voice above. Keep it grounded in the review. Return only the reply text.';
     }
 
     private function businessType(ReviewReplyGenerationInput $input): string
