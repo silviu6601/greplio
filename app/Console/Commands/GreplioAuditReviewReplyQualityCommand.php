@@ -283,12 +283,20 @@ class GreplioAuditReviewReplyQualityCommand extends Command
         }
 
         // Check: exact duplicate actionable replies
+        // Low-information rating-only duplicates are expected and non-blocking
+        $isLowInfoRatingOnly = $draft->rating !== null
+            && blank($draft->review?->review_text)
+            && blank($draft->review?->original_review_text);
         if (filled($draft->draft_text) && $draft->resolvedGenerationSource() !== 'fallback' && ReviewReplyDraft::query()
             ->where('location_id', $draft->location_id)
             ->whereKeyNot($draft->id)
             ->where('draft_text', $draft->draft_text)
             ->exists()) {
-            $problems[] = 'exact_duplicate_actionable_reply';
+            if ($isLowInfoRatingOnly) {
+                $problems[] = 'soft_duplicate_low_info_rating_only';
+            } else {
+                $problems[] = 'exact_duplicate_actionable_reply';
+            }
         }
 
         // Check: rating-only A-source ignored safe aspects
