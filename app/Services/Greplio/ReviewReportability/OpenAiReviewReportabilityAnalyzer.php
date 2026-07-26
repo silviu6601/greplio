@@ -84,9 +84,9 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
 
         $decoded['metadata'] = array_merge((array) ($decoded['metadata'] ?? []), [
             'analyzer' => 'openai_v1',
-            'model' => $model,
-            'reasoning_effort' => $reasoningEffort,
-            'max_output_tokens' => $maxOutputTokens,
+            'ai_model' => $model,
+            'ai_reasoning_effort' => $reasoningEffort,
+            'ai_max_output_tokens' => $maxOutputTokens,
         ]);
 
         $this->logGeneration($review, $startedAt, $model, $maxOutputTokens, $reasoningEffort, true, null, $payload);
@@ -103,13 +103,6 @@ class OpenAiReviewReportabilityAnalyzer implements ReviewReportabilityAnalyzerIn
 
     private function reportabilityModel(?Review $review = null): ?string
     {
-        if ($review !== null) {
-            $settings = $this->settingsResolver->resolveForReview($review);
-            if (filled($settings->model)) {
-                return $settings->model;
-            }
-        }
-
         $model = config('services.greplio.review_reportability_model');
 
         return filled($model) ? (string) $model : null;

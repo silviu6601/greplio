@@ -174,9 +174,10 @@ class GreplioAnalyzeReportableReviewsCommand extends Command
         }
         $this->line('policy_cache_status: '.$snapshot['policy_source_status']);
         $this->line('policy_hash: '.$snapshot['policy_snapshot_version']);
-        $this->line('model: '.$this->observedValue($models, (string) config('services.greplio.review_reportability_model')));
-        $this->line('reasoning_effort: '.$this->observedValue($efforts, (string) config('services.greplio.review_reportability_reasoning_effort') ?: 'low'));
-        $this->line('max_output_tokens: '.$this->observedValue($maxTokens, 'null'));
+        $this->line('ai_enabled_resolved: '.((bool) config('services.greplio.review_reportability_ai_enabled', false) ? 'true' : 'false'));
+        $this->line('ai_model: '.$this->observedValue($models, (string) config('services.greplio.review_reportability_model')));
+        $this->line('ai_reasoning_effort: '.$this->observedValue($efforts, (string) config('services.greplio.review_reportability_reasoning_effort') ?: 'low'));
+        $this->line('ai_max_output_tokens: '.$this->observedValue($maxTokens, 'null'));
         $this->line('external_google_report_calls: 0');
         $this->line('manual_status_preserved: yes');
         $this->line('invalid_categories_cleaned: '.$counts['invalid_category_normalized']);

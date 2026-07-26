@@ -404,9 +404,11 @@ class ReviewReportabilityService
                 'safe_failure_reason' => null,
                 'prompt_version' => (string) $context['prompt_version'],
                 'policy_source_version' => $policySourceVersion,
-                'model' => $aiSettings->model ?? config('services.greplio.review_reportability_model'),
-                'reasoning_effort' => $aiSettings->reasoningEffort ?: config('services.greplio.review_reportability_reasoning_effort') ?: 'low',
-                'max_output_tokens' => $aiSettings->maxOutputTokens,
+                'ai_enabled_resolved' => $aiConfigured,
+                'ai_enabled_source' => $aiEnabledSource,
+                'ai_model' => config('services.greplio.review_reportability_model'),
+                'ai_reasoning_effort' => config('services.greplio.review_reportability_reasoning_effort') ?: 'low',
+                'ai_max_output_tokens' => config('services.greplio.review_reportability_max_output_tokens'),
             ]);
 
             return $analysis;
@@ -447,9 +449,11 @@ class ReviewReportabilityService
                 'safe_failure_reason' => $safeFailureReason,
                 'prompt_version' => (string) $context['prompt_version'],
                 'policy_source_version' => $policySourceVersion,
-                'model' => $aiSettings->model ?? config('services.greplio.review_reportability_model'),
-                'reasoning_effort' => $aiSettings->reasoningEffort ?: config('services.greplio.review_reportability_reasoning_effort') ?: 'low',
-                'max_output_tokens' => $aiSettings->maxOutputTokens,
+                'ai_enabled_resolved' => $aiConfigured,
+                'ai_enabled_source' => $aiEnabledSource,
+                'ai_model' => config('services.greplio.review_reportability_model'),
+                'ai_reasoning_effort' => config('services.greplio.review_reportability_reasoning_effort') ?: 'low',
+                'ai_max_output_tokens' => config('services.greplio.review_reportability_max_output_tokens'),
             ]);
 
             return $analysis;
