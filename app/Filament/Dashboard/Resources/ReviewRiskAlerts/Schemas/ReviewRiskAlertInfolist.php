@@ -3,9 +3,12 @@
 namespace App\Filament\Dashboard\Resources\ReviewRiskAlerts\Schemas;
 
 use App\Constants\ReviewRiskAlertStatus;
+use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Models\ReviewRiskAlert;
+use App\Services\Greplio\ReviewOriginalUrlService;
+use Filament\Infolists\Components\Actions\Action as InfolistAction;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Grid;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
@@ -17,7 +20,7 @@ class ReviewRiskAlertInfolist
         return $schema
             ->components([
                 // ─── Customer Review ──────────────────────────────
-                Section::make(__('Related Review'))
+                Section::make(__('Customer Review'))
                     ->schema([
                         TextEntry::make('review.rating')
                             ->label(__('Rating'))
@@ -84,87 +87,83 @@ class ReviewRiskAlertInfolist
                             ->columnSpanFull(),
                     ])
                     ->columns(1)
-                    ->collapsible(),
-                // ─── Manager Brief (right) + Action Plan (left) ────
-                Grid::make(2)
+                    ->collapsed(false),
+                // ─── Manager Brief ────────────────────────────────
+                Section::make(__('Manager Brief'))
                     ->schema([
-                        // Manager Brief
-                        Section::make(__('Manager Brief'))
-                            ->schema([
-                                TextEntry::make('priority_display')
-                                    ->label(__('Priority'))
-                                    ->state(fn (ReviewRiskAlert $record): string => ucfirst($record->getCompositeSeverityAttribute()))
-                                    ->badge()
-                                    ->color(fn (ReviewRiskAlert $record): string => match ($record->getCompositeSeverityAttribute()) {
-                                        'critical' => 'danger',
-                                        'high' => 'danger',
-                                        'medium' => 'warning',
-                                        'low' => 'success',
-                                        default => 'gray',
-                                    }),
-                                TextEntry::make('urgency_display')
-                                    ->label(__('Urgency / SLA'))
-                                    ->state(fn (ReviewRiskAlert $record): string => $record->getDueLabelAttribute()),
-                                TextEntry::make('playbook_team')
-                                    ->label(__('Assigned team'))
-                                    ->state(fn (ReviewRiskAlert $record): string => $record->getAssignedTeamLabelAttribute()),
-                                TextEntry::make('confidence_display')
-                                    ->label(__('Confidence'))
-                                    ->state(fn (ReviewRiskAlert $record): string => ucfirst($record->getConfidenceAttribute()))
-                                    ->badge()
-                                    ->color(fn (ReviewRiskAlert $record): string => match ($record->getConfidenceAttribute()) {
-                                        'high' => 'success',
-                                        'medium' => 'warning',
-                                        'low' => 'danger',
-                                        default => 'gray',
-                                    }),
-                                TextEntry::make('risk_type_display')
-                                    ->label(__('Risk type'))
-                                    ->state(fn (ReviewRiskAlert $record): string => $record->getBiggestRiskAttribute()),
-                                TextEntry::make('cluster_display')
-                                    ->label(__('Cluster'))
-                                    ->state(fn (ReviewRiskAlert $record): string => $record->getIncidentClusterNameAttribute() ?? '-'),
-                                TextEntry::make('triage_source_display')
-                                    ->label(__('Source'))
-                                    ->state(fn (ReviewRiskAlert $record): string => $record->getTriageQualityLabelAttribute())
-                                    ->badge()
-                                    ->color(fn (ReviewRiskAlert $record): string => match ($record->getTriageQualityLabelAttribute()) {
-                                        'AI guidance' => 'success',
-                                        'Fallback guidance' => 'warning',
-                                        default => 'gray',
-                                    }),
-                            ])
-                            ->columns(1),
-                        // Recommended Action Plan
-                        Section::make(__('Recommended Action Plan'))
-                            ->schema([
-                                TextEntry::make('playbook_what')
-                                    ->label(__('What happened'))
-                                    ->state(fn (ReviewRiskAlert $record): string => $record->getManagerSummaryAttribute())
-                                    ->columnSpanFull(),
-                                TextEntry::make('playbook_why')
-                                    ->label(__('Why it matters'))
-                                    ->state(fn (ReviewRiskAlert $record): string => $record->getBusinessImpactAttribute())
-                                    ->columnSpanFull(),
-                                TextEntry::make('owner_action_display')
-                                    ->label(__('Owner action'))
-                                    ->state(fn (ReviewRiskAlert $record): string => $record->getOwnerActionLabelAttribute()),
-                                TextEntry::make('steps_display')
-                                    ->label(__('Immediate next steps'))
-                                    ->state(fn (ReviewRiskAlert $record): HtmlString => self::bulletList($record->getInternalNextStepsAttribute()))
-                                    ->columnSpanFull(),
-                                TextEntry::make('playbook_evidence')
-                                    ->label(__('Evidence to collect'))
-                                    ->state(fn (ReviewRiskAlert $record): HtmlString => self::bulletList($record->getEvidenceToCollectAttribute()))
-                                    ->columnSpanFull(),
-                                TextEntry::make('playbook_do_not')
-                                    ->label(__('Do not do'))
-                                    ->state(fn (ReviewRiskAlert $record): HtmlString => self::bulletList($record->getAvoidDoingAttribute()))
-                                    ->columnSpanFull(),
-                            ])
-                            ->columns(1),
-                    ]),
-                // ─── Quick Status ─────────────────────────────────
+                        TextEntry::make('priority_display')
+                            ->label(__('Priority'))
+                            ->state(fn (ReviewRiskAlert $record): string => ucfirst($record->getCompositeSeverityAttribute()))
+                            ->badge()
+                            ->color(fn (ReviewRiskAlert $record): string => match ($record->getCompositeSeverityAttribute()) {
+                                'critical' => 'danger',
+                                'high' => 'danger',
+                                'medium' => 'warning',
+                                'low' => 'success',
+                                default => 'gray',
+                            }),
+                        TextEntry::make('urgency_display')
+                            ->label(__('Urgency / SLA'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getDueLabelAttribute()),
+                        TextEntry::make('playbook_team')
+                            ->label(__('Assigned team'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getAssignedTeamLabelAttribute()),
+                        TextEntry::make('confidence_display')
+                            ->label(__('Confidence'))
+                            ->state(fn (ReviewRiskAlert $record): string => ucfirst($record->getConfidenceAttribute()))
+                            ->badge()
+                            ->color(fn (ReviewRiskAlert $record): string => match ($record->getConfidenceAttribute()) {
+                                'high' => 'success',
+                                'medium' => 'warning',
+                                'low' => 'danger',
+                                default => 'gray',
+                            }),
+                        TextEntry::make('risk_type_display')
+                            ->label(__('Risk type'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getBiggestRiskAttribute()),
+                        TextEntry::make('cluster_display')
+                            ->label(__('Cluster'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getIncidentClusterNameAttribute() ?? '-'),
+                        TextEntry::make('triage_source_display')
+                            ->label(__('Source'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getTriageQualityLabelAttribute())
+                            ->badge()
+                            ->color(fn (ReviewRiskAlert $record): string => match ($record->getTriageQualityLabelAttribute()) {
+                                'AI guidance' => 'success',
+                                'Fallback guidance' => 'warning',
+                                default => 'gray',
+                            }),
+                    ])
+                    ->columns(2),
+                // ─── Recommended Action Plan ──────────────────────
+                Section::make(__('Recommended Action Plan'))
+                    ->schema([
+                        TextEntry::make('playbook_what')
+                            ->label(__('What happened'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getManagerSummaryAttribute())
+                            ->columnSpanFull(),
+                        TextEntry::make('playbook_why')
+                            ->label(__('Why it matters'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getBusinessImpactAttribute())
+                            ->columnSpanFull(),
+                        TextEntry::make('owner_action_display')
+                            ->label(__('Owner action'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getOwnerActionLabelAttribute()),
+                        TextEntry::make('steps_display')
+                            ->label(__('Immediate next steps'))
+                            ->state(fn (ReviewRiskAlert $record): HtmlString => self::bulletList($record->getInternalNextStepsAttribute()))
+                            ->columnSpanFull(),
+                        TextEntry::make('playbook_evidence')
+                            ->label(__('Evidence to collect'))
+                            ->state(fn (ReviewRiskAlert $record): HtmlString => self::bulletList($record->getEvidenceToCollectAttribute()))
+                            ->columnSpanFull(),
+                        TextEntry::make('playbook_do_not')
+                            ->label(__('Do not do'))
+                            ->state(fn (ReviewRiskAlert $record): HtmlString => self::bulletList($record->getAvoidDoingAttribute()))
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2),
+                // ─── Status ───────────────────────────────────────
                 Section::make(__('Status'))
                     ->schema([
                         TextEntry::make('alert_status')
@@ -192,6 +191,107 @@ class ReviewRiskAlertInfolist
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
+                // ─── Quick Actions ────────────────────────────────
+                Section::make(__('Quick Actions'))
+                    ->schema([
+                        InfolistAction::make('openOriginalReview')
+                            ->label(__('Open original review'))
+                            ->icon('heroicon-o-arrow-top-right-on-square')
+                            ->url(fn (ReviewRiskAlert $record): ?string => $record->review === null ? null : app(ReviewOriginalUrlService::class)->safeUrlForReview($record->review))
+                            ->openUrlInNewTab()
+                            ->extraAttributes(['rel' => 'noopener noreferrer'])
+                            ->visible(fn (ReviewRiskAlert $record): bool => $record->review !== null && app(ReviewOriginalUrlService::class)->hasSafeUrl($record->review)),
+                        InfolistAction::make('viewInReviews')
+                            ->label(__('Reviews & A.I. Replies'))
+                            ->icon('heroicon-o-chat-bubble-left-right')
+                            ->url(fn (ReviewRiskAlert $record): string => ReviewResource::getUrl('view', ['record' => $record->review_id]))
+                            ->visible(fn (ReviewRiskAlert $record): bool => $record->review_id !== null),
+                        InfolistAction::make('copyReplyGuidance')
+                            ->label(__('Copy reply guidance'))
+                            ->icon('heroicon-o-clipboard-document')
+                            ->color('gray')
+                            ->action(function (ReviewRiskAlert $record): void {
+                                $draft = $record->review?->replyDrafts()
+                                    ->where('status', 'pending_review')
+                                    ->latest()
+                                    ->first();
+                                $text = $draft?->getAttribute('content')
+                                    ?? $draft?->getAttribute('reply_text')
+                                    ?? $draft?->getAttribute('body')
+                                    ?? $record->getPublicReplyGuidanceAttribute();
+                                Notification::make()
+                                    ->title(__('Reply guidance ready to copy'))
+                                    ->body(new HtmlString('<pre class=\"text-xs whitespace-pre-wrap max-h-32 overflow-y-auto\">'.e($text).'</pre>'))
+                                    ->success()
+                                    ->persistent()
+                                    ->send();
+                            }),
+                        InfolistAction::make('copyActionPlan')
+                            ->label(__('Copy action plan'))
+                            ->icon('heroicon-o-clipboard-document-list')
+                            ->color('gray')
+                            ->action(function (ReviewRiskAlert $record): void {
+                                $lines = [];
+                                $lines[] = 'Owner action: '.$record->getOwnerActionLabelAttribute();
+                                $lines[] = '';
+                                $lines[] = 'Next steps:';
+                                foreach ($record->getInternalNextStepsAttribute() as $s) {
+                                    $lines[] = '- '.$s;
+                                }
+                                $evidence = $record->getEvidenceToCollectAttribute();
+                                if ($evidence !== []) {
+                                    $lines[] = '';
+                                    $lines[] = 'Evidence to collect:';
+                                    foreach ($evidence as $e) {
+                                        $lines[] = '- '.$e;
+                                    }
+                                }
+                                $avoid = $record->getAvoidDoingAttribute();
+                                if ($avoid !== []) {
+                                    $lines[] = '';
+                                    $lines[] = 'Do not:';
+                                    foreach ($avoid as $a) {
+                                        $lines[] = '- '.$a;
+                                    }
+                                }
+                                Notification::make()
+                                    ->title(__('Action plan ready to copy'))
+                                    ->body(new HtmlString('<pre class=\"text-xs whitespace-pre-wrap max-h-48 overflow-y-auto\">'.e(implode("\n", $lines)).'</pre>'))
+                                    ->success()
+                                    ->persistent()
+                                    ->send();
+                            }),
+                        InfolistAction::make('markResolved')
+                            ->label(__('Mark resolved'))
+                            ->icon('heroicon-o-check-circle')
+                            ->color('success')
+                            ->action(function (ReviewRiskAlert $record): void {
+                                ReviewRiskAlert::query()
+                                    ->where('tenant_id', $record->tenant_id)
+                                    ->where('review_id', $record->review_id)
+                                    ->where('status', ReviewRiskAlertStatus::OPEN)
+                                    ->update([
+                                        'status' => ReviewRiskAlertStatus::RESOLVED,
+                                        'resolved_at' => now(),
+                                    ]);
+                                Notification::make()->title(__('Risk alert resolved.'))->success()->send();
+                            }),
+                        InfolistAction::make('dismiss')
+                            ->label(__('Dismiss'))
+                            ->icon('heroicon-o-x-circle')
+                            ->color('gray')
+                            ->action(function (ReviewRiskAlert $record): void {
+                                ReviewRiskAlert::query()
+                                    ->where('tenant_id', $record->tenant_id)
+                                    ->where('review_id', $record->review_id)
+                                    ->where('status', ReviewRiskAlertStatus::OPEN)
+                                    ->update([
+                                        'status' => ReviewRiskAlertStatus::DISMISSED,
+                                        'resolved_at' => now(),
+                                    ]);
+                                Notification::make()->title(__('Risk alert dismissed.'))->success()->send();
+                            }),
+                    ]),
             ]);
     }
 
