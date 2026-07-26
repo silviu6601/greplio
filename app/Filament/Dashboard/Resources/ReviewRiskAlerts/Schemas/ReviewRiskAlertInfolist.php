@@ -3,12 +3,8 @@
 namespace App\Filament\Dashboard\Resources\ReviewRiskAlerts\Schemas;
 
 use App\Constants\ReviewRiskAlertStatus;
-use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Models\ReviewRiskAlert;
-use App\Services\Greplio\ReviewOriginalUrlService;
-use Filament\Infolists\Components\Actions\Action as InfolistAction;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
@@ -55,7 +51,7 @@ class ReviewRiskAlertInfolist
                                 ? (string) $record->review->review_text
                                 : __('Rating-only review with no written text.'))
                             ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(
-                                '<div class=\"rounded-lg bg-gray-50 px-4 py-3 text-sm leading-6 text-gray-950 ring-1 ring-gray-950/10 dark:bg-white/5 dark:text-gray-100 dark:ring-white/10\">'
+                                '<div class="rounded-lg bg-gray-50 px-4 py-3 text-sm leading-6 text-gray-950 ring-1 ring-gray-950/10 dark:bg-white/5 dark:text-gray-100 dark:ring-white/10">'
                                 .nl2br(e($state))
                                 .'</div>'
                             ))
@@ -65,7 +61,7 @@ class ReviewRiskAlertInfolist
                             ->label(__('Existing public reply'))
                             ->state(fn (ReviewRiskAlert $record): ?string => $record->review?->owner_answer ?? $record->review?->owner_reply_text)
                             ->formatStateUsing(fn (?string $state): HtmlString => new HtmlString(
-                                '<div class=\"rounded-lg bg-green-50 px-4 py-3 text-sm leading-6 text-green-950 ring-1 ring-green-950/10 dark:bg-green-400/10 dark:text-green-400 dark:ring-green-400/20\">'
+                                '<div class="rounded-lg bg-green-50 px-4 py-3 text-sm leading-6 text-green-950 ring-1 ring-green-950/10 dark:bg-green-400/10 dark:text-green-400 dark:ring-green-400/20">'
                                 .nl2br(e((string) $state))
                                 .'</div>'
                             ))
@@ -80,7 +76,7 @@ class ReviewRiskAlertInfolist
                             ->label(__('Reply guidance'))
                             ->state(fn (ReviewRiskAlert $record): string => $record->getPublicReplyGuidanceAttribute())
                             ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(
-                                '<div class=\"rounded-lg bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950 ring-1 ring-blue-950/10 dark:bg-blue-400/10 dark:text-blue-400 dark:ring-blue-400/20\">'
+                                '<div class="rounded-lg bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950 ring-1 ring-blue-950/10 dark:bg-blue-400/10 dark:text-blue-400 dark:ring-blue-400/20">'
                                 .nl2br(e($state))
                                 .'</div>'
                             ))
@@ -191,120 +187,19 @@ class ReviewRiskAlertInfolist
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
-                // ─── Quick Actions ────────────────────────────────
-                Section::make(__('Quick Actions'))
-                    ->schema([
-                        InfolistAction::make('openOriginalReview')
-                            ->label(__('Open original review'))
-                            ->icon('heroicon-o-arrow-top-right-on-square')
-                            ->url(fn (ReviewRiskAlert $record): ?string => $record->review === null ? null : app(ReviewOriginalUrlService::class)->safeUrlForReview($record->review))
-                            ->openUrlInNewTab()
-                            ->extraAttributes(['rel' => 'noopener noreferrer'])
-                            ->visible(fn (ReviewRiskAlert $record): bool => $record->review !== null && app(ReviewOriginalUrlService::class)->hasSafeUrl($record->review)),
-                        InfolistAction::make('viewInReviews')
-                            ->label(__('Reviews & A.I. Replies'))
-                            ->icon('heroicon-o-chat-bubble-left-right')
-                            ->url(fn (ReviewRiskAlert $record): string => ReviewResource::getUrl('view', ['record' => $record->review_id]))
-                            ->visible(fn (ReviewRiskAlert $record): bool => $record->review_id !== null),
-                        InfolistAction::make('copyReplyGuidance')
-                            ->label(__('Copy reply guidance'))
-                            ->icon('heroicon-o-clipboard-document')
-                            ->color('gray')
-                            ->action(function (ReviewRiskAlert $record): void {
-                                $draft = $record->review?->replyDrafts()
-                                    ->where('status', 'pending_review')
-                                    ->latest()
-                                    ->first();
-                                $text = $draft?->getAttribute('content')
-                                    ?? $draft?->getAttribute('reply_text')
-                                    ?? $draft?->getAttribute('body')
-                                    ?? $record->getPublicReplyGuidanceAttribute();
-                                Notification::make()
-                                    ->title(__('Reply guidance ready to copy'))
-                                    ->body(new HtmlString('<pre class=\"text-xs whitespace-pre-wrap max-h-32 overflow-y-auto\">'.e($text).'</pre>'))
-                                    ->success()
-                                    ->persistent()
-                                    ->send();
-                            }),
-                        InfolistAction::make('copyActionPlan')
-                            ->label(__('Copy action plan'))
-                            ->icon('heroicon-o-clipboard-document-list')
-                            ->color('gray')
-                            ->action(function (ReviewRiskAlert $record): void {
-                                $lines = [];
-                                $lines[] = 'Owner action: '.$record->getOwnerActionLabelAttribute();
-                                $lines[] = '';
-                                $lines[] = 'Next steps:';
-                                foreach ($record->getInternalNextStepsAttribute() as $s) {
-                                    $lines[] = '- '.$s;
-                                }
-                                $evidence = $record->getEvidenceToCollectAttribute();
-                                if ($evidence !== []) {
-                                    $lines[] = '';
-                                    $lines[] = 'Evidence to collect:';
-                                    foreach ($evidence as $e) {
-                                        $lines[] = '- '.$e;
-                                    }
-                                }
-                                $avoid = $record->getAvoidDoingAttribute();
-                                if ($avoid !== []) {
-                                    $lines[] = '';
-                                    $lines[] = 'Do not:';
-                                    foreach ($avoid as $a) {
-                                        $lines[] = '- '.$a;
-                                    }
-                                }
-                                Notification::make()
-                                    ->title(__('Action plan ready to copy'))
-                                    ->body(new HtmlString('<pre class=\"text-xs whitespace-pre-wrap max-h-48 overflow-y-auto\">'.e(implode("\n", $lines)).'</pre>'))
-                                    ->success()
-                                    ->persistent()
-                                    ->send();
-                            }),
-                        InfolistAction::make('markResolved')
-                            ->label(__('Mark resolved'))
-                            ->icon('heroicon-o-check-circle')
-                            ->color('success')
-                            ->action(function (ReviewRiskAlert $record): void {
-                                ReviewRiskAlert::query()
-                                    ->where('tenant_id', $record->tenant_id)
-                                    ->where('review_id', $record->review_id)
-                                    ->where('status', ReviewRiskAlertStatus::OPEN)
-                                    ->update([
-                                        'status' => ReviewRiskAlertStatus::RESOLVED,
-                                        'resolved_at' => now(),
-                                    ]);
-                                Notification::make()->title(__('Risk alert resolved.'))->success()->send();
-                            }),
-                        InfolistAction::make('dismiss')
-                            ->label(__('Dismiss'))
-                            ->icon('heroicon-o-x-circle')
-                            ->color('gray')
-                            ->action(function (ReviewRiskAlert $record): void {
-                                ReviewRiskAlert::query()
-                                    ->where('tenant_id', $record->tenant_id)
-                                    ->where('review_id', $record->review_id)
-                                    ->where('status', ReviewRiskAlertStatus::OPEN)
-                                    ->update([
-                                        'status' => ReviewRiskAlertStatus::DISMISSED,
-                                        'resolved_at' => now(),
-                                    ]);
-                                Notification::make()->title(__('Risk alert dismissed.'))->success()->send();
-                            }),
-                    ]),
             ]);
     }
 
     private static function bulletList(array $items): HtmlString
     {
         if ($items === []) {
-            return new HtmlString('<span class=\"text-sm text-gray-400\">-</span>');
+            return new HtmlString('<span class="text-sm text-gray-400">-</span>');
         }
 
         $html = collect($items)
-            ->map(fn (string $item): string => '<li class=\"text-sm text-gray-700 dark:text-gray-300\">'.e($item).'</li>')
+            ->map(fn (string $item): string => '<li class="text-sm text-gray-700 dark:text-gray-300">'.e($item).'</li>')
             ->implode('');
 
-        return new HtmlString('<ul class=\"list-disc pl-5 space-y-1\">'.$html.'</ul>');
+        return new HtmlString('<ul class="list-disc pl-5 space-y-1">'.$html.'</ul>');
     }
 }
