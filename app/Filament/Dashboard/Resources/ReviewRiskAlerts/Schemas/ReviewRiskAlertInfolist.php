@@ -65,7 +65,7 @@ class ReviewRiskAlertInfolist
                             ->state(fn (ReviewRiskAlert $record): ?string => $record->review?->owner_answer ?? $record->review?->owner_reply_text)
                             ->formatStateUsing(fn (?string $state): HtmlString => new HtmlString(
                                 '<div class="rounded-lg bg-green-50 px-4 py-3 text-sm leading-6 text-green-950 ring-1 ring-green-950/10 dark:bg-green-400/10 dark:text-green-400 dark:ring-green-400/20">'
-                                .self::safeLineBreaks(e((string) $state))
+                                .self::safeLineBreaks((string) $state)
                                 .'</div>'
                             ))
                             ->visible(fn (?string $state): bool => filled($state))
@@ -224,13 +224,23 @@ class ReviewRiskAlertInfolist
     }
 
     /**
-     * Convert raw <br> tags to actual line breaks while stripping other HTML.
+     * Convert raw <br> tags and HTML entities to readable text with line breaks.
      */
     public static function safeLineBreaks(string $text): string
     {
+        // Decode HTML entities (&#039; -> ', &lt;br&gt; -> <br>, etc.)
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        // Convert <br> variants to newlines
         $text = preg_replace('/<br\s*\/?>/i', "\n", $text);
 
-        return nl2br(e($text), false);
+        // Strip any remaining HTML tags
+        $text = strip_tags($text);
+
+        // Normalise whitespace: collapse multiple blank lines to at most 2
+        $text = preg_replace("/\n{3,}/", "\n\n", $text);
+
+        return nl2br(e(trim($text)), false);
     }
 
     private static function bulletList(array $items): HtmlString

@@ -8,6 +8,7 @@ use App\Constants\ReviewRiskSeverity;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages\ListReviewRiskAlerts;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
+use App\Filament\Dashboard\Resources\ReviewRiskAlerts\Schemas\ReviewRiskAlertInfolist;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewRiskAlert;
@@ -1146,8 +1147,57 @@ class ReviewRiskAlertResourceTest extends FeatureTest
 
         $this->assertStringContainsString('safeLineBreaks', $infolistSource,
             'Existing public reply must use safeLineBreaks to handle <br> tags');
-        $this->assertStringNotContainsString('nl2br(e((string) $state))', $infolistSource,
-            'Existing public reply should not use raw nl2br without br cleanup');
+        $this->assertStringContainsString('html_entity_decode', $infolistSource,
+            'safeLineBreaks must decode HTML entities');
+        $this->assertStringContainsString('strip_tags', $infolistSource,
+            'safeLineBreaks must strip HTML tags');
+    }
+
+    public function test_safe_line_breaks_handles_encoded_entities(): void
+    {
+        // Simulate what safeLineBreaks does with encoded HTML
+        $input = 'Dear Kelly,&lt;br&gt;I truly apologize... year&#039;s celebration. &lt;br&gt;Sincerely,&lt;br&gt;Management';
+        $result = ReviewRiskAlertInfolist::safeLineBreaks($input);
+
+        $this->assertStringContainsString('Kelly,<br', $result, 'Should decode &lt;br&gt; to line breaks');
+        $this->assertStringNotContainsString('&lt;br&gt;', $result, 'Should not contain raw &lt;br&gt;');
+        $this->assertStringNotContainsString('&amp;lt;br', $result, 'Should not contain double-encoded br');
+        // &#039; is decoded by html_entity_decode, then e() re-escapes it;
+        // the browser renders &#039; as a visible apostrophe. This is safe.
+        $this->assertStringContainsString('&#039;', $result, 'Apostrophe should be HTML-escaped in output');
+    }
+
+    public function test_safe_line_breaks_strips_unsafe_html(): void
+    {
+        $input = 'Hello<br>World<script>alert("xss")</script>';
+        $result = ReviewRiskAlertInfolist::safeLineBreaks($input);
+
+        $this->assertStringNotContainsString('<script>', $result, 'Should strip unsafe HTML tags');
+        $this->assertStringNotContainsString('</script>', $result, 'Should strip closing script tags');
+        // strip_tags removes tags but leaves text content; that content is safe after e()
+        $this->assertStringContainsString('&quot;xss&quot;', $result, 'Script content should be HTML-escaped');
+    }
+
+    public function test_owner_action_is_not_generic_when_ai_specific_exists(): void
+    {
+        $modelSource = file_get_contents(app_path('Models/ReviewRiskAlert.php'));
+
+        // The default case should return the raw action text, not collapse to next_step
+        $this->assertStringContainsString('default => $action', $modelSource,
+            'Owner action should return raw AI text when not an enum value');
+        $this->assertStringNotContainsString('default => $this->getRecommendedNextStepAttribute()', $modelSource,
+            'Owner action should not fall back to recommended next step for unknown values');
+    }
+
+    public function test_map_owner_action_verb_keeps_specific_text(): void
+    {
+        $serviceSource = file_get_contents(app_path('Services/Greplio/ReviewRiskTriageService.php'));
+
+        // Should keep AI-specific text, not collapse to investigate_with_manager
+        $this->assertStringContainsString('return $trimmed', $serviceSource,
+            'mapOwnerActionVerb should return specific AI text');
+        $this->assertStringNotContainsString("return 'investigate_with_manager';", $serviceSource,
+            'mapOwnerActionVerb should not collapse to generic investigate_with_manager');
     }
 
     public function test_model_accessors_use_review_resource(): void

@@ -683,9 +683,15 @@ class ReviewRiskTriageService
             return 'public_reply_recommended';
         }
 
-        // Default: treat non-empty AI verb as investigate
+        // Keep the AI's specific verb text when no keyword matches
         if (filled($aiVerb)) {
-            return 'investigate_with_manager';
+            $trimmed = trim($aiVerb);
+            // Never return the exact generic banned phrase
+            if ($trimmed === 'Investigate with manager' || $trimmed === 'investigate_with_manager') {
+                return $detAction;
+            }
+
+            return $trimmed;
         }
 
         return $detAction;

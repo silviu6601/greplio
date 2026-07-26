@@ -747,6 +747,10 @@ class ReviewRiskAlert extends Model
         $playbook = $saved['manager_playbook'] ?? null;
         $action = $playbook['recommended_owner_action'] ?? null;
 
+        if ($action === null) {
+            return $this->getRecommendedNextStepAttribute();
+        }
+
         return match ($action) {
             'legal_or_compliance_review' => __('Legal/compliance review'),
             'escalate_to_hq' => __('Escalate to HQ'),
@@ -754,7 +758,8 @@ class ReviewRiskAlert extends Model
             'gather_staff_context' => __('Gather staff context'),
             'monitor_only' => __('Monitor only'),
             'public_reply_recommended' => __('Public reply recommended'),
-            default => $this->getRecommendedNextStepAttribute(),
+            // Keep AI-specific action text as-is when not a known enum
+            default => $action,
         };
     }
 
