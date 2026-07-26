@@ -82,32 +82,39 @@ class ReviewReportabilityResourceTest extends FeatureTest
         $this->actingAs($user);
         $this->setDashboardTenant($tenant);
 
+        // Should be counted: hearsay review triggers Try reporting
         $this->reportabilityAnalysis($tenant, [
-            'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            'review_text' => 'My wife went there and she told me the staff was incredibly rude to her.',
             'report_status' => ReviewReportStatus::NOT_REPORTED,
         ]);
+        // Should be counted: gate-passed triggers Try reporting
         $this->reportabilityAnalysis($tenant, [
-            'status' => ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            'review_text' => 'Gate passed but low confidence.',
             'report_status' => ReviewReportStatus::NOT_REPORTED,
+            'metadata' => ['category_gate_passed' => true],
         ]);
+        // Should NOT be counted: removed status
         $this->reportabilityAnalysis($tenant, [
-            'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            'review_text' => 'My wife went there and she told me the staff was incredibly rude.',
             'report_status' => ReviewReportStatus::REMOVED,
         ]);
+        // Should NOT be counted: manually reported
         $this->reportabilityAnalysis($tenant, [
-            'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            'review_text' => 'My wife went there.',
             'report_status' => ReviewReportStatus::REPORTED_MANUALLY,
         ]);
+        // Should NOT be counted: normal complaint → Reply publicly
         $this->reportabilityAnalysis($tenant, [
-            'status' => ReviewReportabilityStatus::NOT_REPORTABLE,
+            'review_text' => 'The food was cold and the service was terrible.',
             'report_status' => ReviewReportStatus::NOT_REPORTED,
         ]);
+        // Other tenant — should NOT be counted
         $this->reportabilityAnalysis($otherTenant, [
-            'status' => ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            'review_text' => 'My wife went there.',
             'report_status' => ReviewReportStatus::NOT_REPORTED,
         ]);
 
-        $this->assertSame('1', ReviewReportabilityAnalysisResource::getNavigationBadge());
+        $this->assertSame('2', ReviewReportabilityAnalysisResource::getNavigationBadge());
         $this->assertSame('warning', ReviewReportabilityAnalysisResource::getNavigationBadgeColor());
     }
 
@@ -467,15 +474,24 @@ class ReviewReportabilityResourceTest extends FeatureTest
             'tenant_id' => $tenant->id,
             'formatted_address' => '100 Policy St, Austin, TX 78701',
         ]);
+
+        $reviewText = $overrides['review_text'] ?? 'This is the full reportability review text.';
+        $analysisMetadata = $overrides['metadata'] ?? [];
+
+        unset($overrides['review_text'], $overrides['metadata']);
+
         $review = Review::factory()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
-            'review_text' => 'This is the full reportability review text.',
-            'rating' => 1,
+            'review_text' => $reviewText,
+            'rating' => $overrides['rating'] ?? 1,
         ]);
+
+        unset($overrides['rating']);
 
         return ReviewReportabilityAnalysis::factory()->create(array_merge([
             'review_id' => $review->id,
+            'metadata' => $analysisMetadata,
         ], $overrides));
     }
 

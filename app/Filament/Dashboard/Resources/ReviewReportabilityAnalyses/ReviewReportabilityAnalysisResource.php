@@ -64,7 +64,6 @@ class ReviewReportabilityAnalysisResource extends Resource
                 ReviewManagementLocationColumn::make(),
                 TextColumn::make('rating')
                     ->label(__('Rating'))
-                    ->tooltip(__('Google star rating for the review.'))
                     ->sortable()
                     ->formatStateUsing(fn (int $state): string => "{$state}/5"),
                 TextColumn::make('review.review_text')
@@ -77,78 +76,61 @@ class ReviewReportabilityAnalysisResource extends Resource
                         : __('No written review'))
                     ->limit(90)
                     ->searchable(),
-                TextColumn::make('status')
-                    ->label(__('Report Status'))
-                    ->tooltip(__('Current Google policy review workflow state.'))
+                TextColumn::make('report_recommendation')
+                    ->label(__('Recommendation'))
+                    ->tooltip(__('What Greplio recommends you do about this review.'))
                     ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => self::workflowStatusLabel($record))
-                    ->color(fn (ReviewReportabilityAnalysis $record): string => self::workflowStatusColor($record))
-                    ->sortable(),
-                TextColumn::make('suggested_category')
-                    ->label(__('Best matching category'))
-                    ->tooltip(__('Best matching category is Greplio\'s closest match from Google\'s report menu. Match strength and score show how likely the review is to be accepted as a policy report.'))
-                    ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->bestMatchingGoogleCategoryLabel())
-                    ->color(fn (ReviewReportabilityAnalysis $record): string => $record->categoryMatchStrengthColor()),
-                TextColumn::make('reportability_verdict')
-                    ->label(__('Verdict'))
-                    ->tooltip(__('Overall reportability assessment: report candidate, longshot, insufficient evidence, or not reportable.'))
-                    ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->reportabilityVerdictLabel())
-                    ->color(fn (ReviewReportabilityAnalysis $record): string => $record->reportabilityVerdictColor()),
-                TextColumn::make('best_owner_action')
-                    ->label(__('Best action'))
-                    ->tooltip(__('Recommended action: report review, inspect manually, reply publicly, or do not report.'))
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->bestOwnerActionLabel()),
-                TextColumn::make('match_strength')
-                    ->label(__('Match strength'))
-                    ->tooltip(__('How closely the review matches this Google report category.'))
-                    ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->categoryMatchStrengthLabel())
-                    ->color(fn (ReviewReportabilityAnalysis $record): string => $record->categoryMatchStrengthColor()),
-                TextColumn::make('evidence_snippets')
-                    ->label(__('Evidence'))
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => str($record->firstCustomerEvidenceSnippet())->limit(80)->toString())
-                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->firstCustomerEvidenceSnippet()),
-                TextColumn::make('report_success_chance')
-                    ->label(__('Report chance'))
-                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->reportChanceLabel().' — '.__('score :score/100', ['score' => $record->reportChanceScore()]))
-                    ->badge()
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->reportChanceLabel())
-                    ->color(fn (ReviewReportabilityAnalysis $record): string => self::reportChanceColor($record->reportSuccessChance())),
-                TextColumn::make('report_chance_score')
-                    ->label(__('Score'))
-                    ->tooltip(__('Estimated report success chance (1–100).'))
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->reportChanceScore().'/100')
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->reportRecommendationLabel())
+                    ->color(fn (ReviewReportabilityAnalysis $record): string => self::recommendationColor($record->reportRecommendationTone()))
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('confidence_score', $direction)),
-                TextColumn::make('recommended_google_reason')
-                    ->label(__('Category Description'))
-                    ->tooltip(__('Description of the Google report category that may apply.'))
-                    ->state(fn (ReviewReportabilityAnalysis $record): string => filled($record->recommended_google_reason)
-                        ? str((string) $record->recommended_google_reason)->limit(90)->toString()
-                        : '-')
-                    ->limit(48)
-                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('suggested_category')
+                    ->label(__('Google category'))
+                    ->tooltip(__('The closest Google report category to choose if you decide to report this review.'))
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->suggestedGoogleCategoryLabel())
+                    ->limit(28),
+                TextColumn::make('owner_explanation')
+                    ->label(__('Why'))
+                    ->tooltip(fn (ReviewReportabilityAnalysis $record): string => $record->ownerExplanation())
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => str($record->ownerExplanation())->limit(80)->toString()),
+                TextColumn::make('success_estimate')
+                    ->label(__('Chance'))
+                    ->tooltip(__('Estimated chance of Google removing this review if reported.'))
+                    ->badge()
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->successEstimateLabel())
+                    ->color(fn (ReviewReportabilityAnalysis $record): string => self::successEstimateColor($record->successEstimateLabel())),
                 TextColumn::make('report_status')
-                    ->label(__('Manual Status'))
-                    ->tooltip(__('Tracks whether your team has reported or resolved this item.'))
+                    ->label(__('Tracking'))
+                    ->tooltip(__('Whether your team has reported or resolved this review.'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => self::reportStatusLabel($state))
                     ->color(fn (?string $state): string => self::reportStatusColor($state))
                     ->sortable(),
+                TextColumn::make('review.reviewed_at')
+                    ->label(__('Received'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('status')
+                    ->label(__('Analysis'))
+                    ->tooltip(__('Internal analysis status.'))
+                    ->badge()
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->strictPolicyVerdictLabel())
+                    ->color(fn (ReviewReportabilityAnalysis $record): string => self::strictVerdictColor($record->strictPolicyVerdictLabel()))
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('confidence_score')
+                    ->label(__('Score'))
+                    ->state(fn (ReviewReportabilityAnalysis $record): string => $record->reportChanceScore().'/100')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('confidence_score', $direction)),
                 TextColumn::make('created_at')
                     ->label(__('Analyzed At'))
                     ->dateTime(config('app.datetime_format'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('original_review_url_present')
-                    ->label(__('Original Link'))
+                    ->label(__('Link'))
                     ->boolean()
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('review.reviewed_at')
-                    ->label(__('Received'))
-                    ->dateTime(config('app.datetime_format'))
-                    ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('rating')
@@ -398,26 +380,30 @@ class ReviewReportabilityAnalysisResource extends Resource
             return null;
         }
 
-        $count = ReviewReportabilityAnalysis::query()
+        $count = static::actionableCount();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    private static function actionableCount(): int
+    {
+        return ReviewReportabilityAnalysis::query()
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query))
             ->where('rating', '<=', self::resolveThreshold())
-            ->where(function (Builder $query): void {
-                $query
-                    ->whereIn('status', [
-                        ReviewReportabilityStatus::LIKELY_REPORTABLE,
-                        ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
-                    ])
-                    ->orWhere('status', ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW);
-            })
             ->whereNull('manually_reported_at')
             ->whereNotIn('report_status', [
                 ReviewReportStatus::REPORTED_MANUALLY,
                 ReviewReportStatus::REMOVED,
                 ReviewReportStatus::NO_ACTION,
             ])
+            ->with('review')
+            ->get()
+            ->filter(fn (ReviewReportabilityAnalysis $r): bool => in_array(
+                $r->reportRecommendationLabel(),
+                ['Report now', 'Try reporting'],
+                true,
+            ))
             ->count();
-
-        return $count > 0 ? (string) $count : null;
     }
 
     public static function getNavigationBadgeColor(): ?string
@@ -708,14 +694,17 @@ class ReviewReportabilityAnalysisResource extends Resource
         $whyNot = $record->whyNotReportable();
 
         return [
-            ['label' => __('Reportability status'), 'value' => self::statusLabel($record->status), 'badge' => self::statusColor($record->status)],
-            ['label' => __('Verdict'), 'value' => $record->reportabilityVerdictLabel(), 'badge' => $record->reportabilityVerdictColor()],
-            ['label' => __('Best action'), 'value' => $record->bestOwnerActionLabel()],
-            ['label' => __('Best matching category'), 'value' => $record->bestMatchingGoogleCategoryLabel()],
-            ['label' => __('Match strength'), 'value' => $record->categoryMatchStrengthLabel(), 'badge' => $record->categoryMatchStrengthColor()],
+            ['label' => __('Recommendation'), 'value' => $record->reportRecommendationLabel()],
+            ['label' => __('Tone'), 'value' => $record->reportRecommendationTone()],
+            ['label' => __('Suggested Google category'), 'value' => $record->suggestedGoogleCategoryLabel()],
+            ['label' => __('Category confidence'), 'value' => $record->categoryConfidenceLabel()],
+            ['label' => __('Success estimate'), 'value' => $record->successEstimateLabel()],
+            ['label' => __('Why'), 'value' => $record->ownerExplanation()],
+            ['label' => __('Next step'), 'value' => $record->nextStepLabel()],
+            ['label' => __('Strict policy verdict'), 'value' => $record->strictPolicyVerdictLabel()],
+            ['label' => __('Reportability status (internal)'), 'value' => self::statusLabel($record->status), 'badge' => self::statusColor($record->status)],
             ['label' => __('Report chance'), 'value' => $record->reportChanceLabel(), 'badge' => self::reportChanceColor($record->reportSuccessChance())],
             ['label' => __('Chance score'), 'value' => $record->reportChanceScore().'/100'],
-            ['label' => __('Recommendation'), 'value' => $record->reportRecommendation()],
             ['label' => __('Guidance'), 'value' => $record->reportChanceGuardrail()],
             ['label' => __('Why it may match'), 'value' => $evidencePack['why_it_may_match'] ?? '-'],
             ['label' => __('Why Google may reject'), 'value' => $evidencePack['why_google_may_reject'] ?? '-'],
@@ -887,11 +876,40 @@ class ReviewReportabilityAnalysisResource extends Resource
         return 'greplio-report-steps-'.$record->id;
     }
 
+    private static function recommendationColor(string $tone): string
+    {
+        return match ($tone) {
+            'strong' => 'danger',
+            'possible' => 'warning',
+            'weak' => 'info',
+            default => 'gray',
+        };
+    }
+
+    private static function successEstimateColor(string $label): string
+    {
+        return match ($label) {
+            'Possible' => 'warning',
+            'Unlikely' => 'info',
+            'Very unlikely' => 'gray',
+            default => 'gray',
+        };
+    }
+
+    private static function strictVerdictColor(string $label): string
+    {
+        return match ($label) {
+            'Confirmed policy match' => 'success',
+            'Possible policy signal' => 'warning',
+            default => 'gray',
+        };
+    }
+
     private static function exportCsv(Collection $records): StreamedResponse
     {
         return response()->streamDownload(function () use ($records): void {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['location', 'rating', 'status', 'category', 'report_chance_label', 'report_chance_score', 'report_recommendation', 'visible_queue', 'evidence_summary', 'google_reason', 'report_status', 'analyzed_at']);
+            fputcsv($handle, ['location', 'rating', 'recommendation', 'google_category', 'confidence', 'why', 'chance', 'next_step', 'strict_verdict', 'report_status', 'analyzed_at']);
 
             foreach ($records as $record) {
                 if ($record->tenant_id !== Filament::getTenant()->id) {
@@ -901,14 +919,13 @@ class ReviewReportabilityAnalysisResource extends Resource
                 fputcsv($handle, [
                     $record->location?->name,
                     $record->rating,
-                    $record->status,
-                    $record->googleReportCategoryLabel(),
-                    $record->reportChanceLabel(),
-                    $record->reportChanceScore(),
-                    $record->reportRecommendation(),
-                    $record->visibleQueue(),
-                    $record->evidenceSummary(),
-                    $record->recommended_google_reason,
+                    $record->reportRecommendationLabel(),
+                    $record->suggestedGoogleCategoryLabel(),
+                    $record->categoryConfidenceLabel(),
+                    $record->ownerExplanation(),
+                    $record->successEstimateLabel(),
+                    $record->nextStepLabel(),
+                    $record->strictPolicyVerdictLabel(),
                     $record->report_status,
                     $record->created_at?->toISOString(),
                 ]);
