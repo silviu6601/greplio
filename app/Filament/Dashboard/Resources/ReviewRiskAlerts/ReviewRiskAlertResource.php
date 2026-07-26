@@ -59,20 +59,28 @@ class ReviewRiskAlertResource extends Resource
         return $table
             ->columns([
                 ReviewManagementLocationColumn::make(),
-                TextColumn::make('review.review_text')
-                    ->label(__('What happened'))
-                    ->state(fn (?ReviewRiskAlert $record = null): string => $record !== null
-                        ? $record->getManagerSummaryAttribute()
-                        : '-')
-                    ->tooltip(fn (?ReviewRiskAlert $record = null): string => $record !== null
-                        ? (filled($record->review?->review_text)
-                            ? Str::limit((string) $record->review->review_text, 1000)
-                            : __('Rating only'))
-                        : '-')
+                TextColumn::make('review_text')
+                    ->label(__('Review'))
+                    ->state(fn (?ReviewRiskAlert $record = null): HtmlString => $record !== null
+                        ? self::reviewWithRating($record)
+                        : new HtmlString('-'))
+                    ->tooltip(fn (?ReviewRiskAlert $record = null): string => self::reviewTooltip($record))
                     ->wrap()
                     ->lineClamp(2)
-                    ->width('22rem')
-                    ->searchable(),
+                    ->width('20rem')
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        return $query->whereHas('review', fn (Builder $q) => $q->where('review_text', 'like', "%{$search}%"));
+                    }),
+                TextColumn::make('triage_summary')
+                    ->label(__('Triage summary'))
+                    ->state(fn (?ReviewRiskAlert $record = null): string => $record !== null
+                        ? Str::limit($record->getManagerSummaryAttribute(), 120)
+                        : '-')
+                    ->tooltip(fn (?ReviewRiskAlert $record = null): string => $record !== null
+                        ? $record->getManagerSummaryAttribute()
+                        : '-')
+                    ->wrap()
+                    ->width('14rem'),
                 TextColumn::make('priority')
                     ->label(__('Priority'))
                     ->state(fn (?ReviewRiskAlert $record = null): string => $record !== null
@@ -457,6 +465,49 @@ class ReviewRiskAlertResource extends Resource
             ->implode('');
 
         return new HtmlString('<ul class="list-disc pl-5 text-sm space-y-1">'.$html.'</ul>');
+    }
+
+    private static function reviewWithRating(ReviewRiskAlert $record): HtmlString
+    {
+        $review = $record->review;
+        $rating = $review?->rating ?? 0;
+        $ratingMax = $review?->rating_max ?? 5;
+        $text = $review !== null && filled($review->review_text)
+            ? (string) $review->review_text
+            : null;
+
+        $ratingBadge = match (true) {
+            $rating <= 1 => 'bg-red-100 text-red-800 ring-red-600/10 dark:bg-red-400/10 dark:text-red-400 dark:ring-red-400/20',
+            $rating === 2 => 'bg-orange-100 text-orange-800 ring-orange-600/10 dark:bg-orange-400/10 dark:text-orange-400 dark:ring-orange-400/20',
+            $rating === 3 => 'bg-amber-100 text-amber-800 ring-amber-600/10 dark:bg-amber-400/10 dark:text-amber-400 dark:ring-amber-400/20',
+            default => 'bg-green-100 text-green-800 ring-green-600/10 dark:bg-green-400/10 dark:text-green-400 dark:ring-green-400/20',
+        };
+
+        $ratingHtml = sprintf(
+            '<span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset %s">%d/%d</span>',
+            $ratingBadge, $rating, $ratingMax
+        );
+
+        if ($text === null) {
+            return new HtmlString($ratingHtml.' <span class="text-sm text-gray-400 italic">'.__('Rating-only review with no written text.').'</span>');
+        }
+
+        $snippet = Str::limit(Str::squish($text), 180);
+
+        return new HtmlString($ratingHtml.' <span class="text-sm text-gray-700 dark:text-gray-300">'.e($snippet).'</span>');
+    }
+
+    private static function reviewTooltip(?ReviewRiskAlert $record): string
+    {
+        if ($record === null || $record->review === null) {
+            return '-';
+        }
+
+        if (filled($record->review->review_text)) {
+            return Str::limit((string) $record->review->review_text, 1000);
+        }
+
+        return __('Rating only');
     }
 
     /**

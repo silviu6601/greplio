@@ -654,7 +654,8 @@ class ReviewRiskAlertResourceTest extends FeatureTest
 
         Livewire::test(ListReviewRiskAlerts::class)
             ->assertCanSeeTableRecords([$alert])
-            ->assertSee('What happened')
+            ->assertSee('Review')
+            ->assertSee('Triage summary')
             ->assertSee('Risk type')
             ->assertSee('Priority')
             ->assertSee('Status');
