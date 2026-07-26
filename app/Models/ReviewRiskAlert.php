@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewRiskCategory;
 use App\Constants\ReviewRiskSeverity;
+use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Services\Greplio\ReviewRiskTriageService;
 use Database\Factories\ReviewRiskAlertFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -906,29 +907,44 @@ class ReviewRiskAlert extends Model
 
     public function getCopyReplyLabelAttribute(): string
     {
-        $draft = $this->review?->replyDrafts()
-            ->where('status', 'pending_review')
-            ->latest()
-            ->first();
+        if ($this->review === null) {
+            return __('Copy reply guidance');
+        }
 
-        $hasDraft = $draft && filled($draft->getAttribute('content')
-            ?? $draft->getAttribute('reply_text')
-            ?? $draft->getAttribute('body'));
-
-        return $hasDraft ? __('Copy suggested reply') : __('Copy reply guidance');
+        return ReviewResource::hasSuggestedReply($this->review)
+            ? __('Copy suggested reply')
+            : __('Copy reply guidance');
     }
 
     public function getCopyReplyTextAttribute(): string
     {
-        $draft = $this->review?->replyDrafts()
-            ->where('status', 'pending_review')
-            ->latest()
-            ->first();
+        if ($this->review === null) {
+            return $this->getPublicReplyGuidanceAttribute();
+        }
 
-        return $draft?->getAttribute('content')
-            ?? $draft?->getAttribute('reply_text')
-            ?? $draft?->getAttribute('body')
-            ?? $this->getPublicReplyGuidanceAttribute();
+        $draftText = ReviewResource::suggestedReplyText($this->review);
+
+        return $draftText !== '-'
+            ? $draftText
+            : $this->getPublicReplyGuidanceAttribute();
+    }
+
+    public function getSuggestedReplyDisplayAttribute(): string
+    {
+        if ($this->review === null) {
+            return $this->getPublicReplyGuidanceAttribute();
+        }
+
+        return ReviewResource::suggestedReplyText($this->review);
+    }
+
+    public function getHasSuggestedReplyAttribute(): bool
+    {
+        if ($this->review === null) {
+            return false;
+        }
+
+        return ReviewResource::hasSuggestedReply($this->review);
     }
 
     public function getCopyActionPlanTextAttribute(): string

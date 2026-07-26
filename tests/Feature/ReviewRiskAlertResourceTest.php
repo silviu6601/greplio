@@ -1121,10 +1121,45 @@ class ReviewRiskAlertResourceTest extends FeatureTest
     {
         $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
 
-        // The label for the guidance field should be dynamic
-        $this->assertStringContainsString('getCopyReplyLabelAttribute', $infolistSource);
-        $this->assertStringContainsString('Suggested reply', $infolistSource);
+        // Card label should be dynamic based on whether a real suggested reply exists
+        $this->assertStringContainsString('getHasSuggestedReplyAttribute', $infolistSource);
+        $this->assertStringContainsString('Suggested public reply', $infolistSource);
         $this->assertStringContainsString('Reply guidance', $infolistSource);
+
+        // Copy button still uses the copy-specific accessors
+        $this->assertStringContainsString('getCopyReplyLabelAttribute', $infolistSource);
+    }
+
+    public function test_suggested_reply_uses_real_draft_text(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+
+        // Should use the real suggested reply from ReviewReplyDraft, not risk triage guidance
+        $this->assertStringContainsString('getSuggestedReplyDisplayAttribute', $infolistSource);
+        $this->assertStringNotContainsString('getPublicReplyGuidanceAttribute', $infolistSource,
+            'Suggested reply card should not directly use risk triage guidance');
+    }
+
+    public function test_existing_public_reply_uses_safe_line_breaks(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+
+        $this->assertStringContainsString('safeLineBreaks', $infolistSource,
+            'Existing public reply must use safeLineBreaks to handle <br> tags');
+        $this->assertStringNotContainsString('nl2br(e((string) $state))', $infolistSource,
+            'Existing public reply should not use raw nl2br without br cleanup');
+    }
+
+    public function test_model_accessors_use_review_resource(): void
+    {
+        $modelSource = file_get_contents(app_path('Models/ReviewRiskAlert.php'));
+
+        $this->assertStringContainsString('ReviewResource::hasSuggestedReply', $modelSource);
+        $this->assertStringContainsString('ReviewResource::suggestedReplyText', $modelSource);
+        $this->assertStringNotContainsString("->replyDrafts()->where('status', 'pending_review')", $modelSource);
+        $this->assertStringNotContainsString("getAttribute('content')", $modelSource);
+        $this->assertStringNotContainsString("getAttribute('reply_text')", $modelSource);
+        $this->assertStringNotContainsString("getAttribute('body')", $modelSource);
     }
 
     private function tenantContext(): array

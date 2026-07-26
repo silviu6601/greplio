@@ -65,7 +65,7 @@ class ReviewRiskAlertInfolist
                             ->state(fn (ReviewRiskAlert $record): ?string => $record->review?->owner_answer ?? $record->review?->owner_reply_text)
                             ->formatStateUsing(fn (?string $state): HtmlString => new HtmlString(
                                 '<div class="rounded-lg bg-green-50 px-4 py-3 text-sm leading-6 text-green-950 ring-1 ring-green-950/10 dark:bg-green-400/10 dark:text-green-400 dark:ring-green-400/20">'
-                                .nl2br(e((string) $state))
+                                .self::safeLineBreaks(e((string) $state))
                                 .'</div>'
                             ))
                             ->visible(fn (?string $state): bool => filled($state))
@@ -75,11 +75,11 @@ class ReviewRiskAlertInfolist
                 // ─── 2. Suggested Public Reply ─────────────────────
                 Section::make(__('Suggested Public Reply'))
                     ->schema([
-                        TextEntry::make('public_reply_guidance')
-                            ->label(fn (ReviewRiskAlert $record): string => $record->getCopyReplyLabelAttribute() === __('Copy suggested reply')
-                                ? __('Suggested reply')
+                        TextEntry::make('suggested_reply_display')
+                            ->label(fn (ReviewRiskAlert $record): string => $record->getHasSuggestedReplyAttribute()
+                                ? __('Suggested public reply')
                                 : __('Reply guidance'))
-                            ->state(fn (ReviewRiskAlert $record): string => $record->getPublicReplyGuidanceAttribute())
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getSuggestedReplyDisplayAttribute())
                             ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(
                                 '<div class="rounded-lg bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950 ring-1 ring-blue-950/10 dark:bg-blue-400/10 dark:text-blue-400 dark:ring-blue-400/20">'
                                 .nl2br(e($state))
@@ -221,6 +221,16 @@ class ReviewRiskAlertInfolist
                     ])
                     ->columns(1),
             ]);
+    }
+
+    /**
+     * Convert raw <br> tags to actual line breaks while stripping other HTML.
+     */
+    public static function safeLineBreaks(string $text): string
+    {
+        $text = preg_replace('/<br\s*\/?>/i', "\n", $text);
+
+        return nl2br(e($text), false);
     }
 
     private static function bulletList(array $items): HtmlString
