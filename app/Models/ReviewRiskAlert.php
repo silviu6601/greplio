@@ -403,7 +403,6 @@ class ReviewRiskAlert extends Model
             'staff', 'waiter', 'waitress', 'bartender', 'rude', 'service',
             'slow', 'poor', 'disappointed',
         ]) !== [];
-        $hasMultiSignal = $siblings->count() >= 2;
         $hasEscalationSignal = $this->matchesKeywords($text, [
             'scam', 'fraud', 'lawsuit', 'attorney', 'legal',
             'discrimination', 'racist', 'harassment', 'unsafe', 'dangerous',
@@ -413,7 +412,7 @@ class ReviewRiskAlert extends Model
             'viral', 'yolkis', 'cabrera', 'social', 'pile-on',
         ]) !== [];
 
-        if ($isFoodOrStaff && ! $hasMultiSignal && ! $hasEscalationSignal && $order[$max] > $order[ReviewRiskSeverity::HIGH]) {
+        if ($isFoodOrStaff && ! $hasEscalationSignal && $order[$max] > $order[ReviewRiskSeverity::HIGH]) {
             return ReviewRiskSeverity::HIGH;
         }
 
