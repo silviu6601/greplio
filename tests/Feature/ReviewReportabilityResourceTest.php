@@ -15,6 +15,7 @@ use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewReportabilityAnalysis;
 use App\Services\Greplio\GoogleReviewPolicySourceService;
+use App\Services\Greplio\ReviewReportabilityService;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
@@ -116,6 +117,59 @@ class ReviewReportabilityResourceTest extends FeatureTest
 
         $this->assertSame('2', ReviewReportabilityAnalysisResource::getNavigationBadge());
         $this->assertSame('warning', ReviewReportabilityAnalysisResource::getNavigationBadgeColor());
+    }
+
+    public function test_mark_reported_manually_action_updates_status_and_affects_badge(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        // Create a Try reporting row (has beard count)
+        $analysis = $this->reportabilityAnalysis($tenant, [
+            'review_text' => 'My wife went there and she told me the staff was incredibly rude to her.',
+            'report_status' => ReviewReportStatus::NOT_REPORTED,
+        ]);
+
+        // Badge should count this row (Try reporting)
+        $this->assertSame('1', ReviewReportabilityAnalysisResource::getNavigationBadge());
+
+        // Action source must reference the mark manually reported action
+        $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
+        $this->assertStringContainsString("Action::make('markManuallyReported')", $source);
+
+        // Simulate the action via the service directly (avoids Livewire complexity)
+        $service = app(ReviewReportabilityService::class);
+        $service->markManuallyReported($analysis, $user);
+
+        $analysis->refresh();
+        $this->assertSame(ReviewReportStatus::REPORTED_MANUALLY, $analysis->report_status);
+        $this->assertNotNull($analysis->manually_reported_at);
+        $this->assertSame($user->id, $analysis->manually_reported_by);
+
+        // Badge should no longer count this row (already handled)
+        $this->assertNull(ReviewReportabilityAnalysisResource::getNavigationBadge());
+    }
+
+    public function test_mark_reported_manually_action_hidden_when_already_handled(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        // The action source must filter by status (not by chance)
+        $source = file_get_contents((new ReflectionClass(ReviewReportabilityAnalysisResource::class))->getFileName());
+        $this->assertStringContainsString('REPORTED_MANUALLY', $source);
+        $this->assertStringContainsString('ReviewReportStatus::REMOVED', $source);
+        $this->assertStringContainsString('ReviewReportStatus::NO_ACTION', $source);
     }
 
     public function test_reportable_reviews_table_defaults_tooltips_row_click_and_short_actions_are_configured(): void

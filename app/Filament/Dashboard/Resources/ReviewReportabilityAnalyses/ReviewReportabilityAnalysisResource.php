@@ -186,10 +186,10 @@ class ReviewReportabilityAnalysisResource extends Resource
                     self::refreshPolicyCacheAction(),
                     // High/Medium only
                     self::openOriginalReviewAction(),
-                    self::markManuallyReportedAction(),
                     self::copySuggestedReportNoteAction(),
                     // All tiers: reply and status
                     self::viewSuggestedPublicReplyAction(),
+                    self::markManuallyReportedAction(),
                     self::updateReportStatusAction(),
                     self::markNotReportableAction(),
                     self::markRemovedResolvedAction(),
@@ -567,7 +567,11 @@ class ReviewReportabilityAnalysisResource extends Resource
             ->label(__('Mark reported manually'))
             ->icon('heroicon-o-flag')
             ->requiresConfirmation()
-            ->visible(fn (ReviewReportabilityAnalysis $record): bool => in_array($record->reportSuccessChance(), [ReviewReportSuccessChance::HIGH, ReviewReportSuccessChance::MEDIUM], true))
+            ->visible(fn (ReviewReportabilityAnalysis $record): bool => ! in_array($record->report_status, [
+                ReviewReportStatus::REPORTED_MANUALLY,
+                ReviewReportStatus::REMOVED,
+                ReviewReportStatus::NO_ACTION,
+            ], true))
             ->action(function (ReviewReportabilityAnalysis $record, ReviewReportabilityService $service): void {
                 if (auth()->user() === null) {
                     return;
