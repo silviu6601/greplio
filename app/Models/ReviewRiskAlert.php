@@ -903,4 +903,71 @@ class ReviewRiskAlert extends Model
             ->values()
             ->all();
     }
+
+    public function getCopyReplyLabelAttribute(): string
+    {
+        $draft = $this->review?->replyDrafts()
+            ->where('status', 'pending_review')
+            ->latest()
+            ->first();
+
+        $hasDraft = $draft && filled($draft->getAttribute('content')
+            ?? $draft->getAttribute('reply_text')
+            ?? $draft->getAttribute('body'));
+
+        return $hasDraft ? __('Copy suggested reply') : __('Copy reply guidance');
+    }
+
+    public function getCopyReplyTextAttribute(): string
+    {
+        $draft = $this->review?->replyDrafts()
+            ->where('status', 'pending_review')
+            ->latest()
+            ->first();
+
+        return $draft?->getAttribute('content')
+            ?? $draft?->getAttribute('reply_text')
+            ?? $draft?->getAttribute('body')
+            ?? $this->getPublicReplyGuidanceAttribute();
+    }
+
+    public function getCopyActionPlanTextAttribute(): string
+    {
+        $lines = [];
+        $lines[] = 'What happened: '.$this->getManagerSummaryAttribute();
+        $lines[] = '';
+        $lines[] = 'Why it matters: '.$this->getBusinessImpactAttribute();
+        $lines[] = '';
+        $lines[] = 'Owner action: '.$this->getOwnerActionLabelAttribute();
+        $lines[] = '';
+
+        $steps = $this->getInternalNextStepsAttribute();
+        if ($steps !== []) {
+            $lines[] = 'Immediate next steps:';
+            foreach ($steps as $s) {
+                $lines[] = '- '.$s;
+            }
+            $lines[] = '';
+        }
+
+        $evidence = $this->getEvidenceToCollectAttribute();
+        if ($evidence !== []) {
+            $lines[] = 'Evidence to collect:';
+            foreach ($evidence as $e) {
+                $lines[] = '- '.$e;
+            }
+            $lines[] = '';
+        }
+
+        $avoid = $this->getAvoidDoingAttribute();
+        if ($avoid !== []) {
+            $lines[] = 'Do not do:';
+            foreach ($avoid as $a) {
+                $lines[] = '- '.$a;
+            }
+        }
+
+        return implode('
+', $lines);
+    }
 }

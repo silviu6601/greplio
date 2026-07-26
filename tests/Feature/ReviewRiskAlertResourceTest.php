@@ -968,6 +968,119 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         }
     }
 
+    public function test_view_page_has_single_column_vertical_layout(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+
+        $this->assertStringNotContainsString('->columns(2)', $infolistSource);
+        $this->assertStringNotContainsString('->columns(3)', $infolistSource);
+    }
+
+    public function test_view_page_sections_appear_in_correct_order(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+        $clean = preg_replace('/\/\/.*/', '', $infolistSource);
+
+        $posCustomerReview = mb_strpos($clean, "Section::make(__('Customer Review')");
+        $posManagerBrief = mb_strpos($clean, "Section::make(__('Manager Brief')");
+        $posActionPlan = mb_strpos($clean, "Section::make(__('Recommended Action Plan')");
+        $posStatus = mb_strpos($clean, "Section::make(__('Status')");
+        $posSuggestedReply = mb_strpos($clean, "Section::make(__('Suggested Public Reply')");
+        $posQuickActions = mb_strpos($clean, "Section::make(__('Quick Actions')");
+
+        $this->assertNotFalse($posCustomerReview);
+        $this->assertNotFalse($posManagerBrief);
+        $this->assertNotFalse($posActionPlan);
+        $this->assertNotFalse($posStatus);
+        $this->assertNotFalse($posSuggestedReply);
+        $this->assertNotFalse($posQuickActions);
+
+        $this->assertLessThan($posManagerBrief, $posCustomerReview);
+        $this->assertLessThan($posActionPlan, $posManagerBrief);
+        $this->assertLessThan($posStatus, $posActionPlan);
+        $this->assertLessThan($posSuggestedReply, $posStatus);
+        $this->assertLessThan($posQuickActions, $posSuggestedReply);
+    }
+
+    public function test_view_page_header_has_no_business_actions(): void
+    {
+        $viewPageSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Pages/ViewReviewRiskAlert.php'));
+
+        $this->assertStringContainsString('return []', $viewPageSource);
+        $this->assertStringNotContainsString("label(__('Open original review')", $viewPageSource);
+        $this->assertStringNotContainsString("label(__('Mark resolved')", $viewPageSource);
+        $this->assertStringNotContainsString("label(__('Dismiss')", $viewPageSource);
+        $this->assertStringNotContainsString("label(__('Copy reply guidance')", $viewPageSource);
+    }
+
+    public function test_view_page_has_quick_actions_section(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+
+        $this->assertStringContainsString("Section::make(__('Quick Actions')", $infolistSource);
+        $this->assertStringContainsString('ViewEntry', $infolistSource);
+        $this->assertStringContainsString('quick-actions', $infolistSource);
+    }
+
+    public function test_quick_actions_blade_view_exists(): void
+    {
+        $viewPath = resource_path('views/filament/dashboard/resources/review-risk-alerts/quick-actions.blade.php');
+        $this->assertFileExists($viewPath);
+
+        $viewSource = file_get_contents($viewPath);
+        $this->assertStringContainsString('wire:click="markResolved"', $viewSource);
+        $this->assertStringContainsString('wire:click="dismiss"', $viewSource);
+        $this->assertStringContainsString('navigator.clipboard.writeText', $viewSource);
+        $this->assertStringContainsString('Open original review', $viewSource);
+    }
+
+    public function test_suggested_public_reply_is_before_quick_actions(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+        $clean = preg_replace('/\/\/.*/', '', $infolistSource);
+        $posSuggestedReply = mb_strpos($clean, "Section::make(__('Suggested Public Reply')");
+        $posQuickActions = mb_strpos($clean, "Section::make(__('Quick Actions')");
+
+        $this->assertNotFalse($posSuggestedReply);
+        $this->assertNotFalse($posQuickActions);
+        $this->assertLessThan($posQuickActions, $posSuggestedReply);
+    }
+
+    public function test_rating_and_review_text_visible_in_infolist(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+
+        $this->assertStringContainsString("label(__('Rating')", $infolistSource);
+        $this->assertStringContainsString("label(__('Review text')", $infolistSource);
+        $this->assertStringContainsString('rating_max', $infolistSource);
+    }
+
+    public function test_mark_resolved_and_dismiss_are_local_actions_only(): void
+    {
+        $viewPageSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Pages/ViewReviewRiskAlert.php'));
+
+        $this->assertStringContainsString('public function markResolved', $viewPageSource);
+        $this->assertStringContainsString('public function dismiss', $viewPageSource);
+        $this->assertStringNotContainsString('Http', $viewPageSource);
+        $this->assertStringNotContainsString('Google', $viewPageSource);
+    }
+
+    public function test_default_infolist_is_single_column(): void
+    {
+        $viewPageSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Pages/ViewReviewRiskAlert.php'));
+
+        $this->assertStringContainsString('->columns(1)', $viewPageSource);
+    }
+
+    public function test_model_has_copy_reply_label_accessor(): void
+    {
+        $modelSource = file_get_contents(app_path('Models/ReviewRiskAlert.php'));
+
+        $this->assertStringContainsString('getCopyReplyLabelAttribute', $modelSource);
+        $this->assertStringContainsString('getCopyReplyTextAttribute', $modelSource);
+        $this->assertStringContainsString('getCopyActionPlanTextAttribute', $modelSource);
+    }
+
     private function tenantContext(): array
     {
         $tenant = $this->createTenant();

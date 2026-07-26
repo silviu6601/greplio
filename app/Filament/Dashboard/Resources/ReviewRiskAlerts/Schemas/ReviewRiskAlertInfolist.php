@@ -3,8 +3,11 @@
 namespace App\Filament\Dashboard\Resources\ReviewRiskAlerts\Schemas;
 
 use App\Constants\ReviewRiskAlertStatus;
+use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Models\ReviewRiskAlert;
+use App\Services\Greplio\ReviewOriginalUrlService;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
@@ -15,7 +18,7 @@ class ReviewRiskAlertInfolist
     {
         return $schema
             ->components([
-                // ─── Customer Review ──────────────────────────────
+                // ─── 1. Customer Review ───────────────────────────
                 Section::make(__('Customer Review'))
                     ->schema([
                         TextEntry::make('review.rating')
@@ -68,23 +71,8 @@ class ReviewRiskAlertInfolist
                             ->visible(fn (?string $state): bool => filled($state))
                             ->columnSpanFull(),
                     ])
-                    ->columns(3),
-                // ─── Suggested Public Reply ───────────────────────
-                Section::make(__('Suggested Public Reply'))
-                    ->schema([
-                        TextEntry::make('public_reply_guidance')
-                            ->label(__('Reply guidance'))
-                            ->state(fn (ReviewRiskAlert $record): string => $record->getPublicReplyGuidanceAttribute())
-                            ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(
-                                '<div class="rounded-lg bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950 ring-1 ring-blue-950/10 dark:bg-blue-400/10 dark:text-blue-400 dark:ring-blue-400/20">'
-                                .nl2br(e($state))
-                                .'</div>'
-                            ))
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(1)
-                    ->collapsed(false),
-                // ─── Manager Brief ────────────────────────────────
+                    ->columns(1),
+                // ─── 2. Manager Brief ──────────────────────────────
                 Section::make(__('Manager Brief'))
                     ->schema([
                         TextEntry::make('priority_display')
@@ -130,8 +118,8 @@ class ReviewRiskAlertInfolist
                                 default => 'gray',
                             }),
                     ])
-                    ->columns(2),
-                // ─── Recommended Action Plan ──────────────────────
+                    ->columns(1),
+                // ─── 3. Recommended Action Plan ────────────────────
                 Section::make(__('Recommended Action Plan'))
                     ->schema([
                         TextEntry::make('playbook_what')
@@ -158,8 +146,8 @@ class ReviewRiskAlertInfolist
                             ->state(fn (ReviewRiskAlert $record): HtmlString => self::bulletList($record->getAvoidDoingAttribute()))
                             ->columnSpanFull(),
                     ])
-                    ->columns(2),
-                // ─── Status ───────────────────────────────────────
+                    ->columns(1),
+                // ─── 4. Status / Audit ─────────────────────────────
                 Section::make(__('Status'))
                     ->schema([
                         TextEntry::make('alert_status')
@@ -186,7 +174,43 @@ class ReviewRiskAlertInfolist
                             ->state(fn (ReviewRiskAlert $record): string => implode(', ', $record->getRiskSignalsAttribute()) ?: '-')
                             ->columnSpanFull(),
                     ])
-                    ->columns(2),
+                    ->columns(1),
+                // ─── 5. Suggested Public Reply ─────────────────────
+                Section::make(__('Suggested Public Reply'))
+                    ->schema([
+                        TextEntry::make('public_reply_guidance')
+                            ->label(__('Reply guidance'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getPublicReplyGuidanceAttribute())
+                            ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(
+                                '<div class="rounded-lg bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950 ring-1 ring-blue-950/10 dark:bg-blue-400/10 dark:text-blue-400 dark:ring-blue-400/20">'
+                                .nl2br(e($state))
+                                .'</div>'
+                            ))
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(1)
+                    ->collapsed(false),
+                // ─── 6. Quick Actions ──────────────────────────────
+                Section::make(__('Quick Actions'))
+                    ->schema([
+                        ViewEntry::make('quick_actions')
+                            ->hiddenLabel()
+                            ->view('filament.dashboard.resources.review-risk-alerts.quick-actions')
+                            ->viewData(fn (ReviewRiskAlert $record): array => [
+                                'openReviewUrl' => $record->review !== null && app(ReviewOriginalUrlService::class)->hasSafeUrl($record->review)
+                                    ? app(ReviewOriginalUrlService::class)->safeUrlForReview($record->review)
+                                    : null,
+                                'reviewsUrl' => $record->review_id !== null
+                                    ? ReviewResource::getUrl('view', ['record' => $record->review_id])
+                                    : null,
+                                'copyReplyLabel' => $record->getCopyReplyLabelAttribute(),
+                                'copyReplyText' => $record->getCopyReplyTextAttribute(),
+                                'copyActionPlanText' => $record->getCopyActionPlanTextAttribute(),
+                                'canResolve' => $record->status === ReviewRiskAlertStatus::OPEN,
+                                'canDismiss' => $record->status === ReviewRiskAlertStatus::OPEN,
+                            ]),
+                    ])
+                    ->columns(1),
             ]);
     }
 
