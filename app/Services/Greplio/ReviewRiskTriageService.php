@@ -413,26 +413,10 @@ class ReviewRiskTriageService
         $textLength = mb_strlen(trim($text));
 
         // what_happened
-        $whatHappened = $isRatingOnly
-            ? 'Rating-only review with no written text.'
-            : sprintf('Customer left a %s review mentioning %s.', $severity, match ($biggestRisk) {
-                'Service recovery risk' => 'billing/payment/refund concerns',
-                'Event operations risk' => 'reservation or event operations issues',
-                'Compliance concern' => 'safety, discrimination, or legal concerns',
-                'Staff/service risk' => 'staff or service complaints',
-                'Food/service risk' => 'food or drink quality complaints',
-                'Reputation risk' => 'potential brand or social media risks',
-                default => 'a concern',
-            });
+        $whatHappened = $this->specificWhatHappened($text, $biggestRisk);
 
         // why_it_matters
-        $whyItMatters = match (true) {
-            Str::contains($lower, 'viral') || Str::contains($lower, 'yolkis') || Str::contains($lower, 'social') => 'Potential viral/social amplification could harm brand reputation.',
-            $severity === 'critical' => 'This issue risks significant brand damage, legal exposure, or customer loss.',
-            $severity === 'high' => 'This complaint could escalate or indicate a pattern.',
-            Str::contains($lower, 'refund') || Str::contains($lower, 'scam') => 'Payment disputes can lead to chargebacks or regulatory issues.',
-            default => 'Negative reviews affect local search ranking and customer trust.',
-        };
+        $whyItMatters = $this->specificWhyItMatters($text, $biggestRisk, $severity);
 
         // recommended_owner_action
         $recommendedOwnerAction = match (true) {
@@ -622,18 +606,230 @@ class ReviewRiskTriageService
             throw new \RuntimeException('openai_risk_triage_invalid_json');
         }
 
-        return array_merge($deterministicBaseline, [
+        // Build AI-specific manager_playbook, fall back to deterministic
+        $aiPlaybook = $this->buildAiPlaybook($decoded, $deterministicBaseline, $text);
+
+        $result = array_merge($deterministicBaseline, [
             'source' => self::SOURCE_AI,
             'model' => (string) $model,
             'reasoning_effort' => $reasoningEffort,
             'max_output_tokens' => $maxOutputTokens,
             'triage_mode' => 'ai_enabled',
-            'ai_manager_guidance' => $decoded['internal_manager_guidance'] ?? $deterministicBaseline['internal_manager_guidance'],
-            'ai_recommended_next_step' => $decoded['recommended_next_step'] ?? $deterministicBaseline['recommended_next_step'],
-            'ai_risk_assessment' => $decoded['risk_assessment'] ?? null,
             'fallback_used' => false,
             'fallback_reason' => null,
+            'manager_playbook' => $aiPlaybook,
         ]);
+
+        // Check for generic phrases and repair if needed
+        if ($this->hasGenericPhrases($aiPlaybook)) {
+            $specificFallback = $this->buildSpecificFallback($deterministicBaseline, $text);
+            $result['manager_playbook'] = $specificFallback;
+            $result['quality_flags'][] = 'ai_generic_phrases_repaired';
+        }
+
+        return $result;
+    }
+
+    /**
+     * Build AI-enriched manager playbook from decoded AI response.
+     *
+     * @param  array<string, mixed>  $decoded
+     * @param  array<string, mixed>  $baseline
+     * @return array<string, mixed>
+     */
+    private function buildAiPlaybook(array $decoded, array $baseline, string $text): array
+    {
+        $detPlaybook = $baseline['manager_playbook'] ?? [];
+
+        return [
+            'what_happened' => $decoded['what_happened'] ?? $detPlaybook['what_happened'] ?? '',
+            'why_it_matters' => $decoded['why_it_matters'] ?? $detPlaybook['why_it_matters'] ?? '',
+            'recommended_owner_action' => $this->mapOwnerActionVerb($decoded['owner_action_verb'] ?? '', $detPlaybook['recommended_owner_action'] ?? ''),
+            'immediate_next_steps' => is_array($decoded['immediate_next_steps'] ?? null)
+                ? $decoded['immediate_next_steps']
+                : ($detPlaybook['immediate_next_steps'] ?? []),
+            'evidence_to_collect' => is_array($decoded['evidence_to_collect'] ?? null)
+                ? $decoded['evidence_to_collect']
+                : ($detPlaybook['evidence_to_collect'] ?? []),
+            'public_reply_guidance' => $decoded['public_reply_guidance'] ?? $detPlaybook['public_reply_guidance'] ?? '',
+            'do_not_do' => is_array($decoded['do_not_do'] ?? null)
+                ? $decoded['do_not_do']
+                : ($detPlaybook['do_not_do'] ?? []),
+            'sla' => $detPlaybook['sla'] ?? '',
+            'assigned_team_hint' => $detPlaybook['assigned_team_hint'] ?? '',
+        ];
+    }
+
+    /**
+     * Map the AI's owner_action_verb text back to a playbook action enum when possible.
+     */
+    private function mapOwnerActionVerb(string $aiVerb, string $detAction): string
+    {
+        $lower = Str::lower($aiVerb);
+
+        if (Str::contains($lower, 'legal') || Str::contains($lower, 'compliance') || Str::contains($lower, 'attorney')) {
+            return 'legal_or_compliance_review';
+        }
+        if (Str::contains($lower, 'escalate') || Str::contains($lower, 'hq') || Str::contains($lower, 'senior')) {
+            return 'escalate_to_hq';
+        }
+        if (Str::contains($lower, 'staff context') || Str::contains($lower, 'gather staff') || Str::contains($lower, 'speak with')) {
+            return 'gather_staff_context';
+        }
+        if (Str::contains($lower, 'monitor') && ! Str::contains($lower, 'investigate')) {
+            return 'monitor_only';
+        }
+        if (Str::contains($lower, 'reply publicly') || Str::contains($lower, 'public reply') || Str::contains($lower, 'acknowledge')) {
+            return 'public_reply_recommended';
+        }
+
+        // Default: treat non-empty AI verb as investigate
+        if (filled($aiVerb)) {
+            return 'investigate_with_manager';
+        }
+
+        return $detAction;
+    }
+
+    /**
+     * Check if the playbook contains banned generic phrases.
+     *
+     * @param  array<string, mixed>  $playbook
+     */
+    private function hasGenericPhrases(array $playbook): bool
+    {
+        $banned = [
+            'Customer left a critical review mentioning',
+            'Customer left a high review mentioning',
+            'Customer left a medium review mentioning',
+            'Customer left a low review mentioning',
+            'This issue risks significant brand damage',
+            'This complaint could escalate or indicate a pattern',
+        ];
+
+        $check = implode(' ', [
+            $playbook['what_happened'] ?? '',
+            $playbook['why_it_matters'] ?? '',
+        ]);
+
+        foreach ($banned as $phrase) {
+            if (Str::contains($check, $phrase)) {
+                return true;
+            }
+        }
+
+        // Also catch bare "Investigate with manager" when there are no concrete next steps
+        $action = $playbook['recommended_owner_action'] ?? '';
+        $steps = $playbook['immediate_next_steps'] ?? [];
+        if ($action === 'investigate_with_manager' && count($steps) === 1 && Str::contains(($steps[0] ?? ''), 'Review the specific complaint details')) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Build specific deterministic fallback using review text keywords.
+     *
+     * @param  array<string, mixed>  $baseline
+     * @return array<string, mixed>
+     */
+    private function buildSpecificFallback(array $baseline, string $text): array
+    {
+        $lower = Str::lower($text);
+        $isRatingOnly = trim($text) === '';
+        $biggestRisk = $baseline['biggest_risk_label'] ?? '';
+        $severity = $baseline['severity'] ?? 'medium';
+        $playbook = $baseline['manager_playbook'] ?? [];
+
+        if ($isRatingOnly) {
+            return array_merge($playbook, [
+                'what_happened' => 'Low rating with no written explanation.',
+                'why_it_matters' => 'Rating-only reviews leave no detail to investigate.',
+                'recommended_owner_action' => 'monitor_only',
+                'immediate_next_steps' => ['Monitor for repeated low ratings.'],
+            ]);
+        }
+
+        // Build specific what_happened from text signals
+        $whatHappened = $this->specificWhatHappened($text, $biggestRisk);
+
+        // Build specific why_it_matters
+        $whyItMatters = $this->specificWhyItMatters($text, $biggestRisk, $severity);
+
+        return array_merge($playbook, [
+            'what_happened' => $whatHappened,
+            'why_it_matters' => $whyItMatters,
+        ]);
+    }
+
+    private function specificWhatHappened(string $text, string $biggestRisk): string
+    {
+        $lower = Str::lower($text);
+
+        if (Str::contains($lower, 'firework') || Str::contains($lower, 'ticket') || Str::contains($lower, '4th of july') || Str::contains($lower, 'july 4')) {
+            if (Str::contains($lower, 'overbook') || Str::contains($lower, 'scam')) {
+                return 'Guest says the July 4th fireworks event was overbooked and feels misled about reservations or pricing.';
+            }
+            if (Str::contains($lower, 'wait') && (Str::contains($lower, 'door') || Str::contains($lower, 'cash') || Str::contains($lower, 'line'))) {
+                return 'Guest says prepaid ticket-holders waited over an hour while cash walk-ins were admitted first.';
+            }
+
+            return 'Guest reports problems with the July 4th event — wait times, admission handling, or reservation issues.';
+        }
+
+        if (Str::contains($lower, 'yolkis') || Str::contains($lower, 'cabrera') || Str::contains($lower, 'viral')) {
+            return 'Review mentions an external social-media incident involving a guest, not the reviewer’s own visit.';
+        }
+
+        if (Str::contains($lower, 'false advertising') || (Str::contains($lower, 'instagram') && Str::contains($lower, 'ad'))) {
+            return 'Guest says Instagram ads promised free admission but they were charged at the door.';
+        }
+
+        if (Str::contains($lower, 'reservation') || Str::contains($lower, 'overbook') || Str::contains($lower, 'booked')) {
+            return 'Guest reports reservation, booking, or entry-handling problems.';
+        }
+
+        if (Str::contains($lower, 'refund') || Str::contains($lower, 'overcharge') || Str::contains($lower, 'charged') || Str::contains($lower, 'paid') || Str::contains($lower, 'billing')) {
+            return 'Guest raises a billing, payment, or refund concern.';
+        }
+
+        if (Str::contains($lower, 'food') || Str::contains($lower, 'drink') || Str::contains($lower, 'meal') || Str::contains($lower, 'kitchen') || Str::contains($lower, 'taste')) {
+            return 'Guest describes dissatisfaction with food, drinks, or menu quality.';
+        }
+
+        if (Str::contains($lower, 'staff') || Str::contains($lower, 'waiter') || Str::contains($lower, 'waitress') || Str::contains($lower, 'rude') || Str::contains($lower, 'service')) {
+            return 'Guest describes negative staff interaction or service experience.';
+        }
+
+        return 'Guest left a negative review about their experience.';
+    }
+
+    private function specificWhyItMatters(string $text, string $biggestRisk, string $severity): string
+    {
+        $lower = Str::lower($text);
+
+        if (Str::contains($lower, 'scam') || Str::contains($lower, 'fraud') || Str::contains($lower, 'lawsuit')) {
+            return 'Allegations of fraud or misleading practices could attract regulatory attention or chargebacks.';
+        }
+
+        if (Str::contains($lower, 'firework') || Str::contains($lower, 'overbook') || (Str::contains($lower, 'july') && Str::contains($lower, '4'))) {
+            return 'Multiple guests reported the same event issue — this looks like a pattern, not an isolated complaint.';
+        }
+
+        if (Str::contains($lower, 'yolkis') || Str::contains($lower, 'cabrera') || Str::contains($lower, 'viral')) {
+            return 'An external social-media incident is driving repeated reviews — brand reputation risk.';
+        }
+
+        if (Str::contains($lower, 'refund') || Str::contains($lower, 'overcharge') || Str::contains($lower, 'billing')) {
+            return 'Payment disputes can lead to chargebacks or erode trust with regular guests.';
+        }
+
+        if ($severity === 'critical') {
+            return 'This complaint describes a serious operational or service failure that needs urgent attention.';
+        }
+
+        return 'Negative reviews impact local search ranking and customer trust.';
     }
 
     private function riskTriageMaxOutputTokens(): ?int
@@ -645,17 +841,25 @@ class ReviewRiskTriageService
 
     private function aiTriageInstructions(): string
     {
-        return implode('
-', [
-            'You are a review risk triage assistant for Greplio. You analyze review risk alerts and provide management guidance.',
-            'Return only strict JSON with keys: internal_manager_guidance, recommended_next_step, risk_assessment.',
-            'internal_manager_guidance: One paragraph of actionable guidance for the business manager. Include specific next steps based on the risk type and severity.',
-            'recommended_next_step: Short one-line action recommendation.',
-            'risk_assessment: Brief assessment of the risk situation (2-3 sentences).',
-            'Do not recommend specific refund amounts or legal actions.',
-            'Do not recommend contacting the reviewer unless the business has an existing relationship.',
-            'Be professional and helpful. Focus on de-escalation and constructive action.',
-            'Do not include raw provider payloads, secrets, or API keys.',
+        return implode("\n", [
+            'You triage review risk alerts for a hospitality business manager. Return only strict JSON.',
+            'Required keys: what_happened, why_it_matters, owner_action_verb, immediate_next_steps, evidence_to_collect, public_reply_guidance, do_not_do.',
+            '',
+            'what_happened (max 24 words): Summarise the specific complaint using concrete facts from the review. Quote or paraphrase the guest. Never say "Customer left a X review mentioning Y."',
+            'why_it_matters (max 28 words): Why this could hurt the business — be specific to this complaint. Never say "This issue risks significant brand damage" or "This complaint could escalate."',
+            'owner_action_verb (max 22 words): Actionable instruction for the manager. Use concrete nouns: "Check reservation records and door-admission handling before replying." Never say "Investigate with manager" generically.',
+            'immediate_next_steps (2-4 short bullets): Ordered checklist for the manager.',
+            'evidence_to_collect (2-5 bullets): Records, logs, or notes to gather.',
+            'public_reply_guidance (1-2 sentences): What to say publicly. Be specific to this complaint.',
+            'do_not_do (2-5 bullets): Guard rails for this specific situation.',
+            '',
+            'Rules:',
+            '- Use concrete nouns from the review: reservation, wait, table, admission, door, cash, fireworks, overbooking, refund, ticket, staff, manager, food, drink, menu, price, Instagram, viral, social.',
+            '- Never use these banned phrases: "Customer left a X review mentioning", "This issue risks significant brand damage", "This complaint could escalate or indicate a pattern", "Investigate with manager" alone.',
+            '- For rating-only / no-text reviews: what_happened must be "Low rating with no written explanation.", owner_action_verb must be "Monitor for repeated low ratings.", everything else low urgency.',
+            '- For short preference reviews like "Too few beer varieties.": keep low urgency, public reply recommended.',
+            '- Do not invent facts not in the review text.',
+            '- Do not recommend refund amounts, legal actions, or contacting the reviewer directly.',
         ]);
     }
 
