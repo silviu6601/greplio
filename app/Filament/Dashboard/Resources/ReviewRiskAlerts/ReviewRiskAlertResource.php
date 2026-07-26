@@ -60,13 +60,11 @@ class ReviewRiskAlertResource extends Resource
             ->columns([
                 ReviewManagementLocationColumn::make(),
                 TextColumn::make('review.review_text')
-                    ->label(__('Review'))
-                    ->formatStateUsing(fn (mixed $state, ?ReviewRiskAlert $record = null): HtmlString => self::reviewPreview(
-                        $record !== null && filled($record->review?->review_text)
-                            ? (string) $record->review->review_text
-                            : __('Rating only')
-                    ))
-                    ->tooltip(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
+                    ->label(__('What happened'))
+                    ->state(fn (?ReviewRiskAlert $record = null): string => $record !== null
+                        ? $record->getManagerSummaryAttribute()
+                        : '-')
+                    ->tooltip(fn (?ReviewRiskAlert $record = null): string => $record !== null
                         ? (filled($record->review?->review_text)
                             ? Str::limit((string) $record->review->review_text, 1000)
                             : __('Rating only'))
@@ -75,62 +73,46 @@ class ReviewRiskAlertResource extends Resource
                     ->lineClamp(2)
                     ->width('22rem')
                     ->searchable(),
-                TextColumn::make('biggest_risk')
-                    ->label(__('Biggest risk'))
-                    ->formatStateUsing(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
-                        ? self::biggestRiskLabel($record->getBiggestRiskAttribute())
-                        : '-')
-                    ->tooltip(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
-                        ? __('Why: ').$record->getEvidenceAttribute()
-                        : '-')
-                    ->badge()
-                    ->color(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
-                        ? self::biggestRiskColor($record->getBiggestRiskAttribute())
-                        : 'gray'),
-                TextColumn::make('severity')
-                    ->label(__('Severity'))
-                    ->formatStateUsing(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
+                TextColumn::make('priority')
+                    ->label(__('Priority'))
+                    ->state(fn (?ReviewRiskAlert $record = null): string => $record !== null
                         ? self::severityLabel($record->getCompositeSeverityAttribute())
                         : '-')
-                    ->tooltip(__('Severity estimates how urgently this issue may need attention.'))
+                    ->tooltip(__('Priority estimates how urgently this review needs attention.'))
                     ->badge()
-                    ->color(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
+                    ->color(fn (?ReviewRiskAlert $record = null): string => $record !== null
                         ? self::severityColor($record->getCompositeSeverityAttribute())
-                        : 'gray')
-                    ->sortable(query: function (Builder $query, string $direction): Builder {
-                        return $query->orderBy('severity', $direction);
-                    }),
-                TextColumn::make('recommended_next_step')
-                    ->label(__('Recommended next step'))
-                    ->formatStateUsing(fn (mixed $state, ?ReviewRiskAlert $record = null): string => $record !== null
-                        ? $record->getRecommendedNextStepAttribute()
+                        : 'gray'),
+                TextColumn::make('biggest_risk')
+                    ->label(__('Risk type'))
+                    ->state(fn (?ReviewRiskAlert $record = null): string => $record !== null
+                        ? self::biggestRiskLabel($record->getBiggestRiskAttribute())
                         : '-')
-                    ->tooltip(__('Suggested action to address this risk.'))
+                    ->tooltip(fn (?ReviewRiskAlert $record = null): string => $record !== null
+                        ? $record->getIncidentClusterNameAttribute() ?? '-'
+                        : '-')
+                    ->wrap()
+                    ->width('10rem'),
+                TextColumn::make('business_impact')
+                    ->label(__('Why it matters'))
+                    ->state(fn (?ReviewRiskAlert $record = null): string => $record !== null
+                        ? Str::limit($record->getBusinessImpactAttribute(), 100)
+                        : '-')
+                    ->tooltip(fn (?ReviewRiskAlert $record = null): string => $record !== null
+                        ? $record->getBusinessImpactAttribute()
+                        : '-')
                     ->wrap()
                     ->width('12rem'),
-                TextColumn::make('urgency')
-                    ->label(__('Urgency'))
-                    ->formatStateUsing(fn (?ReviewRiskAlert $record = null): string => $record !== null
-                        ? self::urgencyLabel($record->getUrgencyAttribute())
+                TextColumn::make('owner_action')
+                    ->label(__('Manager action'))
+                    ->state(fn (?ReviewRiskAlert $record = null): string => $record !== null
+                        ? $record->getOwnerActionLabelAttribute()
                         : '-')
-                    ->tooltip(__('How quickly a manager should act: immediate, same day, within 24h, within 3 days, or monitor.'))
-                    ->badge()
-                    ->color(fn (?ReviewRiskAlert $record = null): string => self::urgencyColor($record?->getUrgencyAttribute() ?? ''))
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('confidence')
-                    ->label(__('Confidence'))
-                    ->formatStateUsing(fn (?ReviewRiskAlert $record = null): string => $record !== null
-                        ? ucfirst($record->getConfidenceAttribute())
+                    ->tooltip(fn (?ReviewRiskAlert $record = null): string => $record !== null
+                        ? __('Due: ').$record->getDueLabelAttribute().' · '.__('Team: ').$record->getAssignedTeamLabelAttribute()
                         : '-')
-                    ->tooltip(__('How reliable the risk classification is: high, medium, or low.'))
-                    ->badge()
-                    ->color(fn (?ReviewRiskAlert $record = null): string => self::confidenceColor($record?->getConfidenceAttribute() ?? ''))
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('incident_cluster_name')
-                    ->label(__('Cluster'))
-                    ->formatStateUsing(fn (?ReviewRiskAlert $record = null): string => $record?->getIncidentClusterNameAttribute() ?? '-')
-                    ->tooltip(__('Incident pattern detected across reviews.'))
-                    ->toggleable(isToggledHiddenByDefault: false),
+                    ->wrap()
+                    ->width('13rem'),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->tooltip(__('Shows whether this risk item is open, under review, or resolved.'))
@@ -141,7 +123,28 @@ class ReviewRiskAlertResource extends Resource
                 TextColumn::make('review.reviewed_at')
                     ->label(__('Received'))
                     ->dateTime(config('app.datetime_format'))
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('triage_quality')
+                    ->label(__('Source'))
+                    ->state(fn (?ReviewRiskAlert $record = null): string => $record !== null
+                        ? $record->getTriageQualityLabelAttribute()
+                        : '-')
+                    ->badge()
+                    ->color(fn (?ReviewRiskAlert $record = null): string => match ($record?->getTriageQualityLabelAttribute()) {
+                        'AI guidance' => 'success',
+                        'Fallback guidance' => 'warning',
+                        default => 'gray',
+                    })
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('urgency')
+                    ->label(__('Urgency'))
+                    ->state(fn (?ReviewRiskAlert $record = null): string => $record !== null
+                        ? self::urgencyLabel($record->getUrgencyAttribute())
+                        : '-')
+                    ->badge()
+                    ->color(fn (?ReviewRiskAlert $record = null): string => self::urgencyColor($record?->getUrgencyAttribute() ?? ''))
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -334,16 +337,16 @@ class ReviewRiskAlertResource extends Resource
     private static function viewAlertDetailsAction(): Action
     {
         return Action::make('viewAlertDetails')
-            ->label(__('View'))
+            ->label(__('View triage details'))
             ->icon('heroicon-o-eye')
             ->slideOver()
             ->modalWidth('4xl')
-            ->modalHeading(fn (ReviewRiskAlert $record): string => __('Risk alert :location', ['location' => self::locationLabel($record)]))
+            ->modalHeading(fn (ReviewRiskAlert $record): string => __('Triage: :location', ['location' => self::locationLabel($record)]))
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('Close'))
             ->extraModalFooterActions([
-                Action::make('openOriginalReviewFromAlertDetails')
-                    ->label(__('Open Original Review'))
+                Action::make('openReview')
+                    ->label(__('Open review'))
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->url(fn (ReviewRiskAlert $record): ?string => $record->review === null ? null : app(ReviewOriginalUrlService::class)->safeUrlForReview($record->review))
                     ->openUrlInNewTab()
@@ -352,6 +355,7 @@ class ReviewRiskAlertResource extends Resource
             ])
             ->schema([
                 Section::make(__('Review'))
+                    ->collapsible()
                     ->schema([
                         Placeholder::make('review_rating')
                             ->label(__('Rating'))
@@ -359,45 +363,100 @@ class ReviewRiskAlertResource extends Resource
                         Placeholder::make('review_received')
                             ->label(__('Received'))
                             ->content(fn (ReviewRiskAlert $record): string => $record->review?->reviewed_at?->format(config('app.datetime_format')) ?? '-'),
-                        Placeholder::make('review_source')
-                            ->label(__('Source'))
-                            ->content(fn (ReviewRiskAlert $record): string => $record->review === null ? '-' : self::sourceLabel($record->review->provider_slug)),
                         Placeholder::make('review_text_full')
-                            ->label(__('Full review text'))
-                            ->content(fn (ReviewRiskAlert $record): HtmlString => self::detailTextBlock(
-                                filled($record->review?->review_text) ? (string) $record->review->review_text : __('Rating only'),
-                                blank($record->review?->review_text),
+                            ->label(__('Review text'))
+                            ->content(fn (ReviewRiskAlert $record): HtmlString => new HtmlString(
+                                '<div class="rounded-lg bg-gray-50 px-4 py-3 text-sm leading-6 text-gray-950 ring-1 ring-gray-950/10 dark:bg-white/5 dark:text-gray-100 dark:ring-white/10">'
+                                .nl2br(e(filled($record->review?->review_text) ? (string) $record->review->review_text : __('Rating only')))
+                                .'</div>'
                             ))
                             ->columnSpanFull(),
                     ])
+                    ->columns(2),
+                Section::make(__('What happened & why it matters'))
+                    ->collapsible()
+                    ->schema([
+                        Placeholder::make('manager_summary')
+                            ->label(__('What happened'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->getManagerSummaryAttribute()),
+                        Placeholder::make('business_impact')
+                            ->label(__('Why it matters'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->getBusinessImpactAttribute()),
+                    ])
+                    ->columns(2),
+                Section::make(__('Recommended actions'))
+                    ->collapsible()
+                    ->schema([
+                        Placeholder::make('owner_action')
+                            ->label(__('Owner action'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->getOwnerActionLabelAttribute()),
+                        Placeholder::make('due_label')
+                            ->label(__('Due'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->getDueLabelAttribute()),
+                        Placeholder::make('assigned_team')
+                            ->label(__('Assign to'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->getAssignedTeamLabelAttribute()),
+                        Placeholder::make('internal_next_steps')
+                            ->label(__('Immediate next steps'))
+                            ->content(fn (ReviewRiskAlert $record): HtmlString => self::bulletList($record->getInternalNextStepsAttribute()))
+                            ->columnSpanFull(),
+                        Placeholder::make('evidence_to_collect')
+                            ->label(__('Evidence to collect'))
+                            ->content(fn (ReviewRiskAlert $record): HtmlString => self::bulletList($record->getEvidenceToCollectAttribute()))
+                            ->columnSpanFull(),
+                    ])
                     ->columns(3),
+                Section::make(__('Public reply guidance'))
+                    ->collapsible()
+                    ->schema([
+                        Placeholder::make('public_reply_guidance')
+                            ->label(__('What to say'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->getPublicReplyGuidanceAttribute()),
+                        Placeholder::make('avoid_doing')
+                            ->label(__('Do not do'))
+                            ->content(fn (ReviewRiskAlert $record): HtmlString => self::bulletList($record->getAvoidDoingAttribute()))
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(1),
                 Section::make(__('Alert Details'))
+                    ->collapsible()
+                    ->collapsed()
                     ->schema([
                         Placeholder::make('alert_biggest_risk')
-                            ->label(__('Biggest risk'))
+                            ->label(__('Risk type'))
                             ->content(fn (ReviewRiskAlert $record): string => self::biggestRiskLabel($record->getBiggestRiskAttribute())),
-                        Placeholder::make('alert_severity')
-                            ->label(__('Severity'))
+                        Placeholder::make('alert_priority')
+                            ->label(__('Priority'))
                             ->content(fn (ReviewRiskAlert $record): string => self::severityLabel($record->getCompositeSeverityAttribute())),
-                        Placeholder::make('alert_next_step')
-                            ->label(__('Recommended next step'))
-                            ->content(fn (ReviewRiskAlert $record): string => $record->getRecommendedNextStepAttribute()),
-                        Placeholder::make('alert_evidence')
-                            ->label(__('Why'))
-                            ->content(fn (ReviewRiskAlert $record): string => $record->getEvidenceAttribute()),
                         Placeholder::make('alert_status')
                             ->label(__('Status'))
                             ->content(fn (ReviewRiskAlert $record): string => self::statusLabel($record->status)),
-                        Placeholder::make('alert_detected')
-                            ->label(__('Detected'))
-                            ->content(fn (ReviewRiskAlert $record): string => $record->detected_at?->format(config('app.datetime_format')) ?? '-'),
+                        Placeholder::make('alert_cluster')
+                            ->label(__('Cluster'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->getIncidentClusterNameAttribute() ?? '-'),
                         Placeholder::make('alert_risk_signals')
                             ->label(__('All risk signals'))
                             ->content(fn (ReviewRiskAlert $record): HtmlString => self::riskSignalsBadges($record->getRiskSignalsAttribute()))
                             ->columnSpanFull(),
+                        Placeholder::make('alert_triage_source')
+                            ->label(__('Source'))
+                            ->content(fn (ReviewRiskAlert $record): string => $record->getTriageQualityLabelAttribute()),
                     ])
                     ->columns(2),
             ]);
+    }
+
+    private static function bulletList(array $items): HtmlString
+    {
+        if ($items === []) {
+            return new HtmlString('<span class="text-sm text-gray-400">-</span>');
+        }
+
+        $html = collect($items)
+            ->map(fn (string $item): string => '<li>'.e($item).'</li>')
+            ->implode('');
+
+        return new HtmlString('<ul class="list-disc pl-5 text-sm space-y-1">'.$html.'</ul>');
     }
 
     /**

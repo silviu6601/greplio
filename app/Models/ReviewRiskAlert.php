@@ -397,6 +397,26 @@ class ReviewRiskAlert extends Model
             return ReviewRiskSeverity::HIGH;
         }
 
+        // Normal food/staff/service complaints without multi-signal → never critical
+        $isFoodOrStaff = $this->matchesKeywords($text, [
+            'food', 'drink', 'kitchen', 'meal', 'dinner', 'lunch', 'breakfast',
+            'staff', 'waiter', 'waitress', 'bartender', 'rude', 'service',
+            'slow', 'poor', 'disappointed',
+        ]) !== [];
+        $hasMultiSignal = $siblings->count() >= 2;
+        $hasEscalationSignal = $this->matchesKeywords($text, [
+            'scam', 'fraud', 'lawsuit', 'attorney', 'legal',
+            'discrimination', 'racist', 'harassment', 'unsafe', 'dangerous',
+            'injury', 'injured', 'sick', 'poisoning', 'police',
+            'refund', 'overcharge', 'overcharged', 'billing',
+            'reservation', 'overbook', 'cancelled', 'did not honor',
+            'viral', 'yolkis', 'cabrera', 'social', 'pile-on',
+        ]) !== [];
+
+        if ($isFoodOrStaff && ! $hasMultiSignal && ! $hasEscalationSignal && $order[$max] > $order[ReviewRiskSeverity::HIGH]) {
+            return ReviewRiskSeverity::HIGH;
+        }
+
         return $max;
     }
 
@@ -677,6 +697,200 @@ class ReviewRiskAlert extends Model
         $saved = $this->getSavedTriageAttribute();
 
         return $saved['manager_playbook'] ?? null;
+    }
+
+    // ─── Owner-facing enriched accessors ──────────────────────────────
+
+    /**
+     * Concise manager summary — what happened.
+     */
+    public function getManagerSummaryAttribute(): string
+    {
+        $saved = $this->getSavedTriageAttribute();
+        $playbook = $saved['manager_playbook'] ?? null;
+
+        if (is_array($playbook) && filled($playbook['what_happened'] ?? null)) {
+            return (string) $playbook['what_happened'];
+        }
+
+        $review = $this->review;
+        $text = $review === null ? '' : (string) $review->review_text;
+
+        if (blank($text)) {
+            return __('Rating-only review.');
+        }
+
+        return Str::limit(Str::squish($text), 160);
+    }
+
+    /**
+     * Why this matters for the business.
+     */
+    public function getBusinessImpactAttribute(): string
+    {
+        $saved = $this->getSavedTriageAttribute();
+        $playbook = $saved['manager_playbook'] ?? null;
+
+        if (is_array($playbook) && filled($playbook['why_it_matters'] ?? null)) {
+            return (string) $playbook['why_it_matters'];
+        }
+
+        return (string) ($saved['why_this_alert_exists'] ?? $this->getEvidenceAttribute());
+    }
+
+    /**
+     * Recommended owner action as a short label.
+     */
+    public function getOwnerActionLabelAttribute(): string
+    {
+        $saved = $this->getSavedTriageAttribute();
+        $playbook = $saved['manager_playbook'] ?? null;
+        $action = $playbook['recommended_owner_action'] ?? null;
+
+        return match ($action) {
+            'legal_or_compliance_review' => __('Legal/compliance review'),
+            'escalate_to_hq' => __('Escalate to HQ'),
+            'investigate_with_manager' => __('Investigate with manager'),
+            'gather_staff_context' => __('Gather staff context'),
+            'monitor_only' => __('Monitor only'),
+            'public_reply_recommended' => __('Public reply recommended'),
+            default => $this->getRecommendedNextStepAttribute(),
+        };
+    }
+
+    /**
+     * Internal next steps as a normalized array.
+     *
+     * @return array<int, string>
+     */
+    public function getInternalNextStepsAttribute(): array
+    {
+        $saved = $this->getSavedTriageAttribute();
+        $playbook = $saved['manager_playbook'] ?? null;
+        $steps = $playbook['immediate_next_steps'] ?? null;
+
+        if (is_array($steps)) {
+            return $steps;
+        }
+
+        return [$this->getRecommendedNextStepAttribute()];
+    }
+
+    /**
+     * Evidence to collect as a normalized array.
+     *
+     * @return array<int, string>
+     */
+    public function getEvidenceToCollectAttribute(): array
+    {
+        $saved = $this->getSavedTriageAttribute();
+        $playbook = $saved['manager_playbook'] ?? null;
+        $evidence = $playbook['evidence_to_collect'] ?? null;
+
+        return is_array($evidence) ? $evidence : [];
+    }
+
+    /**
+     * Public reply guidance — what to say publicly.
+     */
+    public function getPublicReplyGuidanceAttribute(): string
+    {
+        $saved = $this->getSavedTriageAttribute();
+        $playbook = $saved['manager_playbook'] ?? null;
+
+        if (is_array($playbook) && filled($playbook['public_reply_guidance'] ?? null)) {
+            return (string) $playbook['public_reply_guidance'];
+        }
+
+        return $this->getRecommendedNextStepAttribute();
+    }
+
+    /**
+     * What NOT to do — guard rails.
+     *
+     * @return array<int, string>
+     */
+    public function getAvoidDoingAttribute(): array
+    {
+        $saved = $this->getSavedTriageAttribute();
+        $playbook = $saved['manager_playbook'] ?? null;
+        $avoid = $playbook['do_not_do'] ?? null;
+
+        return is_array($avoid) ? $avoid : [];
+    }
+
+    /**
+     * Due / SLA label.
+     */
+    public function getDueLabelAttribute(): string
+    {
+        $saved = $this->getSavedTriageAttribute();
+        $playbook = $saved['manager_playbook'] ?? null;
+
+        if (is_array($playbook) && filled($playbook['sla'] ?? null)) {
+            return (string) $playbook['sla'];
+        }
+
+        return $this->getUrgencyAttribute();
+    }
+
+    /**
+     * Suggested team/person to handle this.
+     */
+    public function getAssignedTeamLabelAttribute(): string
+    {
+        $saved = $this->getSavedTriageAttribute();
+        $playbook = $saved['manager_playbook'] ?? null;
+
+        if (is_array($playbook) && filled($playbook['assigned_team_hint'] ?? null)) {
+            return (string) $playbook['assigned_team_hint'];
+        }
+
+        // Infer from risk type
+        $risk = $this->getBiggestRiskAttribute();
+        $review = $this->review;
+        $text = $review === null ? '' : Str::lower((string) $review->review_text);
+
+        if (Str::contains($text, 'reservation') || Str::contains($text, 'event') || Str::contains($text, 'book') || $risk === 'Event operations risk') {
+            return __('Operations / Events');
+        }
+        if (Str::contains($text, 'staff') || Str::contains($text, 'waiter') || Str::contains($text, 'rude') || $risk === 'Staff/service risk') {
+            return __('Manager / Front of house');
+        }
+        if (Str::contains($text, 'food') || Str::contains($text, 'drink') || Str::contains($text, 'kitchen') || $risk === 'Food/service risk') {
+            return __('Kitchen / Bar');
+        }
+        if ($risk === 'Reputation risk' || Str::contains($text, 'viral') || Str::contains($text, 'yolkis') || Str::contains($text, 'social')) {
+            return __('General manager / Marketing');
+        }
+        if ($risk === 'Service recovery risk') {
+            return __('General Manager');
+        }
+        if ($risk === 'Low rating' || $risk === 'Low urgency') {
+            return __('Owner / Review manager');
+        }
+
+        return __('General Manager');
+    }
+
+    /**
+     * Triage quality — where the guidance came from.
+     */
+    public function getTriageQualityLabelAttribute(): string
+    {
+        $saved = $this->getSavedTriageAttribute();
+        $source = $saved['source'] ?? 'deterministic';
+        $providerSucceeded = (bool) ($saved['provider_succeeded'] ?? false);
+        $fallbackUsed = (bool) ($saved['fallback_used'] ?? false);
+
+        if ($source === 'ai' && $providerSucceeded) {
+            return __('AI guidance');
+        }
+        if ($fallbackUsed) {
+            return __('Fallback guidance');
+        }
+
+        return __('Rule-based guidance');
     }
 
     /**

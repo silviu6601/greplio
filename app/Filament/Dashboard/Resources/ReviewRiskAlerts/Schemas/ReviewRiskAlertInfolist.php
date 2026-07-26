@@ -84,7 +84,7 @@ class ReviewRiskAlertInfolist
                 Section::make(__('Triage Assessment'))
                     ->schema([
                         TextEntry::make('biggest_risk')
-                            ->label(__('Biggest risk'))
+                            ->label(__('Risk type'))
                             ->state(fn (ReviewRiskAlert $record): string => ReviewRiskAlertResource::biggestRiskLabel(
                                 $record->getBiggestRiskAttribute()
                             )),

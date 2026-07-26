@@ -239,6 +239,17 @@ class GreplioExportRiskAlertTriageCommand extends Command
             'do_not_do' => $triage['manager_playbook']['do_not_do'] ?? [],
             'sla' => $triage['manager_playbook']['sla'] ?? '',
             'assigned_team_hint' => $triage['manager_playbook']['assigned_team_hint'] ?? '',
+            // New owner-facing accessors
+            'manager_summary' => $representative->getManagerSummaryAttribute(),
+            'business_impact' => $representative->getBusinessImpactAttribute(),
+            'owner_action_label' => $representative->getOwnerActionLabelAttribute(),
+            'internal_next_steps' => $representative->getInternalNextStepsAttribute(),
+            'evidence_to_collect_list' => $representative->getEvidenceToCollectAttribute(),
+            'public_reply_guidance_display' => $representative->getPublicReplyGuidanceAttribute(),
+            'avoid_doing' => $representative->getAvoidDoingAttribute(),
+            'due_label' => $representative->getDueLabelAttribute(),
+            'assigned_team_label' => $representative->getAssignedTeamLabelAttribute(),
+            'triage_quality_label' => $representative->getTriageQualityLabelAttribute(),
         ];
     }
 

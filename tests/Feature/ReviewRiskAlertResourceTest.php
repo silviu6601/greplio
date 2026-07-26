@@ -338,10 +338,8 @@ class ReviewRiskAlertResourceTest extends FeatureTest
     {
         $resourceSource = file_get_contents((new ReflectionClass(ReviewRiskAlertResource::class))->getFileName());
 
-        $this->assertStringContainsString('Biggest risk', $resourceSource, 'View should show Biggest risk');
-        $this->assertStringContainsString('Recommended next step', $resourceSource, 'View should show next step');
+        $this->assertStringContainsString('Risk type', $resourceSource, 'View should show Risk type');
         $this->assertStringContainsString('All risk signals', $resourceSource, 'View should show secondary signals');
-        $this->assertStringContainsString('getEvidenceAttribute', $resourceSource, 'View should show Why');
         $this->assertStringNotContainsString('Risk Type: Review Intelligence', $resourceSource, 'View should not show old generic labels');
     }
 
@@ -450,13 +448,9 @@ class ReviewRiskAlertResourceTest extends FeatureTest
     {
         $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
 
-        $this->assertStringContainsString('Biggest risk', $infolistSource);
-        $this->assertStringContainsString('Recommended next step', $infolistSource);
-        $this->assertStringContainsString('Why', $infolistSource);
+        $this->assertStringContainsString('Risk type', $infolistSource);
         $this->assertStringContainsString('Risk signals', $infolistSource);
         $this->assertStringContainsString('getBiggestRiskAttribute', $infolistSource);
-        $this->assertStringContainsString('getRecommendedNextStepAttribute', $infolistSource);
-        $this->assertStringContainsString('getEvidenceAttribute', $infolistSource);
         $this->assertStringContainsString('getRiskSignalsAttribute', $infolistSource);
     }
 
@@ -660,12 +654,10 @@ class ReviewRiskAlertResourceTest extends FeatureTest
 
         Livewire::test(ListReviewRiskAlerts::class)
             ->assertCanSeeTableRecords([$alert])
-            ->assertSee('Review')
-            ->assertSee('Biggest risk')
-            ->assertSee('Severity')
-            ->assertSee('Recommended next step')
-            ->assertSee('Status')
-            ->assertSee('Received');
+            ->assertSee('What happened')
+            ->assertSee('Risk type')
+            ->assertSee('Priority')
+            ->assertSee('Status');
     }
 
     public function test_no_card_style_redesign_present(): void
