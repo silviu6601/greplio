@@ -95,7 +95,7 @@ class GreplioExportReportableReviewsCommand extends Command
             $chanceLabelCounts[$chanceLabel] = ($chanceLabelCounts[$chanceLabel] ?? 0) + 1;
             $policyStatus = (string) ($analysis->metadata['policy_source_status'] ?? 'unknown');
             $policyStatuses[$policyStatus] = ($policyStatuses[$policyStatus] ?? 0) + 1;
-            $model = (string) ($analysis->metadata['model'] ?? 'unknown');
+            $model = (string) ($analysis->metadata['ai_model'] ?? 'unknown');
             $models[$model] = ($models[$model] ?? 0) + 1;
         }
 
@@ -175,12 +175,26 @@ class GreplioExportReportableReviewsCommand extends Command
             'experience_basis_label' => $analysis->experienceBasisLabel(),
             'best_owner_action' => $analysis->bestOwnerAction(),
             'best_owner_action_label' => $analysis->bestOwnerActionLabel(),
-            'evidence_pack' => array_merge($analysis->evidencePack(), [
-                'why_not_reportable' => $analysis->whyNotReportable()['why_not_reportable'] ?? '',
-                'safer_owner_action' => $analysis->whyNotReportable()['safer_owner_action'] ?? '',
-                'suggested_public_reply_angle' => $analysis->whyNotReportable()['suggested_public_reply_angle'] ?? '',
-                'avoid_reporting_because' => $analysis->whyNotReportable()['avoid_reporting_because'] ?? '',
-            ]),
+            'evidence_pack_matched_google_category' => $analysis->evidencePack()['matched_google_category'] ?? '',
+            'evidence_pack_evidence_quote' => $analysis->evidencePack()['evidence_quote'] ?? '',
+            'evidence_pack_why_it_may_match' => $analysis->evidencePack()['why_it_may_match'] ?? '',
+            'evidence_pack_why_google_may_reject' => $analysis->evidencePack()['why_google_may_reject'] ?? '',
+            'evidence_pack_confidence_reason' => $analysis->evidencePack()['confidence_reason'] ?? '',
+            'evidence_pack_suggested_report_note' => $analysis->evidencePack()['suggested_report_note'] ?? '',
+            'evidence_pack_owner_action_reason' => $analysis->evidencePack()['owner_action_reason'] ?? '',
+            'evidence_pack_disclaimer' => $analysis->evidencePack()['disclaimer'] ?? '',
+            'why_not_reportable' => $analysis->whyNotReportable()['why_not_reportable'] ?? '',
+            'safer_owner_action' => $analysis->whyNotReportable()['safer_owner_action'] ?? '',
+            'suggested_public_reply_angle' => $analysis->whyNotReportable()['suggested_public_reply_angle'] ?? '',
+            'avoid_reporting_because' => $analysis->whyNotReportable()['avoid_reporting_because'] ?? '',
+            'report_recommendation_label' => $analysis->reportRecommendationLabel(),
+            'report_recommendation_tone' => $analysis->reportRecommendationTone(),
+            'suggested_google_category_label' => $analysis->suggestedGoogleCategoryLabel(),
+            'category_confidence_label' => $analysis->categoryConfidenceLabel(),
+            'success_estimate_label' => $analysis->successEstimateLabel(),
+            'owner_explanation' => $analysis->ownerExplanation(),
+            'next_step_label' => $analysis->nextStepLabel(),
+            'strict_policy_verdict_label' => $analysis->strictPolicyVerdictLabel(),
             'manual_status' => $analysis->report_status,
             'reported_manually_at' => $analysis->manually_reported_at?->toISOString(),
             'resolved_at' => $analysis->report_status === 'removed' ? $analysis->updated_at?->toISOString() : null,
@@ -196,6 +210,11 @@ class GreplioExportReportableReviewsCommand extends Command
             'policy_checked_at' => $metadata['policy_last_checked_at'] ?? null,
             'policy_category_version' => $metadata['policy_category_version'] ?? $analysis->policy_source_version,
             'policy_source_url' => $metadata['policy_source_url'] ?? null,
+            'ai_enabled_resolved' => (bool) ($metadata['ai_enabled_resolved'] ?? false),
+            'ai_enabled_source' => $metadata['ai_enabled_source'] ?? null,
+            'ai_model' => $metadata['ai_model'] ?? $metadata['model'] ?? null,
+            'ai_reasoning_effort' => $metadata['ai_reasoning_effort'] ?? $metadata['reasoning_effort'] ?? null,
+            'ai_max_output_tokens' => $metadata['ai_max_output_tokens'] ?? $metadata['max_output_tokens'] ?? null,
             'analysis_model' => $metadata['model'] ?? null,
             'analysis_source' => $metadata['analysis_source'] ?? $metadata['provider_used'] ?? 'unknown',
             'analysis_mode' => $metadata['analysis_mode'] ?? 'deterministic',
@@ -203,8 +222,8 @@ class GreplioExportReportableReviewsCommand extends Command
             'analysis_max_output_tokens' => $metadata['max_output_tokens'] ?? null,
             'analysis_prompt_version' => $metadata['prompt_version'] ?? $analysis->analysis_version,
             'fallback_used' => (bool) ($metadata['fallback_used'] ?? false),
-            'fallback_reason' => $metadata['safe_failure_reason'] ?? ($metadata['fallback_used'] ? $metadata['provider_used'] : null),
-            'deterministic_backup_category' => $metadata['fallback_used'] ? ($metadata['rejected_category'] ?? $metadata['analyzer_suggested_google_category'] ?? null) : null,
+            'fallback_reason' => $metadata['safe_failure_reason'] ?? ((bool) ($metadata['fallback_used'] ?? false) ? $metadata['provider_used'] : null),
+            'deterministic_backup_category' => (bool) ($metadata['fallback_used'] ?? false) ? ($metadata['rejected_category'] ?? $metadata['analyzer_suggested_google_category'] ?? null) : null,
             'fallback_policy_pack_version' => $metadata['fallback_policy_pack_version'] ?? null,
             'invalid_category_normalized' => (bool) ($metadata['invalid_category_normalized'] ?? false),
             'category_gate_rejected' => (bool) ($metadata['category_gate_rejected'] ?? false),

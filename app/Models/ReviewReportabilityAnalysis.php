@@ -608,7 +608,23 @@ class ReviewReportabilityAnalysis extends Model
             return 'rating_only';
         }
 
-        // Third-party hearsay
+        // Direct first-person visit/transaction signals — always override hearsay/viral.
+        // If the reviewer describes their own visit, it is direct experience regardless
+        // of whether they also mention other people or social media.
+        $hasDirectVisit = preg_match(
+            '/\b(?:i (?:had been|went|came|visited|ordered|ate|drank|tried|got|received|experienced|was here|was there)|'
+            .'we (?:had been|went|came|visited|ordered|ate|drank|tried|got|were here|were there|were charged|were told)|'
+            .'my (?:visit|experience|meal|order|food|service|reservation|family and i|table|group)|'
+            .'our (?:visit|experience|meal|order|table|reservation|group)|'
+            .'staff told me|me and my|i have been|i had been)\b/ui',
+            $text
+        ) === 1;
+
+        if ($hasDirectVisit) {
+            return 'direct_customer_experience';
+        }
+
+        // Third-party hearsay (only when no direct visit details above)
         if (preg_match('/\b(?:my (?:wife|husband|friend|cousin|brother|sister|son|daughter|mom|dad|partner|colleague|girlfriend|boyfriend)|they told me|i heard|i witnessed|i saw|the person i was with|someone i know|the other guest)\b/ui', $text) === 1) {
             return 'third_party_hearsay';
         }
@@ -632,8 +648,6 @@ class ReviewReportabilityAnalysis extends Model
         if (preg_match('/\b(?:i (?:had|came|went|visited|ordered|ate|tried|got|received|experienced)|we (?:had|came|went|visited|ordered|ate|tried|got)|my (?:visit|experience|meal|order|food|service)|our (?:visit|experience|meal|order))\b/ui', $text) === 1) {
             return 'direct_customer_experience';
         }
-
-        // Default: assume direct experience unless signals suggest otherwise
         if (mb_strlen($text) >= 30) {
             return 'direct_customer_experience';
         }
@@ -727,6 +741,347 @@ class ReviewReportabilityAnalysis extends Model
             'escalate_to_hq' => __('Escalate to HQ'),
             default => __('Review manually'),
         };
+    }
+
+    // ── Redesigned owner-facing accessors ────────────────────────────────────
+
+    /**
+     * Redesigned recommendation label for business owners.
+     * Returns: Report now, Try reporting, Reply publicly, Monitor
+     */
+    public function reportRecommendationLabel(): string
+    {
+        $gatePassed = (bool) ($this->metadata['category_gate_passed'] ?? false);
+        $gateRejected = (bool) ($this->metadata['category_gate_rejected'] ?? false);
+        $chance = $this->reportSuccessChance();
+        $basis = $this->experienceBasis();
+        $text = trim((string) ($this->review?->review_text ?? ''));
+        $isRatingOnly = $text === '';
+        $status = $this->report_status;
+
+        // Already handled
+        if (in_array($status, ['removed', 'no_action'], true) || $this->manually_reported_at !== null) {
+            return __('Already handled');
+        }
+
+        // Report now — strict gate passed with strong evidence
+        if ($gatePassed && in_array($chance, [ReviewReportSuccessChance::HIGH, ReviewReportSuccessChance::MEDIUM], true)) {
+            return __('Report now');
+        }
+
+        // Rating only — no text to evaluate
+        if ($isRatingOnly) {
+            return __('Monitor');
+        }
+
+        // Positive reviews — no action needed
+        if ((int) ($this->rating ?? 5) >= 4) {
+            // Unless there\'s a clear policy signal in a positive review
+            if ($gatePassed || ($gateRejected && $this->plausibleCategoryForTryReporting() !== null)) {
+                return __('Try reporting');
+            }
+
+            return __('Monitor');
+        }
+
+        // Try reporting — plausible category exists but gate didn\'t pass
+        if ($this->warrantsTryReporting($basis, $gateRejected)) {
+            return __('Try reporting');
+        }
+
+        // Direct customer experience complaints — reply publicly
+        if ($basis === 'direct_customer_experience' && (int) ($this->rating ?? 5) <= 3) {
+            return __('Reply publicly');
+        }
+
+        // Default for any text-based review with no clear signal
+        return __('Reply publicly');
+    }
+
+    /**
+     * Whether this review warrants a "Try reporting" recommendation despite gate failure.
+     */
+    private function warrantsTryReporting(string $basis, bool $gateRejected): bool
+    {
+        // Gate-passed with low chance still worth trying
+        if ((bool) ($this->metadata['category_gate_passed'] ?? false)) {
+            return true;
+        }
+
+        // Gate-rejected but there\'s a plausible non-trivial category
+        if ($gateRejected && $this->plausibleCategoryForTryReporting() !== null) {
+            return true;
+        }
+
+        // Viral/social pile-on or third-party hearsay
+        if (in_array($basis, ['viral_or_social_pile_on', 'third_party_hearsay'], true)) {
+            return true;
+        }
+
+        // Spam / off-topic / competitor comparison
+        if (in_array($basis, ['spam_or_off_topic', 'competitor_or_comparison'], true)) {
+            return true;
+        }
+
+        // Unclear basis but with some text — could be a borderline case
+        if ($basis === 'unclear') {
+            $text = trim((string) ($this->review?->review_text ?? ''));
+            $wordCount = str_word_count($text);
+
+            // Need at least 5 words to be a borderline policy case.
+            // Very short texts like "Too few beer varieties." are preference
+            // complaints, not policy signals.
+            return $wordCount >= 5;
+        }
+
+        return false;
+    }
+
+    /**
+     * Returns the most plausible Google category for "Try reporting" when gate rejected.
+     * Returns null if no plausible category exists.
+     */
+    private function plausibleCategoryForTryReporting(): ?string
+    {
+        $rejected = $this->metadata['rejected_category'] ?? null;
+        if (is_string($rejected) && $rejected !== '' && GoogleReviewReportCategory::isValid($rejected)) {
+            // Non-trivial categories that are worth trying even when gate says no
+            $tryCategories = [
+                GoogleReviewReportCategory::LOW_QUALITY_INFORMATION,
+                GoogleReviewReportCategory::PROFANITY,
+                GoogleReviewReportCategory::BULLYING_OR_HARASSMENT,
+                GoogleReviewReportCategory::HARMFUL,
+                GoogleReviewReportCategory::DISCRIMINATION_OR_HATE_SPEECH,
+                GoogleReviewReportCategory::PERSONAL_INFORMATION,
+            ];
+            if (in_array($rejected, $tryCategories, true)) {
+                return $rejected;
+            }
+        }
+
+        $analyzerSuggested = $this->metadata['analyzer_suggested_google_category'] ?? null;
+        if (is_string($analyzerSuggested) && GoogleReviewReportCategory::isValid($analyzerSuggested)
+            && $analyzerSuggested !== GoogleReviewReportCategory::NOT_HELPFUL) {
+            return $analyzerSuggested;
+        }
+
+        return null;
+    }
+
+    /**
+     * Recommendation tone: strong, possible, weak, none.
+     */
+    public function reportRecommendationTone(): string
+    {
+        $label = $this->reportRecommendationLabel();
+
+        return match ($label) {
+            'Report now' => 'strong',
+            'Try reporting' => 'possible',
+            'Reply publicly' => 'weak',
+            'Monitor' => 'none',
+            default => 'none',
+        };
+    }
+
+    /**
+     * Suggested Google category for the owner when choosing a report reason.
+     * Shows the closest exact Google category, or "No clear policy category" if none.
+     * This CAN surface categories even when the strict gate failed.
+     */
+    public function suggestedGoogleCategoryLabel(): string
+    {
+        $gatePassed = (bool) ($this->metadata['category_gate_passed'] ?? false);
+
+        // If gate passed, use the confirmed category
+        if ($gatePassed && $this->validGoogleReportCategory() !== null) {
+            return GoogleReviewReportCategory::label($this->validGoogleReportCategory());
+        }
+
+        // If gate rejected but there\'s a plausible category, show it
+        $plausible = $this->plausibleCategoryForTryReporting();
+        if ($plausible !== null) {
+            return GoogleReviewReportCategory::label($plausible);
+        }
+
+        // If there\'s an analyzer suggestion that\'s not helpful, still try heuristic
+        $analyzerSuggested = $this->metadata['analyzer_suggested_google_category'] ?? null;
+        if (is_string($analyzerSuggested) && GoogleReviewReportCategory::isValid($analyzerSuggested)
+            && $analyzerSuggested !== GoogleReviewReportCategory::NOT_HELPFUL) {
+            return GoogleReviewReportCategory::label($analyzerSuggested);
+        }
+
+        // For off-topic / spam / competitor — suggest Low quality information
+        $basis = $this->experienceBasis();
+        if (in_array($basis, ['spam_or_off_topic', 'competitor_or_comparison'], true)) {
+            return GoogleReviewReportCategory::label(GoogleReviewReportCategory::LOW_QUALITY_INFORMATION);
+        }
+
+        // For viral/social pile-on or third-party hearsay — suggest Low quality information
+        if (in_array($basis, ['viral_or_social_pile_on', 'third_party_hearsay'], true)) {
+            return GoogleReviewReportCategory::label(GoogleReviewReportCategory::LOW_QUALITY_INFORMATION);
+        }
+
+        return __('No clear policy category');
+    }
+
+    /**
+     * Category confidence: Strong match, Possible match, Weak match, No clear match.
+     */
+    public function categoryConfidenceLabel(): string
+    {
+        $gatePassed = (bool) ($this->metadata['category_gate_passed'] ?? false);
+        $gateRejected = (bool) ($this->metadata['category_gate_rejected'] ?? false);
+
+        if ($gatePassed) {
+            return match ($this->confidence_level) {
+                'high' => __('Strong match'),
+                'medium' => __('Possible match'),
+                default => __('Weak match'),
+            };
+        }
+
+        if ($gateRejected && $this->plausibleCategoryForTryReporting() !== null) {
+            return __('Weak match');
+        }
+
+        $basis = $this->experienceBasis();
+        if (in_array($basis, ['viral_or_social_pile_on', 'third_party_hearsay', 'spam_or_off_topic', 'competitor_or_comparison'], true)) {
+            return __('Weak match');
+        }
+
+        if ($this->suggestedGoogleCategoryLabel() !== __('No clear policy category')) {
+            return __('Weak match');
+        }
+
+        return __('No clear match');
+    }
+
+    /**
+     * Success estimate: Possible, Unlikely, Very unlikely.
+     * Never shows "Likely" unless strict gate passes with strong evidence.
+     */
+    public function successEstimateLabel(): string
+    {
+        $gatePassed = (bool) ($this->metadata['category_gate_passed'] ?? false);
+
+        if ($gatePassed && in_array($this->reportSuccessChance(), [ReviewReportSuccessChance::HIGH, ReviewReportSuccessChance::MEDIUM], true)) {
+            return __('Possible');
+        }
+
+        $recommendation = $this->reportRecommendationLabel();
+        if ($recommendation === __('Try reporting')) {
+            return __('Unlikely');
+        }
+
+        if ($recommendation === __('Monitor') || $this->experienceBasis() === 'rating_only') {
+            return __('Very unlikely');
+        }
+
+        return __('Very unlikely');
+    }
+
+    /**
+     * One-sentence owner explanation: why this action is recommended.
+     */
+    public function ownerExplanation(): string
+    {
+        $label = $this->reportRecommendationLabel();
+        $basis = $this->experienceBasis();
+        $gatePassed = (bool) ($this->metadata['category_gate_passed'] ?? false);
+        $text = trim((string) ($this->review?->review_text ?? ''));
+
+        if ($label === __('Report now')) {
+            return __('Strong evidence matches a Google report category. Reporting has a reasonable chance of success.');
+        }
+
+        if ($label === __('Already handled')) {
+            return __('This review has already been handled or reported.');
+        }
+
+        if ($text === '') {
+            return __('No written text to evaluate for a policy violation. Monitor for patterns or consider a short public reply.');
+        }
+
+        if ($label === __('Try reporting')) {
+            if ($basis === 'viral_or_social_pile_on') {
+                return __('This review references external social-media content rather than a direct experience. Google may consider it off-topic.');
+            }
+            if ($basis === 'third_party_hearsay') {
+                return __('This review describes someone else\'s experience, not the reviewer\'s own. Google may consider it opinion.');
+            }
+            if ($basis === 'spam_or_off_topic' || $basis === 'competitor_or_comparison') {
+                return __('This review appears off-topic or promotional. You can try reporting it as low-quality information.');
+            }
+            if ($gatePassed) {
+                return __('The review matches a Google policy category, but the evidence is not strong enough to guarantee removal.');
+            }
+
+            return __('There is a possible policy signal, but the evidence is weak. You can try reporting with low expectations.');
+        }
+
+        if (in_array($basis, ['direct_customer_experience', 'unclear'], true)) {
+            if ($this->containsServiceComplaint(strtolower($text))) {
+                return __('This is mainly a customer experience complaint. Google usually does not remove reviews for food or service quality.');
+            }
+            if ($this->containsReservationDispute(strtolower($text))) {
+                return __('This is a reservation or event dispute. Google does not adjudicate these as policy violations.');
+            }
+            if ($this->containsAdmissionDispute(strtolower($text))) {
+                return __('This is mainly an admission or advertising-price complaint. Google typically treats these as customer disputes, not policy violations.');
+            }
+
+            return __('This review describes a normal customer experience without clear policy-violating content.');
+        }
+
+        return __('No clear Google policy evidence was found. A public reply is usually more effective.');
+    }
+
+    /**
+     * Next step: actionable instruction for the business owner.
+     */
+    public function nextStepLabel(): string
+    {
+        $label = $this->reportRecommendationLabel();
+        $category = $this->suggestedGoogleCategoryLabel();
+        $hasCategory = $category !== __('No clear policy category');
+
+        return match ($label) {
+            'Report now' => $hasCategory
+                ? __('Report this review under :category.', ['category' => $category])
+                : __('Report this review.'),
+            'Try reporting' => $hasCategory
+                ? __('Try reporting under :category, but expect a low removal chance.', ['category' => $category])
+                : __('Try reporting, but expect a low removal chance.'),
+            'Reply publicly' => __('Reply publicly; this is mainly a customer experience complaint.'),
+            'Monitor' => __('Monitor; there is no written text to evaluate.'),
+            default => __('Review manually.'),
+        };
+    }
+
+    /**
+     * Strict policy verdict for internal/secondary display.
+     * Reports the gate\'s objective assessment regardless of action recommendation.
+     */
+    public function strictPolicyVerdictLabel(): string
+    {
+        $gatePassed = (bool) ($this->metadata['category_gate_passed'] ?? false);
+        $gateRejected = (bool) ($this->metadata['category_gate_rejected'] ?? false);
+        $text = trim((string) ($this->review?->review_text ?? ''));
+
+        if ($text === '') {
+            return __('Insufficient evidence');
+        }
+
+        if ($gatePassed) {
+            return __('Confirmed policy match');
+        }
+
+        if ($gateRejected) {
+            return __('Possible policy signal');
+        }
+
+        return __('No clear policy evidence');
     }
 
     /**
@@ -887,6 +1242,11 @@ class ReviewReportabilityAnalysis extends Model
     private function containsReservationDispute(string $text): bool
     {
         return (bool) preg_match('/\b(?:reservation|booking|wait|line|queue|overbook|ticket|event access)\b/i', $text);
+    }
+
+    private function containsAdmissionDispute(string $text): bool
+    {
+        return (bool) preg_match('/\b(?:false advertising|admission|advertised|ad mismatch|free admission|cover charge)\b/ui', $text);
     }
 
     /**
