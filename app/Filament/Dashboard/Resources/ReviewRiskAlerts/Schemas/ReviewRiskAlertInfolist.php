@@ -71,8 +71,33 @@ class ReviewRiskAlertInfolist
                             ->visible(fn (?string $state): bool => filled($state))
                             ->columnSpanFull(),
                     ])
-                    ->columns(1),
-                // ─── 2. Manager Brief ──────────────────────────────
+                    ->columns(['md' => 2, 'xl' => 5]),
+                // ─── 2. Suggested Public Reply ─────────────────────
+                Section::make(__('Suggested Public Reply'))
+                    ->schema([
+                        TextEntry::make('public_reply_guidance')
+                            ->label(fn (ReviewRiskAlert $record): string => $record->getCopyReplyLabelAttribute() === __('Copy suggested reply')
+                                ? __('Suggested reply')
+                                : __('Reply guidance'))
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getPublicReplyGuidanceAttribute())
+                            ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(
+                                '<div class="rounded-lg bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950 ring-1 ring-blue-950/10 dark:bg-blue-400/10 dark:text-blue-400 dark:ring-blue-400/20">'
+                                .nl2br(e($state))
+                                .'</div>'
+                            ))
+                            ->columnSpanFull(),
+                        ViewEntry::make('inline_copy_reply')
+                            ->hiddenLabel()
+                            ->view('filament.dashboard.resources.review-risk-alerts.inline-copy-reply')
+                            ->viewData(fn (ReviewRiskAlert $record): array => [
+                                'copyLabel' => $record->getCopyReplyLabelAttribute(),
+                                'copyText' => $record->getCopyReplyTextAttribute(),
+                            ])
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(1)
+                    ->collapsed(false),
+                // ─── 3. Manager Brief ──────────────────────────────
                 Section::make(__('Manager Brief'))
                     ->schema([
                         TextEntry::make('priority_display')
@@ -118,21 +143,20 @@ class ReviewRiskAlertInfolist
                                 default => 'gray',
                             }),
                     ])
-                    ->columns(1),
-                // ─── 3. Recommended Action Plan ────────────────────
+                    ->columns(['md' => 2, 'xl' => 4]),
+                // ─── 4. Recommended Action Plan ────────────────────
                 Section::make(__('Recommended Action Plan'))
                     ->schema([
                         TextEntry::make('playbook_what')
                             ->label(__('What happened'))
-                            ->state(fn (ReviewRiskAlert $record): string => $record->getManagerSummaryAttribute())
-                            ->columnSpanFull(),
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getManagerSummaryAttribute()),
                         TextEntry::make('playbook_why')
                             ->label(__('Why it matters'))
-                            ->state(fn (ReviewRiskAlert $record): string => $record->getBusinessImpactAttribute())
-                            ->columnSpanFull(),
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getBusinessImpactAttribute()),
                         TextEntry::make('owner_action_display')
                             ->label(__('Owner action'))
-                            ->state(fn (ReviewRiskAlert $record): string => $record->getOwnerActionLabelAttribute()),
+                            ->state(fn (ReviewRiskAlert $record): string => $record->getOwnerActionLabelAttribute())
+                            ->columnSpanFull(),
                         TextEntry::make('steps_display')
                             ->label(__('Immediate next steps'))
                             ->state(fn (ReviewRiskAlert $record): HtmlString => self::bulletList($record->getInternalNextStepsAttribute()))
@@ -146,8 +170,8 @@ class ReviewRiskAlertInfolist
                             ->state(fn (ReviewRiskAlert $record): HtmlString => self::bulletList($record->getAvoidDoingAttribute()))
                             ->columnSpanFull(),
                     ])
-                    ->columns(1),
-                // ─── 4. Status / Audit ─────────────────────────────
+                    ->columns(['md' => 2]),
+                // ─── 5. Status / Audit ─────────────────────────────
                 Section::make(__('Status'))
                     ->schema([
                         TextEntry::make('alert_status')
@@ -174,22 +198,7 @@ class ReviewRiskAlertInfolist
                             ->state(fn (ReviewRiskAlert $record): string => implode(', ', $record->getRiskSignalsAttribute()) ?: '-')
                             ->columnSpanFull(),
                     ])
-                    ->columns(1),
-                // ─── 5. Suggested Public Reply ─────────────────────
-                Section::make(__('Suggested Public Reply'))
-                    ->schema([
-                        TextEntry::make('public_reply_guidance')
-                            ->label(__('Reply guidance'))
-                            ->state(fn (ReviewRiskAlert $record): string => $record->getPublicReplyGuidanceAttribute())
-                            ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(
-                                '<div class="rounded-lg bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950 ring-1 ring-blue-950/10 dark:bg-blue-400/10 dark:text-blue-400 dark:ring-blue-400/20">'
-                                .nl2br(e($state))
-                                .'</div>'
-                            ))
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(1)
-                    ->collapsed(false),
+                    ->columns(['md' => 3]),
                 // ─── 6. Quick Actions ──────────────────────────────
                 Section::make(__('Quick Actions'))
                     ->schema([

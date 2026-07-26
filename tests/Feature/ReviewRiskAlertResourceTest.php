@@ -968,12 +968,18 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         }
     }
 
-    public function test_view_page_has_single_column_vertical_layout(): void
+    public function test_view_page_has_responsive_internal_columns(): void
     {
         $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
 
+        // Cards remain stacked but internal fields use responsive columns
         $this->assertStringNotContainsString('->columns(2)', $infolistSource);
         $this->assertStringNotContainsString('->columns(3)', $infolistSource);
+
+        // Responsive column arrays should be used instead
+        $this->assertStringContainsString("['md' => 2, 'xl' => 5]", $infolistSource);
+        $this->assertStringContainsString("['md' => 2, 'xl' => 4]", $infolistSource);
+        $this->assertStringContainsString("['md' => 3]", $infolistSource);
     }
 
     public function test_view_page_sections_appear_in_correct_order(): void
@@ -982,24 +988,25 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         $clean = preg_replace('/\/\/.*/', '', $infolistSource);
 
         $posCustomerReview = mb_strpos($clean, "Section::make(__('Customer Review')");
+        $posSuggestedReply = mb_strpos($clean, "Section::make(__('Suggested Public Reply')");
         $posManagerBrief = mb_strpos($clean, "Section::make(__('Manager Brief')");
         $posActionPlan = mb_strpos($clean, "Section::make(__('Recommended Action Plan')");
         $posStatus = mb_strpos($clean, "Section::make(__('Status')");
-        $posSuggestedReply = mb_strpos($clean, "Section::make(__('Suggested Public Reply')");
         $posQuickActions = mb_strpos($clean, "Section::make(__('Quick Actions')");
 
         $this->assertNotFalse($posCustomerReview);
+        $this->assertNotFalse($posSuggestedReply);
         $this->assertNotFalse($posManagerBrief);
         $this->assertNotFalse($posActionPlan);
         $this->assertNotFalse($posStatus);
-        $this->assertNotFalse($posSuggestedReply);
         $this->assertNotFalse($posQuickActions);
 
-        $this->assertLessThan($posManagerBrief, $posCustomerReview);
+        // Order: Customer Review -> Suggested Public Reply -> Manager Brief -> Action Plan -> Status -> Quick Actions
+        $this->assertLessThan($posSuggestedReply, $posCustomerReview);
+        $this->assertLessThan($posManagerBrief, $posSuggestedReply);
         $this->assertLessThan($posActionPlan, $posManagerBrief);
         $this->assertLessThan($posStatus, $posActionPlan);
-        $this->assertLessThan($posSuggestedReply, $posStatus);
-        $this->assertLessThan($posQuickActions, $posSuggestedReply);
+        $this->assertLessThan($posQuickActions, $posStatus);
     }
 
     public function test_view_page_header_has_no_business_actions(): void
@@ -1079,6 +1086,45 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         $this->assertStringContainsString('getCopyReplyLabelAttribute', $modelSource);
         $this->assertStringContainsString('getCopyReplyTextAttribute', $modelSource);
         $this->assertStringContainsString('getCopyActionPlanTextAttribute', $modelSource);
+    }
+
+    public function test_suggested_public_reply_has_inline_copy_button(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+
+        $this->assertStringContainsString('inline_copy_reply', $infolistSource, 'Suggested Reply must have inline copy button entry');
+        $this->assertStringContainsString('inline-copy-reply', $infolistSource, 'Inline copy button must reference blade view');
+
+        $inlineViewPath = resource_path('views/filament/dashboard/resources/review-risk-alerts/inline-copy-reply.blade.php');
+        $this->assertFileExists($inlineViewPath, 'Inline copy reply blade view must exist');
+
+        $viewSource = file_get_contents($inlineViewPath);
+        $this->assertStringContainsString('navigator.clipboard.writeText', $viewSource, 'Inline button must copy to clipboard');
+        $this->assertStringContainsString('$copyText', $viewSource);
+        $this->assertStringContainsString('$copyLabel', $viewSource);
+    }
+
+    public function test_suggested_public_reply_is_after_customer_review(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+        $clean = preg_replace('/\/\/.*/', '', $infolistSource);
+
+        $posCustomerReview = mb_strpos($clean, "Section::make(__('Customer Review')");
+        $posSuggestedReply = mb_strpos($clean, "Section::make(__('Suggested Public Reply')");
+
+        $this->assertNotFalse($posCustomerReview);
+        $this->assertNotFalse($posSuggestedReply);
+        $this->assertLessThan($posSuggestedReply, $posCustomerReview, 'Suggested Public Reply must come right after Customer Review');
+    }
+
+    public function test_suggested_reply_label_dynamic(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+
+        // The label for the guidance field should be dynamic
+        $this->assertStringContainsString('getCopyReplyLabelAttribute', $infolistSource);
+        $this->assertStringContainsString('Suggested reply', $infolistSource);
+        $this->assertStringContainsString('Reply guidance', $infolistSource);
     }
 
     private function tenantContext(): array
