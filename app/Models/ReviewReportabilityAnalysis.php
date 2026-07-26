@@ -612,11 +612,11 @@ class ReviewReportabilityAnalysis extends Model
         // If the reviewer describes their own visit, it is direct experience regardless
         // of whether they also mention other people or social media.
         $hasDirectVisit = preg_match(
-            '/\b(?:i (?:had been|went|came|visited|ordered|ate|drank|tried|got|received|experienced|was here|was there)|'
-            .'we (?:had been|went|came|visited|ordered|ate|drank|tried|got|were here|were there|were charged|were told)|'
-            .'my (?:visit|experience|meal|order|food|service|reservation|family and i|table|group)|'
-            .'our (?:visit|experience|meal|order|table|reservation|group)|'
-            .'staff told me|me and my|i have been|i had been)\b/ui',
+            '/\b(?:i (?:had been|went|came|visited|ordered|ate|drank|tried|got|received|experienced|was here|was there|actually|crossed over)|'
+            .'we (?:had been|went|came|visited|ordered|ate|drank|tried|got|were here|were there|were charged|were told|were a group)|'
+            .'my (?:visit|experience|meal|order|food|service|reservation|family and i|table|group|party)|'
+            .'our (?:visit|experience|meal|order|table|reservation|group|party)|'
+            .'staff told me|me and my|i have been|i had been|i brought my)\b/ui',
             $text
         ) === 1;
 
@@ -630,7 +630,9 @@ class ReviewReportabilityAnalysis extends Model
         }
 
         // Viral/social pile-on references
-        if (preg_match('/\b(?:yolkis|cabrera|viral|tiktok|instagram|social media|pile.on|everyone.s talking|all over social|influencer)\b/ui', $text) === 1) {
+        // "instagram" alone is too broad — it must be paired with viral/video/pile-on signal words
+        if (preg_match('/\b(?:yolkis|cabrera|viral|tiktok|social media|pile.on|everyone.s talking|all over social|influencer)\b/ui', $text) === 1
+            || preg_match('/\binstagram\b.{0,60}\b(?:video|post|story|reel|went viral|pile.on|incident)\b/ui', $text) === 1) {
             return 'viral_or_social_pile_on';
         }
 
