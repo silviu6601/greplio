@@ -913,31 +913,31 @@ class ReviewRiskAlert extends Model
     public function getCopyReplyLabelAttribute(): string
     {
         if ($this->review === null) {
-            return __('Copy reply guidance');
+            return '';
         }
 
         return ReviewResource::hasSuggestedReply($this->review)
             ? __('Copy suggested reply')
-            : __('Copy reply guidance');
+             : '';
     }
 
     public function getCopyReplyTextAttribute(): string
     {
         if ($this->review === null) {
-            return $this->getPublicReplyGuidanceAttribute();
+            return '';
         }
 
         $draftText = ReviewResource::suggestedReplyText($this->review);
 
         return $draftText !== '-'
             ? $draftText
-            : $this->getPublicReplyGuidanceAttribute();
+             : '';
     }
 
     public function getSuggestedReplyDisplayAttribute(): string
     {
         if ($this->review === null) {
-            return $this->getPublicReplyGuidanceAttribute();
+            return '';
         }
 
         return ReviewResource::suggestedReplyText($this->review);

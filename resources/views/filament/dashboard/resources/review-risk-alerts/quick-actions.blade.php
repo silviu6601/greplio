@@ -18,6 +18,7 @@
     @endif
 
     {{-- Copy suggested reply or reply guidance --}}
+    @if($copyReplyText)
     <button type="button" x-data
             x-on:click="
                 navigator.clipboard.writeText($el.dataset.copyText).then(() => {
@@ -32,6 +33,7 @@
         <x-filament::icon icon="heroicon-o-clipboard-document" class="size-5" />
         <span>{{ $copyReplyLabel }}</span>
     </button>
+    @endif
 
     {{-- Copy action plan --}}
     <button type="button" x-data

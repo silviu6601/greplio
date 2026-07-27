@@ -1122,10 +1122,14 @@ class ReviewRiskAlertResourceTest extends FeatureTest
     {
         $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
 
-        // Card label should be dynamic based on whether a real suggested reply exists
-        $this->assertStringContainsString('getHasSuggestedReplyAttribute', $infolistSource);
+        // Card label is always "Suggested public reply" — the content changes based on availability
         $this->assertStringContainsString('Suggested public reply', $infolistSource);
-        $this->assertStringContainsString('Reply guidance', $infolistSource);
+        $this->assertStringNotContainsString('Reply guidance', $infolistSource,
+            'Suggested Public Reply card must not show "Reply guidance" label');
+
+        // Empty state view is used when no real suggested reply exists
+        $this->assertStringContainsString('empty_suggested_reply', $infolistSource,
+            'Empty state view entry must exist for missing suggested reply');
 
         // Copy button still uses the copy-specific accessors
         $this->assertStringContainsString('getCopyReplyLabelAttribute', $infolistSource);
@@ -1210,6 +1214,59 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         $this->assertStringNotContainsString("getAttribute('content')", $modelSource);
         $this->assertStringNotContainsString("getAttribute('reply_text')", $modelSource);
         $this->assertStringNotContainsString("getAttribute('body')", $modelSource);
+    }
+
+    public function test_suggested_reply_empty_state_blade_view_exists(): void
+    {
+        $emptyViewPath = resource_path('views/filament/dashboard/resources/review-risk-alerts/empty-suggested-reply.blade.php');
+        $this->assertFileExists($emptyViewPath, 'Empty state blade view for missing suggested reply must exist');
+
+        $viewSource = file_get_contents($emptyViewPath);
+        $this->assertStringContainsString('No Greplio suggested reply', $viewSource,
+            'Empty state must explain that no suggested reply is available');
+        $this->assertStringContainsString('Open Reviews & A.I. Replies', $viewSource,
+            'Empty state must link to Reviews & A.I. Replies page');
+    }
+
+    public function test_copy_reply_accessors_return_empty_when_no_real_suggested_reply(): void
+    {
+        $modelSource = file_get_contents(app_path('Models/ReviewRiskAlert.php'));
+
+        // The copy reply label and text must NOT contain "Copy reply guidance" or triage guidance
+        $this->assertStringNotContainsString('Copy reply guidance', $modelSource,
+            'getCopyReplyLabelAttribute must not return "Copy reply guidance"');
+
+        // The model must still delegate to ReviewResource for real suggested reply
+        $this->assertStringContainsString('ReviewResource::hasSuggestedReply', $modelSource,
+            'Model must use ReviewResource::hasSuggestedReply');
+        $this->assertStringContainsString('ReviewResource::suggestedReplyText', $modelSource,
+            'Model must use ReviewResource::suggestedReplyText');
+    }
+
+    public function test_quick_actions_conditionally_shows_copy_suggested_reply(): void
+    {
+        $quickActionsSource = file_get_contents(resource_path('views/filament/dashboard/resources/review-risk-alerts/quick-actions.blade.php'));
+
+        // The copy reply button must be wrapped in @if($copyReplyText)
+        $this->assertStringContainsString('@if($copyReplyText)', $quickActionsSource,
+            'Quick actions must conditionally show copy reply button');
+
+        // Must still contain the copy button markup (inside the @if)
+        $this->assertStringContainsString('navigator.clipboard.writeText', $quickActionsSource,
+            'Quick actions must have clipboard copy functionality');
+    }
+
+    public function test_infolist_empty_state_is_only_visible_when_no_real_suggested_reply(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+
+        // Empty state entry must be visible only when no real suggested reply exists
+        $this->assertStringContainsString('! $record->getHasSuggestedReplyAttribute()', $infolistSource,
+            'Empty state must be visible only when no real suggested reply exists');
+
+        // The reply display TextEntry must be visible only when real suggested reply exists
+        $this->assertStringContainsString('$record->getHasSuggestedReplyAttribute()', $infolistSource,
+            'Reply TextEntry must be visible only when real suggested reply exists');
     }
 
     private function tenantContext(): array

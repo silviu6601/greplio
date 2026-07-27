@@ -76,15 +76,14 @@ class ReviewRiskAlertInfolist
                 Section::make(__('Suggested Public Reply'))
                     ->schema([
                         TextEntry::make('suggested_reply_display')
-                            ->label(fn (ReviewRiskAlert $record): string => $record->getHasSuggestedReplyAttribute()
-                                ? __('Suggested public reply')
-                                : __('Reply guidance'))
+                            ->label(__('Suggested public reply'))
                             ->state(fn (ReviewRiskAlert $record): string => $record->getSuggestedReplyDisplayAttribute())
                             ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(
                                 '<div class="rounded-lg bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950 ring-1 ring-blue-950/10 dark:bg-blue-400/10 dark:text-blue-400 dark:ring-blue-400/20">'
                                 .nl2br(e($state))
                                 .'</div>'
                             ))
+                            ->visible(fn (ReviewRiskAlert $record): bool => $record->getHasSuggestedReplyAttribute())
                             ->columnSpanFull(),
                         ViewEntry::make('inline_copy_reply')
                             ->hiddenLabel()
@@ -93,6 +92,17 @@ class ReviewRiskAlertInfolist
                                 'copyLabel' => $record->getCopyReplyLabelAttribute(),
                                 'copyText' => $record->getCopyReplyTextAttribute(),
                             ])
+                            ->visible(fn (ReviewRiskAlert $record): bool => $record->getHasSuggestedReplyAttribute())
+                            ->columnSpanFull(),
+                        ViewEntry::make('empty_suggested_reply')
+                            ->hiddenLabel()
+                            ->view('filament.dashboard.resources.review-risk-alerts.empty-suggested-reply')
+                            ->viewData(fn (ReviewRiskAlert $record): array => [
+                                'reviewsUrl' => $record->review_id !== null
+                                    ? ReviewResource::getUrl('view', ['record' => $record->review_id])
+                                    : null,
+                            ])
+                            ->visible(fn (ReviewRiskAlert $record): bool => ! $record->getHasSuggestedReplyAttribute())
                             ->columnSpanFull(),
                     ])
                     ->columns(1)
