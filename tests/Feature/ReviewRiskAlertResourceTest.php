@@ -1103,6 +1103,19 @@ class ReviewRiskAlertResourceTest extends FeatureTest
         $this->assertStringContainsString('navigator.clipboard.writeText', $viewSource, 'Inline button must copy to clipboard');
         $this->assertStringContainsString('$copyText', $viewSource);
         $this->assertStringContainsString('$copyLabel', $viewSource);
+        $this->assertStringContainsString('$reviewsUrl', $viewSource,
+            'Inline copy reply view must support reviewsUrl for secondary link');
+        $this->assertStringContainsString('Reviews & A.I. Replies', $viewSource,
+            'Inline section should show Reviews & A.I. Replies link');
+    }
+
+    public function test_inline_copy_reply_view_receives_reviews_url_from_infolist(): void
+    {
+        $infolistSource = file_get_contents(app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Schemas/ReviewRiskAlertInfolist.php'));
+
+        // The inline_copy_reply ViewEntry must pass reviewsUrl to the blade view
+        $this->assertStringContainsString("'reviewsUrl'", $infolistSource,
+            'Infolist must pass reviewsUrl to inline copy reply view');
     }
 
     public function test_suggested_public_reply_is_after_customer_review(): void

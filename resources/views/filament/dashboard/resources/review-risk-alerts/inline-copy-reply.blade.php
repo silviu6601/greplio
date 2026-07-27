@@ -1,4 +1,11 @@
-<div class="mt-3 flex justify-end">
+<div class="mt-3 flex items-center justify-end gap-3">
+    @if($reviewsUrl ?? null)
+        <a href="{{ $reviewsUrl }}"
+           class="fi-btn relative inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-gray-600 ring-1 ring-gray-950/10 transition hover:bg-gray-50 dark:bg-white/5 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/10">
+            <x-filament::icon icon="heroicon-o-chat-bubble-left-right" class="size-4" />
+            <span>{{ __('Reviews & A.I. Replies') }}</span>
+        </a>
+    @endif
     <button type="button" x-data
             x-on:click="
                 navigator.clipboard.writeText($el.dataset.copyText).then(() => {

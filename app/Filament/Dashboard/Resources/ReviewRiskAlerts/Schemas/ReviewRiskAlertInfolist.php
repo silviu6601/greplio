@@ -91,6 +91,9 @@ class ReviewRiskAlertInfolist
                             ->viewData(fn (ReviewRiskAlert $record): array => [
                                 'copyLabel' => $record->getCopyReplyLabelAttribute(),
                                 'copyText' => $record->getCopyReplyTextAttribute(),
+                                'reviewsUrl' => $record->review_id !== null
+                                    ? ReviewResource::getUrl('view', ['record' => $record->review_id])
+                                    : null,
                             ])
                             ->visible(fn (ReviewRiskAlert $record): bool => $record->getHasSuggestedReplyAttribute())
                             ->columnSpanFull(),
