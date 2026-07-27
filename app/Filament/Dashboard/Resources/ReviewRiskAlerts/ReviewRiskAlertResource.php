@@ -690,7 +690,7 @@ class ReviewRiskAlertResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['location', 'review', 'review.riskAlerts'])
+            ->with(['location', 'review', 'review.riskAlerts', 'review.replyDrafts'])
             ->whereIn('id', function ($sub) {
                 $sub->selectRaw('MAX(id)')
                     ->from('review_risk_alerts')
