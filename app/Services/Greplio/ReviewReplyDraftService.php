@@ -701,6 +701,8 @@ class ReviewReplyDraftService
                 'review_risk_alert_id' => $riskAlert?->id,
                 'status' => $status,
                 'draft_text' => $generation['draft_text'],
+                'original_language_reply_text' => $generationResult->metadata['original_language_reply_text'] ?? null,
+                'review_language_code' => $generationResult->metadata['review_language_code'] ?? null,
                 'generator_slug' => $generationResult->provider,
                 'source' => $generationResult->provider,
                 'tone' => $brandVoice?->tone,
@@ -1585,8 +1587,12 @@ class ReviewReplyDraftService
             $aiReplySettings->approvedPhrases,
         ));
         $language = $languageResolution->replyLanguage;
+        // English is always the default suggested reply language.
+        // Original-language reply is generated separately and stored in original_language_reply_text.
+        $defaultReplyLanguage = 'en';
+        $originalReviewLanguage = $language !== 'en' ? $language : null;
 
-        $reviewUnderstanding = $this->reviewUnderstanding($review, $analysisResult, $detailSupport, $contextAnalysis, $language, $reviewMode);
+        $reviewUnderstanding = $this->reviewUnderstanding($review, $analysisResult, $detailSupport, $contextAnalysis, $defaultReplyLanguage, $reviewMode);
 
         return new ReviewReplyGenerationInput(
             tenantId: (int) $review->tenant_id,
@@ -1648,7 +1654,7 @@ class ReviewReplyDraftService
             aiReasoningEffort: $this->safeText($aiReplySettings->reasoningEffort),
             aiMaxOutputTokens: $aiReplySettings->maxOutputTokens,
             seoMode: $aiReplySettings->seoMode,
-            language: $language,
+            language: $defaultReplyLanguage,
             hasWrittenReview: $hasWrittenReview,
             reviewMode: $reviewMode,
             requiresApproval: $requiresApproval,

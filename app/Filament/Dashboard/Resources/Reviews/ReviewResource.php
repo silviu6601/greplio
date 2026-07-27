@@ -377,6 +377,19 @@ class ReviewResource extends Resource
                             ->placeholder('-')
                             ->columnSpanFull(),
                     ]),
+                Section::make(__('Original Language Reply'))
+                    ->schema([
+                        Textarea::make('original_language_reply_text')
+                            ->label(fn (Review $record): string => __('Suggested Reply — :language', ['language' => self::originalLanguageName($record)]))
+                            ->state(fn (Review $record): string => self::originalLanguageReplyText($record))
+                            ->helperText(__('Reply in the original review language. English reply is the default.'))
+                            ->rows(8)
+                            ->maxLength(2000)
+                            ->disabled()
+                            ->placeholder('-')
+                            ->columnSpanFull(),
+                    ])
+                    ->visible(fn (Review $record): bool => self::hasOriginalLanguageReply($record)),
                 Section::make(__('Status'))
                     ->schema([
                         Placeholder::make('status_reply_status')
@@ -540,6 +553,53 @@ class ReviewResource extends Resource
     public static function hasSuggestedReply(Review $review): bool
     {
         return self::suggestedReplyText($review) !== '-';
+    }
+
+    public static function hasOriginalLanguageReply(Review $review): bool
+    {
+        $draft = self::latestReplyDraft($review);
+
+        return $draft !== null && filled($draft->original_language_reply_text);
+    }
+
+    public static function originalLanguageReplyText(Review $review): string
+    {
+        $draft = self::latestReplyDraft($review);
+
+        if ($draft === null || blank($draft->original_language_reply_text)) {
+            return '-';
+        }
+
+        return (string) $draft->original_language_reply_text;
+    }
+
+    public static function originalLanguageName(Review $review): string
+    {
+        $draft = self::latestReplyDraft($review);
+        $code = $draft?->review_language_code;
+
+        if ($code === null || $code === 'en') {
+            return __('Original language');
+        }
+
+        $names = [
+            'ro' => 'Romana',
+            'es' => 'Espanol',
+            'fr' => 'Francais',
+            'de' => 'Deutsch',
+            'it' => 'Italiano',
+            'pt' => 'Portugues',
+            'nl' => 'Nederlands',
+            'pl' => 'Polski',
+            'tr' => 'Turkce',
+            'el' => 'Ellinika',
+            'ja' => '日本語',
+            'ko' => '한국어',
+            'zh' => '中文',
+            'ar' => 'العربية',
+        ];
+
+        return $names[$code] ?? strtoupper($code);
     }
 
     public static function suggestedReplySourceLabel(Review $review): ?string

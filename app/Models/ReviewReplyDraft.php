@@ -25,6 +25,8 @@ class ReviewReplyDraft extends Model
         'review_risk_alert_id',
         'status',
         'draft_text',
+        'original_language_reply_text',
+        'review_language_code',
         'generator_slug',
         'source',
         'tone',

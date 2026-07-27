@@ -118,6 +118,9 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
 
         $draftText = $this->extractDraftText(is_array($payload) ? $payload : null);
 
+        $originalLanguageReply = $this->extractOriginalLanguageReply(is_array($payload) ? $payload : null, $draftText);
+        $reviewLanguageCode = $this->extractReviewLanguageCode(is_array($payload) ? $payload : null);
+
         if ($draftText === '') {
             $responseShape = $this->responseShapeDiagnostics(is_array($payload) ? $payload : null, $maxOutputTokens, $reasoningEffort);
             $diagnostics = [
@@ -166,6 +169,8 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
                 'reasoning_effort' => $reasoningEffort,
                 'attempts' => max(1, $attemptsUsed),
                 'seo_mode' => $input->seoMode,
+                'original_language_reply_text' => $originalLanguageReply,
+                'review_language_code' => $reviewLanguageCode,
             ],
         );
     }
@@ -200,7 +205,9 @@ class OpenAiReviewReplyGenerator implements ReviewReplyGeneratorInterface
         return <<<PROMPT
 You are Greplio's review reply assistant.
 
-Your job is to write one draft reply from the business owner or manager to a Google review.
+Your job is to write a draft reply from the business owner or manager to a Google review.
+Always write the reply in English.
+If the review is written in a language other than English, also write a second reply in that same language.
 
 Use the business Brand Voice:
 Business type: {$businessType}
@@ -209,8 +216,6 @@ Approved phrases: {$approvedPhrases}
 Forbidden phrases: {$forbiddenPhrases}
 Compliance notes: {$complianceNotes}
 Default apology style: {$defaultApologyStyle}
-
-Write the reply in the same language as the review.
 
 Before writing, silently decide:
 1. What kind of review is this?
@@ -225,7 +230,7 @@ Before writing, silently decide:
 
 3. What is the most natural owner response?
 
-Then write only the reply.
+Then write the reply or replies.
 
 Writing style:
 Sound like a real person responding in the moment.
@@ -250,7 +255,18 @@ This is a draft only. It is never auto-published.
 
 Use normal punctuation. Avoid em dashes and en dashes.
 
-Return only the reply text.
+Return a JSON object with these fields:
+{
+  "review_language_code": "en" or the ISO 639-1 code of the review language,
+  "review_language_name": "English" or the name of the review language,
+  "english_reply": "the reply in English (always required)",
+  "original_language_reply": "the reply in the review language, or null if the review is in English",
+  "original_language_reply_needed": true or false
+}
+
+For English reviews, set original_language_reply to null and original_language_reply_needed to false.
+For non-English reviews, both english_reply and original_language_reply are required.
+Do not include any text outside the JSON.
 PROMPT;
     }
 
@@ -347,6 +363,14 @@ USER;
      */
     private function extractDraftText(?array $payload): string
     {
+        // Try JSON extraction first (dual-language prompt format)
+        $text = $this->extractTextFromPayload($payload);
+        $parsed = $this->parseJsonReply($text);
+        if ($parsed !== null && isset($parsed['english_reply']) && is_string($parsed['english_reply']) && trim($parsed['english_reply']) !== '') {
+            return trim($parsed['english_reply']);
+        }
+
+        // Fall back to existing plain-text extraction
         $outputText = data_get($payload, 'output_text');
 
         if (is_string($outputText) && trim($outputText) !== '') {
@@ -693,5 +717,124 @@ USER;
         }
 
         usleep($delayMs * 1000);
+    }
+
+    /**
+     * Try to parse the response text as JSON to extract dual-language reply data.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function parseJsonReply(string $text): ?array
+    {
+        $text = trim($text);
+        if ($text === '') {
+            return null;
+        }
+
+        // Try extracting JSON from markdown code blocks first
+        if (preg_match('/```(?:json)?\s*\n?(.*?)\n?```/s', $text, $matches)) {
+            $decoded = json_decode(trim($matches[1]), true);
+            if (is_array($decoded) && isset($decoded['english_reply'])) {
+                return $decoded;
+            }
+        }
+
+        // Try direct JSON parse
+        $decoded = json_decode($text, true);
+        if (is_array($decoded) && isset($decoded['english_reply'])) {
+            return $decoded;
+        }
+
+        // Try extracting JSON from markdown code blocks or wrapped text
+        if (preg_match('/\{[^}]*"english_reply"[^}]*\}/s', $text, $matches)) {
+            $decoded = json_decode($matches[0], true);
+            if (is_array($decoded) && isset($decoded['english_reply'])) {
+                return $decoded;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Extract the original-language reply from the AI response JSON.
+     */
+    private function extractOriginalLanguageReply(?array $payload, string $englishDraftText): ?string
+    {
+        $text = $this->extractTextFromPayload($payload);
+        $parsed = $this->parseJsonReply($text);
+        if ($parsed === null) {
+            return null;
+        }
+
+        $reply = $parsed['original_language_reply'] ?? null;
+        if (! is_string($reply) || trim($reply) === '') {
+            return null;
+        }
+
+        $reply = trim($reply);
+
+        // Do not return if identical to English reply
+        if (mb_strtolower($reply) === mb_strtolower($englishDraftText)) {
+            return null;
+        }
+
+        return $reply;
+    }
+
+    /**
+     * Extract the review language code from the AI response JSON.
+     */
+    private function extractReviewLanguageCode(?array $payload): ?string
+    {
+        $text = $this->extractTextFromPayload($payload);
+        $parsed = $this->parseJsonReply($text);
+        if ($parsed === null) {
+            return null;
+        }
+
+        $code = $parsed['review_language_code'] ?? null;
+        if (! is_string($code) || trim($code) === '' || mb_strlen(trim($code)) > 10) {
+            return null;
+        }
+
+        return mb_strtolower(trim($code));
+    }
+
+    /**
+     * Extract the raw text content from the AI response payload.
+     */
+    private function extractTextFromPayload(?array $payload): string
+    {
+        $outputText = data_get($payload, 'output_text');
+        if (is_string($outputText) && trim($outputText) !== '') {
+            return trim($outputText);
+        }
+
+        $contentText = data_get($payload, 'output.0.content.0.text');
+        if (is_string($contentText) && trim($contentText) !== '') {
+            return trim($contentText);
+        }
+
+        foreach ((array) data_get($payload, 'output', []) as $output) {
+            foreach ((array) data_get($output, 'content', []) as $content) {
+                $text = $this->extractContentText($content);
+                if ($text !== '') {
+                    return $text;
+                }
+            }
+
+            $messageContent = data_get($output, 'message.content');
+            if (is_string($messageContent) && trim($messageContent) !== '') {
+                return trim($messageContent);
+            }
+        }
+
+        $chatCompletionText = data_get($payload, 'choices.0.message.content');
+        if (is_string($chatCompletionText) && trim($chatCompletionText) !== '') {
+            return trim($chatCompletionText);
+        }
+
+        return '';
     }
 }
