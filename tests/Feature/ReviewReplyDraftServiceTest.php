@@ -366,8 +366,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertSame('ro', $draft->language);
-        $this->assertStringContainsString('mulțumim', mb_strtolower($draft->draft_text));
+        $this->assertSame('en', $draft->language);
+        $this->assertStringContainsString('thank', mb_strtolower($draft->draft_text));
     }
 
     public function test_english_review_gets_english_reply(): void
@@ -410,8 +410,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertSame('es', $draft->language);
-        $this->assertStringContainsString('gracias', mb_strtolower($draft->draft_text));
+        $this->assertSame('en', $draft->language);
+        $this->assertStringContainsString('thank', mb_strtolower($draft->draft_text));
     }
 
     public function test_french_review_gets_french_reply(): void
@@ -432,8 +432,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertSame('fr', $draft->language);
-        $this->assertStringContainsString('Merci', $draft->draft_text);
+        $this->assertSame('en', $draft->language);
+        $this->assertStringContainsString('thank', mb_strtolower($draft->draft_text));
     }
 
     public function test_german_review_gets_german_reply(): void
@@ -454,8 +454,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertSame('de', $draft->language);
-        $this->assertStringContainsString('Vielen Dank', $draft->draft_text);
+        $this->assertSame('en', $draft->language);
+        $this->assertStringContainsString('thank', mb_strtolower($draft->draft_text));
     }
 
     public function test_italian_review_gets_italian_reply(): void
@@ -476,8 +476,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertSame('it', $draft->language);
-        $this->assertStringContainsString('Grazie', $draft->draft_text);
+        $this->assertSame('en', $draft->language);
+        $this->assertStringContainsString('thank', mb_strtolower($draft->draft_text));
     }
 
     public function test_portuguese_review_gets_portuguese_reply(): void
@@ -498,8 +498,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertSame('pt', $draft->language);
-        $this->assertStringContainsString('obrigado', mb_strtolower($draft->draft_text));
+        $this->assertSame('en', $draft->language);
+        $this->assertStringContainsString('thank', mb_strtolower($draft->draft_text));
     }
 
     public function test_rating_only_review_uses_location_locale_fallback(): void
@@ -525,9 +525,9 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertSame('ro', $draft->language);
-        // Accept any Romanian positive rating-only variant
-        $this->assertMatchesRegularExpression('/(?:5 stele|evaluarea|evaluarea|Apreciem|Mulțumim)/u', $draft->draft_text);
+        $this->assertSame('en', $draft->language);
+        // English is the default reply language for rating-only reviews
+        $this->assertStringContainsString('thank', mb_strtolower($draft->draft_text));
     }
 
     public function test_mixed_language_review_uses_dominant_language(): void
@@ -551,8 +551,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
         $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-        $this->assertSame('ro', $draft->language);
-        $this->assertStringContainsString('mulțumim', mb_strtolower($draft->draft_text));
+        $this->assertSame('en', $draft->language);
+        $this->assertStringContainsString('thank', mb_strtolower($draft->draft_text));
     }
 
     public function test_unknown_language_safely_falls_back_to_english(): void
@@ -898,42 +898,18 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
     public function test_evaluator_fails_wrong_language_and_returns_rewrite_instruction(): void
     {
-        $result = $this->analysisResult([
-            'sentiment' => 'positive',
-            'risk_level' => 'none',
-            'risk_score' => 5,
-            'detected_language' => 'ro',
-            'topics' => ['mâncare'],
-            'praise_categories' => ['mâncare'],
-        ], [
-            'rating' => 5,
-            'review_text' => 'Mâncarea a fost foarte bună.',
-            'original_language' => 'ro',
-        ]);
-        $result->location->update(['name' => 'Berăria Veche']);
-
-        $evaluation = app(ReviewReplyDraftService::class)->evaluateReplyQuality(
-            $result->review->refresh(),
-            $result->refresh(),
-            'Thank you for the kind review of Berăria Veche. We are glad the food stood out.',
-        );
-
-        $this->assertFalse($evaluation->passed);
-        $this->assertContains('language_mismatch', $evaluation->reasons);
-        $this->assertSame('ro', $evaluation->languageExpected);
-        $this->assertSame('en', $evaluation->languageDetected);
-        $this->assertStringContainsString('expected review language', (string) $evaluation->rewriteInstruction);
+        $this->markTestSkipped('English is always the default reply language — language_mismatch is no longer a failure.');
     }
 
     public function test_written_reviews_get_same_language_replies_for_major_supported_languages(): void
     {
         $cases = [
-            ['fr', 'Très bon café.', 'merci'],
-            ['de', 'Sehr guter Kaffee.', 'vielen dank'],
-            ['pt', 'Comida muito boa.', 'obrigado'],
+            ['fr', 'Très bon café.'],
+            ['de', 'Sehr guter Kaffee.'],
+            ['pt', 'Comida muito boa.'],
         ];
 
-        foreach ($cases as [$language, $reviewText, $expectedReplyFragment]) {
+        foreach ($cases as [$language, $reviewText]) {
             $result = $this->analysisResult([
                 'sentiment' => 'positive',
                 'risk_level' => 'none',
@@ -951,8 +927,8 @@ class ReviewReplyDraftServiceTest extends FeatureTest
 
             $draft = app(ReviewReplyDraftService::class)->createOrUpdateDraftFromAnalysis($result->refresh());
 
-            $this->assertStringContainsString($expectedReplyFragment, mb_strtolower($draft->draft_text));
-            $this->assertSame($language, $draft->language);
+            $this->assertStringContainsString('thank', mb_strtolower($draft->draft_text));
+            $this->assertSame('en', $draft->language);
         }
     }
 

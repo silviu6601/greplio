@@ -111,7 +111,7 @@ class ReviewResource extends Resource
                         ? self::suggestedReplyText($record)
                         : __('-'))
                     ->state(fn (Review $record): string => self::suggestedReplyText($record))
-                    ->formatStateUsing(fn (string $state): HtmlString => self::tableTextPreview($state, $state === '-'))
+                    ->formatStateUsing(fn (Review $record, string $state): HtmlString => self::tableTextPreviewWithLanguageBadge($record, $state, $state === '-'))
                     ->wrap()
                     ->lineClamp(2)
                     ->width('30rem'),
@@ -343,6 +343,7 @@ class ReviewResource extends Resource
             ->extraModalFooterActions([
                 self::editSuggestedReplyAction('editSuggestedReplyFromDetails'),
                 self::copySuggestedReplyAction('copySuggestedReplyFromDetails')->hiddenLabel(),
+                self::copyOriginalLanguageReplyAction('copyOriginalLanguageReplyFromDetails')->hiddenLabel(),
                 self::openOriginalReviewAction('openOriginalReviewFromDetails')->hiddenLabel(),
             ])
             ->schema([
@@ -517,6 +518,24 @@ class ReviewResource extends Resource
             });
     }
 
+    public static function copyOriginalLanguageReplyAction(string $name = 'copyOriginalLanguageReply'): Action
+    {
+        return Action::make($name)
+            ->label(fn (Review $record): string => __('Copy :language reply', ['language' => self::originalLanguageName($record)]))
+            ->icon('heroicon-o-clipboard-document')
+            ->tooltip(__('Copy the original-language suggested reply.'))
+            ->visible(fn (Review $record): bool => self::hasOriginalLanguageReply($record))
+            ->extraAttributes(fn (Review $record): array => [
+                'x-on:click' => self::copyOriginalLanguageReplyBrowserHandler($record),
+            ])
+            ->action(function (): void {
+                Notification::make()
+                    ->title(__('Original-language reply copied.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
     public static function openOriginalReviewAction(string $name = 'openOriginalReview'): Action
     {
         return Action::make($name)
@@ -583,16 +602,16 @@ class ReviewResource extends Resource
         }
 
         $names = [
-            'ro' => 'Romana',
-            'es' => 'Espanol',
-            'fr' => 'Francais',
+            'ro' => 'Română',
+            'es' => 'Español',
+            'fr' => 'Français',
             'de' => 'Deutsch',
             'it' => 'Italiano',
-            'pt' => 'Portugues',
+            'pt' => 'Português',
             'nl' => 'Nederlands',
             'pl' => 'Polski',
-            'tr' => 'Turkce',
-            'el' => 'Ellinika',
+            'tr' => 'Türkçe',
+            'el' => 'Ελληνικά',
             'ja' => '日本語',
             'ko' => '한국어',
             'zh' => '中文',
@@ -622,6 +641,20 @@ class ReviewResource extends Resource
         }
 
         return new HtmlString('<div class="line-clamp-2 max-w-[30rem] min-h-[3.5rem] whitespace-normal break-words text-sm leading-5">'.e(self::previewText($state)).'</div>');
+    }
+
+    public static function tableTextPreviewWithLanguageBadge(Review $review, string $state, bool $isEmpty = false): HtmlString
+    {
+        $html = self::tableTextPreview($state, $isEmpty)->toHtml();
+
+        if (! $isEmpty && $state !== '-' && self::hasOriginalLanguageReply($review)) {
+            $langName = e(self::originalLanguageName($review));
+            $badge = '<div class="mt-1"><span class="fi-badge fi-color-gray inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium text-gray-600 ring-1 ring-gray-950/10 dark:text-gray-400 dark:ring-white/10">'.e(__('Original reply available')).': '.$langName.'</span></div>';
+            // Insert badge before closing div
+            $html = str_replace('</div>', $badge.'</div>', $html);
+        }
+
+        return new HtmlString($html);
     }
 
     public static function replyStatusLabel(Review $review): string
@@ -920,6 +953,37 @@ class ReviewResource extends Resource
     {
         return '(async () => {
             const text = '.Js::from(self::suggestedReplyText($review)).';
+            const fallbackCopy = () => {
+                const textarea = document.createElement("textarea");
+                textarea.value = text || "";
+                textarea.setAttribute("readonly", "readonly");
+                textarea.style.position = "fixed";
+                textarea.style.opacity = "0";
+                textarea.style.pointerEvents = "none";
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                document.execCommand("copy");
+                textarea.remove();
+            };
+
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text || "");
+                    return;
+                }
+
+                fallbackCopy();
+            } catch (error) {
+                fallbackCopy();
+            }
+        })()';
+    }
+
+    private static function copyOriginalLanguageReplyBrowserHandler(Review $review): string
+    {
+        return '(async () => {
+            const text = '.Js::from(self::originalLanguageReplyText($review)).';
             const fallbackCopy = () => {
                 const textarea = document.createElement("textarea");
                 textarea.value = text || "";
