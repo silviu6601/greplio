@@ -52,6 +52,8 @@ class GreplioExportReviewRepliesCommand extends Command
         'original_language_suggested_reply',
         'review_language_code',
         'original_language_reply_available',
+        'original_language_name',
+        'original_language_reply_fallback_reason',
         'provider_attempted',
         'provider_succeeded',
         'provider_name',
@@ -355,6 +357,8 @@ class GreplioExportReviewRepliesCommand extends Command
             'original_language_suggested_reply' => $draft?->original_language_reply_text,
             'review_language_code' => $draft?->review_language_code,
             'original_language_reply_available' => filled($draft?->original_language_reply_text),
+            'original_language_name' => $this->languageDisplayName($draft?->review_language_code),
+            'original_language_reply_fallback_reason' => data_get($metadata, 'original_language_reply_fallback_reason'),
             'provider_attempted' => (bool) data_get($metadata, 'provider_attempted', false),
             'provider_succeeded' => (bool) data_get($metadata, 'provider_succeeded', false),
             'provider_name' => data_get($metadata, 'provider', $draft?->generator_slug),
@@ -560,5 +564,31 @@ class GreplioExportReviewRepliesCommand extends Command
         $hasAnyAspects = (bool) ($metadata['review_aspects_present'] ?? false);
 
         return $hasAnyAspects ? 'unknown' : 'rating_only_no_aspects';
+    }
+
+    private function languageDisplayName(?string $code): ?string
+    {
+        if ($code === null || $code === 'en') {
+            return null;
+        }
+
+        $names = [
+            'ro' => 'Română',
+            'es' => 'Español',
+            'fr' => 'Français',
+            'de' => 'Deutsch',
+            'it' => 'Italiano',
+            'pt' => 'Português',
+            'nl' => 'Nederlands',
+            'pl' => 'Polski',
+            'tr' => 'Türkçe',
+            'el' => 'Ελληνικά',
+            'ja' => '日本語',
+            'ko' => '한국어',
+            'zh' => '中文',
+            'ar' => 'العربية',
+        ];
+
+        return $names[$code] ?? strtoupper($code);
     }
 }

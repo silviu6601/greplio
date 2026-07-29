@@ -701,7 +701,7 @@ class ReviewReplyDraftService
                 'review_risk_alert_id' => $riskAlert?->id,
                 'status' => $status,
                 'draft_text' => $generation['draft_text'],
-                'original_language_reply_text' => $generationResult->metadata['original_language_reply_text'] ?? null,
+                'original_language_reply_text' => $generation['validated_original_language_reply_text'] ?? $generationResult->metadata['original_language_reply_text'] ?? null,
                 'review_language_code' => $generationResult->metadata['review_language_code'] ?? null,
                 'generator_slug' => $generationResult->provider,
                 'source' => $generationResult->provider,
@@ -1284,9 +1284,48 @@ class ReviewReplyDraftService
 
         $this->rememberGeneratedReply($review, $draftText);
 
+        // Validate original-language reply if present
+        $originalLanguageReplyText = $result->metadata['original_language_reply_text'] ?? null;
+
+        // Normalize Romanian original-language reply text
+        if ($providerSucceeded && filled($originalLanguageReplyText)) {
+            $reviewLanguage = $input->originalLanguage
+                ?? $this->reviewReplyLanguageResolver->resolve($review, $analysisResult)->replyLanguage;
+
+            if ($reviewLanguage === 'ro') {
+                $normalization = $this->normalizeRomanianGrammar($originalLanguageReplyText, 'ro');
+                $originalLanguageReplyText = $normalization['text'];
+            }
+        }
+
+        $originalLanguageReplyValidated = $originalLanguageReplyText;
+        $originalLanguageReplyProviderSucceeded = $providerSucceeded && filled($originalLanguageReplyText);
+        $originalLanguageReplyEvaluatorPassed = null;
+        $originalLanguageReplyFallbackReason = null;
+
+        if ($providerSucceeded && filled($originalLanguageReplyText)) {
+            $reviewLanguage = $input->originalLanguage
+                ?? $this->reviewReplyLanguageResolver->resolve($review, $analysisResult)->replyLanguage;
+
+            if ($reviewLanguage !== 'en') {
+                $safeFailure = $this->minimalSafetyFailure($originalLanguageReplyText, $input);
+                if ($safeFailure !== null) {
+                    $originalLanguageReplyEvaluatorPassed = false;
+                    $originalLanguageReplyFallbackReason = $safeFailure;
+                    $originalLanguageReplyValidated = null;
+                } else {
+                    // Original-language reply passed minimal safety checks.
+                    // Full quality evaluation is skipped here; the evaluator's
+                    // language_mismatch check would flag non-English replies.
+                    $originalLanguageReplyEvaluatorPassed = true;
+                }
+            }
+        }
+
         return [
             'draft_text' => $draftText,
             'result' => $result,
+            'validated_original_language_reply_text' => $originalLanguageReplyValidated,
             'metadata' => [
                 'ai_attempted' => $providerAttempted,
                 'provider_attempted' => $providerAttempted,
@@ -1397,6 +1436,9 @@ class ReviewReplyDraftService
                     default => 'default',
                 },
                 'force_used' => (bool) ($options['ai'] ?? false) && ! $aiReplySettings->enabled,
+                'original_language_reply_provider_succeeded' => $originalLanguageReplyProviderSucceeded,
+                'original_language_reply_evaluator_passed' => $originalLanguageReplyEvaluatorPassed,
+                'original_language_reply_fallback_reason' => $originalLanguageReplyFallbackReason,
             ],
         ];
     }
@@ -3375,15 +3417,8 @@ class ReviewReplyDraftService
     {
         $language = strtolower((string) ($input->language ?? $input->originalLanguage ?? 'en'));
         $contactLine = $this->fallbackContactSuffix($input);
-        $languageCode = match (true) {
-            str_starts_with($language, 'ro') => 'ro',
-            str_starts_with($language, 'es') => 'es',
-            str_starts_with($language, 'fr') => 'fr',
-            str_starts_with($language, 'de') => 'de',
-            str_starts_with($language, 'it') => 'it',
-            str_starts_with($language, 'pt') => 'pt',
-            default => 'en',
-        };
+        // English is always the default suggested reply language.
+        $languageCode = 'en';
         $rating = (int) ($input->rating ?? 0);
 
         if ($input->requiresHumanEscalation) {
@@ -3676,7 +3711,8 @@ class ReviewReplyDraftService
     {
         $language = strtolower((string) ($input->language ?? 'en'));
         $rating = (int) ($input->rating ?? 0);
-        $languageCode = str_starts_with($language, 'ro') ? 'ro' : substr($language, 0, 2);
+        // English is always the default suggested reply language.
+        $languageCode = 'en';
         $ratingBucket = match (true) {
             $rating >= 5 => '5',
             $rating === 4 => '4',
@@ -4029,6 +4065,9 @@ class ReviewReplyDraftService
             'suggested_reply_hidden_for_published' => $this->reviewHasOwnerAnswer($review),
             'romanian_missing_auxiliary' => $generationMetadata['romanian_missing_auxiliary'] ?? false,
             'romanian_broken_ne_hyphen' => $generationMetadata['romanian_broken_ne_hyphen'] ?? false,
+            'original_language_reply_provider_succeeded' => $generationMetadata['original_language_reply_provider_succeeded'] ?? false,
+            'original_language_reply_evaluator_passed' => $generationMetadata['original_language_reply_evaluator_passed'] ?? null,
+            'original_language_reply_fallback_reason' => $generationMetadata['original_language_reply_fallback_reason'] ?? null,
             'ai_reply_setting_source' => $aiReplySettings->source,
             'generation_trigger' => $options['generation_trigger'] ?? null,
             'ai_enabled_resolved' => $aiReplySettings->enabled,

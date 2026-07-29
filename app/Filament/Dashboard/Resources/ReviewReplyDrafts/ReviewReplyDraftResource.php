@@ -103,14 +103,25 @@ class ReviewReplyDraftResource extends Resource
                         default => 'gray',
                     })
                     ->toggleable(isToggledHiddenByDefault: false),
+                TextColumn::make('original_language_reply_available')
+                    ->label(__('Original Reply'))
+                    ->badge()
+                    ->color(fn (ReviewReplyDraft $record): string => 'info')
+                    ->state(fn (ReviewReplyDraft $record): string => filled($record->original_language_reply_text)
+                         ? self::originalLanguageDisplayName($record->review_language_code)
+                         : '')
+                    ->tooltip(fn (ReviewReplyDraft $record): string => filled($record->original_language_reply_text)
+                         ? __('Original-language reply available: :lang', ['lang' => self::originalLanguageDisplayName($record->review_language_code)])
+                         : '')
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('draft_text')
                     ->label(__('Suggested Reply'))
                     ->tooltip(fn (ReviewReplyDraft $record): string => filled($record->draft_text)
-                        ? str((string) $record->draft_text)->limit(300)->toString()
-                        : __('No suggested reply available yet.'))
+                          ? str((string) $record->draft_text)->limit(300)->toString()
+                          : __('No suggested reply available yet.'))
                     ->state(fn (ReviewReplyDraft $record): string => $record->isGooglePublished()
-                         ? __('[Greplio suggestion] ').(string) ($record->draft_text ?: '')
-                         : (filled($record->draft_text) ? (string) $record->draft_text : ''))
+                          ? __('[Greplio suggestion] ').(string) ($record->draft_text ?: '')
+                          : (filled($record->draft_text) ? (string) $record->draft_text : ''))
                     ->limit(100)
                     ->searchable(),
                 TextColumn::make('generation_source_label')
@@ -628,6 +639,32 @@ class ReviewReplyDraftResource extends Resource
     private static function latestDraftText(ReviewReplyDraft $record): string
     {
         return (string) self::latestDraft($record)->draft_text;
+    }
+
+    private static function originalLanguageDisplayName(?string $code): string
+    {
+        if ($code === null || $code === 'en') {
+            return '';
+        }
+
+        $names = [
+            'ro' => 'Română',
+            'es' => 'Español',
+            'fr' => 'Français',
+            'de' => 'Deutsch',
+            'it' => 'Italiano',
+            'pt' => 'Português',
+            'nl' => 'Nederlands',
+            'pl' => 'Polski',
+            'tr' => 'Türkçe',
+            'el' => 'Ελληνικά',
+            'ja' => '日本語',
+            'ko' => '한국어',
+            'zh' => '中文',
+            'ar' => 'العربية',
+        ];
+
+        return $names[$code] ?? strtoupper($code);
     }
 
     /**

@@ -278,7 +278,7 @@ PROMPT;
 
         $reviewerName = filled($input->reviewerName) ? $input->reviewerName : '(unknown)';
         $rating = $input->rating !== null ? (string) $input->rating : 'N/A';
-        $reviewLanguage = filled($input->language) ? $input->language : 'the original language of the review';
+        $reviewLanguage = filled($input->originalLanguage) ? $input->originalLanguage : 'the original language of the review';
         $reviewText = $input->textUsedForReply ?: ($input->reviewText ?: '(rating only)');
         // Low-information rating-only reviews: no text for grounding.
         // Aspect labels without written review text cause the AI to invent details.
