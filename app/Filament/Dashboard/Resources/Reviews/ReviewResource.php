@@ -382,7 +382,7 @@ class ReviewResource extends Resource
                     ->schema([
                         Textarea::make('original_language_reply_text')
                             ->label(fn (Review $record): string => __('Suggested Reply — :language', ['language' => self::originalLanguageName($record)]))
-                            ->formatStateUsing(fn (?string $state, Review $record): string => self::originalLanguageReplyText($record))
+                            ->afterStateHydrated(fn (Textarea $component, Review $record) => $component->state(self::originalLanguageReplyText($record)))
                             ->helperText(__('Reply in the original review language. English reply is the default.'))
                             ->rows(8)
                             ->maxLength(2000)
