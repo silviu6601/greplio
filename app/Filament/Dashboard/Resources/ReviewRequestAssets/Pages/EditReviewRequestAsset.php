@@ -25,6 +25,8 @@ class EditReviewRequestAsset extends EditRecord
     {
         LocationScopedDashboardResource::locations()->findOrFail($data['location_id']);
 
+        $data['review_link_source'] = filled($data['review_link_source_label'] ?? null) ? 'auto' : 'manual';
+
         return app(ReviewRequestAssetService::class)->updateAsset(Filament::getTenant(), $record, $data);
     }
 }

@@ -9,20 +9,26 @@ use App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages\CreateReviewReque
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages\EditReviewRequestAsset;
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages\ListReviewRequestAssets;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
+use App\Models\Location;
 use App\Models\ReviewRequestAsset;
+use App\Services\Greplio\ReviewRequestAssetService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Barryvdh\DomPDF\Facade\Pdf;
+use chillerlan\QRCode\QRCode;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -58,10 +64,33 @@ class ReviewRequestAssetResource extends Resource
                                     ->helperText(__('Choose the location customers should review.'))
                                     ->options(fn () => LocationScopedDashboardResource::locationOptions())
                                     ->required()
-                                    ->searchable(),
+                                    ->searchable()
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(function (?string $state, Set $set, Get $get): void {
+                                        if (! filled($state)) {
+                                            $set('review_link', null);
+                                            $set('review_link_source_label', null);
+
+                                            return;
+                                        }
+
+                                        $location = Location::query()->find($state);
+
+                                        if ($location === null) {
+                                            return;
+                                        }
+
+                                        $resolved = app(ReviewRequestAssetService::class)
+                                            ->resolveReviewLinkForLocation($location);
+
+                                        if (filled($resolved['url']) && ! filled($get('review_link'))) {
+                                            $set('review_link', $resolved['url']);
+                                            $set('review_link_source_label', $resolved['source_label'] ?? null);
+                                        }
+                                    }),
                                 Select::make('asset_type')
                                     ->label(__('Asset Type'))
-                                    ->helperText(__('Creates printable signs or cards for honest feedback. No email or SMS setup required.'))
+                                    ->helperText(__('QR tracks scans in Greplio, then redirects customers to your review link.'))
                                     ->options(ReviewRequestAssetType::options())
                                     ->default(ReviewRequestAssetType::FRONT_DESK_SIGN)
                                     ->required(),
@@ -73,14 +102,22 @@ class ReviewRequestAssetResource extends Resource
                                 Toggle::make('is_default')
                                     ->label(__('Default Asset'))
                                     ->helperText(__('Use this as the main review link for the selected location.')),
+                                Placeholder::make('review_link_source_label')
+                                    ->label(__('Review link source'))
+                                    ->content(fn (Get $get): ?string => $get('review_link_source_label'))
+                                    ->visible(fn (Get $get): bool => filled($get('review_link_source_label'))),
                                 TextInput::make('review_link')
                                     ->label(__('Review Link'))
-                                    ->helperText(__('Paste the public review link customers should open after scanning the QR code.'))
+                                    ->helperText(__('Auto-filled from location when possible. The QR tracks scans, then redirects customers here.'))
                                     ->placeholder(__('https://g.page/r/.../review'))
                                     ->url()
                                     ->required()
                                     ->maxLength(2048)
                                     ->columnSpanFull(),
+                                Placeholder::make('scan_url_preview')
+                                    ->label(__('Scan URL'))
+                                    ->content(fn (?ReviewRequestAsset $record): ?string => $record?->scan_url)
+                                    ->visible(fn (?ReviewRequestAsset $record): bool => $record !== null && filled($record->public_key)),
                                 Textarea::make('custom_message')
                                     ->label(__('Message'))
                                     ->helperText(__('Ask for honest feedback. Do not ask only for 5-star reviews or offer rewards.'))
@@ -115,6 +152,14 @@ class ReviewRequestAssetResource extends Resource
                     ->label(__('Review Link'))
                     ->limit(60)
                     ->searchable(),
+                TextColumn::make('scan_count')
+                    ->label(__('Scans'))
+                    ->sortable(),
+                TextColumn::make('last_scanned_at')
+                    ->label(__('Last Scanned'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable()
+                    ->placeholder(__('Never')),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
@@ -148,7 +193,7 @@ class ReviewRequestAssetResource extends Resource
                         $payload = json_decode($record->qr_payload ?? '{}', true) ?: [];
                         $pdf = Pdf::loadView('greplio.review-request-assets.printable', [
                             'asset' => $record,
-                            'qrDataUri' => $payload['svg_data_uri'] ?? null,
+                            'qrDataUri' => $payload['svg_data_uri'] ?? (new QRCode)->render($record->scan_url ?? $record->review_link),
                         ]);
                         $filename = Str::slug($record->location->name.' '.$record->asset_type).'.pdf';
 
@@ -172,7 +217,7 @@ class ReviewRequestAssetResource extends Resource
             ])
             ->defaultSort('updated_at', 'desc')
             ->emptyStateHeading(__('No QR review assets yet'))
-            ->emptyStateDescription(__('QR assets give customers a simple scan-to-review link for one location. Add a location and safe review link first, then create a front-desk sign, card, or similar asset to download.'));
+            ->emptyStateDescription(__('QR assets track scans and redirect customers to your review link. Add a location first, then create a front-desk sign, card, or similar asset to download.'));
     }
 
     public static function getPages(): array

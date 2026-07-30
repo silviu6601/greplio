@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\Greplio\AdvancedMonitoringJsonController;
+use App\Http\Controllers\Greplio\ReviewRequestAssetScanController;
 use App\Http\Controllers\Greplio\ReviewRequestCampaignLeadImportController;
 use App\Http\Controllers\Greplio\ReviewRequestOptOutController;
 use App\Http\Controllers\Greplio\ReviewRequestTwilioStopWebhookController;
@@ -42,6 +43,9 @@ Route::get('/', function () {
 
 Route::get('/review-requests/opt-out/{token}', ReviewRequestOptOutController::class)
     ->name('review-requests.opt-out');
+
+Route::get('/r/{publicKey}', ReviewRequestAssetScanController::class)
+    ->name('review-request-asset.scan');
 
 Route::post('/webhooks/twilio/review-requests/stop', ReviewRequestTwilioStopWebhookController::class)
     ->withoutMiddleware([VerifyCsrfToken::class])

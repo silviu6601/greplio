@@ -17,6 +17,8 @@ class CreateReviewRequestAsset extends CreateRecord
     {
         $location = LocationScopedDashboardResource::locations()->findOrFail($data['location_id']);
 
+        $data['review_link_source'] = filled($data['review_link_source_label'] ?? null) ? 'auto' : 'manual';
+
         return app(ReviewRequestAssetService::class)->createForLocation(Filament::getTenant(), $location, $data);
     }
 }

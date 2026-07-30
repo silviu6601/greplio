@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class ReviewRequestAsset extends Model
 {
@@ -28,6 +29,9 @@ class ReviewRequestAsset extends Model
         'qr_format',
         'qr_payload',
         'metadata',
+        'public_key',
+        'scan_count',
+        'last_scanned_at',
     ];
 
     protected $attributes = [
@@ -36,6 +40,7 @@ class ReviewRequestAsset extends Model
         'is_default' => false,
         'custom_message' => self::SAFE_DEFAULT_MESSAGE,
         'qr_format' => 'svg',
+        'scan_count' => 0,
     ];
 
     protected function casts(): array
@@ -43,11 +48,19 @@ class ReviewRequestAsset extends Model
         return [
             'is_default' => 'boolean',
             'metadata' => 'array',
+            'scan_count' => 'integer',
+            'last_scanned_at' => 'datetime',
         ];
     }
 
     protected static function booted(): void
     {
+        static::creating(function (ReviewRequestAsset $reviewRequestAsset) {
+            if (empty($reviewRequestAsset->public_key)) {
+                $reviewRequestAsset->public_key = (string) Str::uuid();
+            }
+        });
+
         static::saving(function (ReviewRequestAsset $reviewRequestAsset) {
             if ($reviewRequestAsset->location_id !== null) {
                 $location = Location::query()->find($reviewRequestAsset->location_id);
@@ -57,6 +70,44 @@ class ReviewRequestAsset extends Model
                 }
             }
         });
+    }
+
+    public function getScanUrlAttribute(): string
+    {
+        return url('/r/'.$this->public_key);
+    }
+
+    public static function isValidReviewLink(?string $url): bool
+    {
+        if (! filled($url)) {
+            return false;
+        }
+
+        $url = trim((string) $url);
+
+        if (! filter_var($url, FILTER_VALIDATE_URL)) {
+            return false;
+        }
+
+        $scheme = parse_url($url, PHP_URL_SCHEME);
+
+        if (! in_array($scheme, ['http', 'https'], true)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public function recordScan(): void
+    {
+        $this->increment('scan_count');
+        $this->update(['last_scanned_at' => now()]);
+    }
+
+    public function isScannable(): bool
+    {
+        return $this->status === ReviewRequestAssetStatus::ACTIVE
+            && static::isValidReviewLink($this->review_link);
     }
 
     public function tenant(): BelongsTo

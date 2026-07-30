@@ -13,6 +13,24 @@ use Illuminate\Support\Str;
 
 class ReviewRequestAssetService
 {
+    public function __construct(
+        private ReviewRequestReviewLinkResolver $reviewLinkResolver,
+    ) {}
+
+    /**
+     * @return array{url: ?string, source: ?string, source_label: ?string}
+     */
+    public function resolveReviewLinkForLocation(Location $location): array
+    {
+        $resolved = $this->reviewLinkResolver->resolveBestGoogleReviewUrl($location);
+
+        return [
+            'url' => $resolved['url'],
+            'source' => $resolved['source'],
+            'source_label' => $resolved['source_label'],
+        ];
+    }
+
     /**
      * @param  array<string, mixed>  $data
      *
@@ -48,7 +66,7 @@ class ReviewRequestAssetService
                 'is_default',
                 'review_link',
                 'custom_message',
-            ]), $data));
+            ]), $data), $asset->public_key);
 
             $this->deactivateExistingDefaultIfNeeded($data, $asset);
             $asset->update($data);
@@ -78,8 +96,22 @@ class ReviewRequestAssetService
     public function qrPayload(string $reviewLink): string
     {
         return json_encode([
+            'target_type' => 'tracked_redirect',
+            'scan_url' => null,
             'review_link' => $reviewLink,
-            'svg_data_uri' => (new QRCode)->render($reviewLink),
+            'svg_data_uri' => null,
+            'generated_at' => now()->toIso8601String(),
+        ], JSON_THROW_ON_ERROR);
+    }
+
+    public function qrPayloadWithScanUrl(string $scanUrl, string $reviewLink): string
+    {
+        return json_encode([
+            'target_type' => 'tracked_redirect',
+            'scan_url' => $scanUrl,
+            'review_link' => $reviewLink,
+            'svg_data_uri' => (new QRCode)->render($scanUrl),
+            'generated_at' => now()->toIso8601String(),
         ], JSON_THROW_ON_ERROR);
     }
 
@@ -87,10 +119,21 @@ class ReviewRequestAssetService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function normalizeData(Tenant $tenant, Location $location, array $data): array
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function normalizeData(Tenant $tenant, Location $location, array $data, ?string $publicKey = null): array
     {
         $reviewLink = trim((string) ($data['review_link'] ?? ''));
         $customMessage = $this->safeMessage($data['custom_message'] ?? null);
+
+        if (! ReviewRequestAsset::isValidReviewLink($reviewLink)) {
+            $reviewLink = '';
+        }
+
+        $finalPublicKey = filled($publicKey) ? $publicKey : (string) Str::uuid();
+        $scanUrl = url('/r/'.$finalPublicKey);
 
         return [
             'tenant_id' => $tenant->id,
@@ -101,9 +144,14 @@ class ReviewRequestAssetService
             'review_link' => $reviewLink,
             'custom_message' => $customMessage,
             'qr_format' => 'svg',
-            'qr_payload' => $this->qrPayload($reviewLink),
+            'public_key' => $finalPublicKey,
+            'qr_payload' => $reviewLink !== ''
+                ? $this->qrPayloadWithScanUrl($scanUrl, $reviewLink)
+                : $this->qrPayload($reviewLink),
             'metadata' => [
                 'safe_wording_applied' => $customMessage !== trim((string) ($data['custom_message'] ?? '')),
+                'review_link_source' => $data['review_link_source'] ?? 'manual',
+                'review_link_source_label' => $data['review_link_source_label'] ?? null,
             ],
         ];
     }
