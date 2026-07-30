@@ -111,7 +111,7 @@ class ReviewResource extends Resource
                         ? self::suggestedReplyText($record)
                         : __('-'))
                     ->state(fn (Review $record): string => self::suggestedReplyText($record))
-                    ->formatStateUsing(fn (Review $record, string $state): HtmlString => self::tableTextPreviewWithLanguageBadge($record, $state, $state === '-'))
+                    ->formatStateUsing(fn (Review $record, string $state): HtmlString => self::tableTextPreview($state, $state === '-'))
                     ->wrap()
                     ->lineClamp(2)
                     ->width('30rem'),
@@ -641,20 +641,6 @@ class ReviewResource extends Resource
         }
 
         return new HtmlString('<div class="line-clamp-2 max-w-[30rem] min-h-[3.5rem] whitespace-normal break-words text-sm leading-5">'.e(self::previewText($state)).'</div>');
-    }
-
-    public static function tableTextPreviewWithLanguageBadge(Review $review, string $state, bool $isEmpty = false): HtmlString
-    {
-        $html = self::tableTextPreview($state, $isEmpty)->toHtml();
-
-        if (! $isEmpty && $state !== '-' && self::hasOriginalLanguageReply($review)) {
-            $langName = e(self::originalLanguageName($review));
-            $badge = '<div class="mt-1"><span class="fi-badge fi-color-gray inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium text-gray-600 ring-1 ring-gray-950/10 dark:text-gray-400 dark:ring-white/10">'.e(__('Original reply available')).': '.$langName.'</span></div>';
-            // Insert badge before closing div
-            $html = str_replace('</div>', $badge.'</div>', $html);
-        }
-
-        return new HtmlString($html);
     }
 
     public static function replyStatusLabel(Review $review): string
