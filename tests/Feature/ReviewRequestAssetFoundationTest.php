@@ -212,7 +212,7 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
 
         $response = $this->get('/r/'.$asset->public_key);
 
-        $response->assertRedirect('https://www.google.com/search');
+        $response->assertStatus(410);
 
         $asset->refresh();
         $this->assertSame(0, $asset->scan_count);
@@ -222,7 +222,7 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
     {
         $response = $this->get('/r/'.fake()->uuid());
 
-        $response->assertRedirect('https://www.google.com/search');
+        $response->assertStatus(404);
     }
 
     public function test_duplicate_active_default_asset_is_handled_safely(): void

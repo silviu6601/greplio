@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers\Greplio;
 
+use App\Constants\ReviewRequestAssetStatus;
 use App\Models\ReviewRequestAsset;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class ReviewRequestAssetScanController
 {
@@ -14,14 +15,22 @@ class ReviewRequestAssetScanController
      * Finds the asset by public_key, records the scan if active/valid,
      * and redirects to the review link.
      */
-    public function __invoke(Request $request, string $publicKey): RedirectResponse
+    public function __invoke(Request $request, string $publicKey): Response
     {
         $asset = ReviewRequestAsset::query()
             ->where('public_key', $publicKey)
             ->first();
 
-        if ($asset === null || ! $asset->isScannable()) {
-            return redirect()->away($this->fallbackUrl());
+        if ($asset === null) {
+            return $this->unavailableResponse(404);
+        }
+
+        if ($asset->status !== ReviewRequestAssetStatus::ACTIVE) {
+            return $this->unavailableResponse(410);
+        }
+
+        if (! $asset->isScannable()) {
+            return $this->unavailableResponse(404);
         }
 
         $asset->recordScan();
@@ -32,8 +41,13 @@ class ReviewRequestAssetScanController
         ]);
     }
 
-    private function fallbackUrl(): string
+    private function unavailableResponse(int $status): Response
     {
-        return 'https://www.google.com/search';
+        return response(
+            view('greplio.review-request-assets.unavailable', [
+                'status' => $status,
+            ]),
+            $status,
+        );
     }
 }
