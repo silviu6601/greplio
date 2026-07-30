@@ -86,6 +86,12 @@ class ReviewInfolist
                             ->label(__('Suggested Reply'))
                             ->state(fn (Review $record): string => ReviewResource::suggestedReplyText($record))
                             ->columnSpanFull(),
+                        TextEntry::make('original_language_reply')
+                            ->label(fn (Review $record): string => __('Suggested Reply — :language', ['language' => ReviewResource::originalLanguageName($record)]))
+                            ->state(fn (Review $record): string => ReviewResource::originalLanguageReplyText($record))
+                            ->visible(fn (Review $record): bool => ReviewResource::hasOriginalLanguageReply($record))
+                            ->placeholder('-')
+                            ->columnSpanFull(),
                         TextEntry::make('owner_reply_text')
                             ->label(__('Owner Reply'))
                             ->state(fn (Review $record): string => filled($record->owner_reply_text)
