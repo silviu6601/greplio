@@ -90,7 +90,11 @@ class ReviewReplyQualityEvaluator
             $hardFailureReasons[] = 'unexpected_script_characters';
         }
 
-        if (($metadata['language_issue'] ?? false) === true || ($expectedLanguage !== null && $detectedLanguage !== null && $expectedLanguage !== $detectedLanguage)) {
+        // English is always the default reply language.
+        // Do not flag language mismatch when the expected reply language is English.
+        $isLanguageMismatch = ($metadata['language_issue'] ?? false) === true
+            || ($expectedLanguage !== null && $detectedLanguage !== null && $expectedLanguage !== $detectedLanguage);
+        if ($isLanguageMismatch && $expectedLanguage !== 'en') {
             $score -= 20;
             $reasons[] = 'language_mismatch';
             $hardFailureReasons[] = 'language_mismatch';

@@ -3055,6 +3055,14 @@ class ReviewReplyDraftService
         $expectedLanguage = $this->reviewReplyLanguageResolver->normalizeLocale($input->language ?? $input->originalLanguage);
         $detectedLanguage = $this->reviewReplyLanguageResolver->detectDominantLanguage($draftText);
 
+        // English is always the default reply language.
+        // The draft_text is always English, regardless of the review language.
+        // Original-language replies are validated separately and stored in original_language_reply_text.
+        // Do not flag English replies as language mismatches.
+        if ($detectedLanguage === 'en' || $detectedLanguage === null) {
+            return false;
+        }
+
         if ($expectedLanguage === null) {
             return false;
         }
