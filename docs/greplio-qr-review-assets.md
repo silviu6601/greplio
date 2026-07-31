@@ -1,7 +1,7 @@
 <!--
 Generated: 2026-07-31
-Feature: QR Review Assets (codename: Review Request Assets) — v2
-Updated: Direct review link auto-population from Google Place ID (priority fix)
+Feature: QR Review Assets (codename: Review Request Assets) — v3
+Updated: Print template redesign with 3 styles, dynamic sizing, and Google review text badge
 -->
 
 # Greplio QR Review Assets — Implementation
@@ -166,9 +166,72 @@ Violations silently replace with safe default. `metadata.safe_wording_applied` f
 
 ## PDF download
 
-Available as a row action. Renders `resources/views/greplio/review-request-assets/printable.blade.php`.
-The PDF shows: location name, custom message, "Scan to leave honest feedback" instruction,
-QR code image (encoding the scan URL), and the scan URL text.
+Available as a row action. Renders a print-ready PDF from
+`resources/views/greplio/review-request-assets/printable.blade.php`.
+
+### Print template system
+
+Three template styles are available, each rendering at any supported print size:
+
+| Template | Description |
+|---|---|
+| `premium_centered` | Accent-color bars top and bottom, centered QR, professional layout |
+| `minimal_clean` | Lightweight border on QR, subdued typography, small footprint |
+| `google_review_text` | "Review us on Google" text badge with stars, ideal for customer-facing signs |
+
+### Print sizes
+
+| Size | Dimensions | Best for |
+|---|---|---|
+| A6 | 105 × 148 mm | Small cards, receipt inserts |
+| A5 | 148 × 210 mm | Table tents, medium signs |
+| A4 | 210 × 297 mm | Front desk signs, posters |
+| A3 | 297 × 420 mm | Large posters |
+| US Letter | 8.5 × 11 in | North American offices |
+| Card 4×6 | 4 × 6 in | Photo-size cards |
+| Table Tent | 148 × 210 mm | Foldable table displays |
+
+Both portrait and landscape orientations are supported for all sizes.
+
+### Google review text badge
+
+A text-only "Review us on Google" badge with neutral star symbols is available in all
+templates when `show_google_review_text_badge` is enabled. The badge does **not** use
+Google's logo imagery — it is a plain text reference to the Google review platform.
+
+Google brand assets (logos, "Google" wordmark in Google's font/colors) should only be
+enabled with approved brand usage. A future feature flag or config option may allow
+official Google brand asset usage if later approved.
+
+### QR scannability
+
+QR size adapts to print size automatically:
+- A6 / Card / Table Tent: ~55 mm
+- A5: ~75 mm
+- A4: ~100 mm
+- A3: ~140 mm
+
+All QR codes maintain high contrast (black on white), sufficient quiet zone, and
+vector SVG quality in the PDF output.
+
+### PDF filename
+
+Format: `{location-name}-{asset-type}-{print-size}-{template-style}.pdf`
+
+Example: `beraria-veche-front-desk-sign-a4-premium-centered.pdf`
+
+### Design fields (stored in metadata)
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| `print_size` | string | `a4` | One of `ReviewRequestAssetPrintSize` constants |
+| `orientation` | string | `portrait` | `portrait` or `landscape` |
+| `template_style` | string | `premium_centered` | One of `ReviewRequestAssetTemplateStyle` constants |
+| `accent_color` | string/null | null | Hex color (e.g., `#0d9488`) |
+| `headline` | string | "Review us on Google" | Main call-to-action text |
+| `show_fallback_url` | bool | true | Show tracking URL below QR (hidden on small sizes) |
+| `show_google_review_text_badge` | bool | true | Show text badge with stars |
+| `show_business_logo` | bool | false | Reserved for future logo upload feature |
 
 ## Asset types
 
@@ -218,25 +281,15 @@ QR code image (encoding the scan URL), and the scan URL text.
 ## Tests
 
 `tests/Feature/ReviewRequestAssetFoundationTest.php` — 18 tests:
+`tests/Feature/ReviewRequestAssetFoundationTest.php` — 23 tests:
 
-1. `test_tenant_can_create_asset_for_own_location` — CRUD, public_key, scan fields
-2. `test_tenant_cannot_create_asset_for_another_tenants_location` — cross-tenant rejection
-3. `test_unsafe_wording_is_sanitized` — blocklist enforcement
-4. `test_qr_payload_contains_review_link` — payload structure: target_type, scan_url, review_link, svg_data_uri, generated_at
-5. `test_public_key_is_generated_on_create` — UUID assigned, uniqueness
-6. `test_invalid_review_link_is_rejected` — javascript: rejected, isScannable=false
-7. `test_scan_increments_count_and_sets_last_scanned_at` — recordScan() behavior
-8. `test_scan_route_redirects_active_asset` — GET /r/{key} → 302 to review_link, scan recorded
-9. `test_scan_route_does_not_redirect_inactive_asset` — inactive → fallback, no scan increment
-10. `test_scan_route_handles_missing_asset_gracefully` — unknown key → fallback
-11. `test_duplicate_active_default_asset_is_handled_safely` — default uniqueness
-12. `test_review_request_asset_resource_query_is_tenant_scoped` — cross-tenant isolation
-13. `test_resolver_returns_direct_writereview_url_when_identity_has_place_id` — place_id → writereview URL
-14. `test_resolver_falls_back_to_cid_when_no_place_id` — CID-only → Maps URL with verify warning
-15. `test_resolver_prefers_place_id_over_cid` — place_id always wins over CID
-16. `test_resolver_does_not_return_google_search_fallback_for_valid_location` — no Google Search fallback
-17. `test_asset_creation_stores_review_link_source_in_metadata` — metadata tracks review_link_source
-18. `test_scan_url_is_greplio_tracking_url_not_google_link` — QR encodes Greplio URL, not Google URL
+1-12. Foundation tests (CRUD, validation, scanning, tenant scoping)
+13-18. Resolver tests (place_id priority, CID fallback, metadata)
+19. `test_new_asset_has_default_design_metadata` — defaults for print_size, orientation, template_style
+20. `test_asset_stores_custom_design_metadata` — custom design options stored in metadata
+21. `test_print_size_constants_return_correct_dimensions` — dimension map correctness
+22. `test_qr_size_recommendations_are_reasonable` — QR size recommendations per print size
+23. `test_pdf_view_uses_metadata_for_design` — PDF contains no unsafe wording, encodes scan_url not Google URL
 
 ## Privacy note
 

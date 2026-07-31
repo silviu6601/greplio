@@ -152,6 +152,14 @@ class ReviewRequestAssetService
                 'safe_wording_applied' => $customMessage !== trim((string) ($data['custom_message'] ?? '')),
                 'review_link_source' => $data['review_link_source'] ?? 'manual',
                 'review_link_source_label' => $data['review_link_source_label'] ?? null,
+                'print_size' => $data['print_size'] ?? 'a4',
+                'orientation' => $data['orientation'] ?? 'portrait',
+                'template_style' => $data['template_style'] ?? 'premium_centered',
+                'accent_color' => $data['accent_color'] ?? null,
+                'headline' => $data['headline'] ?? __('Review us on Google'),
+                'show_fallback_url' => (bool) ($data['show_fallback_url'] ?? true),
+                'show_google_review_text_badge' => (bool) ($data['show_google_review_text_badge'] ?? true),
+                'show_business_logo' => (bool) ($data['show_business_logo'] ?? false),
             ],
         ];
     }

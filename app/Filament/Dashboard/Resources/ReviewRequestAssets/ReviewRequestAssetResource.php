@@ -2,7 +2,9 @@
 
 namespace App\Filament\Dashboard\Resources\ReviewRequestAssets;
 
+use App\Constants\ReviewRequestAssetPrintSize;
 use App\Constants\ReviewRequestAssetStatus;
+use App\Constants\ReviewRequestAssetTemplateStyle;
 use App\Constants\ReviewRequestAssetType;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages\CreateReviewRequestAsset;
@@ -54,7 +56,8 @@ class ReviewRequestAssetResource extends Resource
     {
         return $schema
             ->components([
-                Section::make(__('QR Review Asset'))
+                Section::make(__('Destination'))
+                    ->description(__('Where customers land after scanning the QR code.'))
                     ->schema([
                         Grid::make(2)
                             ->schema([
@@ -73,7 +76,6 @@ class ReviewRequestAssetResource extends Resource
                                             return;
                                         }
 
-                                        // Only auto-populate if review_link is empty (don't overwrite manual edits)
                                         if (filled($get('review_link'))) {
                                             return;
                                         }
@@ -94,20 +96,11 @@ class ReviewRequestAssetResource extends Resource
                                             $set('review_link_source_label', $resolved['warning'] ?? __('No review link found for this location. Paste it manually.'));
                                         }
                                     }),
-                                Select::make('asset_type')
-                                    ->label(__('Asset Type'))
-                                    ->helperText(__('QR tracks scans in Greplio, then redirects customers to your review link.'))
-                                    ->options(ReviewRequestAssetType::options())
-                                    ->default(ReviewRequestAssetType::FRONT_DESK_SIGN)
-                                    ->required(),
                                 Select::make('status')
                                     ->label(__('Status'))
                                     ->options(ReviewRequestAssetStatus::options())
                                     ->default(ReviewRequestAssetStatus::ACTIVE)
                                     ->required(),
-                                Toggle::make('is_default')
-                                    ->label(__('Default Asset'))
-                                    ->helperText(__('Use this as the main review link for the selected location.')),
                                 TextInput::make('review_link')
                                     ->label(__('Review Link'))
                                     ->helperText(fn (Get $get): string => $get('review_link_source_label') ?: __('Paste the public review link customers should open after scanning the QR code.'))
@@ -116,15 +109,81 @@ class ReviewRequestAssetResource extends Resource
                                     ->required()
                                     ->maxLength(2048)
                                     ->columnSpanFull(),
+                                Select::make('asset_type')
+                                    ->label(__('Asset Type'))
+                                    ->helperText(__('QR tracks scans in Greplio, then redirects customers to your review link.'))
+                                    ->options(ReviewRequestAssetType::options())
+                                    ->default(ReviewRequestAssetType::FRONT_DESK_SIGN)
+                                    ->required(),
+                                Toggle::make('is_default')
+                                    ->label(__('Default Asset'))
+                                    ->helperText(__('Use this as the main review link for the selected location.')),
+                            ]),
+                    ])
+                    ->columnSpanFull(),
+
+                Section::make(__('Design'))
+                    ->description(__('Choose how the printable sign or card looks.'))
+                    ->schema([
+                        Grid::make(3)
+                            ->schema([
+                                Select::make('print_size')
+                                    ->label(__('Print Size'))
+                                    ->options(ReviewRequestAssetPrintSize::options())
+                                    ->default('a4')
+                                    ->required()
+                                    ->live(),
+                                Select::make('orientation')
+                                    ->label(__('Orientation'))
+                                    ->options(ReviewRequestAssetTemplateStyle::orientations())
+                                    ->default('portrait')
+                                    ->required(),
+                                Select::make('template_style')
+                                    ->label(__('Template Style'))
+                                    ->options(ReviewRequestAssetTemplateStyle::options())
+                                    ->default(ReviewRequestAssetTemplateStyle::PREMIUM_CENTERED)
+                                    ->required()
+                                    ->live(),
+                                TextInput::make('accent_color')
+                                    ->label(__('Accent Color'))
+                                    ->placeholder('#0d9488')
+                                    ->maxLength(7)
+                                    ->helperText(__('Hex color code for accents and headline.')),
+                                Toggle::make('show_google_review_text_badge')
+                                    ->label(__('Show "Review us on Google" badge'))
+                                    ->default(true)
+                                    ->helperText(__('Text badge only. Google logo imagery requires approved brand usage.')),
+                                Toggle::make('show_fallback_url')
+                                    ->label(__('Show scan URL text'))
+                                    ->default(true)
+                                    ->helperText(__('Display the short tracking URL below the QR.')),
+                            ]),
+                    ])
+                    ->columnSpanFull(),
+
+                Section::make(__('Text'))
+                    ->description(__('The message customers see on the printable.'))
+                    ->schema([
+                        Grid::make(1)
+                            ->schema([
+                                TextInput::make('headline')
+                                    ->label(__('Headline'))
+                                    ->default(__('Review us on Google'))
+                                    ->maxLength(120)
+                                    ->helperText(__('Main call-to-action above the QR code.')),
                                 Textarea::make('custom_message')
                                     ->label(__('Message'))
                                     ->helperText(__('Ask for honest feedback. Do not ask only for 5-star reviews or offer rewards.'))
                                     ->default(ReviewRequestAsset::SAFE_DEFAULT_MESSAGE)
-                                    ->rows(3)
-                                    ->maxLength(500)
-                                    ->columnSpanFull(),
+                                    ->rows(2)
+                                    ->maxLength(500),
                             ]),
                     ])
+                    ->columnSpanFull(),
+
+                Section::make(__('Preview'))
+                    ->description(__('QR tracks scans in Greplio, then redirects customers to your Google review page.'))
+                    ->schema([])
                     ->columnSpanFull(),
             ]);
     }
@@ -193,7 +252,10 @@ class ReviewRequestAssetResource extends Resource
                             'asset' => $record,
                             'qrDataUri' => $payload['svg_data_uri'] ?? (new QRCode)->render($record->scan_url ?? $record->review_link),
                         ]);
-                        $filename = Str::slug($record->location->name.' '.$record->asset_type).'.pdf';
+                        $meta = $record->metadata ?? [];
+                        $size = $meta['print_size'] ?? 'a4';
+                        $style = $meta['template_style'] ?? 'premium';
+                        $filename = Str::slug($record->location->name.'-'.$record->asset_type.'-'.$size.'-'.$style).'.pdf';
 
                         return response()->streamDownload(
                             function () use ($pdf): void {

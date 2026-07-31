@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Constants\ReviewRequestAssetPrintSize;
 use App\Constants\ReviewRequestAssetStatus;
+use App\Constants\ReviewRequestAssetTemplateStyle;
 use App\Constants\ReviewRequestAssetType;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\ReviewRequestAssetResource;
@@ -11,6 +13,8 @@ use App\Models\Location;
 use App\Models\ReviewRequestAsset;
 use App\Services\Greplio\ReviewRequestAssetService;
 use App\Services\Greplio\ReviewRequestReviewLinkResolver;
+use Barryvdh\DomPDF\Facade\Pdf;
+use chillerlan\QRCode\QRCode;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Str;
@@ -415,6 +419,115 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
         $this->assertStringNotContainsString('google.com', $payload['scan_url']);
         // review_link in payload is the destination
         $this->assertStringContainsString('writereview?placeid=ChIJTest', $payload['review_link']);
+    }
+
+    public function test_new_asset_has_default_design_metadata(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+        ]);
+
+        $this->assertSame('a4', $asset->metadata['print_size']);
+        $this->assertSame('portrait', $asset->metadata['orientation']);
+        $this->assertSame('premium_centered', $asset->metadata['template_style']);
+        $this->assertNull($asset->metadata['accent_color']);
+        $this->assertTrue($asset->metadata['show_fallback_url']);
+        $this->assertTrue($asset->metadata['show_google_review_text_badge']);
+    }
+
+    public function test_asset_stores_custom_design_metadata(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::TABLE_TENT,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a6',
+            'orientation' => 'landscape',
+            'template_style' => ReviewRequestAssetTemplateStyle::MINIMAL_CLEAN,
+            'accent_color' => '#ff6600',
+            'headline' => 'Leave us feedback!',
+            'show_fallback_url' => false,
+            'show_google_review_text_badge' => false,
+        ]);
+
+        $this->assertSame('a6', $asset->metadata['print_size']);
+        $this->assertSame('landscape', $asset->metadata['orientation']);
+        $this->assertSame('minimal_clean', $asset->metadata['template_style']);
+        $this->assertSame('#ff6600', $asset->metadata['accent_color']);
+        $this->assertSame('Leave us feedback!', $asset->metadata['headline']);
+        $this->assertFalse($asset->metadata['show_fallback_url']);
+        $this->assertFalse($asset->metadata['show_google_review_text_badge']);
+    }
+
+    public function test_print_size_constants_return_correct_dimensions(): void
+    {
+        $a4 = ReviewRequestAssetPrintSize::dimensions('a4', 'portrait');
+        $this->assertSame('210mm', $a4['width']);
+        $this->assertSame('297mm', $a4['height']);
+
+        $a4Landscape = ReviewRequestAssetPrintSize::dimensions('a4', 'landscape');
+        $this->assertSame('297mm', $a4Landscape['width']);
+        $this->assertSame('210mm', $a4Landscape['height']);
+
+        $a6 = ReviewRequestAssetPrintSize::dimensions('a6', 'portrait');
+        $this->assertSame('105mm', $a6['width']);
+        $this->assertSame('148mm', $a6['height']);
+    }
+
+    public function test_qr_size_recommendations_are_reasonable(): void
+    {
+        $this->assertSame(55, ReviewRequestAssetPrintSize::qrSizeMm('a6'));
+        $this->assertSame(75, ReviewRequestAssetPrintSize::qrSizeMm('a5'));
+        $this->assertSame(100, ReviewRequestAssetPrintSize::qrSizeMm('a4'));
+        $this->assertSame(140, ReviewRequestAssetPrintSize::qrSizeMm('a3'));
+    }
+
+    public function test_pdf_view_uses_metadata_for_design(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a5',
+            'template_style' => ReviewRequestAssetTemplateStyle::PREMIUM_CENTERED,
+        ]);
+
+        $pdf = Pdf::loadView('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ]);
+
+        $output = $pdf->output();
+
+        // Verify it's a valid PDF
+        $this->assertStringStartsWith('%PDF-', $output);
+        // Verify unsafe wording is not present
+        $this->assertStringNotContainsStringIgnoringCase('5-star', $output);
+        $this->assertStringNotContainsStringIgnoringCase('five-star', $output);
+        $this->assertStringNotContainsStringIgnoringCase('discount', $output);
+        $this->assertStringNotContainsStringIgnoringCase('reward', $output);
+        // Verify review_link is NOT in the PDF (it encodes scan_url, not Google URL)
+        $this->assertStringNotContainsString('reviews.example.com', $output);
     }
 
     private function setDashboardTenant($tenant): void
