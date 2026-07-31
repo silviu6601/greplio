@@ -9,7 +9,9 @@ use App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages\CreateReviewReque
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages\EditReviewRequestAsset;
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\Pages\ListReviewRequestAssets;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
+use App\Models\Location;
 use App\Models\ReviewRequestAsset;
+use App\Services\Greplio\ReviewRequestReviewLinkResolver;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -27,6 +29,8 @@ use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -56,11 +60,40 @@ class ReviewRequestAssetResource extends Resource
                             ->schema([
                                 Select::make('location_id')
                                     ->label(__('Location'))
-                                    ->helperText(__('Choose the location customers should review.'))
+                                    ->helperText(__('Choose the location. The review link will auto-populate when available.'))
                                     ->options(fn () => LocationScopedDashboardResource::locationOptions())
                                     ->required()
                                     ->searchable()
-                                    ->live(onBlur: true),
+                                    ->live()
+                                    ->afterStateUpdated(function (?string $state, Set $set, Get $get): void {
+                                        if (blank($state)) {
+                                            $set('review_link', '');
+                                            $set('review_link_source_label', null);
+
+                                            return;
+                                        }
+
+                                        // Only auto-populate if review_link is empty (don't overwrite manual edits)
+                                        if (filled($get('review_link'))) {
+                                            return;
+                                        }
+
+                                        $location = Location::query()->whereKey($state)->first();
+
+                                        if ($location === null) {
+                                            return;
+                                        }
+
+                                        $resolved = app(ReviewRequestReviewLinkResolver::class)->resolveForLocation($location);
+
+                                        if (filled($resolved['url'])) {
+                                            $set('review_link', $resolved['url']);
+                                            $set('review_link_source_label', $resolved['source_label'] ?? null);
+                                        } else {
+                                            $set('review_link', '');
+                                            $set('review_link_source_label', $resolved['warning'] ?? __('No review link found for this location. Paste it manually.'));
+                                        }
+                                    }),
                                 Select::make('asset_type')
                                     ->label(__('Asset Type'))
                                     ->helperText(__('QR tracks scans in Greplio, then redirects customers to your review link.'))
@@ -77,7 +110,7 @@ class ReviewRequestAssetResource extends Resource
                                     ->helperText(__('Use this as the main review link for the selected location.')),
                                 TextInput::make('review_link')
                                     ->label(__('Review Link'))
-                                    ->helperText(__('Paste the public review link customers should open after scanning the QR code.'))
+                                    ->helperText(fn (Get $get): string => $get('review_link_source_label') ?: __('Paste the public review link customers should open after scanning the QR code.'))
                                     ->placeholder(__('https://g.page/r/.../review'))
                                     ->url()
                                     ->required()

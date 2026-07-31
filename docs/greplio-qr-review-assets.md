@@ -1,7 +1,7 @@
 <!--
-Generated: 2026-07-30
-Feature: QR Review Assets (codename: Review Request Assets)
-Updated: Tracked redirect + auto-populated review links
+Generated: 2026-07-31
+Feature: QR Review Assets (codename: Review Request Assets) — v2
+Updated: Direct review link auto-population from Google Place ID (priority fix)
 -->
 
 # Greplio QR Review Assets — Implementation
@@ -64,17 +64,59 @@ The QR code encodes `scan_url` (the Greplio tracking URL), not `review_link`.
 ## Review link auto-population
 
 When a Location is selected in the create/edit form, the review link auto-populates
-if a Google review URL can be resolved. Uses `ReviewRequestReviewLinkResolver`
-(which checks: location fields, external identities, business profile snapshots,
-Google place IDs, and CID-based URLs).
+immediately using `ReviewRequestReviewLinkResolver`. The resolver checks multiple
+data sources in priority order:
 
-Priority:
-1. Resolver finds a URL → auto-fills the field, shows source label.
-2. No URL found → form remains blank, user enters manually.
-3. User can always override the auto-filled value.
+### Resolution priority (highest to lowest)
 
-The source label is displayed in the form: "Google review link — sign-in may be required",
-"Google Maps listing link", or similar.
+1. **Manual override** — if user provides a URL directly, it is used as-is.
+2. **Existing asset review_link** — if editing an asset that already has a stored link.
+3. **Asset share link** — from asset metadata.
+4. **Default asset for location** — other active assets with review_link for this location.
+5. **Location stored review URL** — `google_review_url` or `review_url` fields on the Location model (if populated).
+6. **ExternalLocationIdentity `place_id`** → direct `https://search.google.com/local/writereview?placeid={PLACE_ID}`.
+   This is the **preferred** auto-population source because it opens the Google review form directly.
+   Label: *"Auto-populated from Google Place ID. You can overwrite it."*
+7. **Location `google_place_id`** → direct writereview URL (same format as above).
+8. **Asset metadata `place_id`** → direct writereview URL.
+9. **Location CID** (from `google_maps_url` or `cid` field) → `https://maps.google.com/?cid={CID}`.
+   Lower confidence — this opens the Maps listing, not the review form directly.
+   Label: *"Auto-populated from Google CID. Please verify it opens the review form. You can overwrite it."*
+10. **ExternalLocationIdentity CID** → same Maps URL format.
+11. **BusinessProfileSnapshot `place_id`** → direct writereview URL.
+12. **BusinessProfileSnapshot CID** → Maps CID URL.
+13. **No link found** → field remains empty, helper text: *"No review link found for this location. Paste it manually."*
+
+### Form behavior
+
+- Selecting a location triggers `afterStateUpdated` on the Location Select.
+- If `review_link` is **empty**, the resolver runs and auto-fills the field.
+- If `review_link` already has a value (from a manual edit), it is **not overwritten**
+  when the user changes the location — the existing value is preserved.
+- A source label appears as helper text below the Review Link field, indicating
+  where the URL came from and confirming the user can overwrite it.
+- The user can always manually edit or replace the auto-filled value.
+
+### Direct review URL format
+
+When a Google Place ID is available (from `ExternalLocationIdentity`, `BusinessProfileSnapshot`,
+or Location fields), the resolver generates a direct write-review URL:
+
+```
+https://search.google.com/local/writereview?placeid={PLACE_ID}
+```
+
+This opens the Google review form/write-review page directly, rather than a generic
+Maps business listing. This is the preferred destination for QR scan redirects.
+
+When only a CID is available, the resolver falls back to a Maps URL:
+
+```
+https://maps.google.com/?cid={CID}
+```
+
+This URL opens the Maps business listing (which may show reviews but does not
+open the review form directly). The source label warns the user to verify it.
 
 ## Tracked redirect (public scan route)
 
@@ -84,15 +126,16 @@ The source label is displayed in the form: "Google review link — sign-in may b
 
 **Behavior**:
 - Looks up `ReviewRequestAsset` by `public_key`.
-- If asset not found or not scannable (`status != active` or `review_link` invalid):
-  → redirects to `https://www.google.com/search` (fallback, no scan recorded).
+- If asset not found: → returns 404 Not Found with an unavailable page.
+- If asset status is not `active`: → returns 410 Gone with an unavailable page.
+- If asset is found but `review_link` is invalid: → returns 404 with an unavailable page.
 - If asset is active and link is valid:
   → calls `$asset->recordScan()` (increments `scan_count`, sets `last_scanned_at`).
   → 302 redirects to `$asset->review_link` with `Cache-Control: no-cache` and `X-Robots-Tag: noindex`.
 
 **No auth required.** The route is public.
 
-**Fallback URL**: `https://www.google.com/search` — used when asset is inactive, missing, or has an invalid link.
+**No redirect to Google Search for inactive/unknown assets.** The unavailable page is shown instead.
 
 ## Link validation
 
@@ -174,7 +217,7 @@ QR code image (encoding the scan URL), and the scan URL text.
 
 ## Tests
 
-`tests/Feature/ReviewRequestAssetFoundationTest.php` — 12 tests:
+`tests/Feature/ReviewRequestAssetFoundationTest.php` — 18 tests:
 
 1. `test_tenant_can_create_asset_for_own_location` — CRUD, public_key, scan fields
 2. `test_tenant_cannot_create_asset_for_another_tenants_location` — cross-tenant rejection
@@ -188,6 +231,12 @@ QR code image (encoding the scan URL), and the scan URL text.
 10. `test_scan_route_handles_missing_asset_gracefully` — unknown key → fallback
 11. `test_duplicate_active_default_asset_is_handled_safely` — default uniqueness
 12. `test_review_request_asset_resource_query_is_tenant_scoped` — cross-tenant isolation
+13. `test_resolver_returns_direct_writereview_url_when_identity_has_place_id` — place_id → writereview URL
+14. `test_resolver_falls_back_to_cid_when_no_place_id` — CID-only → Maps URL with verify warning
+15. `test_resolver_prefers_place_id_over_cid` — place_id always wins over CID
+16. `test_resolver_does_not_return_google_search_fallback_for_valid_location` — no Google Search fallback
+17. `test_asset_creation_stores_review_link_source_in_metadata` — metadata tracks review_link_source
+18. `test_scan_url_is_greplio_tracking_url_not_google_link` — QR encodes Greplio URL, not Google URL
 
 ## Privacy note
 

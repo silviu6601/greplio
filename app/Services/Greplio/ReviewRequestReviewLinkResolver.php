@@ -66,13 +66,63 @@ class ReviewRequestReviewLinkResolver
             return $this->success($locationReviewUrl, 'location', $this->labelForUrl($locationReviewUrl), $this->isDirectReviewUrl($locationReviewUrl));
         }
 
+        // Check ExternalLocationIdentity place_id BEFORE CID checks so we get a direct writereview URL
+        $identityByPlace = $location->externalLocationIdentities()
+            ->where(function ($query): void {
+                $query->whereNotNull('place_id')
+                    ->orWhere('external_id_type', 'place_id');
+            })
+            ->latest('id')
+            ->first();
+        $identityPlaceId = $this->placeId($identityByPlace?->place_id)
+            ?? $this->placeId($identityByPlace?->external_id_type === 'place_id' ? $identityByPlace?->external_id_value : null)
+            ?? $this->placeId(data_get($identityByPlace?->metadata, 'place_id'));
+
+        if ($identityPlaceId !== null) {
+            return $this->success(
+                $this->writeReviewUrl($identityPlaceId),
+                'identity_place_id',
+                __('Auto-populated from Google Place ID. You can overwrite it.'),
+                true,
+            );
+        }
+
         $locationCid = $this->cid($location->cid ?? null) ?? $this->cidFromUrl((string) ($location->google_maps_url ?? ''));
         if ($locationCid !== null) {
-            return $this->success($this->mapsCidUrl($locationCid), 'location_cid', 'Google Maps listing link', false);
+            return $this->success(
+                $this->mapsCidUrl($locationCid),
+                'location_cid',
+                __('Auto-populated from Google CID. Please verify it opens the review form. You can overwrite it.'),
+                false,
+            );
         }
 
         if (isset($location->google_maps_url) && filled($location->google_maps_url)) {
-            return $this->success((string) $location->google_maps_url, 'location_maps_url', 'Google Maps listing link', false);
+            return $this->success(
+                (string) $location->google_maps_url,
+                'location_maps_url',
+                __('Auto-populated from Google Maps link. Please verify it opens the review form. You can overwrite it.'),
+                false,
+            );
+        }
+
+        if ($assetPlaceId !== null) {
+            return $this->success(
+                $this->writeReviewUrl($assetPlaceId),
+                'asset_place_id',
+                __('Auto-populated from Google Place ID. You can overwrite it.'),
+                true,
+            );
+        }
+
+        $locationPlaceId = $this->placeId($location->google_place_id ?? null);
+        if ($locationPlaceId !== null) {
+            return $this->success(
+                $this->writeReviewUrl($locationPlaceId),
+                'location_place_id',
+                __('Auto-populated from Google Place ID. You can overwrite it.'),
+                true,
+            );
         }
 
         $identityWithCid = $location->externalLocationIdentities()
@@ -87,31 +137,12 @@ class ReviewRequestReviewLinkResolver
             ?? $this->cid(data_get($identityWithCid?->metadata, 'cid'));
 
         if ($identityCid !== null) {
-            return $this->success($this->mapsCidUrl($identityCid), 'identity_cid', 'Google Maps listing link', false);
-        }
-
-        if ($assetPlaceId !== null) {
-            return $this->success($this->writeReviewUrl($assetPlaceId), 'asset_place_id', 'Google review link — sign-in may be required', false);
-        }
-
-        $locationPlaceId = $this->placeId($location->google_place_id ?? null);
-        if ($locationPlaceId !== null) {
-            return $this->success($this->writeReviewUrl($locationPlaceId), 'location_place_id', 'Google review link — sign-in may be required', false);
-        }
-
-        $identity = $location->externalLocationIdentities()
-            ->where(function ($query): void {
-                $query->whereNotNull('place_id')
-                    ->orWhere('external_id_type', 'place_id');
-            })
-            ->latest('id')
-            ->first();
-        $identityPlaceId = $this->placeId($identity?->place_id)
-            ?? $this->placeId($identity?->external_id_type === 'place_id' ? $identity?->external_id_value : null)
-            ?? $this->placeId(data_get($identity?->metadata, 'place_id'));
-
-        if ($identityPlaceId !== null) {
-            return $this->success($this->writeReviewUrl($identityPlaceId), 'identity_place_id', 'Google review link — sign-in may be required', false);
+            return $this->success(
+                $this->mapsCidUrl($identityCid),
+                'identity_cid',
+                __('Auto-populated from Google CID. Please verify it opens the review form. You can overwrite it.'),
+                false,
+            );
         }
 
         $snapshot = BusinessProfileSnapshot::query()
@@ -125,7 +156,12 @@ class ReviewRequestReviewLinkResolver
             ?? $this->placeId(data_get($snapshot?->raw_payload, 'items.0.place_id'));
 
         if ($snapshotPlaceId !== null) {
-            return $this->success($this->writeReviewUrl($snapshotPlaceId), 'snapshot_place_id', 'Google review link — sign-in may be required', false);
+            return $this->success(
+                $this->writeReviewUrl($snapshotPlaceId),
+                'snapshot_place_id',
+                __('Auto-populated from Google Place ID. You can overwrite it.'),
+                true,
+            );
         }
 
         $snapshotCid = $this->cid(data_get($snapshot?->raw_payload, 'cid'))
@@ -133,7 +169,12 @@ class ReviewRequestReviewLinkResolver
             ?? $this->cid(data_get($snapshot?->raw_payload, 'items.0.cid'));
 
         if ($snapshotCid !== null) {
-            return $this->success($this->mapsCidUrl($snapshotCid), 'snapshot_cid', 'Google Maps listing link', false);
+            return $this->success(
+                $this->mapsCidUrl($snapshotCid),
+                'snapshot_cid',
+                __('Auto-populated from Google CID. Please verify it opens the review form. You can overwrite it.'),
+                false,
+            );
         }
 
         return [
@@ -236,12 +277,12 @@ class ReviewRequestReviewLinkResolver
     private function labelForUrl(string $url): string
     {
         if ($this->isDirectReviewUrl($url)) {
-            return 'Google review link — sign-in may be required';
+            return __('Auto-populated from Google Place ID. You can overwrite it.');
         }
 
         return str_contains($url, 'maps.google.com') || str_contains($url, 'google.com/maps')
-            ? 'Google Maps listing link'
-            : 'Google review request link';
+            ? __('Auto-populated from Google Maps link. You can overwrite it.')
+            : __('Auto-populated from Google review link. You can overwrite it.');
     }
 
     private function isDirectReviewUrl(string $url): bool

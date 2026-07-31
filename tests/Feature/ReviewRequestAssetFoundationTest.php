@@ -6,9 +6,11 @@ use App\Constants\ReviewRequestAssetStatus;
 use App\Constants\ReviewRequestAssetType;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\ReviewRequestAssets\ReviewRequestAssetResource;
+use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\ReviewRequestAsset;
 use App\Services\Greplio\ReviewRequestAssetService;
+use App\Services\Greplio\ReviewRequestReviewLinkResolver;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Str;
@@ -288,6 +290,131 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
 
         $this->assertTrue($assetIds->contains($tenantAAsset->id));
         $this->assertFalse($assetIds->contains($tenantBAsset->id));
+    }
+
+    public function test_resolver_returns_direct_writereview_url_when_identity_has_place_id(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        ExternalLocationIdentity::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'external_id_type' => 'place_id',
+            'external_id_value' => 'ChIJTestPlaceId1234567890',
+            'place_id' => 'ChIJTestPlaceId1234567890',
+        ]);
+
+        $resolver = app(ReviewRequestReviewLinkResolver::class);
+        $result = $resolver->resolveForLocation($location);
+
+        $this->assertSame('https://search.google.com/local/writereview?placeid=ChIJTestPlaceId1234567890', $result['url']);
+        $this->assertSame('identity_place_id', $result['source']);
+        $this->assertTrue($result['is_direct_review_link']);
+        $this->assertStringContainsString('Google Place ID', $result['source_label']);
+        $this->assertNull($result['warning']);
+        $this->assertNull($result['error']);
+    }
+
+    public function test_resolver_falls_back_to_cid_when_no_place_id(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'google_maps_url' => 'https://maps.google.com/?cid=12345678901234567890',
+        ]);
+
+        $resolver = app(ReviewRequestReviewLinkResolver::class);
+        $result = $resolver->resolveForLocation($location);
+
+        $this->assertSame('https://maps.google.com/?cid=12345678901234567890', $result['url']);
+        $this->assertSame('location_cid', $result['source']);
+        $this->assertFalse($result['is_direct_review_link']);
+        $this->assertStringContainsString('Google CID', $result['source_label']);
+        $this->assertStringContainsString('verify', $result['source_label']);
+        $this->assertNull($result['warning']);
+    }
+
+    public function test_resolver_prefers_place_id_over_cid(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'google_maps_url' => 'https://maps.google.com/?cid=12345678901234567890',
+        ]);
+        // Add an identity with a place_id — this should be preferred over the CID in google_maps_url
+        ExternalLocationIdentity::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'external_id_type' => 'place_id',
+            'external_id_value' => 'ChIJPriorityPlaceIdABCDE',
+            'place_id' => 'ChIJPriorityPlaceIdABCDE',
+        ]);
+
+        $resolver = app(ReviewRequestReviewLinkResolver::class);
+        $result = $resolver->resolveForLocation($location);
+
+        $this->assertStringContainsString('writereview?placeid=ChIJPriorityPlaceIdABCDE', $result['url']);
+        $this->assertSame('identity_place_id', $result['source']);
+        $this->assertTrue($result['is_direct_review_link']);
+    }
+
+    public function test_resolver_does_not_return_google_search_fallback_for_valid_location(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+        // No identities, no maps url, no review url — should return null with warning
+
+        $resolver = app(ReviewRequestReviewLinkResolver::class);
+        $result = $resolver->resolveForLocation($location);
+
+        $this->assertNull($result['url']);
+        $this->assertNotNull($result['warning']);
+        $this->assertStringNotContainsString('google.com/search', $result['warning'] ?? '');
+    }
+
+    public function test_asset_creation_stores_review_link_source_in_metadata(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/manual-link',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+        ]);
+
+        $this->assertSame('manual', $asset->metadata['review_link_source']);
+        $this->assertNull($asset->metadata['review_link_source_label']);
+    }
+
+    public function test_scan_url_is_greplio_tracking_url_not_google_link(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+        ]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://search.google.com/local/writereview?placeid=ChIJTest',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+        ]);
+
+        $payload = json_decode($asset->qr_payload, true, flags: JSON_THROW_ON_ERROR);
+
+        // scan_url must be the Greplio tracking URL, not the Google link
+        $this->assertStringContainsString('/r/', $payload['scan_url']);
+        $this->assertStringNotContainsString('google.com', $payload['scan_url']);
+        // review_link in payload is the destination
+        $this->assertStringContainsString('writereview?placeid=ChIJTest', $payload['review_link']);
     }
 
     private function setDashboardTenant($tenant): void
