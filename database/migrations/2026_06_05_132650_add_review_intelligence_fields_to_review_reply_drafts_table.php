@@ -12,15 +12,33 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('review_reply_drafts', function (Blueprint $table) {
-            $table->foreignId('review_analysis_result_id')->nullable()->after('review_id')->constrained()->nullOnDelete();
-            $table->foreignId('review_risk_alert_id')->nullable()->after('review_analysis_result_id')->constrained()->nullOnDelete();
-            $table->string('source')->default('rule_based_v1')->after('generator_slug');
-            $table->string('tone')->nullable()->after('source');
-            $table->string('language')->nullable()->after('tone');
-            $table->string('risk_level')->nullable()->after('language')->index();
-            $table->string('sentiment')->nullable()->after('risk_level')->index();
-            $table->string('reply_strategy')->nullable()->after('sentiment')->index();
-            $table->boolean('requires_approval')->default(true)->after('reply_strategy')->index();
+            if (! Schema::hasColumn('review_reply_drafts', 'review_analysis_result_id')) {
+                $table->foreignId('review_analysis_result_id')->nullable()->after('review_id')->constrained()->nullOnDelete();
+            }
+            if (! Schema::hasColumn('review_reply_drafts', 'review_risk_alert_id')) {
+                $table->foreignId('review_risk_alert_id')->nullable()->after('review_analysis_result_id')->constrained()->nullOnDelete();
+            }
+            if (! Schema::hasColumn('review_reply_drafts', 'source')) {
+                $table->string('source')->default('rule_based_v1')->after('generator_slug');
+            }
+            if (! Schema::hasColumn('review_reply_drafts', 'tone')) {
+                $table->string('tone')->nullable()->after('source');
+            }
+            if (! Schema::hasColumn('review_reply_drafts', 'language')) {
+                $table->string('language')->nullable()->after('tone');
+            }
+            if (! Schema::hasColumn('review_reply_drafts', 'risk_level')) {
+                $table->string('risk_level')->nullable()->after('language')->index();
+            }
+            if (! Schema::hasColumn('review_reply_drafts', 'sentiment')) {
+                $table->string('sentiment')->nullable()->after('risk_level')->index();
+            }
+            if (! Schema::hasColumn('review_reply_drafts', 'reply_strategy')) {
+                $table->string('reply_strategy')->nullable()->after('sentiment')->index();
+            }
+            if (! Schema::hasColumn('review_reply_drafts', 'requires_approval')) {
+                $table->boolean('requires_approval')->default(true)->after('reply_strategy')->index();
+            }
 
             $table->index('review_analysis_result_id');
             $table->index('review_risk_alert_id');
