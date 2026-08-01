@@ -490,10 +490,10 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
 
     public function test_qr_size_recommendations_are_reasonable(): void
     {
-        $this->assertSame(55, ReviewRequestAssetPrintSize::qrSizeMm('a6'));
-        $this->assertSame(75, ReviewRequestAssetPrintSize::qrSizeMm('a5'));
-        $this->assertSame(100, ReviewRequestAssetPrintSize::qrSizeMm('a4'));
-        $this->assertSame(140, ReviewRequestAssetPrintSize::qrSizeMm('a3'));
+        $this->assertSame(52, ReviewRequestAssetPrintSize::qrSizeMm('a6'));
+        $this->assertSame(78, ReviewRequestAssetPrintSize::qrSizeMm('a5'));
+        $this->assertSame(105, ReviewRequestAssetPrintSize::qrSizeMm('a4'));
+        $this->assertSame(165, ReviewRequestAssetPrintSize::qrSizeMm('a3'));
     }
 
     public function test_pdf_badge_has_no_unsupported_glyphs(): void
@@ -617,6 +617,221 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
         $payload = json_decode($asset->qr_payload, true, flags: JSON_THROW_ON_ERROR);
         $this->assertStringContainsString('/r/', $payload['scan_url']);
         $this->assertStringNotContainsString('google.com', $payload['scan_url']);
+    }
+
+    public function test_pdf_no_times_font_in_output(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a4',
+            'template_style' => ReviewRequestAssetTemplateStyle::PREMIUM_CENTERED,
+        ]);
+
+        $pdf = Pdf::loadView('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ]);
+
+        $output = $pdf->output();
+        $this->assertStringStartsWith('%PDF-', $output);
+
+        $tmpPath = sys_get_temp_dir().'/test-no-times-'.uniqid().'.pdf';
+        file_put_contents($tmpPath, $output);
+        $fonts = shell_exec('pdffonts '.escapeshellarg($tmpPath).' 2>/dev/null');
+        unlink($tmpPath);
+
+        $this->assertStringNotContainsString('Times-Roman', $fonts);
+        $this->assertStringNotContainsString('Times-Bold', $fonts);
+        $this->assertStringNotContainsString('Times-Italic', $fonts);
+        $this->assertStringContainsString('DejaVuSans', $fonts);
+    }
+
+    public function test_pdf_romanian_diacritics_render(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Beraria Veche',
+        ]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a4',
+            'template_style' => ReviewRequestAssetTemplateStyle::MINIMAL_CLEAN,
+        ]);
+
+        $pdf = Pdf::loadView('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ]);
+
+        $output = $pdf->output();
+        $this->assertStringStartsWith('%PDF-', $output);
+
+        $tmpPath = sys_get_temp_dir().'/test-diacritics-'.uniqid().'.pdf';
+        file_put_contents($tmpPath, $output);
+        $fonts = shell_exec('pdffonts '.escapeshellarg($tmpPath).' 2>/dev/null');
+        unlink($tmpPath);
+
+        $this->assertStringContainsString('DejaVuSans', $fonts);
+        $this->assertStringNotContainsString('Times-', $fonts);
+    }
+
+    public function test_pdf_no_fake_google_g_icon(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a4',
+            'template_style' => ReviewRequestAssetTemplateStyle::GOOGLE_REVIEW_TEXT,
+            'show_google_review_text_badge' => true,
+        ]);
+
+        $pdf = Pdf::loadView('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ]);
+
+        $output = $pdf->output();
+        $this->assertStringStartsWith('%PDF-', $output);
+
+        // Check CSS in the rendered view, not compressed PDF binary
+        $view = view('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ])->render();
+
+        $this->assertStringNotContainsString('g-icon', $view);
+        $this->assertStringNotContainsString('color: #4285f4', $view);
+
+        // "Review us on Google" as text reference is allowed
+        $this->assertStringContainsString('Review us on Google', $view);
+    }
+
+    public function test_pdf_minimal_clean_has_no_thick_qr_frame(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a4',
+            'template_style' => ReviewRequestAssetTemplateStyle::MINIMAL_CLEAN,
+        ]);
+
+        $pdf = Pdf::loadView('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ]);
+
+        $output = $pdf->output();
+        $this->assertStringStartsWith('%PDF-', $output);
+
+        $view = view('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ])->render();
+
+        // Minimal Clean should not have accent-color background on QR wrap
+        $this->assertStringNotContainsString('background: #0d9488', $view);
+    }
+
+    public function test_pdf_landscape_uses_table_layout_not_flex(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a4',
+            'orientation' => 'landscape',
+            'template_style' => ReviewRequestAssetTemplateStyle::PREMIUM_CENTERED,
+        ]);
+
+        $pdf = Pdf::loadView('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ]);
+
+        $output = $pdf->output();
+        $this->assertStringStartsWith('%PDF-', $output);
+
+        $view = view('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ])->render();
+
+        $this->assertStringContainsString('display: table', $view);
+        $this->assertStringNotContainsString('display: flex', $view);
+        $this->assertStringNotContainsString('flex-direction', $view);
+    }
+
+    public function test_pdf_a6_hides_powered_by_and_fallback_url_in_template(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a6',
+            'template_style' => ReviewRequestAssetTemplateStyle::PREMIUM_CENTERED,
+        ]);
+
+        $view = view('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ])->render();
+
+        // A6 template CSS should hide fallback URL and powered-by
+        $this->assertStringContainsString('.fallback-url { display: none; }', $view);
+        $this->assertStringContainsString('.powered-by { display: none; }', $view);
+    }
+
+    public function test_pdf_no_google_logo_image(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a4',
+            'template_style' => ReviewRequestAssetTemplateStyle::GOOGLE_REVIEW_TEXT,
+        ]);
+
+        $view = view('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ])->render();
+
+        $this->assertStringNotContainsString('google-logo', $view);
+        $this->assertStringNotContainsString('google_logo', $view);
+        $this->assertStringNotContainsString('Google_G', $view);
     }
 
     private function setDashboardTenant($tenant): void

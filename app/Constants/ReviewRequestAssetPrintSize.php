@@ -64,11 +64,26 @@ class ReviewRequestAssetPrintSize
     public static function qrSizeMm(string $size): int
     {
         return match ($size) {
-            self::A6, self::CARD_4X6, self::TABLE_TENT => 55,
-            self::A5 => 75,
-            self::A4 => 100,
-            self::A3 => 140,
-            default => 85,
+            self::A6 => 52,
+            self::CARD_4X6 => 52,
+            self::TABLE_TENT => 65,
+            self::A5 => 78,
+            self::A4 => 105,
+            self::A3 => 165,
+            default => 90,
         };
+    }
+
+    /**
+     * Recommended QR size in mm, orientation-aware.
+     */
+    public static function qrSizeForOrientation(string $size, string $orientation = 'portrait'): int
+    {
+        $portrait = self::qrSizeMm($size);
+        if ($orientation === 'landscape') {
+            return max(40, (int) round($portrait * 0.88));
+        }
+
+        return $portrait;
     }
 }
