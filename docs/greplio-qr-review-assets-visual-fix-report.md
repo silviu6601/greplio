@@ -93,3 +93,44 @@ All use only DejaVuSans fonts. No Times-font fallback.
 - No "5-star only" wording, no reward/incentive wording
 - No Google logo image
 - Badge uses text-only "Review us on Google"
+
+## Full Matrix Results (2026-08-01)
+
+Generated 672 combinations across 4 locations:
+- Berăria Veche
+- La Umbreluțe
+- Rooftop Bars NYC
+- RoofTop at Exchange Place
+
+### Automated QA Results
+
+| Metric | Result |
+|---|---|
+| Total PDFs | 672 |
+| Generation errors | 0 |
+| Font failures (Times font) | 0 |
+| CTA duplicates | 0 |
+| Tiny formats (A6/card) showing powered-by | 0 |
+| Tiny formats (A6/card) showing fallback URL | 0 |
+| Diacritics (Berăria/Umbreluțe) | All correct |
+
+### Contact Sheets
+
+Generated in `storage/app/greplio/exports/full-matrix-20260801-194159/contact-sheets/`:
+
+| Sheet | Description |
+|---|---|
+| contact-a4-portrait-premium-centered-all-locations.png | All 4 locations A4 portrait premium centered |
+| contact-beraria-a4-portrait-all-styles.png | Berăria Veche: all 3 template styles |
+| contact-landscape-a4-premium-all-locations.png | All 4 locations A4 landscape |
+| contact-a6-portrait-premium-all-locations.png | All 4 locations A6 portrait |
+| contact-a3-portrait-premium-all-locations.png | All 4 locations A3 portrait |
+| contact-table-tent-landscape-all.png | All table tent landscape variants |
+| contact-la-umbrelute-a6-all.png | La Umbreluțe A6 all variants |
+| contact-card-4x6-landscape.png | Card 4x6 landscape variants |
+
+### Archive
+
+`storage/app/greplio/exports/tenant-2-qr-review-assets-layout-fix-after-full-matrix-20260801-224804.zip` (528 MB)
+
+Contains: 672 PDFs, 672 PNGs, 9 contact sheets, CSV/JSON reports, docs.
