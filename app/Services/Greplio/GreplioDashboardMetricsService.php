@@ -120,6 +120,7 @@ class GreplioDashboardMetricsService
                 'review_requests_total_campaigns' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_total_campaigns'],
                 'review_requests_total_sent' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_total_sent'],
                 'review_requests_total_failed' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_total_failed'],
+                'review_requests_total_attempts' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_total_sent'] + $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_total_failed'],
                 'review_requests_locations_with' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_locations_with'],
                 'review_requests_locations_without' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_locations_without'],
                 'review_requests_last_sent_at' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_last_sent_at'],

@@ -49,6 +49,16 @@ class ReviewOperationsOverviewWidget extends BaseWidget
             Stat::make(__('Open Staff Tasks'), $stats['open_staff_tasks'])
                 ->description(__('Follow-up work that is still open'))
                 ->color($stats['open_staff_tasks'] > 0 ? 'warning' : 'success'),
+            Stat::make(__('QR scans'), number_format((int) ($stats['qr_total_scans'] ?? 0)))
+                ->description(__('Total scans from review QR assets'))
+                ->icon('heroicon-o-qr-code'),
+            Stat::make(__('Review requests sent'), number_format((int) ($stats['review_requests_total_sent'] ?? 0)))
+                ->description(__('Requests sent from Greplio'))
+                ->icon('heroicon-o-envelope'),
+            Stat::make(__('Failed requests'), number_format((int) ($stats['review_requests_total_failed'] ?? 0)))
+                ->description(__('Review requests that failed to send'))
+                ->icon('heroicon-o-exclamation-triangle')
+                ->color($stats['review_requests_total_failed'] > 0 ? 'warning' : 'success'),
             Stat::make(__('Google monitoring status'), str($stats['profile_sync_status'])->headline()->toString())
                 ->description(__('Google profile data import status')),
         ];
