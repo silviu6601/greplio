@@ -12,7 +12,7 @@ class ReviewRequestTemplateRenderer
 {
     public const DEFAULT_SMS_FOOTER = 'Reply STOP to opt out.';
 
-    public const DEFAULT_EMAIL_FOOTER = 'You are receiving this because you agreed to receive feedback requests. Opt out: {{Opt Out Link}}';
+    public const DEFAULT_EMAIL_FOOTER = '';
 
     /**
      * @return array{subject: ?string, body: string}
@@ -87,9 +87,7 @@ class ReviewRequestTemplateRenderer
         }
 
         if ($channel === ReviewRequestChannel::EMAIL && ! $validator->containsEmailOptOut($body)) {
-            $footer = $setting?->default_email_footer ?: self::DEFAULT_EMAIL_FOOTER;
-
-            return trim($body)."\n\n".$footer;
+            return $body;
         }
 
         return $body;

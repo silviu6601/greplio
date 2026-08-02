@@ -49,7 +49,7 @@ class ReviewRequestDefaultTemplateService
                 'name' => 'Default Email Review Request',
                 'channel' => ReviewRequestChannel::EMAIL,
                 'subject' => 'How was your experience at {{Location Name}}?',
-                'body' => "Hi {{First Name}},\n\nThank you for visiting {{Location Name}}. We’d appreciate your honest feedback about your experience.\n\n{{Review Link}}\n\nBest regards,\n{{Location Name}} Team\n\nYou are receiving this because you agreed to receive feedback requests. You can opt out here: {{Opt Out Link}}",
+                'body' => "Hi {{First Name}},\n\nThank you for visiting {{Location Name}}. We’d appreciate your honest feedback about your experience.\n\n{{Review Link}}\n\nBest regards,\n{{Location Name}} Team\n\n",
                 'is_default' => true,
             ],
             [
@@ -65,7 +65,7 @@ class ReviewRequestDefaultTemplateService
                 'name' => 'Healthcare-safe Email Review Request',
                 'channel' => ReviewRequestChannel::EMAIL,
                 'subject' => 'Feedback for {{Location Name}}',
-                'body' => "Hi {{First Name}},\n\nThank you for visiting {{Location Name}}. We’d appreciate your honest feedback about your experience.\n\n{{Review Link}}\n\nBest regards,\n{{Location Name}} Team\n\nYou are receiving this because you agreed to receive feedback requests. You can opt out here: {{Opt Out Link}}",
+                'body' => "Hi {{First Name}},\n\nThank you for visiting {{Location Name}}. We’d appreciate your honest feedback about your experience.\n\n{{Review Link}}\n\nBest regards,\n{{Location Name}} Team\n\n",
                 'is_default' => false,
             ],
             [
@@ -81,7 +81,7 @@ class ReviewRequestDefaultTemplateService
                 'name' => 'Legal-safe Email Review Request',
                 'channel' => ReviewRequestChannel::EMAIL,
                 'subject' => 'Feedback for {{Location Name}}',
-                'body' => "Hi {{First Name}},\n\nThank you for contacting {{Location Name}}. We’d appreciate your honest feedback about your experience.\n\n{{Review Link}}\n\nBest regards,\n{{Location Name}} Team\n\nYou are receiving this because you agreed to receive feedback requests. You can opt out here: {{Opt Out Link}}",
+                'body' => "Hi {{First Name}},\n\nThank you for contacting {{Location Name}}. We’d appreciate your honest feedback about your experience.\n\n{{Review Link}}\n\nBest regards,\n{{Location Name}} Team\n\n",
                 'is_default' => false,
             ],
             [
