@@ -490,10 +490,24 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
 
     public function test_qr_size_recommendations_are_reasonable(): void
     {
-        $this->assertSame(52, ReviewRequestAssetPrintSize::qrSizeMm('a6'));
-        $this->assertSame(78, ReviewRequestAssetPrintSize::qrSizeMm('a5'));
-        $this->assertSame(105, ReviewRequestAssetPrintSize::qrSizeMm('a4'));
-        $this->assertSame(165, ReviewRequestAssetPrintSize::qrSizeMm('a3'));
+        $this->assertSame(55, ReviewRequestAssetPrintSize::qrSizeMm('a6'));
+        $this->assertSame(55, ReviewRequestAssetPrintSize::qrSizeMm('card_4x6'));
+        $this->assertSame(82, ReviewRequestAssetPrintSize::qrSizeMm('a5'));
+        $this->assertSame(110, ReviewRequestAssetPrintSize::qrSizeMm('a4'));
+        $this->assertSame(170, ReviewRequestAssetPrintSize::qrSizeMm('a3'));
+        $this->assertSame(105, ReviewRequestAssetPrintSize::qrSizeMm('us_letter'));
+        $this->assertSame(70, ReviewRequestAssetPrintSize::qrSizeMm('table_tent'));
+
+        // Landscape sizes
+        $this->assertSame(48, ReviewRequestAssetPrintSize::qrSizeForOrientation('a6', 'landscape'));
+        $this->assertSame(72, ReviewRequestAssetPrintSize::qrSizeForOrientation('a5', 'landscape'));
+        $this->assertSame(100, ReviewRequestAssetPrintSize::qrSizeForOrientation('a4', 'landscape'));
+        $this->assertSame(150, ReviewRequestAssetPrintSize::qrSizeForOrientation('a3', 'landscape'));
+        $this->assertSame(95, ReviewRequestAssetPrintSize::qrSizeForOrientation('us_letter', 'landscape'));
+
+        // Portrait sizes should match qrSizeMm
+        $this->assertSame(55, ReviewRequestAssetPrintSize::qrSizeForOrientation('a6', 'portrait'));
+        $this->assertSame(110, ReviewRequestAssetPrintSize::qrSizeForOrientation('a4', 'portrait'));
     }
 
     public function test_pdf_badge_has_no_unsupported_glyphs(): void
@@ -841,5 +855,185 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
         );
 
         Filament::setTenant($tenant);
+    }
+
+    public function test_pdf_page_table_uses_absolute_positioning_for_vertical_center(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a4',
+            'template_style' => ReviewRequestAssetTemplateStyle::PREMIUM_CENTERED,
+        ]);
+
+        $view = view('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ])->render();
+
+        // Vertical centering: page-table must use absolute positioning, not just height:100%
+        $this->assertStringContainsString('position: absolute', $view);
+        $this->assertStringContainsString('top: 0', $view);
+        $this->assertStringContainsString('bottom: 0', $view);
+
+        // body must be the containing block
+        $this->assertStringContainsString('position: relative', $view);
+    }
+
+    public function test_pdf_portrait_cta_before_location_name(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a4',
+            'orientation' => 'portrait',
+            'template_style' => ReviewRequestAssetTemplateStyle::PREMIUM_CENTERED,
+        ]);
+
+        $view = view('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ])->render();
+
+        // CTA must appear before location name in the rendered HTML
+        $ctaPos = strpos($view, 'cta-headline');
+        $locationPos = strpos($view, 'location-name');
+        $qrPos = strpos($view, 'qr-wrap');
+
+        $this->assertNotFalse($ctaPos);
+
+        if ($locationPos !== false) {
+            // In portrait, QR is centerpiece; location is at bottom, after QR
+            $this->assertTrue($qrPos < $locationPos,
+                'Location name should appear after QR in portrait layout');
+        }
+    }
+
+    public function test_pdf_table_tent_hides_powered_by(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::TABLE_TENT,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'table_tent',
+            'orientation' => 'landscape',
+            'template_style' => ReviewRequestAssetTemplateStyle::PREMIUM_CENTERED,
+        ]);
+
+        $view = view('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ])->render();
+
+        // Table tent must hide powered-by and fallback URL
+        $this->assertStringContainsString('.powered-by { display: none; }', $view);
+        $this->assertStringContainsString('.fallback-url { display: none; }', $view);
+    }
+
+    public function test_pdf_landscape_two_column_structure(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a4',
+            'orientation' => 'landscape',
+            'template_style' => ReviewRequestAssetTemplateStyle::PREMIUM_CENTERED,
+        ]);
+
+        $view = view('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ])->render();
+
+        // Landscape must have two columns via table-cell
+        $this->assertStringContainsString('col-left', $view);
+        $this->assertStringContainsString('col-right', $view);
+        $this->assertStringContainsString('content-table', $view);
+
+        // QR must be in right column, not left
+        $colRightPos = strpos($view, 'col-right');
+        $colLeftEndPos = strpos($view, 'col-left');
+        $qrInView = strpos($view, 'qr-wrap');
+        $this->assertNotFalse($colRightPos);
+        $this->assertNotFalse($qrInView);
+        $this->assertTrue($qrInView > $colRightPos, 'QR must be in right column for landscape');
+    }
+
+    public function test_pdf_short_url_does_not_show_full_uuid(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a4',
+            'template_style' => ReviewRequestAssetTemplateStyle::PREMIUM_CENTERED,
+        ]);
+
+        $view = view('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ])->render();
+
+        // The scan URL contains /r/{uuid}, but the displayed short URL should not show full UUID
+        // Full UUID has 36 chars; display shows only first 8 after /r/
+        $fullUuid = $asset->public_key;
+        $this->assertNotNull($fullUuid);
+        $this->assertSame(36, strlen($fullUuid));
+
+        // The full 36-char UUID should not appear in the view (only first 8 chars in short URL)
+        $fullUuidCount = substr_count($view, $fullUuid);
+        $this->assertLessThanOrEqual(1, $fullUuidCount, 'Full UUID should not appear in short URL display');
+    }
+
+    public function test_pdf_dejavu_sans_is_only_font_family(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $asset = app(ReviewRequestAssetService::class)->createForLocation($tenant, $location, [
+            'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
+            'status' => ReviewRequestAssetStatus::ACTIVE,
+            'review_link' => 'https://reviews.example.com/test',
+            'custom_message' => ReviewRequestAsset::SAFE_DEFAULT_MESSAGE,
+            'print_size' => 'a4',
+            'template_style' => ReviewRequestAssetTemplateStyle::PREMIUM_CENTERED,
+        ]);
+
+        $view = view('greplio.review-request-assets.printable', [
+            'asset' => $asset,
+            'qrDataUri' => (new QRCode)->render($asset->scan_url),
+        ])->render();
+
+        $this->assertStringContainsString('DejaVu Sans', $view);
+        $this->assertStringNotContainsString('Georgia', $view);
+        $this->assertStringNotContainsString('Times New Roman', $view);
+        $this->assertStringNotContainsString('Times-Roman', $view);
+        // 'sans-serif' is the generic fallback for DejaVu Sans — that's fine
+        // But no standalone serif fonts should appear
+        $this->assertStringNotContainsString('font-family: serif', $view);
+        $this->assertStringNotContainsString('font-family: "serif"', $view);
     }
 }

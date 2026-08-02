@@ -59,18 +59,19 @@ class ReviewRequestAssetPrintSize
     }
 
     /**
-     * Recommended QR size in mm for each print size.
+     * Recommended QR size in mm (portrait) for each print size.
      */
     public static function qrSizeMm(string $size): int
     {
         return match ($size) {
-            self::A6 => 52,
-            self::CARD_4X6 => 52,
-            self::TABLE_TENT => 65,
-            self::A5 => 78,
-            self::A4 => 105,
-            self::A3 => 165,
-            default => 90,
+            self::A6 => 55,
+            self::CARD_4X6 => 55,
+            self::TABLE_TENT => 70,
+            self::A5 => 82,
+            self::A4 => 110,
+            self::A3 => 170,
+            self::US_LETTER => 105,
+            default => 100,
         };
     }
 
@@ -79,11 +80,21 @@ class ReviewRequestAssetPrintSize
      */
     public static function qrSizeForOrientation(string $size, string $orientation = 'portrait'): int
     {
-        $portrait = self::qrSizeMm($size);
-        if ($orientation === 'landscape') {
-            return max(40, (int) round($portrait * 0.88));
+        $landscape = match ($size) {
+            self::A6 => 48,
+            self::CARD_4X6 => 48,
+            self::A5 => 72,
+            self::A4 => 100,
+            self::A3 => 150,
+            self::US_LETTER => 95,
+            self::TABLE_TENT => 70,
+            default => null,
+        };
+
+        if ($orientation === 'landscape' && $landscape !== null) {
+            return $landscape;
         }
 
-        return $portrait;
+        return self::qrSizeMm($size);
     }
 }
