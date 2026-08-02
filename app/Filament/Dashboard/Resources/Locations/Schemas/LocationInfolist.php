@@ -70,8 +70,8 @@ class LocationInfolist
                     ->columns(4)
                     ->columnSpanFull(),
 
-                Section::make(__('Review QR performance'))
-                    ->description(__('Cumulative scan metrics from review request assets.'))
+                Section::make(__('Review generation'))
+                    ->description(__('QR scan and review request activity for this location.'))
                     ->visible(fn (?Location $record): bool => $record !== null)
                     ->schema([
                         TextEntry::make('qr_total_scans')
@@ -83,6 +83,12 @@ class LocationInfolist
                         TextEntry::make('qr_last_scanned_at')
                             ->label(__('Last QR scan'))
                             ->state(fn (?Location $record): string => self::qrLastScanText($record)),
+                        TextEntry::make('review_requests_sent')
+                            ->label(__('Review requests sent'))
+                            ->state(fn (?Location $record): string => self::rrMetricsValue($record, 'review_requests_total_sent')),
+                        TextEntry::make('review_requests_last_sent_at')
+                            ->label(__('Last request sent'))
+                            ->state(fn (?Location $record): string => self::rrLastSentText($record)),
                     ])
                     ->columns(3)
                     ->columnSpanFull(),

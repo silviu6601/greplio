@@ -20,6 +20,7 @@ use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\DataForSeoLocationSyncDispatchService;
 use App\Services\Greplio\Reporting\LocationScorecardService;
 use App\Services\Greplio\Reporting\QrScanMetricsService;
+use App\Services\Greplio\Reporting\ReviewRequestMetricsService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -167,6 +168,17 @@ class LocationsTable
                     ->tooltip(__('Most recent QR scan date for this location.'))
                     ->state(fn (Location $record, QrScanMetricsService $service): string => self::relativeDate($service->locationMetrics(Filament::getTenant(), $record)['qr_last_scanned_at']))
                     ->sortable(false),
+                TextColumn::make('review_requests_sent')
+                    ->label(__('Review requests'))
+                    ->tooltip(__('Total review requests sent from campaigns for this location.'))
+                    ->state(fn (Location $record, ReviewRequestMetricsService $service): int => $service->locationMetrics(Filament::getTenant(), $record)['review_requests_total_sent'])
+                    ->sortable(false),
+                TextColumn::make('review_requests_last_sent_at')
+                    ->label(__('Last request'))
+                    ->tooltip(__('Most recent review request campaign sent for this location.'))
+                    ->state(fn (Location $record, ReviewRequestMetricsService $service): string => self::relativeDate($service->locationMetrics(Filament::getTenant(), $record)['review_requests_last_sent_at']))
+                    ->sortable(false)
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
                     ->label(__('Updated At'))
                     ->dateTime(config('app.datetime_format'))

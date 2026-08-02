@@ -100,6 +100,40 @@
     </table>
 
     <table class="w-full border-collapse text-left">
+        <caption class="mb-2 text-left font-medium">{{ __('Review request activity') }}</caption>
+        <tbody>
+            <tr>
+                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Total review requests sent') }}</th>
+                <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ number_format((int) ($rrMetrics['review_requests_total_sent'] ?? 0)) }}</td>
+            </tr>
+            <tr>
+                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Total campaigns') }}</th>
+                <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $rrMetrics['review_requests_total_campaigns'] ?? 0 }}</td>
+            </tr>
+            <tr>
+                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Locations with requests') }}</th>
+                <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $rrMetrics['review_requests_locations_with'] ?? 0 }}</td>
+            </tr>
+            <tr>
+                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Locations without requests') }}</th>
+                <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $rrMetrics['review_requests_locations_without'] ?? 0 }}</td>
+            </tr>
+            @if (! empty($rrMetrics['review_requests_top_locations']))
+                <tr>
+                    <th class="border border-gray-200 px-3 py-2 dark:border-gray-700" colspan="2">
+                        <span class="font-medium">{{ __('Top locations by requests sent') }}</span>
+                        <ul class="mt-1 list-disc pl-5 text-gray-600 dark:text-gray-400">
+                            @foreach ($rrMetrics['review_requests_top_locations'] as $topRrLoc)
+                                <li>{{ $topRrLoc['location_name'] }} - {{ number_format((int) $topRrLoc['total_sent']) }} {{ __('sent') }}</li>
+                            @endforeach
+                        </ul>
+                    </th>
+                </tr>
+            @endif
+        </tbody>
+    </table>
+
+    <table class="w-full border-collapse text-left">
         <caption class="mb-2 text-left font-medium">{{ __('Location Ranking') }}</caption>
         <thead>
             <tr>
@@ -109,6 +143,7 @@
                 <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('New Reviews') }}</th>
                 <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Risk Alerts') }}</th>
                 <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('QR scans') }}</th>
+                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Req. sent') }}</th>
                 <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Profile Rating') }}</th>
             </tr>
         </thead>
@@ -123,13 +158,15 @@
                     @php
                         $locationId = $location['location_id'] ?? null;
                         $qrLocationRow = $qrLocationMetrics->firstWhere('location_id', $locationId);
+                        $rrLocationRow = $rrLocationMetrics->firstWhere('location_id', $locationId);
                     @endphp
                     <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $qrLocationRow['qr_total_scans'] ?? 0 }}</td>
+                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $rrLocationRow['review_requests_total_sent'] ?? 0 }}</td>
                     <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $location['current_public_rating'] ?? __('Not available') }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700" colspan="7">{{ __('No reviews in selected period') }}</td>
+                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700" colspan="9">{{ __('No reviews in selected period') }}</td>
                 </tr>
             @endforelse
         </tbody>

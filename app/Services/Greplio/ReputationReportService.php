@@ -16,6 +16,7 @@ use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
 use App\Models\WeeklyReport;
 use App\Services\Greplio\Reporting\QrScanMetricsService;
+use App\Services\Greplio\Reporting\ReviewRequestMetricsService;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -296,7 +297,9 @@ class ReputationReportService
                 ->values()
                 ->all(),
             'qr_scan_metrics' => $this->qrPortfolioMetrics($tenant, $locationIds),
+            'review_request_metrics' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds),
             'qr_location_metrics' => $this->qrBatchLocationMetrics($tenant, $locationIds),
+            'review_request_location_metrics' => $this->reviewRequestBatchLocationMetrics($tenant, $locationIds),
         ];
     }
 
@@ -360,6 +363,12 @@ class ReputationReportService
                 $metrics['qr_active_assets_count'] = $qrMetrics['qr_active_assets_count'];
                 $metrics['qr_total_assets_count'] = $qrMetrics['qr_total_assets_count'];
                 $metrics['qr_last_scanned_at'] = $qrMetrics['qr_last_scanned_at'];
+
+                $rrMetrics = app(ReviewRequestMetricsService::class)->locationMetrics($tenant, $location);
+                $metrics['review_requests_total_campaigns'] = $rrMetrics['review_requests_total_campaigns'];
+                $metrics['review_requests_total_sent'] = $rrMetrics['review_requests_total_sent'];
+                $metrics['review_requests_total_failed'] = $rrMetrics['review_requests_total_failed'];
+                $metrics['review_requests_last_sent_at'] = $rrMetrics['review_requests_last_sent_at'];
 
                 return array_merge($metrics, [
                     'score' => $this->score($metrics),
@@ -550,5 +559,23 @@ class ReputationReportService
     private function qrBatchLocationMetrics(Tenant $tenant, array $locationIds): Collection
     {
         return app(QrScanMetricsService::class)->batchLocationMetrics($tenant, $locationIds);
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    private function reviewRequestPortfolioMetrics(Tenant $tenant, array $locationIds): array
+    {
+        return app(ReviewRequestMetricsService::class)->portfolioMetrics($tenant, $locationIds);
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function reviewRequestBatchLocationMetrics(Tenant $tenant, array $locationIds): Collection
+    {
+        return app(ReviewRequestMetricsService::class)->batchLocationMetrics($tenant, $locationIds);
     }
 }

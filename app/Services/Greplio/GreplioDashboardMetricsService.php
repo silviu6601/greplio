@@ -20,6 +20,7 @@ use App\Models\ReviewRiskAlert;
 use App\Models\ReviewSyncRun;
 use App\Models\Tenant;
 use App\Services\Greplio\Reporting\QrScanMetricsService;
+use App\Services\Greplio\Reporting\ReviewRequestMetricsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -116,6 +117,12 @@ class GreplioDashboardMetricsService
                 'qr_locations_with_active_asset' => $this->qrPortfolioMetrics($tenant, $locationIds)['qr_locations_with_active_asset'],
                 'qr_locations_with_no_active_asset' => $this->qrPortfolioMetrics($tenant, $locationIds)['qr_locations_with_no_active_asset'],
                 'qr_last_scanned_at' => $this->qrPortfolioMetrics($tenant, $locationIds)['qr_last_scanned_at'],
+                'review_requests_total_campaigns' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_total_campaigns'],
+                'review_requests_total_sent' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_total_sent'],
+                'review_requests_total_failed' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_total_failed'],
+                'review_requests_locations_with' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_locations_with'],
+                'review_requests_locations_without' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_locations_without'],
+                'review_requests_last_sent_at' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds)['review_requests_last_sent_at'],
             ],
             'metadata' => [
                 'data_source' => $profileSnapshotCount > 0 ? 'business_profile_snapshot' : 'no_data',
@@ -145,6 +152,7 @@ class GreplioDashboardMetricsService
                 ->values()
                 ->all(),
             'qr_scan_metrics' => $this->qrPortfolioMetrics($tenant, $locationIds),
+            'review_request_metrics' => $this->reviewRequestPortfolioMetrics($tenant, $locationIds),
         ];
     }
 
@@ -554,5 +562,14 @@ class GreplioDashboardMetricsService
     private function qrPortfolioMetrics(Tenant $tenant, array $locationIds): array
     {
         return app(QrScanMetricsService::class)->portfolioMetrics($tenant, $locationIds);
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    private function reviewRequestPortfolioMetrics(Tenant $tenant, array $locationIds): array
+    {
+        return app(ReviewRequestMetricsService::class)->portfolioMetrics($tenant, $locationIds);
     }
 }
