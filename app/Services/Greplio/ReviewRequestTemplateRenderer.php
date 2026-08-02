@@ -12,7 +12,7 @@ class ReviewRequestTemplateRenderer
 {
     public const DEFAULT_SMS_FOOTER = 'Reply STOP to opt out.';
 
-    public const DEFAULT_EMAIL_FOOTER = 'You are receiving this because you agreed to receive feedback requests. You can opt out of future review requests here: {{Opt Out Link}}';
+    public const DEFAULT_EMAIL_FOOTER = 'You are receiving this because you agreed to receive feedback requests. Opt out: {{Opt Out Link}}';
 
     /**
      * @return array{subject: ?string, body: string}

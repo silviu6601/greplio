@@ -12,7 +12,7 @@ class ReviewRequestEmailSender
 {
     public function send(ReviewRequestCampaignRecipient $campaignRecipient, ReviewRequestSendingSetting $setting): void
     {
-        $campaignRecipient->loadMissing('campaign.location.tenant');
+        $campaignRecipient->loadMissing('campaign.location.tenant', 'recipient');
 
         $mailer = Mail::mailer($this->configureTenantMailer($setting));
 
