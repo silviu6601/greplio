@@ -51,7 +51,7 @@
         <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 28px 0;">
 
         <p style="font-size: 13px; color: #6b7280; line-height: 1.7;">
-            {!! __('You are receiving this because you agreed to receive feedback requests. :linkStartOpt out here:linkEnd.', ['linkStart' => '<a href="'.e($optOutUrl).'" target="_blank" rel="noopener noreferrer" style="color: #6b7280; text-decoration: underline;">', 'linkEnd' => '</a>']) !!}
+            {!! __('You are receiving this because you agreed to receive feedback requests. :linkStart Opt out here.:linkEnd', ['linkStart' => '<a href="'.e($optOutUrl).'" target="_blank" rel="noopener noreferrer" style="color: #6b7280; text-decoration: underline;">', 'linkEnd' => '</a>']) !!}
         </p>
 
         <p style="font-size: 13px; color: #9ca3af; line-height: 1.7; margin-top: 12px;">
