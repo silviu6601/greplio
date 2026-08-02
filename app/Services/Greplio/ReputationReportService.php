@@ -15,6 +15,7 @@ use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
 use App\Models\WeeklyReport;
+use App\Services\Greplio\Reporting\QrScanMetricsService;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -294,6 +295,8 @@ class ReputationReportService
                 ->take(3)
                 ->values()
                 ->all(),
+            'qr_scan_metrics' => $this->qrPortfolioMetrics($tenant, $locationIds),
+            'qr_location_metrics' => $this->qrBatchLocationMetrics($tenant, $locationIds),
         ];
     }
 
@@ -351,6 +354,12 @@ class ReputationReportService
                         ->where('status', ReviewReplyDraftStatus::NEEDS_APPROVAL)
                         ->count(),
                 ];
+
+                $qrMetrics = app(QrScanMetricsService::class)->locationMetrics($tenant, $location);
+                $metrics['qr_total_scans'] = $qrMetrics['qr_total_scans'];
+                $metrics['qr_active_assets_count'] = $qrMetrics['qr_active_assets_count'];
+                $metrics['qr_total_assets_count'] = $qrMetrics['qr_total_assets_count'];
+                $metrics['qr_last_scanned_at'] = $qrMetrics['qr_last_scanned_at'];
 
                 return array_merge($metrics, [
                     'score' => $this->score($metrics),
@@ -523,5 +532,23 @@ class ReputationReportService
         }
 
         return CarbonImmutable::parse($date);
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    private function qrPortfolioMetrics(Tenant $tenant, array $locationIds): array
+    {
+        return app(QrScanMetricsService::class)->portfolioMetrics($tenant, $locationIds);
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function qrBatchLocationMetrics(Tenant $tenant, array $locationIds): Collection
+    {
+        return app(QrScanMetricsService::class)->batchLocationMetrics($tenant, $locationIds);
     }
 }

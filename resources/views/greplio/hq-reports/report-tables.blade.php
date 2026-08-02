@@ -12,6 +12,8 @@
     $profileMetrics = $metrics['profile_snapshot_metrics'] ?? [];
     $bestLocations = $metrics['best_performing_locations'] ?? [];
     $riskyLocations = $metrics['weakest_riskiest_locations'] ?? [];
+    $qrMetrics = $metrics['qr_scan_metrics'] ?? [];
+    $qrLocationMetrics = $metrics['qr_location_metrics'] ?? collect();
     $ratingSource = ($metrics['current_public_rating'] ?? null) !== null ? __('latest Google profile data') : __('Waiting for Google profile data');
 @endphp
 
@@ -64,6 +66,40 @@
     </table>
 
     <table class="w-full border-collapse text-left">
+        <caption class="mb-2 text-left font-medium">{{ __('Review QR activity') }}</caption>
+        <tbody>
+            <tr>
+                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Total QR scans') }}</th>
+                <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ number_format((int) ($qrMetrics['qr_total_scans'] ?? 0)) }}</td>
+            </tr>
+            <tr>
+                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Locations with scans') }}</th>
+                <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $qrMetrics['qr_locations_with_scans_count'] ?? 0 }}</td>
+            </tr>
+            <tr>
+                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Locations without scans') }}</th>
+                <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $qrMetrics['qr_locations_without_scans_count'] ?? 0 }}</td>
+            </tr>
+            <tr>
+                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Locations with active QR asset') }}</th>
+                <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $qrMetrics['qr_locations_with_active_asset'] ?? 0 }}</td>
+            </tr>
+            @if (! empty($qrMetrics['qr_top_scanned_locations']))
+                <tr>
+                    <th class="border border-gray-200 px-3 py-2 dark:border-gray-700" colspan="2">
+                        <span class="font-medium">{{ __('Top scanned locations') }}</span>
+                        <ul class="mt-1 list-disc pl-5 text-gray-600 dark:text-gray-400">
+                            @foreach ($qrMetrics['qr_top_scanned_locations'] as $topLocation)
+                                <li>{{ $topLocation['location_name'] }} - {{ number_format((int) $topLocation['qr_total_scans']) }} {{ __('scans') }}</li>
+                            @endforeach
+                        </ul>
+                    </th>
+                </tr>
+            @endif
+        </tbody>
+    </table>
+
+    <table class="w-full border-collapse text-left">
         <caption class="mb-2 text-left font-medium">{{ __('Location Ranking') }}</caption>
         <thead>
             <tr>
@@ -72,6 +108,7 @@
                 <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Avg Rating') }}</th>
                 <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('New Reviews') }}</th>
                 <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Risk Alerts') }}</th>
+                <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('QR scans') }}</th>
                 <th class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ __('Profile Rating') }}</th>
             </tr>
         </thead>
@@ -83,11 +120,16 @@
                     <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $location['average_rating'] ?? '-' }}</td>
                     <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $location['new_reviews'] ?? 0 }}</td>
                     <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $location['open_risk_alerts'] ?? 0 }}</td>
+                    @php
+                        $locationId = $location['location_id'] ?? null;
+                        $qrLocationRow = $qrLocationMetrics->firstWhere('location_id', $locationId);
+                    @endphp
+                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $qrLocationRow['qr_total_scans'] ?? 0 }}</td>
                     <td class="border border-gray-200 px-3 py-2 dark:border-gray-700">{{ $location['current_public_rating'] ?? __('Not available') }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700" colspan="6">{{ __('No reviews in selected period') }}</td>
+                    <td class="border border-gray-200 px-3 py-2 dark:border-gray-700" colspan="7">{{ __('No reviews in selected period') }}</td>
                 </tr>
             @endforelse
         </tbody>

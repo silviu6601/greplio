@@ -19,6 +19,7 @@ use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\DataForSeoLocationSyncDispatchService;
 use App\Services\Greplio\Reporting\LocationScorecardService;
+use App\Services\Greplio\Reporting\QrScanMetricsService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -33,6 +34,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\RateLimiter;
 use InvalidArgumentException;
 use Throwable;
@@ -148,6 +150,23 @@ class LocationsTable
                     ->state(fn (Location $record, LocationScorecardService $service): int => $service->scorecardForLocation(Filament::getTenant(), $record, auth()->user())['metrics']['reply_drafts_pending_approval'])
                     ->sortable(false)
                     ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('qr_total_scans')
+                    ->label(__('QR scans'))
+                    ->tooltip(__('Total QR scan count across all review request assets for this location.'))
+                    ->state(fn (Location $record, QrScanMetricsService $service): int => $service->locationMetrics(Filament::getTenant(), $record)['qr_total_scans'])
+                    ->sortable(false),
+                TextColumn::make('qr_assets')
+                    ->label(__('QR assets'))
+                    ->tooltip(__('Active vs total QR review assets for this location.'))
+                    ->state(fn (Location $record, QrScanMetricsService $service): string => $service->locationMetrics(Filament::getTenant(), $record)['qr_active_assets_count'].' / '.$service->locationMetrics(Filament::getTenant(), $record)['qr_total_assets_count'])
+                    ->sortable(false)
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('qr_last_scanned_at')
+                    ->label(__('Last QR scan'))
+                    ->tooltip(__('Most recent QR scan date for this location.'))
+                    ->state(fn (Location $record, QrScanMetricsService $service): string => self::relativeDate($service->locationMetrics(Filament::getTenant(), $record)['qr_last_scanned_at']))
+                    ->sortable(false),
                 TextColumn::make('updated_at')
                     ->label(__('Updated At'))
                     ->dateTime(config('app.datetime_format'))
@@ -446,5 +465,16 @@ class LocationsTable
                 && str($key)->contains(['key', 'secret', 'password', 'token', 'login']))
             ->values()
             ->all();
+    }
+
+    private static function relativeDate($date): string
+    {
+        if ($date === null) {
+            return '-';
+        }
+
+        $carbon = $date instanceof Carbon ? $date : Carbon::parse($date);
+
+        return $carbon->diffForHumans();
     }
 }

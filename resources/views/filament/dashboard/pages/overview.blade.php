@@ -50,6 +50,8 @@
             ['label' => __('Pending reply drafts'), 'value' => $stats['pending_reply_drafts'], 'subtitle' => __('Requires human review'), 'source' => __('Drafts'), 'tooltip' => __('Drafts = AI-assisted and require human review.')],
             ['label' => __('Open staff tasks'), 'value' => $stats['open_staff_tasks'], 'subtitle' => __('Assigned follow-up work'), 'source' => __('Staff tasks'), 'tooltip' => __('Tasks appear when Greplio finds follow-up work or when your team creates tasks.')],
             ['label' => __('Google monitoring status'), 'value' => $profileStatusLabel, 'subtitle' => __('Google profile data'), 'source' => __('latest Google profile data'), 'tooltip' => __('Shows whether Google profile data was imported successfully.')],
+            ['label' => __('Total QR scans'), 'value' => number_format((int) ($stats['qr_total_scans'] ?? 0)), 'subtitle' => __('Across all locations'), 'source' => __('QR review assets'), 'tooltip' => __('Cumulative scan count from all review request QR assets.')],
+            ['label' => __('Locations with QR scans'), 'value' => ($stats['qr_locations_with_scans'] ?? 0).' / '.count($locationRows), 'subtitle' => __('Locations with at least one QR scan'), 'source' => __('QR review assets'), 'tooltip' => __('Number of locations that have received at least one QR scan.')],
         ];
         $largestProfileReviews = max(collect($locationRows)->pluck('profile_review_count')->filter()->all() ?: [0]);
         $ratingDistributionTotal = array_sum($ratingDistribution);
@@ -354,6 +356,34 @@
                         <p class="text-sm text-gray-500">{{ __('Connect a location to compare performance.') }}</p>
                     @endforelse
                 </div>
+            </div>
+        </section>
+
+        <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-qr-scan-top-locations>
+            <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Top locations by QR scans') }}</h2>
+            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Cumulative QR scan counts from review request assets.') }}</p>
+            @php $qrScanMetrics = $data['qr_scan_metrics'] ?? []; $topLocations = $qrScanMetrics['qr_top_scanned_locations'] ?? []; @endphp
+            <div class="mt-4">
+                @if (empty($topLocations))
+                    <p class="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600 ring-1 ring-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800">
+                        {{ __('No QR scans recorded yet. Place QR signs at front desks and tables to start collecting scans.') }}
+                    </p>
+                @else
+                    <div class="space-y-3">
+                        @foreach ($topLocations as $topLocation)
+                            <div>
+                                <div class="mb-1 flex justify-between gap-3 text-sm">
+                                    <span class="truncate text-gray-700 dark:text-gray-200">{{ $topLocation['location_name'] }}</span>
+                                    <span class="shrink-0 font-medium text-gray-950 dark:text-white">{{ number_format((int) $topLocation['qr_total_scans']) }} {{ __('scans') }}</span>
+                                </div>
+                                <div class="h-2 rounded-full bg-gray-100 dark:bg-gray-800">
+                                    @php $maxScans = max(collect($topLocations)->pluck('qr_total_scans')->all() ?: [0]); @endphp
+                                    <div class="h-2 rounded-full bg-teal-600" style="width: {{ $maxScans > 0 ? max(4, ((int) $topLocation['qr_total_scans'] / $maxScans) * 100) : 0 }}%"></div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </section>
 

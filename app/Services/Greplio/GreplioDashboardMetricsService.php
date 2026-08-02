@@ -19,6 +19,7 @@ use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewRiskAlert;
 use App\Models\ReviewSyncRun;
 use App\Models\Tenant;
+use App\Services\Greplio\Reporting\QrScanMetricsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -109,6 +110,12 @@ class GreplioDashboardMetricsService
                     ->where(fn (Builder $query): Builder => $query->whereNull('total_photos')->orWhere('total_photos', '<', 5)->orWhere('main_image_present', false))
                     ->distinct('location_id')
                     ->count('location_id'),
+                'qr_total_scans' => $this->qrPortfolioMetrics($tenant, $locationIds)['qr_total_scans'],
+                'qr_locations_with_scans' => $this->qrPortfolioMetrics($tenant, $locationIds)['qr_locations_with_scans_count'],
+                'qr_locations_without_scans' => $this->qrPortfolioMetrics($tenant, $locationIds)['qr_locations_without_scans_count'],
+                'qr_locations_with_active_asset' => $this->qrPortfolioMetrics($tenant, $locationIds)['qr_locations_with_active_asset'],
+                'qr_locations_with_no_active_asset' => $this->qrPortfolioMetrics($tenant, $locationIds)['qr_locations_with_no_active_asset'],
+                'qr_last_scanned_at' => $this->qrPortfolioMetrics($tenant, $locationIds)['qr_last_scanned_at'],
             ],
             'metadata' => [
                 'data_source' => $profileSnapshotCount > 0 ? 'business_profile_snapshot' : 'no_data',
@@ -137,6 +144,7 @@ class GreplioDashboardMetricsService
                 ->map(fn (Location $location): array => ['id' => $location->id, 'name' => $location->name])
                 ->values()
                 ->all(),
+            'qr_scan_metrics' => $this->qrPortfolioMetrics($tenant, $locationIds),
         ];
     }
 
@@ -537,5 +545,14 @@ class GreplioDashboardMetricsService
             ->sortByDesc('profile_review_count')
             ->values()
             ->all();
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<string, mixed>
+     */
+    private function qrPortfolioMetrics(Tenant $tenant, array $locationIds): array
+    {
+        return app(QrScanMetricsService::class)->portfolioMetrics($tenant, $locationIds);
     }
 }

@@ -4,6 +4,8 @@ namespace App\Filament\Dashboard\Resources\Locations\Schemas;
 
 use App\Models\Location;
 use App\Services\Greplio\Reporting\LocationScorecardService;
+use App\Services\Greplio\Reporting\QrScanMetricsService;
+use Carbon\Carbon;
 use Filament\Facades\Filament;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -66,6 +68,23 @@ class LocationInfolist
                             ->state(fn (?Location $record): string => self::profileSyncText($record)),
                     ])
                     ->columns(4)
+                    ->columnSpanFull(),
+
+                Section::make(__('Review QR performance'))
+                    ->description(__('Cumulative scan metrics from review request assets.'))
+                    ->visible(fn (?Location $record): bool => $record !== null)
+                    ->schema([
+                        TextEntry::make('qr_total_scans')
+                            ->label(__('Total QR scans'))
+                            ->state(fn (?Location $record): string => self::qrMetricsValue($record, 'qr_total_scans')),
+                        TextEntry::make('qr_active_assets_count')
+                            ->label(__('Active QR assets'))
+                            ->state(fn (?Location $record): string => self::qrMetricsValue($record, 'qr_active_assets_count').' / '.self::qrMetricsValue($record, 'qr_total_assets_count').' '.__('total')),
+                        TextEntry::make('qr_last_scanned_at')
+                            ->label(__('Last QR scan'))
+                            ->state(fn (?Location $record): string => self::qrLastScanText($record)),
+                    ])
+                    ->columns(3)
                     ->columnSpanFull(),
                 Section::make(__('Location details'))
                     ->schema([
@@ -173,5 +192,40 @@ class LocationInfolist
         }
 
         return str($identity->provider_slug)->headline()->toString().' - '.$identity->external_id_type;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function qrMetrics(?Location $record): array
+    {
+        $tenant = Filament::getTenant();
+
+        if ($record === null || $tenant === null) {
+            return [
+                'qr_total_scans' => 0,
+                'qr_active_assets_count' => 0,
+                'qr_total_assets_count' => 0,
+                'qr_last_scanned_at' => null,
+            ];
+        }
+
+        return app(QrScanMetricsService::class)->locationMetrics($tenant, $record);
+    }
+
+    private static function qrMetricsValue(?Location $record, string $key): string
+    {
+        return (string) (self::qrMetrics($record)[$key] ?? 0);
+    }
+
+    private static function qrLastScanText(?Location $record): string
+    {
+        $lastScan = self::qrMetrics($record)['qr_last_scanned_at'] ?? null;
+
+        if ($lastScan === null) {
+            return '-';
+        }
+
+        return Carbon::parse($lastScan)->diffForHumans();
     }
 }
