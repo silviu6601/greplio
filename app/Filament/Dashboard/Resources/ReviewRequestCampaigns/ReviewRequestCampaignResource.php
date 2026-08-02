@@ -173,7 +173,7 @@ class ReviewRequestCampaignResource extends Resource
                         ->maxLength(255),
                     Textarea::make('message_body')
                         ->label(__('Message body'))
-                        ->helperText(__('Use {{Review Link}} and ask for honest feedback.'))
+                        ->helperText(__('Use {{Review Link}} where the review button should appear. Do not offer rewards or ask only happy customers for reviews.'))
                         ->required()
                         ->rows(6)
                         ->columnSpanFull(),
@@ -183,7 +183,7 @@ class ReviewRequestCampaignResource extends Resource
                 ])
                 ->columnSpanFull(),
             Section::make(__('Step 3: Leads'))
-                ->description(__('Upload a CSV or add consented leads manually.'))
+                ->description(__('Leads are added after saving, on the campaign builder page.'))
                 ->schema([
                     View::make('filament.dashboard.review-request-contact-step')
                         ->viewData([

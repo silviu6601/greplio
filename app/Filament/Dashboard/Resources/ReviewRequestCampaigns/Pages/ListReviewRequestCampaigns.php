@@ -9,7 +9,6 @@ use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestLeadExportService;
-use App\Services\Greplio\ReviewRequestSampleCsvService;
 use App\Services\Greplio\ReviewRequestSendingReadinessService;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -84,8 +83,6 @@ class ListReviewRequestCampaigns extends ListRecords
             View::make('filament.dashboard.review-requests-home')
                 ->viewData(fn (): array => [
                     'settingsUrl' => $this->settingsUrl(),
-                    'createUrl' => static::getResource()::getUrl('create'),
-                    'sampleCsvContent' => app(ReviewRequestSampleCsvService::class)->content(),
                     'statusCards' => $this->statusCards(),
                     'warningCards' => $this->warningCards(),
                 ]),

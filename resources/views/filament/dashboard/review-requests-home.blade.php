@@ -3,29 +3,19 @@
         <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
                 <h2 class="text-lg font-semibold text-gray-950">{{ __('Review Requests') }}</h2>
-                <p class="mt-1 text-sm text-gray-600">{{ __('Send honest feedback requests by email or SMS.') }}</p>
-                <div class="mt-4 flex flex-wrap gap-2">
-                    <a href="{{ $createUrl }}" class="inline-flex items-center justify-center rounded-md bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-500">
-                        {{ __('Create Campaign') }}
-                    </a>
-                    <a href="{{ $settingsUrl }}" class="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                        {{ __('Sending Settings') }}
-                    </a>
-                    <a download="review-request-leads-sample.csv" href="data:text/csv;charset=utf-8,{{ rawurlencode($sampleCsvContent) }}" class="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                        {{ __('Download Sample CSV') }}
-                    </a>
-                </div>
+                <p class="mt-1 text-sm text-gray-600">{{ __('Send compliant email or SMS feedback requests to customers who gave permission.') }}</p>
+
                 <div class="mt-4 grid gap-3 md:grid-cols-3">
                     <div class="rounded-md border border-gray-200 p-3">
                         <div class="text-sm font-medium text-gray-950">{{ __('1. Choose a location') }}</div>
-                        <p class="mt-1 text-sm text-gray-600">{{ __('Greplio uses that location’s review link.') }}</p>
+                        <p class="mt-1 text-sm text-gray-600">{{ __('Greplio uses that location\'s review link.') }}</p>
                     </div>
                     <div class="rounded-md border border-gray-200 p-3">
-                        <div class="text-sm font-medium text-gray-950">{{ __('2. Add leads') }}</div>
-                        <p class="mt-1 text-sm text-gray-600">{{ __('Upload a CSV or add one lead manually.') }}</p>
+                        <div class="text-sm font-medium text-gray-950">{{ __('2. Add consented leads') }}</div>
+                        <p class="mt-1 text-sm text-gray-600">{{ __('Upload a CSV or add leads manually.') }}</p>
                     </div>
                     <div class="rounded-md border border-gray-200 p-3">
-                        <div class="text-sm font-medium text-gray-950">{{ __('3. Preview and schedule') }}</div>
+                        <div class="text-sm font-medium text-gray-950">{{ __('3. Preview and send') }}</div>
                         <p class="mt-1 text-sm text-gray-600">{{ __('Check consent, compliance, and readiness first.') }}</p>
                     </div>
                 </div>

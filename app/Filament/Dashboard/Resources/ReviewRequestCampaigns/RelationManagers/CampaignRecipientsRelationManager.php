@@ -224,35 +224,19 @@ class CampaignRecipientsRelationManager extends RelationManager
                 ]),
             ])
             ->emptyStateHeading(__('Add leads'))
-            ->emptyStateDescription(__('Upload a CSV or add leads manually. Only include people who gave permission to receive review requests.'))
+            ->emptyStateDescription(__('Import a CSV or add leads manually. Download the sample CSV from the Actions menu above. Only include people who gave permission to receive review requests.'))
             ->emptyStateActions([
                 Action::make('uploadCsvEmpty')
-                    ->label(__('Import Leads'))
+                    ->label(__('Import CSV'))
                     ->icon('heroicon-o-arrow-up-tray')
                     ->url(fn (): string => ReviewRequestCampaignResource::getUrl('import-leads', ['record' => $this->ownerRecord])),
                 Action::make('addLeadEmpty')
                     ->label(__('Add Lead'))
+                    ->icon('heroicon-o-user-plus')
                     ->schema(ReviewRequestCampaignResource::recipientActionSchema())
                     ->action(function (array $data): void {
                         $this->addLead($data);
                     }),
-                Action::make('downloadSampleCsvEmpty')
-                    ->label(__('Download Sample CSV'))
-                    ->action(fn () => response()->streamDownload(
-                        fn () => print app(ReviewRequestSampleCsvService::class)->content(),
-                        'review-request-leads-sample.csv',
-                        ['Content-Type' => 'text/csv'],
-                    )),
-                Action::make('pasteCsvEmpty')
-                    ->label(__('Paste CSV Content'))
-                    ->icon('heroicon-o-clipboard-document')
-                    ->schema([
-                        Textarea::make('csv_content')
-                            ->label(__('CSV content'))
-                            ->required()
-                            ->rows(8),
-                    ])
-                    ->action(fn (array $data) => $this->importLeads($data)),
             ]);
     }
 

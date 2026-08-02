@@ -91,10 +91,10 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
 
         Livewire::test(ListReviewRequestCampaigns::class)
             ->assertSee('Review Requests')
-            ->assertSee('Send honest feedback requests by email or SMS.')
+            ->assertSee('Send compliant email or SMS feedback requests to customers who gave permission.')
             ->assertSee('1. Choose a location')
-            ->assertSee('2. Add leads')
-            ->assertSee('3. Preview and schedule')
+            ->assertSee('2. Add consented leads')
+            ->assertSee('3. Preview and send')
             ->assertSee('Create Campaign')
             ->assertSee('Download Sample CSV')
             ->assertSee('Export All Leads')
@@ -128,11 +128,9 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
             ->assertSee('Advanced review link override')
             ->assertSee('Review Sending Settings')
             ->assertSee('Download Sample CSV')
-            ->assertSee('Create the request first, then import or add consented leads on the builder page.')
-            ->assertSee('Import Leads after saving')
-            ->assertSee('Add Lead after saving')
+            ->assertSee('Save this campaign first, then import or add consented leads on the campaign builder.')
             ->assertSee('Create Review Request')
-            ->assertSee('Click Create Review Request to continue to the builder with import and add-lead actions.')
+            ->assertSee('Create campaign and add leads')
             ->assertDontSee('Upload a CSV or add contacts manually after saving this campaign')
             ->assertDontSee('Create & create another');
     }
