@@ -20,9 +20,8 @@ $isSmall = in_array($printSize, ['a5', 'us_letter'], true);
 $isLarge = in_array($printSize, ['a3'], true);
 $isLandscape = $orientation === 'landscape';
 $isTableTent = $printSize === 'table_tent';
-$isCard4x6 = $printSize === 'card_4x6';
 
-// Typography scale — CTA is primary
+// Typography — CTA primary, location secondary
 $fsHeadline = $isTiny ? 14 : ($isTableTent ? 16 : ($isSmall ? 18 : ($isLarge ? 30 : 22)));
 $fsBadge = $isTiny ? 10 : ($isTableTent ? 11 : ($isSmall ? 12 : ($isLarge ? 18 : 14)));
 $fsMessage = $isTiny ? 9 : ($isTableTent ? 10 : ($isSmall ? 11 : ($isLarge ? 17 : 13)));
@@ -39,20 +38,33 @@ $pad = $padMm . 'mm';
 $gap = $isTiny ? '5px' : ($isTableTent ? '7px' : ($isSmall ? '10px' : ($isLarge ? '16px' : '12px')));
 $barH = $isTiny ? 2 : ($isTableTent ? 2 : ($isSmall ? 3 : ($isLarge ? 5 : 4)));
 
-// Short scan URL for display (first 8 chars of UUID)
+// --- Calculated vertical centering ---
+// Simple reliable approach: content ≈ QR × multiplier + page-dependent offset
+$pageHmm = 210;
+if (preg_match('/^([\d.]+)mm$/', $dims['height'], $m)) {
+    $pageHmm = (float) $m[1];
+} elseif (preg_match('/^([\d.]+)in$/', $dims['height'], $m)) {
+    $pageHmm = (float) $m[1] * 25.4;
+}
+// Content height: QR dominates. Overhead for text/gaps varies by format.
+$overheadMm = $isTiny ? 20 : ($isTableTent ? 25 : ($isLarge ? 55 : ($isSmall ? 40 : 38)));
+
+// Landscape: QR and text are side-by-side columns — QR alone dominates vertical height
+if ($isLandscape) {
+    $overheadMm = $isTiny ? 12 : ($isTableTent ? 12 : ($isLarge ? 25 : 20));
+}
+
+$contentMm = $qrMm + $overheadMm;
+$topPadMm = max(5, ($pageHmm - $contentMm) / 2);
+$topPadPt = $topPadMm / 25.4 * 72;
+
+// Short scan URL
 $scanUrlFull = $asset->scan_url;
 $scanUrlShort = preg_replace('#^https?://#', '', $scanUrlFull);
 $scanUrlShort = preg_replace('#/r/([a-f0-9]{8})[a-f0-9-]+#', '/r/$1', $scanUrlShort);
 
-// Badge text
 $badgeLabel = __('Review us on Google');
-
-// Deduplicate: if badge shows same text as headline, suppress headline
 $headlineIsDuplicate = $showGoogleBadge && $headline === $badgeLabel;
-
-// Hide fallback/powered-by on tiny formats and table tent
-$hideFallbackUrl = $isTiny || ($isTableTent && ! $showFallbackUrl);
-$hidePoweredBy = $isTiny || $isTableTent;
 @endphp
 <!doctype html>
 <html lang="en">
@@ -67,46 +79,38 @@ $hidePoweredBy = $isTiny || $isTableTent;
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
-        html, body {
+        html {
             width: {{ $dims['width'] }};
             height: {{ $dims['height'] }};
-            min-height: {{ $dims['height'] }};
             overflow: hidden;
+            position: relative;
         }
+
+        body {
+            width: {{ $dims['width'] }};
+            height: {{ $dims['height'] }};
 
         body {
             color: #1e293b;
             font-family: "DejaVu Sans", sans-serif;
-            text-align: center;
-            position: relative;
         @if ($templateStyle === 'premium_centered')
             border-top: {{ $barH }}px solid {{ $accentColor }};
             border-bottom: {{ $barH }}px solid {{ $accentColor }};
         @endif
         }
 
-        /* Absolute-position table: DomPDF-safe full-page fill */
-        .page-table {
-            display: table;
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            table-layout: fixed;
-            width: 100%;
-            height: 100%;
-        }
-
-        .page-cell {
-            display: table-cell;
-            vertical-align: middle;
+        /* Content wrapper with calculated top padding */
+       .page-wrapper {
+           position: absolute;
+            top: {{ number_format($topPadPt, 1, '.', '') }}pt;
+           left: 0;
+           right: 0;
+           padding-left: {{ $padMm }}mm;
+            padding-right: {{ $padMm }}mm;
             text-align: center;
-            padding: {{ $pad }};
         }
 
     @if ($isLandscape)
-        /* Landscape: two-column content table */
         .content-table {
             display: table;
             width: 100%;
@@ -133,7 +137,6 @@ $hidePoweredBy = $isTiny || $isTableTent;
             margin: 0 auto;
         }
     @else
-        /* Portrait: stacked */
         .content-table { display: block; }
         .col-left { display: block; text-align: center; }
         .col-right { display: block; text-align: center; margin-top: {{ $gap }}; }
@@ -147,7 +150,6 @@ $hidePoweredBy = $isTiny || $isTableTent;
 
         .qr-wrap img { width: 100%; height: 100%; }
 
-        /* --- CTA Headline — PRIMARY, largest text --- */
         .cta-headline {
             font-size: {{ $fsHeadline }}px;
             font-weight: 700;
@@ -161,7 +163,6 @@ $hidePoweredBy = $isTiny || $isTableTent;
         @endif
         }
 
-        /* --- Badge pill (text-only) --- */
         .badge-pill {
             display: inline-block;
             padding: {{ $isTiny ? '2px 10px' : ($isTableTent ? '2px 10px' : ($isLarge ? '6px 20px' : '4px 14px')) }};
@@ -175,7 +176,6 @@ $hidePoweredBy = $isTiny || $isTableTent;
             margin-bottom: {{ $gap }};
         }
 
-        /* --- Sub-message --- */
         .sub-message {
             font-size: {{ $fsMessage }}px;
             color: #64748b;
@@ -184,7 +184,6 @@ $hidePoweredBy = $isTiny || $isTableTent;
             margin: 0 auto {{ $gap }} auto;
         }
 
-        /* --- Scan instruction --- */
         .instruction {
             font-size: {{ $fsInstruction }}px;
             color: #94a3b8;
@@ -192,7 +191,6 @@ $hidePoweredBy = $isTiny || $isTableTent;
             margin: {{ $isTiny ? '2px' : '4px' }} auto 0 auto;
         }
 
-        /* --- Fallback URL (short) --- */
         .fallback-url {
             font-size: {{ $fsFallbackTableTent }}px;
             color: #94a3b8;
@@ -202,14 +200,12 @@ $hidePoweredBy = $isTiny || $isTableTent;
             word-break: break-all;
         }
 
-        /* --- Powered by --- */
         .powered-by {
             font-size: {{ $fsPoweredTableTent }}px;
             color: #cbd5e1;
             margin: 3px auto 0 auto;
         }
 
-        /* --- Location name — secondary/supporting, at bottom --- */
         .location-name {
             font-size: {{ $fsLocation }}px;
             font-weight: normal;
@@ -219,123 +215,80 @@ $hidePoweredBy = $isTiny || $isTableTent;
             margin: {{ $gap }} auto 0 auto;
         }
 
-        /* --- minimal_clean: subtle QR border --- */
         .tpl-minimal .qr-wrap {
             border: 1px solid #e2e8f0;
             padding: {{ $isTiny ? '1mm' : '2mm' }};
             background: transparent;
         }
 
-        .tpl-minimal .location-name {
-            font-weight: normal;
-            letter-spacing: 0.02em;
-        }
-
+        .tpl-minimal .location-name { font-weight: normal; letter-spacing: 0.02em; }
         .tpl-minimal .cta-headline,
-        .tpl-google .cta-headline {
-            color: #0f172a;
-        }
+        .tpl-google .cta-headline { color: #0f172a; }
 
-        @if ($isTableTent && $isLandscape)
-        /* Table tent landscape: compact layout */
-        .page-cell {
-            padding: {{ $padMm - 1 }}mm;
-        }
-        .col-left {
-            width: 48%;
-            padding-right: 4px;
-        }
-        .col-right {
-            width: 52%;
-            padding-left: 4px;
-        }
+       @if ($isTableTent && $isLandscape)
+        .page-wrapper { top: {{ number_format(max(0, $topPadPt - 6), 1, '.', '') }}pt; }
+       .col-left { width: 48%; padding-right: 4px; }
+        .col-right { width: 52%; padding-left: 4px; }
         @endif
 
-        /* --- Tiny format: hide extras --- */
         @if ($isTiny || $isTableTent)
         .fallback-url { display: none; }
         .powered-by { display: none; }
         @endif
 
-        /* --- User-toggle fallback URL off --- */
         @if (! $showFallbackUrl)
         .fallback-url { display: none; }
         @endif
     </style>
 </head>
 <body class="tpl-{{ $templateStyle === 'premium_centered' ? 'premium' : ($templateStyle === 'google_review_text' ? 'google' : 'minimal') }}">
-    <div class="page-table">
-        <div class="page-cell">
+    <div class="page-wrapper">
 
     @if ($isLandscape)
-            <div class="content-table">
-                <div class="col-left">
-                    {{-- Badge --}}
-                    @if ($showGoogleBadge)
-                        <div class="badge-pill">{{ $badgeLabel }}</div>
-                    @endif
-
-                    {{-- CTA Headline --}}
-                    @if (! $headlineIsDuplicate)
-                        <div class="cta-headline">{{ $headline }}</div>
-                    @endif
-
-                    {{-- Message --}}
-                    <div class="sub-message">{{ $message }}</div>
-
-                    {{-- Location — secondary --}}
-                    <div class="location-name">{{ $asset->location->name }}</div>
-                </div>
-                <div class="col-right">
-                    @if ($qrDataUri)
-                        <div class="qr-wrap">
-                            <img src="{{ $qrDataUri }}" alt="{{ __('Scan to leave a review') }}">
-                        </div>
-                    @endif
-
-                    {{-- Scan instruction --}}
-                    <div class="instruction">{{ __('Scan to leave honest feedback') }}</div>
-
-                    <div class="fallback-url">{{ $scanUrlShort }}</div>
-                    <div class="powered-by">{{ __('Powered by Greplio') }}</div>
-                </div>
+        <div class="content-table">
+            <div class="col-left">
+                @if ($showGoogleBadge)
+                    <div class="badge-pill">{{ $badgeLabel }}</div>
+                @endif
+                @if (! $headlineIsDuplicate)
+                    <div class="cta-headline">{{ $headline }}</div>
+                @endif
+                <div class="sub-message">{{ $message }}</div>
+                <div class="location-name">{{ $asset->location->name }}</div>
             </div>
+            <div class="col-right">
+                @if ($qrDataUri)
+                    <div class="qr-wrap">
+                        <img src="{{ $qrDataUri }}" alt="{{ __('Scan to leave a review') }}">
+                    </div>
+                @endif
+                <div class="instruction">{{ __('Scan to leave honest feedback') }}</div>
+                <div class="fallback-url">{{ $scanUrlShort }}</div>
+                <div class="powered-by">{{ __('Powered by Greplio') }}</div>
+            </div>
+        </div>
     @else
-            {{-- Portrait: stacked --}}
-            {{-- Badge (top) --}}
-            @if ($showGoogleBadge)
-                <div class="badge-pill">{{ $badgeLabel }}</div>
-            @endif
+        @if ($showGoogleBadge)
+            <div class="badge-pill">{{ $badgeLabel }}</div>
+        @endif
+        @if (! $headlineIsDuplicate)
+            <div class="cta-headline">{{ $headline }}</div>
+        @endif
 
-            {{-- CTA Headline (primary) --}}
-            @if (! $headlineIsDuplicate)
-                <div class="cta-headline">{{ $headline }}</div>
-            @endif
+        <div class="sub-message">{{ $message }}</div>
 
-            {{-- Message --}}
-            <div class="sub-message">{{ $message }}</div>
+        @if ($qrDataUri)
+            <div class="qr-wrap">
+                <img src="{{ $qrDataUri }}" alt="{{ __('Scan to leave a review') }}">
+            </div>
+        @endif
 
-            {{-- QR (centerpiece) --}}
-            @if ($qrDataUri)
-                <div class="qr-wrap">
-                    <img src="{{ $qrDataUri }}" alt="{{ __('Scan to leave a review') }}">
-                </div>
-            @endif
-
-            {{-- Scan instruction (below QR) --}}
-            <div class="instruction">{{ __('Scan to leave honest feedback') }}</div>
-
-            {{-- Fallback URL --}}
-            <div class="fallback-url">{{ $scanUrlShort }}</div>
-
-            {{-- Powered by --}}
-            <div class="powered-by">{{ __('Powered by Greplio') }}</div>
-
-            {{-- Location name — secondary, at bottom --}}
-            <div class="location-name">{{ $asset->location->name }}</div>
+        <div class="instruction">{{ __('Scan to leave honest feedback') }}</div>
+        <div class="fallback-url">{{ $scanUrlShort }}</div>
+        <div class="powered-by">{{ __('Powered by Greplio') }}</div>
+        <div class="location-name">{{ $asset->location->name }}</div>
     @endif
 
-        </div>
     </div>
 </body>
 </html>

@@ -857,7 +857,7 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
         Filament::setTenant($tenant);
     }
 
-    public function test_pdf_page_table_uses_absolute_positioning_for_vertical_center(): void
+    public function test_pdf_uses_calculated_padding_top_for_vertical_centering(): void
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
@@ -876,13 +876,12 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
             'qrDataUri' => (new QRCode)->render($asset->scan_url),
         ])->render();
 
-        // Vertical centering: page-table must use absolute positioning, not just height:100%
-        $this->assertStringContainsString('position: absolute', $view);
-        $this->assertStringContainsString('top: 0', $view);
-        $this->assertStringContainsString('bottom: 0', $view);
+        // Vertical centering uses @page margin-top (DomPDF-reliable)
+        $this->assertStringContainsString('margin-top:', $view);
+        $this->assertStringContainsString('page-wrapper', $view);
 
-        // body must be the containing block
-        $this->assertStringContainsString('position: relative', $view);
+        // Must NOT use flexbox
+        $this->assertStringNotContainsString('display: flex', $view);
     }
 
     public function test_pdf_portrait_cta_before_location_name(): void
