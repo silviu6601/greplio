@@ -6,7 +6,7 @@ $meta = $asset->metadata ?? [];
 $templateStyle = $meta['template_style'] ?? ReviewRequestAssetTemplateStyle::PREMIUM_CENTERED;
 $printSize = $meta['print_size'] ?? 'a4';
 $orientation = $meta['orientation'] ?? 'portrait';
-$headline = $meta['headline'] ?? __('Review us on Google');
+$headline = $meta['headline'] ?? __('Leave a Google Review');
 $message = $asset->custom_message;
 $showFallbackUrl = $meta['show_fallback_url'] ?? true;
 $showGoogleBadge = $meta['show_google_review_text_badge'] ?? true;
@@ -25,12 +25,11 @@ $cSecondary = '#555555';
 $cMuted     = '#999999';
 $cLight     = '#bbbbbb';
 
-// Typography — premium, larger, bold location
+// Typography
 $fsHeadline   = $isTiny ? 18 : ($isTableTent ? 20 : ($isSmall ? 24 : ($isLarge ? 42 : 28)));
-$fsBadge      = $isTiny ? 10 : ($isTableTent ? 11 : ($isSmall ? 12 : ($isLarge ? 17 : 13)));
 $fsMessage    = $isTiny ? 11 : ($isTableTent ? 12 : ($isSmall ? 14 : ($isLarge ? 22 : 16)));
 $fsInstruction = $isTiny ? 9 : ($isSmall ? 11 : ($isLarge ? 15 : 12));
-$fsLocation   = $isTiny ? 12 : ($isTableTent ? 13 : ($isSmall ? 15 : ($isLarge ? 22 : 16)));
+$fsLocation   = $isTiny ? 14 : ($isTableTent ? 15 : ($isSmall ? 18 : ($isLarge ? 26 : 20)));
 $fsFallback   = $isTiny ? 0 : ($isSmall ? 9 : ($isLarge ? 12 : 10));
 $fsPowered    = $isTiny ? 0 : ($isSmall ? 7 : ($isLarge ? 10 : 8));
 $fsFallbackTt = $isTableTent ? 8 : $fsFallback;
@@ -50,7 +49,6 @@ if (preg_match('/^([\d.]+)mm$/', $dims['height'], $m)) {
     $pageHmm = (float) $m[1] * 25.4;
 }
 
-// Overhead: text + gaps above/below QR. Landscape: QR dominates, text parallel.
 $overheadMm = $isTiny ? 22 : ($isTableTent ? 28 : ($isLarge ? 65 : ($isSmall ? 48 : 44)));
 if ($isLandscape) {
     $overheadMm = $isTiny ? 16 : ($isTableTent ? 16 : ($isLarge ? 32 : 26));
@@ -63,9 +61,6 @@ $topPadPt = $topPadMm / 25.4 * 72;
 $scanUrlFull = $asset->scan_url;
 $scanUrlShort = preg_replace('#^https?://#', '', $scanUrlFull);
 $scanUrlShort = preg_replace('#/r/([a-f0-9]{8})[a-f0-9-]+#', '/r/$1', $scanUrlShort);
-
-$badgeLabel = __('Review us on Google');
-$headlineIsDuplicate = $showGoogleBadge && $headline === $badgeLabel;
 @endphp
 <!doctype html>
 <html lang="en">
@@ -125,14 +120,14 @@ $headlineIsDuplicate = $showGoogleBadge && $headline === $badgeLabel;
         .qr-wrap img { width: 100%; height: 100%; }
 
         /* === Typography === */
-        .google-badge {
-            font-size: {{ $fsBadge }}px;
-            font-weight: normal;
-            color: {{ $cLight }};
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            margin-bottom: {{ $gapSm }};
-            max-width: 90%;
+        .location {
+            font-size: {{ $fsLocation }}px;
+            font-weight: bold;
+            color: {{ $cPrimary }};
+            line-height: 1.2;
+            max-width: 92%;
+            margin: 0 auto {{ $gapSm }} auto;
+            overflow-wrap: break-word;
         }
 
         .headline {
@@ -151,16 +146,6 @@ $headlineIsDuplicate = $showGoogleBadge && $headline === $badgeLabel;
             max-width: {{ $isLarge ? '60%' : ($isTiny ? '90%' : '82%') }};
             line-height: 1.4;
             margin: 0 auto {{ $gap }} auto;
-            overflow-wrap: break-word;
-        }
-
-        .location {
-            font-size: {{ $fsLocation }}px;
-            font-weight: bold;
-            color: {{ $cPrimary }};
-            line-height: 1.2;
-            max-width: 92%;
-            margin: {{ $gapSm }} auto 0 auto;
             overflow-wrap: break-word;
         }
 
@@ -223,37 +208,35 @@ $headlineIsDuplicate = $showGoogleBadge && $headline === $badgeLabel;
     @if ($isLandscape)
         <div class="cols">
             <div class="col-text">
-                @if ($showGoogleBadge && ! $headlineIsDuplicate)
-                    <div class="google-badge">{{ $badgeLabel }}</div>
-                @endif
-                <div class="headline">{{ $headline }}</div>
-                <div class="message">{{ $message }}</div>
                 <div class="location">{{ $asset->location->name }}</div>
+                <div class="headline">{{ $headline }}</div>
+                @if ($message)
+                    <div class="message">{{ $message }}</div>
+                @endif
             </div>
             <div class="col-qr">
                 @if ($qrDataUri)
                     <div class="qr-wrap"><img src="{{ $qrDataUri }}" alt="QR"></div>
                 @endif
-                <div class="instruction">{{ __('Scan to leave honest feedback') }}</div>
+                <div class="instruction">{{ __('Scan to continue') }}</div>
                 <div class="fallback-url">{{ $scanUrlShort }}</div>
                 <div class="powered-by">{{ __('Powered by Greplio') }}</div>
             </div>
         </div>
     @else
-        @if ($showGoogleBadge && ! $headlineIsDuplicate)
-            <div class="google-badge">{{ $badgeLabel }}</div>
-        @endif
+        <div class="location">{{ $asset->location->name }}</div>
         <div class="headline">{{ $headline }}</div>
-        <div class="message">{{ $message }}</div>
+        @if ($message)
+            <div class="message">{{ $message }}</div>
+        @endif
 
         @if ($qrDataUri)
             <div class="qr-wrap"><img src="{{ $qrDataUri }}" alt="QR"></div>
         @endif
 
-        <div class="instruction">{{ __('Scan to leave honest feedback') }}</div>
+        <div class="instruction">{{ __('Scan to continue') }}</div>
         <div class="fallback-url">{{ $scanUrlShort }}</div>
         <div class="powered-by">{{ __('Powered by Greplio') }}</div>
-        <div class="location">{{ $asset->location->name }}</div>
     @endif
 
     </div>

@@ -732,8 +732,8 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
         $this->assertStringNotContainsString('g-icon', $view);
         $this->assertStringNotContainsString('color: #4285f4', $view);
 
-        // "Review us on Google" as text reference is allowed
-        $this->assertStringContainsString('Review us on Google', $view);
+        // Headline text is allowed
+        $this->assertStringContainsString('Leave a Google Review', $view);
     }
 
     public function test_pdf_minimal_clean_has_no_thick_qr_frame(): void
