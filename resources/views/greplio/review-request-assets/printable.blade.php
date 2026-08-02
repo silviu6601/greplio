@@ -19,38 +19,41 @@ $isLarge = in_array($printSize, ['a3'], true);
 $isLandscape = $orientation === 'landscape';
 $isTableTent = $printSize === 'table_tent';
 
-// Monochrome palette — black, grays, white only
+// Palette
 $cPrimary   = '#1a1a1a';
 $cSecondary = '#555555';
-$cMuted     = '#888888';
-$cBorder    = '#cccccc';
+$cMuted     = '#999999';
+$cLight     = '#bbbbbb';
 
-// Typography — bumped for cleaner monochrome presence
-$fsHeadline   = $isTiny ? 16 : ($isTableTent ? 18 : ($isSmall ? 22 : ($isLarge ? 36 : 26)));
-$fsBadge      = $isTiny ? 11 : ($isTableTent ? 12 : ($isSmall ? 14 : ($isLarge ? 20 : 15)));
-$fsMessage    = $isTiny ? 10 : ($isTableTent ? 11 : ($isSmall ? 13 : ($isLarge ? 20 : 15)));
-$fsInstruction = $isTiny ? 9 : ($isSmall ? 12 : ($isLarge ? 16 : 12));
-$fsLocation   = $isTiny ? 10 : ($isTableTent ? 11 : ($isSmall ? 13 : ($isLarge ? 18 : 14)));
+// Typography — premium, larger, bold location
+$fsHeadline   = $isTiny ? 18 : ($isTableTent ? 20 : ($isSmall ? 24 : ($isLarge ? 42 : 28)));
+$fsBadge      = $isTiny ? 10 : ($isTableTent ? 11 : ($isSmall ? 12 : ($isLarge ? 17 : 13)));
+$fsMessage    = $isTiny ? 11 : ($isTableTent ? 12 : ($isSmall ? 14 : ($isLarge ? 22 : 16)));
+$fsInstruction = $isTiny ? 9 : ($isSmall ? 11 : ($isLarge ? 15 : 12));
+$fsLocation   = $isTiny ? 12 : ($isTableTent ? 13 : ($isSmall ? 15 : ($isLarge ? 22 : 16)));
 $fsFallback   = $isTiny ? 0 : ($isSmall ? 9 : ($isLarge ? 12 : 10));
-$fsPowered    = $isTiny ? 0 : ($isSmall ? 8 : ($isLarge ? 10 : 9));
-$fsFallbackTableTent = $isTableTent ? 8 : $fsFallback;
-$fsPoweredTableTent = $isTableTent ? 0 : $fsPowered;
+$fsPowered    = $isTiny ? 0 : ($isSmall ? 7 : ($isLarge ? 10 : 8));
+$fsFallbackTt = $isTableTent ? 8 : $fsFallback;
+$fsPoweredTt  = $isTableTent ? 0 : $fsPowered;
 
 // Spacing
-$padMm = $isTiny ? 5 : ($isTableTent ? 6 : ($isSmall ? 10 : ($isLarge ? 16 : 12)));
+$padMm = $isTiny ? 5 : ($isTableTent ? 7 : ($isSmall ? 10 : ($isLarge ? 16 : 12)));
 $pad = $padMm . 'mm';
-$gap = $isTiny ? '6px' : ($isTableTent ? '8px' : ($isSmall ? '12px' : ($isLarge ? '20px' : '14px')));
+$gap = $isTiny ? '5px' : ($isTableTent ? '7px' : ($isSmall ? '10px' : ($isLarge ? '18px' : '12px')));
+$gapSm = $isTiny ? '3px' : ($isTableTent ? '4px' : ($isSmall ? '6px' : ($isLarge ? '10px' : '7px')));
 
-// Vertical centering
+// Centering
 $pageHmm = 210;
 if (preg_match('/^([\d.]+)mm$/', $dims['height'], $m)) {
     $pageHmm = (float) $m[1];
 } elseif (preg_match('/^([\d.]+)in$/', $dims['height'], $m)) {
     $pageHmm = (float) $m[1] * 25.4;
 }
-$overheadMm = $isTiny ? 20 : ($isTableTent ? 25 : ($isLarge ? 60 : ($isSmall ? 44 : 42)));
+
+// Overhead: text + gaps above/below QR. Landscape: QR dominates, text parallel.
+$overheadMm = $isTiny ? 22 : ($isTableTent ? 28 : ($isLarge ? 65 : ($isSmall ? 48 : 44)));
 if ($isLandscape) {
-    $overheadMm = $isTiny ? 14 : ($isTableTent ? 14 : ($isLarge ? 30 : 24));
+    $overheadMm = $isTiny ? 16 : ($isTableTent ? 16 : ($isLarge ? 32 : 26));
 }
 $contentMm = $qrMm + $overheadMm;
 $topPadMm = max(5, ($pageHmm - $contentMm) / 2);
@@ -68,20 +71,15 @@ $headlineIsDuplicate = $showGoogleBadge && $headline === $badgeLabel;
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>{{ $asset->location->name }} — {{ $headline }}</title>
+    <title>{{ $asset->location->name }}</title>
     <style>
-        @page {
-            size: {{ $dims['width'] }} {{ $dims['height'] }};
-            margin: 0;
-        }
-
+        @page { size: {{ $dims['width'] }} {{ $dims['height'] }}; margin: 0; }
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         html {
             width: {{ $dims['width'] }};
             height: {{ $dims['height'] }};
             overflow: hidden;
-            position: relative;
         }
 
         body {
@@ -95,136 +93,118 @@ $headlineIsDuplicate = $showGoogleBadge && $headline === $badgeLabel;
         .page-wrapper {
             position: absolute;
             top: {{ number_format($topPadPt, 1, '.', '') }}pt;
-            left: 0;
-            right: 0;
-            padding-left: {{ $pad }};
-            padding-right: {{ $pad }};
+            left: 0; right: 0;
+            padding-left: {{ $pad }}; padding-right: {{ $pad }};
             text-align: center;
         }
 
-        /* === Landscape two-column === */
+        /* === Landscape columns === */
         @if ($isLandscape)
-        .content-table {
-            display: table;
-            width: 100%;
-            table-layout: fixed;
+        .cols { display: table; width: 100%; table-layout: fixed; }
+        .col-text {
+            display: table-cell; vertical-align: middle; text-align: center;
+            width: {{ $isTiny || $isTableTent ? '48%' : '50%' }};
+            padding-right: {{ $isTableTent ? '6px' : $gap }};
         }
-        .col-left {
-            display: table-cell;
-            vertical-align: middle;
-            text-align: center;
-            width: {{ $isTiny || $isTableTent ? '50%' : '52%' }};
-            padding-right: {{ $isTableTent ? '8px' : $gap }};
+        .col-qr {
+            display: table-cell; vertical-align: middle; text-align: center;
+            width: {{ $isTiny || $isTableTent ? '52%' : '50%' }};
+            padding-left: {{ $isTableTent ? '6px' : $gap }};
         }
-        .col-right {
-            display: table-cell;
-            vertical-align: middle;
-            text-align: center;
-            width: {{ $isTiny || $isTableTent ? '50%' : '48%' }};
-            padding-left: {{ $isTableTent ? '8px' : $gap }};
-        }
-        .qr-wrap {
-            width: {{ $qrMm }}mm;
-            height: {{ $qrMm }}mm;
-            margin: 0 auto;
-        }
+        .qr-wrap { width: {{ $qrMm }}mm; height: {{ $qrMm }}mm; margin: 0 auto; }
         @else
-        .content-table { display: block; }
-        .col-left { display: block; text-align: center; }
-        .col-right { display: block; text-align: center; margin-top: {{ $gap }}; }
+        .cols { display: block; }
+        .col-text { display: block; text-align: center; }
+        .col-qr { display: block; text-align: center; margin-top: {{ $gap }}; }
         .qr-wrap {
-            width: {{ $qrMm }}mm;
-            height: {{ $qrMm }}mm;
-            margin: {{ intval($qrMm * 0.05) }}px auto;
+            width: {{ $qrMm }}mm; height: {{ $qrMm }}mm;
+            margin: {{ intval($qrMm * 0.04) }}px auto;
         }
         @endif
 
         .qr-wrap img { width: 100%; height: 100%; }
 
         /* === Typography === */
-        .cta-headline {
+        .google-badge {
+            font-size: {{ $fsBadge }}px;
+            font-weight: normal;
+            color: {{ $cLight }};
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin-bottom: {{ $gapSm }};
+            max-width: 90%;
+        }
+
+        .headline {
             font-size: {{ $fsHeadline }}px;
             font-weight: bold;
-            line-height: 1.25;
+            line-height: 1.2;
             color: {{ $cPrimary }};
-            max-width: 90%;
-            margin: 0 auto {{ $gap }} auto;
+            max-width: 92%;
+            margin: 0 auto {{ $gapSm }} auto;
+            overflow-wrap: break-word;
         }
 
-        .badge-pill {
-            display: inline-block;
-            padding: {{ $isTiny ? '3px 12px' : ($isTableTent ? '3px 12px' : ($isLarge ? '7px 24px' : '5px 16px')) }};
-            border: 1.5px solid {{ $cPrimary }};
-            border-radius: 6px;
-            font-size: {{ $fsBadge }}px;
-            font-weight: bold;
-            color: {{ $cPrimary }};
-            letter-spacing: 0.03em;
-            max-width: 90%;
-            margin-bottom: {{ $gap }};
-        }
-
-        .sub-message {
+        .message {
             font-size: {{ $fsMessage }}px;
             color: {{ $cSecondary }};
-            max-width: {{ $isLarge ? '65%' : '85%' }};
-            line-height: 1.45;
+            max-width: {{ $isLarge ? '60%' : ($isTiny ? '90%' : '82%') }};
+            line-height: 1.4;
             margin: 0 auto {{ $gap }} auto;
+            overflow-wrap: break-word;
+        }
+
+        .location {
+            font-size: {{ $fsLocation }}px;
+            font-weight: bold;
+            color: {{ $cPrimary }};
+            line-height: 1.2;
+            max-width: 92%;
+            margin: {{ $gapSm }} auto 0 auto;
+            overflow-wrap: break-word;
         }
 
         .instruction {
             font-size: {{ $fsInstruction }}px;
             color: {{ $cMuted }};
             max-width: 85%;
-            margin: {{ $isTiny ? '3px' : '6px' }} auto 0 auto;
+            margin: {{ $isTiny ? '3px' : '5px' }} auto 0 auto;
         }
 
         .fallback-url {
-            font-size: {{ $fsFallbackTableTent }}px;
-            color: {{ $cMuted }};
+            font-size: {{ $fsFallbackTt }}px;
+            color: {{ $cLight }};
             max-width: 85%;
-            line-height: 1.35;
+            line-height: 1.3;
             margin: {{ ($isTiny || $isTableTent) ? '0' : '4px' }} auto 0 auto;
             word-break: break-all;
         }
 
         .powered-by {
-            font-size: {{ $fsPoweredTableTent }}px;
-            color: #aaa;
+            font-size: {{ $fsPoweredTt }}px;
+            color: {{ $cLight }};
             margin: 4px auto 0 auto;
         }
 
-        .location-name {
-            font-size: {{ $fsLocation }}px;
-            font-weight: normal;
-            color: {{ $cSecondary }};
-            line-height: 1.25;
-            max-width: 90%;
-            margin: {{ $gap }} auto 0 auto;
-        }
-
-        /* === Template variants === */
+        /* === QR frame variations === */
         .tpl-premium .qr-wrap {
-            border: 1px solid {{ $cBorder }};
-            padding: {{ $isTiny ? '1.5mm' : '3mm' }};
+            border: 1px solid #ddd;
+            padding: {{ $isTiny ? '2mm' : '3mm' }};
         }
-
         .tpl-minimal .qr-wrap {
-            border: 1px solid {{ $cBorder }};
+            border: 1px solid #eee;
             padding: {{ $isTiny ? '1mm' : '2mm' }};
         }
-
         .tpl-google .qr-wrap {
-            border: 1px solid {{ $cBorder }};
+            border: 1px solid #eee;
             padding: {{ $isTiny ? '1mm' : '2mm' }};
         }
 
-        .tpl-minimal .location-name { font-weight: normal; letter-spacing: 0.02em; }
-
+        /* Table tent fine-tune */
         @if ($isTableTent && $isLandscape)
-        .page-wrapper { top: {{ number_format(max(0, $topPadPt - 6), 1, '.', '') }}pt; }
-        .col-left { width: 48%; padding-right: 6px; }
-        .col-right { width: 52%; padding-left: 6px; }
+        .page-wrapper { top: {{ number_format(max(0, $topPadPt - 8), 1, '.', '') }}pt; }
+        .col-text { width: 46%; padding-right: 4px; }
+        .col-qr { width: 54%; padding-left: 4px; }
         @endif
 
         @if ($isTiny || $isTableTent)
@@ -241,22 +221,18 @@ $headlineIsDuplicate = $showGoogleBadge && $headline === $badgeLabel;
     <div class="page-wrapper">
 
     @if ($isLandscape)
-        <div class="content-table">
-            <div class="col-left">
-                @if ($showGoogleBadge)
-                    <div class="badge-pill">{{ $badgeLabel }}</div>
+        <div class="cols">
+            <div class="col-text">
+                @if ($showGoogleBadge && ! $headlineIsDuplicate)
+                    <div class="google-badge">{{ $badgeLabel }}</div>
                 @endif
-                @if (! $headlineIsDuplicate)
-                    <div class="cta-headline">{{ $headline }}</div>
-                @endif
-                <div class="sub-message">{{ $message }}</div>
-                <div class="location-name">{{ $asset->location->name }}</div>
+                <div class="headline">{{ $headline }}</div>
+                <div class="message">{{ $message }}</div>
+                <div class="location">{{ $asset->location->name }}</div>
             </div>
-            <div class="col-right">
+            <div class="col-qr">
                 @if ($qrDataUri)
-                    <div class="qr-wrap">
-                        <img src="{{ $qrDataUri }}" alt="{{ __('Scan to leave a review') }}">
-                    </div>
+                    <div class="qr-wrap"><img src="{{ $qrDataUri }}" alt="QR"></div>
                 @endif
                 <div class="instruction">{{ __('Scan to leave honest feedback') }}</div>
                 <div class="fallback-url">{{ $scanUrlShort }}</div>
@@ -264,25 +240,20 @@ $headlineIsDuplicate = $showGoogleBadge && $headline === $badgeLabel;
             </div>
         </div>
     @else
-        @if ($showGoogleBadge)
-            <div class="badge-pill">{{ $badgeLabel }}</div>
+        @if ($showGoogleBadge && ! $headlineIsDuplicate)
+            <div class="google-badge">{{ $badgeLabel }}</div>
         @endif
-        @if (! $headlineIsDuplicate)
-            <div class="cta-headline">{{ $headline }}</div>
-        @endif
-
-        <div class="sub-message">{{ $message }}</div>
+        <div class="headline">{{ $headline }}</div>
+        <div class="message">{{ $message }}</div>
 
         @if ($qrDataUri)
-            <div class="qr-wrap">
-                <img src="{{ $qrDataUri }}" alt="{{ __('Scan to leave a review') }}">
-            </div>
+            <div class="qr-wrap"><img src="{{ $qrDataUri }}" alt="QR"></div>
         @endif
 
         <div class="instruction">{{ __('Scan to leave honest feedback') }}</div>
         <div class="fallback-url">{{ $scanUrlShort }}</div>
         <div class="powered-by">{{ __('Powered by Greplio') }}</div>
-        <div class="location-name">{{ $asset->location->name }}</div>
+        <div class="location">{{ $asset->location->name }}</div>
     @endif
 
     </div>

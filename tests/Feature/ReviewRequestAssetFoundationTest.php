@@ -905,8 +905,8 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
         ])->render();
 
         // CTA must appear before location name in the rendered HTML
-        $ctaPos = strpos($view, 'cta-headline');
-        $locationPos = strpos($view, 'location-name');
+        $ctaPos = strpos($view, 'headline');
+        $locationPos = strpos($view, 'location');
         $qrPos = strpos($view, 'qr-wrap');
 
         $this->assertNotFalse($ctaPos);
@@ -964,13 +964,13 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
         ])->render();
 
         // Landscape must have two columns via table-cell
-        $this->assertStringContainsString('col-left', $view);
-        $this->assertStringContainsString('col-right', $view);
-        $this->assertStringContainsString('content-table', $view);
+        $this->assertStringContainsString('col-text', $view);
+        $this->assertStringContainsString('col-qr', $view);
+        $this->assertStringContainsString('cols', $view);
 
         // QR must be in right column, not left
-        $colRightPos = strpos($view, 'col-right');
-        $colLeftEndPos = strpos($view, 'col-left');
+        $colRightPos = strpos($view, 'col-qr');
+        $colLeftEndPos = strpos($view, 'col-text');
         $qrInView = strpos($view, 'qr-wrap');
         $this->assertNotFalse($colRightPos);
         $this->assertNotFalse($qrInView);
