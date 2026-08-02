@@ -16,7 +16,7 @@ class ReviewRequestAsset extends Model
     /** @use HasFactory<ReviewRequestAssetFactory> */
     use HasFactory;
 
-    public const SAFE_DEFAULT_MESSAGE = 'We’d love your honest feedback.';
+    public const SAFE_DEFAULT_MESSAGE = '';
 
     protected $fillable = [
         'tenant_id',

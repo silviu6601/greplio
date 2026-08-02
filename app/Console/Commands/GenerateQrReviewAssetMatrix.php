@@ -78,7 +78,7 @@ class GenerateQrReviewAssetMatrix extends Command
                 'asset_type' => ReviewRequestAssetType::FRONT_DESK_SIGN,
                 'status' => ReviewRequestAssetStatus::INACTIVE,
                 'review_link' => 'https://search.google.com/local/writereview?placeid=TESTPLACEID',
-                'custom_message' => "We'd love your honest feedback.",
+                'custom_message' => '',
                 'print_size' => $c['size'],
                 'orientation' => $c['orientation'],
                 'template_style' => $c['template'],
