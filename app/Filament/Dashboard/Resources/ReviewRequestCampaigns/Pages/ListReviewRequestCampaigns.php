@@ -9,6 +9,7 @@ use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestSendingSetting;
 use App\Services\Greplio\ReviewRequestLeadExportService;
+use App\Services\Greplio\ReviewRequestSampleCsvService;
 use App\Services\Greplio\ReviewRequestSendingReadinessService;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -65,7 +66,7 @@ class ListReviewRequestCampaigns extends ListRecords
             ->latest('last_sent_at')
             ->first();
 
-        $subheading = __('Send compliant email or SMS feedback requests when your sender settings are ready. Optional and safe to skip while you use QR assets first.');
+        $subheading = __('Send review requests by email or SMS to customers who gave permission. Configure your sender, add consented leads, then preview and send.');
 
         if ($lastSent === null) {
             return $subheading;
@@ -84,48 +85,11 @@ class ListReviewRequestCampaigns extends ListRecords
                 ->viewData(fn (): array => [
                     'settingsUrl' => $this->settingsUrl(),
                     'statusCards' => $this->statusCards(),
-                    'warningCards' => $this->warningCards(),
                 ]),
             RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_BEFORE),
             EmbeddedTable::make(),
             RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER),
         ]);
-    }
-
-    /**
-     * @return array<int, array{title: string, description: string, action: string}>
-     */
-    public function warningCards(): array
-    {
-        $readiness = app(ReviewRequestSendingReadinessService::class);
-        $tenant = Filament::getTenant();
-        $warnings = [];
-
-        if (! $readiness->checkEmail($tenant)['is_ready']) {
-            $warnings[] = [
-                'title' => __('Email is not ready'),
-                'description' => __('Email requires tenant SMTP settings and a from address.'),
-                'action' => __('Configure Email'),
-            ];
-        }
-
-        if (! $readiness->checkSms($tenant)['is_ready']) {
-            $warnings[] = [
-                'title' => __('SMS is not ready'),
-                'description' => __('SMS requires tenant Twilio settings and a sender.'),
-                'action' => __('Configure SMS'),
-            ];
-        }
-
-        if (! $readiness->checkComplianceOnly($tenant)['is_ready']) {
-            $warnings[] = [
-                'title' => __('Compliance acknowledgement required'),
-                'description' => __('Do not ask only happy customers, do not offer incentives, and do not ask for 5-star reviews.'),
-                'action' => __('Acknowledge Compliance Rules'),
-            ];
-        }
-
-        return $warnings;
     }
 
     /**

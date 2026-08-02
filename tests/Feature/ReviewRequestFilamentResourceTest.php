@@ -91,17 +91,14 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
 
         Livewire::test(ListReviewRequestCampaigns::class)
             ->assertSee('Review Requests')
-            ->assertSee('Send compliant email or SMS feedback requests to customers who gave permission.')
-            ->assertSee('1. Choose a location')
+            ->assertSee('Create a campaign, add consented leads, then preview and send.')
+            ->assertSee('1. Choose location and channel')
             ->assertSee('2. Add consented leads')
             ->assertSee('3. Preview and send')
             ->assertSee('Create Campaign')
             ->assertSee('Download Sample CSV')
             ->assertSee('Export All Leads')
             ->assertSee('Sending Settings')
-            ->assertSee('Email is not ready')
-            ->assertSee('SMS is not ready')
-            ->assertSee('Compliance acknowledgement required')
             ->assertSee('No review request campaigns yet');
     }
 
