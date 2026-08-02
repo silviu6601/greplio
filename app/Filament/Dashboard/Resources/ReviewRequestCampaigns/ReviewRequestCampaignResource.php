@@ -182,8 +182,22 @@ class ReviewRequestCampaignResource extends Resource
                         ->info(),
                 ])
                 ->columnSpanFull(),
-            Section::make(__('Step 3: Leads'))
-                ->description(__('Leads are added after saving, on the campaign builder page.'))
+            Section::make(__('Step 2: Leads'))
+                ->description(__('Import or add consented leads for this campaign.'))
+                ->visible(fn (?ReviewRequestCampaign $record): bool => $record !== null)
+                ->schema([
+                    View::make('filament.dashboard.review-request-quick-actions')
+                        ->viewData(fn (?ReviewRequestCampaign $record): array => [
+                            'record' => $record,
+                        ]),
+                    Placeholder::make('leads_hint')
+                        ->label(__('Manage leads'))
+                        ->content(__('Use the Leads table below to import, add, select, and manage leads for this campaign.')),
+                ])
+                ->columnSpanFull(),
+            Section::make(__('Step 3: Next steps'))
+                ->description(__('Leads and sending are available after the campaign is created.'))
+                ->visible(fn (?ReviewRequestCampaign $record): bool => $record === null)
                 ->schema([
                     View::make('filament.dashboard.review-request-contact-step')
                         ->viewData([
@@ -191,7 +205,8 @@ class ReviewRequestCampaignResource extends Resource
                         ]),
                 ])
                 ->columnSpanFull(),
-            Section::make(__('Step 4: Send or schedule'))
+            Section::make(__('Step 3: Review and send'))
+                ->visible(fn (?ReviewRequestCampaign $record): bool => $record !== null)
                 ->description(__('Send or schedule when every item is ready.'))
                 ->schema([
                     View::make('filament.dashboard.review-request-send-step'),
@@ -208,6 +223,7 @@ class ReviewRequestCampaignResource extends Resource
                 ])
                 ->columnSpanFull(),
             Section::make(__('Readiness checklist'))
+                ->visible(fn (?ReviewRequestCampaign $record): bool => $record !== null)
                 ->description(__('Confirm each item before sending or scheduling.'))
                 ->schema([
                     Grid::make(2)->schema([
