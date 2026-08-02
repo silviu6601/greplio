@@ -150,7 +150,7 @@ class ReviewRequestAssetResource extends Resource
                                     ->maxLength(7)
                                     ->helperText(__('Hex color code for accents and headline.')),
                                 Toggle::make('show_google_review_text_badge')
-                                    ->label(__('Show "Leave a Google Review" badge'))
+                                    ->label(__('Show "Review us on Google" badge'))
                                     ->default(true)
                                     ->helperText(__('Text badge only. Google logo imagery requires approved brand usage.')),
                                 Toggle::make('show_fallback_url')
@@ -168,7 +168,7 @@ class ReviewRequestAssetResource extends Resource
                             ->schema([
                                 TextInput::make('headline')
                                     ->label(__('Headline'))
-                                    ->default(__('Leave a Google Review'))
+                                    ->default(__('Review us on Google'))
                                     ->maxLength(120)
                                     ->helperText(__('Main call-to-action above the QR code.')),
                                 Textarea::make('custom_message')

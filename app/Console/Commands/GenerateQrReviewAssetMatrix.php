@@ -84,7 +84,7 @@ class GenerateQrReviewAssetMatrix extends Command
                 'template_style' => $c['template'],
                 'show_google_review_text_badge' => $c['badge'],
                 'show_fallback_url' => $c['url'],
-                'headline' => 'Leave a Google Review',
+                'headline' => 'Review us on Google',
             ]);
 
             $createdAssets[] = $asset;

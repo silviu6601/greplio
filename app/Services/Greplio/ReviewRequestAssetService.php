@@ -156,7 +156,7 @@ class ReviewRequestAssetService
                 'orientation' => $data['orientation'] ?? 'portrait',
                 'template_style' => $data['template_style'] ?? 'premium_centered',
                 'accent_color' => $data['accent_color'] ?? null,
-                'headline' => $data['headline'] ?? __('Leave a Google Review'),
+                'headline' => $data['headline'] ?? __('Review us on Google'),
                 'show_fallback_url' => (bool) ($data['show_fallback_url'] ?? true),
                 'show_google_review_text_badge' => (bool) ($data['show_google_review_text_badge'] ?? true),
                 'show_business_logo' => (bool) ($data['show_business_logo'] ?? false),
