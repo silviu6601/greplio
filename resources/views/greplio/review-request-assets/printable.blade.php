@@ -6,12 +6,10 @@ $meta = $asset->metadata ?? [];
 $templateStyle = $meta['template_style'] ?? ReviewRequestAssetTemplateStyle::PREMIUM_CENTERED;
 $printSize = $meta['print_size'] ?? 'a4';
 $orientation = $meta['orientation'] ?? 'portrait';
-$accentColor = $meta['accent_color'] ?? '#0d9488';
 $headline = $meta['headline'] ?? __('Review us on Google');
 $message = $asset->custom_message;
 $showFallbackUrl = $meta['show_fallback_url'] ?? true;
 $showGoogleBadge = $meta['show_google_review_text_badge'] ?? true;
-$showBusinessLogo = $meta['show_business_logo'] ?? false;
 $dims = ReviewRequestAssetPrintSize::dimensions($printSize, $orientation);
 $qrMm = ReviewRequestAssetPrintSize::qrSizeForOrientation($printSize, $orientation);
 
@@ -21,39 +19,39 @@ $isLarge = in_array($printSize, ['a3'], true);
 $isLandscape = $orientation === 'landscape';
 $isTableTent = $printSize === 'table_tent';
 
-// Typography — CTA primary, location secondary
-$fsHeadline = $isTiny ? 14 : ($isTableTent ? 16 : ($isSmall ? 18 : ($isLarge ? 30 : 22)));
-$fsBadge = $isTiny ? 10 : ($isTableTent ? 11 : ($isSmall ? 12 : ($isLarge ? 18 : 14)));
-$fsMessage = $isTiny ? 9 : ($isTableTent ? 10 : ($isSmall ? 11 : ($isLarge ? 17 : 13)));
-$fsInstruction = $isTiny ? 8 : ($isSmall ? 10 : ($isLarge ? 14 : 11));
-$fsLocation = $isTiny ? 9 : ($isTableTent ? 10 : ($isSmall ? 11 : ($isLarge ? 16 : 13)));
-$fsFallback = $isTiny ? 0 : ($isSmall ? 8 : ($isLarge ? 11 : 9));
-$fsPowered = $isTiny ? 0 : ($isSmall ? 7 : ($isLarge ? 9 : 8));
-$fsFallbackTableTent = $isTableTent ? 7 : $fsFallback;
+// Monochrome palette — black, grays, white only
+$cPrimary   = '#1a1a1a';
+$cSecondary = '#555555';
+$cMuted     = '#888888';
+$cBorder    = '#cccccc';
+
+// Typography — bumped for cleaner monochrome presence
+$fsHeadline   = $isTiny ? 16 : ($isTableTent ? 18 : ($isSmall ? 22 : ($isLarge ? 36 : 26)));
+$fsBadge      = $isTiny ? 11 : ($isTableTent ? 12 : ($isSmall ? 14 : ($isLarge ? 20 : 15)));
+$fsMessage    = $isTiny ? 10 : ($isTableTent ? 11 : ($isSmall ? 13 : ($isLarge ? 20 : 15)));
+$fsInstruction = $isTiny ? 9 : ($isSmall ? 12 : ($isLarge ? 16 : 12));
+$fsLocation   = $isTiny ? 10 : ($isTableTent ? 11 : ($isSmall ? 13 : ($isLarge ? 18 : 14)));
+$fsFallback   = $isTiny ? 0 : ($isSmall ? 9 : ($isLarge ? 12 : 10));
+$fsPowered    = $isTiny ? 0 : ($isSmall ? 8 : ($isLarge ? 10 : 9));
+$fsFallbackTableTent = $isTableTent ? 8 : $fsFallback;
 $fsPoweredTableTent = $isTableTent ? 0 : $fsPowered;
 
 // Spacing
-$padMm = $isTiny ? 4 : ($isTableTent ? 6 : ($isSmall ? 8 : ($isLarge ? 14 : 10)));
+$padMm = $isTiny ? 5 : ($isTableTent ? 6 : ($isSmall ? 10 : ($isLarge ? 16 : 12)));
 $pad = $padMm . 'mm';
-$gap = $isTiny ? '5px' : ($isTableTent ? '7px' : ($isSmall ? '10px' : ($isLarge ? '16px' : '12px')));
-$barH = $isTiny ? 2 : ($isTableTent ? 2 : ($isSmall ? 3 : ($isLarge ? 5 : 4)));
+$gap = $isTiny ? '6px' : ($isTableTent ? '8px' : ($isSmall ? '12px' : ($isLarge ? '20px' : '14px')));
 
-// --- Calculated vertical centering ---
-// Simple reliable approach: content ≈ QR × multiplier + page-dependent offset
+// Vertical centering
 $pageHmm = 210;
 if (preg_match('/^([\d.]+)mm$/', $dims['height'], $m)) {
     $pageHmm = (float) $m[1];
 } elseif (preg_match('/^([\d.]+)in$/', $dims['height'], $m)) {
     $pageHmm = (float) $m[1] * 25.4;
 }
-// Content height: QR dominates. Overhead for text/gaps varies by format.
-$overheadMm = $isTiny ? 20 : ($isTableTent ? 25 : ($isLarge ? 55 : ($isSmall ? 40 : 38)));
-
-// Landscape: QR and text are side-by-side columns — QR alone dominates vertical height
+$overheadMm = $isTiny ? 20 : ($isTableTent ? 25 : ($isLarge ? 60 : ($isSmall ? 44 : 42)));
 if ($isLandscape) {
-    $overheadMm = $isTiny ? 12 : ($isTableTent ? 12 : ($isLarge ? 25 : 20));
+    $overheadMm = $isTiny ? 14 : ($isTableTent ? 14 : ($isLarge ? 30 : 24));
 }
-
 $contentMm = $qrMm + $overheadMm;
 $topPadMm = max(5, ($pageHmm - $contentMm) / 2);
 $topPadPt = $topPadMm / 25.4 * 72;
@@ -89,28 +87,23 @@ $headlineIsDuplicate = $showGoogleBadge && $headline === $badgeLabel;
         body {
             width: {{ $dims['width'] }};
             height: {{ $dims['height'] }};
-
-        body {
-            color: #1e293b;
+            color: {{ $cPrimary }};
             font-family: "DejaVu Sans", sans-serif;
-        @if ($templateStyle === 'premium_centered')
-            border-top: {{ $barH }}px solid {{ $accentColor }};
-            border-bottom: {{ $barH }}px solid {{ $accentColor }};
-        @endif
+            background: #fff;
         }
 
-        /* Content wrapper with calculated top padding */
-       .page-wrapper {
-           position: absolute;
+        .page-wrapper {
+            position: absolute;
             top: {{ number_format($topPadPt, 1, '.', '') }}pt;
-           left: 0;
-           right: 0;
-           padding-left: {{ $padMm }}mm;
-            padding-right: {{ $padMm }}mm;
+            left: 0;
+            right: 0;
+            padding-left: {{ $pad }};
+            padding-right: {{ $pad }};
             text-align: center;
         }
 
-    @if ($isLandscape)
+        /* === Landscape two-column === */
+        @if ($isLandscape)
         .content-table {
             display: table;
             width: 100%;
@@ -121,114 +114,117 @@ $headlineIsDuplicate = $showGoogleBadge && $headline === $badgeLabel;
             vertical-align: middle;
             text-align: center;
             width: {{ $isTiny || $isTableTent ? '50%' : '52%' }};
-            padding-right: {{ $isTableTent ? '6px' : $gap }};
+            padding-right: {{ $isTableTent ? '8px' : $gap }};
         }
         .col-right {
             display: table-cell;
             vertical-align: middle;
             text-align: center;
             width: {{ $isTiny || $isTableTent ? '50%' : '48%' }};
-            padding-left: {{ $isTableTent ? '6px' : $gap }};
+            padding-left: {{ $isTableTent ? '8px' : $gap }};
         }
-
         .qr-wrap {
             width: {{ $qrMm }}mm;
             height: {{ $qrMm }}mm;
             margin: 0 auto;
         }
-    @else
+        @else
         .content-table { display: block; }
         .col-left { display: block; text-align: center; }
         .col-right { display: block; text-align: center; margin-top: {{ $gap }}; }
-
         .qr-wrap {
             width: {{ $qrMm }}mm;
             height: {{ $qrMm }}mm;
             margin: {{ intval($qrMm * 0.05) }}px auto;
         }
-    @endif
+        @endif
 
         .qr-wrap img { width: 100%; height: 100%; }
 
+        /* === Typography === */
         .cta-headline {
             font-size: {{ $fsHeadline }}px;
-            font-weight: 700;
-            line-height: 1.2;
+            font-weight: bold;
+            line-height: 1.25;
+            color: {{ $cPrimary }};
             max-width: 90%;
             margin: 0 auto {{ $gap }} auto;
-        @if ($templateStyle === 'premium_centered')
-            color: {{ $accentColor }};
-        @else
-            color: #0f172a;
-        @endif
         }
 
         .badge-pill {
             display: inline-block;
-            padding: {{ $isTiny ? '2px 10px' : ($isTableTent ? '2px 10px' : ($isLarge ? '6px 20px' : '4px 14px')) }};
-            border: 2px solid {{ $templateStyle === 'google_review_text' ? '#e2e8f0' : $accentColor }};
-            border-radius: {{ $templateStyle === 'google_review_text' ? '8px' : '20px' }};
+            padding: {{ $isTiny ? '3px 12px' : ($isTableTent ? '3px 12px' : ($isLarge ? '7px 24px' : '5px 16px')) }};
+            border: 1.5px solid {{ $cPrimary }};
+            border-radius: 6px;
             font-size: {{ $fsBadge }}px;
             font-weight: bold;
-            color: {{ $templateStyle === 'google_review_text' ? '#1e293b' : $accentColor }};
-            letter-spacing: 0.02em;
+            color: {{ $cPrimary }};
+            letter-spacing: 0.03em;
             max-width: 90%;
             margin-bottom: {{ $gap }};
         }
 
         .sub-message {
             font-size: {{ $fsMessage }}px;
-            color: #64748b;
+            color: {{ $cSecondary }};
             max-width: {{ $isLarge ? '65%' : '85%' }};
-            line-height: 1.4;
+            line-height: 1.45;
             margin: 0 auto {{ $gap }} auto;
         }
 
         .instruction {
             font-size: {{ $fsInstruction }}px;
-            color: #94a3b8;
+            color: {{ $cMuted }};
             max-width: 85%;
-            margin: {{ $isTiny ? '2px' : '4px' }} auto 0 auto;
+            margin: {{ $isTiny ? '3px' : '6px' }} auto 0 auto;
         }
 
         .fallback-url {
             font-size: {{ $fsFallbackTableTent }}px;
-            color: #94a3b8;
+            color: {{ $cMuted }};
             max-width: 85%;
-            line-height: 1.3;
-            margin: {{ ($isTiny || $isTableTent) ? '0' : '3px' }} auto 0 auto;
+            line-height: 1.35;
+            margin: {{ ($isTiny || $isTableTent) ? '0' : '4px' }} auto 0 auto;
             word-break: break-all;
         }
 
         .powered-by {
             font-size: {{ $fsPoweredTableTent }}px;
-            color: #cbd5e1;
-            margin: 3px auto 0 auto;
+            color: #aaa;
+            margin: 4px auto 0 auto;
         }
 
         .location-name {
             font-size: {{ $fsLocation }}px;
             font-weight: normal;
-            color: #64748b;
-            line-height: 1.2;
+            color: {{ $cSecondary }};
+            line-height: 1.25;
             max-width: 90%;
             margin: {{ $gap }} auto 0 auto;
         }
 
+        /* === Template variants === */
+        .tpl-premium .qr-wrap {
+            border: 1px solid {{ $cBorder }};
+            padding: {{ $isTiny ? '1.5mm' : '3mm' }};
+        }
+
         .tpl-minimal .qr-wrap {
-            border: 1px solid #e2e8f0;
+            border: 1px solid {{ $cBorder }};
             padding: {{ $isTiny ? '1mm' : '2mm' }};
-            background: transparent;
+        }
+
+        .tpl-google .qr-wrap {
+            border: 1px solid {{ $cBorder }};
+            padding: {{ $isTiny ? '1mm' : '2mm' }};
         }
 
         .tpl-minimal .location-name { font-weight: normal; letter-spacing: 0.02em; }
-        .tpl-minimal .cta-headline,
-        .tpl-google .cta-headline { color: #0f172a; }
 
-       @if ($isTableTent && $isLandscape)
+        @if ($isTableTent && $isLandscape)
         .page-wrapper { top: {{ number_format(max(0, $topPadPt - 6), 1, '.', '') }}pt; }
-       .col-left { width: 48%; padding-right: 4px; }
-        .col-right { width: 52%; padding-left: 4px; }
+        .col-left { width: 48%; padding-right: 6px; }
+        .col-right { width: 52%; padding-left: 6px; }
         @endif
 
         @if ($isTiny || $isTableTent)
