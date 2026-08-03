@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\ReviewRequestCampaigns\Pages;
 use App\Constants\ReviewRequestCampaignStatus;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
+use App\Filament\Dashboard\Support\GreplioActionStyle;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestSendingSetting;
@@ -30,26 +31,32 @@ class ListReviewRequestCampaigns extends ListRecords
         return [
             CreateAction::make()
                 ->label(__('Create Campaign')),
-            Action::make('downloadSampleCsv')
-                ->label(__('Download Sample CSV'))
-                ->icon('heroicon-o-arrow-down-tray')
-                ->action(fn () => response()->streamDownload(
-                    fn () => print app(ReviewRequestSampleCsvService::class)->content(),
-                    'review-request-recipients-sample.csv',
-                    ['Content-Type' => 'text/csv'],
-                )),
-            Action::make('exportLeads')
-                ->label(__('Export All Leads'))
-                ->icon('heroicon-o-document-arrow-down')
-                ->action(fn () => response()->streamDownload(
-                    fn () => print app(ReviewRequestLeadExportService::class)->forTenant(Filament::getTenant()),
-                    'review-request-leads.csv',
-                    ['Content-Type' => 'text/csv'],
-                )),
-            Action::make('reviewSendingSettings')
-                ->label(__('Sending Settings'))
-                ->icon('heroicon-o-cog-6-tooth')
-                ->url(fn (): string => $this->settingsUrl()),
+            GreplioActionStyle::secondary(
+                Action::make('downloadSampleCsv')
+                    ->label(__('Download Sample CSV'))
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->action(fn () => response()->streamDownload(
+                        fn () => print app(ReviewRequestSampleCsvService::class)->content(),
+                        'review-request-recipients-sample.csv',
+                        ['Content-Type' => 'text/csv'],
+                    ))
+            ),
+            GreplioActionStyle::secondary(
+                Action::make('exportLeads')
+                    ->label(__('Export All Leads'))
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->action(fn () => response()->streamDownload(
+                        fn () => print app(ReviewRequestLeadExportService::class)->forTenant(Filament::getTenant()),
+                        'review-request-leads.csv',
+                        ['Content-Type' => 'text/csv'],
+                    ))
+            ),
+            GreplioActionStyle::secondary(
+                Action::make('reviewSendingSettings')
+                    ->label(__('Sending Settings'))
+                    ->icon('heroicon-o-cog-6-tooth')
+                    ->url(fn (): string => $this->settingsUrl())
+            ),
         ];
     }
 

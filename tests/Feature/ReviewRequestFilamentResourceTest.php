@@ -91,7 +91,7 @@ class ReviewRequestFilamentResourceTest extends FeatureTest
 
         Livewire::test(ListReviewRequestCampaigns::class)
             ->assertSee('Review Requests')
-            ->assertSee('Set up sending, create a campaign, add consented leads, then preview and send.')
+            ->assertSee('How it works')
             ->assertSee('Set up sending')
             ->assertSee('Create a campaign')
             ->assertSee('Preview and send')
