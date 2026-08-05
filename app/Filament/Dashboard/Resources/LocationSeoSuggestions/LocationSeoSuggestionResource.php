@@ -7,6 +7,7 @@ use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\Pages\ListLocationSeoSuggestions;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationSeoSuggestion;
+use App\Services\Greplio\LocationSeoSuggestionQueueService;
 use App\Services\Greplio\LocationSeoSuggestionService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -29,7 +30,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -264,40 +264,15 @@ class LocationSeoSuggestionResource extends Resource
 
     private static function applyBestNextActions(Builder $query): Builder
     {
-        return $query->whereIn('id', function ($sub) {
-            $sub->selectRaw('SUBSTRING_INDEX(GROUP_CONCAT(location_seo_suggestions_sub.id ORDER BY '
-                ."case when location_seo_suggestions_sub.ai_provider like 'openai%' then 0 else 1 end, "
-                .'location_seo_suggestions_sub.generated_at DESC'
-                .'), \',\', 1)')
-                ->from('location_seo_suggestions', 'location_seo_suggestions_sub')
-                ->whereColumn('location_seo_suggestions_sub.location_id', 'location_seo_suggestions.location_id')
-                ->whereIn('location_seo_suggestions_sub.status', ['suggested', 'planned'])
-                // Demote local events without date
-                ->where(function ($q): void {
-                    $q->where('location_seo_suggestions_sub.suggestion_type', '!=', 'local_event_content')
-                        ->orWhere(function ($qq): void {
-                            $qq->where('location_seo_suggestions_sub.suggestion_type', 'local_event_content')
-                                ->whereNotNull('location_seo_suggestions_sub.source_event_date');
-                        });
-                })
-                // Exclude generic local event titles
-                ->where(function ($q): void {
-                    $q->where('location_seo_suggestions_sub.suggestion_type', '!=', 'local_event_content')
-                        ->orWhereNotIn('location_seo_suggestions_sub.source_event_title', [
-                            'Events', 'Calendar', 'Event Listings', 'Upcoming Public Events', "What's Happening",
-                        ]);
-                })
-                ->groupBy(
-                    'location_seo_suggestions_sub.location_id',
-                    DB::raw("case
-                        when location_seo_suggestions_sub.suggestion_type = 'profile_optimization' then 1
-                        when location_seo_suggestions_sub.suggestion_type in ('google_post', 'review_driven_content') then 2
-                        when location_seo_suggestions_sub.suggestion_type in ('seasonal_content', 'local_event_content', 'offer', 'event', 'product_service') then 3
-                        when location_seo_suggestions_sub.suggestion_type = 'photo' then 4
-                        else 5
-                    end")
-                );
-        });
+        $tenantId = Filament::getTenant()?->id;
+
+        if ($tenantId === null) {
+            return $query;
+        }
+
+        $ids = app(LocationSeoSuggestionQueueService::class)->getDefaultQueueIds($tenantId, true);
+
+        return $query->whereIn('id', $ids !== [] ? $ids : [0]);
     }
 
     // ── Display helpers ──────────────────────────────────────

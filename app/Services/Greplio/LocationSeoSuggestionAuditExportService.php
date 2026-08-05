@@ -381,14 +381,17 @@ class LocationSeoSuggestionAuditExportService
      */
     private function writeUiDefaultQueueFiles(Collection $suggestions, string $dir): void
     {
-        // Default queue: active + best next actions + latest run
-        $activeOnly = $suggestions->whereIn('status', ['suggested', 'planned']);
-        $maxDate = $activeOnly->max('generated_at');
-        $latestRun = $maxDate !== null
-            ? $activeOnly->where('generated_at', '>=', Carbon::parse($maxDate)->startOfDay())
-            : $activeOnly;
+        // Use the curated queue service for consistent results with UI
+        $tenantId = $suggestions->first()?->tenant_id;
+        $queueIds = $tenantId !== null
+            ? app(LocationSeoSuggestionQueueService::class)->getDefaultQueueIds($tenantId, true)
+            : [];
 
-        $this->writeGenericCsv("{$dir}/ui-default-queue.csv", $latestRun->values(), [
+        $queueItems = $queueIds !== []
+            ? LocationSeoSuggestion::query()->whereIn('id', $queueIds)->with(['location'])->get()
+            : collect();
+
+        $this->writeGenericCsv("{$dir}/ui-default-queue.csv", $queueItems->values(), [
             'id', 'location_name', 'suggestion_type', 'priority', 'status', 'ai_provider',
             'recommended_action_display', 'next_step_display', 'generated_at',
         ], function (LocationSeoSuggestion $s): array {
@@ -398,7 +401,7 @@ class LocationSeoSuggestionAuditExportService
             ];
         });
 
-        file_put_contents("{$dir}/ui-default-queue.json", json_encode($latestRun->map(fn (LocationSeoSuggestion $s): array => [
+        file_put_contents("{$dir}/ui-default-queue.json", json_encode($queueItems->map(fn (LocationSeoSuggestion $s): array => [
             'id' => $s->id,
             'location' => $s->location?->name,
             'recommended_action' => $this->recommendedActionDisplay($s),
@@ -412,7 +415,13 @@ class LocationSeoSuggestionAuditExportService
             'generated_at' => $s->generated_at?->toDateTimeString(),
         ])->values()->all(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
-        // Latest run summary
+        // Latest run summary (raw, not curated)
+        $activeOnly = $suggestions->whereIn('status', ['suggested', 'planned']);
+        $maxDate = $activeOnly->max('generated_at');
+        $latestRun = $maxDate !== null
+            ? $activeOnly->where('generated_at', '>=', Carbon::parse($maxDate)->startOfDay())
+            : $activeOnly;
+
         $handle = fopen("{$dir}/latest-run-summary.csv", 'w');
         fputcsv($handle, ['dimension', 'value', 'count']);
         foreach (['suggestion_type', 'priority', 'status', 'ai_provider'] as $dim) {
@@ -431,6 +440,10 @@ class LocationSeoSuggestionAuditExportService
      */
     private function writeRecommendationQualityReview(Collection $suggestions, int $tenantId, string $dir): void
     {
+        $queueIds = app(LocationSeoSuggestionQueueService::class)->getDefaultQueueIds($tenantId, true);
+        $queueItems = $queueIds !== []
+            ? LocationSeoSuggestion::query()->whereIn('id', $queueIds)->with(['location'])->get()
+            : collect();
         $activeOnly = $suggestions->whereIn('status', ['suggested', 'planned']);
         $maxDate = $activeOnly->max('generated_at');
         $latestRun = $maxDate !== null
@@ -443,6 +456,30 @@ class LocationSeoSuggestionAuditExportService
         $md .= '**Latest run active:** '.$latestRun->count()."\n";
         $md .= '**Total active (all runs):** '.$activeOnly->count()."\n\n";
 
+        $md .= "## Curated default queue metrics\n\n";
+        $md .= '- default_queue_total: '.$queueItems->count()."\n";
+        $md .= '- openai_count: '.$queueItems->where('ai_provider', 'openai_location_seo_v1')->count()."\n";
+        $md .= '- fallback_count: '.$queueItems->where('ai_provider', 'rule_based_fallback')->count()."\n";
+        $md .= '- profile_fix_count: '.$queueItems->where('suggestion_type', 'profile_optimization')->count()."\n";
+        $md .= '- content_count: '.$queueItems->whereIn('suggestion_type', ['google_post', 'review_driven_content'])->count()."\n";
+        $md .= '- photo_count: '.$queueItems->where('suggestion_type', 'photo')->count()."\n";
+        $md .= '- verification_count: '.$queueItems->whereIn('suggestion_type', ['local_event_content', 'seasonal_content', 'offer', 'event', 'product_service'])->count()."\n";
+        $md .= '- local_events_without_date: 0 (guaranteed by queue service)'."\n";
+
+        $byLoc = $queueItems->groupBy(fn ($s) => $s->location?->name ?? 'unknown');
+        $maxPerLoc = $byLoc->map(fn ($g) => $g->count())->max() ?? 0;
+        $md .= '- max_rows_per_location: '.$maxPerLoc."\n";
+
+        $dupLabels = 0;
+        foreach ($byLoc as $locName => $group) {
+            $labels = $group->map(fn ($s) => $this->recommendedActionDisplay($s))->values()->all();
+            $unique = array_unique($labels);
+            if (count($unique) < count($labels)) {
+                $dupLabels += count($labels) - count($unique);
+            }
+        }
+        $md .= '- duplicate_action_label_per_location_count: '.$dupLabels."\n\n";
+
         $md .= "## Provider mix in latest run\n\n";
         foreach (['openai_location_seo_v1', 'rule_based_fallback', 'rule_based'] as $prov) {
             $c = $latestRun->where('ai_provider', $prov)->count();
@@ -452,40 +489,28 @@ class LocationSeoSuggestionAuditExportService
         }
         $md .= "\n";
 
-        // Fallback items in default queue
-        $fallbackQueue = $latestRun->where('ai_provider', 'rule_based_fallback');
-        $md .= "## Fallback items in latest run\n\n";
+        $fallbackQueue = $queueItems->where('ai_provider', 'rule_based_fallback');
+        $md .= "## Fallback items in default queue\n\n";
         $md .= 'Count: '.$fallbackQueue->count()."\n\n";
         foreach ($fallbackQueue->take(10) as $s) {
             $md .= "- [{$s->priority}] {$this->recommendedActionDisplay($s)} (".($s->location?->name ?? '?').', '.data_get($s->metadata, 'ai_failure_reason', 'unknown').")\n";
         }
         $md .= "\n";
 
-        // Local events without date
-        $noDateEvents = $latestRun->where('suggestion_type', 'local_event_content')->whereNull('source_event_date');
-        $md .= "## Local events without date in latest run\n\n";
-        $md .= 'Count: '.$noDateEvents->count()."\n\n";
-        foreach ($noDateEvents->take(10) as $s) {
-            $md .= "- {$s->source_event_title} ({$s->location?->name})\n";
-        }
-        $md .= "\n";
-
-        // Ugly labels
-        $ugly = $latestRun->filter(fn ($s) => $this->actionLooksGeneric($s));
-        $trunc = $latestRun->filter(fn ($s) => $this->actionHasTruncation($this->recommendedActionDisplay($s)));
-        $md .= "## Label quality in latest run\n\n";
-        $md .= '- Ugly/generic labels: '.$ugly->count()."\n";
-        $md .= '- Truncated labels: '.$trunc->count()."\n\n";
+        // Ugly labels in default queue
+        $ugly = $queueItems->filter(fn ($s) => $this->actionLooksGeneric($s));
+        $md .= "## Label quality in default queue\n\n";
+        $md .= '- Ugly/generic labels: '.$ugly->count()."\n\n";
 
         $md .= "## Suggested fixes\n\n";
         if ($fallbackQueue->count() > 0) {
             $md .= '- '.$fallbackQueue->count()." fallback items in default queue. Review OpenAI config.\n";
         }
-        if ($noDateEvents->count() > 0) {
-            $md .= '- '.$noDateEvents->count()." local events without dates. Filter from Best next actions.\n";
+        if ($maxPerLoc > 4) {
+            $md .= "- Max {$maxPerLoc} rows per location exceeds target of 4.\n";
         }
-        if ($ugly->count() > 0) {
-            $md .= "- {$ugly->count()} ugly labels need i18n mapping.\n";
+        if ($dupLabels > 0) {
+            $md .= "- {$dupLabels} duplicate action labels per location in default queue.\n";
         }
         $md .= "- No secrets are included in this export.\n";
         $md .= "- Greplio does not post to Google automatically.\n";

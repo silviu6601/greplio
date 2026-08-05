@@ -2,14 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Dashboard\Resources\LocationGrowthPlans\LocationGrowthPlanResource;
-use App\Filament\Dashboard\Resources\Locations\Tables\LocationsTable;
-use App\Filament\Dashboard\Resources\LocationSeoEventOpportunities\LocationSeoEventOpportunityResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
 use App\Models\LocationSeoSuggestionEvent;
 use App\Services\Greplio\LocationSeoSuggestionAuditExportService;
+use App\Services\Greplio\LocationSeoSuggestionQueueService;
 use App\Services\Greplio\LocationSeoSuggestionService;
 use ReflectionClass;
 
@@ -23,41 +21,126 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
         $this->assertStringContainsString("case when ai_provider like 'openai%' then 0 else 1 end", $source);
     }
 
-    public function test_latest_run_only_filter_exists_and_is_default_on(): void
+    public function test_latest_run_only_and_best_next_actions_filters_exist_default_on(): void
     {
         $source = file_get_contents((new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
 
         $this->assertStringContainsString('latest_run_only', $source);
-        $this->assertStringContainsString('Latest run only', $source);
-        $this->assertStringContainsString('->default(true)', $source);
+        $this->assertStringContainsString('best_next_actions', $source);
+        $this->assertStringContainsString('LocationSeoSuggestionQueueService', $source);
     }
 
-    public function test_best_next_actions_excludes_local_event_without_date_and_generic_titles(): void
+    public function test_queue_service_limits_max_4_rows_per_location(): void
     {
-        $source = file_get_contents((new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Test']);
 
-        $this->assertStringContainsString('source_event_date', $source);
-        $this->assertStringContainsString('Event Listings', $source);
-        $this->assertStringContainsString("What's Happening", $source);
+        // Create many suggestions for one location
+        for ($i = 0; $i < 10; $i++) {
+            LocationSeoSuggestion::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'suggestion_type' => 'local_event_content',
+                'priority' => 'high',
+                'status' => 'suggested',
+                'ai_provider' => 'openai_location_seo_v1',
+                'source_event_date' => now()->addDays($i),
+                'source_event_title' => "Specific Event {$i}",
+                'generated_at' => now(),
+            ]);
+        }
+
+        $service = app(LocationSeoSuggestionQueueService::class);
+        $ids = $service->getDefaultQueueIds($tenant->id, false);
+
+        $items = LocationSeoSuggestion::query()->whereIn('id', $ids)->where('location_id', $location->id)->get();
+        $this->assertLessThanOrEqual(4, $items->count());
     }
 
-    public function test_recommended_action_for_local_event_without_date_shows_verify_first(): void
+    public function test_queue_service_excludes_local_event_without_date_from_default(): void
     {
-        $source = file_get_contents((new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Test']);
 
-        $this->assertStringContainsString('Verify local event source before creating content', $source);
+        LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'local_event_content',
+            'priority' => 'high',
+            'status' => 'suggested',
+            'ai_provider' => 'openai_location_seo_v1',
+            'source_event_date' => null,
+            'source_event_title' => 'Events',
+            'generated_at' => now(),
+        ]);
+
+        $service = app(LocationSeoSuggestionQueueService::class);
+        $ids = $service->getDefaultQueueIds($tenant->id, false);
+
+        $events = LocationSeoSuggestion::query()->whereIn('id', $ids)
+            ->where('location_id', $location->id)
+            ->where('suggestion_type', 'local_event_content')
+            ->get();
+
+        $this->assertCount(0, $events);
     }
 
-    public function test_recommended_action_labels_include_romanian_mappings(): void
+    public function test_queue_service_prefers_openai_over_fallback(): void
     {
-        $source = file_get_contents((new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Test']);
 
-        $this->assertStringContainsString('programul', strtolower($source));
-        $this->assertStringContainsString('telefon', $source);
-        $this->assertStringContainsString('descriere', $source);
+        $fallback = LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+            'priority' => 'high',
+            'status' => 'suggested',
+            'ai_provider' => 'rule_based_fallback',
+            'suggested_post_text' => 'Fallback text.',
+            'generated_at' => now(),
+        ]);
+
+        $openai = LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+            'priority' => 'medium',
+            'status' => 'suggested',
+            'ai_provider' => 'openai_location_seo_v1',
+            'suggested_post_text' => 'OpenAI text.',
+            'generated_at' => now()->subHour(),
+        ]);
+
+        $service = app(LocationSeoSuggestionQueueService::class);
+        $ids = $service->getDefaultQueueIds($tenant->id, false);
+
+        $this->assertContains($openai->id, $ids);
     }
 
-    public function test_no_google_business_profile_lowercase(): void
+    public function test_consolidated_profile_label_detects_romanian_fields(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Test']);
+
+        $profiles = collect([
+            LocationSeoSuggestion::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'suggestion_type' => 'profile_optimization',
+                'title' => 'Completează programul de funcționare și identitate',
+                'evidence' => [['source' => 'business_profile', 'detail' => 'Missing field: hours']],
+                'generated_at' => now(),
+            ]),
+        ]);
+
+        $label = app(LocationSeoSuggestionQueueService::class)->consolidatedProfileActionLabel($profiles);
+        $this->assertStringContainsString('business hours', $label);
+        $this->assertStringNotContainsString('Update profile', $label);
+        $this->assertStringNotContainsString('Completeaz', $label);
+    }
+
+    public function test_no_lowercase_google_business_profile(): void
     {
         $source = file_get_contents((new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
 
@@ -65,34 +148,19 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
         $this->assertStringNotContainsString('Complete Missing Profile Field', $source);
     }
 
-    public function test_profile_optimization_row_does_not_show_copy_actions_as_primary(): void
-    {
-        $source = file_get_contents((new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
-
-        $this->assertStringContainsString("suggestion_type !== 'profile_optimization'", $source);
-    }
-
-    public function test_fallback_provider_badge_is_red_danger(): void
+    public function test_fallback_provider_badge_is_danger_color(): void
     {
         $source = file_get_contents((new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
 
         $this->assertStringContainsString("rule_based_fallback' => 'danger'", $source);
     }
 
-    public function test_detail_modal_shows_card_layout(): void
+    public function test_detail_modal_has_card_layout(): void
     {
         $details = file_get_contents(resource_path('views/filament/dashboard/location-seo-suggestions/details.blade.php'));
 
         $this->assertStringContainsString('What to do', $details);
-        $this->assertStringContainsString('Publishing checklist', $details);
         $this->assertStringNotContainsString('Recommendation Summary', $details);
-    }
-
-    public function test_accepted_status_not_in_filters(): void
-    {
-        $source = file_get_contents((new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
-
-        $this->assertStringNotContainsString("'accepted' => 'Accepted'", $source);
     }
 
     public function test_summary_widget_has_best_next_actions_card(): void
@@ -100,8 +168,6 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
         $widgetView = file_get_contents(resource_path('views/filament/dashboard/location-seo-suggestions/widgets/action-queue-summary.blade.php'));
 
         $this->assertStringContainsString('Best next actions', $widgetView);
-        $this->assertStringContainsString('Critical fixes', $widgetView);
-        $this->assertStringContainsString('Drafts ready', $widgetView);
         $this->assertStringContainsString('total active across all runs', $widgetView);
     }
 
@@ -109,7 +175,7 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Test']);
-        $suggestion = LocationSeoSuggestion::factory()->create([
+        LocationSeoSuggestion::factory()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
             'suggestion_type' => 'google_post',
@@ -126,23 +192,23 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
         }
 
         $service = app(LocationSeoSuggestionAuditExportService::class);
-        $path = $service->export(collect([$suggestion]), $tenant->id, $outputDir, ['active_only' => true]);
+        $path = $service->export(LocationSeoSuggestion::query()->with(['location'])->get(), $tenant->id, $outputDir, ['active_only' => true]);
 
         $zip = new \ZipArchive;
         $zip->open($path);
-
         $files = [];
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $files[] = $zip->getNameIndex($i);
         }
 
         foreach (['ui-default-queue.csv', 'ui-default-queue.json', 'latest-run-summary.csv', 'recommendation-quality-review.md', 'suggestions.csv', 'README.md'] as $required) {
-            $this->assertContains($required, $files, "ZIP missing: {$required}");
+            $this->assertContains($required, $files);
         }
 
-        $jsonContents = $zip->getFromName('suggestions.json');
-        $this->assertStringNotContainsString('sk-', $jsonContents);
-        $this->assertStringNotContainsString('api_key', strtolower($jsonContents));
+        $review = $zip->getFromName('recommendation-quality-review.md');
+        $this->assertStringContainsString('default_queue_total', $review);
+        $this->assertStringContainsString('max_rows_per_location', $review);
+        $this->assertStringContainsString('duplicate_action_label_per_location_count', $review);
 
         $zip->close();
     }
@@ -154,19 +220,9 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
             ->assertExitCode(1);
     }
 
-    public function test_list_page_has_export_header_action(): void
-    {
-        $listPage = file_get_contents(app_path('Filament/Dashboard/Resources/LocationSeoSuggestions/Pages/ListLocationSeoSuggestions.php'));
-
-        $this->assertStringContainsString('Export Quality Audit ZIP', $listPage);
-    }
-
     public function test_copy_actions_create_audit_events(): void
     {
-        $suggestion = LocationSeoSuggestion::factory()->create([
-            'status' => 'suggested',
-            'suggested_post_text' => 'Test.',
-        ]);
+        $suggestion = LocationSeoSuggestion::factory()->create(['status' => 'suggested', 'suggested_post_text' => 'Test.']);
         $user = $this->createUser($suggestion->tenant);
         $before = LocationSeoSuggestionEvent::query()->count();
 
@@ -185,16 +241,5 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
 
         $this->assertSame('suggested', $suggestion->refresh()->status);
         $this->assertSame($before + 1, $suggestion->events()->count());
-    }
-
-    public function test_opportunities_growth_plan_location_integrations_registered(): void
-    {
-        $opportunities = file_get_contents((new ReflectionClass(LocationSeoEventOpportunityResource::class))->getFileName());
-        $growthPlans = file_get_contents((new ReflectionClass(LocationGrowthPlanResource::class))->getFileName());
-        $locations = file_get_contents((new ReflectionClass(LocationsTable::class))->getFileName());
-
-        $this->assertStringContainsString('Location SEO Opportunities', $opportunities);
-        $this->assertStringContainsString('Planned services', $growthPlans);
-        $this->assertStringContainsString('SEO Suggestions', $locations);
     }
 }

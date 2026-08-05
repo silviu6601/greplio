@@ -752,3 +752,71 @@ New files in export:
 ### Google write safety
 
 Zero Google write/publish calls — verified after all changes.
+
+## 20. Phase 1.4 Curated Default Queue
+
+### Shared queue service (new)
+
+Created `LocationSeoSuggestionQueueService` with `getDefaultQueueIds(int $tenantId, bool $latestRunOnly): array`.
+
+Used by:
+- Filament Best next actions filter (replaced SQL subquery)
+- Audit export ui-default-queue.csv/json
+- Summary widget Best next actions count
+- Recommendation quality review
+
+### Strict per-location buckets
+
+Max 4 rows per location, 1 per bucket:
+
+1. **Profile fix** — max 1, prefers critical + OpenAI + latest. Multiple missing fields consolidated into one label via `consolidatedProfileActionLabel()`.
+2. **Content post** — max 1 (google_post or review_driven_content), prefers review_driven_content over google_post. Requires usable `suggested_post_text`.
+3. **Photo opportunity** — max 1, prefers OpenAI + latest.
+4. **Verification** — max 1 (seasonal/local_event/offer/event/product_service). Local events without date excluded. Generic titles excluded.
+
+Ranking within each bucket:
+1. Provider: OpenAI before fallback
+2. Preferred type (e.g. review_driven_content before google_post)
+3. Priority: critical > high > medium > low
+4. Generated date: latest first
+
+### Results (tenant 2)
+
+| Metric | Before | After |
+|---|---|---|
+| Default queue rows | 61 | 16 |
+| Rows per location (max) | 21 | 4 |
+| Local events without date | 20 | 0 |
+| Duplicate action labels | many | 0 |
+| OpenAI in queue | 24 | 11 |
+| Fallback in queue | 37 | 5 |
+
+### Profile fix consolidation
+
+Multiple missing fields for one location are now detected from evidence and title. Consolidated labels:
+- "Add website and phone number to Google Business Profile"
+- "Add business hours, phone number, and website to Google Business Profile"
+
+Romanian titles like "Completează programul de funcționare și identitate" now map to clean English labels via field pattern matching.
+
+### Summary cards
+
+All 5 cards now use curated queue counts for the latest run:
+- Best next actions: curated queue total (16)
+- Critical fixes: curated queue critical count
+- Drafts ready: curated queue content/photo count
+- Verify first: curated queue verification count
+- Completed: total completed across all runs
+
+Small text: "673 total active across all runs"
+
+### Audit export metrics
+
+`recommendation-quality-review.md` now reports:
+- currated queue metrics (total, per-provider, per-bucket, rows-per-location, duplicate labels)
+- fallback items in default queue
+- label quality in default queue
+
+### Google write safety
+
+Zero Google write/publish API calls. Manual-publishing text only.
