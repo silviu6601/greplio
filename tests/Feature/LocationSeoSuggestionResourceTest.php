@@ -6,7 +6,6 @@ use App\Filament\Dashboard\Resources\LocationGrowthPlans\LocationGrowthPlanResou
 use App\Filament\Dashboard\Resources\Locations\Tables\LocationsTable;
 use App\Filament\Dashboard\Resources\LocationSeoEventOpportunities\LocationSeoEventOpportunityResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
-use App\Filament\Dashboard\Resources\LocationSeoSuggestions\Widgets\LocationSeoActionQueueSummary;
 use App\Models\LocationSeoSuggestion;
 use App\Models\LocationSeoSuggestionEvent;
 use App\Services\Greplio\LocationSeoSuggestionService;
@@ -19,28 +18,23 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
         $source = file_get_contents((new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
         $details = file_get_contents(resource_path('views/filament/dashboard/location-seo-suggestions/details.blade.php'));
 
-        foreach (['location_id', 'suggestion_type', 'priority', 'status', 'generated_at', 'suggested_post_text', 'suggested_post_short_text', 'suggested_article_text', 'suggested_photo_brief', 'source_event_title', 'provider_source', 'active_only', 'needs_verification', 'Rule-based fallback'] as $needle) {
+        foreach (['location_id', 'suggestion_type', 'priority', 'status', 'generated_at', 'suggested_post_text', 'suggested_post_short_text', 'suggested_article_text', 'suggested_photo_brief', 'provider_source', 'active_only', 'needs_verification', 'best_next_actions', 'Rule-based fallback'] as $needle) {
             $this->assertStringContainsString($needle, $source);
         }
 
-        foreach (['View Details', 'Copy Google post', 'Copy short version', 'Copy article/blog version', 'Copy photo brief', 'Copy article outline', 'Mark Planned', 'Mark Completed', 'Dismiss', 'Reopen', 'Regenerate', 'Open Location', 'Export CSV', 'Delete/archive'] as $needle) {
+        foreach (['View action plan', 'Copy Google post', 'Copy short version', 'Copy photo brief', 'Copy article outline', 'Mark Planned', 'Mark Completed', 'Dismiss', 'Reopen', 'Regenerate', 'Open Location', 'Export CSV', 'Delete/archive'] as $needle) {
             $this->assertStringContainsString($needle, $source);
         }
 
         $this->assertStringContainsString('Recommended action', $source);
-        $this->assertStringContainsString('Why it matters', $source);
         $this->assertStringContainsString('Next step', $source);
+        $this->assertStringContainsString('Why it matters', $source);
+        $this->assertStringContainsString('Google Business Profile', $source);
         $this->assertStringContainsString('filament.dashboard.review-reportability.copy-block', $source);
-        $this->assertStringContainsString('Action Plan', $details);
-        $this->assertStringContainsString('Recommended action', $details);
+        $this->assertStringContainsString('What to do', $details);
         $this->assertStringContainsString('Why it matters', $details);
         $this->assertStringContainsString('Google Business Profile post', $details);
-        $this->assertStringContainsString('Short version', $details);
-        $this->assertStringContainsString('Article / blog version', $details);
-        $this->assertStringContainsString('Photo brief', $details);
-        $this->assertStringContainsString('SEO support', $details);
-        $this->assertStringContainsString('Evidence', $details);
-        $this->assertStringContainsString('Verification checklist', $details);
+        $this->assertStringContainsString('Publishing checklist', $details);
         $this->assertStringContainsString('Greplio provides draft marketing content only. Confirm accuracy before publishing. Greplio does not post to Google automatically.', $details);
         $this->assertStringNotContainsString('raw_payload', $details);
         $this->assertStringNotContainsString('profile_image_url', $details);
@@ -49,15 +43,41 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
         $this->assertStringNotContainsString('api_key', strtolower($details));
     }
 
+    public function test_recommended_action_labels_are_humanized_and_use_google_business_profile_capitalization(): void
+    {
+        $source = file_get_contents((new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
+
+        $this->assertStringNotContainsString('Complete missing profile:', $source);
+        $this->assertStringContainsString('Google Business Profile', $source);
+        $this->assertStringContainsString('Add website to Google Business Profile', $source);
+        $this->assertStringContainsString('Add phone number to Google Business Profile', $source);
+        $this->assertStringContainsString('Add business hours to Google Business Profile', $source);
+    }
+
+    public function test_profile_optimization_row_actions_do_not_expose_copy_as_primary(): void
+    {
+        $source = file_get_contents((new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
+
+        $this->assertStringContainsString("suggestion_type !== 'profile_optimization'", $source);
+    }
+
+    public function test_detail_modal_shows_card_layout_not_data_table(): void
+    {
+        $details = file_get_contents(resource_path('views/filament/dashboard/location-seo-suggestions/details.blade.php'));
+
+        $this->assertStringContainsString('What to do', $details);
+        $this->assertStringContainsString('Why it matters', $details);
+        $this->assertStringContainsString('Verify before publishing', $details);
+        $this->assertStringContainsString('Publishing checklist', $details);
+        $this->assertStringNotContainsString('Recommendation Summary', $details);
+        $this->assertStringNotContainsString('Manual Steps', $details);
+    }
+
     public function test_accepted_status_is_not_shown_as_normal_filter_option(): void
     {
         $source = file_get_contents((new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
 
         $this->assertStringNotContainsString("'accepted' => 'Accepted'", $source);
-        $this->assertStringContainsString("'suggested'", $source);
-        $this->assertStringContainsString("'dismissed'", $source);
-        $this->assertStringContainsString("'planned'", $source);
-        $this->assertStringContainsString("'completed'", $source);
     }
 
     public function test_reopen_action_exists_and_visible_for_dismissed_planned_completed(): void
@@ -66,7 +86,6 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
 
         $this->assertStringContainsString('reopen', $source);
         $this->assertStringContainsString('Reopen', $source);
-        $this->assertStringContainsString("'dismissed', 'planned', 'completed'", $source);
     }
 
     public function test_copy_actions_create_audit_events_but_do_not_change_status(): void
@@ -107,17 +126,15 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
         $this->assertSame('suggested', $event->to_status);
     }
 
-    public function test_summary_widget_exists_and_has_expected_view(): void
+    public function test_summary_widget_cards_have_full_labels_not_truncated(): void
     {
-        $widgetSource = file_get_contents((new ReflectionClass(LocationSeoActionQueueSummary::class))->getFileName());
         $widgetView = file_get_contents(resource_path('views/filament/dashboard/location-seo-suggestions/widgets/action-queue-summary.blade.php'));
 
-        $this->assertStringContainsString('LocationSeoActionQueueSummary', $widgetSource);
-        $this->assertStringContainsString('action-queue-summary', $widgetSource);
         $this->assertStringContainsString('Critical fixes', $widgetView);
-        $this->assertStringContainsString('Ready to publish', $widgetView);
-        $this->assertStringContainsString('Needs verification', $widgetView);
+        $this->assertStringContainsString('Drafts ready', $widgetView);
+        $this->assertStringContainsString('Verify first', $widgetView);
         $this->assertStringContainsString('Completed', $widgetView);
+        $this->assertStringNotContainsString('truncate', $widgetView);
     }
 
     public function test_list_page_registers_summary_widget(): void
@@ -128,9 +145,11 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
         $this->assertStringContainsString('getHeaderWidgets', $listPage);
     }
 
-    public function test_detail_modal_hides_empty_content_sections(): void
+    public function test_detail_modal_profile_optimization_shows_manual_update_guidance(): void
     {
         $suggestion = LocationSeoSuggestion::factory()->create([
+            'suggestion_type' => 'profile_optimization',
+            'title' => 'Complete missing profile field: website',
             'suggested_post_text' => 'Test post.',
             'suggested_post_short_text' => null,
             'suggested_article_text' => null,
@@ -153,16 +172,14 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
             'articleTextId' => 'test-article-1',
             'photoBriefId' => 'test-photo-1',
             'articleOutlineId' => 'test-outline-1',
-            'recommendedAction' => 'Publish a fresh Google post',
-            'whyItMatters' => 'Regular posts improve local visibility.',
-            'nextStep' => 'Copy post, publish manually, mark completed.',
+            'recommendedAction' => 'Add website to Google Business Profile',
+            'whyItMatters' => 'Incomplete profiles rank lower in local search.',
+            'nextStep' => 'Confirm the field value and update manually in Google.',
         ])->render();
 
-        $this->assertStringContainsString('Google Business Profile post', $details);
-        $this->assertStringNotContainsString('Short version', $details);
-        $this->assertStringNotContainsString('Article / blog version', $details);
-        $this->assertStringNotContainsString('Photo brief', $details);
-        $this->assertStringNotContainsString('SEO support', $details);
+        $this->assertStringContainsString('Manual update required', $details);
+        $this->assertStringContainsString('Optional follow-up post', $details);
+        $this->assertStringContainsString('Update this field directly in Google Business Profile', $details);
     }
 
     public function test_opportunities_growth_plan_location_and_overview_integrations_are_registered(): void

@@ -28,6 +28,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -60,13 +61,7 @@ class LocationSeoSuggestionResource extends Resource
                 TextColumn::make('recommended_action')
                     ->label(__('Recommended action'))
                     ->state(fn (LocationSeoSuggestion $record): string => self::recommendedAction($record))
-                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(function (Builder $q) use ($search): void {
-                        $q->where('title', 'like', "%{$search}%")->orWhere('suggestion_type', 'like', "%{$search}%");
-                    })),
-                TextColumn::make('why_it_matters')
-                    ->label(__('Why it matters'))
-                    ->state(fn (LocationSeoSuggestion $record): string => self::whyItMatters($record))
-                    ->limit(80),
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('title', 'like', "%{$search}%")),
                 TextColumn::make('next_step')
                     ->label(__('Next step'))
                     ->state(fn (LocationSeoSuggestion $record): string => self::nextStep($record))
@@ -81,6 +76,11 @@ class LocationSeoSuggestionResource extends Resource
                     ->dateTime(config('app.datetime_format'))
                     ->sortable()
                     ->toggleable(),
+                TextColumn::make('why_it_matters')
+                    ->label(__('Why it matters'))
+                    ->state(fn (LocationSeoSuggestion $record): string => self::whyItMatters($record))
+                    ->limit(80)
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('suggestion_type')
                     ->label(__('Type'))
                     ->badge()
@@ -108,6 +108,11 @@ class LocationSeoSuggestionResource extends Resource
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
                     ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
+                Filter::make('best_next_actions')
+                    ->label(__('Best next actions'))
+                    ->toggle()
+                    ->default(true)
+                    ->query(fn (Builder $query): Builder => self::applyBestNextActions($query)),
                 SelectFilter::make('priority')->label(__('Priority'))->options(self::priorityOptions()),
                 SelectFilter::make('status')->label(__('Status'))->options(self::statusOptions()),
                 SelectFilter::make('suggestion_type')->label(__('Type'))->options(self::typeOptions()),
@@ -147,29 +152,7 @@ class LocationSeoSuggestionResource extends Resource
                     }),
             ])
             ->recordActions([
-                self::detailsAction(),
-                self::copyAction('copyPostText', __('Copy Google post'), 'suggested_post_text', 'copied_post_text'),
-                self::copyAction('copyShortVersion', __('Copy short version'), 'suggested_post_short_text', 'copied_short_version'),
-                self::copyAction('copyArticleText', __('Copy article/blog version'), 'suggested_article_text', 'copied_article_text'),
-                self::copyAction('copyPhotoBrief', __('Copy photo brief'), 'suggested_photo_brief', 'copied_photo_brief'),
-                self::copyArticleOutlineAction(),
-                ActionGroup::make([
-                    self::statusAction('markPlanned', __('Mark Planned'), 'planned', 'heroicon-o-calendar-days'),
-                    self::statusAction('markCompleted', __('Mark Completed'), 'completed', 'heroicon-o-check-circle'),
-                    self::statusAction('dismiss', __('Dismiss'), 'dismissed', 'heroicon-o-x-circle'),
-                    self::reopenAction(),
-                    self::regenerateAction(),
-                    Action::make('openLocation')
-                        ->label(__('Open Location'))
-                        ->icon('heroicon-o-map-pin')
-                        ->url(fn (LocationSeoSuggestion $record): string => LocationResource::getUrl('edit', ['record' => $record->location])),
-                    Action::make('deleteArchive')
-                        ->label(__('Delete/archive'))
-                        ->icon('heroicon-o-trash')
-                        ->color('danger')
-                        ->requiresConfirmation()
-                        ->action(fn (LocationSeoSuggestion $record): ?bool => $record->tenant_id === Filament::getTenant()->id ? $record->delete() : null),
-                ])->icon('heroicon-o-ellipsis-vertical')->iconButton(),
+                ActionGroup::make(self::primaryActions()),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
@@ -263,21 +246,186 @@ class LocationSeoSuggestionResource extends Resource
         return __('Location SEO Suggestions');
     }
 
+    /**
+     * @return array<int, Action>
+     */
+    private static function primaryActions(): array
+    {
+        return [
+            self::detailsAction(),
+            Action::make('copyPostText')
+                ->label(__('Copy Google post'))
+                ->icon('heroicon-o-clipboard-document')
+                ->tooltip(__('Suggestions only. Confirm accuracy before publishing.'))
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel(__('Close'))
+                ->visible(fn (LocationSeoSuggestion $record): bool => $record->suggestion_type !== 'profile_optimization' && filled($record->suggested_post_text))
+                ->modalHeading(__('Copy Google post'))
+                ->schema([
+                    Placeholder::make('copyPostText')
+                        ->label('')
+                        ->content(fn (LocationSeoSuggestion $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
+                            'elementId' => 'copyPostText-'.$record->id,
+                            'label' => __('Google post'),
+                            'text' => (string) $record->suggested_post_text,
+                        ])->render())),
+                ])
+                ->after(fn (LocationSeoSuggestion $record) => self::afterCopy($record, 'copied_post_text')),
+            Action::make('copyShortVersion')
+                ->label(__('Copy short version'))
+                ->icon('heroicon-o-clipboard-document')
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel(__('Close'))
+                ->visible(fn (LocationSeoSuggestion $record): bool => $record->suggestion_type !== 'profile_optimization' && filled($record->suggested_post_short_text))
+                ->modalHeading(__('Copy short version'))
+                ->schema([
+                    Placeholder::make('copyShortVersion')
+                        ->label('')
+                        ->content(fn (LocationSeoSuggestion $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
+                            'elementId' => 'copyShortVersion-'.$record->id,
+                            'label' => __('Short version'),
+                            'text' => (string) $record->suggested_post_short_text,
+                        ])->render())),
+                ])
+                ->after(fn (LocationSeoSuggestion $record) => self::afterCopy($record, 'copied_short_version')),
+            Action::make('copyPhotoBrief')
+                ->label(__('Copy photo brief'))
+                ->icon('heroicon-o-camera')
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel(__('Close'))
+                ->visible(fn (LocationSeoSuggestion $record): bool => filled($record->suggested_photo_brief))
+                ->modalHeading(__('Copy photo brief'))
+                ->schema([
+                    Placeholder::make('copyPhotoBrief')
+                        ->label('')
+                        ->content(fn (LocationSeoSuggestion $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
+                            'elementId' => 'copyPhotoBrief-'.$record->id,
+                            'label' => __('Photo brief'),
+                            'text' => (string) $record->suggested_photo_brief,
+                        ])->render())),
+                ])
+                ->after(fn (LocationSeoSuggestion $record) => self::afterCopy($record, 'copied_photo_brief')),
+            ActionGroup::make([
+                self::statusAction('markPlanned', __('Mark Planned'), 'planned', 'heroicon-o-calendar-days'),
+                self::statusAction('markCompleted', __('Mark Completed'), 'completed', 'heroicon-o-check-circle'),
+                self::statusAction('dismiss', __('Dismiss'), 'dismissed', 'heroicon-o-x-circle'),
+                self::reopenAction(),
+                Action::make('copyArticleText')
+                    ->label(__('Copy article/blog version'))
+                    ->icon('heroicon-o-document-text')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel(__('Close'))
+                    ->visible(fn (LocationSeoSuggestion $record): bool => filled($record->suggested_article_text))
+                    ->modalHeading(__('Copy article/blog version'))
+                    ->schema([
+                        Placeholder::make('copyArticleText')
+                            ->label('')
+                            ->content(fn (LocationSeoSuggestion $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
+                                'elementId' => 'copyArticleText-'.$record->id,
+                                'label' => __('Article/blog version'),
+                                'text' => (string) $record->suggested_article_text,
+                            ])->render())),
+                    ])
+                    ->after(fn (LocationSeoSuggestion $record) => self::afterCopy($record, 'copied_article_text')),
+                Action::make('copyArticleOutline')
+                    ->label(__('Copy article outline'))
+                    ->icon('heroicon-o-document-text')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel(__('Close'))
+                    ->visible(fn (LocationSeoSuggestion $record): bool => filled($record->suggested_article_outline))
+                    ->modalHeading(__('Suggested Article Outline'))
+                    ->schema([
+                        Placeholder::make('copyArticleOutlineBlock')
+                            ->label('')
+                            ->content(fn (LocationSeoSuggestion $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
+                                'elementId' => 'copy-article-outline-'.$record->id,
+                                'label' => __('Suggested Article Outline'),
+                                'text' => collect($record->suggested_article_outline ?? [])->map(fn (string $line): string => '- '.$line)->implode("\n"),
+                            ])->render())),
+                    ])
+                    ->after(fn (LocationSeoSuggestion $record) => self::afterCopy($record, 'copied_article_outline')),
+                self::regenerateAction(),
+                Action::make('openLocation')
+                    ->label(__('Open Location'))
+                    ->icon('heroicon-o-map-pin')
+                    ->url(fn (LocationSeoSuggestion $record): string => LocationResource::getUrl('edit', ['record' => $record->location])),
+                Action::make('deleteArchive')
+                    ->label(__('Delete/archive'))
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->action(fn (LocationSeoSuggestion $record): ?bool => $record->tenant_id === Filament::getTenant()->id ? $record->delete() : null),
+            ])->icon('heroicon-o-ellipsis-vertical')->iconButton(),
+        ];
+    }
+
+    private static function afterCopy(LocationSeoSuggestion $record, string $eventType): void
+    {
+        app(LocationSeoSuggestionService::class)->recordCopyEvent($record, $eventType, auth()->user());
+        Notification::make()->success()->title(__('Content ready. Paste into Google Business Profile manually.'))->send();
+    }
+
+    private static function applyBestNextActions(Builder $query): Builder
+    {
+        $tenantId = Filament::getTenant()?->id;
+
+        return $query->whereIn('id', function ($sub) {
+            $sub->selectRaw('MIN(location_seo_suggestions_sub.id)')
+                ->from('location_seo_suggestions', 'location_seo_suggestions_sub')
+                ->whereColumn('location_seo_suggestions_sub.location_id', 'location_seo_suggestions.location_id')
+                ->whereIn('location_seo_suggestions_sub.status', ['suggested', 'planned'])
+                ->groupBy(
+                    'location_seo_suggestions_sub.location_id',
+                    DB::raw("case
+                        when location_seo_suggestions_sub.suggestion_type = 'profile_optimization' then 1
+                        when location_seo_suggestions_sub.suggestion_type in ('google_post', 'review_driven_content') then 2
+                        when location_seo_suggestions_sub.suggestion_type in ('seasonal_content', 'local_event_content', 'offer', 'event', 'product_service') then 3
+                        when location_seo_suggestions_sub.suggestion_type = 'photo' then 4
+                        else 5
+                    end")
+                );
+        });
+    }
+
     private static function recommendedAction(LocationSeoSuggestion $record): string
     {
         return match ($record->suggestion_type) {
-            'profile_optimization' => __('Complete missing profile: :field', ['field' => str($record->title)->lower()->toString()]),
-            'google_post' => __('Publish a fresh Google post'),
-            'photo' => __('Add recent venue photos'),
-            'review_driven_content' => __('Publish review-supported Google post'),
+            'profile_optimization' => self::profileOptimizationActionLabel($record->title),
+            'google_post' => __('Publish a new Google Business Profile post'),
+            'photo' => __('Add recent photos to Google Business Profile'),
+            'review_driven_content' => __('Publish a review-supported Google post'),
             'seasonal_content' => __('Publish seasonal local content'),
             'local_event_content' => __('Verify local event before posting'),
-            'offer' => __('Review planned offer content'),
-            'event' => __('Review planned event content'),
-            'product_service' => __('Review product/service content'),
-            'article' => __('Draft article content'),
-            default => str($record->title)->limit(60, '')->toString(),
+            'offer' => __('Review planned offer before posting'),
+            'event' => __('Review planned event before posting'),
+            'product_service' => __('Review product/service before posting'),
+            'article' => __('Draft an article for your blog'),
+            default => str($record->title)->limit(65, '')->toString(),
         };
+    }
+
+    private static function profileOptimizationActionLabel(string $title): string
+    {
+        $titleLower = str($title)->lower()->toString();
+
+        $map = [
+            'website' => __('Add website to Google Business Profile'),
+            'phone' => __('Add phone number to Google Business Profile'),
+            'hours' => __('Add business hours to Google Business Profile'),
+            'address' => __('Add address to Google Business Profile'),
+            'business_description' => __('Add business description to Google Profile'),
+            'business_categories' => __('Add business categories to Google Profile'),
+            'main_image' => __('Add a main image to Google Business Profile'),
+            'photos' => __('Add photos to Google Business Profile'),
+        ];
+
+        foreach ($map as $key => $label) {
+            if (str_contains($titleLower, $key)) {
+                return $label;
+            }
+        }
+
+        return __('Update profile: '.str($title)->replace('_', ' ')->headline()->limit(50, '')->toString());
     }
 
     private static function whyItMatters(LocationSeoSuggestion $record): string
@@ -288,9 +436,9 @@ class LocationSeoSuggestionResource extends Resource
 
         return match ($record->suggestion_type) {
             'profile_optimization' => __('Incomplete profiles rank lower in local search.'),
-            'google_post' => __('Regular posts improve local visibility.'),
+            'google_post' => __('Regular posts improve local search visibility.'),
             'photo' => __('Photos increase customer engagement and trust.'),
-            'review_driven_content' => __('Customer themes make authentic content.'),
+            'review_driven_content' => __('Customer themes make authentic, trustworthy content.'),
             'seasonal_content' => __('Timely content connects with local customers.'),
             'local_event_content' => __('Local events drive nearby customer interest.'),
             default => str($record->summary)->limit(80, '')->toString(),
@@ -304,12 +452,12 @@ class LocationSeoSuggestionResource extends Resource
         }
 
         return match ($record->suggestion_type) {
-            'profile_optimization' => __('Confirm field value and update manually in Google.'),
-            'google_post', 'review_driven_content', 'seasonal_content' => __('Copy post, publish manually, mark completed.'),
-            'photo' => __('Take or select real photos, upload to Google.'),
-            'local_event_content' => __('Verify event details first, then copy and post.'),
-            'offer', 'event', 'product_service' => __('Confirm offer/event is approved, then copy and post.'),
-            'article' => __('Review outline, draft article, mark planned.'),
+            'profile_optimization' => __('Confirm the field value and update manually in Google.'),
+            'google_post', 'review_driven_content', 'seasonal_content' => __('Copy the post, publish manually, mark completed.'),
+            'photo' => __('Take or select real photos and upload to Google.'),
+            'local_event_content' => __('Verify event details first, then copy and post manually.'),
+            'offer', 'event', 'product_service' => __('Confirm the offer/event is approved, then copy and post.'),
+            'article' => __('Review the outline, draft article, then mark planned.'),
             default => __('Review details, publish manually, mark completed.'),
         };
     }
@@ -317,7 +465,7 @@ class LocationSeoSuggestionResource extends Resource
     private static function detailsAction(): Action
     {
         return Action::make('viewDetails')
-            ->label(__('View Details'))
+            ->label(__('View action plan'))
             ->icon('heroicon-o-eye')
             ->modalHeading(__('Local SEO Action Plan'))
             ->modalWidth('7xl')
@@ -339,55 +487,6 @@ class LocationSeoSuggestionResource extends Resource
                     ])->render()))
                     ->columnSpanFull(),
             ]);
-    }
-
-    private static function copyAction(string $name, string $label, string $field, string $eventType): Action
-    {
-        return Action::make($name)
-            ->label($label)
-            ->icon('heroicon-o-clipboard-document')
-            ->tooltip(__('Suggestions only. Confirm accuracy before publishing. Greplio does not post to Google automatically.'))
-            ->modalSubmitAction(false)
-            ->modalCancelActionLabel(__('Close'))
-            ->visible(fn (LocationSeoSuggestion $record): bool => filled($record->{$field}))
-            ->modalHeading($label)
-            ->schema([
-                Placeholder::make($name)
-                    ->label('')
-                    ->content(fn (LocationSeoSuggestion $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
-                        'elementId' => $name.'-'.$record->id,
-                        'label' => $label,
-                        'text' => (string) $record->{$field},
-                    ])->render())),
-            ])
-            ->after(function (LocationSeoSuggestion $record) use ($eventType): void {
-                app(LocationSeoSuggestionService::class)->recordCopyEvent($record, $eventType, auth()->user());
-                Notification::make()->success()->title(__('Content ready to copy. Paste into Google Business Profile manually.'))->send();
-            });
-    }
-
-    private static function copyArticleOutlineAction(): Action
-    {
-        return Action::make('copyArticleOutline')
-            ->label(__('Copy article outline'))
-            ->icon('heroicon-o-document-text')
-            ->modalSubmitAction(false)
-            ->modalCancelActionLabel(__('Close'))
-            ->visible(fn (LocationSeoSuggestion $record): bool => filled($record->suggested_article_outline))
-            ->modalHeading(__('Suggested Article Outline'))
-            ->schema([
-                Placeholder::make('copyArticleOutlineBlock')
-                    ->label('')
-                    ->content(fn (LocationSeoSuggestion $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
-                        'elementId' => 'copy-article-outline-'.$record->id,
-                        'label' => __('Suggested Article Outline'),
-                        'text' => collect($record->suggested_article_outline ?? [])->map(fn (string $line): string => '- '.$line)->implode("\n"),
-                    ])->render())),
-            ])
-            ->after(function (LocationSeoSuggestion $record): void {
-                app(LocationSeoSuggestionService::class)->recordCopyEvent($record, 'copied_article_outline', auth()->user());
-                Notification::make()->success()->title(__('Outline ready to copy.'))->send();
-            });
     }
 
     private static function statusAction(string $name, string $label, string $status, string $icon): Action

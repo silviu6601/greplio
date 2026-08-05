@@ -550,3 +550,80 @@ Priority first (`critical` → `high` → `medium` → `low`), then `generated_a
 - All existing safety protections remain intact
 - No changes to generation pipeline, OpenAI safety, DataForSEO read-only behavior
 - Tenant/location scoping unchanged
+
+## 17. Phase 1.1 Action Queue Polish
+
+### Summary card readability
+
+- Removed `truncate` class from card labels — labels now display fully
+- Renamed labels: "Ready to publish" → "Drafts ready", "Needs verification" → "Verify first"
+- Cards remain compact with 4-column desktop grid, 2-column tablet, stacked mobile
+
+### Best next actions filter (new)
+
+New `best_next_actions` toggle filter, ON by default. Uses a subquery to deduplicate suggestions per location per action group:
+- Group 1: profile_optimization (1 per location)
+- Group 2: google_post, review_driven_content (1 per location)
+- Group 3: seasonal_content, local_event_content, offer, event, product_service (1 per location)
+- Group 4: photo (1 per location)
+
+This prevents the list from showing dozens of duplicate profile-optimization suggestions for the same location. When toggled off, the full active-only list is shown.
+
+### Humanized recommended action labels
+
+Replaced the generic "Complete missing profile: ..." pattern with clear action titles:
+
+| Before | After |
+|---|---|
+| Complete missing profile: complete missing profile field: website | Add website to Google Business Profile |
+| Complete missing profile: complete missing profile field: phone | Add phone number to Google Business Profile |
+| Complete missing profile: complete missing profile field: hours | Add business hours to Google Business Profile |
+| Complete missing profile: complete missing profile field: address | Add address to Google Business Profile |
+| Publish a fresh Google post | Publish a new Google Business Profile post |
+| Add recent venue photos | Add recent photos to Google Business Profile |
+| Draft article content | Draft an article for your blog |
+| Review planned offer content | Review planned offer before posting |
+| Review planned event content | Review planned event before posting |
+| Review product/service content | Review product/service before posting |
+
+Uses `profileOptimizationActionLabel()` helper that maps known field names to human labels.
+
+### Table readability
+
+- Visible columns: Location, Priority, Recommended action, Next step, Status, Generated
+- "Why it matters" moved to toggleable (hidden by default)
+- Type, Source/Event, Suggested Timing, Provider/Source remain toggleable/hidden
+
+### Type-aware row actions
+
+Profile optimization suggestions no longer show Copy Google post and Copy short version as primary row actions. Instead they show:
+- View action plan (primary)
+- Copy photo brief (primary, if applicable)
+- Overflow: Mark Planned, Mark Completed, Dismiss, Reopen, Regenerate, etc.
+
+Content suggestions (google_post, review_driven_content, seasonal_content, etc.) show:
+- View action plan
+- Copy Google post (primary)
+- Copy short version (primary)
+- Copy photo brief (primary)
+- Overflow: Mark Planned, Mark Completed, Dismiss, Reopen, article/blog copy, article outline, Regenerate, etc.
+
+### Detail modal card layout
+
+Restructured from a data table into cards:
+
+1. **Action header** — recommended action as title, location/priority/status badges, timing
+2. **What to do** — next step, timing
+3. **Why it matters** — reason + evidence bullets
+4. **Verify before publishing** (conditional, amber) — verification checklist for events/seasonal/conditional
+5. **Copy content** — cards per content type (post, short, article, photo brief). For profile optimization: "Manual update required" card first, then "Optional follow-up post" in dashed box
+6. **SEO support** — grid layout for keywords, hashtags, CTA, score, notes
+7. **Publishing checklist** — standard 4-step verification
+
+No more table-based layout in the modal. Empty sections are hidden.
+
+### Safety confirmations
+
+- Zero Google write/publish calls — verified after all changes
+- All existing safety protections preserved
+- No changes to generation pipeline, OpenAI safety, DataForSEO behavior
