@@ -146,10 +146,18 @@ class RuleBasedLocationSeoGenerator implements LocationSeoAiGeneratorInterface
 
         $postText = "{$postTitle}\n\n{$businessName} in {$city} is sharing a quick update for local customers: {$angle}. If this fits your current services and approvals, use this post to help people understand what to expect from your {$category}.\n\n{$cta}.{$eventTail}";
 
+        $postShortText = "{$businessName} in {$city}: {$angle}. {$cta}.";
+
+        // For local_event_content without a date, skip post text so user knows to verify first
+        if ($data['type'] === 'local_event_content' && blank($data['source_event_date'] ?? null)) {
+            $postText = '';
+            $postShortText = '';
+        }
+
         return $data + [
             'suggested_post_title' => $postTitle,
             'suggested_post_text' => $postText,
-            'suggested_post_short_text' => "{$businessName} in {$city}: {$angle}. {$cta}.",
+            'suggested_post_short_text' => $postShortText,
             'suggested_article_text' => ($data['article'] ?? false) ? $this->articleText($businessName, $city, $category, $postTitle, $angle, $cta) : null,
             'suggested_photo_brief' => "Use a real, current photo from {$businessName}: storefront, team, product/service setup, or a customer-facing detail that matches this post.",
             'suggested_alt_text' => "{$businessName} {$category} in {$city} related to {$postTitle}.",

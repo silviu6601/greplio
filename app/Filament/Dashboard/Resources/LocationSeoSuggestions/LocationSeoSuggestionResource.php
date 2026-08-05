@@ -10,6 +10,7 @@ use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\LocationSeoSuggestionService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -62,6 +63,12 @@ class LocationSeoSuggestionResource extends Resource
                     ->label(__('Recommended action'))
                     ->state(fn (LocationSeoSuggestion $record): string => self::recommendedAction($record))
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('title', 'like', "%{$search}%")),
+                TextColumn::make('provider_source')
+                    ->label(__('Provider'))
+                    ->state(fn (LocationSeoSuggestion $record): string => self::providerLabel($record))
+                    ->badge()
+                    ->color(fn (LocationSeoSuggestion $record): string => self::providerColor($record))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('ai_provider', $direction)),
                 TextColumn::make('next_step')
                     ->label(__('Next step'))
                     ->state(fn (LocationSeoSuggestion $record): string => self::nextStep($record))
@@ -93,12 +100,6 @@ class LocationSeoSuggestionResource extends Resource
                 TextColumn::make('suggested_timing')
                     ->label(__('Suggested Timing'))
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('provider_source')
-                    ->label(__('Provider/Source'))
-                    ->state(fn (LocationSeoSuggestion $record): string => self::providerLabel($record))
-                    ->badge()
-                    ->color(fn (LocationSeoSuggestion $record): string => self::providerColor($record))
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('metadata.ai_failure_reason')
                     ->label(__('Fallback reason'))
                     ->limit(50)
@@ -108,6 +109,11 @@ class LocationSeoSuggestionResource extends Resource
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
                     ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
+                Filter::make('latest_run_only')
+                    ->label(__('Latest run only'))
+                    ->toggle()
+                    ->default(true)
+                    ->query(fn (Builder $query): Builder => self::applyLatestRunOnly($query)),
                 Filter::make('best_next_actions')
                     ->label(__('Best next actions'))
                     ->toggle()
@@ -166,7 +172,9 @@ class LocationSeoSuggestionResource extends Resource
                 ]),
             ])
             ->defaultSort(function (Builder $query): Builder {
-                return $query->orderBy('generated_at', 'desc');
+                return $query->orderBy('generated_at', 'desc')
+                    ->orderByRaw("case priority when 'critical' then 1 when 'high' then 2 when 'medium' then 3 else 4 end")
+                    ->orderByRaw("case when ai_provider like 'openai%' then 0 else 1 end");
             })
             ->emptyStateHeading(__('Nothing urgent right now'))
             ->emptyStateDescription(__('Greplio will surface profile fixes, Google post ideas, review-driven content, photo opportunities, and local/seasonal suggestions when enough data is available. Greplio does not post automatically. You choose what to publish.'));
@@ -237,6 +245,207 @@ class LocationSeoSuggestionResource extends Resource
     {
         return __('Location SEO Suggestions');
     }
+
+    // ── Filters ──────────────────────────────────────────────
+
+    private static function applyLatestRunOnly(Builder $query): Builder
+    {
+        $maxDate = LocationSeoSuggestion::query()
+            ->whereIn('status', ['suggested', 'planned'])
+            ->tap(fn (Builder $q): Builder => LocationScopedDashboardResource::scope($q))
+            ->max('generated_at');
+
+        if ($maxDate === null) {
+            return $query;
+        }
+
+        return $query->whereDate('generated_at', '>=', Carbon::parse($maxDate)->startOfDay());
+    }
+
+    private static function applyBestNextActions(Builder $query): Builder
+    {
+        return $query->whereIn('id', function ($sub) {
+            $sub->selectRaw('SUBSTRING_INDEX(GROUP_CONCAT(location_seo_suggestions_sub.id ORDER BY '
+                ."case when location_seo_suggestions_sub.ai_provider like 'openai%' then 0 else 1 end, "
+                .'location_seo_suggestions_sub.generated_at DESC'
+                .'), \',\', 1)')
+                ->from('location_seo_suggestions', 'location_seo_suggestions_sub')
+                ->whereColumn('location_seo_suggestions_sub.location_id', 'location_seo_suggestions.location_id')
+                ->whereIn('location_seo_suggestions_sub.status', ['suggested', 'planned'])
+                // Demote local events without date
+                ->where(function ($q): void {
+                    $q->where('location_seo_suggestions_sub.suggestion_type', '!=', 'local_event_content')
+                        ->orWhere(function ($qq): void {
+                            $qq->where('location_seo_suggestions_sub.suggestion_type', 'local_event_content')
+                                ->whereNotNull('location_seo_suggestions_sub.source_event_date');
+                        });
+                })
+                // Exclude generic local event titles
+                ->where(function ($q): void {
+                    $q->where('location_seo_suggestions_sub.suggestion_type', '!=', 'local_event_content')
+                        ->orWhereNotIn('location_seo_suggestions_sub.source_event_title', [
+                            'Events', 'Calendar', 'Event Listings', 'Upcoming Public Events', "What's Happening",
+                        ]);
+                })
+                ->groupBy(
+                    'location_seo_suggestions_sub.location_id',
+                    DB::raw("case
+                        when location_seo_suggestions_sub.suggestion_type = 'profile_optimization' then 1
+                        when location_seo_suggestions_sub.suggestion_type in ('google_post', 'review_driven_content') then 2
+                        when location_seo_suggestions_sub.suggestion_type in ('seasonal_content', 'local_event_content', 'offer', 'event', 'product_service') then 3
+                        when location_seo_suggestions_sub.suggestion_type = 'photo' then 4
+                        else 5
+                    end")
+                );
+        });
+    }
+
+    // ── Display helpers ──────────────────────────────────────
+
+    private static function recommendedAction(LocationSeoSuggestion $record): string
+    {
+        if ($record->suggestion_type === 'local_event_content' && blank($record->source_event_date)) {
+            return __('Verify local event source before creating content');
+        }
+
+        return match ($record->suggestion_type) {
+            'profile_optimization' => self::profileOptimizationActionLabel($record->title),
+            'google_post' => __('Publish a new Google Business Profile post'),
+            'photo' => __('Add recent photos to Google Business Profile'),
+            'review_driven_content' => __('Publish a review-supported Google post'),
+            'seasonal_content' => __('Publish seasonal local content'),
+            'local_event_content' => __('Verify local event before posting'),
+            'offer' => __('Review planned offer before posting'),
+            'event' => __('Review planned event before posting'),
+            'product_service' => __('Review product/service before posting'),
+            'article' => __('Draft an article for your blog'),
+            default => str($record->title)->limit(65, '')->toString(),
+        };
+    }
+
+    private static function profileOptimizationActionLabel(string $title): string
+    {
+        // Romanian field mappings
+        $roMap = [
+            'programul de functionare' => 'business hours',
+            'program de functionare' => 'business hours',
+            'programul' => 'business hours',
+            'ore' => 'business hours',
+            'orar' => 'business hours',
+            'telefon' => 'phone',
+            'numar de telefon' => 'phone',
+            'nr. telefon' => 'phone',
+            'website' => 'website',
+            'site' => 'website',
+            'descriere' => 'business description',
+            'descrierea afacerii' => 'business description',
+            'logo' => 'main image',
+            'identitate vizuala' => 'main image',
+            'categorie' => 'business categories',
+            'categorii' => 'business categories',
+            'informatii esentiale' => null,
+            'date esentiale' => null,
+            'adresa' => 'address',
+            'imagine principala' => 'main image',
+            'fotografii' => 'photo',
+            'poze' => 'photo',
+        ];
+
+        $cleaned = str($title)
+            ->replace('Complete missing profile field:', '')
+            ->replace('complete missing profile field:', '')
+            ->replace('add ', '')
+            ->trim()
+            ->toString();
+        $cleanedLower = str($cleaned)->lower()->ascii()->toString();
+
+        // Try Romanian mappings first
+        foreach ($roMap as $roKey => $enField) {
+            if (str_contains($cleanedLower, str($roKey)->lower()->ascii()->toString())) {
+                if ($enField === null) {
+                    return __('Complete missing Google Business Profile details');
+                }
+
+                return self::fieldLabel($enField);
+            }
+        }
+
+        // English mappings
+        $enMap = [
+            'business description' => 'business description',
+            'business categories' => 'business categories',
+            'website' => 'website',
+            'phone' => 'phone',
+            'hours' => 'hours',
+            'address' => 'address',
+            'main image' => 'main image',
+            'photo' => 'photo',
+            'image' => 'main image',
+        ];
+
+        foreach ($enMap as $key => $enField) {
+            if (str_contains($cleanedLower, $key)) {
+                return self::fieldLabel($enField);
+            }
+        }
+
+        return __('Complete missing Google Business Profile details');
+    }
+
+    private static function fieldLabel(string $field): string
+    {
+        return match ($field) {
+            'website' => __('Add website to Google Business Profile'),
+            'phone' => __('Add phone number to Google Business Profile'),
+            'hours' => __('Add business hours to Google Business Profile'),
+            'address' => __('Add address to Google Business Profile'),
+            'business description' => __('Add business description to Google Business Profile'),
+            'business categories' => __('Add business categories to Google Business Profile'),
+            'main image' => __('Add a logo or main image to Google Business Profile'),
+            'photo' => __('Add photos to Google Business Profile'),
+            default => __('Complete missing Google Business Profile details'),
+        };
+    }
+
+    private static function whyItMatters(LocationSeoSuggestion $record): string
+    {
+        if (filled($record->reason)) {
+            return str($record->reason)->limit(80, '')->toString();
+        }
+
+        return match ($record->suggestion_type) {
+            'profile_optimization' => __('Incomplete profiles rank lower in local search.'),
+            'google_post' => __('Regular posts improve local search visibility.'),
+            'photo' => __('Photos increase customer engagement and trust.'),
+            'review_driven_content' => __('Customer themes make authentic, trustworthy content.'),
+            'seasonal_content' => __('Timely content connects with local customers.'),
+            'local_event_content' => __('Local events drive nearby customer interest. Verify details first.'),
+            default => str($record->summary)->limit(80, '')->toString(),
+        };
+    }
+
+    private static function nextStep(LocationSeoSuggestion $record): string
+    {
+        if (in_array($record->status, ['dismissed', 'completed'], true)) {
+            return str($record->status)->headline()->toString();
+        }
+
+        if ($record->suggestion_type === 'local_event_content' && blank($record->source_event_date)) {
+            return __('Confirm date and source before drafting or publishing.');
+        }
+
+        return match ($record->suggestion_type) {
+            'profile_optimization' => __('Confirm the field value and update manually in Google.'),
+            'google_post', 'review_driven_content', 'seasonal_content' => __('Copy the post, publish manually, mark completed.'),
+            'photo' => __('Take or select real photos and upload to Google.'),
+            'local_event_content' => __('Verify event details first, then copy and post manually.'),
+            'offer', 'event', 'product_service' => __('Confirm the offer/event is approved, then copy and post.'),
+            'article' => __('Review the outline, draft article, then mark planned.'),
+            default => __('Review details, publish manually, mark completed.'),
+        };
+    }
+
+    // ── Actions ──────────────────────────────────────────────
 
     /**
      * @return array<int, Action>
@@ -355,119 +564,6 @@ class LocationSeoSuggestionResource extends Resource
     {
         app(LocationSeoSuggestionService::class)->recordCopyEvent($record, $eventType, auth()->user());
         Notification::make()->success()->title(__('Content ready. Paste into Google Business Profile manually.'))->send();
-    }
-
-    private static function applyBestNextActions(Builder $query): Builder
-    {
-        $tenantId = Filament::getTenant()?->id;
-
-        return $query->whereIn('id', function ($sub) {
-            $sub->selectRaw('MIN(location_seo_suggestions_sub.id)')
-                ->from('location_seo_suggestions', 'location_seo_suggestions_sub')
-                ->whereColumn('location_seo_suggestions_sub.location_id', 'location_seo_suggestions.location_id')
-                ->whereIn('location_seo_suggestions_sub.status', ['suggested', 'planned'])
-                ->groupBy(
-                    'location_seo_suggestions_sub.location_id',
-                    DB::raw("case
-                        when location_seo_suggestions_sub.suggestion_type = 'profile_optimization' then 1
-                        when location_seo_suggestions_sub.suggestion_type in ('google_post', 'review_driven_content') then 2
-                        when location_seo_suggestions_sub.suggestion_type in ('seasonal_content', 'local_event_content', 'offer', 'event', 'product_service') then 3
-                        when location_seo_suggestions_sub.suggestion_type = 'photo' then 4
-                        else 5
-                    end")
-                );
-        });
-    }
-
-    private static function recommendedAction(LocationSeoSuggestion $record): string
-    {
-        return match ($record->suggestion_type) {
-            'profile_optimization' => self::profileOptimizationActionLabel($record->title),
-            'google_post' => __('Publish a new Google Business Profile post'),
-            'photo' => __('Add recent photos to Google Business Profile'),
-            'review_driven_content' => __('Publish a review-supported Google post'),
-            'seasonal_content' => __('Publish seasonal local content'),
-            'local_event_content' => __('Verify local event before posting'),
-            'offer' => __('Review planned offer before posting'),
-            'event' => __('Review planned event before posting'),
-            'product_service' => __('Review product/service before posting'),
-            'article' => __('Draft an article for your blog'),
-            default => str($record->title)->limit(65, '')->toString(),
-        };
-    }
-
-    private static function profileOptimizationActionLabel(string $title): string
-    {
-        $title = str($title)->replace('Complete missing profile field:', '')
-            ->replace('complete missing profile field:', '')
-            ->replace('add ', '')
-            ->trim()
-            ->toString();
-
-        $titleLower = str($title)->lower()->toString();
-
-        $map = [
-            'business description' => __('Add business description to Google Business Profile'),
-            'business categories' => __('Add business categories to Google Business Profile'),
-            'website' => __('Add website to Google Business Profile'),
-            'phone' => __('Add phone number to Google Business Profile'),
-            'hours' => __('Add business hours to Google Business Profile'),
-            'address' => __('Add address to Google Business Profile'),
-            'main image' => __('Add a main image to Google Business Profile'),
-        ];
-
-        foreach ($map as $key => $label) {
-            if (str_contains($titleLower, $key)) {
-                return $label;
-            }
-        }
-
-        $mapSingular = [
-            'photo' => __('Add photos to Google Business Profile'),
-            'image' => __('Add a main image to Google Business Profile'),
-        ];
-
-        foreach ($mapSingular as $key => $label) {
-            if (str_contains($titleLower, $key)) {
-                return $label;
-            }
-        }
-
-        return __('Update profile: '.str($title)->replace('_', ' ')->headline()->limit(50, '')->toString());
-    }
-
-    private static function whyItMatters(LocationSeoSuggestion $record): string
-    {
-        if (filled($record->reason)) {
-            return str($record->reason)->limit(80, '')->toString();
-        }
-
-        return match ($record->suggestion_type) {
-            'profile_optimization' => __('Incomplete profiles rank lower in local search.'),
-            'google_post' => __('Regular posts improve local search visibility.'),
-            'photo' => __('Photos increase customer engagement and trust.'),
-            'review_driven_content' => __('Customer themes make authentic, trustworthy content.'),
-            'seasonal_content' => __('Timely content connects with local customers.'),
-            'local_event_content' => __('Local events drive nearby customer interest.'),
-            default => str($record->summary)->limit(80, '')->toString(),
-        };
-    }
-
-    private static function nextStep(LocationSeoSuggestion $record): string
-    {
-        if (in_array($record->status, ['dismissed', 'completed'], true)) {
-            return str($record->status)->headline()->toString();
-        }
-
-        return match ($record->suggestion_type) {
-            'profile_optimization' => __('Confirm the field value and update manually in Google.'),
-            'google_post', 'review_driven_content', 'seasonal_content' => __('Copy the post, publish manually, mark completed.'),
-            'photo' => __('Take or select real photos and upload to Google.'),
-            'local_event_content' => __('Verify event details first, then copy and post manually.'),
-            'offer', 'event', 'product_service' => __('Confirm the offer/event is approved, then copy and post.'),
-            'article' => __('Review the outline, draft article, then mark planned.'),
-            default => __('Review details, publish manually, mark completed.'),
-        };
     }
 
     private static function detailsAction(): Action
@@ -591,11 +687,13 @@ class LocationSeoSuggestionResource extends Resource
         }, 'location-seo-suggestions.csv');
     }
 
+    // ── Shared helpers ───────────────────────────────────────
+
     private static function providerLabel(LocationSeoSuggestion $record): string
     {
         return match ($record->ai_provider) {
             'openai', 'openai_v1', 'openai_location_seo_v1' => __('OpenAI'),
-            'rule_based_fallback' => __('Rule-based fallback'),
+            'rule_based_fallback' => __('AI fallback'),
             default => __('Rule-based'),
         };
     }
@@ -604,7 +702,7 @@ class LocationSeoSuggestionResource extends Resource
     {
         return match ($record->ai_provider) {
             'openai', 'openai_v1', 'openai_location_seo_v1' => 'success',
-            'rule_based_fallback' => 'warning',
+            'rule_based_fallback' => 'danger',
             default => 'gray',
         };
     }

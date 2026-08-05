@@ -677,3 +677,78 @@ Security:
 ### Google write safety
 
 Zero Google write/publish calls across all changed files.
+
+## 19. Phase 1.3 Default Queue Quality Fixes
+
+### Latest run only filter (new)
+
+New `latest_run_only` toggle filter, ON by default. Shows only suggestions generated on the same calendar day as the most recent `generated_at` for active suggestions. This prevents old June suggestions from cluttering the default view. Full backlog accessible by toggling off.
+
+### Best next actions ranking improved
+
+- Subquery now prefers OpenAI over `rule_based_fallback` within each location+action_group (using `GROUP_CONCAT` with ordering)
+- Excludes `local_event_content` without `source_event_date`
+- Excludes generic local event titles: "Events", "Calendar", "Event Listings", "Upcoming Public Events", "What's Happening"
+- All existing suggestions remain in the full table
+
+### Default sort
+
+1. `generated_at` desc (latest first)
+2. Priority: critical → high → medium → low
+3. Provider quality: OpenAI before fallback
+
+### Local event demotion
+
+- Suggestions without `source_event_date` show "Verify local event source before creating content" instead of "Verify local event before posting"
+- Next step: "Confirm date and source before drafting or publishing."
+- Excluded from Best next actions when date is missing
+- Generic titles filtered from Best next actions
+
+### Summary cards redesigned
+
+Now 5 cards showing queue-focused counts for the latest run:
+- **Best next actions** — estimated unique location×action_group pairs (indigo queue-list icon)
+- **Critical fixes** — critical priority in latest run (red)
+- **Drafts ready** — content/photo suggestions in latest run (green)
+- **Verify first** — verification-needed in latest run (amber)
+- **Completed** — completed count across all runs (blue)
+
+Small text: "X total active across all runs"
+
+### Romanian label mappings (new)
+
+`profileOptimizationActionLabel()` now handles Romanian field names:
+- `programul de funcționare` / `program` / `ore` / `orar` → business hours
+- `telefon` / `număr de telefon` → phone
+- `website` / `site` → website
+- `descriere` / `descrierea afacerii` → business description
+- `logo` / `identitate vizuală` → main image
+- `categorie` / `categorii` → business categories
+- `informații esențiale` / `date esențiale` → generic "complete missing details"
+- `adresa` → address
+- `imagine principală` → main image
+- `fotografii` / `poze` → photos
+
+Uses `str()->ascii()` for accent-insensitive matching. Fallback is now "Complete missing Google Business Profile details" instead of "Update profile: Completează...".
+
+### Fallback text quality
+
+- `RuleBasedLocationSeoGenerator::package()` now skips post text generation for `local_event_content` without a date (empty string instead of template)
+- Updated provider badge: "AI fallback" with `danger` (red) color for visibility
+
+### OpenAI improvements
+
+- `maxOutputTokens` default raised from `null` to `3200` (minimum 1200, up from 500)
+- `timeout` raised from 25s to 45s max (reduces timeout failures)
+
+### Enhanced audit ZIP
+
+New files in export:
+- `ui-default-queue.csv` — latest run suggestions with display fields
+- `ui-default-queue.json` — full safe JSON for same rows
+- `latest-run-summary.csv` — dimension counts for latest run only
+- `recommendation-quality-review.md` — provider mix, fallback items, label quality, suggested fixes
+
+### Google write safety
+
+Zero Google write/publish calls — verified after all changes.

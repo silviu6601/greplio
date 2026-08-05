@@ -3,6 +3,7 @@
 namespace App\Services\Greplio;
 
 use App\Models\LocationSeoSuggestion;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use ZipArchive;
@@ -28,6 +29,8 @@ class LocationSeoSuggestionAuditExportService
         $this->writeQualityFlagsCsv($suggestions, $dir);
         $this->writeQualitySummaryMd($suggestions, $tenantId, $options, $dir);
         $this->writeSampleDetails($suggestions, $dir);
+        $this->writeUiDefaultQueueFiles($suggestions, $dir);
+        $this->writeRecommendationQualityReview($suggestions, $tenantId, $dir);
         $this->writeReadme($tenantId, $options, $dir);
 
         $zipPath = "{$outputDir}/location-seo-suggestions-audit-{$timestamp}.zip";
@@ -371,6 +374,138 @@ class LocationSeoSuggestionAuditExportService
         $md .= '- fallback_used: '.(data_get($s->metadata, 'fallback_used') ? 'yes' : 'no')."\n";
 
         file_put_contents($path, $md);
+    }
+
+    /**
+     * @param  Collection<int, LocationSeoSuggestion>  $suggestions
+     */
+    private function writeUiDefaultQueueFiles(Collection $suggestions, string $dir): void
+    {
+        // Default queue: active + best next actions + latest run
+        $activeOnly = $suggestions->whereIn('status', ['suggested', 'planned']);
+        $maxDate = $activeOnly->max('generated_at');
+        $latestRun = $maxDate !== null
+            ? $activeOnly->where('generated_at', '>=', Carbon::parse($maxDate)->startOfDay())
+            : $activeOnly;
+
+        $this->writeGenericCsv("{$dir}/ui-default-queue.csv", $latestRun->values(), [
+            'id', 'location_name', 'suggestion_type', 'priority', 'status', 'ai_provider',
+            'recommended_action_display', 'next_step_display', 'generated_at',
+        ], function (LocationSeoSuggestion $s): array {
+            return [
+                $s->id, $s->location?->name, $s->suggestion_type, $s->priority, $s->status, $s->ai_provider,
+                $this->recommendedActionDisplay($s), $this->nextStepDisplay($s), $s->generated_at?->toDateTimeString(),
+            ];
+        });
+
+        file_put_contents("{$dir}/ui-default-queue.json", json_encode($latestRun->map(fn (LocationSeoSuggestion $s): array => [
+            'id' => $s->id,
+            'location' => $s->location?->name,
+            'recommended_action' => $this->recommendedActionDisplay($s),
+            'why_it_matters' => $this->whyItMattersDisplay($s),
+            'next_step' => $this->nextStepDisplay($s),
+            'type' => $s->suggestion_type,
+            'priority' => $s->priority,
+            'status' => $s->status,
+            'provider' => $s->ai_provider,
+            'fallback_reason' => data_get($s->metadata, 'ai_failure_reason'),
+            'generated_at' => $s->generated_at?->toDateTimeString(),
+        ])->values()->all(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+        // Latest run summary
+        $handle = fopen("{$dir}/latest-run-summary.csv", 'w');
+        fputcsv($handle, ['dimension', 'value', 'count']);
+        foreach (['suggestion_type', 'priority', 'status', 'ai_provider'] as $dim) {
+            foreach ($latestRun->groupBy(fn (LocationSeoSuggestion $s): ?string => (string) ($s->{$dim} ?? 'null')) as $val => $group) {
+                fputcsv($handle, [$dim, $val, $group->count()]);
+            }
+        }
+        foreach ($latestRun->groupBy(fn (LocationSeoSuggestion $s): string => $s->location?->name ?? 'unknown') as $loc => $group) {
+            fputcsv($handle, ['location', $loc, $group->count()]);
+        }
+        fclose($handle);
+    }
+
+    /**
+     * @param  Collection<int, LocationSeoSuggestion>  $suggestions
+     */
+    private function writeRecommendationQualityReview(Collection $suggestions, int $tenantId, string $dir): void
+    {
+        $activeOnly = $suggestions->whereIn('status', ['suggested', 'planned']);
+        $maxDate = $activeOnly->max('generated_at');
+        $latestRun = $maxDate !== null
+            ? $activeOnly->where('generated_at', '>=', Carbon::parse($maxDate)->startOfDay())
+            : $activeOnly;
+
+        $md = "# Recommendation Quality Review\n\n";
+        $md .= "**Tenant:** {$tenantId}\n";
+        $md .= '**Latest run date:** '.($maxDate ? Carbon::parse($maxDate)->toDateString() : 'none')."\n";
+        $md .= '**Latest run active:** '.$latestRun->count()."\n";
+        $md .= '**Total active (all runs):** '.$activeOnly->count()."\n\n";
+
+        $md .= "## Provider mix in latest run\n\n";
+        foreach (['openai_location_seo_v1', 'rule_based_fallback', 'rule_based'] as $prov) {
+            $c = $latestRun->where('ai_provider', $prov)->count();
+            if ($c > 0) {
+                $md .= "- {$prov}: {$c}\n";
+            }
+        }
+        $md .= "\n";
+
+        // Fallback items in default queue
+        $fallbackQueue = $latestRun->where('ai_provider', 'rule_based_fallback');
+        $md .= "## Fallback items in latest run\n\n";
+        $md .= 'Count: '.$fallbackQueue->count()."\n\n";
+        foreach ($fallbackQueue->take(10) as $s) {
+            $md .= "- [{$s->priority}] {$this->recommendedActionDisplay($s)} (".($s->location?->name ?? '?').', '.data_get($s->metadata, 'ai_failure_reason', 'unknown').")\n";
+        }
+        $md .= "\n";
+
+        // Local events without date
+        $noDateEvents = $latestRun->where('suggestion_type', 'local_event_content')->whereNull('source_event_date');
+        $md .= "## Local events without date in latest run\n\n";
+        $md .= 'Count: '.$noDateEvents->count()."\n\n";
+        foreach ($noDateEvents->take(10) as $s) {
+            $md .= "- {$s->source_event_title} ({$s->location?->name})\n";
+        }
+        $md .= "\n";
+
+        // Ugly labels
+        $ugly = $latestRun->filter(fn ($s) => $this->actionLooksGeneric($s));
+        $trunc = $latestRun->filter(fn ($s) => $this->actionHasTruncation($this->recommendedActionDisplay($s)));
+        $md .= "## Label quality in latest run\n\n";
+        $md .= '- Ugly/generic labels: '.$ugly->count()."\n";
+        $md .= '- Truncated labels: '.$trunc->count()."\n\n";
+
+        $md .= "## Suggested fixes\n\n";
+        if ($fallbackQueue->count() > 0) {
+            $md .= '- '.$fallbackQueue->count()." fallback items in default queue. Review OpenAI config.\n";
+        }
+        if ($noDateEvents->count() > 0) {
+            $md .= '- '.$noDateEvents->count()." local events without dates. Filter from Best next actions.\n";
+        }
+        if ($ugly->count() > 0) {
+            $md .= "- {$ugly->count()} ugly labels need i18n mapping.\n";
+        }
+        $md .= "- No secrets are included in this export.\n";
+        $md .= "- Greplio does not post to Google automatically.\n";
+
+        file_put_contents("{$dir}/recommendation-quality-review.md", $md);
+    }
+
+    /**
+     * @param  Collection<int, LocationSeoSuggestion>  $suggestions
+     * @param  array<int, string>  $headers
+     * @param  callable(LocationSeoSuggestion): array<int, mixed>  $rowFn
+     */
+    private function writeGenericCsv(string $path, Collection $suggestions, array $headers, callable $rowFn): void
+    {
+        $handle = fopen($path, 'w');
+        fputcsv($handle, $headers);
+        foreach ($suggestions as $s) {
+            fputcsv($handle, $rowFn($s));
+        }
+        fclose($handle);
     }
 
     /**

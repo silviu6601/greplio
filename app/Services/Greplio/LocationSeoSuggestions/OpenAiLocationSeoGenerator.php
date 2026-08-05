@@ -164,7 +164,7 @@ PROMPT,
 
     public function timeout(): int
     {
-        return max(10, min(25, (int) config('services.greplio.location_seo_openai_timeout', 25)));
+        return max(10, min(45, (int) config('services.greplio.location_seo_openai_timeout', 45)));
     }
 
     public function connectTimeout(): int
@@ -182,10 +182,10 @@ PROMPT,
         $value = config('services.greplio.location_seo_openai_max_output_tokens');
 
         if ($value === null || $value === '' || $value === false) {
-            return null;
+            return 3200;
         }
 
-        return max(500, (int) $value);
+        return max(1200, (int) $value);
     }
 
     public function reasoningEffort(): string
