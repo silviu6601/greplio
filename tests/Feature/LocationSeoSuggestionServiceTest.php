@@ -250,4 +250,32 @@ class LocationSeoSuggestionServiceTest extends FeatureTest
         $this->assertNotNull($suggestion->completed_at);
         $this->assertSame(1, $suggestion->events()->count());
     }
+
+    public function test_record_copy_event_creates_audit_event_without_changing_status(): void
+    {
+        $suggestion = LocationSeoSuggestion::factory()->create(['status' => 'suggested']);
+        $user = $this->createUser($suggestion->tenant);
+        $previousStatus = $suggestion->status;
+        $eventsBefore = $suggestion->events()->count();
+
+        app(LocationSeoSuggestionService::class)->recordCopyEvent($suggestion, 'copied_post_text', $user);
+
+        $this->assertSame($previousStatus, $suggestion->refresh()->status);
+        $this->assertSame($eventsBefore + 1, $suggestion->events()->count());
+        $this->assertSame('copied_post_text', $suggestion->events()->latest()->first()->event_type);
+    }
+
+    public function test_update_status_reopen_creates_audit_event(): void
+    {
+        $suggestion = LocationSeoSuggestion::factory()->create(['status' => 'dismissed']);
+        $user = $this->createUser($suggestion->tenant);
+
+        app(LocationSeoSuggestionService::class)->updateStatus($suggestion, 'suggested', $user);
+
+        $this->assertSame('suggested', $suggestion->refresh()->status);
+        $event = $suggestion->events()->latest()->first();
+        $this->assertSame('status_changed', $event->event_type);
+        $this->assertSame('dismissed', $event->from_status);
+        $this->assertSame('suggested', $event->to_status);
+    }
 }

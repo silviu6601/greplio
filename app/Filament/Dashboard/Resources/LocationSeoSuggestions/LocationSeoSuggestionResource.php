@@ -24,7 +24,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -49,21 +48,57 @@ class LocationSeoSuggestionResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('location.name')->label(__('Location'))->searchable()->sortable(),
-                TextColumn::make('suggestion_type')->label(__('Type'))->badge()->formatStateUsing(fn (string $state): string => __(str($state)->replace('_', ' ')->headline()->toString()))->sortable(),
-                TextColumn::make('priority')->label(__('Priority'))->badge()->color(fn (string $state): string => self::priorityColor($state))->sortable(),
-                TextColumn::make('suggested_post_title')->label(__('Post Title'))->state(fn (LocationSeoSuggestion $record): string => $record->suggested_post_title ?: $record->title)->searchable()->sortable(),
-                TextColumn::make('summary')->label(__('Summary Preview'))->limit(90),
-                TextColumn::make('suggested_timing')->label(__('Suggested Timing'))->toggleable(),
-                TextColumn::make('source_event_title')->label(__('Source/Event'))->limit(40)->toggleable(),
-                TextColumn::make('status')->label(__('Status'))->badge()->color(fn (string $state): string => self::statusColor($state))->sortable(),
-                TextColumn::make('generated_at')->label(__('Generated At'))->dateTime(config('app.datetime_format'))->sortable(),
+                TextColumn::make('location.name')
+                    ->label(__('Location'))
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('priority')
+                    ->label(__('Priority'))
+                    ->badge()
+                    ->color(fn (string $state): string => self::priorityColor($state))
+                    ->sortable(),
+                TextColumn::make('recommended_action')
+                    ->label(__('Recommended action'))
+                    ->state(fn (LocationSeoSuggestion $record): string => self::recommendedAction($record))
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(function (Builder $q) use ($search): void {
+                        $q->where('title', 'like', "%{$search}%")->orWhere('suggestion_type', 'like', "%{$search}%");
+                    })),
+                TextColumn::make('why_it_matters')
+                    ->label(__('Why it matters'))
+                    ->state(fn (LocationSeoSuggestion $record): string => self::whyItMatters($record))
+                    ->limit(80),
+                TextColumn::make('next_step')
+                    ->label(__('Next step'))
+                    ->state(fn (LocationSeoSuggestion $record): string => self::nextStep($record))
+                    ->limit(80),
+                TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->color(fn (string $state): string => self::statusColor($state))
+                    ->sortable(),
+                TextColumn::make('generated_at')
+                    ->label(__('Generated'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('suggestion_type')
+                    ->label(__('Type'))
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => __(str($state)->replace('_', ' ')->headline()->toString()))
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('source_event_title')
+                    ->label(__('Source/Event'))
+                    ->limit(40)
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('suggested_timing')
+                    ->label(__('Suggested Timing'))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('provider_source')
                     ->label(__('Provider/Source'))
                     ->state(fn (LocationSeoSuggestion $record): string => self::providerLabel($record))
                     ->badge()
                     ->color(fn (LocationSeoSuggestion $record): string => self::providerColor($record))
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('metadata.ai_failure_reason')
                     ->label(__('Fallback reason'))
                     ->limit(50)
@@ -73,9 +108,22 @@ class LocationSeoSuggestionResource extends Resource
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
                     ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
-                SelectFilter::make('suggestion_type')->label(__('Suggestion Type'))->options(self::typeOptions()),
                 SelectFilter::make('priority')->label(__('Priority'))->options(self::priorityOptions()),
                 SelectFilter::make('status')->label(__('Status'))->options(self::statusOptions()),
+                SelectFilter::make('suggestion_type')->label(__('Type'))->options(self::typeOptions()),
+                Filter::make('active_only')
+                    ->label(__('Active only'))
+                    ->toggle()
+                    ->default(true)
+                    ->query(fn (Builder $query): Builder => $query->whereIn('status', ['suggested', 'planned'])),
+                Filter::make('needs_verification')
+                    ->label(__('Needs verification'))
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->where(function (Builder $q): void {
+                        $q->whereIn('suggestion_type', ['local_event_content', 'seasonal_content', 'offer', 'event', 'product_service'])
+                            ->orWhereNotNull('compliance_warnings')
+                            ->orWhere('suggested_post_text', 'like', 'If this is planned and approved%');
+                    })),
                 Filter::make('generated_at')
                     ->schema([
                         DatePicker::make('generated_from')->label(__('Generated from')),
@@ -84,20 +132,6 @@ class LocationSeoSuggestionResource extends Resource
                     ->query(fn (Builder $query, array $data): Builder => $query
                         ->when($data['generated_from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('generated_at', '>=', $date))
                         ->when($data['generated_until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('generated_at', '<=', $date))),
-                TernaryFilter::make('suggested_post_text')->label(__('Has Post Text'))->nullable()->queries(
-                    true: fn (Builder $query): Builder => $query->whereNotNull('suggested_post_text'),
-                    false: fn (Builder $query): Builder => $query->whereNull('suggested_post_text'),
-                ),
-                TernaryFilter::make('suggested_photo_brief')->label(__('Has Photo Brief'))->nullable()->queries(
-                    true: fn (Builder $query): Builder => $query->whereNotNull('suggested_photo_brief'),
-                    false: fn (Builder $query): Builder => $query->whereNull('suggested_photo_brief'),
-                ),
-                Filter::make('event_based_only')->label(__('Event-based Only'))->query(fn (Builder $query): Builder => $query->whereIn('suggestion_type', ['event', 'local_event_content'])),
-                Filter::make('seasonal_only')->label(__('Seasonal Only'))->query(fn (Builder $query): Builder => $query->where('suggestion_type', 'seasonal_content')),
-                TernaryFilter::make('source_event_title')->label(__('Source Event Exists'))->nullable()->queries(
-                    true: fn (Builder $query): Builder => $query->whereNotNull('source_event_title'),
-                    false: fn (Builder $query): Builder => $query->whereNull('source_event_title'),
-                ),
                 SelectFilter::make('provider_source')
                     ->label(__('Generated By'))
                     ->options([
@@ -114,15 +148,16 @@ class LocationSeoSuggestionResource extends Resource
             ])
             ->recordActions([
                 self::detailsAction(),
-                self::copyAction('copyPostText', __('Copy Post Text'), 'suggested_post_text'),
-                self::copyAction('copyShortVersion', __('Copy Short Version'), 'suggested_post_short_text'),
-                self::copyAction('copyArticleText', __('Copy Article / Blog Version'), 'suggested_article_text'),
-                self::copyAction('copyPhotoBrief', __('Copy Photo Brief'), 'suggested_photo_brief'),
+                self::copyAction('copyPostText', __('Copy Google post'), 'suggested_post_text', 'copied_post_text'),
+                self::copyAction('copyShortVersion', __('Copy short version'), 'suggested_post_short_text', 'copied_short_version'),
+                self::copyAction('copyArticleText', __('Copy article/blog version'), 'suggested_article_text', 'copied_article_text'),
+                self::copyAction('copyPhotoBrief', __('Copy photo brief'), 'suggested_photo_brief', 'copied_photo_brief'),
                 self::copyArticleOutlineAction(),
                 ActionGroup::make([
                     self::statusAction('markPlanned', __('Mark Planned'), 'planned', 'heroicon-o-calendar-days'),
                     self::statusAction('markCompleted', __('Mark Completed'), 'completed', 'heroicon-o-check-circle'),
                     self::statusAction('dismiss', __('Dismiss'), 'dismissed', 'heroicon-o-x-circle'),
+                    self::reopenAction(),
                     self::regenerateAction(),
                     Action::make('openLocation')
                         ->label(__('Open Location'))
@@ -141,14 +176,25 @@ class LocationSeoSuggestionResource extends Resource
                     self::bulkStatusAction('bulkMarkPlanned', __('Mark Planned'), 'planned'),
                     self::bulkStatusAction('bulkMarkCompleted', __('Mark Completed'), 'completed'),
                     self::bulkStatusAction('bulkDismiss', __('Dismiss'), 'dismissed'),
+                    self::bulkReopenAction(),
                     BulkAction::make('regenerateSelected')->label(__('Regenerate selected'))->icon('heroicon-o-arrow-path')->requiresConfirmation()->action(fn (Collection $records) => self::bulkRegenerate($records))->deselectRecordsAfterCompletion(),
                     BulkAction::make('exportCsv')->label(__('Export CSV'))->icon('heroicon-o-arrow-down-tray')->action(fn (Collection $records): StreamedResponse => self::exportCsv($records)),
                     BulkAction::make('deleteArchiveSelected')->label(__('Delete/archive selected'))->icon('heroicon-o-trash')->color('danger')->requiresConfirmation()->modalHeading(__('Delete selected records?'))->action(fn (Collection $records) => $records->filter(fn (LocationSeoSuggestion $record): bool => $record->tenant_id === Filament::getTenant()->id)->each->delete())->deselectRecordsAfterCompletion(),
                 ]),
             ])
-            ->defaultSort('generated_at', 'desc')
-            ->emptyStateHeading(__('No Location SEO Suggestions yet'))
-            ->emptyStateDescription(__('SEO suggestions appear after a location has profile data and Greplio checks for missing posts, photos, categories, and local content ideas. Add or sync a location first. Suggestions are advisory only. Confirm accuracy before publishing. Greplio does not post to Google automatically.'));
+            ->defaultSort(function (Builder $query): Builder {
+                return $query->orderByRaw("
+                    case priority
+                        when 'critical' then 1
+                        when 'high' then 2
+                        when 'medium' then 3
+                        when 'low' then 4
+                        else 5
+                    end
+                ")->orderBy('generated_at', 'desc');
+            })
+            ->emptyStateHeading(__('Nothing urgent right now'))
+            ->emptyStateDescription(__('Greplio will surface profile fixes, Google post ideas, review-driven content, photo opportunities, and local/seasonal suggestions when enough data is available. Greplio does not post automatically. You choose what to publish.'));
     }
 
     public static function getEloquentQuery(): Builder
@@ -217,12 +263,63 @@ class LocationSeoSuggestionResource extends Resource
         return __('Location SEO Suggestions');
     }
 
+    private static function recommendedAction(LocationSeoSuggestion $record): string
+    {
+        return match ($record->suggestion_type) {
+            'profile_optimization' => __('Complete missing profile: :field', ['field' => str($record->title)->lower()->toString()]),
+            'google_post' => __('Publish a fresh Google post'),
+            'photo' => __('Add recent venue photos'),
+            'review_driven_content' => __('Publish review-supported Google post'),
+            'seasonal_content' => __('Publish seasonal local content'),
+            'local_event_content' => __('Verify local event before posting'),
+            'offer' => __('Review planned offer content'),
+            'event' => __('Review planned event content'),
+            'product_service' => __('Review product/service content'),
+            'article' => __('Draft article content'),
+            default => str($record->title)->limit(60, '')->toString(),
+        };
+    }
+
+    private static function whyItMatters(LocationSeoSuggestion $record): string
+    {
+        if (filled($record->reason)) {
+            return str($record->reason)->limit(80, '')->toString();
+        }
+
+        return match ($record->suggestion_type) {
+            'profile_optimization' => __('Incomplete profiles rank lower in local search.'),
+            'google_post' => __('Regular posts improve local visibility.'),
+            'photo' => __('Photos increase customer engagement and trust.'),
+            'review_driven_content' => __('Customer themes make authentic content.'),
+            'seasonal_content' => __('Timely content connects with local customers.'),
+            'local_event_content' => __('Local events drive nearby customer interest.'),
+            default => str($record->summary)->limit(80, '')->toString(),
+        };
+    }
+
+    private static function nextStep(LocationSeoSuggestion $record): string
+    {
+        if (in_array($record->status, ['dismissed', 'completed'], true)) {
+            return str($record->status)->headline()->toString();
+        }
+
+        return match ($record->suggestion_type) {
+            'profile_optimization' => __('Confirm field value and update manually in Google.'),
+            'google_post', 'review_driven_content', 'seasonal_content' => __('Copy post, publish manually, mark completed.'),
+            'photo' => __('Take or select real photos, upload to Google.'),
+            'local_event_content' => __('Verify event details first, then copy and post.'),
+            'offer', 'event', 'product_service' => __('Confirm offer/event is approved, then copy and post.'),
+            'article' => __('Review outline, draft article, mark planned.'),
+            default => __('Review details, publish manually, mark completed.'),
+        };
+    }
+
     private static function detailsAction(): Action
     {
         return Action::make('viewDetails')
             ->label(__('View Details'))
             ->icon('heroicon-o-eye')
-            ->modalHeading(__('Location SEO Suggestion Details'))
+            ->modalHeading(__('Local SEO Action Plan'))
             ->modalWidth('7xl')
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('Close'))
@@ -236,13 +333,15 @@ class LocationSeoSuggestionResource extends Resource
                         'articleTextId' => 'loc-seo-article-text-'.$record->id,
                         'photoBriefId' => 'loc-seo-photo-'.$record->id,
                         'articleOutlineId' => 'loc-seo-article-'.$record->id,
-                        'manualSteps' => self::manualSteps(),
+                        'recommendedAction' => self::recommendedAction($record),
+                        'whyItMatters' => self::whyItMatters($record),
+                        'nextStep' => self::nextStep($record),
                     ])->render()))
                     ->columnSpanFull(),
             ]);
     }
 
-    private static function copyAction(string $name, string $label, string $field): Action
+    private static function copyAction(string $name, string $label, string $field, string $eventType): Action
     {
         return Action::make($name)
             ->label($label)
@@ -251,6 +350,7 @@ class LocationSeoSuggestionResource extends Resource
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('Close'))
             ->visible(fn (LocationSeoSuggestion $record): bool => filled($record->{$field}))
+            ->modalHeading($label)
             ->schema([
                 Placeholder::make($name)
                     ->label('')
@@ -259,17 +359,22 @@ class LocationSeoSuggestionResource extends Resource
                         'label' => $label,
                         'text' => (string) $record->{$field},
                     ])->render())),
-            ]);
+            ])
+            ->after(function (LocationSeoSuggestion $record) use ($eventType): void {
+                app(LocationSeoSuggestionService::class)->recordCopyEvent($record, $eventType, auth()->user());
+                Notification::make()->success()->title(__('Content ready to copy. Paste into Google Business Profile manually.'))->send();
+            });
     }
 
     private static function copyArticleOutlineAction(): Action
     {
         return Action::make('copyArticleOutline')
-            ->label(__('Copy Article Outline'))
+            ->label(__('Copy article outline'))
             ->icon('heroicon-o-document-text')
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('Close'))
             ->visible(fn (LocationSeoSuggestion $record): bool => filled($record->suggested_article_outline))
+            ->modalHeading(__('Suggested Article Outline'))
             ->schema([
                 Placeholder::make('copyArticleOutlineBlock')
                     ->label('')
@@ -278,7 +383,11 @@ class LocationSeoSuggestionResource extends Resource
                         'label' => __('Suggested Article Outline'),
                         'text' => collect($record->suggested_article_outline ?? [])->map(fn (string $line): string => '- '.$line)->implode("\n"),
                     ])->render())),
-            ]);
+            ])
+            ->after(function (LocationSeoSuggestion $record): void {
+                app(LocationSeoSuggestionService::class)->recordCopyEvent($record, 'copied_article_outline', auth()->user());
+                Notification::make()->success()->title(__('Outline ready to copy.'))->send();
+            });
     }
 
     private static function statusAction(string $name, string $label, string $status, string $icon): Action
@@ -290,6 +399,34 @@ class LocationSeoSuggestionResource extends Resource
             ->action(function (LocationSeoSuggestion $record, LocationSeoSuggestionService $service) use ($status): void {
                 $service->updateStatus($record, $status, auth()->user());
                 Notification::make()->success()->title(__('Suggestion updated.'))->send();
+            });
+    }
+
+    private static function reopenAction(): Action
+    {
+        return Action::make('reopen')
+            ->label(__('Reopen'))
+            ->icon('heroicon-o-arrow-uturn-left')
+            ->requiresConfirmation()
+            ->modalHeading(__('Reopen this suggestion?'))
+            ->modalDescription(__('This will return the suggestion to the active queue for review.'))
+            ->visible(fn (LocationSeoSuggestion $record): bool => in_array($record->status, ['dismissed', 'planned', 'completed'], true))
+            ->action(function (LocationSeoSuggestion $record, LocationSeoSuggestionService $service): void {
+                $service->updateStatus($record, 'suggested', auth()->user());
+                Notification::make()->success()->title(__('Suggestion reopened.'))->send();
+            });
+    }
+
+    private static function regenerateAction(): Action
+    {
+        return Action::make('regenerate')
+            ->label(__('Regenerate'))
+            ->icon('heroicon-o-arrow-path')
+            ->requiresConfirmation()
+            ->action(function (LocationSeoSuggestion $record, LocationSeoSuggestionService $service): void {
+                if ($record->tenant_id === Filament::getTenant()->id && $record->location !== null) {
+                    $service->generateForLocation($record->location, ['provider' => self::regenerationProvider($record)]);
+                }
             });
     }
 
@@ -308,17 +445,20 @@ class LocationSeoSuggestionResource extends Resource
             ->deselectRecordsAfterCompletion();
     }
 
-    private static function regenerateAction(): Action
+    private static function bulkReopenAction(): BulkAction
     {
-        return Action::make('regenerate')
-            ->label(__('Regenerate'))
-            ->icon('heroicon-o-arrow-path')
+        return BulkAction::make('bulkReopen')
+            ->label(__('Reopen'))
+            ->icon('heroicon-o-arrow-uturn-left')
             ->requiresConfirmation()
-            ->action(function (LocationSeoSuggestion $record, LocationSeoSuggestionService $service): void {
-                if ($record->tenant_id === Filament::getTenant()->id && $record->location !== null) {
-                    $service->generateForLocation($record->location, ['provider' => self::regenerationProvider($record)]);
+            ->action(function (Collection $records, LocationSeoSuggestionService $service): void {
+                foreach ($records as $record) {
+                    if ($record->tenant_id === Filament::getTenant()->id) {
+                        $service->updateStatus($record, 'suggested', auth()->user());
+                    }
                 }
-            });
+            })
+            ->deselectRecordsAfterCompletion();
     }
 
     private static function bulkRegenerate(Collection $records): void
@@ -326,21 +466,6 @@ class LocationSeoSuggestionResource extends Resource
         $service = app(LocationSeoSuggestionService::class);
         $records->filter(fn (LocationSeoSuggestion $record): bool => $record->tenant_id === Filament::getTenant()->id && $record->location !== null)
             ->each(fn (LocationSeoSuggestion $record) => $service->generateForLocation($record->location, ['provider' => self::regenerationProvider($record)]));
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private static function manualSteps(): array
-    {
-        return [
-            __('Review the suggestion.'),
-            __('Confirm event/offer/service details are accurate.'),
-            __('Add a real photo that matches the photo brief.'),
-            __('Copy the post text.'),
-            __('Publish manually in Google Business Profile.'),
-            __('Return to Greplio and mark planned/completed.'),
-        ];
     }
 
     private static function exportCsv(Collection $records): StreamedResponse
@@ -422,6 +547,6 @@ class LocationSeoSuggestionResource extends Resource
 
     private static function statusOptions(): array
     {
-        return ['suggested' => 'Suggested', 'accepted' => 'Accepted', 'dismissed' => 'Dismissed', 'planned' => 'Planned', 'completed' => 'Completed'];
+        return ['suggested' => 'Suggested', 'dismissed' => 'Dismissed', 'planned' => 'Planned', 'completed' => 'Completed'];
     }
 }

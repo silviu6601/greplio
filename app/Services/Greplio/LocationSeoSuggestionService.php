@@ -427,6 +427,19 @@ class LocationSeoSuggestionService
         return $suggestion->refresh();
     }
 
+    public function recordCopyEvent(LocationSeoSuggestion $suggestion, string $eventType, ?User $user = null): void
+    {
+        LocationSeoSuggestionEvent::query()->create([
+            'tenant_id' => $suggestion->tenant_id,
+            'location_id' => $suggestion->location_id,
+            'location_seo_suggestion_id' => $suggestion->id,
+            'user_id' => $user?->id,
+            'event_type' => $eventType,
+            'message' => null,
+            'metadata' => ['safe' => true],
+        ]);
+    }
+
     public function safeInput(Location $location): array
     {
         $snapshot = LocationSeoSnapshot::query()
