@@ -166,15 +166,7 @@ class LocationSeoSuggestionResource extends Resource
                 ]),
             ])
             ->defaultSort(function (Builder $query): Builder {
-                return $query->orderByRaw("
-                    case priority
-                        when 'critical' then 1
-                        when 'high' then 2
-                        when 'medium' then 3
-                        when 'low' then 4
-                        else 5
-                    end
-                ")->orderBy('generated_at', 'desc');
+                return $query->orderBy('generated_at', 'desc');
             })
             ->emptyStateHeading(__('Nothing urgent right now'))
             ->emptyStateDescription(__('Greplio will surface profile fixes, Google post ideas, review-driven content, photo opportunities, and local/seasonal suggestions when enough data is available. Greplio does not post automatically. You choose what to publish.'));
@@ -406,20 +398,36 @@ class LocationSeoSuggestionResource extends Resource
 
     private static function profileOptimizationActionLabel(string $title): string
     {
+        $title = str($title)->replace('Complete missing profile field:', '')
+            ->replace('complete missing profile field:', '')
+            ->replace('add ', '')
+            ->trim()
+            ->toString();
+
         $titleLower = str($title)->lower()->toString();
 
         $map = [
+            'business description' => __('Add business description to Google Business Profile'),
+            'business categories' => __('Add business categories to Google Business Profile'),
             'website' => __('Add website to Google Business Profile'),
             'phone' => __('Add phone number to Google Business Profile'),
             'hours' => __('Add business hours to Google Business Profile'),
             'address' => __('Add address to Google Business Profile'),
-            'business_description' => __('Add business description to Google Profile'),
-            'business_categories' => __('Add business categories to Google Profile'),
-            'main_image' => __('Add a main image to Google Business Profile'),
-            'photos' => __('Add photos to Google Business Profile'),
+            'main image' => __('Add a main image to Google Business Profile'),
         ];
 
         foreach ($map as $key => $label) {
+            if (str_contains($titleLower, $key)) {
+                return $label;
+            }
+        }
+
+        $mapSingular = [
+            'photo' => __('Add photos to Google Business Profile'),
+            'image' => __('Add a main image to Google Business Profile'),
+        ];
+
+        foreach ($mapSingular as $key => $label) {
             if (str_contains($titleLower, $key)) {
                 return $label;
             }

@@ -627,3 +627,53 @@ No more table-based layout in the modal. Empty sections are hidden.
 - Zero Google write/publish calls — verified after all changes
 - All existing safety protections preserved
 - No changes to generation pipeline, OpenAI safety, DataForSEO behavior
+
+## 18. Phase 1.2 Quality Audit Export and Sorting Polish
+
+### Default sort changed
+
+Removed priority-based default sort. Now sorts by `generated_at` descending. The "Best next actions" filter still deduplicates per location per action group using a subquery.
+
+### profileOptimizationActionLabel improvements
+
+The helper now strips common prefixes (`Complete missing profile field:`, `complete missing profile field:`, `add `) before matching field names. Added mappings for `business description` and `business categories` to produce clean labels. Fallback path for unknown field names remains.
+
+### Export Quality Audit ZIP
+
+New Artisan command: `greplio:export-location-seo-suggestions-audit`
+
+Flags:
+- `--tenant=ID` (required)
+- `--location-id=ID` (optional)
+- `--active-only` (optional)
+- `--output=DIR` (default: storage/app/greplio/exports)
+
+New header action on the list page: "Export Quality Audit ZIP"
+
+ZIP contents:
+- `suggestions.csv` — 37 columns with full data
+- `suggestions.json` — structured JSON with display helpers and safe metadata
+- `provider-summary.csv` — counts by ai_provider, model, type, priority, status, location, failure reason
+- `quality-flags.csv` — per-suggestion quality flags (generic label, truncation, bad caps, missing content, etc.)
+- `quality-summary.md` — human-readable summary with recommendations
+- `sample-details/` — 30 markdown files (10 newest OpenAI, 10 newest fallback, 10 best priority)
+- `README.md` — export metadata, confirms no secrets included
+
+Security:
+- No API keys, tokens, or secrets in export
+- OpenAI response diagnostics excluded from JSON
+- Text fields truncated at 2000 chars in CSV/JSON
+
+### Provider/fallback quality audit (tenant 2)
+
+- Total active: 673
+- OpenAI: 536 (79.6%)
+- Rule-based fallback: 137 (20.4%)
+- Top fallback reasons: timeout (62), max_output_tokens (54), insufficient_quota (11), rate_limit (10)
+- 21 ugly/generic action labels remain (mostly Romanian-language profile optimization titles)
+- 0 bad capitalization instances
+- Duplicate actions per location are expected (same suggestion type per location)
+
+### Google write safety
+
+Zero Google write/publish calls across all changed files.
