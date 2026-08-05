@@ -144,9 +144,9 @@ class RuleBasedLocationSeoGenerator implements LocationSeoAiGeneratorInterface
             ? ' We are using '.($data['source_event_title']).' as local context only; please confirm the details before publishing.'
             : '';
 
-        $postText = "{$postTitle}\n\n{$businessName} in {$city} is sharing a quick update for local customers: {$angle}. If this fits your current services and approvals, use this post to help people understand what to expect from your {$category}.\n\n{$cta}.{$eventTail}";
+        $postText = "{$postTitle}\n\nVisit {$businessName} in {$city} for current details, photos, and updates. Check the Google Business Profile before planning your visit.\n\n{$cta}.";
 
-        $postShortText = "{$businessName} in {$city}: {$angle}. {$cta}.";
+        $postShortText = "{$postTitle}. Visit {$businessName} in {$city}. {$cta}.";
 
         // For local_event_content without a date, skip post text so user knows to verify first
         if ($data['type'] === 'local_event_content' && blank($data['source_event_date'] ?? null)) {
@@ -227,6 +227,6 @@ class RuleBasedLocationSeoGenerator implements LocationSeoAiGeneratorInterface
 
     private function articleText(string $businessName, string $city, string $category, string $postTitle, string $angle, string $cta): string
     {
-        return "{$postTitle}\n\nCustomers in {$city} often look for clear, practical information before choosing a {$category}. {$businessName} can use this topic to answer common questions, show what makes the experience helpful, and connect the timing to real local needs.\n\nFocus the article on what customers should know, what they can expect, and how to take the next step. {$cta}.";
+        return "{$postTitle}\n\n{$businessName} serves {$city} as a {$category}. This is a draft article. Confirm all facts before publishing. {$cta}.\n\nGreplio does not post automatically.";
     }
 }

@@ -284,7 +284,7 @@ class LocationSeoSuggestionResource extends Resource
         }
 
         return match ($record->suggestion_type) {
-            'profile_optimization' => self::profileOptimizationActionLabel($record->title),
+            'profile_optimization' => self::profileOptimizationActionLabel($record),
             'google_post' => __('Publish a new Google Business Profile post'),
             'photo' => __('Add recent photos to Google Business Profile'),
             'review_driven_content' => __('Publish a review-supported Google post'),
@@ -298,19 +298,28 @@ class LocationSeoSuggestionResource extends Resource
         };
     }
 
-    private static function profileOptimizationActionLabel(string $title): string
+    private static function profileOptimizationActionLabel(LocationSeoSuggestion $record): string
     {
+        $title = $record->title;
+        // Collect text from evidence as well
+        $evidenceText = collect((array) $record->evidence)
+            ->map(fn (array $row): string => (string) ($row['detail'] ?? ''))
+            ->implode(' ');
+
         // Romanian field mappings
         $roMap = [
-            'programul de functionare' => 'business hours',
-            'program de functionare' => 'business hours',
-            'programul' => 'business hours',
-            'ore' => 'business hours',
-            'orar' => 'business hours',
+            'programul de functionare' => 'hours',
+            'program de functionare' => 'hours',
+            'programul' => 'hours',
+            'ore' => 'hours',
+            'orar' => 'hours',
+            'program' => 'hours',
             'telefon' => 'phone',
+            'telefonul' => 'phone',
             'numar de telefon' => 'phone',
             'nr. telefon' => 'phone',
             'website' => 'website',
+            'website-ul' => 'website',
             'site' => 'website',
             'descriere' => 'business description',
             'descrierea afacerii' => 'business description',
@@ -334,9 +343,11 @@ class LocationSeoSuggestionResource extends Resource
             ->toString();
         $cleanedLower = str($cleaned)->lower()->ascii()->toString();
 
+        $combinedText = str($title.' '.$evidenceText)->lower()->ascii()->toString();
+
         // Try Romanian mappings first
         foreach ($roMap as $roKey => $enField) {
-            if (str_contains($cleanedLower, str($roKey)->lower()->ascii()->toString())) {
+            if (str_contains($combinedText, str($roKey)->lower()->ascii()->toString())) {
                 if ($enField === null) {
                     return __('Complete missing Google Business Profile details');
                 }
@@ -344,6 +355,16 @@ class LocationSeoSuggestionResource extends Resource
                 return self::fieldLabel($enField);
             }
         }
+
+        // Fallback: check cleaned title only
+        $cleanedLower = str($title)
+            ->replace('Complete missing profile field:', '')
+            ->replace('complete missing profile field:', '')
+            ->replace('add ', '')
+            ->trim()
+            ->lower()
+            ->ascii()
+            ->toString();
 
         // English mappings
         $enMap = [
