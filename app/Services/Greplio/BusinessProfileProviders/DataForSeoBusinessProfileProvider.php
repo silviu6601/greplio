@@ -397,7 +397,7 @@ class DataForSeoBusinessProfileProvider implements BusinessProfileProviderInterf
             'phone' => $this->firstFilled($item, ['phone', 'phone_number', 'contact.phone']),
             'website' => $website,
             'domain' => $this->domainFromWebsite($website),
-            'work_hours' => $this->arrayOrNull($this->firstFilled($item, ['work_hours', 'working_hours', 'hours'])),
+            'work_hours' => $this->arrayOrNull($this->firstFilled($item, ['work_hours', 'working_hours', 'hours', 'work_time.work_hours'])),
             'description' => $this->firstFilled($item, ['description', 'about', 'snippet']),
             'main_image_url' => $this->firstFilled($item, ['main_image', 'main_image_url', 'logo', 'image_url']),
             'total_photos' => $this->intOrNull($this->firstFilled($item, ['total_photos', 'photos_count', 'images_count'])),

@@ -164,19 +164,65 @@ class LocationSeoSnapshotService
     private function missingProfileFields(Location $location, ?BusinessProfileSnapshot $profile): array
     {
         return collect([
-            'business_description' => filled($profile?->description),
-            'business_categories' => filled($profile?->primary_category),
-            'website' => filled($profile?->website ?: $location->website_url),
-            'phone' => filled($profile?->phone ?: $location->phone),
-            'address' => filled($profile?->address ?: $location->formatted_address ?: $location->address_line_1),
-            'hours' => filled($profile?->work_hours),
-            'main_image' => filled($profile?->main_image_url),
-            'photos' => (int) ($profile?->total_photos ?? 0) > 0,
+            'business_description' => static::profileFieldPresent($profile, 'description', $location, 'description'),
+            'business_categories' => static::profileFieldPresent($profile, 'primary_category', $location, 'primary_category'),
+            'website' => static::profileFieldPresent($profile, 'website', $location, 'website'),
+            'phone' => static::profileFieldPresent($profile, 'phone', $location, 'phone'),
+            'address' => static::profileFieldPresent($profile, 'address', $location, 'address'),
+            'hours' => static::hoursArePresent($profile),
+            'main_image' => static::profileFieldPresent($profile, 'main_image_url', $location, 'main_image_url'),
+            'photos' => static::profileFieldPresent($profile, 'total_photos', $location, 'total_photos'),
         ])
             ->filter(fn (bool $present): bool => ! $present)
             ->keys()
             ->values()
             ->all();
+    }
+
+    private static function profileFieldPresent(?BusinessProfileSnapshot $profile, string $field, ?Location $location, string $locationField): bool
+    {
+        if ($profile !== null && filled($profile->{$field})) {
+            return true;
+        }
+
+        if ($location !== null && filled($location->{$locationField})) {
+            return true;
+        }
+
+        // Fallback: check raw_payload for the field
+        if ($profile !== null && filled(data_get($profile->raw_payload, $field))) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Check for business hours across multiple possible storage locations.
+     */
+    private static function hoursArePresent(?BusinessProfileSnapshot $profile): bool
+    {
+        // 1. Direct work_hours column
+        if ($profile !== null && filled($profile->work_hours)) {
+            return true;
+        }
+
+        // 2. DataForSEO raw_payload work_time.work_hours (nested)
+        if ($profile !== null && filled(data_get($profile->raw_payload, 'work_time.work_hours'))) {
+            return true;
+        }
+
+        // 3. Direct raw_payload work_hours
+        if ($profile !== null && filled(data_get($profile->raw_payload, 'work_hours'))) {
+            return true;
+        }
+
+        // 4. Raw payload popular_times indicates known schedule
+        if ($profile !== null && filled(data_get($profile->raw_payload, 'popular_times'))) {
+            return true;
+        }
+
+        return false;
     }
 
     private function identity(Location $location): ?ExternalLocationIdentity

@@ -2,6 +2,7 @@
 
 namespace App\Services\Greplio;
 
+use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\LocationSeoSuggestions\ProfileFieldNormalizer;
 use Carbon\Carbon;
@@ -58,6 +59,38 @@ class LocationSeoSuggestionQueueService
 
         // Bucket 1: Profile optimization — consolidate into one
         $profiles = $group->where('suggestion_type', 'profile_optimization');
+        // Exclude suggestions whose claimed missing fields are now present in stored profile data.
+        $profiles = $profiles->filter(function (LocationSeoSuggestion $s): bool {
+            $claimedFields = ProfileFieldNormalizer::canonicalProfileFields($s);
+
+            if (empty($claimedFields)) {
+                return false;
+            }
+
+            $snapshot = LocationSeoSnapshot::query()
+                ->where('tenant_id', $s->tenant_id)
+                ->where('location_id', $s->location_id)
+                ->latest('synced_at')
+                ->first();
+
+            $missingSnapshotFields = $snapshot?->missing_profile_fields ?? [];
+
+            // Only include the suggestion if ALL claimed fields are still missing per the snapshot.
+            foreach ($claimedFields as $field) {
+                $snapshotField = match ($field) {
+                    'business_hours' => 'hours',
+                    'logo' => 'main_image',
+                    'photos' => 'photo',
+                    default => $field,
+                };
+
+                if (! in_array($snapshotField, $missingSnapshotFields, true)) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
         if ($profiles->isNotEmpty()) {
             $best = $this->rankAndPick($profiles);
             if ($best !== null) {
