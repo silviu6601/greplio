@@ -410,57 +410,55 @@ class LocationSeoSuggestionResource extends Resource
                         ])->render())),
                 ])
                 ->after(fn (LocationSeoSuggestion $record) => self::afterCopy($record, 'copied_photo_brief')),
-            ActionGroup::make([
-                self::statusAction('markPlanned', __('Mark Planned'), 'planned', 'heroicon-o-calendar-days'),
-                self::statusAction('markCompleted', __('Mark Completed'), 'completed', 'heroicon-o-check-circle'),
-                self::statusAction('dismiss', __('Dismiss'), 'dismissed', 'heroicon-o-x-circle'),
-                self::reopenAction(),
-                Action::make('copyArticleText')
-                    ->label(__('Copy article/blog version'))
-                    ->icon('heroicon-o-document-text')
-                    ->modalSubmitAction(false)
-                    ->modalCancelActionLabel(__('Close'))
-                    ->visible(fn (LocationSeoSuggestion $record): bool => filled($record->suggested_article_text))
-                    ->modalHeading(__('Copy article/blog version'))
-                    ->schema([
-                        Placeholder::make('copyArticleText')
-                            ->label('')
-                            ->content(fn (LocationSeoSuggestion $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
-                                'elementId' => 'copyArticleText-'.$record->id,
-                                'label' => __('Article/blog version'),
-                                'text' => (string) $record->suggested_article_text,
-                            ])->render())),
-                    ])
-                    ->after(fn (LocationSeoSuggestion $record) => self::afterCopy($record, 'copied_article_text')),
-                Action::make('copyArticleOutline')
-                    ->label(__('Copy article outline'))
-                    ->icon('heroicon-o-document-text')
-                    ->modalSubmitAction(false)
-                    ->modalCancelActionLabel(__('Close'))
-                    ->visible(fn (LocationSeoSuggestion $record): bool => filled($record->suggested_article_outline))
-                    ->modalHeading(__('Suggested Article Outline'))
-                    ->schema([
-                        Placeholder::make('copyArticleOutlineBlock')
-                            ->label('')
-                            ->content(fn (LocationSeoSuggestion $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
-                                'elementId' => 'copy-article-outline-'.$record->id,
-                                'label' => __('Suggested Article Outline'),
-                                'text' => collect($record->suggested_article_outline ?? [])->map(fn (string $line): string => '- '.$line)->implode("\n"),
-                            ])->render())),
-                    ])
-                    ->after(fn (LocationSeoSuggestion $record) => self::afterCopy($record, 'copied_article_outline')),
-                self::regenerateAction(),
-                Action::make('openLocation')
-                    ->label(__('Open Location'))
-                    ->icon('heroicon-o-map-pin')
-                    ->url(fn (LocationSeoSuggestion $record): string => LocationResource::getUrl('edit', ['record' => $record->location])),
-                Action::make('deleteArchive')
-                    ->label(__('Delete/archive'))
-                    ->icon('heroicon-o-trash')
-                    ->color('danger')
-                    ->requiresConfirmation()
-                    ->action(fn (LocationSeoSuggestion $record): ?bool => $record->tenant_id === Filament::getTenant()->id ? $record->delete() : null),
-            ])->icon('heroicon-o-ellipsis-vertical')->iconButton(),
+            self::statusAction('markPlanned', __('Mark Planned'), 'planned', 'heroicon-o-calendar-days'),
+            self::statusAction('markCompleted', __('Mark Completed'), 'completed', 'heroicon-o-check-circle'),
+            self::statusAction('dismiss', __('Dismiss'), 'dismissed', 'heroicon-o-x-circle'),
+            self::reopenAction(),
+            Action::make('copyArticleText')
+                ->label(__('Copy article/blog version'))
+                ->icon('heroicon-o-document-text')
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel(__('Close'))
+                ->visible(fn (LocationSeoSuggestion $record): bool => filled($record->suggested_article_text))
+                ->modalHeading(__('Copy article/blog version'))
+                ->schema([
+                    Placeholder::make('copyArticleText')
+                        ->label('')
+                        ->content(fn (LocationSeoSuggestion $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
+                            'elementId' => 'copyArticleText-'.$record->id,
+                            'label' => __('Article/blog version'),
+                            'text' => (string) $record->suggested_article_text,
+                        ])->render())),
+                ])
+                ->after(fn (LocationSeoSuggestion $record) => self::afterCopy($record, 'copied_article_text')),
+            Action::make('copyArticleOutline')
+                ->label(__('Copy article outline'))
+                ->icon('heroicon-o-document-text')
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel(__('Close'))
+                ->visible(fn (LocationSeoSuggestion $record): bool => filled($record->suggested_article_outline))
+                ->modalHeading(__('Suggested Article Outline'))
+                ->schema([
+                    Placeholder::make('copyArticleOutlineBlock')
+                        ->label('')
+                        ->content(fn (LocationSeoSuggestion $record): HtmlString => new HtmlString(view('filament.dashboard.review-reportability.copy-block', [
+                            'elementId' => 'copy-article-outline-'.$record->id,
+                            'label' => __('Suggested Article Outline'),
+                            'text' => collect($record->suggested_article_outline ?? [])->map(fn (string $line): string => '- '.$line)->implode("\n"),
+                        ])->render())),
+                ])
+                ->after(fn (LocationSeoSuggestion $record) => self::afterCopy($record, 'copied_article_outline')),
+            self::regenerateAction(),
+            Action::make('openLocation')
+                ->label(__('Open Location'))
+                ->icon('heroicon-o-map-pin')
+                ->url(fn (LocationSeoSuggestion $record): string => LocationResource::getUrl('edit', ['record' => $record->location])),
+            Action::make('deleteArchive')
+                ->label(__('Delete/archive'))
+                ->icon('heroicon-o-trash')
+                ->color('danger')
+                ->requiresConfirmation()
+                ->action(fn (LocationSeoSuggestion $record): ?bool => $record->tenant_id === Filament::getTenant()->id ? $record->delete() : null),
         ];
     }
 
