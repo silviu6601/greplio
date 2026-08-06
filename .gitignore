@@ -22,3 +22,12 @@ yarn-error.log
 .idea
 /.vscode
 .DS_Store
+.env.playwright
+/test-results/
+/playwright-report/
+/storage/app/greplio/exports/playwright-results/
+/storage/app/greplio/exports/playwright-report/
+/storage/app/greplio/exports/playwright-screenshots/
+/storage/app/greplio/exports/playwright-auth-state.json
+/storage/app/greplio/exports/**/*.webm
+/storage/app/greplio/exports/**/*.zip
