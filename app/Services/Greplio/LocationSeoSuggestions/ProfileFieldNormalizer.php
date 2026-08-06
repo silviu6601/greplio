@@ -164,76 +164,94 @@ class ProfileFieldNormalizer
     }
 
     /**
+     * Return canonical action key for a suggestion.
+     */
+    public static function recommendedActionKey(LocationSeoSuggestion $suggestion): string
+    {
+        if ($suggestion->suggestion_type !== 'profile_optimization') {
+            return 'location_seo.actions.'.$suggestion->suggestion_type;
+        }
+
+        $fields = self::extractFields($suggestion);
+
+        return empty($fields)
+            ? 'location_seo.actions.profile.complete_missing_fields'
+            : 'location_seo.actions.profile.complete_specific_fields';
+    }
+
+    /**
+     * Return canonical profile fields for a suggestion.
+     *
+     * @return array<int, string>
+     */
+    public static function canonicalProfileFields(LocationSeoSuggestion $suggestion): array
+    {
+        if ($suggestion->suggestion_type !== 'profile_optimization') {
+            return [];
+        }
+
+        return self::extractFields($suggestion);
+    }
+
+    /**
+     * Build a display label from canonical fields.
+     *
      * @param  array<int, string>  $fields
      */
-    public static function buildLabel(array $fields): string
+    public static function buildLabel(array $fields, ?string $locale = null): string
     {
         if (empty($fields)) {
-            return __('Complete missing Google Business Profile details');
+            return __('location_seo.actions.profile.complete_missing_fields');
         }
 
-        if (count($fields) === 1) {
-            return self::fieldLabel(reset($fields));
+        $names = array_map(fn ($f) => self::fieldName($f), $fields);
+        $formatted = self::formatTranslatedFieldList($names, $locale);
+
+        return __('location_seo.actions.profile.complete_specific_fields', ['fields' => $formatted]);
+    }
+
+    /**
+     * Format a list of translated field names using locale-appropriate separators.
+     *
+     * @param  array<int, string>  $names
+     */
+    public static function formatTranslatedFieldList(array $names, ?string $locale = null): string
+    {
+        $count = count($names);
+
+        if ($count === 0) {
+            return '';
         }
 
-        if (count($fields) === 2) {
-            return __('Add :first and :second to Google Business Profile', [
-                'first' => self::fieldName(reset($fields)),
-                'second' => self::fieldName(end($fields)),
+        if ($count === 1) {
+            return reset($names);
+        }
+
+        if ($count === 2) {
+            return __('location_seo.list.two', [
+                'first' => reset($names),
+                'second' => end($names),
             ]);
         }
 
-        $last = array_pop($fields);
-        $list = implode(', ', array_map(fn ($f) => self::fieldName($f), $fields));
+        $last = array_pop($names);
 
-        return __('Add :list, and :last to Google Business Profile', [
-            'list' => $list,
-            'last' => self::fieldName($last),
+        return __('location_seo.list.many', [
+            'list' => implode(', ', $names),
+            'last' => $last,
         ]);
     }
 
     public static function fieldLabel(string $field): string
     {
-        return match ($field) {
-            self::FIELD_WEBSITE => __('Add website to Google Business Profile'),
-            self::FIELD_PHONE => __('Add phone number to Google Business Profile'),
-            self::FIELD_BUSINESS_HOURS => __('Add business hours to Google Business Profile'),
-            self::FIELD_ADDRESS => __('Add address to Google Business Profile'),
-            self::FIELD_BUSINESS_DESCRIPTION => __('Add business description to Google Business Profile'),
-            self::FIELD_BUSINESS_CATEGORIES => __('Add business categories to Google Business Profile'),
-            self::FIELD_LOGO => __('Add a logo or main image to Google Business Profile'),
-            self::FIELD_PHOTOS => __('Add photos to Google Business Profile'),
-            self::FIELD_SERVICES => __('Add services to Google Business Profile'),
-            self::FIELD_PRODUCTS => __('Add products to Google Business Profile'),
-            self::FIELD_OPENING_DATE => __('Add opening date to Google Business Profile'),
-            self::FIELD_MENU => __('Add menu to Google Business Profile'),
-            self::FIELD_BOOKING_LINK => __('Add booking link to Google Business Profile'),
-            self::FIELD_ATTRIBUTES => __('Add business attributes to Google Business Profile'),
-            self::FIELD_SOCIAL_LINKS => __('Add social links to Google Business Profile'),
-            default => __('Complete missing Google Business Profile details'),
-        };
+        $name = self::fieldName($field);
+
+        return __('location_seo.actions.profile.complete_specific_fields', ['fields' => $name]);
     }
 
     public static function fieldName(string $field): string
     {
-        return match ($field) {
-            self::FIELD_WEBSITE => __('website'),
-            self::FIELD_PHONE => __('phone number'),
-            self::FIELD_BUSINESS_HOURS => __('business hours'),
-            self::FIELD_ADDRESS => __('address'),
-            self::FIELD_BUSINESS_DESCRIPTION => __('business description'),
-            self::FIELD_BUSINESS_CATEGORIES => __('business categories'),
-            self::FIELD_LOGO => __('logo'),
-            self::FIELD_PHOTOS => __('photos'),
-            self::FIELD_SERVICES => __('services'),
-            self::FIELD_PRODUCTS => __('products'),
-            self::FIELD_OPENING_DATE => __('opening date'),
-            self::FIELD_MENU => __('menu'),
-            self::FIELD_BOOKING_LINK => __('booking link'),
-            self::FIELD_ATTRIBUTES => __('attributes'),
-            self::FIELD_SOCIAL_LINKS => __('social links'),
-            default => __('profile details'),
-        };
+        return __('location_seo.profile_fields.'.$field);
     }
 
     public static function labelIsUgly(string $label): bool
@@ -245,8 +263,9 @@ class ProfileFieldNormalizer
         }
 
         // The safe fallback label itself is not ugly
+        $safeFallback = str(__('location_seo.actions.profile.complete_missing_fields'))->lower()->ascii()->toString();
         if (str_contains($lower, 'complete missing')
-            && ! str_contains($lower, 'complete missing google business profile details')) {
+            && ! str_contains($lower, $safeFallback)) {
             return true;
         }
 

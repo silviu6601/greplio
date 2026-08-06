@@ -881,3 +881,63 @@ Labels are computed at display/export time, not stored. No AI regeneration requi
 ### Google write safety
 
 Zero Google write/publish API calls. Manual-publishing text only.
+
+## 22. Phase 1.6 Generic Localized Profile Action Labels
+
+### Architecture
+
+Three layers separate concerns:
+1. **Canonical field extraction** — `ProfileFieldNormalizer::extractFields()` returns canonical field keys (website, phone, business_hours, etc.)
+2. **Translation keys** — `resources/lang/{locale}/location_seo.php` maps field keys to localized field names and action templates
+3. **Display rendering** — `buildLabel()` combines translated field names with locale-appropriate list separators via `formatTranslatedFieldList()`
+
+### Canonical action keys
+
+Every suggestion has a `recommendedActionKey()`:
+- `location_seo.actions.profile.complete_specific_fields` — concrete fields detected
+- `location_seo.actions.profile.complete_missing_fields` — unknown/uncertain fallback
+- `location_seo.actions.{suggestion_type}` — for non-profile types (google_post, photo, etc.)
+
+### Translation structure
+
+```php
+// resources/lang/en/location_seo.php
+'actions' => [
+    'profile' => [
+        'complete_specific_fields' => 'Add :fields to Google Business Profile',
+        'complete_missing_fields' => 'Complete missing Google Business Profile details',
+    ],
+],
+'profile_fields' => [
+    'website' => 'website',
+    'business_hours' => 'business hours',
+    // ...
+],
+'list' => [
+    'two' => ':first and :second',
+    'many' => ':list, and :last',
+],
+```
+
+Romanian (ro) localization included as proof of concept.
+
+### Localized field-list formatting
+
+`formatTranslatedFieldList()` handles locale-aware list join:
+- EN: "website, phone number, and business hours"
+- RO: "website-ul, numărul de telefon și programul de funcționare"
+
+### Export additions
+
+New CSV/JSON columns:
+- `recommended_action_key` — canonical action key
+- `canonical_profile_fields` — detected field keys
+- `display_locale` — locale used for rendering
+
+### No regeneration needed
+
+Labels are computed at display/export time. No AI regeneration required.
+
+### Google write safety
+
+Zero Google write/publish API calls. Manual-publishing text only.

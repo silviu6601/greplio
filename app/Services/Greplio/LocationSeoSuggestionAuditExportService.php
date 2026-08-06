@@ -47,7 +47,7 @@ class LocationSeoSuggestionAuditExportService
     {
         $handle = fopen("{$dir}/suggestions.csv", 'w');
         $headers = ['id', 'tenant_id', 'location_id', 'location_name', 'suggestion_type', 'priority', 'status',
-            'recommended_action_display', 'title', 'summary', 'why_it_matters_display', 'next_step_display',
+            'recommended_action_key', 'recommended_action_display', 'canonical_profile_fields', 'display_locale', 'title', 'summary', 'why_it_matters_display', 'next_step_display',
             'suggested_timing', 'suggested_post_title', 'suggested_post_text', 'suggested_post_short_text',
             'suggested_article_text_present', 'suggested_photo_brief', 'suggested_alt_text',
             'suggested_keywords', 'suggested_hashtags', 'suggested_local_keywords', 'suggested_cta',
@@ -61,7 +61,11 @@ class LocationSeoSuggestionAuditExportService
             fputcsv($handle, [
                 $s->id, $s->tenant_id, $s->location_id, $s->location?->name,
                 $s->suggestion_type, $s->priority, $s->status,
-                $this->recommendedActionDisplay($s), $s->title, $s->summary,
+                ProfileFieldNormalizer::recommendedActionKey($s),
+                $this->recommendedActionDisplay($s),
+                $this->arr(ProfileFieldNormalizer::canonicalProfileFields($s)),
+                app()->getLocale(),
+                $s->title, $s->summary,
                 $this->whyItMattersDisplay($s), $this->nextStepDisplay($s),
                 $s->suggested_timing, $s->suggested_post_title,
                 $this->truncateText($s->suggested_post_text),
@@ -94,7 +98,10 @@ class LocationSeoSuggestionAuditExportService
             'suggestion_type' => $s->suggestion_type,
             'priority' => $s->priority,
             'status' => $s->status,
+            'recommended_action_key' => ProfileFieldNormalizer::recommendedActionKey($s),
             'recommended_action_display' => $this->recommendedActionDisplay($s),
+            'canonical_profile_fields' => ProfileFieldNormalizer::canonicalProfileFields($s),
+            'display_locale' => app()->getLocale(),
             'why_it_matters_display' => $this->whyItMattersDisplay($s),
             'next_step_display' => $this->nextStepDisplay($s),
             'title' => $s->title,
@@ -394,18 +401,26 @@ class LocationSeoSuggestionAuditExportService
 
         $this->writeGenericCsv("{$dir}/ui-default-queue.csv", $queueItems->values(), [
             'id', 'location_name', 'suggestion_type', 'priority', 'status', 'ai_provider',
-            'recommended_action_display', 'next_step_display', 'generated_at',
+            'recommended_action_key', 'recommended_action_display', 'canonical_profile_fields', 'display_locale',
+            'next_step_display', 'generated_at',
         ], function (LocationSeoSuggestion $s): array {
             return [
                 $s->id, $s->location?->name, $s->suggestion_type, $s->priority, $s->status, $s->ai_provider,
-                $this->recommendedActionDisplay($s), $this->nextStepDisplay($s), $s->generated_at?->toDateTimeString(),
+                ProfileFieldNormalizer::recommendedActionKey($s),
+                $this->recommendedActionDisplay($s),
+                $this->arr(ProfileFieldNormalizer::canonicalProfileFields($s)),
+                app()->getLocale(),
+                $this->nextStepDisplay($s), $s->generated_at?->toDateTimeString(),
             ];
         });
 
         file_put_contents("{$dir}/ui-default-queue.json", json_encode($queueItems->map(fn (LocationSeoSuggestion $s): array => [
             'id' => $s->id,
             'location' => $s->location?->name,
-            'recommended_action' => $this->recommendedActionDisplay($s),
+            'recommended_action_key' => ProfileFieldNormalizer::recommendedActionKey($s),
+            'recommended_action_display' => $this->recommendedActionDisplay($s),
+            'canonical_profile_fields' => ProfileFieldNormalizer::canonicalProfileFields($s),
+            'display_locale' => app()->getLocale(),
             'why_it_matters' => $this->whyItMattersDisplay($s),
             'next_step' => $this->nextStepDisplay($s),
             'type' => $s->suggestion_type,
