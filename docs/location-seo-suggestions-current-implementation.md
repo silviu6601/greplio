@@ -941,3 +941,31 @@ Labels are computed at display/export time. No AI regeneration required.
 ### Google write safety
 
 Zero Google write/publish API calls. Manual-publishing text only.
+
+## 24. Profile Field Presence Guard
+
+### Problem
+
+Greplio was generating false "Add business hours" suggestions for locations (e.g. RoofTop at Exchange Place, Berăria Veche) that actually had business hours in their Google Business Profile. The root cause was in the DataForSEO provider: the `raw_payload` contained hours data at `work_time.work_hours.timetable` (a nested structure with full day-by-day schedule), but the `normalizeProfile` method only looked for `work_hours`, `working_hours`, or `hours` at the item top level — missing the `work_time` key entirely.
+
+### Fix
+
+**1. DataForSEO provider** (`DataForSeoBusinessProfileProvider::normalizeProfile`)
+- Added `'work_time.work_hours'` to the work_hours key list so the nested hours structure is extracted into the `work_hours` column.
+
+**2. Snapshot presence detection** (`LocationSeoSnapshotService`)
+- `hoursArePresent()` checks four sources: direct `work_hours` column, `raw_payload.work_time.work_hours`, `raw_payload.work_hours`, and `raw_payload.popular_times`.
+- `profileFieldPresent()` is a generic helper that checks the profile column, falls back to the Location model, then falls back to `raw_payload` — so any field stored in the raw payload is treated as present.
+
+**3. Queue guard** (`LocationSeoSuggestionQueueService::pickBestForLocation`)
+- Before picking a profile_optimization suggestion for the default queue, each suggestion's `canonical_profile_fields` are cross-referenced with the latest snapshot's `missing_profile_fields`.
+- If any claimed field is no longer missing, the suggestion is excluded from the queue.
+
+### Tests
+
+- `tests/Unit/LocationProfileFieldPresenceTest.php` — 8 tests for `hoursArePresent` and `profileFieldPresent` across various payload structures.
+- `tests/Feature/LocationSeoSuggestionResourceTest::test_queue_excludes_profile_suggestion_when_missing_fields_are_present_in_snapshot` — integration test verifying the queue guard.
+
+### No Google writes
+
+Zero Google write/publish API calls.

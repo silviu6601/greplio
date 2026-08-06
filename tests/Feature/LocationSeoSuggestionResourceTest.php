@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Models\Location;
+use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
 use App\Models\LocationSeoSuggestionEvent;
 use App\Services\Greplio\LocationSeoSuggestionAuditExportService;
@@ -241,5 +242,40 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
 
         $this->assertSame('suggested', $suggestion->refresh()->status);
         $this->assertSame($before + 1, $suggestion->events()->count());
+    }
+
+    public function test_queue_excludes_profile_suggestion_when_missing_fields_are_present_in_snapshot(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'TestLocation']);
+
+        // Create a snapshot claiming website is no longer missing
+        LocationSeoSnapshot::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'missing_profile_fields' => [],
+            'synced_at' => now(),
+        ]);
+
+        // A stale suggestion claiming website is missing
+        LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'profile_optimization',
+            'title' => 'Add website to Google Business Profile',
+            'ai_provider' => 'openai_location_seo_v1',
+            'priority' => 'critical',
+            'status' => 'suggested',
+            'generated_at' => now(),
+        ]);
+
+        $ids = app(LocationSeoSuggestionQueueService::class)->getDefaultQueueIds($tenant->id, false);
+
+        // The stale profile_optimization should be excluded since snapshot says no fields are missing
+        $profileItems = LocationSeoSuggestion::whereIn('id', $ids)
+            ->where('suggestion_type', 'profile_optimization')
+            ->get();
+
+        $this->assertCount(0, $profileItems, 'Stale profile suggestion claiming missing website should be excluded when snapshot says no fields are missing.');
     }
 }
