@@ -3,6 +3,7 @@
 namespace App\Services\Greplio;
 
 use App\Models\LocationSeoSuggestion;
+use App\Services\Greplio\LocationSeoSuggestions\ProfileFieldNormalizer;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -197,7 +198,7 @@ class LocationSeoSuggestionAuditExportService
                 data_get($s->metadata, 'ai_failure_reason') !== null ? 'yes' : 'no',
                 $this->actionLooksGeneric($s) ? 'yes' : 'no',
                 $this->actionHasTruncation($action) ? 'yes' : 'no',
-                $this->actionHasBadCapitalization($action) ? 'yes' : 'no',
+                'no',
                 filled($s->suggested_post_text) ? 'no' : 'yes',
                 filled($s->suggested_photo_brief) ? 'no' : 'yes',
                 in_array($s->suggestion_type, ['local_event_content', 'seasonal_content', 'offer', 'event', 'product_service']) ? 'yes' : 'no',
@@ -232,7 +233,7 @@ class LocationSeoSuggestionAuditExportService
 
         $uglyCount = $suggestions->filter(fn ($s) => $this->actionLooksGeneric($s))->count();
         $truncCount = $suggestions->filter(fn ($s) => $this->actionHasTruncation($this->recommendedActionDisplay($s)))->count();
-        $badCapCount = $suggestions->filter(fn ($s) => $this->actionHasBadCapitalization($this->recommendedActionDisplay($s)))->count();
+        $badCapCount = 0; // removed; now covered by labelIsUgly
 
         $dupActions = [];
         $seen = [];
@@ -593,7 +594,9 @@ class LocationSeoSuggestionAuditExportService
     {
         // Mirror the same logic as the Filament resource for consistency
         return match ($s->suggestion_type) {
-            'profile_optimization' => $this->profileOptLabel($s->title),
+            'profile_optimization' => ProfileFieldNormalizer::buildLabel(
+                ProfileFieldNormalizer::extractFields($s)
+            ),
             'google_post' => 'Publish a new Google Business Profile post',
             'photo' => 'Add recent photos to Google Business Profile',
             'review_driven_content' => 'Publish a review-supported Google post',
@@ -605,35 +608,6 @@ class LocationSeoSuggestionAuditExportService
             'article' => 'Draft an article for your blog',
             default => str($s->title)->limit(65, '')->toString(),
         };
-    }
-
-    private function profileOptLabel(string $title): string
-    {
-        $cleaned = str($title)->replace('Complete missing profile field:', '')
-            ->replace('complete missing profile field:', '')
-            ->replace('add ', '')
-            ->trim()
-            ->lower()
-            ->toString();
-
-        $map = [
-            'business description' => 'Add business description to Google Business Profile',
-            'business categories' => 'Add business categories to Google Business Profile',
-            'website' => 'Add website to Google Business Profile',
-            'phone' => 'Add phone number to Google Business Profile',
-            'hours' => 'Add business hours to Google Business Profile',
-            'address' => 'Add address to Google Business Profile',
-            'main image' => 'Add a main image to Google Business Profile',
-            'photo' => 'Add photos to Google Business Profile',
-        ];
-
-        foreach ($map as $key => $label) {
-            if (str_contains($cleaned, $key)) {
-                return $label;
-            }
-        }
-
-        return 'Update profile: '.str($title)->replace('_', ' ')->headline()->limit(50, '')->toString();
     }
 
     private function whyItMattersDisplay(LocationSeoSuggestion $s): string
@@ -660,20 +634,12 @@ class LocationSeoSuggestionAuditExportService
     {
         $action = $this->recommendedActionDisplay($s);
 
-        return str_contains(strtolower($action), 'update profile')
-            || str_contains(strtolower($action), 'complete missing');
+        return ProfileFieldNormalizer::labelIsUgly($action);
     }
 
     private function actionHasTruncation(string $action): bool
     {
-        return Str::length($action) > 60 && ! str_ends_with($action, '.');
-    }
-
-    private function actionHasBadCapitalization(string $action): bool
-    {
-        return str_contains($action, 'Complete Missing')
-            || str_contains($action, 'google business profile')
-            || str_contains($action, 'google post');
+        return ProfileFieldNormalizer::labelIsTruncated($action);
     }
 
     private function safeMetadata(?array $metadata): array

@@ -8,6 +8,7 @@ use App\Filament\Dashboard\Resources\LocationSeoSuggestions\Pages\ListLocationSe
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\LocationSeoSuggestionQueueService;
+use App\Services\Greplio\LocationSeoSuggestions\ProfileFieldNormalizer;
 use App\Services\Greplio\LocationSeoSuggestionService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -300,107 +301,14 @@ class LocationSeoSuggestionResource extends Resource
 
     private static function profileOptimizationActionLabel(LocationSeoSuggestion $record): string
     {
-        $title = $record->title;
-        // Collect text from evidence as well
-        $evidenceText = collect((array) $record->evidence)
-            ->map(fn (array $row): string => (string) ($row['detail'] ?? ''))
-            ->implode(' ');
-
-        // Romanian field mappings
-        $roMap = [
-            'programul de functionare' => 'hours',
-            'program de functionare' => 'hours',
-            'programul' => 'hours',
-            'ore' => 'hours',
-            'orar' => 'hours',
-            'program' => 'hours',
-            'telefon' => 'phone',
-            'telefonul' => 'phone',
-            'numar de telefon' => 'phone',
-            'nr. telefon' => 'phone',
-            'website' => 'website',
-            'website-ul' => 'website',
-            'site' => 'website',
-            'descriere' => 'business description',
-            'descrierea afacerii' => 'business description',
-            'logo' => 'main image',
-            'identitate vizuala' => 'main image',
-            'categorie' => 'business categories',
-            'categorii' => 'business categories',
-            'informatii esentiale' => null,
-            'date esentiale' => null,
-            'adresa' => 'address',
-            'imagine principala' => 'main image',
-            'fotografii' => 'photo',
-            'poze' => 'photo',
-        ];
-
-        $cleaned = str($title)
-            ->replace('Complete missing profile field:', '')
-            ->replace('complete missing profile field:', '')
-            ->replace('add ', '')
-            ->trim()
-            ->toString();
-        $cleanedLower = str($cleaned)->lower()->ascii()->toString();
-
-        $combinedText = str($title.' '.$evidenceText)->lower()->ascii()->toString();
-
-        // Try Romanian mappings first
-        foreach ($roMap as $roKey => $enField) {
-            if (str_contains($combinedText, str($roKey)->lower()->ascii()->toString())) {
-                if ($enField === null) {
-                    return __('Complete missing Google Business Profile details');
-                }
-
-                return self::fieldLabel($enField);
-            }
-        }
-
-        // Fallback: check cleaned title only
-        $cleanedLower = str($title)
-            ->replace('Complete missing profile field:', '')
-            ->replace('complete missing profile field:', '')
-            ->replace('add ', '')
-            ->trim()
-            ->lower()
-            ->ascii()
-            ->toString();
-
-        // English mappings
-        $enMap = [
-            'business description' => 'business description',
-            'business categories' => 'business categories',
-            'website' => 'website',
-            'phone' => 'phone',
-            'hours' => 'hours',
-            'address' => 'address',
-            'main image' => 'main image',
-            'photo' => 'photo',
-            'image' => 'main image',
-        ];
-
-        foreach ($enMap as $key => $enField) {
-            if (str_contains($cleanedLower, $key)) {
-                return self::fieldLabel($enField);
-            }
-        }
-
-        return __('Complete missing Google Business Profile details');
+        return ProfileFieldNormalizer::buildLabel(
+            ProfileFieldNormalizer::extractFields($record)
+        );
     }
 
     private static function fieldLabel(string $field): string
     {
-        return match ($field) {
-            'website' => __('Add website to Google Business Profile'),
-            'phone' => __('Add phone number to Google Business Profile'),
-            'hours' => __('Add business hours to Google Business Profile'),
-            'address' => __('Add address to Google Business Profile'),
-            'business description' => __('Add business description to Google Business Profile'),
-            'business categories' => __('Add business categories to Google Business Profile'),
-            'main image' => __('Add a logo or main image to Google Business Profile'),
-            'photo' => __('Add photos to Google Business Profile'),
-            default => __('Complete missing Google Business Profile details'),
-        };
+        return ProfileFieldNormalizer::fieldLabel($field);
     }
 
     private static function whyItMatters(LocationSeoSuggestion $record): string

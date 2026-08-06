@@ -3,6 +3,7 @@
 namespace App\Services\Greplio;
 
 use App\Models\LocationSeoSuggestion;
+use App\Services\Greplio\LocationSeoSuggestions\ProfileFieldNormalizer;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -204,23 +205,20 @@ class LocationSeoSuggestionQueueService
         $seen = [];
 
         foreach ($suggestions as $s) {
-            $title = str($s->title)->lower()->ascii()->toString();
-            $evidence = (array) ($s->evidence ?? []);
+            $fields = ProfileFieldNormalizer::extractFields($s);
 
-            foreach ($evidence as $row) {
-                $detail = str((string) ($row['detail'] ?? ''))->lower()->ascii()->toString();
-                foreach (self::fieldPatterns() as $field => $patterns) {
-                    if (! isset($seen[$field]) && $this->matchesAny($detail, $patterns)) {
-                        $detected[] = $field;
-                        $seen[$field] = true;
-                    }
-                }
-            }
+            foreach ($fields as $field) {
+                // Map normalizer field names to queue service names
+                $mapped = match ($field) {
+                    'business_hours' => 'hours',
+                    'logo' => 'main image',
+                    'photos' => 'photo',
+                    default => $field,
+                };
 
-            foreach (self::fieldPatterns() as $field => $patterns) {
-                if (! isset($seen[$field]) && $this->matchesAny($title, $patterns)) {
-                    $detected[] = $field;
-                    $seen[$field] = true;
+                if (! isset($seen[$mapped])) {
+                    $detected[] = $mapped;
+                    $seen[$mapped] = true;
                 }
             }
         }
@@ -264,31 +262,25 @@ class LocationSeoSuggestionQueueService
 
     public static function fieldLabel(string $field): string
     {
-        return match ($field) {
-            'website' => __('Add website to Google Business Profile'),
-            'phone' => __('Add phone number to Google Business Profile'),
-            'hours' => __('Add business hours to Google Business Profile'),
-            'address' => __('Add address to Google Business Profile'),
-            'business description' => __('Add business description to Google Business Profile'),
-            'business categories' => __('Add business categories to Google Business Profile'),
-            'main image' => __('Add a logo or main image to Google Business Profile'),
-            'photo' => __('Add photos to Google Business Profile'),
-            default => __('Complete missing Google Business Profile details'),
-        };
+        return ProfileFieldNormalizer::fieldLabel(
+            match ($field) {
+                'hours' => 'business_hours',
+                'main image' => 'logo',
+                'photo' => 'photos',
+                default => $field,
+            }
+        );
     }
 
     public static function fieldName(string $field): string
     {
-        return match ($field) {
-            'website' => __('website'),
-            'phone' => __('phone number'),
-            'hours' => __('business hours'),
-            'address' => __('address'),
-            'business description' => __('business description'),
-            'business categories' => __('business categories'),
-            'main image' => __('logo'),
-            'photo' => __('photos'),
-            default => __('profile details'),
-        };
+        return ProfileFieldNormalizer::fieldName(
+            match ($field) {
+                'hours' => 'business_hours',
+                'main image' => 'logo',
+                'photo' => 'photos',
+                default => $field,
+            }
+        );
     }
 }

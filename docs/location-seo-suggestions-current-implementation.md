@@ -820,3 +820,64 @@ Small text: "673 total active across all runs"
 ### Google write safety
 
 Zero Google write/publish API calls. Manual-publishing text only.
+
+## 22. Phase 1.6 Generic Profile Label Cleanup
+
+### Problem
+
+Some `profile_optimization` suggestions showed raw AI-generated titles in user-facing labels, for example:
+
+- `Update profile: Completează Datele Esențiale Ale Profilului Google`
+- `Update profile: Completează Programul De Funcționare În Profilul C`
+
+This was not only a Romanian problem — any language could produce raw titles that leaked through when the field-name mapping didn't match.
+
+### Solution
+
+Created a shared `ProfileFieldNormalizer` class that:
+
+1. **Extracts canonical fields** from structured data, evidence, and title (in priority order)
+2. **Matches fields generically** using multilingual token patterns (20+ languages)
+3. **Builds clean display labels** from canonical fields only — never raw titles
+
+### Canonical fields
+
+website, phone, business_hours, address, business_description, business_categories, logo, photos, services, products, opening_date, menu, booking_link, attributes, social_links, other_profile_details.
+
+### Structured data priority
+
+1. `metadata.missing_fields` (structured)
+2. `metadata.profile_missing_fields` (structured)
+3. Evidence rows with source/detail
+4. Title (backup only)
+
+### Label generation rules
+
+- Never show "Update profile:" in final labels.
+- Never show raw generated titles.
+- Never show title-case generated fragments.
+- If uncertain, use generic safe fallback: "Complete missing Google Business Profile details".
+- Multi-field labels combine fields naturally (e.g., "Add website, phone number, and business hours").
+
+### Ugly-label detection
+
+Labels are flagged as ugly if they contain:
+- "Update profile:" prefix
+- "Complete missing profile field:" (non-fallback)
+- Raw multilingual fragments: "completeaz", "programul de functionare", "datele esentiale", "informatiile esentiale", "profilului google"
+
+### Files changed
+
+- `app/Services/Greplio/LocationSeoSuggestions/ProfileFieldNormalizer.php` (new)
+- `app/Services/Greplio/LocationSeoSuggestionAuditExportService.php` — uses normalizer for `recommendedActionDisplay`, `actionLooksGeneric`, `actionHasTruncation`
+- `app/Filament/Dashboard/Resources/LocationSeoSuggestions/LocationSeoSuggestionResource.php` — uses normalizer for `profileOptimizationActionLabel`, `fieldLabel`
+- `app/Services/Greplio/LocationSeoSuggestionQueueService.php` — uses normalizer for `detectMissingFields`, `fieldLabel`, `fieldName`
+- `tests/Unit/ProfileFieldNormalizerTest.php` (new)
+
+### No regeneration needed
+
+Labels are computed at display/export time, not stored. No AI regeneration required.
+
+### Google write safety
+
+Zero Google write/publish API calls. Manual-publishing text only.
