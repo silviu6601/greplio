@@ -212,6 +212,120 @@ class LocationSeoSuggestionService
     /**
      * @return array<string, mixed>
      */
+
+    /**
+     * Generate a single suggestion from a specific event opportunity only.
+     * Does NOT regenerate all location suggestions.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    public function generateFromEventOpportunity(LocationSeoEventOpportunity $eventOpportunity, array $options = []): array
+    {
+        $location = $eventOpportunity->location;
+        if ($location === null) {
+            return ['error' => 'Event opportunity has no associated location.'];
+        }
+
+        $input = $this->safeInput($location);
+
+        $input['events'] = [[
+            'id' => $eventOpportunity->id,
+            'source_type' => $eventOpportunity->source_type,
+            'title' => $eventOpportunity->title,
+            'summary' => $eventOpportunity->summary,
+            'event_date' => $eventOpportunity->event_date?->toDateString(),
+            'source_url' => $eventOpportunity->source_url,
+            'source_domain' => $eventOpportunity->source_domain,
+            'relevance_score' => $eventOpportunity->relevance_score,
+            'confidence_score' => $eventOpportunity->confidence_score,
+        ]];
+
+        $requestedProvider = $this->requestedProvider($options['provider'] ?? null);
+        $resolvedProvider = 'rule_based';
+        $suggestions = [];
+
+        if ($requestedProvider === 'openai' && $this->openAiUnavailableReason() === null) {
+            $resolvedProvider = 'openai_location_seo_v1';
+            try {
+                $suggestions = $this->openAiGenerator->generate($input);
+            } catch (Throwable) {
+                $resolvedProvider = 'rule_based_fallback';
+                $suggestions = $this->ruleBasedGenerator->generate($input);
+            }
+        } else {
+            $suggestions = $this->ruleBasedGenerator->generate($input);
+        }
+
+        if ($options['dry_run'] ?? false) {
+            $sanitized = collect($suggestions)
+                ->map(fn (array $suggestion): ?array => $this->sanitizeSuggestion($suggestion, $input))
+                ->filter();
+
+            return [
+                'generated' => $sanitized->count(),
+                'suggestions' => $sanitized->values()->all(),
+                'provider' => $resolvedProvider,
+            ];
+        }
+
+        $generated = 0;
+        foreach ($suggestions as $suggestion) {
+            $sanitized = $this->sanitizeSuggestion($suggestion, $input);
+            if ($sanitized === null) {
+                continue;
+            }
+
+            $hash = $this->inputHash($location, $sanitized);
+
+            $record = LocationSeoSuggestion::query()->firstOrNew([
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+                'suggestion_type' => $sanitized['suggestion_type'],
+                'input_hash' => $hash,
+            ]);
+
+            $record->fill([
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+                'location_seo_event_opportunity_id' => $eventOpportunity->id,
+                'suggestion_type' => $sanitized['suggestion_type'],
+                'input_hash' => $hash,
+                'priority' => $sanitized['priority'],
+                'status' => 'suggested',
+                'title' => $sanitized['title'],
+                'summary' => $sanitized['summary'],
+                'source_event_title' => $sanitized['source_event_title'] ?? $eventOpportunity->title,
+                'source_event_date' => $sanitized['source_event_date'] ?? $eventOpportunity->event_date?->toDateString(),
+                'source_domain' => $sanitized['source_domain'] ?? $eventOpportunity->source_domain,
+                'seo_score' => $sanitized['seo_score'] ?? null,
+                'seo_notes' => $sanitized['seo_notes'] ?? null,
+                'compliance_warnings' => $sanitized['compliance_warnings'] ?? null,
+                'evidence' => $sanitized['evidence'] ?? [],
+                'ai_provider' => $resolvedProvider,
+                'ai_model' => str_starts_with($resolvedProvider, 'openai') ? $this->openAiGenerator->model() : null,
+                'generated_at' => now(),
+                'metadata' => [
+                    'disclaimer' => self::DISCLAIMER,
+                    'generation_trigger' => 'single_event_opportunity',
+                    'event_opportunity_id' => $eventOpportunity->id,
+                ],
+            ])->save();
+
+            $generated++;
+        }
+
+        if ($generated > 0) {
+            $eventOpportunity->update(['status' => 'suggested']);
+        }
+
+        return [
+            'generated' => $generated,
+            'provider' => $resolvedProvider,
+            'event_opportunity_id' => $eventOpportunity->id,
+        ];
+    }
+
     public function diagnostics(?string $requestedProvider = null): array
     {
         $requestedProvider = $this->requestedProvider($requestedProvider);

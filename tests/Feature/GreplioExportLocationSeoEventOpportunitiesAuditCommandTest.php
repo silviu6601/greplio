@@ -6,6 +6,7 @@ use App\Models\Location;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Tenant;
+use App\Services\Greplio\LocationSeoEventOpportunityQualityService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use ZipArchive;
@@ -260,6 +261,44 @@ class GreplioExportLocationSeoEventOpportunitiesAuditCommandTest extends TestCas
         $this->assertStringNotContainsString('password', strtolower($json));
         $this->assertStringNotContainsString('api_key', strtolower($json));
         $this->assertStringNotContainsString('secret', strtolower($json));
+    }
+
+    public function test_csv_includes_quality_and_actionability_columns(): void
+    {
+        LocationSeoEventOpportunity::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'location_id' => $this->location->id,
+            'source_type' => 'local_event_search',
+            'title' => 'Events Calendar 2026',
+            'source_url' => 'https://example.com/events',
+            'source_domain' => 'example.com',
+            'event_date' => null,
+            'confidence_score' => 45,
+            'relevance_score' => 70,
+            'status' => 'discovered',
+        ]);
+
+        $qualityService = app(LocationSeoEventOpportunityQualityService::class);
+        $opportunity = LocationSeoEventOpportunity::first();
+        $qualityService->classifyAndSave($opportunity);
+
+        $this->artisan('greplio:export-location-seo-event-opportunities-audit', [
+            '--tenant' => $this->tenant->id,
+        ])->assertSuccessful();
+
+        $files = glob(storage_path('app/greplio/exports/location-seo-event-opportunities-audit-*.zip'));
+        $zip = new ZipArchive;
+        $zip->open($files[0]);
+
+        $csv = $zip->getFromName('event-opportunities.csv');
+        $this->assertStringContainsString('opportunity_kind', $csv);
+        $this->assertStringContainsString('actionability', $csv);
+        $this->assertStringContainsString('quality_score', $csv);
+        $this->assertStringContainsString('verification_required', $csv);
+        $this->assertStringContainsString('generate_action_allowed', $csv);
+        $this->assertStringContainsString('event_directory', $csv);
+
+        $zip->close();
     }
 
     protected function tearDown(): void

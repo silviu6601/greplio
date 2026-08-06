@@ -49,6 +49,9 @@ class LocationSeoEventOpportunityAuditExportService
         fputcsv($handle, [
             'id', 'tenant_id', 'location_id', 'location_name', 'source_type',
             'title', 'summary', 'source_url', 'source_domain',
+            'opportunity_kind', 'actionability', 'quality_score', 'actionability_score',
+            'verification_required', 'quality_flags',
+            'generate_action_allowed', 'generate_action_blocked_reason',
             'event_date', 'start_date', 'end_date', 'city', 'state', 'country',
             'category_match', 'relevance_score', 'confidence_score', 'status',
             'generated_suggestion_ids', 'generated_suggestion_count',
@@ -57,11 +60,18 @@ class LocationSeoEventOpportunityAuditExportService
         ]);
 
         foreach ($opportunities as $o) {
+            $qualityService = app(LocationSeoEventOpportunityQualityService::class);
             $suggestionIds = $o->suggestions->pluck('id')->implode(';');
             fputcsv($handle, [
                 $o->id, $o->tenant_id, $o->location_id, $o->location?->name,
                 $o->source_type, $o->title, $o->summary,
                 $o->source_url, $o->source_domain,
+                $o->opportunity_kind, $o->actionability,
+                $o->quality_score, $o->actionability_score,
+                $o->verification_required ? 'yes' : 'no',
+                $this->arr($o->quality_flags),
+                $qualityService->generateActionAllowed($o) ? 'yes' : 'no',
+                $qualityService->generateActionBlockedReason($o) ?? '',
                 $o->event_date?->toDateString(), $o->start_date?->toDateString(), $o->end_date?->toDateString(),
                 $o->city, $o->state, $o->country,
                 $this->arr($o->category_match),

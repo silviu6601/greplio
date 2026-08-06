@@ -15,6 +15,12 @@ class LocationSeoEventOpportunity extends Model
 
     protected $fillable = [
         'tenant_id',
+        'opportunity_kind',
+        'actionability',
+        'quality_flags',
+        'quality_score',
+        'actionability_score',
+        'verification_required',
         'location_id',
         'source_type',
         'title',
@@ -38,6 +44,10 @@ class LocationSeoEventOpportunity extends Model
     protected $attributes = [
         'status' => 'discovered',
         'relevance_score' => 0,
+        'quality_score' => 0,
+        'actionability_score' => 0,
+        'verification_required' => false,
+        'opportunity_kind' => null,
         'confidence_score' => 0,
     ];
 
@@ -50,6 +60,10 @@ class LocationSeoEventOpportunity extends Model
             'category_match' => 'array',
             'relevance_score' => 'integer',
             'confidence_score' => 'integer',
+            'quality_flags' => 'array',
+            'quality_score' => 'integer',
+            'actionability_score' => 'integer',
+            'verification_required' => 'boolean',
             'discovered_at' => 'datetime',
             'metadata' => 'array',
         ];
