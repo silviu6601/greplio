@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Models\LocationInitialSetupSyncRun;
 use App\Services\Greplio\LocationInitialSetupSyncService;
 use App\Services\Greplio\LocationSetupReadinessService;
 use Filament\Actions\Action;
@@ -59,6 +60,22 @@ class ViewLocation extends ViewRecord
                         ->{$result['started'] ? 'success' : 'danger'}()
                         ->send();
                 })
+                ->modalCancelActionLabel(__('Close')),
+
+            Action::make('syncHistory')
+                ->label(__('Setup sync history'))
+                ->icon(Heroicon::OutlinedClock)
+                ->color('gray')
+                ->modalHeading(fn (): string => __('Setup sync history'))
+                ->modalContent(function (): View {
+                    $runs = LocationInitialSetupSyncRun::where('location_id', $this->record->id)
+                        ->latest()
+                        ->limit(10)
+                        ->get();
+
+                    return view('filament.dashboard.locations.sync-history', ['runs' => $runs]);
+                })
+                ->modalSubmitAction(false)
                 ->modalCancelActionLabel(__('Close')),
 
             EditAction::make()

@@ -5,6 +5,7 @@ namespace App\Services\Greplio;
 use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
 use App\Jobs\Greplio\DataForSeoReviewSyncJob;
 use App\Models\Location;
+use App\Models\LocationInitialSetupSyncRun;
 use Illuminate\Support\Facades\Cache;
 
 class LocationInitialSetupSyncService
@@ -51,11 +52,13 @@ class LocationInitialSetupSyncService
         ];
     }
 
-    public function dispatch(Location $location): array
+    public function dispatch(Location $location, string $triggerSource = 'manual'): array
     {
         $plan = $this->plan($location);
 
         if (! $plan['can_start']) {
+            $this->recordRun($location, 'blocked', $triggerSource, 0, 0, 0, $plan['blocking_issues']);
+
             return [
                 'started' => false,
                 'dispatched' => 0,
@@ -92,6 +95,8 @@ class LocationInitialSetupSyncService
             }
         }
 
+        $this->recordRun($location, 'dispatched', $triggerSource, $dispatched, 6, $dupSkipped);
+
         return [
             'started' => true,
             'dispatched' => $dispatched,
@@ -102,6 +107,26 @@ class LocationInitialSetupSyncService
                 ? 'Review sync and business profile sync jobs dispatched. Other steps run automatically after sync completes.'
                 : 'No Google identity — review and profile sync skipped.',
         ];
+    }
+
+    private function recordRun(Location $location, string $status, string $triggerSource, int $dispatched, int $skipped, int $dupSkipped, array $blockingIssues = [], ?string $warning = null): void
+    {
+        try {
+            LocationInitialSetupSyncRun::create([
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+                'trigger_source' => $triggerSource,
+                'status' => $status,
+                'dry_run' => false,
+                'dispatched_count' => $dispatched,
+                'skipped_count' => $skipped,
+                'duplicate_skipped_count' => $dupSkipped,
+                'blocking_issues' => $blockingIssues,
+                'warnings' => $warning ? [$warning] : null,
+            ]);
+        } catch (\Throwable) {
+            // Logging failure must not break location creation
+        }
     }
 
     private function step(string $key, string $label, bool $ready, string $readyReason, string $skipReason): array

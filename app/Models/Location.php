@@ -62,7 +62,7 @@ class Location extends Model
                     return;
                 }
                 dispatch(function () use ($location) {
-                    app(LocationInitialSetupSyncService::class)->dispatch($location);
+                    app(LocationInitialSetupSyncService::class)->dispatch($location, 'auto_location_created');
                 });
             });
             app(LocationDeletionCleanupService::class)->cleanup($location);

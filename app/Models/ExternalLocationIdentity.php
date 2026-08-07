@@ -51,7 +51,7 @@ class ExternalLocationIdentity extends Model
                 dispatch(function () use ($identity) {
                     $location = Location::find($identity->location_id);
                     if ($location) {
-                        app(LocationInitialSetupSyncService::class)->dispatch($location);
+                        app(LocationInitialSetupSyncService::class)->dispatch($location, 'auto_identity_created');
                     }
                 });
             });
