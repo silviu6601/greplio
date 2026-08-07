@@ -14,7 +14,7 @@
         </span>
         <div>
             <p class="text-lg font-semibold tabular-nums text-amber-800 dark:text-amber-400">{{ $needsSourceCheck ?? 0 }}</p>
-            <p class="text-xs text-amber-600 dark:text-amber-500">{{ __('Needs source check') }}</p>
+            <p class="text-xs text-amber-600 dark:text-amber-500">{{ __('Needs source check') }} ({{ $defaultVisibleTotal ?? $needsSourceCheck ?? 0 }})</p>
         </div>
     </div>
     <div class="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 dark:border-blue-500/20 dark:bg-blue-500/10">
@@ -45,6 +45,6 @@
         </div>
     </div>
 </div>
-<p class="mt-1 text-xs text-gray-400 dark:text-gray-500">
-    {{ __('Showing :count drafts. Review, copy, and publish manually — Greplio never auto-publishes.', ['count' => $showing ?? 0]) }}
-</p>
+    <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">
+        {{ __('Showing the best :count drafts out of :total. Use filters to view all.', ['count' => $showing ?? 0, 'total' => $defaultVisibleTotal ?? $showing ?? 0]) }}
+    </p>

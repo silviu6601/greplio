@@ -15,6 +15,8 @@ use Illuminate\Support\Str;
  */
 class LocationSeoEventDraftQueueService
 {
+    private const DEFAULT_QUEUE_CAP = 25;
+
     public const QUEUE_BUCKET_DRAFT_READY = 'draft_ready';
 
     public const QUEUE_BUCKET_NEEDS_SOURCE_CHECK = 'needs_source_check';
@@ -22,6 +24,116 @@ class LocationSeoEventDraftQueueService
     public const QUEUE_BUCKET_CAN_GENERATE = 'can_generate';
 
     public const QUEUE_BUCKET_HIDDEN = 'hidden';
+
+    /**
+     * Get default queue IDs for the table's default filter (lightweight, capped).
+     *
+     * Returns at most DEFAULT_QUEUE_CAP IDs using query-scoped selection.
+     * Does NOT load full models or eager relations.
+     */
+    public function getDefaultQueueIds(int $tenantId): array
+    {
+        $draftReadyIds = $this->baseIdQuery($tenantId)
+            ->whereIn('owner_action_v2', ['ready_to_draft', 'review_existing_draft'])
+            ->whereHas('suggestions')
+            ->where(function (Builder $q): void {
+                $q->where('event_record_type', '!=', 'event_source_page')
+                    ->orWhereNull('event_record_type');
+            })
+            ->orderByDesc('business_fit_score')
+            ->limit(self::DEFAULT_QUEUE_CAP)
+            ->pluck('id')
+            ->toArray();
+
+        $remaining = self::DEFAULT_QUEUE_CAP - count($draftReadyIds);
+
+        $needsSourceCheckIds = [];
+        if ($remaining > 0) {
+            $needsSourceCheckIds = $this->baseIdQuery($tenantId)
+                ->where('owner_action_v2', 'source_draft_needs_verification')
+                ->whereHas('suggestions')
+                ->orderByDesc('business_fit_score')
+                ->limit($remaining)
+                ->pluck('id')
+                ->toArray();
+        }
+
+        $ids = array_merge($draftReadyIds, $needsSourceCheckIds);
+
+        if ($ids === []) {
+            return $this->baseIdQuery($tenantId)
+                ->where(function (Builder $q): void {
+                    $q->where('owner_action_v2', 'ready_to_draft')
+                        ->orWhere(function (Builder $q2): void {
+                            $q2->where('owner_action_v2', 'review_existing_draft')
+                                ->whereIn('event_record_type', ['specific_event', 'seasonal_prompt']);
+                        });
+                })
+                ->whereDoesntHave('suggestions')
+                ->orderByDesc('business_fit_score')
+                ->limit(self::DEFAULT_QUEUE_CAP)
+                ->pluck('id')
+                ->toArray();
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Lightweight ID-only queries for filter closures (no eager loading).
+     */
+    public function idsForDraftReady(int $tenantId, int $cap = 200): array
+    {
+        return $this->baseIdQuery($tenantId)
+            ->whereIn('owner_action_v2', ['ready_to_draft', 'review_existing_draft'])
+            ->whereHas('suggestions')
+            ->where(function (Builder $q): void {
+                $q->where('event_record_type', '!=', 'event_source_page')
+                    ->orWhereNull('event_record_type');
+            })
+            ->orderByDesc('business_fit_score')
+            ->limit($cap)
+            ->pluck('id')
+            ->toArray();
+    }
+
+    public function idsForNeedsSourceCheck(int $tenantId, int $cap = 200): array
+    {
+        return $this->baseIdQuery($tenantId)
+            ->where('owner_action_v2', 'source_draft_needs_verification')
+            ->whereHas('suggestions')
+            ->orderByDesc('business_fit_score')
+            ->limit($cap)
+            ->pluck('id')
+            ->toArray();
+    }
+
+    public function idsForCanGenerate(int $tenantId, int $cap = 200): array
+    {
+        return $this->baseIdQuery($tenantId)
+            ->where(function (Builder $q): void {
+                $q->where('owner_action_v2', 'ready_to_draft')
+                    ->orWhere(function (Builder $q2): void {
+                        $q2->where('owner_action_v2', 'review_existing_draft')
+                            ->whereIn('event_record_type', ['specific_event', 'seasonal_prompt']);
+                    });
+            })
+            ->whereDoesntHave('suggestions')
+            ->orderByDesc('business_fit_score')
+            ->limit($cap)
+            ->pluck('id')
+            ->toArray();
+    }
+
+    public function idsForHidden(int $tenantId, int $cap = 200): array
+    {
+        return $this->baseIdQuery($tenantId)
+            ->whereIn('owner_action_v2', ['skip', 'historical'])
+            ->orderByDesc('business_fit_score')
+            ->limit($cap)
+            ->pluck('id')
+            ->toArray();
+    }
 
     /**
      * Get the V2 default queue — drafts the user should see first.
@@ -112,11 +224,14 @@ class LocationSeoEventDraftQueueService
     }
 
     /**
-     * Get default queue IDs for the table filter.
+     * Base query scoped to just the ID column (no eager loading, fast).
      */
-    public function getDefaultQueueIds(int $tenantId): array
+    private function baseIdQuery(int $tenantId): Builder
     {
-        return $this->getDefaultQueue($tenantId)->pluck('id')->toArray();
+        return LocationSeoEventOpportunity::query()
+            ->where('tenant_id', $tenantId)
+            ->where('is_duplicate_canonical', true)
+            ->select('id');
     }
 
     /**
@@ -167,7 +282,9 @@ class LocationSeoEventDraftQueueService
             'needs_source_check' => $needsSourceCheck,
             'can_generate' => $canGenerate,
             'hidden' => $hidden,
-            'default_visible' => $defaultVisible,
+            'default_visible' => min($defaultVisible, self::DEFAULT_QUEUE_CAP),
+            'default_visible_total' => $defaultVisible,
+            'default_queue_cap' => self::DEFAULT_QUEUE_CAP,
         ];
     }
 

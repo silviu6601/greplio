@@ -33,6 +33,7 @@ class EventOpportunityQueueSummary extends Widget
             'canGenerate' => $summary['can_generate'],
             'hidden' => $summary['hidden'],
             'showing' => $summary['default_visible'],
+            'defaultVisibleTotal' => $summary['default_visible_total'],
         ];
     }
 

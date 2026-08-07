@@ -146,7 +146,7 @@ class LocationSeoEventOpportunityResource extends Resource
                             return $query->whereRaw('1 = 0');
                         }
 
-                        $ids = app(LocationSeoEventDraftQueueService::class)->getDraftReady($tenantId)->pluck('id')->toArray();
+                        $ids = app(LocationSeoEventDraftQueueService::class)->idsForDraftReady($tenantId);
                         if ($ids === []) {
                             return $query->whereRaw('1 = 0');
                         }
@@ -164,7 +164,7 @@ class LocationSeoEventOpportunityResource extends Resource
                             return $query->whereRaw('1 = 0');
                         }
 
-                        $ids = app(LocationSeoEventDraftQueueService::class)->getNeedsSourceCheck($tenantId)->pluck('id')->toArray();
+                        $ids = app(LocationSeoEventDraftQueueService::class)->idsForNeedsSourceCheck($tenantId);
                         if ($ids === []) {
                             return $query->whereRaw('1 = 0');
                         }
@@ -182,7 +182,7 @@ class LocationSeoEventOpportunityResource extends Resource
                             return $query->whereRaw('1 = 0');
                         }
 
-                        $ids = app(LocationSeoEventDraftQueueService::class)->getCanGenerate($tenantId)->pluck('id')->toArray();
+                        $ids = app(LocationSeoEventDraftQueueService::class)->idsForCanGenerate($tenantId);
                         if ($ids === []) {
                             return $query->whereRaw('1 = 0');
                         }
@@ -200,7 +200,7 @@ class LocationSeoEventOpportunityResource extends Resource
                             return $query->whereRaw('1 = 0');
                         }
 
-                        $ids = app(LocationSeoEventDraftQueueService::class)->getHidden($tenantId)->pluck('id')->toArray();
+                        $ids = app(LocationSeoEventDraftQueueService::class)->idsForHidden($tenantId);
                         if ($ids === []) {
                             return $query->whereRaw('1 = 0');
                         }
