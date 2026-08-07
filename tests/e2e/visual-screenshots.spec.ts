@@ -1,6 +1,7 @@
 import { test } from '@playwright/test';
 import { authenticate } from './helpers/auth.js';
 import { saveScreenshot } from './helpers/screenshot.js';
+import { originFromBaseURL } from './helpers/paths.js';
 
 const TENANT_UUID = process.env.PLAYWRIGHT_TENANT_UUID || '49d2c5a6-157a-406a-a547-84cc376fd2c8';
 
@@ -47,9 +48,10 @@ test.describe('Visual screenshots', () => {
       }
 
       const page = await authenticate(browser, baseURL!);
-      const url = `${baseURL}${pagePath}`;
+      const origin = originFromBaseURL(baseURL!);
+      const url = `${origin}${pagePath}`;
 
-      await page.goto(url, { waitUntil: 'networkidle' });
+      await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
 
       await page.waitForTimeout(3000);
 

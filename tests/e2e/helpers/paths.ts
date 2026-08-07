@@ -24,3 +24,12 @@ export function runScreenshotDir(): string {
   const dir = path.join(screenshotDir(), stamp);
   return dir;
 }
+
+export function originFromBaseURL(baseURL: string): string {
+  try {
+    const parsed = new URL(baseURL);
+    return parsed.origin;
+  } catch {
+    return baseURL.replace(/\/+$/, '');
+  }
+}

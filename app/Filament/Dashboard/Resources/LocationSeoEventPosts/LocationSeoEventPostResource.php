@@ -57,13 +57,13 @@ class LocationSeoEventPostResource extends Resource
                 TextColumn::make('fit_badge')
                     ->label(__('Fit'))
                     ->badge()
-                    ->state(function (LocationSeoEventOpportunity $record): string {
-                        $draft = $record->eventPostDraft;
+                    ->state(function (LocationSeoEventOpportunity $r): string {
+                        $draft = $r->eventPostDraft;
                         if ($draft && ($draft->metadata['applicability'] ?? null)) {
                             return $draft->metadata['applicability'];
                         }
 
-                        return $this->rawFitState($record);
+                        return self::rawFitState($r);
                     })
                     ->formatStateUsing(fn (string $s): string => match ($s) {
                         'good_fit' => __('Good fit'),
@@ -130,6 +130,7 @@ class LocationSeoEventPostResource extends Resource
                     }),
             ])
             ->defaultSort('business_fit_score', 'desc')
+            ->defaultPaginationPageOption(25)
             ->actions([
                 Action::make('view')
                     ->label(__('View draft'))
@@ -181,8 +182,40 @@ class LocationSeoEventPostResource extends Resource
     {
         return parent::getEloquentQuery()
             ->where('is_duplicate_canonical', true)
+            ->whereNotIn('owner_action_v2', ['skip', 'historical'])
             ->with(['location', 'eventPostDraft'])
             ->tap(fn (Builder $q): Builder => LocationScopedDashboardResource::scope($q));
+    }
+
+    /**
+     * @return int[]
+     */
+    public static function summaryCounts(): array
+    {
+        $tenantId = Filament::getTenant()?->id;
+        if (! $tenantId) {
+            return ['draft_ready' => 0, 'needs_review' => 0, 'not_suitable' => 0, 'showing' => 0];
+        }
+
+        $base = LocationSeoEventOpportunity::query()
+            ->where('tenant_id', $tenantId)
+            ->where('is_duplicate_canonical', true)
+            ->whereNotIn('owner_action_v2', ['skip', 'historical']);
+
+        $draftReady = (clone $base)->whereHas('eventPostDraft', fn ($q) => $q->whereNotNull('suggested_post_text'))->count();
+        $needsReview = (clone $base)->whereHas('eventPostDraft', fn ($q) => $q->whereNull('suggested_post_text'))->count();
+        $notSuitable = LocationSeoEventOpportunity::query()
+            ->where('tenant_id', $tenantId)
+            ->where('is_duplicate_canonical', true)
+            ->whereIn('owner_action_v2', ['skip', 'historical'])
+            ->count();
+
+        return [
+            'draft_ready' => $draftReady,
+            'needs_review' => $needsReview,
+            'not_suitable' => $notSuitable,
+            'showing' => $draftReady + $needsReview,
+        ];
     }
 
     public static function getPages(): array

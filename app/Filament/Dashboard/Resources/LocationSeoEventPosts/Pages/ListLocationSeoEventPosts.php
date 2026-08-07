@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\LocationSeoEventPosts\Pages;
 
 use App\Filament\Dashboard\Resources\LocationSeoEventPosts\LocationSeoEventPostResource;
+use App\Filament\Dashboard\Resources\LocationSeoEventPosts\Widgets\EventPostSummary;
 use Filament\Resources\Pages\ListRecords;
 
 class ListLocationSeoEventPosts extends ListRecords
@@ -16,6 +17,13 @@ class ListLocationSeoEventPosts extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Review SEO post drafts inspired by local events. Greplio never publishes automatically.');
+        return __('Review local event-inspired Google post drafts. Greplio never publishes automatically.');
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            EventPostSummary::class,
+        ];
     }
 }
