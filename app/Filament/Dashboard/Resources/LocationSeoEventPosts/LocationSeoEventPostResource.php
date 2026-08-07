@@ -150,7 +150,9 @@ class LocationSeoEventPostResource extends Resource
                         $value = $data['value'] ?? 'queue';
                         match ($value) {
                             'queue' => $query->whereNotIn('owner_action_v2', ['skip', 'historical'])
-                                ->whereHas('eventPostDraft', fn ($q) => $q->whereIn('metadata->applicability', ['good_fit', 'verify_first'])),
+                                ->where(function ($q) {
+                                    $q->whereHas('eventPostDraft', fn ($q2) => $q2->whereIn('metadata->applicability', ['good_fit', 'verify_first']))->orWhereDoesntHave('eventPostDraft');
+                                }),
                             'good_fit' => $query->whereHas('eventPostDraft', fn ($q) => $q->whereJsonContains('metadata->applicability', 'good_fit')),
                             'verify_first' => $query->whereHas('eventPostDraft', fn ($q) => $q->whereJsonContains('metadata->applicability', 'verify_first')),
                             'dismissed' => $query->where('owner_action_v2', 'skip'),

@@ -4,6 +4,11 @@ namespace App\Filament\Dashboard\Resources\LocationSeoEventPosts\Pages;
 
 use App\Filament\Dashboard\Resources\LocationSeoEventPosts\LocationSeoEventPostResource;
 use App\Filament\Dashboard\Resources\LocationSeoEventPosts\Widgets\EventPostSummary;
+use App\Models\LocationSeoEventOpportunity;
+use App\Services\Greplio\LocationSeoEventPostDraftService;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 
 class ListLocationSeoEventPosts extends ListRecords
@@ -18,6 +23,51 @@ class ListLocationSeoEventPosts extends ListRecords
     public function getSubheading(): ?string
     {
         return __('Review local event-inspired Google post drafts. Greplio never publishes automatically.');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('generateMissing')
+                ->label(__('Generate missing drafts'))
+                ->color('gray')
+                ->requiresConfirmation()
+                ->modalDescription(__('This will generate Brand Voice-aware drafts for Review Queue rows that do not have one yet. Existing drafts will not be overwritten.'))
+                ->action(function (): void {
+                    $tenantId = Filament::getTenant()?->id;
+                    if (! $tenantId) {
+                        return;
+                    }
+
+                    $opps = LocationSeoEventOpportunity::query()
+                        ->where('tenant_id', $tenantId)
+                        ->where('is_duplicate_canonical', true)
+                        ->whereNotIn('owner_action_v2', ['skip', 'historical'])
+                        ->whereDoesntHave('eventPostDraft')
+                        ->with(['location', 'tenant.brandVoiceSetting', 'tenant.industryOnboardingSetting'])
+                        ->get();
+
+                    $svc = app(LocationSeoEventPostDraftService::class);
+                    $generated = 0;
+                    $skipped = 0;
+
+                    foreach ($opps as $opp) {
+                        $result = $svc->evaluate($opp, $opp->location, $opp->tenant);
+                        if ($result['draft_status'] !== LocationSeoEventPostDraftService::STATUS_NOT_SUITABLE) {
+                            $svc->persist($tenantId, $opp, $result);
+                            $generated++;
+                        } else {
+                            $skipped++;
+                        }
+                    }
+
+                    Notification::make()
+                        ->title(__('Drafts generated'))
+                        ->body(__(':generated generated, :skipped skipped (not suitable)', ['generated' => $generated, 'skipped' => $skipped]))
+                        ->success()
+                        ->send();
+                }),
+        ];
     }
 
     protected function getHeaderWidgets(): array
