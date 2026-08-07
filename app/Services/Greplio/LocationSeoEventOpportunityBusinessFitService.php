@@ -28,6 +28,15 @@ class LocationSeoEventOpportunityBusinessFitService
 
     public const OWNER_HISTORICAL = 'historical';
 
+    // v2 actions
+    public const OWNER_READY_TO_DRAFT = 'ready_to_draft';
+
+    public const OWNER_CHOOSE_EVENT_FIRST = 'choose_event_first';
+
+    public const OWNER_REVIEW_DRAFT = 'review_existing_draft';
+
+    public const OWNER_SKIP = 'skip';
+
     /**
      * @return array{business_fit: string, business_fit_score: int, business_fit_reasons: array<int, string>, business_fit_warnings: array<int, string>, suggested_angle: ?string, blocked_reason: ?string}
      */
@@ -213,7 +222,7 @@ class LocationSeoEventOpportunityBusinessFitService
         }
 
         // Directories, source pages, social media — never "use this"
-        $nonSpecificKinds = ['event_directory', 'attraction_or_things_to_do', 'social_page', 'ticketing_search_page'];
+        $nonSpecificKinds = ['event_directory', 'attraction_or_things_to_do', 'social_page', 'event_source_page', 'ticketing_search_page'];
         if (in_array($opportunityKind, $nonSpecificKinds, true)) {
             return self::OWNER_CHECK_FIRST;
         }
@@ -245,7 +254,7 @@ class LocationSeoEventOpportunityBusinessFitService
             return "Skip: {$fitResult['blocked_reason']}.";
         }
 
-        if (in_array($kind, ['event_directory', 'attraction_or_things_to_do', 'social_page'], true)) {
+        if (in_array($kind, ['event_directory', 'attraction_or_things_to_do', 'social_page', 'event_source_page'], true)) {
             $dateInfo = $opportunity->event_date ? 'has a date' : 'no specific date';
 
             return "Check first: event listing page ({$dateInfo}). Open the source and pick one event before generating.";
@@ -276,6 +285,36 @@ class LocationSeoEventOpportunityBusinessFitService
         }
 
         return 'Check first: review this opportunity before taking action.';
+    }
+
+    public function ownerActionV2(LocationSeoEventOpportunity $opportunity, array $fitResult): string
+    {
+        if ($opportunity->actionability === 'outdated') {
+            return self::OWNER_HISTORICAL;
+        }
+
+        if (in_array($fitResult['business_fit'], [self::FIT_NOT_SUITABLE, self::FIT_WEAK], true)) {
+            return self::OWNER_SKIP;
+        }
+
+        // Source pages — always "choose event first"
+        if ($opportunity->event_record_type === 'event_source_page') {
+            return self::OWNER_CHOOSE_EVENT_FIRST;
+        }
+
+        // Has existing drafts — review them
+        if ($opportunity->suggestions->isNotEmpty() && $opportunity->event_record_type === 'specific_event') {
+            return self::OWNER_REVIEW_DRAFT;
+        }
+
+        // Specific event or seasonal prompt with strong fit
+        if (in_array($opportunity->event_record_type, ['specific_event', 'seasonal_prompt'], true)) {
+            if ($fitResult['business_fit'] === self::FIT_STRONG || $fitResult['business_fit'] === self::FIT_POSSIBLE) {
+                return self::OWNER_READY_TO_DRAFT;
+            }
+        }
+
+        return self::OWNER_CHOOSE_EVENT_FIRST;
     }
 
     private function getIndustry(?Tenant $tenant): ?IndustryOnboardingSetting

@@ -296,7 +296,7 @@ class GreplioExportLocationSeoEventOpportunitiesAuditCommandTest extends TestCas
         $this->assertStringContainsString('quality_score', $csv);
         $this->assertStringContainsString('verification_required', $csv);
         $this->assertStringContainsString('generate_action_allowed', $csv);
-        $this->assertStringContainsString('event_directory', $csv);
+        $this->assertStringContainsString('event_source_page', $csv);
 
         $zip->close();
     }

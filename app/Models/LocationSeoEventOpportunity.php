@@ -15,7 +15,7 @@ class LocationSeoEventOpportunity extends Model
 
     protected $fillable = [
         'tenant_id',
-        'opportunity_kind',
+        'event_record_type', 'parent_source_opportunity_id', 'opportunity_kind',
         'actionability',
         'quality_flags',
         'quality_score',
@@ -40,7 +40,7 @@ class LocationSeoEventOpportunity extends Model
         'blocked_reason',
         'owner_action',
         'owner_next_step',
-        'owner_explanation',
+        'owner_action_v2', 'owner_explanation',
         'location_id',
         'source_type',
         'title',

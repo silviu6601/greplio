@@ -20,12 +20,12 @@ class LocationSeoEventOpportunityQueueService
         $base = LocationSeoEventOpportunity::query()
             ->where('tenant_id', $tenantId)
             ->where('is_duplicate_canonical', true)
-            ->whereNotIn('owner_action', ['not_a_good_fit', 'historical'])
+            ->whereNotIn('owner_action_v2', ['skip', 'historical'])
             ->with(['location', 'suggestions']);
 
         // Prioritize specific events and seasonal prompts over directories
         $specific = (clone $base)
-            ->whereIn('opportunity_kind', ['specific_event', 'seasonal_prompt'])
+            ->whereIn('event_record_type', ['specific_event', 'seasonal_prompt'])
             ->whereNotNull('event_date')
             ->orderBy('business_fit_score', 'desc')
             ->orderBy('actionability_score', 'desc')
@@ -38,7 +38,7 @@ class LocationSeoEventOpportunityQueueService
         }
 
         $other = (clone $base)
-            ->whereNotIn('opportunity_kind', ['specific_event', 'seasonal_prompt'])
+            ->whereNotIn('event_record_type', ['specific_event', 'seasonal_prompt'])
             ->whereNotNull('event_date')
             ->orderBy('business_fit_score', 'desc')
             ->orderBy('actionability_score', 'desc')

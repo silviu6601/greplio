@@ -16,6 +16,8 @@ class LocationSeoEventOpportunityQualityService
 
     public const KIND_ATTRACTION_OR_THINGS_TO_DO = 'attraction_or_things_to_do';
 
+    public const KIND_EVENT_SOURCE_PAGE = 'event_source_page';
+
     public const KIND_TICKETING_SEARCH_PAGE = 'ticketing_search_page';
 
     public const KIND_SOCIAL_PAGE = 'social_page';
@@ -59,6 +61,7 @@ class LocationSeoEventOpportunityQualityService
         $result = $this->classify($opportunity);
 
         $opportunity->forceFill([
+            'event_record_type' => $this->eventRecordType($result['opportunity_kind'], $opportunity),
             'opportunity_kind' => $result['opportunity_kind'],
             'actionability' => $result['actionability'],
             'quality_flags' => $result['quality_flags'],
@@ -144,20 +147,28 @@ class LocationSeoEventOpportunityQualityService
             return self::KIND_TICKETING_SEARCH_PAGE;
         }
 
+        // All broad directories and source-like pages become event_source_page
         if ($this->isBroadDirectoryTitle($title)) {
-            if ($this->isAttractionThingsToDo($title)) {
-                return self::KIND_ATTRACTION_OR_THINGS_TO_DO;
+            return self::KIND_EVENT_SOURCE_PAGE;
+        }
+
+        // Only classify as specific_event if it passes the strict specific-event test
+        if ($this->isTrulySpecificEventTitle($title) && $opportunity->event_date !== null) {
+            return self::KIND_SPECIFIC_EVENT;
+        }
+
+        // If it has a date but a weak/generic title, still source page
+        if ($opportunity->event_date !== null) {
+            if ($this->titleLooksSpecific($title)) {
+                return self::KIND_SPECIFIC_EVENT;
             }
 
-            return self::KIND_EVENT_DIRECTORY;
+            return self::KIND_EVENT_SOURCE_PAGE;
         }
 
-        if ($opportunity->event_date !== null) {
-            return self::KIND_SPECIFIC_EVENT;
-        }
-
-        if ($this->titleLooksSpecific($title)) {
-            return self::KIND_SPECIFIC_EVENT;
+        // No date — still a source page if title vaguely mentions events
+        if ($this->titleMentionsEvents($title)) {
+            return self::KIND_EVENT_SOURCE_PAGE;
         }
 
         return self::KIND_UNKNOWN;
@@ -172,7 +183,7 @@ class LocationSeoEventOpportunityQualityService
             return self::ACTIONABILITY_OUTDATED;
         }
 
-        if (in_array($kind, [self::KIND_EVENT_DIRECTORY, self::KIND_ATTRACTION_OR_THINGS_TO_DO, self::KIND_SOCIAL_PAGE], true)) {
+        if (in_array($kind, [self::KIND_EVENT_DIRECTORY, self::KIND_ATTRACTION_OR_THINGS_TO_DO, self::KIND_SOCIAL_PAGE, self::KIND_EVENT_SOURCE_PAGE], true)) {
             if ($opportunity->event_date !== null && $kind === self::KIND_EVENT_DIRECTORY && ! in_array('broad_directory_or_calendar_page', $flags, true)) {
                 return self::ACTIONABILITY_NEEDS_VERIFICATION;
             }
@@ -284,6 +295,7 @@ class LocationSeoEventOpportunityQualityService
             self::KIND_SPECIFIC_EVENT => 30,
             self::KIND_SEASONAL_PROMPT => 25,
             self::KIND_TICKETING_SEARCH_PAGE => 10,
+            self::KIND_EVENT_SOURCE_PAGE => -15,
             self::KIND_EVENT_DIRECTORY => -10,
             self::KIND_ATTRACTION_OR_THINGS_TO_DO => -15,
             self::KIND_SOCIAL_PAGE => -20,
@@ -448,6 +460,52 @@ class LocationSeoEventOpportunityQualityService
         }
 
         return strlen($t) < 8;
+    }
+
+    private function isTrulySpecificEventTitle(string $title): bool
+    {
+        // Must have a clear event name entity — not just generic directory words
+        $genericTitles = [
+            'events', 'calendar', 'things to do', 'event guide', 'event listings',
+            'bilete la', 'spectacole', 'concerte', 'evenimente', 'evenimente in',
+            'city events', 'local events', 'upcoming events', 'annual events',
+            'best things', 'discover things', 'top things', 'explore upcoming',
+            'event calendar', 'events calendar', 'city guide',
+            'festivaluri', 'bilete',
+        ];
+
+        foreach ($genericTitles as $pattern) {
+            if (str_contains($title, $pattern)) {
+                return false;
+            }
+        }
+
+        // Must have specific event keywords OR proper noun feel
+        return $this->titleLooksSpecific($title) && strlen($title) > 15;
+    }
+
+    private function titleMentionsEvents(string $title): bool
+    {
+        return str_contains($title, 'event') || str_contains($title, 'eveniment')
+            || str_contains($title, 'concert') || str_contains($title, 'spectacol')
+            || str_contains($title, 'festival') || str_contains($title, 'bilete');
+    }
+
+    public function eventRecordType(string $opportunityKind, LocationSeoEventOpportunity $opportunity): string
+    {
+        if (in_array($opportunityKind, [self::KIND_EVENT_DIRECTORY, self::KIND_ATTRACTION_OR_THINGS_TO_DO, self::KIND_SOCIAL_PAGE, self::KIND_TICKETING_SEARCH_PAGE, self::KIND_EVENT_SOURCE_PAGE], true)) {
+            return 'event_source_page';
+        }
+
+        if ($opportunityKind === self::KIND_SEASONAL_PROMPT) {
+            return 'seasonal_prompt';
+        }
+
+        if ($opportunity->event_date === null) {
+            return 'event_source_page';
+        }
+
+        return 'specific_event';
     }
 
     private function isWeakSourceDomain(?string $domain): bool

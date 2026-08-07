@@ -257,7 +257,7 @@ class GreplioCleanupWeakEventSuggestionsCommandTest extends TestCase
 
         $suggestion->refresh();
         $this->assertEquals('source_page_only', $suggestion->metadata['source_event_actionability'] ?? null);
-        $this->assertEquals('event_directory', $suggestion->metadata['source_event_opportunity_kind'] ?? null);
+        $this->assertEquals('event_source_page', $suggestion->metadata['source_event_opportunity_kind'] ?? null);
         $this->assertIsInt($suggestion->metadata['source_event_quality_score'] ?? null);
     }
 }

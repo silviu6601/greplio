@@ -38,7 +38,7 @@ class LocationSeoEventOpportunityQualityTest extends TestCase
         ], $overrides));
     }
 
-    public function test_broad_directory_title_is_classified_as_event_directory(): void
+    public function test_broad_directory_title_is_classified_as_event_source_page(): void
     {
         $opportunity = $this->makeOpportunity([
             'title' => 'Events Calendar 2026',
@@ -48,7 +48,7 @@ class LocationSeoEventOpportunityQualityTest extends TestCase
 
         $result = $this->qualityService->classify($opportunity);
 
-        $this->assertSame(LocationSeoEventOpportunityQualityService::KIND_EVENT_DIRECTORY, $result['opportunity_kind']);
+        $this->assertSame(LocationSeoEventOpportunityQualityService::KIND_EVENT_SOURCE_PAGE, $result['opportunity_kind']);
         $this->assertContains('broad_directory_or_calendar_page', $result['quality_flags']);
         $this->assertSame(LocationSeoEventOpportunityQualityService::ACTIONABILITY_SOURCE_PAGE_ONLY, $result['actionability']);
         $this->assertTrue($result['verification_required']);
@@ -65,7 +65,7 @@ class LocationSeoEventOpportunityQualityTest extends TestCase
         $result = $this->qualityService->classify($opportunity);
 
         $this->assertContains('missing_event_date', $result['quality_flags']);
-        $this->assertSame(LocationSeoEventOpportunityQualityService::ACTIONABILITY_NEEDS_VERIFICATION, $result['actionability']);
+        $this->assertSame(LocationSeoEventOpportunityQualityService::ACTIONABILITY_SOURCE_PAGE_ONLY, $result['actionability']);
     }
 
     public function test_seasonal_calendar_current_or_future_is_actionable(): void
@@ -157,7 +157,7 @@ class LocationSeoEventOpportunityQualityTest extends TestCase
 
         $result = $this->qualityService->classify($opportunity);
 
-        $this->assertSame(LocationSeoEventOpportunityQualityService::KIND_ATTRACTION_OR_THINGS_TO_DO, $result['opportunity_kind']);
+        $this->assertSame(LocationSeoEventOpportunityQualityService::KIND_EVENT_SOURCE_PAGE, $result['opportunity_kind']);
         $this->assertSame(LocationSeoEventOpportunityQualityService::ACTIONABILITY_SOURCE_PAGE_ONLY, $result['actionability']);
     }
 
@@ -235,7 +235,7 @@ class LocationSeoEventOpportunityQualityTest extends TestCase
 
         $updated = $this->qualityService->classifyAndSave($opportunity);
 
-        $this->assertEquals('event_directory', $updated->opportunity_kind);
+        $this->assertEquals('event_source_page', $updated->opportunity_kind);
         $this->assertEquals('source_page_only', $updated->actionability);
         $this->assertGreaterThan(0, count($updated->quality_flags ?? []));
     }
