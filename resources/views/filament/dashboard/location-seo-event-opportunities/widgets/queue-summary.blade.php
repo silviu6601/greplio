@@ -22,7 +22,7 @@
             <x-heroicon-o-eye-slash class="h-4 w-4" />
         </span>
         <div>
-            <p class="text-lg font-semibold tabular-nums leading-tight text-gray-950 dark:text-white">{{ $hidden }}</p>
+            <p class="text-lg font-semibold tabular-nums leading-tight text-gray-950 dark:text-white">{{ $hiddenFromQueue }}</p>
             <p class="text-xs leading-tight text-gray-500 dark:text-gray-400">{{ __('Hidden') }}</p>
         </div>
     </div>
@@ -41,10 +41,10 @@
         </span>
         <div>
             <p class="text-lg font-semibold tabular-nums leading-tight text-gray-950 dark:text-white">{{ $curatedQueue }}</p>
-            <p class="text-xs leading-tight text-gray-500 dark:text-gray-400">{{ __('Queue') }}</p>
+            <p class="text-xs leading-tight text-gray-500 dark:text-gray-400">{{ __('Showing') }}</p>
         </div>
     </div>
 </div>
 <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">
-    {{ __('Showing :count best opportunities. Use "Show all" to see everything.', ['count' => $curatedQueue]) }}
+    {{ __('Showing :count best opportunities. Toggle "Best opportunities" off to see everything.', ['count' => $curatedQueue]) }}
 </p>

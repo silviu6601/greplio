@@ -61,20 +61,19 @@ class LocationSeoEventOpportunityQueueService
             ->where('tenant_id', $tenantId)
             ->where('is_duplicate_canonical', true);
 
+        $allCanonical = (clone $base)->count();
         $useThis = (clone $base)->where('owner_action', 'use_this')->count();
         $checkFirst = (clone $base)->where('owner_action', 'check_first')->count();
         $notGoodFit = (clone $base)->where('owner_action', 'not_a_good_fit')->count();
         $historical = (clone $base)->where('owner_action', 'historical')->count();
-        $hidden = $notGoodFit + $historical;
         $withDrafts = (clone $base)->whereHas('suggestions')->count();
         $queueCount = $this->getDefaultQueue($tenantId)->count();
+        $hiddenFromQueue = $allCanonical - $queueCount;
 
         return [
             'use_this' => $useThis,
             'check_first' => $checkFirst,
-            'not_good_fit' => $notGoodFit,
-            'historical' => $historical,
-            'hidden' => $hidden,
+            'hidden_from_queue' => $hiddenFromQueue,
             'curated_queue' => $queueCount,
             'drafts' => $withDrafts,
         ];

@@ -20,7 +20,7 @@ class EventOpportunityQueueSummary extends Widget
         $tenantId = Filament::getTenant()?->id;
         if ($tenantId === null) {
             return [
-                'useThis' => 0, 'checkFirst' => 0, 'hidden' => 0,
+                'useThis' => 0, 'checkFirst' => 0, 'hiddenFromQueue' => 0,
                 'drafts' => 0, 'curatedQueue' => 0,
             ];
         }
@@ -30,7 +30,7 @@ class EventOpportunityQueueSummary extends Widget
         return [
             'useThis' => $summary['use_this'],
             'checkFirst' => $summary['check_first'],
-            'hidden' => $summary['hidden'],
+            'hiddenFromQueue' => $summary['hidden_from_queue'],
             'drafts' => $summary['drafts'],
             'curatedQueue' => $summary['curated_queue'],
         ];

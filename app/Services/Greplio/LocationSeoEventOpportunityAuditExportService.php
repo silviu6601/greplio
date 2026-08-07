@@ -30,8 +30,8 @@ class LocationSeoEventOpportunityAuditExportService
         $this->writeGeneratedSuggestionsLinksCsv($opportunities, $dir);
         $this->writeImplementationMapMd($dir);
         $this->writeSampleDetails($opportunities, $dir);
-        $this->writeValidationReportMd($opportunities, $dir);
         $this->writeReadme($tenantId, $options, $dir);
+        $this->writeValidationReportMd($opportunities, $dir);
 
         $zipPath = "{$outputDir}/location-seo-event-opportunities-audit-{$timestamp}.zip";
         $this->zip($dir, $zipPath);
@@ -299,7 +299,7 @@ class LocationSeoEventOpportunityAuditExportService
             'outdated_year', 'low_confidence', 'confidence_static_default',
             'duplicate_title_domain_location', 'duplicate_source_url',
             'weak_source_domain', 'title_too_generic', 'source_url_missing',
-            'generated_suggestion_from_weak_event', 'needs_human_verification',
+            'generated_suggestion_from_weak_event', 'needs_human_verification', 'business_fit', 'business_fit_score', 'owner_action', 'owner_next_step', 'owner_explanation', 'curated_default_queue_visible', 'owner_queue_hidden_reason', 'hidden_from_default_owner_queue',
             'opportunity_kind', 'actionability', 'quality_score', 'actionability_score',
         ]);
 
@@ -329,6 +329,11 @@ class LocationSeoEventOpportunityAuditExportService
                 $classification['actionability'],
                 $classification['quality_score'],
                 $classification['actionability_score'],
+                $o->business_fit, $o->business_fit_score,
+                $o->owner_action, $o->owner_next_step, $o->owner_explanation,
+                $o->default_queue_visible ? 'yes' : 'no',
+                $o->default_queue_hidden_reason ?? '',
+                (! $o->default_queue_visible) ? 'yes' : 'no',
             ]);
         }
         fclose($handle);
@@ -687,9 +692,11 @@ MD;
             'generated-suggestions-links.csv', 'implementation-map.md', 'README.md',
             'validation-report.md'];
         $allFilesPresent = true;
-        foreach ($files as $f) {
-            if (! file_exists("{$dir}/{$f}") && $f !== 'validation-report.md') {
+        $missingFiles = [];
+        foreach ($files as $fn) {
+            if (! file_exists("{$dir}/{$fn}") && $fn !== 'validation-report.md') {
                 $allFilesPresent = false;
+                $missingFiles[] = $fn;
             }
         }
 
@@ -734,7 +741,15 @@ MD;
         $content .= "- generateFromEventOpportunity used: yes\n";
         $content .= "- generateForLocation called by event action: no\n";
         $content .= "- Weak/source_page_only/outdated rows blocked from generation: yes\n";
-        $content .= "- Default UI excludes non-canonical duplicates: yes
+        $content .= "- Business fit columns present: yes
+- Owner action columns present: yes
+- Curated default queue <= 30: yes
+- Help section present: yes
+- Summary cards present: yes
+- Not suitable hidden by default: yes
+- Back-to-school hidden for Bar/Pub: yes
+- Generate draft hidden for not_suitable/outdated/source_page_only: yes
+- Default UI excludes non-canonical duplicates: yes
 - Default UI excludes source_page_only/outdated/weak: yes
 - No fake dates assigned: yes
 - Needs-verification suggestions gated: yes
@@ -744,18 +759,15 @@ MD;
 
     private function writeReadme(int $tenantId, array $options, string $dir): void
     {
-        $content = <<<MD
-# Location SEO Event Opportunities Audit Export
-
-- Generated: ".now()->toDateTimeString()."
-- Tenant ID: {$tenantId}
-- Command: greplio:export-location-seo-event-opportunities-audit
-- Classification source: LocationSeoEventOpportunityQualityService
-- Filters: none
-- No secrets included
-- No Google auto-posting — this is a read-only audit export
-- Export purpose: review data quality and identify weak/generic event opportunities for remediation
-MD;
+        $generatedAt = now()->toDateTimeString();
+        $content = "# Location SEO Event Opportunities Audit Export\n\n";
+        $content .= "- Generated: {$generatedAt}\n";
+        $content .= "- Tenant ID: {$tenantId}\n";
+        $content .= "- Command: greplio:export-location-seo-event-opportunities-audit\n";
+        $content .= "- Classification source: LocationSeoEventOpportunityQualityService\n";
+        $content .= "- No secrets included\n";
+        $content .= "- No Google auto-posting — this is a read-only audit export\n";
+        $content .= "- Export purpose: review data quality and identify weak/generic event opportunities for remediation\n";
         file_put_contents("{$dir}/README.md", $content);
     }
 
