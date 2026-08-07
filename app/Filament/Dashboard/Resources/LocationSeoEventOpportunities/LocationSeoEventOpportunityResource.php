@@ -33,7 +33,9 @@ class LocationSeoEventOpportunityResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
 
-    protected static ?int $navigationSort = 21;
+    protected static ?int $navigationSort = 22;
+
+    protected static ?string $navigationLabel = 'Event Source Research';
 
     public static function form(Schema $schema): Schema
     {
