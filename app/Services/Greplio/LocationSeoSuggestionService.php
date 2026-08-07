@@ -2,6 +2,7 @@
 
 namespace App\Services\Greplio;
 
+use App\Models\IndustryOnboardingSetting;
 use App\Models\Location;
 use App\Models\LocationBusinessPost;
 use App\Models\LocationGrowthPlan;
@@ -240,6 +241,20 @@ class LocationSeoSuggestionService
             'relevance_score' => $eventOpportunity->relevance_score,
             'confidence_score' => $eventOpportunity->confidence_score,
         ]];
+
+        // Include Brand Voice and business context
+        $tenant = $location->tenant;
+        $brandVoice = $tenant?->brandVoiceSetting;
+        $industry = IndustryOnboardingSetting::query()->where('tenant_id', $location->tenant_id)->first();
+        $input['brand_voice'] = [
+            'business_type' => $industry?->industry ?? 'other',
+            'tone' => $brandVoice?->tone,
+            'approved_phrases' => $brandVoice?->approved_phrases ?? [],
+            'forbidden_phrases' => $brandVoice?->forbidden_phrases ?? [],
+            'compliance_notes' => $brandVoice?->compliance_notes,
+        ];
+        $input['business_fit'] = $eventOpportunity->business_fit;
+        $input['business_fit_score'] = $eventOpportunity->business_fit_score;
 
         $requestedProvider = $this->requestedProvider($options['provider'] ?? null);
         $resolvedProvider = 'rule_based';

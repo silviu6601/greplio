@@ -53,7 +53,7 @@ class LocationSeoEventOpportunityAuditExportService
             'generate_action_allowed', 'generate_action_blocked_reason',
             'event_date', 'start_date', 'end_date', 'city', 'state', 'country',
             'category_match', 'relevance_score', 'confidence_score', 'status',
-            'generated_suggestion_ids', 'generated_suggestion_count', 'duplicate_group_key', 'duplicate_rank', 'is_duplicate_canonical', 'duplicate_count', 'duplicate_hidden_from_default_queue', 'date_text_raw', 'date_parse_confidence', 'parsed_event_start_date', 'parsed_event_end_date',
+            'generated_suggestion_ids', 'generated_suggestion_count', 'duplicate_group_key', 'duplicate_rank', 'is_duplicate_canonical', 'duplicate_count', 'duplicate_hidden_from_default_queue', 'date_text_raw', 'date_parse_confidence', 'parsed_event_start_date', 'parsed_event_end_date', 'business_fit', 'business_fit_score', 'suggested_angle', 'blocked_reason', 'owner_action', 'owner_next_step', 'owner_explanation',
             'discovered_at', 'created_at', 'updated_at',
             'metadata_summary', 'evidence_summary',
         ]);
@@ -82,7 +82,7 @@ class LocationSeoEventOpportunityAuditExportService
                 $o->is_duplicate_canonical ? 'yes' : 'no', $o->duplicate_count,
                 $o->duplicate_hidden_from_default_queue ? 'yes' : 'no',
                 $o->date_text_raw, $o->date_parse_confidence,
-                $o->parsed_event_start_date?->toDateString(), $o->parsed_event_end_date?->toDateString(),
+                $o->parsed_event_start_date?->toDateString(), $o->parsed_event_end_date?->toDateString(), $o->business_fit, $o->business_fit_score, $o->suggested_angle, $o->blocked_reason, $o->owner_action, $o->owner_next_step, $o->owner_explanation,
                 $o->discovered_at?->toDateTimeString(), $o->created_at?->toDateTimeString(), $o->updated_at?->toDateTimeString(),
                 $this->arr(data_get($o->metadata, 'source_title') ?? data_get($o->metadata, 'safe_note')),
                 $this->evidenceSummary($o),

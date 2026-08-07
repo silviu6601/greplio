@@ -15,12 +15,10 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\DatePicker;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -54,147 +52,138 @@ class LocationSeoEventOpportunityResource extends Resource
                     ->label(__('Opportunity'))
                     ->searchable()
                     ->sortable()
-                    ->description(fn (LocationSeoEventOpportunity $record): ?string => $record->source_domain),
+                    ->description(fn (LocationSeoEventOpportunity $record): ?string => $record->event_date?->toDateString() ?? __('No specific date')),
 
-                TextColumn::make('source_type')
-                    ->label(__('Source'))
-                    ->badge()
-                    ->formatStateUsing(fn (string $state): string => str($state)->replace('_', ' ')->headline()->toString())
-                    ->sortable(),
-
-                TextColumn::make('event_date')
-                    ->label(__('Event Date'))
-                    ->date()
-                    ->placeholder(__('No specific date'))
-                    ->sortable(),
-
-                TextColumn::make('actionability')
-                    ->label(__('Actionability'))
+                TextColumn::make('owner_action')
+                    ->label(__('What to do'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => match ($state) {
-                        'ready_to_generate' => __('Ready'),
-                        'needs_verification' => __('Verify'),
-                        'source_page_only' => __('Source Page'),
-                        'outdated' => __('Outdated'),
-                        'weak' => __('Weak'),
-                        default => (string) str($state ?? 'unknown')->replace('_', ' ')->headline(),
+                        'use_this' => __('Use this'),
+                        'check_first' => __('Check first'),
+                        'not_a_good_fit' => __('Not a good fit'),
+                        'historical' => __('Historical'),
+                        default => (string) str($state ?? '')->replace('_', ' ')->headline(),
                     })
                     ->color(fn (?string $state): string => match ($state) {
-                        'ready_to_generate' => 'success',
-                        'needs_verification' => 'warning',
-                        'source_page_only' => 'gray',
-                        'outdated' => 'danger',
-                        'weak' => 'gray',
+                        'use_this' => 'success',
+                        'check_first' => 'warning',
+                        'not_a_good_fit' => 'gray',
+                        'historical' => 'gray',
                         default => 'gray',
                     })
                     ->sortable(),
 
-                TextColumn::make('quality_score')
-                    ->label(__('Quality'))
-                    ->numeric()
-                    ->sortable()
-                    ->color(fn (int $state): string => $state >= 60 ? 'success' : ($state >= 30 ? 'warning' : 'danger')),
+                TextColumn::make('owner_explanation')
+                    ->label(__('Why'))
+                    ->limit(80)
+                    ->toggleable(),
 
-                IconColumn::make('verification_required')
-                    ->label(__('Verify'))
-                    ->boolean()
-                    ->sortable(),
-
-                TextColumn::make('status')
-                    ->label(__('Status'))
+                TextColumn::make('business_fit')
+                    ->label(__('Fit for this business'))
                     ->badge()
-                    ->sortable(),
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'strong_fit' => __('Strong fit'),
+                        'possible_fit' => __('Possible fit'),
+                        'needs_human_review' => __('Needs review'),
+                        'not_suitable' => __('Not suitable'),
+                        default => (string) str($state ?? '')->replace('_', ' ')->headline(),
+                    })
+                    ->color(fn (?string $state): string => match ($state) {
+                        'strong_fit' => 'success',
+                        'possible_fit' => 'info',
+                        'needs_human_review' => 'warning',
+                        'not_suitable' => 'danger',
+                        default => 'gray',
+                    })
+                    ->toggleable(),
 
                 TextColumn::make('suggestions_count')
                     ->label(__('Suggestions'))
                     ->state(fn (LocationSeoEventOpportunity $record): int => $record->suggestions->count())
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
+
+                TextColumn::make('actionability')
+                    ->label(__('Technical'))
+                    ->badge()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('quality_score')
+                    ->label(__('Quality'))
+                    ->numeric()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('source_type')
+                    ->label(__('Source'))
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                Filter::make('action_queue')
-                    ->label(__('Action queue (default)'))
-                    ->toggle()
-                    ->default(true)
-                    ->query(fn (Builder $query): Builder => $query
-                        ->whereIn('actionability', ['ready_to_generate', 'needs_verification'])),
-
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
                     ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
 
-                SelectFilter::make('source_type')
-                    ->label(__('Source Type'))
+                Filter::make('owner_queue')
+                    ->label(__('Action queue'))
+                    ->toggle()
+                    ->default(true)
+                    ->query(fn (Builder $query): Builder => $query
+                        ->where('is_duplicate_canonical', true)
+                        ->whereIn('owner_action', ['use_this', 'check_first'])),
+
+                SelectFilter::make('owner_action')
+                    ->label(__('What to do'))
                     ->options([
-                        'local_event_search' => 'Local event search',
-                        'seasonal_calendar' => 'Seasonal calendar',
+                        'use_this' => __('Use this'),
+                        'check_first' => __('Check first'),
+                        'not_a_good_fit' => __('Not a good fit'),
+                        'historical' => __('Historical'),
                     ]),
 
-                SelectFilter::make('status')
-                    ->label(__('Status'))
+                SelectFilter::make('business_fit')
+                    ->label(__('Business fit'))
                     ->options([
-                        'discovered' => 'Discovered',
-                        'suggested' => 'Suggested',
-                        'dismissed' => 'Dismissed',
-                        'used' => 'Used',
+                        'strong_fit' => __('Strong fit'),
+                        'possible_fit' => __('Possible fit'),
+                        'needs_human_review' => __('Needs review'),
+                        'not_suitable' => __('Not suitable'),
                     ]),
 
-                SelectFilter::make('actionability')
-                    ->label(__('Actionability'))
-                    ->options([
-                        'ready_to_generate' => __('Ready to generate'),
-                        'needs_verification' => __('Needs verification'),
-                        'source_page_only' => __('Source page only'),
-                        'outdated' => __('Outdated'),
-                        'weak' => __('Weak'),
-                    ]),
+                Filter::make('show_hidden')
+                    ->label(__('Show hidden'))
+                    ->toggle()
+                    ->default(false),
 
                 Filter::make('has_event_date')
                     ->label(__('Has event date'))
                     ->toggle()
                     ->query(fn (Builder $query): Builder => $query->whereNotNull('event_date')),
 
-                Filter::make('needs_verification')
-                    ->label(__('Needs verification'))
-                    ->toggle()
-                    ->query(fn (Builder $query): Builder => $query->where('verification_required', true)),
-
-                Filter::make('specific_events_only')
-                    ->label(__('Specific events only'))
-                    ->toggle()
-                    ->query(fn (Builder $query): Builder => $query->where('opportunity_kind', 'specific_event')),
-
-                Filter::make('date_range')
-                    ->schema([
-                        DatePicker::make('from')->label(__('From')),
-                        DatePicker::make('until')->label(__('Until')),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('event_date', '>=', $date))
-                        ->when($data['until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('event_date', '<=', $date))),
-
                 Filter::make('has_generated_suggestion')
-                    ->label(__('Has generated suggestion'))
+                    ->label(__('Has suggestion'))
                     ->toggle()
                     ->query(fn (Builder $query): Builder => $query->whereHas('suggestions')),
             ])
             ->recordActions([
-                Action::make('generateSuggestionFromEvent')
-                    ->label(__('Generate suggestion from event'))
+                Action::make('generateDraft')
+                    ->label(__('Generate draft'))
                     ->icon('heroicon-o-sparkles')
                     ->visible(function (LocationSeoEventOpportunity $record): bool {
                         $qs = app(LocationSeoEventOpportunityQualityService::class);
                         if (! $qs->generateActionAllowed($record)) {
                             return false;
                         }
+                        if (! $record->is_duplicate_canonical) {
+                            return false;
+                        }
 
-                        return $record->is_duplicate_canonical;
+                        return in_array($record->owner_action, ['use_this', 'check_first'], true);
                     })
                     ->requiresConfirmation(function (LocationSeoEventOpportunity $record): bool {
-                        return $record->actionability === 'needs_verification';
+                        return $record->actionability === 'needs_verification' || $record->owner_action === 'check_first';
                     })
                     ->modalDescription(function (LocationSeoEventOpportunity $record): ?string {
-                        if ($record->actionability === 'needs_verification') {
-                            return __('This opportunity needs human verification. Generate a draft only after confirming the source is relevant.');
+                        if ($record->owner_action === 'check_first') {
+                            return __('This opportunity needs verification. Open the source first and confirm it is relevant for this business before generating a draft.');
                         }
 
                         return null;
@@ -207,7 +196,7 @@ class LocationSeoEventOpportunityResource extends Resource
 
                         if (! $qualityService->generateActionAllowed($record)) {
                             Notification::make()
-                                ->title(__('Cannot generate suggestion'))
+                                ->title(__('Cannot generate draft'))
                                 ->body($qualityService->generateActionBlockedReason($record))
                                 ->warning()
                                 ->send();
@@ -219,21 +208,21 @@ class LocationSeoEventOpportunityResource extends Resource
 
                         if (($result['generated'] ?? 0) > 0) {
                             Notification::make()
-                                ->title(__('Suggestion generated'))
-                                ->body(__('A suggestion has been created from this event.'))
+                                ->title(__('Draft generated'))
+                                ->body(__('A draft has been created. Review before publishing.'))
                                 ->success()
                                 ->send();
                         } else {
                             Notification::make()
-                                ->title(__('No suggestion generated'))
-                                ->body(__('Could not generate a suggestion from this event.'))
+                                ->title(__('No draft generated'))
+                                ->body(__('Could not generate a draft from this event.'))
                                 ->warning()
                                 ->send();
                         }
                     }),
 
                 Action::make('verifySource')
-                    ->label(__('Open source URL'))
+                    ->label(__('Open source'))
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->url(fn (LocationSeoEventOpportunity $record): ?string => $record->source_url)
                     ->openUrlInNewTab()
@@ -256,7 +245,7 @@ class LocationSeoEventOpportunityResource extends Resource
                         ->modalHeading(__('Delete selected records?')),
                 ]),
             ])
-            ->defaultSort('actionability_score', 'desc')
+            ->defaultSort('owner_action', 'asc')
             ->emptyStateHeading(__('No Location SEO Opportunities yet'))
             ->emptyStateDescription(__('Local event and seasonal opportunities appear after Greplio has a connected location to watch. Connect your Google Business Profile, then Greplio can suggest timely content ideas for that business area.'));
     }
@@ -267,6 +256,7 @@ class LocationSeoEventOpportunityResource extends Resource
             ->with('location')
             ->with('suggestions')
             ->where('is_duplicate_canonical', true)
+            ->whereIn('owner_action', ['use_this', 'check_first'])
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
