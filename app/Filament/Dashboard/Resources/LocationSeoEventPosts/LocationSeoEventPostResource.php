@@ -222,6 +222,22 @@ class LocationSeoEventPostResource extends Resource
                     ->url(fn (LocationSeoEventOpportunity $r): ?string => $r->source_url)
                     ->openUrlInNewTab(),
 
+                Action::make('maps')
+                    ->label(__('Maps'))
+                    ->icon(Heroicon::OutlinedMapPin)
+                    ->visible(fn (LocationSeoEventOpportunity $r): bool => $r->location !== null && filled($r->location->city))
+                    ->url(function (LocationSeoEventOpportunity $r): string {
+                        $query = implode(' ', array_filter([
+                            $r->location?->name,
+                            $r->location?->city,
+                            $r->location?->state,
+                            $r->location?->country,
+                        ]));
+
+                        return 'https://www.google.com/maps/search/?api=1&query='.urlencode($query);
+                    })
+                    ->openUrlInNewTab(),
+
                 Action::make('regenerate')
                     ->label(__('Regenerate'))
                     ->icon(Heroicon::OutlinedArrowPath)
