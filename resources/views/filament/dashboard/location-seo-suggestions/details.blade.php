@@ -103,7 +103,7 @@
                         <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400">{{ __('Optional follow-up post') }}</h3>
                         <p class="mt-0.5 text-xs text-gray-400 dark:text-gray-500">{{ __('After updating the profile, you may want to post this to announce the update.') }}</p>
                         <div class="mt-3">
-                            @include('filament.dashboard.review-reportability.copy-block', ['elementId' => $postTextId, 'label' => __('Google Business Profile post'), 'text' => $record->suggested_post_text])
+                            @include('filament.dashboard.review-reportability.copy-block', ['elementId' => $postTextId, 'label' => __(' '), 'text' => $record->suggested_post_text])
                         </div>
                     </div>
                 @endif
@@ -112,7 +112,7 @@
                     <div class="rounded-lg border border-gray-950/10 bg-white p-4 dark:border-white/10 dark:bg-white/5">
                         <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Google Business Profile post') }}</h3>
                         <div class="mt-2">
-                            @include('filament.dashboard.review-reportability.copy-block', ['elementId' => $postTextId, 'label' => __('Google Business Profile post'), 'text' => $record->suggested_post_text])
+                            @include('filament.dashboard.review-reportability.copy-block', ['elementId' => $postTextId, 'label' => __(' '), 'text' => $record->suggested_post_text])
                         </div>
                     </div>
                 @endif
@@ -121,7 +121,7 @@
                     <div class="rounded-lg border border-gray-950/10 bg-white p-4 dark:border-white/10 dark:bg-white/5">
                         <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Short version') }}</h3>
                         <div class="mt-2">
-                            @include('filament.dashboard.review-reportability.copy-block', ['elementId' => $shortTextId, 'label' => __('Short version'), 'text' => $record->suggested_post_short_text])
+                            @include('filament.dashboard.review-reportability.copy-block', ['elementId' => $shortTextId, 'label' => __(' '), 'text' => $record->suggested_post_short_text])
                         </div>
                     </div>
                 @endif
@@ -130,7 +130,7 @@
                     <div class="rounded-lg border border-gray-950/10 bg-white p-4 dark:border-white/10 dark:bg-white/5">
                         <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Article / blog version') }}</h3>
                         <div class="mt-2">
-                            @include('filament.dashboard.review-reportability.copy-block', ['elementId' => $articleTextId, 'label' => __('Article / blog version'), 'text' => $record->suggested_article_text])
+                            @include('filament.dashboard.review-reportability.copy-block', ['elementId' => $articleTextId, 'label' => __(' '), 'text' => $record->suggested_article_text])
                         </div>
                     </div>
                 @elseif (filled($outline))
@@ -146,7 +146,7 @@
                     <div class="rounded-lg border border-gray-950/10 bg-white p-4 dark:border-white/10 dark:bg-white/5">
                         <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Photo brief') }}</h3>
                         <div class="mt-2">
-                            @include('filament.dashboard.review-reportability.copy-block', ['elementId' => $photoBriefId, 'label' => __('Photo brief'), 'text' => $record->suggested_photo_brief])
+                            @include('filament.dashboard.review-reportability.copy-block', ['elementId' => $photoBriefId, 'label' => __(' '), 'text' => $record->suggested_photo_brief])
                         </div>
                     </div>
                 @endif

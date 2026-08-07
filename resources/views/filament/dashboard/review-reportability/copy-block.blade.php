@@ -48,7 +48,9 @@
     </script>
 
     <div class="flex items-center justify-between gap-3">
-        <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ $label }}</h3>
+        @if(filled($label ?? null))
+            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ $label }}</h3>
+        @endif
         <div class="flex items-center gap-2">
             <span id="{{ $statusId }}" class="text-xs text-gray-500 dark:text-gray-400"></span>
             <button type="button" class="rounded-md bg-gray-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200" onclick="greplioCopyReportabilityText('{{ $elementId }}', '{{ $statusId }}')">{{ __('Copy') }}</button>

@@ -184,7 +184,9 @@ class LocationSeoSuggestionResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['location', 'eventOpportunity'])
+            ->where(function (Builder $q): void {
+                $q->whereNull('content_quality_flags')->orWhereJsonDoesntContain('content_quality_flags', 'not_suitable_for_bar_pub');
+            })->with(['location', 'eventOpportunity'])
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
