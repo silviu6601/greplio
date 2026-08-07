@@ -44,6 +44,30 @@ class LocationSeoEventPostDraftService
         'parent-teacher', 'medical', 'doctor', 'dental', 'clinic',
         'legal', 'government', 'seminar', 'workshop', 'conference',
         'toddler', 'baby', 'pediatric', 'real estate', 'mortgage',
+        'family-friendly', 'family fun', 'kids and family',
+        'daycare', 'preschool', 'elementary', 'middle school',
+        'high school', 'college fair', 'campus tour',
+        'blood drive', 'vaccination', 'health fair',
+        'town hall', 'city council', 'public hearing',
+        'webinar', 'networking breakfast', 'lunch and learn',
+        'job fair', 'career fair', 'hiring event',
+        'religious', 'church', 'worship', 'prayer',
+        'funeral', 'memorial service',
+        'support group', 'aa meeting', 'recovery',
+    ];
+
+    private const BAR_PUB_GOOD_FIT_KEYWORDS = [
+        'concert', 'live music', 'band', 'dj', 'gig', 'showcase',
+        'nightlife', 'night out', 'club', 'bar', 'pub', 'happy hour',
+        'festival', 'fair', 'carnival', 'block party', 'street fair',
+        'sports', 'game', 'match', 'tournament', 'playoff',
+        'rooftop', 'skyline', 'sunset', 'view',
+        'weekend', 'saturday', 'sunday', 'friday night',
+        'dinner', 'drinks', 'cocktail', 'wine', 'beer', 'brewery',
+        'food truck', 'food fest', 'tasting', 'cuisine',
+        'art', 'gallery', 'exhibit', 'museum',
+        'comedy', 'show', 'performance', 'theatre', 'theater',
+        'dance', 'party', 'celebration', 'social',
     ];
 
     /**
@@ -161,15 +185,33 @@ class LocationSeoEventPostDraftService
 
     private function determineApplicability(LocationSeoEventOpportunity $opp, string $industry): string
     {
-        if (in_array($opp->owner_action_v2, ['skip', 'historical'], true)) {
-            return $opp->owner_action_v2 === 'historical' ? self::FIT_OUTDATED : self::FIT_NOT_SUITABLE;
+        if (in_array($opp->owner_action_v2, ['skip'], true)) {
+            return self::FIT_NOT_SUITABLE;
+        }
+        if (in_array($opp->owner_action_v2, ['historical'], true)) {
+            return self::FIT_OUTDATED;
+        }
+
+        // Check if event date is in the past
+        if ($opp->event_date && $opp->event_date->isPast()) {
+            return self::FIT_OUTDATED;
         }
 
         $text = strtolower(($opp->title ?? '').' '.($opp->summary ?? '').' '.($opp->source_domain ?? ''));
 
+        // Check not-suitable patterns
         foreach (self::NOT_SUITABLE_PATTERNS as $pattern) {
             if (str_contains($text, $pattern)) {
                 return self::FIT_NOT_SUITABLE;
+            }
+        }
+
+        // For Bar/Pub: check good-fit keywords
+        if ($industry === 'bar_pub') {
+            foreach (self::BAR_PUB_GOOD_FIT_KEYWORDS as $keyword) {
+                if (str_contains($text, $keyword)) {
+                    return self::FIT_GOOD;
+                }
             }
         }
 
@@ -351,8 +393,14 @@ class LocationSeoEventPostDraftService
     private function applicabilityReason(string $fit, string $industry, string $sourceTitle): string
     {
         return match ($fit) {
-            self::FIT_GOOD => 'This event is relevant to your business audience.',
-            self::FIT_VERIFY => 'Based on a general event source — verify details before relying on it.',
+            self::FIT_GOOD => $industry === 'bar_pub'
+                ? 'This event can bring people looking for before-or-after drinks near your bar.'
+                : 'This event is relevant to your business audience.',
+            self::FIT_VERIFY => 'This is a broad event source. Pick one relevant event before mentioning details.',
+            self::FIT_NOT_SUITABLE => $industry === 'bar_pub'
+                ? 'Not suitable for a bar/pub — content does not relate to nightlife, events, or social plans.'
+                : 'Not suitable for this business type.',
+            self::FIT_OUTDATED => 'This event appears to be in the past, so it should not be used for a new post.',
             default => 'Not a good fit.',
         };
     }
