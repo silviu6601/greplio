@@ -31,8 +31,8 @@
             <x-heroicon-o-magnifying-glass class="h-4 w-4" />
         </span>
         <div>
-            <p class="text-lg font-semibold tabular-nums text-blue-800 dark:text-blue-400">{{ $eventSources }}</p>
-            <p class="text-xs text-blue-600 dark:text-blue-500">{{ __('Event sources') }}</p>
+            <p class="text-lg font-semibold tabular-nums text-blue-800 dark:text-blue-400">{{ $canGenerateDraft }}</p>
+            <p class="text-xs text-blue-600 dark:text-blue-500">{{ __('Can generate draft') }}</p>
         </div>
     </div>
     <div class="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-500/20 dark:bg-gray-500/10">
@@ -55,5 +55,5 @@
     </div>
 </div>
 <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">
-    {{ __('Showing :count in Action queue. Use Event sources for research pages.', ['count' => $actionQueue]) }}
+    {{ __('Showing :count in Action queue. Use Can generate draft for research pages.', ['count' => $actionQueue]) }}
 </p>

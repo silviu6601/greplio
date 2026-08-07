@@ -28,6 +28,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class LocationSeoEventOpportunityResource extends Resource
 {
@@ -52,63 +53,86 @@ class LocationSeoEventOpportunityResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('title')
-                    ->label(__('Opportunity'))
+                    ->label(__('Opportunity / Source'))
                     ->searchable()
                     ->sortable()
-                    ->description(fn (LocationSeoEventOpportunity $record): ?string => $record->event_date?->toDateString() ?? __('No specific date')),
+                    ->description(fn (LocationSeoEventOpportunity $record): string => ($record->event_date?->toDateString() ?? __('No specific date')).' · '.($record->source_domain ?? '')),
 
-                TextColumn::make('event_record_type')
-                    ->label(__('What this is'))
+                TextColumn::make('draft_status')
+                    ->label(__('Draft status'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => match ($state) {
-                        'specific_event' => __('Specific event'),
-                        'event_source_page' => __('Event source'),
-                        'seasonal_prompt' => __('Seasonal prompt'),
-                        default => (string) str($state ?? '')->replace('_', ' ')->headline(),
+                    ->state(function (LocationSeoEventOpportunity $record): string {
+                        $hasDraft = $record->suggestions->isNotEmpty();
+                        $draft = $record->suggestions->first();
+                        $isSourceCheck = $record->owner_action_v2 === 'source_draft_needs_verification';
+                        $isReady = $record->owner_action_v2 === 'ready_to_draft';
+                        $isReview = $record->owner_action_v2 === 'review_existing_draft';
+
+                        if ($isSourceCheck && $hasDraft) {
+                            return 'needs_source_check';
+                        }
+                        if ($isReady || $isReview) {
+                            return $hasDraft ? 'draft_ready' : 'can_generate';
+                        }
+                        if ($hasDraft) {
+                            return 'draft_ready';
+                        }
+                        if (in_array($record->owner_action_v2, ['choose_event_first'], true)) {
+                            return 'can_generate';
+                        }
+
+                        return match ($record->owner_action_v2) {
+                            'skip', 'historical' => 'not_suitable',
+                            default => 'no_draft',
+                        };
                     })
-                    ->color(fn (?string $state): string => match ($state) {
-                        'specific_event' => 'success',
-                        'event_source_page' => 'info',
-                        'seasonal_prompt' => 'warning',
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'draft_ready' => __('Draft ready'),
+                        'needs_source_check' => __('Needs source check'),
+                        'can_generate' => __('Can generate draft'),
+                        'not_suitable' => __('Not suitable'),
+                        'no_draft' => __('No draft'),
+                        default => (string) str($state)->replace('_', ' ')->headline(),
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'draft_ready' => 'success',
+                        'needs_source_check' => 'warning',
+                        'can_generate' => 'info',
+                        'not_suitable' => 'gray',
                         default => 'gray',
                     }),
 
-                TextColumn::make('owner_action_v2')
-                    ->label(__('What to do'))
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => match ($state) {
-                        'ready_to_draft' => __('Ready event'),
-                        'choose_event_first' => __('Choose event first'),
-                        'review_existing_draft' => __('Review draft'),
-                        'source_draft_needs_verification' => __('Draft needs source check'),
-                        'skip' => __('Skip'),
-                        'historical' => __('Historical'),
-                        default => (string) str($state ?? '')->replace('_', ' ')->headline(),
-                    })
-                    ->color(fn (?string $state): string => match ($state) {
-                        'ready_to_draft' => 'success',
-                        'choose_event_first' => 'info',
-                        'review_existing_draft' => 'warning',
-                        'source_draft_needs_verification' => 'danger',
-                        'skip' => 'gray',
-                        'historical' => 'gray',
-                        default => 'gray',
-                    })
-                    ->sortable(),
+                TextColumn::make('draft_excerpt')
+                    ->label(__('Suggested post'))
+                    ->state(function (LocationSeoEventOpportunity $record): ?string {
+                        $draft = $record->suggestions->first();
+                        if ($draft === null) {
+                            return __('No draft yet');
+                        }
+                        $text = $draft->suggested_post_short_text ?? $draft->suggested_post_text ?? null;
+                        if ($text === null) {
+                            return __('No draft yet');
+                        }
 
-                TextColumn::make('owner_explanation')
-                    ->label(__('Why'))
-                    ->limit(80)
-                    ->toggleable(),
+                        return Str::limit((string) $text, 120);
+                    })
+                    ->limit(120),
+
+                TextColumn::make('verify_note')
+                    ->label(__('What to verify'))
+                    ->state(function (LocationSeoEventOpportunity $record): string {
+                        if ($record->event_record_type === 'event_source_page') {
+                            return __('Confirm one event/date from the source before publishing.');
+                        }
+
+                        return __('Confirm event details and business fit before publishing.');
+                    })
+                    ->wrap(),
 
                 TextColumn::make('suggestions_count')
                     ->label(__('Drafts'))
                     ->state(fn (LocationSeoEventOpportunity $record): int => $record->suggestions->count())
-                    ->sortable(),
-
-                TextColumn::make('source_type')
-                    ->label(__('Source'))
-                    ->badge()
+                    ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
@@ -185,6 +209,54 @@ class LocationSeoEventOpportunityResource extends Resource
                         Notification::make()
                             ->title(($result['generated'] ?? 0) > 0 ? __('Draft generated') : __('No draft generated'))
                             ->body(($result['generated'] ?? 0) > 0 ? __('Review before publishing.') : __('Could not generate a draft.'))
+                            ->{($result['generated'] ?? 0) > 0 ? 'success' : 'warning'}()
+                            ->send();
+                    }),
+
+                Action::make('copyDraft')
+                    ->label(__('Copy draft'))
+                    ->icon('heroicon-o-clipboard')
+                    ->visible(fn (LocationSeoEventOpportunity $record): bool => $record->suggestions->isNotEmpty())
+                    ->action(function (LocationSeoEventOpportunity $record): void {
+                        $draft = $record->suggestions->first();
+                        $text = $draft?->suggested_post_text ?? '';
+                        if ($text === '') {
+                            Notification::make()
+                                ->title(__('No draft text to copy'))
+                                ->warning()
+                                ->send();
+
+                            return;
+                        }
+                        // Text is displayed in a modal for manual copy
+                    })
+                    ->modalHeading(__('Copy draft text'))
+                    ->modalContent(function (LocationSeoEventOpportunity $record) {
+                        $draft = $record->suggestions->first();
+                        $text = $draft?->suggested_post_text ?? '';
+
+                        return view('filament.dashboard.location-seo-event-opportunities.copy-draft', [
+                            'record' => $record,
+                            'draftText' => $text,
+                        ]);
+                    })
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel(__('Close')),
+
+                Action::make('regenerateDraft')
+                    ->label(__('Regenerate draft'))
+                    ->icon('heroicon-o-arrow-path')
+                    ->visible(fn (LocationSeoEventOpportunity $record): bool => $record->suggestions->isNotEmpty() && $record->is_duplicate_canonical)
+                    ->requiresConfirmation()
+                    ->modalDescription(__('This will replace the existing draft. Continue?'))
+                    ->action(function (LocationSeoEventOpportunity $record, LocationSeoSuggestionService $service): void {
+                        if ($record->tenant_id !== Filament::getTenant()->id || $record->location === null) {
+                            return;
+                        }
+                        $result = $service->generateFromEventOpportunity($record);
+                        Notification::make()
+                            ->title(($result['generated'] ?? 0) > 0 ? __('Draft regenerated') : __('No draft generated'))
+                            ->body(($result['generated'] ?? 0) > 0 ? __('Review before publishing.') : __('Could not regenerate draft.'))
                             ->{($result['generated'] ?? 0) > 0 ? 'success' : 'warning'}()
                             ->send();
                     }),

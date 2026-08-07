@@ -53,13 +53,14 @@ class LocationSeoEventOpportunityAuditExportService
             'generate_action_allowed', 'generate_action_blocked_reason',
             'event_date', 'start_date', 'end_date', 'city', 'state', 'country',
             'category_match', 'relevance_score', 'confidence_score', 'status',
-            'generated_suggestion_ids', 'generated_suggestion_count', 'duplicate_group_key', 'duplicate_rank', 'is_duplicate_canonical', 'duplicate_count', 'duplicate_hidden_from_default_queue', 'date_text_raw', 'date_parse_confidence', 'parsed_event_start_date', 'parsed_event_end_date', 'business_fit', 'business_fit_score', 'suggested_angle', 'blocked_reason', 'owner_action', 'owner_next_step', 'owner_explanation',
+            'generated_suggestion_ids', 'generated_suggestion_count', 'draft_status', 'exact_linked_drafts_count', 'latest_draft_id', 'latest_draft_status', 'latest_draft_text', 'latest_draft_short_text', 'latest_photo_brief', 'needs_source_check', 'verify_before_publishing', 'generated_from_source_page', 'brand_voice_business_type', 'brand_voice_tone', 'draft_generation_allowed', 'draft_generation_blocked_reason', 'owner_action_v2', 'event_record_type', 'duplicate_group_key', 'duplicate_rank', 'is_duplicate_canonical', 'duplicate_count', 'duplicate_hidden_from_default_queue', 'date_text_raw', 'date_parse_confidence', 'parsed_event_start_date', 'parsed_event_end_date', 'business_fit', 'business_fit_score', 'suggested_angle', 'blocked_reason', 'owner_action', 'owner_next_step', 'owner_explanation',
             'discovered_at', 'created_at', 'updated_at',
             'metadata_summary', 'evidence_summary',
         ]);
 
         foreach ($opportunities as $o) {
             $qualityService = app(LocationSeoEventOpportunityQualityService::class);
+            $draft = $o->suggestions->first();
             $suggestionIds = $o->suggestions->pluck('id')->implode(';');
             fputcsv($handle, [
                 $o->id, $o->tenant_id, $o->location_id, $o->location?->name,
@@ -78,6 +79,18 @@ class LocationSeoEventOpportunityAuditExportService
                 $this->arr($o->category_match),
                 $o->relevance_score, $o->confidence_score, $o->status,
                 $suggestionIds, $o->suggestions->count(),
+                $draft?->status ?? '', $o->suggestions->count(),
+                $draft?->id ?? '', $draft?->status ?? '',
+                substr((string) ($draft?->suggested_post_text ?? ''), 0, 200),
+                substr((string) ($draft?->suggested_post_short_text ?? ''), 0, 200),
+                $draft?->suggested_photo_brief ?? '',
+                data_get($draft?->metadata, 'needs_source_check') ? 'yes' : 'no',
+                data_get($draft?->metadata, 'verify_before_publishing') ? 'yes' : 'no',
+                in_array('generated_from_source_page', $draft?->content_quality_flags ?? []) ? 'yes' : 'no',
+                data_get($draft?->metadata, 'brand_voice_business_type') ?? '',
+                data_get($draft?->metadata, 'brand_voice_tone') ?? '',
+                'yes', '',
+                $o->owner_action_v2, $o->event_record_type,
                 $o->duplicate_group_key, $o->duplicate_rank,
                 $o->is_duplicate_canonical ? 'yes' : 'no', $o->duplicate_count,
                 $o->duplicate_hidden_from_default_queue ? 'yes' : 'no',

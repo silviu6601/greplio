@@ -1,179 +1,132 @@
 @php
 use App\Models\LocationSeoEventOpportunity;
 /** @var LocationSeoEventOpportunity $record */
+$draft = $record->suggestions->first();
+$isSourcePage = $record->event_record_type === 'event_source_page';
 @endphp
 
 <div class="space-y-6">
-    {{-- Opportunity Summary --}}
+    {{-- 1. Suggested Post Draft --}}
     <div>
-        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ __('Opportunity') }}</h3>
-        <div class="mt-2 space-y-1 text-sm">
-            <p><strong>{{ $record->title }}</strong></p>
-            <p class="text-gray-500">{{ $record->location?->name }}</p>
-            <p>
-                <span class="text-gray-500">{{ __('Date:') }}</span>
-                {{ $record->event_date?->toDateString() ?? __('No specific date') }}
-                @if($record->date_text_raw)
-                    <span class="text-xs text-gray-400">({{ $record->date_text_raw }})</span>
-                @endif
-            </p>
-            <p class="text-gray-400 text-xs">{{ $record->source_domain }} · {{ str_replace('_', ' ', (string) $record->source_type) }}</p>
-        </div>
-    </div>
-
-    {{-- Verdict / Should I use this? --}}
-    <div>
-        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">
-            @if($record->owner_action_v2 === 'source_draft_needs_verification')
-                {{ __('Verdict') }}
-            @else
-                {{ __('Should I use this?') }}
-            @endif
-        </h3>
-        <div class="mt-2 rounded-lg border p-3 text-sm
-            @if($record->owner_action === 'use_this') border-green-200 bg-green-50 dark:border-green-500/20 dark:bg-green-500/10
-            @elseif($record->owner_action === 'check_first') border-amber-200 bg-amber-50 dark:border-amber-500/20 dark:bg-amber-500/10
-            @elseif($record->owner_action_v2 === 'source_draft_needs_verification') border-red-200 bg-red-50 dark:border-red-500/20 dark:bg-red-500/10
-            @else border-gray-200 bg-gray-50 dark:border-gray-500/20 dark:bg-gray-500/10
-            @endif">
-            <span class="font-semibold
-                @if($record->owner_action === 'use_this') text-green-700 dark:text-green-400
-                @elseif($record->owner_action === 'check_first') text-amber-700 dark:text-amber-400
-                @elseif($record->owner_action_v2 === 'source_draft_needs_verification') text-red-700 dark:text-red-400
-                @else text-gray-600 dark:text-gray-400
-                @endif">
-                @if($record->owner_action_v2 === 'source_draft_needs_verification')
-                    {{ __('Draft needs source check') }}
-                @else
-                    {{ match($record->owner_action) {
-                        'use_this' => __('Use this'),
-                        'check_first' => __('Check first'),
-                        'not_a_good_fit' => __('Skip'),
-                        'historical' => __('Historical'),
-                        default => (string) str($record->owner_action)->replace('_', ' ')->headline(),
-                    } }}
-                @endif
-            </span>
-            <p class="mt-1 text-gray-600 dark:text-gray-400">{{ $record->owner_explanation }}</p>
-            <p class="mt-1 text-xs text-gray-500">
-                {{ __('Fit:') }} {{ str_replace('_', ' ', (string) $record->business_fit) }} ·
-                {{ __('Quality:') }} {{ $record->quality_score }}
-            </p>
-        </div>
-    </div>
-
-    {{-- What to do next --}}
-    <div>
-        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ __('What to do next') }}</h3>
-        <div class="mt-2 space-y-1 text-sm">
-            <p class="font-medium">{{ $record->owner_next_step }}</p>
-            @if($record->owner_action_v2 === 'source_draft_needs_verification')
-                <ul class="list-disc pl-5 space-y-0.5 text-gray-600 dark:text-gray-400">
-                    <li>{{ __('Open the source page') }}</li>
-                    <li>{{ __('Pick one specific event with a clear name and date') }}</li>
-                    <li>{{ __('Click "Create event from source"') }}</li>
-                    <li>{{ __('Generate a new draft from that specific event') }}</li>
-                    <li>{{ __('Review manually before publishing') }}</li>
-                </ul>
-            @else
-                <ul class="list-disc pl-5 space-y-0.5 text-gray-600 dark:text-gray-400">
-                    <li>{{ __('Open the source and confirm the event details') }}</li>
-                    <li>{{ __('Confirm it fits your business before generating') }}</li>
-                    @if(in_array($record->owner_action, ['use_this', 'check_first']))
-                    <li>{{ __('Generate a draft post from this opportunity') }}</li>
-                    @endif
-                    <li>{{ __('Review the draft carefully') }}</li>
-                    <li>{{ __('Publish manually in Google Business Profile') }}</li>
-                </ul>
-            @endif
-            @if($record->suggestions->isNotEmpty())
-                <p class="mt-1 text-xs
-                    @if($record->owner_action_v2 === 'source_draft_needs_verification') text-red-600 dark:text-red-400
-                    @else text-green-600 dark:text-green-400
-                    @endif">
-                    @if($record->owner_action_v2 === 'source_draft_needs_verification')
-                        <span class="font-semibold">{{ __('Source-page draft — verify before use') }}</span>
-                        ·
-                    @endif
-                    {{ __(':count draft(s) already generated from this opportunity', ['count' => $record->suggestions->count()]) }}
-                </p>
-            @endif
-        </div>
-    </div>
-
-    {{-- Generated drafts --}}
-    <div>
-        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ __('Generated drafts') }}</h3>
-        @if($record->suggestions->isEmpty())
+        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ __('Suggested post draft') }}</h3>
+        @if($draft === null)
             <p class="mt-2 text-sm text-gray-500">{{ __('No draft has been generated from this opportunity yet.') }}</p>
         @else
-            <div class="mt-2 space-y-3">
-                @foreach($record->suggestions as $suggestion)
-                    <div class="rounded-lg border border-gray-200 p-3 text-sm dark:border-white/10">
-                        <div class="flex items-center justify-between">
-                            <span class="font-medium">{{ $suggestion->title }}</span>
-                            <span class="text-xs
-                                @if($suggestion->status === 'suggested') text-blue-600
-                                @elseif($suggestion->status === 'needs_verification') text-amber-600
-                                @elseif($suggestion->status === 'completed') text-green-600
-                                @else text-gray-500
-                                @endif">
-                                {{ str_replace('_', ' ', (string) $suggestion->status) }}
-                            </span>
-                        </div>
-                        <p class="mt-1 text-xs text-gray-500">
-                            {{ $suggestion->suggestion_type }} ·
-                            {{ $suggestion->generated_at?->diffForHumans() }}
-                            @if($suggestion->ai_provider)
-                                · {{ $suggestion->ai_provider }}
-                            @endif
-                        </p>
-                        @if($suggestion->content_quality_flags)
-                            <p class="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                                {{ implode(', ', $suggestion->content_quality_flags) }}
-                            </p>
-                        @endif
-                        @if($suggestion->suggested_post_text)
-                            <div class="mt-2 rounded bg-gray-100 p-2 text-xs text-gray-700 dark:bg-white/5 dark:text-gray-300 max-h-32 overflow-y-auto">
-                                {{ $suggestion->suggested_post_text }}
-                            </div>
-                        @endif
-                        @if($suggestion->compliance_warnings)
-                            <div class="mt-1 text-xs text-red-600 dark:text-red-400">
-                                @foreach($suggestion->compliance_warnings as $warning)
-                                    <p>⚠ {{ $warning }}</p>
-                                @endforeach
-                            </div>
-                        @endif
+            <div class="mt-2 rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                @if($draft->suggested_post_text)
+                    <pre class="whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200 font-sans">{{ $draft->suggested_post_text }}</pre>
+                @endif
+                @if($draft->suggested_post_short_text)
+                    <div class="mt-2 rounded bg-gray-100 p-2 text-xs text-gray-600 dark:bg-white/5 dark:text-gray-400">
+                        <strong>{{ __('Short version:') }}</strong> {{ $draft->suggested_post_short_text }}
                     </div>
-                @endforeach
+                @endif
+                @if($draft->suggested_cta)
+                    <p class="mt-2 text-xs text-indigo-600 dark:text-indigo-400">
+                        <strong>{{ __('CTA:') }}</strong> {{ $draft->suggested_cta }}
+                    </p>
+                @endif
+                @if($draft->suggested_photo_brief)
+                    <p class="mt-1 text-xs text-gray-500">
+                        <strong>{{ __('Photo:') }}</strong> {{ $draft->suggested_photo_brief }}
+                    </p>
+                @endif
+
+                <button
+                    type="button"
+                    onclick="navigator.clipboard.writeText(this.parentElement.querySelector('pre').textContent)"
+                    class="mt-3 inline-flex items-center gap-1 rounded bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-400"
+                >
+                    {{ __('Copy draft') }}
+                </button>
             </div>
         @endif
     </div>
 
-    {{-- Source evidence --}}
+    {{-- 2. Review Checklist --}}
     <div>
-        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ __('Source evidence') }}</h3>
+        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ __('Review checklist') }}</h3>
+        <ul class="mt-2 list-disc pl-5 space-y-0.5 text-sm text-gray-600 dark:text-gray-400">
+            @if($isSourcePage)
+                <li>{{ __('Confirm one event/date from the source before publishing') }}</li>
+                <li>{{ __('Do not claim a specific event unless verified') }}</li>
+            @else
+                <li>{{ __('Confirm event details and date are correct') }}</li>
+            @endif
+            <li>{{ __('Confirm it fits Brand Voice and business type') }}</li>
+            <li>{{ __('Confirm no forbidden phrases') }}</li>
+            <li>{{ __('Publish manually only — Greplio never auto-publishes') }}</li>
+        </ul>
+    </div>
+
+    {{-- 3. Why This Fits --}}
+    <div>
+        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ __('Why this fits') }}</h3>
+        <div class="mt-2 space-y-1 text-sm text-gray-600 dark:text-gray-400">
+            <p><strong>{{ __('Business type:') }}</strong> {{ str_replace('_', ' ', (string) ($record->tenant?->industryOnboardingSetting?->industry ?? 'other')) }}</p>
+            <p><strong>{{ __('Fit:') }}</strong> {{ str_replace('_', ' ', (string) $record->business_fit) }}</p>
+            <p>
+                @if($isSourcePage)
+                    {{ __('This source page covers local events in your area — useful for nightlife context.') }}
+                @else
+                    {{ __('This event is relevant to local customers and fits a bar/pub audience.') }}
+                @endif
+            </p>
+        </div>
+    </div>
+
+    {{-- Source page warning --}}
+    @if($isSourcePage && $draft !== null)
+        <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/20 dark:bg-amber-500/10">
+            <p class="text-sm font-semibold text-amber-700 dark:text-amber-400">{{ __('Source-page draft') }}</p>
+            <p class="mt-1 text-sm text-amber-600 dark:text-amber-500">{{ __('This draft was generated from an event source page, not one confirmed event. Verify details before publishing.') }}</p>
+        </div>
+    @endif
+
+    {{-- 4. Source --}}
+    <div>
+        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ __('Source') }}</h3>
         <div class="mt-2 space-y-1 text-xs text-gray-500">
             @if($record->source_url)
                 <p><strong>URL:</strong> <a href="{{ $record->source_url }}" target="_blank" class="text-indigo-600 underline">{{ $record->source_url }}</a></p>
             @endif
             <p><strong>Domain:</strong> {{ $record->source_domain ?? __('none') }}</p>
-            <p><strong>Kind:</strong> {{ str_replace('_', ' ', (string) $record->opportunity_kind) }}</p>
-            <p><strong>Date parse confidence:</strong> {{ $record->date_parse_confidence }}%</p>
-            @if($record->duplicate_count > 1)
-                <p><strong>Duplicate:</strong> {{ __('non-canonical (hidden)') }}</p>
+            <p><strong>Date:</strong> {{ $record->event_date?->toDateString() ?? __('no specific date') }}</p>
+            <p><strong>Title:</strong> {{ $record->title }}</p>
+            @if($isSourcePage)
+                <p class="text-amber-600 dark:text-amber-400">{{ __('This is a source page — pick a specific event before treating as confirmed.') }}</p>
             @endif
-            <p><strong>Quality flags:</strong> {{ implode(', ', $record->quality_flags ?? []) ?: __('none') }}</p>
         </div>
     </div>
 
-    {{-- Safety --}}
+    {{-- 5. Generated Draft Metadata --}}
+    @if($draft !== null)
+    <div>
+        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ __('Draft metadata') }}</h3>
+        <div class="mt-2 space-y-1 text-xs text-gray-500">
+            <p><strong>Status:</strong> {{ str_replace('_', ' ', (string) $draft->status) }}</p>
+            <p><strong>Provider:</strong> {{ $draft->ai_provider ?? 'manual' }}</p>
+            @if($draft->ai_model)
+                <p><strong>Model:</strong> {{ $draft->ai_model }}</p>
+            @endif
+            <p><strong>Generated:</strong> {{ $draft->generated_at?->diffForHumans() ?? 'unknown' }}</p>
+            @if($draft->content_quality_flags)
+                <p><strong>Flags:</strong> {{ implode(', ', $draft->content_quality_flags) }}</p>
+            @endif
+            @php $needsCheck = data_get($draft->metadata, 'needs_source_check', false); @endphp
+            @if($needsCheck)
+                <p class="text-amber-600 dark:text-amber-400">{{ __('Needs source check before publishing') }}</p>
+            @endif
+        </div>
+    </div>
+    @endif
+
+    {{-- 6. Safety --}}
     <div>
         <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ __('Safety') }}</h3>
         <div class="mt-2 text-xs text-gray-500 space-y-1">
-            <p><strong>{{ __('Business type') }}:</strong> {{ str_replace('_', ' ', (string) $record->tenant?->industryOnboardingSetting?->industry ?? 'other') }}</p>
-            <p class="text-gray-400">{{ __('Greplio never publishes automatically. Always review before posting to Google.') }}</p>
+            <p>{{ __('Greplio generates internal drafts only. It never publishes automatically.') }}</p>
+            <p>{{ __('Human review is required before any post goes live.') }}</p>
         </div>
     </div>
 </div>
