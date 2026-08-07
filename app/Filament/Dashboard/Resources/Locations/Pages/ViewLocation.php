@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Services\Greplio\LocationInitialSetupSyncService;
 use App\Services\Greplio\LocationSetupReadinessService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -28,6 +29,23 @@ class ViewLocation extends ViewRecord
 
                     return view('filament.dashboard.locations.readiness-checklist', [
                         'result' => $result,
+                    ]);
+                })
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel(__('Close')),
+
+            Action::make('initialSync')
+                ->label(__('Start initial setup sync'))
+                ->icon(Heroicon::OutlinedPlay)
+                ->color('success')
+                ->modalHeading(fn (): string => __('Start initial setup sync'))
+                ->modalDescription(__('This shows what setup steps can start for this location. No data is published to Google.'))
+                ->modalContent(function (): View {
+                    $svc = app(LocationInitialSetupSyncService::class);
+                    $plan = $svc->plan($this->record);
+
+                    return view('filament.dashboard.locations.initial-sync-plan', [
+                        'plan' => $plan,
                     ]);
                 })
                 ->modalSubmitAction(false)
