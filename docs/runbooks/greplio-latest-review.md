@@ -1,42 +1,30 @@
 # Greplio Latest Review
 
-The latest Codex review is written to `storage/app/greplio/review/latest.txt` and served at:
+After every Codex task, the latest review is automatically written and served at:
 
 https://dev.greplio.com/review/latest.txt
 
+The user does not need to copy/paste full Codex results to ChatGPT. They can simply say "inspect latest review and continue" and ChatGPT will read the review URL.
+
 ## Unique Temp Directory
 
-All Greplio Codex prompts must use a unique Greplio-specific temp directory per run to avoid collisions with other projects like DentalPostify:
+All Codex prompts use a unique Greplio-specific temp directory:
 
 ```bash
 RUN_DIR="$(mktemp -d /tmp/greplio-codex-review-XXXXXX)"
 REPORT_PATH="$RUN_DIR/final-report.md"
-TESTS_PATH="$RUN_DIR/tests.txt"
-PINT_PATH="$RUN_DIR/pint.txt"
-BUILD_PATH="$RUN_DIR/build.txt"
 ```
 
-Do not use generic `/tmp/codex-final-report.md` or `/tmp/tests.txt`.
+Never use `/tmp/codex-final-report.md`.
 
-## FINAL TERMINAL REPORT + latest.txt CONTRACT
-
-After every completed task:
+## Helper Script
 
 ```bash
-cat > "$REPORT_PATH" <<'EOF'
-<task-specific final report here>
-EOF
-
-php artisan greplio:write-latest-review \
-  --report="$REPORT_PATH" \
+scripts/greplio-codex-finish.sh \
   --label=<feature-label> \
-  --print
-
-echo "REVIEW_URL=https://dev.greplio.com/review/latest.txt"
+  --report="$REPORT_PATH"
 ```
-
-The command adds a freshness header (REVIEW_ID, BRANCH, HEAD, COMMIT_MESSAGE, GENERATED_AT, LABEL) before the exact report body.
 
 ## Route
 
-`GET /review/latest.txt` returns `text/plain` with `Cache-Control: no-store, no-cache, must-revalidate, max-age=0`.
+`GET /review/latest.txt` — `text/plain`, `Cache-Control: no-store, no-cache, must-revalidate, max-age=0`

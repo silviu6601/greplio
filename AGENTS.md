@@ -670,6 +670,23 @@ livewire(ListUsers::class)
 
 </laravel-boost-guidelines>
 
+## Mandatory Greplio Codex Completion Workflow
+
+For every completed Greplio development task, Codex must automatically create a latest review report. This is mandatory even when the user does not repeat the instruction.
+
+Codex must:
+1. Create a unique Greplio temp directory: `RUN_DIR="$(mktemp -d /tmp/greplio-codex-review-XXXXXX)"`
+2. Write the final report to `REPORT_PATH="$RUN_DIR/final-report.md"`
+3. Include task result, tests, build, cache clear, Google write safety, commit hash, and remaining issues
+4. Run `php artisan greplio:write-latest-review --report="$REPORT_PATH" --label=<feature-label> --print`
+5. Print the report in terminal
+6. End with `REVIEW_URL=https://dev.greplio.com/review/latest.txt`
+
+Never use `/tmp/codex-final-report.md` or other generic temp files. Use project-specific unique temp files only.
+
+If a prompt includes a "FINAL TERMINAL REPORT + latest.txt CONTRACT", follow that exact format. Otherwise use the default format: what changed, files changed, tests, build, cache, Google write, commit hash, remaining issues, next step.
+
+
 ## Review Bundles
 
 For every completed Greplio development task, Codex must create a sanitized Greplio review bundle after committing. For every completed Greplio development task, Codex must create a unique Greplio-specific temp run directory using mktemp (e.g. /tmp/greplio-codex-review-XXXXXX) to avoid collisions with other projects. Report and check files must be written inside that directory. Codex must: 1. create the report using the exact FINAL TERMINAL REPORT + latest.txt CONTRACT, 2. run greplio:write-latest-review with --print, 3. ensure the same report is visible in terminal and at /review/latest.txt, 4. end with REVIEW_URL=https://dev.greplio.com/review/latest.txt.

@@ -166,6 +166,26 @@ class LatestReviewTest extends TestCase
         unlink($report);
     }
 
+    public function test_helper_script_exists(): void
+    {
+        $this->assertFileExists(base_path('scripts/greplio-codex-finish.sh'));
+        $this->assertTrue(is_executable(base_path('scripts/greplio-codex-finish.sh')));
+    }
+
+    public function test_helper_script_references_write_command(): void
+    {
+        $content = File::get(base_path('scripts/greplio-codex-finish.sh'));
+        $this->assertStringContainsString('write-latest-review', $content);
+        $this->assertStringNotContainsString('/tmp/codex-final-report.md', $content);
+    }
+
+    public function test_agents_md_has_mandatory_workflow(): void
+    {
+        $content = File::get(base_path('AGENTS.md'));
+        $this->assertStringContainsString('Mandatory Greplio Codex Completion Workflow', $content);
+        $this->assertStringContainsString('mktemp', $content);
+    }
+
     public function test_agents_md_contains_report_rule(): void
     {
         $content = File::get(base_path('AGENTS.md'));
