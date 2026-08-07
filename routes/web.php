@@ -42,14 +42,18 @@ Route::get('/', function () {
 })->name('home')->middleware('sitemapped');
 
 Route::get('/review/latest.txt', function () {
-    $path = public_path('review/latest.txt');
+    $path = storage_path('app/greplio/review/latest.txt');
     if (! file_exists($path)) {
-        abort(404);
+        return response('No review available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
     }
 
     return response(file_get_contents($path), 200, [
         'Content-Type' => 'text/plain; charset=utf-8',
-        'Cache-Control' => 'no-cache, no-store, must-revalidate',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
     ]);
 });
 

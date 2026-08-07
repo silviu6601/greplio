@@ -12,7 +12,7 @@ class WriteLatestReviewCommand extends Command
                             {--report= : Path to Codex final report markdown (required)}
                             {--label=review : Short feature label}';
 
-    protected $description = 'Write the latest Codex review to public/review/latest.txt';
+    protected $description = 'Write the latest Codex review to storage for /review/latest.txt';
 
     public function handle(): int
     {
@@ -61,14 +61,14 @@ class WriteLatestReviewCommand extends Command
             ."{$separator}\n\n"
             .$reportBody;
 
-        $dir = public_path('review');
+        $dir = storage_path('app/greplio/review');
         if (! File::isDirectory($dir)) {
             File::makeDirectory($dir, 0755, true);
         }
 
         File::put("{$dir}/latest.txt", $header);
 
-        $this->info('Latest review written to public/review/latest.txt');
+        $this->info('Latest review written.');
         $this->info('REVIEW_URL=https://dev.greplio.com/review/latest.txt');
 
         return self::SUCCESS;

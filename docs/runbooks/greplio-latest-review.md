@@ -25,4 +25,4 @@ The command adds a freshness header (REVIEW_ID, BRANCH, HEAD, COMMIT_MESSAGE, GE
 
 ## Route
 
-`GET /review/latest.txt` returns `text/plain` with `Cache-Control: no-cache, no-store, must-revalidate`.
+`GET /review/latest.txt` returns `text/plain` with `Cache-Control: no-store, no-cache, must-revalidate, max-age=0
