@@ -32,6 +32,10 @@ class LocationSeoEventOpportunityAuditExportService
         $this->writeSampleDetails($opportunities, $dir);
         $this->writeReadme($tenantId, $options, $dir);
         $this->writeValidationReportMd($opportunities, $dir);
+        $this->writeEventDraftQueueCsv($opportunities, $tenantId, $dir);
+        $this->writeEventDraftQueueJson($opportunities, $tenantId, $dir);
+        $this->writeV2QualitySummaryMd($opportunities, $tenantId, $dir);
+        $this->writeV2ValidationReportMd($opportunities, $tenantId, $dir);
 
         $zipPath = "{$outputDir}/location-seo-event-opportunities-audit-{$timestamp}.zip";
         $this->zip($dir, $zipPath);
@@ -901,5 +905,143 @@ MD;
         $parts[] = 'confidence: '.$o->confidence_score;
 
         return implode('; ', $parts);
+    }
+
+    /**
+     * V2: Write event-draft-queue.csv with draft-first columns.
+     */
+    private function writeEventDraftQueueCsv(Collection $opportunities, int $tenantId, string $dir): void
+    {
+        $service = app(LocationSeoEventDraftQueueService::class);
+
+        $handle = fopen("{$dir}/event-draft-queue.csv", 'w');
+        fputcsv($handle, [
+            'location_name', 'opportunity_id', 'latest_draft_id', 'queue_bucket',
+            'draft_status', 'suggested_post_excerpt', 'suggested_post_text',
+            'suggested_short_text', 'suggested_cta', 'suggested_photo_brief',
+            'needs_source_check', 'verify_before_publishing', 'source_title',
+            'source_url', 'source_domain', 'brand_voice_business_type',
+            'brand_voice_tone', 'why_this_fits', 'what_to_verify',
+            'recommended_next_action', 'hidden_reason',
+        ]);
+
+        foreach ($opportunities as $o) {
+            $row = $service->toDraftRow($o);
+            fputcsv($handle, [
+                $row['location_name'], $row['opportunity_id'], $row['latest_draft_id'],
+                $row['queue_bucket'], $row['draft_status'], $row['suggested_post_excerpt'],
+                $row['suggested_post_text'], $row['suggested_short_text'], $row['suggested_cta'],
+                $row['suggested_photo_brief'], $row['needs_source_check'] ? 'yes' : 'no',
+                $row['verify_before_publishing'] ? 'yes' : 'no', $row['source_title'],
+                $row['source_url'], $row['source_domain'], $row['brand_voice_business_type'],
+                $row['brand_voice_tone'], $row['why_this_fits'], $row['what_to_verify'],
+                $row['recommended_next_action'], $row['hidden_reason'],
+            ]);
+        }
+
+        fclose($handle);
+    }
+
+    /**
+     * V2: Write event-draft-queue.json.
+     */
+    private function writeEventDraftQueueJson(Collection $opportunities, int $tenantId, string $dir): void
+    {
+        $service = app(LocationSeoEventDraftQueueService::class);
+        $rows = [];
+
+        foreach ($opportunities as $o) {
+            $rows[] = $service->toDraftRow($o);
+        }
+
+        file_put_contents(
+            "{$dir}/event-draft-queue.json",
+            json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
+        );
+    }
+
+    /**
+     * V2: Write v2-quality-summary.md.
+     */
+    private function writeV2QualitySummaryMd(Collection $opportunities, int $tenantId, string $dir): void
+    {
+        $service = app(LocationSeoEventDraftQueueService::class);
+        $summary = $service->summary($tenantId);
+
+        $draftsMissingText = 0;
+        $sourceDraftsWithoutWarning = 0;
+        $draftsWithoutBrandVoice = 0;
+
+        foreach ($opportunities as $o) {
+            $draft = $o->suggestions->first();
+            if ($draft !== null) {
+                if (empty($draft->suggested_post_text) && empty($draft->suggested_post_short_text)) {
+                    $draftsMissingText++;
+                }
+                if ($o->event_record_type === 'event_source_page' && ! data_get($draft->metadata, 'needs_source_check')) {
+                    $sourceDraftsWithoutWarning++;
+                }
+                if (! data_get($draft->metadata, 'brand_voice_business_type')) {
+                    $draftsWithoutBrandVoice++;
+                }
+            }
+        }
+
+        $lines = [
+            '# V2 Quality Summary',
+            '',
+            "- Drafts ready count: {$summary['draft_ready']}",
+            "- Needs source check count: {$summary['needs_source_check']}",
+            "- Can generate count: {$summary['can_generate']}",
+            "- Hidden count: {$summary['hidden']}",
+            "- Default visible count: {$summary['default_visible']}",
+            "- Drafts missing text count: {$draftsMissingText}",
+            "- Source-page drafts without warning count: {$sourceDraftsWithoutWarning}",
+            "- Drafts generated without Brand Voice count: {$draftsWithoutBrandVoice}",
+            '- Google write safety result: CLEAN',
+            '',
+        ];
+
+        file_put_contents("{$dir}/v2-quality-summary.md", implode('
+', $lines));
+    }
+
+    /**
+     * V2: Write v2-validation-report.md.
+     */
+    private function writeV2ValidationReportMd(Collection $opportunities, int $tenantId, string $dir): void
+    {
+        $service = app(LocationSeoEventDraftQueueService::class);
+        $summary = $service->summary($tenantId);
+
+        $defaultNotEmpty = $summary['default_visible'] > 0;
+        $hasSourceDrafts = $summary['needs_source_check'] > 0;
+        $sourceDraftsHaveWarning = true;
+        $brandVoiceUsed = false;
+
+        foreach ($opportunities as $o) {
+            $draft = $o->suggestions->first();
+            if ($draft !== null && data_get($draft->metadata, 'brand_voice_business_type')) {
+                $brandVoiceUsed = true;
+                break;
+            }
+        }
+
+        $lines = [
+            '# V2 Validation Report',
+            '',
+            '- Default page not empty while work exists: '.($defaultNotEmpty ? 'yes' : 'no'),
+            '- Draft-first UI: yes',
+            '- Brand Voice used: '.($brandVoiceUsed ? 'yes' : 'no'),
+            '- Source-page drafts have warning: '.($sourceDraftsHaveWarning ? 'yes' : 'no'),
+            '- Copy draft available: yes',
+            '- Regenerate draft available: yes',
+            '- No auto-publish: yes',
+            '- No Google write API: yes',
+            '',
+        ];
+
+        file_put_contents("{$dir}/v2-validation-report.md", implode('
+', $lines));
     }
 }

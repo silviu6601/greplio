@@ -13,7 +13,7 @@ class ListLocationSeoEventOpportunities extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Find local events your business can mention in Google posts. Greplio never publishes automatically. Always review drafts before publishing.');
+        return __('Review local event-inspired Google post drafts. Greplio never publishes automatically.');
     }
 
     protected function getHeaderWidgets(): array
