@@ -281,4 +281,58 @@ class LocationSeoEventOpportunityQualityTest extends TestCase
         $this->assertEquals($tenant1->id, $opp1->tenant_id);
         $this->assertEquals($tenant2->id, $opp2->tenant_id);
     }
+
+    public function test_biletin_style_ticketing_page_not_specific_event(): void
+    {
+        $opportunity = $this->makeOpportunity([
+            'title' => 'Biletin.ro – Bilete la festivaluri, concerte și evenimente din ...',
+            'source_domain' => 'biletin.ro',
+            'event_date' => now()->addDays(14),
+        ]);
+
+        $result = $this->qualityService->classify($opportunity);
+
+        $this->assertNotSame(LocationSeoEventOpportunityQualityService::KIND_SPECIFIC_EVENT, $result['opportunity_kind']);
+        $this->assertSame('event_source_page', $this->qualityService->eventRecordType($result['opportunity_kind'], $opportunity));
+    }
+
+    public function test_i_love_ny_event_guide_not_specific_event(): void
+    {
+        $opportunity = $this->makeOpportunity([
+            'title' => 'New York Events | Shows, Festivals, Sports, Art | I Love NY',
+            'source_domain' => 'iloveny.com',
+            'event_date' => now()->addDays(14),
+        ]);
+
+        $result = $this->qualityService->classify($opportunity);
+
+        $this->assertNotSame(LocationSeoEventOpportunityQualityService::KIND_SPECIFIC_EVENT, $result['opportunity_kind']);
+        $this->assertSame('event_source_page', $this->qualityService->eventRecordType($result['opportunity_kind'], $opportunity));
+    }
+
+    public function test_events_only_title_is_not_specific_event(): void
+    {
+        $opportunity = $this->makeOpportunity([
+            'title' => 'Events',
+            'event_date' => null,
+            'confidence_score' => 45,
+        ]);
+
+        $result = $this->qualityService->classify($opportunity);
+
+        $this->assertNotSame(LocationSeoEventOpportunityQualityService::KIND_SPECIFIC_EVENT, $result['opportunity_kind']);
+    }
+
+    public function test_source_page_with_date_not_promoted_to_specific_event(): void
+    {
+        $opportunity = $this->makeOpportunity([
+            'title' => 'All Events in Iasi',
+            'source_domain' => 'example.com',
+            'event_date' => now()->addDays(14),
+        ]);
+
+        $result = $this->qualityService->classify($opportunity);
+
+        $this->assertNotSame(LocationSeoEventOpportunityQualityService::KIND_SPECIFIC_EVENT, $result['opportunity_kind']);
+    }
 }

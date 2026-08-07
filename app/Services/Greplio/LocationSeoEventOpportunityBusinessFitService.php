@@ -37,6 +37,8 @@ class LocationSeoEventOpportunityBusinessFitService
 
     public const OWNER_SKIP = 'skip';
 
+    public const OWNER_SOURCE_DRAFT_NEEDS_VERIFICATION = 'source_draft_needs_verification';
+
     /**
      * @return array{business_fit: string, business_fit_score: int, business_fit_reasons: array<int, string>, business_fit_warnings: array<int, string>, suggested_angle: ?string, blocked_reason: ?string}
      */
@@ -242,6 +244,7 @@ class LocationSeoEventOpportunityBusinessFitService
             self::OWNER_CHECK_FIRST => 'Open the source and confirm the event',
             self::OWNER_NOT_GOOD_FIT => 'Skip this — it does not fit this business',
             self::OWNER_HISTORICAL => 'Historical only',
+            self::OWNER_SOURCE_DRAFT_NEEDS_VERIFICATION => 'Open source, pick event, recreate draft',
             default => 'Review manually',
         };
     }
@@ -254,6 +257,11 @@ class LocationSeoEventOpportunityBusinessFitService
             return "Skip: {$fitResult['blocked_reason']}.";
         }
 
+        // Source pages with drafts generated from them need verification
+        $sourceKinds = ['event_directory', 'attraction_or_things_to_do', 'social_page', 'event_source_page', 'ticketing_search_page'];
+        if (in_array($kind, $sourceKinds, true) && $opportunity->suggestions->isNotEmpty()) {
+            return 'Draft needs source check: created from a source page, not a confirmed specific event. Open the source, pick one event, then recreate the draft.';
+        }
         if (in_array($kind, ['event_directory', 'attraction_or_things_to_do', 'social_page', 'event_source_page'], true)) {
             $dateInfo = $opportunity->event_date ? 'has a date' : 'no specific date';
 
@@ -297,13 +305,15 @@ class LocationSeoEventOpportunityBusinessFitService
             return self::OWNER_SKIP;
         }
 
-        // Source pages — always "choose event first"
+        // Source pages with existing drafts → needs source check
         if ($opportunity->event_record_type === 'event_source_page') {
+            if ($opportunity->suggestions->isNotEmpty()) {
+                return self::OWNER_SOURCE_DRAFT_NEEDS_VERIFICATION;
+            }
+
             return self::OWNER_CHOOSE_EVENT_FIRST;
         }
-
-        // Has existing drafts — review them
-        if ($opportunity->suggestions->isNotEmpty() && $opportunity->event_record_type === 'specific_event') {
+        if ($opportunity->event_record_type === 'event_source_page') {
             return self::OWNER_REVIEW_DRAFT;
         }
 

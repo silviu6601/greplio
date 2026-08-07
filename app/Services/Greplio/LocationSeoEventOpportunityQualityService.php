@@ -140,7 +140,8 @@ class LocationSeoEventOpportunityQualityService
             'biletin.ro', 'bilete.ro', 'eventim.ro', 'entertix.ro', 'myticket.ro',
             'ticketweb.com', 'eventbrite.com', 'tickets.com', 'tix.com'];
         if (in_array($domain, $ticketingDomains, true)) {
-            if ($this->titleLooksSpecific($title)) {
+            // Ticketing domains are source pages unless title is an indisputable specific event.
+            if ($this->isTrulySpecificEventTitle($title) && ! $this->isTicketingBrowsePage($title)) {
                 return self::KIND_SPECIFIC_EVENT;
             }
 
@@ -379,6 +380,7 @@ class LocationSeoEventOpportunityQualityService
             'happening in', 'places to', 'things going on',
             'events near', 'events at', 'concerte ', 'spectacole ',
             'teatru ', 'bilete la', 'tickets to', 'tickets for',
+            'all events', 'concerts & events', 'shows, festivals', 'concerts and events', 'events |',
             'the 15 best', 'the best things',
             'the 10 best', 'top 10', 'top 15',
             'discover ', 'explore ',
@@ -392,6 +394,31 @@ class LocationSeoEventOpportunityQualityService
 
         if (preg_match('/^[\w\s\'-]+ (events|event|activities|attractions|things to do)$/i', $title)) {
             return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Ticketing/search/browse pages that list events, not one specific event.
+     */
+    private function isTicketingBrowsePage(string $title): bool
+    {
+        $patterns = [
+            'bilete la', 'tickets to', 'tickets for',
+            'concerts & events', 'concerts and events',
+            'events in', 'concerts in', 'shows in',
+            'toate evenimentele', 'toate concertele',
+            'all events', 'all concerts', 'all shows',
+            'browse events', 'search events',
+            'festivaluri, concerte', 'concerte, festivaluri',
+            'i love ny',
+        ];
+
+        foreach ($patterns as $pattern) {
+            if (str_contains($title, $pattern)) {
+                return true;
+            }
         }
 
         return false;
@@ -464,6 +491,11 @@ class LocationSeoEventOpportunityQualityService
 
     private function isTrulySpecificEventTitle(string $title): bool
     {
+        // Reject if title matches any broad directory pattern
+        if ($this->isBroadDirectoryTitle($title)) {
+            return false;
+        }
+
         // Must have a clear event name entity — not just generic directory words
         $genericTitles = [
             'events', 'calendar', 'things to do', 'event guide', 'event listings',
@@ -472,6 +504,7 @@ class LocationSeoEventOpportunityQualityService
             'best things', 'discover things', 'top things', 'explore upcoming',
             'event calendar', 'events calendar', 'city guide',
             'festivaluri', 'bilete',
+            'events |', 'all events', 'concerts & events', 'shows, festivals', 'i love ny', 'bilete la festivaluri', 'bilete la concerte',
         ];
 
         foreach ($genericTitles as $pattern) {

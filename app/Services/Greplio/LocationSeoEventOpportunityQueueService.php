@@ -11,15 +11,21 @@ class LocationSeoEventOpportunityQueueService
     public const MAX_DEFAULT_QUEUE = 30;
 
     /**
-     * Action queue: ready_to_draft + review_existing_draft only.
-     * NO source pages.
+     * Action queue: ready_to_draft + clean review_existing_draft from specific_event/seasonal_prompt only.
+     * Excludes source_draft_needs_verification, choose_event_first, and non-specific source pages.
      */
     public function getActionQueue(int $tenantId): Collection
     {
         return LocationSeoEventOpportunity::query()
             ->where('tenant_id', $tenantId)
             ->where('is_duplicate_canonical', true)
-            ->whereIn('owner_action_v2', ['ready_to_draft', 'review_existing_draft'])
+            ->where(function (Builder $q): void {
+                $q->where('owner_action_v2', 'ready_to_draft')
+                    ->orWhere(function (Builder $q2): void {
+                        $q2->where('owner_action_v2', 'review_existing_draft')
+                            ->whereIn('event_record_type', ['specific_event', 'seasonal_prompt']);
+                    });
+            })
             ->with(['location', 'suggestions'])
             ->orderByRaw("FIELD(owner_action_v2, 'ready_to_draft', 'review_existing_draft')")
             ->orderBy('business_fit_score', 'desc')
@@ -43,6 +49,20 @@ class LocationSeoEventOpportunityQueueService
     }
 
     /**
+     * Drafts needing source check: source_draft_needs_verification rows.
+     */
+    public function getDraftCleanup(int $tenantId): Collection
+    {
+        return LocationSeoEventOpportunity::query()
+            ->where('tenant_id', $tenantId)
+            ->where('is_duplicate_canonical', true)
+            ->where('owner_action_v2', 'source_draft_needs_verification')
+            ->with(['location', 'suggestions'])
+            ->orderBy('business_fit_score', 'desc')
+            ->get();
+    }
+
+    /**
      * @return array<string, int>
      */
     public function summary(int $tenantId): array
@@ -52,7 +72,9 @@ class LocationSeoEventOpportunityQueueService
             ->where('is_duplicate_canonical', true);
 
         $readyEvents = (clone $base)->where('owner_action_v2', 'ready_to_draft')->count();
-        $reviewDrafts = (clone $base)->where('owner_action_v2', 'review_existing_draft')->count();
+        $cleanReviewDrafts = (clone $base)->where('owner_action_v2', 'review_existing_draft')
+            ->whereIn('event_record_type', ['specific_event', 'seasonal_prompt'])->count();
+        $sourceDraftCheck = (clone $base)->where('owner_action_v2', 'source_draft_needs_verification')->count();
         $chooseEvent = (clone $base)->where('owner_action_v2', 'choose_event_first')->count();
         $skipCount = (clone $base)->where('owner_action_v2', 'skip')->count();
         $historicalCount = (clone $base)->where('owner_action_v2', 'historical')->count();
@@ -62,7 +84,8 @@ class LocationSeoEventOpportunityQueueService
 
         return [
             'ready_events' => $readyEvents,
-            'review_drafts' => $reviewDrafts,
+            'review_drafts' => $cleanReviewDrafts,
+            'drafts_needing_source_check' => $sourceDraftCheck,
             'event_sources' => $chooseEvent,
             'hidden' => $hidden,
             'drafts' => $drafts,

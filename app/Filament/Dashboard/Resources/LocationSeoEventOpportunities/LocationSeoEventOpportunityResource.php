@@ -80,6 +80,7 @@ class LocationSeoEventOpportunityResource extends Resource
                         'ready_to_draft' => __('Ready event'),
                         'choose_event_first' => __('Choose event first'),
                         'review_existing_draft' => __('Review draft'),
+                        'source_draft_needs_verification' => __('Draft needs source check'),
                         'skip' => __('Skip'),
                         'historical' => __('Historical'),
                         default => (string) str($state ?? '')->replace('_', ' ')->headline(),
@@ -88,6 +89,7 @@ class LocationSeoEventOpportunityResource extends Resource
                         'ready_to_draft' => 'success',
                         'choose_event_first' => 'info',
                         'review_existing_draft' => 'warning',
+                        'source_draft_needs_verification' => 'danger',
                         'skip' => 'gray',
                         'historical' => 'gray',
                         default => 'gray',
@@ -143,6 +145,14 @@ class LocationSeoEventOpportunityResource extends Resource
                         ->where('is_duplicate_canonical', true)
                         ->whereIn('owner_action_v2', ['skip', 'historical'])),
 
+                Filter::make('draft_cleanup')
+                    ->label(__('Drafts needing source check'))
+                    ->toggle()
+                    ->default(false)
+                    ->query(fn (Builder $query): Builder => $query
+                        ->where('is_duplicate_canonical', true)
+                        ->where('owner_action_v2', 'source_draft_needs_verification')),
+
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
                     ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
@@ -164,7 +174,7 @@ class LocationSeoEventOpportunityResource extends Resource
                 Action::make('generateDraft')
                     ->label(__('Generate draft'))
                     ->icon('heroicon-o-sparkles')
-                    ->visible(fn (LocationSeoEventOpportunity $record): bool => $record->is_duplicate_canonical && $record->owner_action_v2 === 'ready_to_draft')
+                    ->visible(fn (LocationSeoEventOpportunity $record): bool => $record->is_duplicate_canonical && in_array($record->owner_action_v2, ['ready_to_draft', 'review_existing_draft'], true))
                     ->requiresConfirmation(fn (LocationSeoEventOpportunity $record): bool => $record->owner_action_v2 === 'review_existing_draft')
                     ->modalDescription(fn (LocationSeoEventOpportunity $record): ?string => $record->owner_action_v2 === 'review_existing_draft' ? __('This event already has drafts. Review existing drafts before generating a new one.') : null)
                     ->action(function (LocationSeoEventOpportunity $record, LocationSeoSuggestionService $service): void {

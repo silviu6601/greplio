@@ -21,26 +21,38 @@ use App\Models\LocationSeoEventOpportunity;
         </div>
     </div>
 
-    {{-- Should I use this? --}}
+    {{-- Verdict / Should I use this? --}}
     <div>
-        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ __('Should I use this?') }}</h3>
+        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">
+            @if($record->owner_action_v2 === 'source_draft_needs_verification')
+                {{ __('Verdict') }}
+            @else
+                {{ __('Should I use this?') }}
+            @endif
+        </h3>
         <div class="mt-2 rounded-lg border p-3 text-sm
             @if($record->owner_action === 'use_this') border-green-200 bg-green-50 dark:border-green-500/20 dark:bg-green-500/10
             @elseif($record->owner_action === 'check_first') border-amber-200 bg-amber-50 dark:border-amber-500/20 dark:bg-amber-500/10
+            @elseif($record->owner_action_v2 === 'source_draft_needs_verification') border-red-200 bg-red-50 dark:border-red-500/20 dark:bg-red-500/10
             @else border-gray-200 bg-gray-50 dark:border-gray-500/20 dark:bg-gray-500/10
             @endif">
             <span class="font-semibold
                 @if($record->owner_action === 'use_this') text-green-700 dark:text-green-400
                 @elseif($record->owner_action === 'check_first') text-amber-700 dark:text-amber-400
+                @elseif($record->owner_action_v2 === 'source_draft_needs_verification') text-red-700 dark:text-red-400
                 @else text-gray-600 dark:text-gray-400
                 @endif">
-                {{ match($record->owner_action) {
-                    'use_this' => __('Use this'),
-                    'check_first' => __('Check first'),
-                    'not_a_good_fit' => __('Skip'),
-                    'historical' => __('Historical'),
-                    default => (string) str($record->owner_action)->replace('_', ' ')->headline(),
-                } }}
+                @if($record->owner_action_v2 === 'source_draft_needs_verification')
+                    {{ __('Draft needs source check') }}
+                @else
+                    {{ match($record->owner_action) {
+                        'use_this' => __('Use this'),
+                        'check_first' => __('Check first'),
+                        'not_a_good_fit' => __('Skip'),
+                        'historical' => __('Historical'),
+                        default => (string) str($record->owner_action)->replace('_', ' ')->headline(),
+                    } }}
+                @endif
             </span>
             <p class="mt-1 text-gray-600 dark:text-gray-400">{{ $record->owner_explanation }}</p>
             <p class="mt-1 text-xs text-gray-500">
@@ -55,17 +67,34 @@ use App\Models\LocationSeoEventOpportunity;
         <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ __('What to do next') }}</h3>
         <div class="mt-2 space-y-1 text-sm">
             <p class="font-medium">{{ $record->owner_next_step }}</p>
-            <ul class="list-disc pl-5 space-y-0.5 text-gray-600 dark:text-gray-400">
-                <li>{{ __('Open the source and confirm the event details') }}</li>
-                <li>{{ __('Confirm it fits your business before generating') }}</li>
-                @if(in_array($record->owner_action, ['use_this', 'check_first']))
-                <li>{{ __('Generate a draft post from this opportunity') }}</li>
-                @endif
-                <li>{{ __('Review the draft carefully') }}</li>
-                <li>{{ __('Publish manually in Google Business Profile') }}</li>
-            </ul>
+            @if($record->owner_action_v2 === 'source_draft_needs_verification')
+                <ul class="list-disc pl-5 space-y-0.5 text-gray-600 dark:text-gray-400">
+                    <li>{{ __('Open the source page') }}</li>
+                    <li>{{ __('Pick one specific event with a clear name and date') }}</li>
+                    <li>{{ __('Click "Create event from source"') }}</li>
+                    <li>{{ __('Generate a new draft from that specific event') }}</li>
+                    <li>{{ __('Review manually before publishing') }}</li>
+                </ul>
+            @else
+                <ul class="list-disc pl-5 space-y-0.5 text-gray-600 dark:text-gray-400">
+                    <li>{{ __('Open the source and confirm the event details') }}</li>
+                    <li>{{ __('Confirm it fits your business before generating') }}</li>
+                    @if(in_array($record->owner_action, ['use_this', 'check_first']))
+                    <li>{{ __('Generate a draft post from this opportunity') }}</li>
+                    @endif
+                    <li>{{ __('Review the draft carefully') }}</li>
+                    <li>{{ __('Publish manually in Google Business Profile') }}</li>
+                </ul>
+            @endif
             @if($record->suggestions->isNotEmpty())
-                <p class="text-xs text-green-600 dark:text-green-400 mt-1">
+                <p class="mt-1 text-xs
+                    @if($record->owner_action_v2 === 'source_draft_needs_verification') text-red-600 dark:text-red-400
+                    @else text-green-600 dark:text-green-400
+                    @endif">
+                    @if($record->owner_action_v2 === 'source_draft_needs_verification')
+                        <span class="font-semibold">{{ __('Source-page draft — verify before use') }}</span>
+                        ·
+                    @endif
                     {{ __(':count draft(s) already generated from this opportunity', ['count' => $record->suggestions->count()]) }}
                 </p>
             @endif

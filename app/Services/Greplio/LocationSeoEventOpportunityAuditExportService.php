@@ -82,7 +82,7 @@ class LocationSeoEventOpportunityAuditExportService
                 $o->is_duplicate_canonical ? 'yes' : 'no', $o->duplicate_count,
                 $o->duplicate_hidden_from_default_queue ? 'yes' : 'no',
                 $o->date_text_raw, $o->date_parse_confidence,
-                $o->parsed_event_start_date?->toDateString(), $o->parsed_event_end_date?->toDateString(), $o->business_fit, $o->business_fit_score, $o->suggested_angle, $o->blocked_reason, $o->owner_action, $o->owner_next_step, $o->owner_explanation,
+                $o->parsed_event_start_date?->toDateString(), $o->parsed_event_end_date?->toDateString(), $o->business_fit, $o->business_fit_score, $o->suggested_angle, $o->blocked_reason, $o->owner_action, $o->owner_action_v2, $o->owner_next_step, $o->owner_explanation, $o->event_record_type,
                 $o->discovered_at?->toDateTimeString(), $o->created_at?->toDateTimeString(), $o->updated_at?->toDateTimeString(),
                 $this->arr(data_get($o->metadata, 'source_title') ?? data_get($o->metadata, 'safe_note')),
                 $this->evidenceSummary($o),
@@ -330,7 +330,7 @@ class LocationSeoEventOpportunityAuditExportService
                 $classification['quality_score'],
                 $classification['actionability_score'],
                 $o->business_fit, $o->business_fit_score,
-                $o->owner_action, $o->owner_next_step, $o->owner_explanation,
+                $o->owner_action, $o->owner_action_v2, $o->owner_next_step, $o->owner_explanation, $o->event_record_type,
                 $o->default_queue_visible ? 'yes' : 'no',
                 $o->default_queue_hidden_reason ?? '',
                 (! $o->default_queue_visible) ? 'yes' : 'no',
@@ -376,6 +376,23 @@ class LocationSeoEventOpportunityAuditExportService
         $localEventMissingDateAfterParse = $opportunities->filter(fn ($o) => $o->source_type === 'local_event_search' && $o->event_date === null)->count();
         $canonicalReady = $opportunities->where('is_duplicate_canonical', true)->where('actionability', 'ready_to_generate')->count();
         $canonicalNeedsVerification = $opportunities->where('is_duplicate_canonical', true)->where('actionability', 'needs_verification')->count();
+
+        // New metrics for source-page draft detection
+        $sourceDraftNeedsVerification = $opportunities->where('owner_action_v2', 'source_draft_needs_verification')->count();
+        $cleanReviewDrafts = $opportunities->where('is_duplicate_canonical', true)
+            ->where('owner_action_v2', 'review_existing_draft')
+            ->whereIn('event_record_type', ['specific_event', 'seasonal_prompt'])->count();
+        $sourcePagesWithDraftsInActionQueue = $opportunities->where('is_duplicate_canonical', true)
+            ->where('owner_action_v2', 'review_existing_draft')
+            ->where('event_record_type', 'event_source_page')->count();
+        $sourcePagesPromotedToSpecificEvent = $opportunities
+            ->where('event_record_type', 'specific_event')
+            ->whereIn('opportunity_kind', ['event_source_page', 'ticketing_search_page', 'event_directory', 'attraction_or_things_to_do', 'social_page'])->count();
+        $contradictoryUseThisOnSourcePage = $opportunities
+            ->whereIn('owner_action_v2', ['choose_event_first', 'source_draft_needs_verification'])
+            ->filter(fn ($o) => str_starts_with((string) $o->owner_explanation, 'Use this:'))->count();
+        $readyEvents = $opportunities->where('is_duplicate_canonical', true)->where('owner_action_v2', 'ready_to_draft')->count();
+        $eventSources = $opportunities->where('is_duplicate_canonical', true)->where('owner_action_v2', 'choose_event_first')->count();
 
         // Generated suggestions by actionability of source event
         $withSuggestions = $opportunities->filter(fn ($o) => $o->suggestions->isNotEmpty());
@@ -459,6 +476,17 @@ class LocationSeoEventOpportunityAuditExportService
             $lines[] = "- {$score}: {$count}";
         }
 
+        $lines[] = '';
+        $lines[] = '## Action Queue Metrics';
+        $lines[] = "- Ready events count: {$readyEvents}";
+        $lines[] = "- Clean drafts to review count: {$cleanReviewDrafts}";
+        $lines[] = "- Drafts needing source check count: {$sourceDraftNeedsVerification}";
+        $lines[] = "- Event sources count: {$eventSources}";
+        $lines[] = '- Action queue visible count: '.($visibleInDefault - $duplicateHiddenCount);
+        $lines[] = "- Draft cleanup visible count: {$sourceDraftNeedsVerification}";
+        $lines[] = "- Source pages promoted to specific_event: {$sourcePagesPromotedToSpecificEvent}";
+        $lines[] = "- Source page drafts incorrectly in action queue: {$sourcePagesWithDraftsInActionQueue}";
+        $lines[] = "- Contradictory action/reason count: {$contradictoryUseThisOnSourcePage}";
         $lines[] = '';
         $lines[] = '## Verdict';
         $lines[] = "**{$verdict}**";
@@ -687,6 +715,14 @@ MD;
             ], true);
         })->count();
 
+        // New metrics for source-page draft detection
+        $sourceDraftNeedsVerification = $opportunities->where('owner_action_v2', 'source_draft_needs_verification')->count();
+        $sourcePagesWithDraftsInActionQueue = $opportunities->where('is_duplicate_canonical', true)
+            ->where('owner_action_v2', 'review_existing_draft')
+            ->where('event_record_type', 'event_source_page')->count();
+        $contradictoryUseThisOnSourcePage = $opportunities
+            ->whereIn('owner_action_v2', ['choose_event_first', 'source_draft_needs_verification'])
+            ->filter(fn ($o) => str_starts_with((string) $o->owner_explanation, 'Use this:'))->count();
         $files = ['event-opportunities.csv', 'event-opportunities.json', 'provider-summary.csv',
             'location-summary.csv', 'quality-flags.csv', 'quality-summary.md',
             'generated-suggestions-links.csv', 'implementation-map.md', 'README.md',

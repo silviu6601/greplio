@@ -1,4 +1,4 @@
-<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
     <div class="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 dark:border-green-500/20 dark:bg-green-500/10">
         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-green-100 text-green-600">
             <x-heroicon-o-sparkles class="h-4 w-4" />
@@ -15,6 +15,15 @@
         <div>
             <p class="text-lg font-semibold tabular-nums text-amber-800 dark:text-amber-400">{{ $reviewDrafts }}</p>
             <p class="text-xs text-amber-600 dark:text-amber-500">{{ __('Drafts to review') }}</p>
+        </div>
+    </div>
+    <div class="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 dark:border-red-500/20 dark:bg-red-500/10">
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-red-100 text-red-600">
+            <x-heroicon-o-exclamation-triangle class="h-4 w-4" />
+        </span>
+        <div>
+            <p class="text-lg font-semibold tabular-nums text-red-800 dark:text-red-400">{{ $draftsNeedingSourceCheck }}</p>
+            <p class="text-xs text-red-600 dark:text-red-500">{{ __('Drafts needing source check') }}</p>
         </div>
     </div>
     <div class="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 dark:border-blue-500/20 dark:bg-blue-500/10">
