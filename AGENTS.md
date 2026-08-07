@@ -670,6 +670,34 @@ livewire(ListUsers::class)
 
 </laravel-boost-guidelines>
 
+## Change Safety / Regression Prevention
+
+Before modifying existing functionality:
+
+1. Inspect the actual implementation, tests, git history, and relevant migrations.
+2. Make the smallest change necessary to satisfy the current task.
+3. Do not refactor or modify already-green behavior unless required by a failing test or demonstrated defect.
+4. Never modify a migration that has already been applied to any persistent environment. Use a new forward migration.
+5. Do not claim behavior is verified unless an automated test or explicit validation proves it.
+6. Required scope may not be silently deferred. If a required item cannot be completed, report the task as incomplete.
+7. Before commit, inspect git diff and verify that no unrelated files or behavior changed.
+8. During focused fixes, run targeted/affected tests. Run the full regression suite at the final integration gate unless the task specifically requires otherwise.
+9. Preserve existing APIs, invariants, configuration, and architecture unless changing them is necessary for the task.
+10. Once all acceptance criteria are green, STOP. Do not perform optional cleanup or improvements in the same task.
+
+Applied migrations are immutable.
+Previously-green code is presumed correct until evidence shows otherwise.
+Prefer a small safe patch over a broad "better" implementation.
+
+When reviewing findings, classify them as:
+
+- BLOCKER: correctness, data integrity, security, required functionality, reproducibility.
+- DEFER: worthwhile improvement but safe to leave for a later epic.
+- IGNORE FOR NOW: stylistic or architectural preference with no demonstrated product risk.
+
+Only BLOCKER items should delay integration.
+
+
 ## Mandatory Greplio Codex Completion Workflow
 
 For every completed Greplio development task, Codex must automatically create a latest review report. This is mandatory even when the user does not repeat the instruction.
