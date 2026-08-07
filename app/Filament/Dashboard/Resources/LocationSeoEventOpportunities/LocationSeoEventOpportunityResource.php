@@ -7,6 +7,7 @@ use App\Filament\Dashboard\Resources\LocationSeoEventOpportunities\Pages\ListLoc
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationSeoEventOpportunity;
 use App\Services\Greplio\LocationSeoEventOpportunityQualityService;
+use App\Services\Greplio\LocationSeoEventOpportunityQueueService;
 use App\Services\Greplio\LocationSeoSuggestionService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -79,11 +80,11 @@ class LocationSeoEventOpportunityResource extends Resource
                     ->toggleable(),
 
                 TextColumn::make('business_fit')
-                    ->label(__('Fit for this business'))
+                    ->label(__('Fit'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => match ($state) {
-                        'strong_fit' => __('Strong fit'),
-                        'possible_fit' => __('Possible fit'),
+                        'strong_fit' => __('Strong'),
+                        'possible_fit' => __('Possible'),
                         'needs_human_review' => __('Needs review'),
                         'not_suitable' => __('Not suitable'),
                         default => (string) str($state ?? '')->replace('_', ' ')->headline(),
@@ -98,13 +99,12 @@ class LocationSeoEventOpportunityResource extends Resource
                     ->toggleable(),
 
                 TextColumn::make('suggestions_count')
-                    ->label(__('Suggestions'))
+                    ->label(__('Drafts'))
                     ->state(fn (LocationSeoEventOpportunity $record): int => $record->suggestions->count())
-                    ->sortable()
-                    ->toggleable(),
+                    ->sortable(),
 
-                TextColumn::make('actionability')
-                    ->label(__('Technical'))
+                TextColumn::make('source_type')
+                    ->label(__('Source'))
                     ->badge()
                     ->toggleable(isToggledHiddenByDefault: true),
 
@@ -113,22 +113,32 @@ class LocationSeoEventOpportunityResource extends Resource
                     ->numeric()
                     ->toggleable(isToggledHiddenByDefault: true),
 
-                TextColumn::make('source_type')
-                    ->label(__('Source'))
+                TextColumn::make('actionability')
+                    ->label(__('Technical status'))
+                    ->badge()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                Filter::make('curated_queue')
+                    ->label(__('Best opportunities'))
+                    ->toggle()
+                    ->default(true)
+                    ->query(function (Builder $query): Builder {
+                        $tenantId = Filament::getTenant()?->id;
+                        if ($tenantId === null) {
+                            return $query;
+                        }
+                        $ids = app(LocationSeoEventOpportunityQueueService::class)->getDefaultQueueIds($tenantId);
+                        if ($ids === []) {
+                            return $query->whereRaw('1 = 0');
+                        }
+
+                        return $query->whereIn('id', $ids);
+                    }),
+
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
                     ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
-
-                Filter::make('owner_queue')
-                    ->label(__('Action queue'))
-                    ->toggle()
-                    ->default(true)
-                    ->query(fn (Builder $query): Builder => $query
-                        ->where('is_duplicate_canonical', true)
-                        ->whereIn('owner_action', ['use_this', 'check_first'])),
 
                 SelectFilter::make('owner_action')
                     ->label(__('What to do'))
@@ -148,18 +158,13 @@ class LocationSeoEventOpportunityResource extends Resource
                         'not_suitable' => __('Not suitable'),
                     ]),
 
-                Filter::make('show_hidden')
-                    ->label(__('Show hidden'))
-                    ->toggle()
-                    ->default(false),
-
                 Filter::make('has_event_date')
                     ->label(__('Has event date'))
                     ->toggle()
                     ->query(fn (Builder $query): Builder => $query->whereNotNull('event_date')),
 
                 Filter::make('has_generated_suggestion')
-                    ->label(__('Has suggestion'))
+                    ->label(__('Has draft'))
                     ->toggle()
                     ->query(fn (Builder $query): Builder => $query->whereHas('suggestions')),
             ])
@@ -179,11 +184,11 @@ class LocationSeoEventOpportunityResource extends Resource
                         return in_array($record->owner_action, ['use_this', 'check_first'], true);
                     })
                     ->requiresConfirmation(function (LocationSeoEventOpportunity $record): bool {
-                        return $record->actionability === 'needs_verification' || $record->owner_action === 'check_first';
+                        return $record->owner_action === 'check_first';
                     })
                     ->modalDescription(function (LocationSeoEventOpportunity $record): ?string {
                         if ($record->owner_action === 'check_first') {
-                            return __('This opportunity needs verification. Open the source first and confirm it is relevant for this business before generating a draft.');
+                            return __('This needs verification. Open the source first and confirm the event is relevant before generating.');
                         }
 
                         return null;
@@ -193,7 +198,6 @@ class LocationSeoEventOpportunityResource extends Resource
                         if ($record->tenant_id !== Filament::getTenant()->id || $record->location === null) {
                             return;
                         }
-
                         if (! $qualityService->generateActionAllowed($record)) {
                             Notification::make()
                                 ->title(__('Cannot generate draft'))
@@ -203,9 +207,7 @@ class LocationSeoEventOpportunityResource extends Resource
 
                             return;
                         }
-
                         $result = $service->generateFromEventOpportunity($record);
-
                         if (($result['generated'] ?? 0) > 0) {
                             Notification::make()
                                 ->title(__('Draft generated'))
@@ -215,7 +217,7 @@ class LocationSeoEventOpportunityResource extends Resource
                         } else {
                             Notification::make()
                                 ->title(__('No draft generated'))
-                                ->body(__('Could not generate a draft from this event.'))
+                                ->body(__('Could not generate a draft.'))
                                 ->warning()
                                 ->send();
                         }
@@ -232,7 +234,7 @@ class LocationSeoEventOpportunityResource extends Resource
                     self::statusAction('dismiss', __('Dismiss'), 'dismissed'),
                     self::statusAction('markUsed', __('Mark used'), 'used'),
                     Action::make('deleteArchive')
-                        ->label(__('Delete/archive'))
+                        ->label(__('Delete'))
                         ->icon('heroicon-o-trash')
                         ->color('danger')
                         ->requiresConfirmation()
@@ -241,13 +243,12 @@ class LocationSeoEventOpportunityResource extends Resource
             ])
             ->bulkActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->modalHeading(__('Delete selected records?')),
+                    DeleteBulkAction::make()->modalHeading(__('Delete selected records?')),
                 ]),
             ])
-            ->defaultSort('owner_action', 'asc')
+            ->defaultSort('business_fit_score', 'desc')
             ->emptyStateHeading(__('No Location SEO Opportunities yet'))
-            ->emptyStateDescription(__('Local event and seasonal opportunities appear after Greplio has a connected location to watch. Connect your Google Business Profile, then Greplio can suggest timely content ideas for that business area.'));
+            ->emptyStateDescription(__('Local event and seasonal opportunities appear after Greplio has a connected location.'));
     }
 
     public static function getEloquentQuery(): Builder
@@ -255,8 +256,6 @@ class LocationSeoEventOpportunityResource extends Resource
         return parent::getEloquentQuery()
             ->with('location')
             ->with('suggestions')
-            ->where('is_duplicate_canonical', true)
-            ->whereIn('owner_action', ['use_this', 'check_first'])
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 

@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\LocationSeoEventOpportunities\Pages;
 
 use App\Filament\Dashboard\Resources\LocationSeoEventOpportunities\LocationSeoEventOpportunityResource;
+use App\Filament\Dashboard\Resources\LocationSeoEventOpportunities\Widgets\EventOpportunityQueueSummary;
 use Filament\Resources\Pages\ListRecords;
 
 class ListLocationSeoEventOpportunities extends ListRecords
@@ -11,6 +12,13 @@ class ListLocationSeoEventOpportunities extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return __('Track local SEO opportunities and profile improvement ideas by location.');
+        return __('Find local events your business can mention in Google posts. Greplio never publishes automatically. Always review drafts before publishing.');
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            EventOpportunityQueueSummary::class,
+        ];
     }
 }
