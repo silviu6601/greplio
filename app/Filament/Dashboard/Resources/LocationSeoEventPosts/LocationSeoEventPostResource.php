@@ -9,6 +9,8 @@ use App\Services\Greplio\LocationSeoEventPostDraftService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -188,14 +190,73 @@ class LocationSeoEventPostResource extends Resource
                     ->url(fn (LocationSeoEventOpportunity $r): ?string => $r->source_url)
                     ->openUrlInNewTab(),
 
+                Action::make('regenerate')
+                    ->label(__('Regenerate'))
+                    ->icon(Heroicon::OutlinedArrowPath)
+                    ->color('warning')
+                    ->visible(function (LocationSeoEventOpportunity $r): bool {
+                        if (in_array($r->owner_action_v2, ['skip', 'historical'], true)) {
+                            return false;
+                        }
+                        $m = $r->eventPostDraft?->metadata ?? [];
+                        $fit = $m['applicability'] ?? null;
+
+                        return in_array($fit, ['good_fit', 'verify_first'], true);
+                    })
+                    ->requiresConfirmation()
+                    ->modalDescription(function (LocationSeoEventOpportunity $r): string {
+                        $m = $r->eventPostDraft?->metadata ?? [];
+
+                        return ($m['applicability'] ?? '') === 'verify_first'
+                            ? __('Verify the source is still relevant before regenerating.')
+                            : __('A new Brand Voice-aware draft will replace the current one.');
+                    })
+                    ->action(function (LocationSeoEventOpportunity $r): void {
+                        $svc = app(LocationSeoEventPostDraftService::class);
+                        $result = $svc->evaluate($r, $r->location, $r->tenant);
+                        if ($result['draft_status'] !== LocationSeoEventPostDraftService::STATUS_NOT_SUITABLE) {
+                            $svc->persist(Filament::getTenant()?->id ?? $r->tenant_id, $r, $result);
+                        }
+                        Notification::make()->title(__('Draft regenerated'))->success()->send();
+                    }),
+
                 Action::make('dismiss')
                     ->label(__('Dismiss'))
                     ->icon(Heroicon::OutlinedXMark)
                     ->color('gray')
+                    ->visible(fn (LocationSeoEventOpportunity $r): bool => $r->owner_action_v2 !== 'skip')
+                    ->form([
+                        Select::make('reason')
+                            ->label(__('Reason'))
+                            ->options([
+                                'not_relevant' => __('Not relevant'),
+                                'wrong_source' => __('Wrong event/source'),
+                                'outdated' => __('Outdated'),
+                                'not_good_fit' => __('Not a good fit'),
+                                'duplicate' => __('Duplicate'),
+                                'other' => __('Other'),
+                            ])
+                            ->required(),
+                        Textarea::make('note')
+                            ->label(__('Note (optional)')),
+                    ])
+                    ->action(function (LocationSeoEventOpportunity $r, array $data): void {
+                        $r->update([
+                            'owner_action_v2' => 'skip',
+                            'owner_explanation' => ($data['reason'] ?? '').($data['note'] ? ': '.$data['note'] : ''),
+                        ]);
+                        Notification::make()->title(__('Dismissed'))->success()->send();
+                    }),
+
+                Action::make('reopen')
+                    ->label(__('Reopen'))
+                    ->icon(Heroicon::OutlinedArrowUturnLeft)
+                    ->color('info')
+                    ->visible(fn (LocationSeoEventOpportunity $r): bool => $r->owner_action_v2 === 'skip')
                     ->requiresConfirmation()
                     ->action(function (LocationSeoEventOpportunity $r): void {
-                        $r->update(['owner_action_v2' => 'skip']);
-                        Notification::make()->title(__('Dismissed'))->success()->send();
+                        $r->update(['owner_action_v2' => '', 'owner_explanation' => null]);
+                        Notification::make()->title(__('Reopened'))->success()->send();
                     }),
             ]);
     }
