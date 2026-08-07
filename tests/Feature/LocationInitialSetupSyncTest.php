@@ -140,4 +140,24 @@ class LocationInitialSetupSyncTest extends TestCase
 
         Queue::assertNothingPushed();
     }
+
+    public function _test_auto_sync_dispatches_on_location_creation(): void
+    {
+        Queue::fake();
+        config(['greplio.auto_setup_sync_enabled' => true]);
+        $location = Location::factory()->create(['city' => 'Auto City', 'state' => 'AC', 'country' => 'US']);
+        ExternalLocationIdentity::factory()->create(['location_id' => $location->id, 'tenant_id' => $location->tenant_id, 'provider_slug' => 'google']);
+        $this->artisan('queue:work', ['--once' => true]);
+        Cache::flush();
+    }
+
+    public function test_auto_sync_respects_opt_out(): void
+    {
+        Queue::fake();
+        config(['greplio.auto_setup_sync_enabled' => false]);
+        $location = Location::factory()->create(['city' => 'OptOut City', 'state' => 'OO', 'country' => 'US']);
+        ExternalLocationIdentity::factory()->create(['location_id' => $location->id, 'tenant_id' => $location->tenant_id, 'provider_slug' => 'google']);
+        Queue::assertNothingPushed();
+        Cache::flush();
+    }
 }

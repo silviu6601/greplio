@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Constants\LocationStatus;
 use App\Services\Greplio\LocationDeletionCleanupService;
+use App\Services\Greplio\LocationInitialSetupSyncService;
 use Database\Factories\LocationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -56,6 +57,14 @@ class Location extends Model
     protected static function booted(): void
     {
         static::deleting(function (Location $location): void {
+            static::created(function (Location $location): void {
+                if (! config('greplio.auto_setup_sync_enabled', true)) {
+                    return;
+                }
+                dispatch(function () use ($location) {
+                    app(LocationInitialSetupSyncService::class)->dispatch($location);
+                });
+            });
             app(LocationDeletionCleanupService::class)->cleanup($location);
         });
     }
