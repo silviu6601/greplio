@@ -68,14 +68,14 @@ class LocationSeoEventPostResource extends Resource
 
                         return self::rawFitState($r);
                     })
-                    ->formatStateUsing(fn (string $s): string => match ($s) {
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
                         'good_fit' => __('Good fit'),
                         'verify_first' => __('Verify first'),
                         'not_suitable' => __('Not suitable'),
                         'outdated' => __('Outdated'),
-                        default => (string) str($s)->replace('_', ' ')->headline(),
+                        default => (string) str($state)->replace('_', ' ')->headline(),
                     })
-                    ->color(fn (string $s): string => match ($s) {
+                    ->color(fn (string $state): string => match ($state) {
                         'good_fit' => 'success',
                         'verify_first' => 'warning',
                         'not_suitable', 'outdated' => 'gray',
@@ -118,14 +118,14 @@ class LocationSeoEventPostResource extends Resource
                             ? LocationSeoEventPostDraftService::STATUS_NOT_SUITABLE
                             : ($draft->suggested_post_text ? LocationSeoEventPostDraftService::STATUS_DRAFT_READY : LocationSeoEventPostDraftService::STATUS_NOT_GENERATED);
                     })
-                    ->formatStateUsing(fn (string $s): string => match ($s) {
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
                         LocationSeoEventPostDraftService::STATUS_DRAFT_READY => __('Draft ready'),
                         LocationSeoEventPostDraftService::STATUS_NEEDS_REVIEW => __('Needs review'),
                         LocationSeoEventPostDraftService::STATUS_NOT_SUITABLE => __('Not suitable'),
                         LocationSeoEventPostDraftService::STATUS_NOT_GENERATED => __('Not generated'),
-                        default => (string) str($s)->replace('_', ' ')->headline(),
+                        default => (string) str($state)->replace('_', ' ')->headline(),
                     })
-                    ->color(fn (string $s): string => match ($s) {
+                    ->color(fn (string $state): string => match ($state) {
                         LocationSeoEventPostDraftService::STATUS_DRAFT_READY => 'success',
                         LocationSeoEventPostDraftService::STATUS_NEEDS_REVIEW => 'warning',
                         LocationSeoEventPostDraftService::STATUS_NOT_SUITABLE, LocationSeoEventPostDraftService::STATUS_NOT_GENERATED => 'gray',

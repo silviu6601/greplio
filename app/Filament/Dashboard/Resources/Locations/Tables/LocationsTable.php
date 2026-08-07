@@ -80,14 +80,14 @@ class LocationsTable
 
                         return $run->status;
                     })
-                    ->formatStateUsing(fn (string $s): string => match ($s) {
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
                         'dispatched' => __('Sync started'),
                         'blocked' => __('Blocked'),
                         'duplicate_skipped' => __('Duplicate skipped'),
                         'failed' => __('Failed'),
                         default => __('No sync yet'),
                     })
-                    ->color(fn (string $s): string => match ($s) {
+                    ->color(fn (string $state): string => match ($state) {
                         'dispatched' => 'success',
                         'blocked' => 'danger',
                         'duplicate_skipped' => 'warning',
