@@ -5,6 +5,7 @@ namespace App\Services\Greplio;
 use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
 use App\Jobs\Greplio\DataForSeoReviewSyncJob;
 use App\Models\Location;
+use Illuminate\Support\Facades\Cache;
 
 class LocationInitialSetupSyncService
 {
@@ -59,6 +60,7 @@ class LocationInitialSetupSyncService
                 'started' => false,
                 'dispatched' => 0,
                 'skipped' => 0,
+                'duplicate_skipped' => 0,
                 'blocking_issues' => $plan['blocking_issues'],
             ];
         }
@@ -66,18 +68,35 @@ class LocationInitialSetupSyncService
         $hasGoogle = $plan['_google'];
         $identityId = $plan['_identity_id'];
         $dispatched = 0;
+        $dupSkipped = 0;
+
+        // Duplicate protection: prevent re-dispatching within 15 minutes
+        $reviewKey = "initial_setup_review_sync_{$location->id}";
+        $profileKey = "initial_setup_profile_sync_{$location->id}";
 
         if ($hasGoogle) {
-            DataForSeoReviewSyncJob::dispatch($location->id, $identityId);
-            $dispatched++;
-            DataForSeoBusinessProfileSyncJob::dispatch($location->id, $identityId);
-            $dispatched++;
+            if (! Cache::has($reviewKey)) {
+                DataForSeoReviewSyncJob::dispatch($location->id, $identityId);
+                Cache::put($reviewKey, true, now()->addMinutes(15));
+                $dispatched++;
+            } else {
+                $dupSkipped++;
+            }
+
+            if (! Cache::has($profileKey)) {
+                DataForSeoBusinessProfileSyncJob::dispatch($location->id, $identityId);
+                Cache::put($profileKey, true, now()->addMinutes(15));
+                $dispatched++;
+            } else {
+                $dupSkipped++;
+            }
         }
 
         return [
             'started' => true,
             'dispatched' => $dispatched,
             'skipped' => 6,
+            'duplicate_skipped' => $dupSkipped,
             'blocking_issues' => [],
             'note' => $hasGoogle
                 ? 'Review sync and business profile sync jobs dispatched. Other steps run automatically after sync completes.'
