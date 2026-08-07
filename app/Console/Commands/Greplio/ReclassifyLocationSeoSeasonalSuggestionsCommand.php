@@ -2,8 +2,7 @@
 
 namespace App\Console\Commands\Greplio;
 
-use App\Models\LocationSeoSuggestion;
-use App\Services\Greplio\LocationSeoSeasonalSuitabilityService;
+use App\Services\Greplio\LocationSeoSeasonalSuggestionReclassificationService;
 use Illuminate\Console\Command;
 
 class ReclassifyLocationSeoSeasonalSuggestionsCommand extends Command
@@ -15,43 +14,19 @@ class ReclassifyLocationSeoSeasonalSuggestionsCommand extends Command
 
     protected $description = 'Reclassify seasonal suggestions based on business type suitability';
 
-    public function handle(LocationSeoSeasonalSuitabilityService $svc): int
+    public function handle(LocationSeoSeasonalSuggestionReclassificationService $svc): int
     {
         $tenantId = (int) ($this->option('tenant') ?: $this->option('tenant-id') ?: 0);
+        if ($tenantId <= 0) {
+            $this->error('--tenant is required.');
+
+            return self::FAILURE;
+        }
+
         $dryRun = $this->option('dry-run');
+        $stats = $svc->reclassify($tenantId, $dryRun);
 
-        $query = LocationSeoSuggestion::query()->where('suggestion_type', 'seasonal_content');
-        if ($tenantId > 0) {
-            $query->where('tenant_id', $tenantId);
-        }
-
-        $suggestions = $query->get();
-        $changed = 0;
-        $alreadyFlagged = 0;
-        $suitable = 0;
-
-        foreach ($suggestions as $s) {
-            $result = $svc->evaluate($s);
-            $flags = $s->content_quality_flags ?? [];
-
-            if ($result['status'] === LocationSeoSeasonalSuitabilityService::NOT_SUITABLE) {
-                if (! in_array('not_suitable_for_bar_pub', $flags)) {
-                    $flags[] = 'not_suitable_for_bar_pub';
-                    $flags[] = 'seasonal_mismatch';
-                    if (! $dryRun) {
-                        $s->update(['content_quality_flags' => $flags]);
-                    }
-                    $changed++;
-                    $this->line("  NOT_SUITABLE: {$s->title} — {$result['reason']}");
-                } else {
-                    $alreadyFlagged++;
-                }
-            } else {
-                $suitable++;
-            }
-        }
-
-        $this->info("Total: {$suggestions->count()} | Changed: {$changed} | Already flagged: {$alreadyFlagged} | Suitable: {$suitable}");
+        $this->info("Scanned: {$stats['scanned']} | Updated: {$stats['updated']} | Unchanged: {$stats['unchanged']} | Marked not_suitable: {$stats['marked_not_suitable']}");
 
         if ($dryRun) {
             $this->warn('Dry run — nothing persisted.');

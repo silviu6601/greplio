@@ -207,6 +207,10 @@ class LocationSeoSuggestionService
             $metadata['ai_suggestions_rejected'] = $aiSuggestionsRejected;
         }
 
+        // Post-generation: auto-reclassify seasonal suggestions
+        app(LocationSeoSeasonalSuggestionReclassificationService::class)
+            ->reclassify($location->tenant_id, false);
+
         return $this->resultCounts($storedSuggestions, $skipped, $resolvedProvider, $aiUsed, $ruleBasedUsed, $aiFallbacks, $generated, $updated, $metadata, $requestedProvider, $aiAttempted, $aiSuccess, $created, $providerUpgraded, $unchanged, $eventBootstrap);
     }
 
