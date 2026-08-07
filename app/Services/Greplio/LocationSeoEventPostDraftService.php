@@ -80,7 +80,7 @@ class LocationSeoEventPostDraftService
         $postText = $postResult['text'];
         $theme = $postResult['theme'];
         $shortText = Str::limit($postText, 120);
-        $cta = $this->generateCta($theme);
+        $cta = $this->generateCta($theme, $opportunity->id);
         $photoBrief = $this->generatePhotoBrief($theme, $locationName);
         $whatToVerify = $this->generateWhatToVerify($isSourcePage);
 
@@ -269,18 +269,62 @@ class LocationSeoEventPostDraftService
         return ['text' => "Evening plans near {$locationName}? Stop by for a relaxed drink, good company, and an easy start or finish to your night.", 'theme' => 'evening_plans'];
     }
 
-    private function generateCta(string $theme): string
+    private function generateCta(string $theme, int $oppId = 0): string
     {
-        return match ($theme) {
-            'concert_night' => 'Stop by before or after your plans',
-            'local_festival' => 'Grab a drink between events',
-            'game_day' => 'Gather here for game day',
-            'rooftop_evening' => 'Start the evening with us',
-            'weekend_plans' => 'Plan your evening with us',
-            'nightlife_nearby' => 'Make us part of your night out',
-            'pre_post_event_drinks' => 'Stop by before or after your plans',
-            default => 'Join us this evening',
-        };
+        $pools = [
+            'concert_night' => [
+                'Stop by after the show',
+                'Meet here before the music',
+                'End the night with a drink',
+                'Start the evening with live energy',
+            ],
+            'local_festival' => [
+                'Grab a drink between events',
+                'Take a relaxed break with us',
+                'Make time for a nearby drink',
+                'Keep the festival energy going',
+            ],
+            'game_day' => [
+                'Gather here for game day',
+                'Bring your group together',
+                'Settle in for the match',
+                'Make game day easy with us',
+            ],
+            'rooftop_evening' => [
+                'Settle in for the view',
+                'Enjoy the skyline with us',
+                'Add a rooftop stop tonight',
+                'Make the view part of your plans',
+            ],
+            'weekend_plans' => [
+                'Add us to your weekend plans',
+                'Make tonight feel relaxed',
+                'Join us for an easy evening',
+                'Wind down your weekend with us',
+            ],
+            'nightlife_nearby' => [
+                'Start your evening with us',
+                'Add a relaxed stop to your night',
+                'Make tonight feel effortless',
+                'Begin the night right here',
+            ],
+            'pre_post_event_drinks' => [
+                'Stop by around your plans',
+                'Meet here before your evening',
+                'Wind down after your plans',
+                'Make tonight easy and relaxed',
+            ],
+            'evening_plans' => [
+                'Relax into the evening with us',
+                'Make an easy evening of it',
+                'Settle in for a relaxed night',
+                'Add a calm stop to your night',
+            ],
+        ];
+
+        $pool = $pools[$theme] ?? ['Join us this evening', 'Stop by today', 'Visit us tonight'];
+
+        return $pool[$oppId % count($pool)];
     }
 
     private function generatePhotoBrief(string $theme, string $locationName): string
