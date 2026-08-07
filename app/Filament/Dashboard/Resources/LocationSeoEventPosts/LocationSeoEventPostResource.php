@@ -130,7 +130,7 @@ class LocationSeoEventPostResource extends Resource
                         default => 'gray',
                     }),
             ])
-            ->defaultSort('business_fit_score', 'desc')
+            ->defaultSort('location.name', 'asc')
             ->filters([
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
