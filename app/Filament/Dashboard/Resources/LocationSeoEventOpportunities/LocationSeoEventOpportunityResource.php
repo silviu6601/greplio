@@ -111,6 +111,13 @@ class LocationSeoEventOpportunityResource extends Resource
                     ->sortable(),
             ])
             ->filters([
+                Filter::make('action_queue')
+                    ->label(__('Action queue (default)'))
+                    ->toggle()
+                    ->default(true)
+                    ->query(fn (Builder $query): Builder => $query
+                        ->whereIn('actionability', ['ready_to_generate', 'needs_verification'])),
+
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
                     ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
@@ -175,8 +182,24 @@ class LocationSeoEventOpportunityResource extends Resource
                     ->label(__('Generate suggestion from event'))
                     ->icon('heroicon-o-sparkles')
                     ->visible(function (LocationSeoEventOpportunity $record): bool {
-                        return app(LocationSeoEventOpportunityQualityService::class)->generateActionAllowed($record);
+                        $qs = app(LocationSeoEventOpportunityQualityService::class);
+                        if (! $qs->generateActionAllowed($record)) {
+                            return false;
+                        }
+
+                        return $record->is_duplicate_canonical;
                     })
+                    ->requiresConfirmation(function (LocationSeoEventOpportunity $record): bool {
+                        return $record->actionability === 'needs_verification';
+                    })
+                    ->modalDescription(function (LocationSeoEventOpportunity $record): ?string {
+                        if ($record->actionability === 'needs_verification') {
+                            return __('This opportunity needs human verification. Generate a draft only after confirming the source is relevant.');
+                        }
+
+                        return null;
+                    })
+                    ->modalIcon('heroicon-o-exclamation-triangle')
                     ->action(function (LocationSeoEventOpportunity $record, LocationSeoSuggestionService $service, LocationSeoEventOpportunityQualityService $qualityService): void {
                         if ($record->tenant_id !== Filament::getTenant()->id || $record->location === null) {
                             return;
@@ -243,6 +266,7 @@ class LocationSeoEventOpportunityResource extends Resource
         return parent::getEloquentQuery()
             ->with('location')
             ->with('suggestions')
+            ->where('is_duplicate_canonical', true)
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 

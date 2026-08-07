@@ -292,7 +292,7 @@ class LocationSeoSuggestionService
                 'suggestion_type' => $sanitized['suggestion_type'],
                 'input_hash' => $hash,
                 'priority' => $sanitized['priority'],
-                'status' => 'suggested',
+                'status' => $this->suggestionStatusForEvent($eventOpportunity),
                 'title' => $sanitized['title'],
                 'summary' => $sanitized['summary'],
                 'source_event_title' => $sanitized['source_event_title'] ?? $eventOpportunity->title,
@@ -309,7 +309,9 @@ class LocationSeoSuggestionService
                     'disclaimer' => self::DISCLAIMER,
                     'generation_trigger' => 'single_event_opportunity',
                     'event_opportunity_id' => $eventOpportunity->id,
+                    'source_event_actionability' => $eventOpportunity->actionability,
                 ],
+                'content_quality_flags' => $this->suggestionQualityFlagsForEvent($eventOpportunity),
             ])->save();
 
             $generated++;
@@ -324,6 +326,34 @@ class LocationSeoSuggestionService
             'provider' => $resolvedProvider,
             'event_opportunity_id' => $eventOpportunity->id,
         ];
+    }
+
+    private function suggestionStatusForEvent(LocationSeoEventOpportunity $eventOpportunity): string
+    {
+        if ($eventOpportunity->actionability === 'needs_verification' || $eventOpportunity->verification_required) {
+            return 'needs_verification';
+        }
+
+        return 'suggested';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function suggestionQualityFlagsForEvent(LocationSeoEventOpportunity $eventOpportunity): array
+    {
+        $flags = [];
+
+        if ($eventOpportunity->actionability === 'needs_verification' || $eventOpportunity->verification_required) {
+            $flags[] = 'needs_verification';
+            $flags[] = 'not_ready_to_publish';
+        }
+
+        if (in_array($eventOpportunity->actionability, ['source_page_only', 'outdated', 'weak'], true)) {
+            $flags[] = 'generated_from_weak_event_opportunity';
+        }
+
+        return array_values(array_unique($flags));
     }
 
     public function diagnostics(?string $requestedProvider = null): array

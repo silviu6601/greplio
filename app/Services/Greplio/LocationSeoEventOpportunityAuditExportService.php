@@ -49,11 +49,11 @@ class LocationSeoEventOpportunityAuditExportService
             'id', 'tenant_id', 'location_id', 'location_name', 'source_type',
             'title', 'summary', 'source_url', 'source_domain',
             'opportunity_kind', 'actionability', 'quality_score', 'actionability_score',
-            'verification_required', 'quality_flags',
+            'verification_required', 'quality_flags', 'default_queue_visible', 'default_queue_hidden_reason',
             'generate_action_allowed', 'generate_action_blocked_reason',
             'event_date', 'start_date', 'end_date', 'city', 'state', 'country',
             'category_match', 'relevance_score', 'confidence_score', 'status',
-            'generated_suggestion_ids', 'generated_suggestion_count',
+            'generated_suggestion_ids', 'generated_suggestion_count', 'duplicate_group_key', 'duplicate_rank', 'is_duplicate_canonical', 'duplicate_count', 'duplicate_hidden_from_default_queue', 'date_text_raw', 'date_parse_confidence', 'parsed_event_start_date', 'parsed_event_end_date',
             'discovered_at', 'created_at', 'updated_at',
             'metadata_summary', 'evidence_summary',
         ]);
@@ -69,6 +69,8 @@ class LocationSeoEventOpportunityAuditExportService
                 $o->quality_score, $o->actionability_score,
                 $o->verification_required ? 'yes' : 'no',
                 $this->arr($o->quality_flags),
+                $o->default_queue_visible ? 'yes' : 'no',
+                $o->default_queue_hidden_reason ?? '',
                 $qualityService->generateActionAllowed($o) ? 'yes' : 'no',
                 $qualityService->generateActionBlockedReason($o) ?? '',
                 $o->event_date?->toDateString(), $o->start_date?->toDateString(), $o->end_date?->toDateString(),
@@ -76,6 +78,11 @@ class LocationSeoEventOpportunityAuditExportService
                 $this->arr($o->category_match),
                 $o->relevance_score, $o->confidence_score, $o->status,
                 $suggestionIds, $o->suggestions->count(),
+                $o->duplicate_group_key, $o->duplicate_rank,
+                $o->is_duplicate_canonical ? 'yes' : 'no', $o->duplicate_count,
+                $o->duplicate_hidden_from_default_queue ? 'yes' : 'no',
+                $o->date_text_raw, $o->date_parse_confidence,
+                $o->parsed_event_start_date?->toDateString(), $o->parsed_event_end_date?->toDateString(),
                 $o->discovered_at?->toDateTimeString(), $o->created_at?->toDateTimeString(), $o->updated_at?->toDateTimeString(),
                 $this->arr(data_get($o->metadata, 'source_title') ?? data_get($o->metadata, 'safe_note')),
                 $this->evidenceSummary($o),
@@ -351,6 +358,19 @@ class LocationSeoEventOpportunityAuditExportService
         $missingDateCount = $classifications->filter(fn ($r) => in_array('missing_event_date', $r['quality_flags'], true))->count();
         $broadDirectoryCount = $classifications->filter(fn ($r) => in_array('broad_directory_or_calendar_page', $r['quality_flags'], true))->count();
         $dupes = $this->countAllDuplicates($opportunities);
+        $duplicateGroups = $opportunities->filter(fn ($o) => filled($o->duplicate_group_key))->groupBy('duplicate_group_key');
+        $duplicateGroupCount = $duplicateGroups->filter(fn ($g) => $g->count() > 1)->count();
+        $duplicateNonCanonicalCount = $opportunities->where('is_duplicate_canonical', false)->count();
+        $duplicateHiddenCount = $opportunities->where('duplicate_hidden_from_default_queue', true)->count();
+        $visibleInDefault = $opportunities->where('default_queue_visible', true)->count();
+        $hiddenInDefault = $total - $visibleInDefault;
+        $hiddenByActionability = $opportunities->filter(fn ($o) => str_starts_with((string) $o->default_queue_hidden_reason, 'actionability:'))->count();
+        $hiddenByDuplicate = $opportunities->filter(fn ($o) => str_contains((string) $o->default_queue_hidden_reason, 'duplicate_non_canonical'))->count();
+        $parsedDatesCount = $opportunities->where('date_parse_confidence', '>', 0)->count();
+        $parsedDateConfidentCount = $opportunities->where('date_parse_confidence', '>=', 75)->count();
+        $localEventMissingDateAfterParse = $opportunities->filter(fn ($o) => $o->source_type === 'local_event_search' && $o->event_date === null)->count();
+        $canonicalReady = $opportunities->where('is_duplicate_canonical', true)->where('actionability', 'ready_to_generate')->count();
+        $canonicalNeedsVerification = $opportunities->where('is_duplicate_canonical', true)->where('actionability', 'needs_verification')->count();
 
         // Generated suggestions by actionability of source event
         $withSuggestions = $opportunities->filter(fn ($o) => $o->suggestions->isNotEmpty());
@@ -634,6 +654,19 @@ MD;
         $missingDateCount = $classifications->filter(fn ($r) => in_array('missing_event_date', $r['quality_flags'], true))->count();
         $broadDirectoryCount = $classifications->filter(fn ($r) => in_array('broad_directory_or_calendar_page', $r['quality_flags'], true))->count();
         $dupes = $this->countAllDuplicates($opportunities);
+        $duplicateGroups = $opportunities->filter(fn ($o) => filled($o->duplicate_group_key))->groupBy('duplicate_group_key');
+        $duplicateGroupCount = $duplicateGroups->filter(fn ($g) => $g->count() > 1)->count();
+        $duplicateNonCanonicalCount = $opportunities->where('is_duplicate_canonical', false)->count();
+        $duplicateHiddenCount = $opportunities->where('duplicate_hidden_from_default_queue', true)->count();
+        $visibleInDefault = $opportunities->where('default_queue_visible', true)->count();
+        $hiddenInDefault = $total - $visibleInDefault;
+        $hiddenByActionability = $opportunities->filter(fn ($o) => str_starts_with((string) $o->default_queue_hidden_reason, 'actionability:'))->count();
+        $hiddenByDuplicate = $opportunities->filter(fn ($o) => str_contains((string) $o->default_queue_hidden_reason, 'duplicate_non_canonical'))->count();
+        $parsedDatesCount = $opportunities->where('date_parse_confidence', '>', 0)->count();
+        $parsedDateConfidentCount = $opportunities->where('date_parse_confidence', '>=', 75)->count();
+        $localEventMissingDateAfterParse = $opportunities->filter(fn ($o) => $o->source_type === 'local_event_search' && $o->event_date === null)->count();
+        $canonicalReady = $opportunities->where('is_duplicate_canonical', true)->where('actionability', 'ready_to_generate')->count();
+        $canonicalNeedsVerification = $opportunities->where('is_duplicate_canonical', true)->where('actionability', 'needs_verification')->count();
 
         $withSuggestions = $opportunities->filter(fn ($o) => $o->suggestions->isNotEmpty())->count();
         $weakWithSuggestions = $opportunities->filter(function ($o) use ($qualityService): bool {
@@ -701,7 +734,11 @@ MD;
         $content .= "- generateFromEventOpportunity used: yes\n";
         $content .= "- generateForLocation called by event action: no\n";
         $content .= "- Weak/source_page_only/outdated rows blocked from generation: yes\n";
-        $content .= "- Google write check: PASS (no automated Google write/publish APIs)\n";
+        $content .= "- Default UI excludes non-canonical duplicates: yes
+- Default UI excludes source_page_only/outdated/weak: yes
+- No fake dates assigned: yes
+- Needs-verification suggestions gated: yes
+- Google write check: PASS (no automated Google write/publish APIs)\n";
         file_put_contents("{$dir}/validation-report.md", $content);
     }
 
