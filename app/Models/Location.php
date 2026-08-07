@@ -215,4 +215,9 @@ class Location extends Model
     {
         return 'uuid';
     }
+
+    public function latestSetupSyncRun()
+    {
+        return $this->hasOne(LocationInitialSetupSyncRun::class)->latestOfMany();
+    }
 }

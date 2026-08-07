@@ -69,6 +69,32 @@ class LocationsTable
                     ->badge()
                     ->color(fn (string $state): string => self::statusColor($state))
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
+                TextColumn::make('setup_sync_status')
+                    ->label(__('Setup sync'))
+                    ->badge()
+                    ->state(function (Location $record): string {
+                        $run = $record->latestSetupSyncRun;
+                        if (! $run) {
+                            return 'no_sync';
+                        }
+
+                        return $run->status;
+                    })
+                    ->formatStateUsing(fn (string $s): string => match ($s) {
+                        'dispatched' => __('Sync started'),
+                        'blocked' => __('Blocked'),
+                        'duplicate_skipped' => __('Duplicate skipped'),
+                        'failed' => __('Failed'),
+                        default => __('No sync yet'),
+                    })
+                    ->color(fn (string $s): string => match ($s) {
+                        'dispatched' => 'success',
+                        'blocked' => 'danger',
+                        'duplicate_skipped' => 'warning',
+                        'failed' => 'danger',
+                        default => 'gray',
+                    }),
+
                 TextColumn::make('scorecard_score')
                     ->label(__('Location Score'))
                     ->tooltip(__('A summary score based on reviews, alerts, profile data, and growth signals.'))

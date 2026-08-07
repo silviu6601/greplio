@@ -72,7 +72,9 @@ class LocationResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return LocationScopedDashboardResource::scope(parent::getEloquentQuery(), 'id');
+        return parent::getEloquentQuery()
+            ->with(['latestSetupSyncRun'])
+            ->tap(fn (Builder $q): Builder => LocationScopedDashboardResource::scope($q, 'id'));
     }
 
     public static function canAccess(): bool

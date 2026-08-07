@@ -78,6 +78,19 @@ class ViewLocation extends ViewRecord
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel(__('Close')),
 
+            Action::make('syncStatus')
+                ->label(__('Setup sync status'))
+                ->icon(Heroicon::OutlinedInformationCircle)
+                ->color('gray')
+                ->modalHeading(fn (): string => __('Setup sync status'))
+                ->modalContent(function (): View {
+                    $run = $this->record->latestSetupSyncRun;
+
+                    return view('filament.dashboard.locations.sync-status', ['run' => $run, 'location' => $this->record]);
+                })
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel(__('Close')),
+
             EditAction::make()
                 ->visible(fn (): bool => auth()->user()?->can('update', $this->record) ?? false),
         ];
