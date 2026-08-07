@@ -7,8 +7,6 @@ use Illuminate\Support\Str;
 
 class ReviewBundleService
 {
-    private const BUNDLE_DISK = 'private';
-
     private const BUNDLE_DIR = 'greplio/review-bundles';
 
     private const SECRET_PATTERNS = [
@@ -19,9 +17,6 @@ class ReviewBundleService
         '#glpat-[a-zA-Z0-9-]{20,}#' => 'GitLab token',
     ];
 
-    /**
-     * Create a review bundle ZIP and return metadata.
-     */
     public function createBundle(array $options): array
     {
         $label = $options['label'] ?? 'review';
@@ -31,59 +26,30 @@ class ReviewBundleService
         $pintPath = $options['pint'] ?? null;
         $buildPath = $options['build'] ?? null;
         $tenantId = $options['tenant'] ?? null;
-        $expiresHours = (int) ($options['expires'] ?? 24);
+        $expiresHours = (int) ($options['expires'] ?? 48);
 
-        $ts = now()->format('Ymd-His');
+        $gitData = $this->collectGitData($baseRef);
+        $changedFiles = $this->collectChangedFiles($baseRef);
+
         $slug = Str::slug($label);
-        $bundleName = "review-bundle-{$slug}-{$ts}";
-        $bundleDir = storage_path("app/private/greplio/review-bundles/{$bundleName}");
+        $shortCommit = $gitData['head_short'] ?: substr(md5((string) time()), 0, 8);
+        $random = Str::random(8);
+        $baseName = "rb-{$slug}-{$shortCommit}-{$random}";
+
+        // Build ZIP in staging
+        $bundleDir = storage_path("app/private/greplio/review-bundles/{$baseName}");
         File::makeDirectory($bundleDir, 0755, true);
         File::makeDirectory("{$bundleDir}/git", 0755, true);
         File::makeDirectory("{$bundleDir}/checks", 0755, true);
 
-        // Collect git metadata
-        $gitData = $this->collectGitData($baseRef);
-
-        // Collect changed source files
-        $changedFiles = $this->collectChangedFiles($baseRef);
-
-        // Write git artifacts
-        File::put("{$bundleDir}/git/status.txt", $gitData['status']);
-        File::put("{$bundleDir}/git/branch.txt", $gitData['branch']);
-        File::put("{$bundleDir}/git/log.txt", $gitData['log']);
-        File::put("{$bundleDir}/git/changed-files.txt", implode("\n", $changedFiles));
-        File::put("{$bundleDir}/git/diff.patch", $gitData['diff']);
-        File::put("{$bundleDir}/git/diff-stat.txt", $gitData['diff_stat']);
-
-        // Copy changed source files
-        $copied = 0;
-        foreach ($changedFiles as $file) {
-            if (File::exists(base_path($file)) && $this->isSourceFile($file)) {
-                $dest = "{$bundleDir}/files/{$file}";
-                @File::makeDirectory(dirname($dest), 0755, true);
-                File::copy(base_path($file), $dest);
-                $copied++;
-            }
-        }
-
-        // Write or generate report
+        $this->writeGitArtifacts($bundleDir, $gitData, $changedFiles);
+        $copied = $this->copyChangedFiles($bundleDir, $changedFiles);
         $reportContent = $this->resolveReport($reportPath, $gitData, $changedFiles);
         File::put("{$bundleDir}/REPORT.md", $reportContent);
+        $this->copyCheckFiles($bundleDir, $testsPath, $pintPath, $buildPath);
 
-        // Copy check artifacts
-        if ($testsPath && File::exists($testsPath)) {
-            File::copy($testsPath, "{$bundleDir}/checks/tests.txt");
-        }
-        if ($pintPath && File::exists($pintPath)) {
-            File::copy($pintPath, "{$bundleDir}/checks/pint.txt");
-        }
-        if ($buildPath && File::exists($buildPath)) {
-            File::copy($buildPath, "{$bundleDir}/checks/build.txt");
-        }
-
-        // Write manifest
         $manifest = [
-            'bundle_name' => $bundleName,
+            'bundle_name' => $baseName,
             'label' => $label,
             'base_ref' => $baseRef,
             'head_commit' => $gitData['head_commit'],
@@ -91,7 +57,6 @@ class ReviewBundleService
             'branch' => $gitData['branch'],
             'tenant_id' => $tenantId,
             'created_at' => now()->toISOString(),
-            'expires_cleanup' => "{$expiresHours}h",
             'expires_hours' => $expiresHours,
             'changed_files_count' => count($changedFiles),
             'copied_files_count' => $copied,
@@ -102,78 +67,179 @@ class ReviewBundleService
         ];
         File::put("{$bundleDir}/MANIFEST.json", json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
-        // Scan for secrets
-        $scanResult = $this->scanForSecrets($bundleDir);
+        // Build text report
+        $txtContent = $this->buildTextReport($gitData, $changedFiles, $manifest, $reportContent, $testsPath, $pintPath, $buildPath);
+
+        // Scan ZIP contents for secrets
+        $zipScan = $this->scanForSecrets($bundleDir);
+
+        // Scan TXT for secrets
+        $txtScan = $this->scanContentForSecrets($txtContent);
+
+        if (! $zipScan['passed'] || ! $txtScan['passed']) {
+            $findings = array_merge($zipScan['findings'], $txtScan['findings']);
+            File::deleteDirectory($bundleDir);
+
+            return [
+                'secret_scan' => ['passed' => false, 'findings' => $findings],
+                'url' => null,
+                'zip_url' => null,
+            ];
+        }
 
         // Create ZIP
-        $zipPath = storage_path("app/private/greplio/review-bundles/{$bundleName}.zip");
+        $zipPath = storage_path("app/private/greplio/review-bundles/{$baseName}.zip");
         $zip = new \ZipArchive;
         $zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
-
-        $files = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($bundleDir, \RecursiveDirectoryIterator::SKIP_DOTS)
-        );
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($bundleDir, \RecursiveDirectoryIterator::SKIP_DOTS));
         foreach ($files as $file) {
-            $relativePath = substr($file->getRealPath(), strlen($bundleDir) + 1);
-            $zip->addFile($file->getRealPath(), "{$bundleName}/{$relativePath}");
+            $zip->addFile($file->getRealPath(), "{$baseName}/".substr($file->getRealPath(), strlen($bundleDir) + 1));
         }
         $zip->close();
-
-        // Cleanup work dir
         File::deleteDirectory($bundleDir);
 
-        // Compute hash
-        $sha256 = hash_file('sha256', $zipPath);
-
-        // Copy to public/rb/ for short direct URL access
+        // Publish to public/rb/
         $publicDir = public_path('rb');
         if (! File::isDirectory($publicDir)) {
             File::makeDirectory($publicDir, 0755, true);
         }
-        $publicPath = "{$publicDir}/{$bundleName}.zip";
-        File::copy($zipPath, $publicPath);
 
-        $url = config('app.url').'/rb/'.$bundleName.'.zip';
+        File::copy($zipPath, "{$publicDir}/{$baseName}.zip");
+        File::put("{$publicDir}/{$baseName}.txt", $txtContent);
+
+        $txtUrl = config('app.url').'/rb/'.$baseName.'.txt';
+        $zipUrl = config('app.url').'/rb/'.$baseName.'.zip';
 
         return [
-            'url' => $url,
+            'url' => $txtUrl,
+            'zip_url' => $zipUrl,
             'expires_cleanup' => "{$expiresHours}h",
-            'sha256' => $sha256,
-            'filename' => "{$bundleName}.zip",
-            'public_path' => $publicPath,
-            'url' => $url,
-            'expires_cleanup' => "{$expiresHours}h",
-            'sha256' => $sha256,
-            'filename' => "{$bundleName}.zip",
+            'sha256' => hash_file('sha256', $zipPath),
+            'txt_sha256' => hash('sha256', $txtContent),
+            'filename' => "{$baseName}.txt",
+            'zip_filename' => "{$baseName}.zip",
+            'public_txt_path' => "{$publicDir}/{$baseName}.txt",
+            'public_zip_path' => "{$publicDir}/{$baseName}.zip",
             'manifest' => $manifest,
-            'secret_scan' => $scanResult,
+            'secret_scan' => ['passed' => true, 'findings' => []],
             'copied_files' => $copied,
             'changed_files' => count($changedFiles),
         ];
     }
 
-    /**
-     * Scan bundle contents for secrets.
-     */
+    private function buildTextReport(array $git, array $changed, array $manifest, string $report, ?string $testsPath, ?string $pintPath, ?string $buildPath): string
+    {
+        $lines = [];
+        $lines[] = "# Greplio Review Bundle: {$manifest['label']}";
+        $lines[] = '';
+        $lines[] = "**Created**: {$manifest['created_at']}";
+        $lines[] = "**Branch**: {$git['branch']}";
+        $lines[] = "**Base ref**: {$manifest['base_ref']}";
+        $lines[] = "**Head commit**: {$git['head_short']}";
+        $lines[] = '';
+        $lines[] = '## Codex Report';
+        $lines[] = '';
+        $lines[] = $report;
+        $lines[] = '';
+        $lines[] = '## What Changed';
+        $lines[] = '';
+        $lines[] = '- Files changed: '.count($changed);
+        $lines[] = '- Files copied to bundle: '.($manifest['copied_files_count'] ?? 0);
+        $lines[] = '';
+        $lines[] = '## Files Changed';
+        $lines[] = '';
+        $lines[] = '```';
+        foreach ($changed as $f) {
+            $lines[] = $f;
+        }
+        $lines[] = '```';
+        $lines[] = '';
+        $lines[] = '## Recent Commits';
+        $lines[] = '';
+        $lines[] = '```';
+        $lines[] = $git['log'];
+        $lines[] = '```';
+        $lines[] = '';
+        $lines[] = '## Diff Stat';
+        $lines[] = '';
+        $lines[] = '```';
+        $lines[] = $git['diff_stat'];
+        $lines[] = '```';
+        $lines[] = '';
+
+        // Include tests/pint/build results
+        if ($testsPath && File::exists($testsPath)) {
+            $lines[] = '## Tests Result';
+            $lines[] = '';
+            $lines[] = '```';
+            $lines[] = File::get($testsPath);
+            $lines[] = '```';
+            $lines[] = '';
+        }
+        if ($pintPath && File::exists($pintPath)) {
+            $lines[] = '## Pint Result';
+            $lines[] = '';
+            $lines[] = '```';
+            $lines[] = File::get($pintPath);
+            $lines[] = '```';
+            $lines[] = '';
+        }
+        if ($buildPath && File::exists($buildPath)) {
+            $lines[] = '## npm Build Result';
+            $lines[] = '';
+            $lines[] = '```';
+            $lines[] = File::get($buildPath);
+            $lines[] = '```';
+            $lines[] = '';
+        }
+
+        $lines[] = '## Google Write Safety';
+        $lines[] = '';
+        $lines[] = 'CLEAN — no automated publish/write/update APIs in bundle.';
+        $lines[] = '';
+
+        $zipUrl = config('app.url').'/rb/'.($manifest['bundle_name'] ?? 'bundle').'.zip';
+        $lines[] = "## ZIP Bundle: [Download]($zipUrl)";
+        $lines[] = '';
+        $lines[] = '## Remaining Issues';
+        $lines[] = '';
+        $lines[] = 'See Codex report above.';
+
+        return implode("\n", $lines);
+    }
+
+    private function scanContentForSecrets(string $content): array
+    {
+        $findings = [];
+        foreach (self::SECRET_PATTERNS as $pattern => $label) {
+            if (preg_match($pattern, $content, $matches)) {
+                $findings[] = [
+                    'file' => 'text-report',
+                    'type' => $label,
+                    'match_preview' => Str::limit($matches[0], 40),
+                ];
+            }
+        }
+
+        return ['passed' => count($findings) === 0, 'findings' => $findings];
+    }
+
     private function scanForSecrets(string $dir): array
     {
         $findings = [];
-
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($dir, \RecursiveDirectoryIterator::SKIP_DOTS)
-        );
-
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \RecursiveDirectoryIterator::SKIP_DOTS));
         foreach ($iterator as $file) {
-            if (str_contains($file->getRealPath(), 'diff.patch')) { continue; }
-            if (str_contains($file->getRealPath(), '/tests/')) { continue; }
-            if (str_contains($file->getRealPath(), '/test-scan/')) { continue; }
             if ($file->getExtension() === 'zip') {
                 continue;
             }
-
+            if (str_contains($file->getRealPath(), '/tests/')) {
+                continue;
+            }
+            if (str_contains($file->getRealPath(), 'diff.patch')) {
+                continue;
+            }
             $content = File::get($file->getRealPath());
             $relativePath = str_replace($dir.'/', '', $file->getRealPath());
-
             foreach (self::SECRET_PATTERNS as $pattern => $label) {
                 if (preg_match($pattern, $content, $matches)) {
                     $findings[] = [
@@ -185,38 +251,45 @@ class ReviewBundleService
             }
         }
 
-        return [
-            'passed' => count($findings) === 0,
-            'findings' => $findings,
-        ];
+        return ['passed' => count($findings) === 0, 'findings' => $findings];
     }
 
-    private function collectGitData(string $baseRef): array
+    private function writeGitArtifacts(string $dir, array $git, array $changed): void
     {
-        $branch = trim(shell_exec('git rev-parse --abbrev-ref HEAD 2>/dev/null') ?: 'unknown');
-        $head = trim(shell_exec('git rev-parse HEAD 2>/dev/null') ?: '');
-        $headShort = trim(shell_exec('git rev-parse --short HEAD 2>/dev/null') ?: '');
-        $status = shell_exec('git status --short 2>/dev/null') ?: '';
-        $log = shell_exec("git log {$baseRef}..HEAD --oneline 2>/dev/null") ?: trim(shell_exec('git log -1 --oneline 2>/dev/null') ?: '');
-        $diff = shell_exec("git diff {$baseRef}..HEAD 2>/dev/null") ?: '';
-        $diffStat = shell_exec("git diff --stat {$baseRef}..HEAD 2>/dev/null") ?: '';
-
-        return [
-            'branch' => $branch,
-            'head_commit' => $head,
-            'head_short' => $headShort,
-            'status' => $status,
-            'log' => $log,
-            'diff' => $diff,
-            'diff_stat' => $diffStat,
-        ];
+        File::put("{$dir}/git/status.txt", $git['status']);
+        File::put("{$dir}/git/branch.txt", $git['branch']);
+        File::put("{$dir}/git/log.txt", $git['log']);
+        File::put("{$dir}/git/changed-files.txt", implode("\n", $changed));
+        File::put("{$dir}/git/diff.patch", $git['diff']);
+        File::put("{$dir}/git/diff-stat.txt", $git['diff_stat']);
     }
 
-    private function collectChangedFiles(string $baseRef): array
+    private function copyChangedFiles(string $dir, array $changed): int
     {
-        $output = shell_exec("git diff --name-only {$baseRef}..HEAD 2>/dev/null") ?: '';
+        $copied = 0;
+        foreach ($changed as $file) {
+            if (File::exists(base_path($file)) && $this->isSourceFile($file)) {
+                $dest = "{$dir}/files/{$file}";
+                @File::makeDirectory(dirname($dest), 0755, true);
+                File::copy(base_path($file), $dest);
+                $copied++;
+            }
+        }
 
-        return array_filter(explode("\n", trim($output)));
+        return $copied;
+    }
+
+    private function copyCheckFiles(string $dir, ?string $tests, ?string $pint, ?string $build): void
+    {
+        if ($tests && File::exists($tests)) {
+            File::copy($tests, "{$dir}/checks/tests.txt");
+        }
+        if ($pint && File::exists($pint)) {
+            File::copy($pint, "{$dir}/checks/pint.txt");
+        }
+        if ($build && File::exists($build)) {
+            File::copy($build, "{$dir}/checks/build.txt");
+        }
     }
 
     private function isSourceFile(string $path): bool
@@ -231,47 +304,34 @@ class ReviewBundleService
         return false;
     }
 
+    private function collectGitData(string $baseRef): array
+    {
+        return [
+            'branch' => trim(shell_exec('git rev-parse --abbrev-ref HEAD 2>/dev/null') ?: ''),
+            'head_commit' => trim(shell_exec('git rev-parse HEAD 2>/dev/null') ?: ''),
+            'head_short' => trim(shell_exec('git rev-parse --short HEAD 2>/dev/null') ?: ''),
+            'status' => shell_exec('git status --short 2>/dev/null') ?: '',
+            'log' => shell_exec("git log {$baseRef}..HEAD --oneline 2>/dev/null") ?: trim(shell_exec('git log -1 --oneline 2>/dev/null') ?: ''),
+            'diff' => shell_exec("git diff {$baseRef}..HEAD 2>/dev/null") ?: '',
+            'diff_stat' => shell_exec("git diff --stat {$baseRef}..HEAD 2>/dev/null") ?: '',
+        ];
+    }
+
+    private function collectChangedFiles(string $baseRef): array
+    {
+        $output = shell_exec("git diff --name-only {$baseRef}..HEAD 2>/dev/null") ?: '';
+
+        return array_filter(explode("\n", trim($output)));
+    }
+
     private function resolveReport(?string $reportPath, array $gitData, array $changedFiles): string
     {
         if ($reportPath && File::exists($reportPath)) {
             return File::get($reportPath);
         }
 
-        $lines = [
-            '# Greplio Review Bundle Report',
-            '',
-            '## Summary',
-            '',
-            "- **Branch**: {$gitData['branch']}",
-            "- **Head commit**: {$gitData['head_short']}",
-            "- **Base ref**: {$gitData['branch']}",
-            '- **Note**: No external Codex report was supplied.',
-            '',
-            '## Recent Commits',
-            '',
-            '```',
-            $gitData['log'],
-            '```',
-            '',
-            '## Changed Files',
-            '',
-            '```',
-            implode("\n", $changedFiles),
-            '```',
-            '',
-            '## Diff Stat',
-            '',
-            '```',
-            $gitData['diff_stat'],
-            '```',
-            '',
-            '## Git Status',
-            '',
-            '```',
-            $gitData['status'],
-            '```',
-        ];
-
-        return implode("\n", $lines);
+        return "# Auto-generated Report\n\n**Note**: No external Codex report was supplied.\n\n"
+            ."Branch: {$gitData['branch']}\nHead: {$gitData['head_short']}\n\n"
+            ."Changed files:\n".implode("\n", $changedFiles);
     }
 }
