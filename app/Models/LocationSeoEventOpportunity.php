@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class LocationSeoEventOpportunity extends Model
 {
@@ -126,5 +127,11 @@ class LocationSeoEventOpportunity extends Model
     public function suggestions(): HasMany
     {
         return $this->hasMany(LocationSeoSuggestion::class);
+    }
+
+    public function eventPostDraft(): HasOne
+    {
+        return $this->hasOne(LocationSeoSuggestion::class)
+            ->where('suggestion_type', 'event_post_draft');
     }
 }
