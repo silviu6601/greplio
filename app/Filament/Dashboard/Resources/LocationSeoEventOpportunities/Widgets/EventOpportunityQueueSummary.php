@@ -19,6 +19,7 @@ class EventOpportunityQueueSummary extends Widget
             return [
                 'readyEvents' => 0, 'reviewDrafts' => 0, 'eventSources' => 0,
                 'hidden' => 0, 'actionQueue' => 0, 'drafts' => 0,
+                'draftsNeedingSourceCheck' => 0, 'canGenerateDraft' => 0,
             ];
         }
 
@@ -31,6 +32,8 @@ class EventOpportunityQueueSummary extends Widget
             'hidden' => $summary['hidden'],
             'actionQueue' => $summary['action_queue'],
             'drafts' => $summary['drafts'],
+            'draftsNeedingSourceCheck' => $summary['drafts_needing_source_check'],
+            'canGenerateDraft' => $summary['can_generate_draft'],
         ];
     }
 

@@ -82,6 +82,18 @@ class LocationSeoEventOpportunityQueueService
         $drafts = (clone $base)->whereHas('suggestions')->count();
         $actionQueue = $this->getActionQueue($tenantId)->count();
 
+        // Eligible opportunities without drafts: ready_to_draft or review_existing_draft (specific_event/seasonal_prompt only)
+        $canGenerateDraft = (clone $base)
+            ->where(function (Builder $q): void {
+                $q->where('owner_action_v2', 'ready_to_draft')
+                    ->orWhere(function (Builder $q2): void {
+                        $q2->where('owner_action_v2', 'review_existing_draft')
+                            ->whereIn('event_record_type', ['specific_event', 'seasonal_prompt']);
+                    });
+            })
+            ->whereDoesntHave('suggestions')
+            ->count();
+
         return [
             'ready_events' => $readyEvents,
             'review_drafts' => $cleanReviewDrafts,
@@ -90,6 +102,7 @@ class LocationSeoEventOpportunityQueueService
             'hidden' => $hidden,
             'drafts' => $drafts,
             'action_queue' => $actionQueue,
+            'can_generate_draft' => $canGenerateDraft,
         ];
     }
 

@@ -22,7 +22,7 @@
             <x-heroicon-o-exclamation-triangle class="h-4 w-4" />
         </span>
         <div>
-            <p class="text-lg font-semibold tabular-nums text-red-800 dark:text-red-400">{{ $draftsNeedingSourceCheck }}</p>
+            <p class="text-lg font-semibold tabular-nums text-red-800 dark:text-red-400">{{ $draftsNeedingSourceCheck ?? 0 }}</p>
             <p class="text-xs text-red-600 dark:text-red-500">{{ __('Drafts needing source check') }}</p>
         </div>
     </div>
@@ -31,7 +31,7 @@
             <x-heroicon-o-magnifying-glass class="h-4 w-4" />
         </span>
         <div>
-            <p class="text-lg font-semibold tabular-nums text-blue-800 dark:text-blue-400">{{ $canGenerateDraft }}</p>
+            <p class="text-lg font-semibold tabular-nums text-blue-800 dark:text-blue-400">{{ $canGenerateDraft ?? 0 }}</p>
             <p class="text-xs text-blue-600 dark:text-blue-500">{{ __('Can generate draft') }}</p>
         </div>
     </div>
