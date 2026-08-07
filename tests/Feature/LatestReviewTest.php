@@ -144,6 +144,28 @@ class LatestReviewTest extends TestCase
         unlink($report);
     }
 
+    public function test_print_option_outputs_content(): void
+    {
+        $report = sys_get_temp_dir().'/print-test.md';
+        File::put($report, '# Print Test Report');
+
+        $this->artisan('greplio:write-latest-review', [
+            '--report' => $report,
+            '--label' => 'print-test',
+            '--print' => true,
+        ])
+            ->assertSuccessful()
+            ->expectsOutputToContain('# Print Test Report')
+            ->expectsOutputToContain('REVIEW_URL');
+
+        $content = File::get($this->storagePath);
+        $this->assertStringContainsString('REVIEW_ID:', $content);
+        $this->assertStringContainsString('HEAD:', $content);
+        $this->assertStringContainsString('# Print Test Report', $content);
+
+        unlink($report);
+    }
+
     public function test_agents_md_contains_report_rule(): void
     {
         $content = File::get(base_path('AGENTS.md'));

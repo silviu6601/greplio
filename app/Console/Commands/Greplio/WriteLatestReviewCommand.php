@@ -10,7 +10,8 @@ class WriteLatestReviewCommand extends Command
 {
     protected $signature = 'greplio:write-latest-review
                             {--report= : Path to Codex final report markdown (required)}
-                            {--label=review : Short feature label}';
+                            {--label=review : Short feature label}
+                            {--print : Print the latest.txt content after writing}';
 
     protected $description = 'Write the latest Codex review to storage for /review/latest.txt';
 
@@ -69,6 +70,11 @@ class WriteLatestReviewCommand extends Command
         File::put("{$dir}/latest.txt", $header);
 
         $this->info('Latest review written.');
+        if ($this->option('print')) {
+            $this->newLine();
+            $this->line(File::get("{$dir}/latest.txt"));
+            $this->newLine();
+        }
         $this->info('REVIEW_URL=https://dev.greplio.com/review/latest.txt');
 
         return self::SUCCESS;

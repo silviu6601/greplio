@@ -13,7 +13,8 @@ cat > /tmp/codex-final-report.md <<'EOF'
 <task-specific final report here>
 EOF
 
-php artisan greplio:write-latest-review \
+php artisan greplio:write-latest-review \\
+  --print \\
   --report=/tmp/codex-final-report.md \
   --label=<feature-label>
 
