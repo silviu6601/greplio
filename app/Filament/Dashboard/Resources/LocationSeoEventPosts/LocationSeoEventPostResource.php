@@ -134,6 +134,36 @@ class LocationSeoEventPostResource extends Resource
             ])
             ->defaultSort('location.name', 'asc')
             ->filters([
+                SelectFilter::make('queue')
+                    ->label(__('View'))
+                    ->options([
+                        'queue' => __('Review Queue'),
+                        'good_fit' => __('Good fit'),
+                        'verify_first' => __('Verify first'),
+                        'dismissed' => __('Dismissed'),
+                        'not_suitable' => __('Not suitable'),
+                        'outdated' => __('Outdated'),
+                        'all' => __('All'),
+                    ])
+                    ->default('queue')
+                    ->query(function (Builder $query, array $data): void {
+                        $value = $data['value'] ?? 'queue';
+                        match ($value) {
+                            'queue' => $query->whereNotIn('owner_action_v2', ['skip', 'historical'])
+                                ->whereHas('eventPostDraft', fn ($q) => $q->whereIn('metadata->applicability', ['good_fit', 'verify_first'])),
+                            'good_fit' => $query->whereHas('eventPostDraft', fn ($q) => $q->whereJsonContains('metadata->applicability', 'good_fit')),
+                            'verify_first' => $query->whereHas('eventPostDraft', fn ($q) => $q->whereJsonContains('metadata->applicability', 'verify_first')),
+                            'dismissed' => $query->where('owner_action_v2', 'skip'),
+                            'not_suitable' => $query->where(function (Builder $q): void {
+                                $q->whereHas('eventPostDraft', fn ($q2) => $q2->whereJsonContains('metadata->applicability', 'not_suitable'))
+                                    ->orWhere('owner_action_v2', 'skip');
+                            }),
+                            'outdated' => $query->where('owner_action_v2', 'historical'),
+                            'all' => $query,
+                            default => $query,
+                        };
+                    }),
+
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
                     ->relationship('location', 'name'),
@@ -265,7 +295,6 @@ class LocationSeoEventPostResource extends Resource
     {
         return parent::getEloquentQuery()
             ->where('is_duplicate_canonical', true)
-            ->whereNotIn('owner_action_v2', ['skip', 'historical'])
             ->with(['location', 'eventPostDraft'])
             ->tap(fn (Builder $q): Builder => LocationScopedDashboardResource::scope($q));
     }
