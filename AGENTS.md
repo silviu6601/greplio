@@ -672,7 +672,7 @@ livewire(ListUsers::class)
 
 ## Review Bundles
 
-For every completed Greplio development task, Codex must create a sanitized Greplio review bundle after committing. The final response must include REVIEW_URL. ZIP_URL is optional but should be included for deeper inspection. The bundle must include what Codex changed, tested, and delivered.
+For every completed Greplio development task, Codex must create a sanitized Greplio review bundle after committing. For every completed Greplio development task, Codex must create /tmp/codex-final-report.md using the exact FINAL TERMINAL REPORT + latest.txt CONTRACT from the prompt. Codex must print that same report in terminal and write it to the permanent latest review URL using php artisan greplio:write-latest-review. The final terminal line must always be REVIEW_URL=https://dev.greplio.com/review/latest.txt.
 
 ```bash
 php artisan greplio:review-bundle \
