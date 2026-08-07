@@ -120,4 +120,24 @@ class LocationInitialSetupSyncTest extends TestCase
             $this->assertStringNotContainsStringIgnoringCase('post', $jobClass);
         }
     }
+
+    public function test_blocking_readiness_prevents_dispatch(): void
+    {
+        Queue::fake();
+
+        $location = Location::factory()->create([
+            'city' => 'Test City',
+            'state' => 'TS',
+            'country' => 'US',
+        ]);
+
+        $svc = app(LocationInitialSetupSyncService::class);
+        $result = $svc->dispatch($location->fresh());
+
+        $this->assertFalse($result['started']);
+        $this->assertEquals(0, $result['dispatched']);
+        $this->assertNotEmpty($result['blocking_issues']);
+
+        Queue::assertNothingPushed();
+    }
 }
