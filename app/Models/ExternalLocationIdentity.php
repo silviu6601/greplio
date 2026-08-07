@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Greplio\LocationInitialSetupSyncService;
 use Database\Factories\ExternalLocationIdentityFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -40,6 +41,20 @@ class ExternalLocationIdentity extends Model
     protected static function booted(): void
     {
         static::saving(function (ExternalLocationIdentity $externalLocationIdentity) {
+            static::created(function (ExternalLocationIdentity $identity): void {
+                if ($identity->provider_slug !== 'google') {
+                    return;
+                }
+                if (! config('greplio.auto_setup_sync_enabled', true)) {
+                    return;
+                }
+                dispatch(function () use ($identity) {
+                    $location = Location::find($identity->location_id);
+                    if ($location) {
+                        app(LocationInitialSetupSyncService::class)->dispatch($location);
+                    }
+                });
+            });
             if ($externalLocationIdentity->location_id !== null) {
                 $externalLocationIdentity->tenant_id = Location::query()
                     ->whereKey($externalLocationIdentity->location_id)

@@ -45,6 +45,7 @@ class LocationInitialSetupSyncTest extends TestCase
     public function test_dry_run_plan_dispatches_nothing(): void
     {
         Queue::fake();
+        config(['greplio.auto_setup_sync_enabled' => false]);
 
         $location = $this->createReadyLocation();
         $svc = app(LocationInitialSetupSyncService::class);
@@ -57,6 +58,7 @@ class LocationInitialSetupSyncTest extends TestCase
     public function test_real_dispatch_pushes_sync_jobs(): void
     {
         Queue::fake();
+        config(['greplio.auto_setup_sync_enabled' => false]);
 
         $location = $this->createReadyLocation();
         $svc = app(LocationInitialSetupSyncService::class);
@@ -72,6 +74,7 @@ class LocationInitialSetupSyncTest extends TestCase
     public function test_duplicate_dispatch_is_skipped(): void
     {
         Queue::fake();
+        config(['greplio.auto_setup_sync_enabled' => false]);
 
         $location = $this->createReadyLocation();
         $svc = app(LocationInitialSetupSyncService::class);
@@ -105,6 +108,7 @@ class LocationInitialSetupSyncTest extends TestCase
     public function test_no_google_write_jobs_dispatched(): void
     {
         Queue::fake();
+        config(['greplio.auto_setup_sync_enabled' => false]);
 
         $location = $this->createReadyLocation();
         $svc = app(LocationInitialSetupSyncService::class);
