@@ -1,29 +1,40 @@
 # Greplio Latest Review
 
-After every Codex task, the latest review is automatically written and served at:
+After every Codex task, the final report is printed in terminal AND written to:
 
 https://dev.greplio.com/review/latest.txt
 
-The user does not need to copy/paste full Codex results to ChatGPT. They can simply say "inspect latest review and continue" and ChatGPT will read the review URL.
+The user sees the report in terminal. ChatGPT reads the same report from the URL. latest.txt is not a replacement for terminal output — it mirrors it for ChatGPT review.
+
+## FINAL TERMINAL REPORT + latest.txt CONTRACT
+
+Every custom Codex prompt should define the exact report fields needed in a "FINAL TERMINAL REPORT + latest.txt CONTRACT" section. Codex creates that exact report, prints it in terminal, and writes it to latest.txt.
 
 ## Unique Temp Directory
-
-All Codex prompts use a unique Greplio-specific temp directory:
 
 ```bash
 RUN_DIR="$(mktemp -d /tmp/greplio-codex-review-XXXXXX)"
 REPORT_PATH="$RUN_DIR/final-report.md"
+TESTS_PATH="$RUN_DIR/tests.txt"
+PINT_PATH="$RUN_DIR/pint.txt"
+BUILD_PATH="$RUN_DIR/build.txt"
 ```
 
 Never use `/tmp/codex-final-report.md`.
 
-## Helper Script
+## Run
 
 ```bash
 scripts/greplio-codex-finish.sh \
   --label=<feature-label> \
   --report="$REPORT_PATH"
 ```
+
+The script prints the full report in terminal and writes it to latest.txt.
+
+Final terminal line must always be:
+
+REVIEW_URL=https://dev.greplio.com/review/latest.txt
 
 ## Route
 

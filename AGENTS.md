@@ -689,7 +689,7 @@ If a prompt includes a "FINAL TERMINAL REPORT + latest.txt CONTRACT", follow tha
 
 ## Review Bundles
 
-For every completed Greplio development task, Codex must create a sanitized Greplio review bundle after committing. For every completed Greplio development task, Codex must create a unique Greplio-specific temp run directory using mktemp (e.g. /tmp/greplio-codex-review-XXXXXX) to avoid collisions with other projects. Report and check files must be written inside that directory. Codex must: 1. create the report using the exact FINAL TERMINAL REPORT + latest.txt CONTRACT, 2. run greplio:write-latest-review with --print, 3. ensure the same report is visible in terminal and at /review/latest.txt, 4. end with REVIEW_URL=https://dev.greplio.com/review/latest.txt.
+For every completed Greplio development task, Codex must use the task-specific FINAL TERMINAL REPORT + latest.txt CONTRACT from the prompt. Codex must create a unique Greplio temp report file using mktemp, write the exact requested report into it, run scripts/greplio-codex-finish.sh, print the report in terminal, write the same report to /review/latest.txt, and end with REVIEW_URL=https://dev.greplio.com/review/latest.txt. The report must be printed in terminal AND written to latest.txt — these must be the same content. If the prompt does not include a custom report contract, use the default: what changed, files changed, tests, build, cache, Google write, commit hash, remaining issues, next step.
 
 ```bash
 php artisan greplio:review-bundle \
