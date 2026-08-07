@@ -672,7 +672,7 @@ livewire(ListUsers::class)
 
 ## Review Bundles
 
-For every completed Greplio development task, Codex must create a sanitized Greplio review bundle after committing. For every completed Greplio development task, Codex must create /tmp/codex-final-report.md using the exact FINAL TERMINAL REPORT + latest.txt CONTRACT from the prompt. Codex must: 1. create /tmp/codex-final-report.md from the task-specific final report contract, 2. run greplio:write-latest-review with --print, 3. ensure the same report is visible in terminal and at /review/latest.txt, 4. end with REVIEW_URL=https://dev.greplio.com/review/latest.txt.
+For every completed Greplio development task, Codex must create a sanitized Greplio review bundle after committing. For every completed Greplio development task, Codex must create a unique Greplio-specific temp run directory using mktemp (e.g. /tmp/greplio-codex-review-XXXXXX) to avoid collisions with other projects. Report and check files must be written inside that directory. Codex must: 1. create the report using the exact FINAL TERMINAL REPORT + latest.txt CONTRACT, 2. run greplio:write-latest-review with --print, 3. ensure the same report is visible in terminal and at /review/latest.txt, 4. end with REVIEW_URL=https://dev.greplio.com/review/latest.txt.
 
 ```bash
 php artisan greplio:review-bundle \
