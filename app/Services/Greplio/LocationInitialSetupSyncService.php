@@ -2,6 +2,8 @@
 
 namespace App\Services\Greplio;
 
+use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
+use App\Jobs\Greplio\DataForSeoReviewSyncJob;
 use App\Models\Location;
 
 class LocationInitialSetupSyncService
@@ -20,61 +22,20 @@ class LocationInitialSetupSyncService
         }
 
         $hasGoogle = $location->externalLocationIdentities()->where('provider_slug', 'google')->exists();
+        $identityId = $location->externalLocationIdentities()->where('provider_slug', 'google')->value('id');
 
         $steps = [
-            [
-                'key' => 'review_sync',
-                'label' => 'Review sync',
-                'status' => $hasGoogle ? 'ready_to_queue' : 'skipped',
-                'reason' => $hasGoogle ? 'DataForSEO review sync can be started.' : 'No Google identity.',
-            ],
-            [
-                'key' => 'business_profile_sync',
-                'label' => 'Business profile sync',
-                'status' => $hasGoogle ? 'ready_to_queue' : 'skipped',
-                'reason' => $hasGoogle ? 'DataForSEO profile snapshot can be started.' : 'No Google identity.',
-            ],
-            [
-                'key' => 'business_updates_sync',
-                'label' => 'Business updates sync',
-                'status' => $hasGoogle ? 'ready_to_queue' : 'skipped',
-                'reason' => $hasGoogle ? 'DataForSEO posts snapshot can be started.' : 'No Google identity.',
-            ],
-            [
-                'key' => 'review_replies',
-                'label' => 'AI review replies',
-                'status' => $hasGoogle ? 'ready_after_sync' : 'skipped',
-                'reason' => $hasGoogle ? 'Reply drafts can be generated after review sync completes.' : 'No Google identity.',
-            ],
-            [
-                'key' => 'risk_alerts',
-                'label' => 'Risk alerts',
-                'status' => $hasGoogle ? 'ready_after_sync' : 'skipped',
-                'reason' => $hasGoogle ? 'Risk alerts can be checked after review sync completes.' : 'No Google identity.',
-            ],
-            [
-                'key' => 'qr_asset',
-                'label' => 'QR review asset',
-                'status' => filled($location->name) ? 'ready_to_queue' : 'skipped',
-                'reason' => filled($location->name) ? 'QR assets can be generated.' : 'Location name is required.',
-            ],
-            [
-                'key' => 'seo_suggestions',
-                'label' => 'SEO suggestions',
-                'status' => (filled($location->name) && (filled($location->city) || filled($location->state))) ? 'ready_to_queue' : 'skipped',
-                'reason' => 'Local SEO suggestions can be generated.',
-            ],
-            [
-                'key' => 'event_posts',
-                'label' => 'Event posts',
-                'status' => (filled($location->name) && (filled($location->city) || filled($location->state) || filled($location->country))) ? 'ready_to_queue' : 'skipped',
-                'reason' => 'Event post draft generation can be started.',
-            ],
+            $this->step('review_sync', 'Review sync', $hasGoogle, 'DataForSEO review sync can be started.', 'No Google identity.'),
+            $this->step('business_profile_sync', 'Business profile sync', $hasGoogle, 'DataForSEO profile snapshot can be started.', 'No Google identity.'),
+            $this->step('business_updates_sync', 'Business updates sync', $hasGoogle, 'DataForSEO posts snapshot can be started.', 'No Google identity.'),
+            $this->step('review_replies', 'AI review replies', false, 'Skipped — reply generation runs after reviews are synced.', ''),
+            $this->step('risk_alerts', 'Risk alerts', false, 'Skipped — risk alerts run after reviews are synced.', ''),
+            $this->step('qr_asset', 'QR review asset', filled($location->name), 'QR assets can be generated.', 'Location name is required.'),
+            $this->step('seo_suggestions', 'SEO suggestions', filled($location->name) && (filled($location->city) || filled($location->state)), 'Local SEO suggestions can be generated.', 'Requires city or state context.'),
+            $this->step('event_posts', 'Event posts', filled($location->name) && (filled($location->city) || filled($location->state) || filled($location->country)), 'Event post drafts can be generated.', 'Requires city or region context.'),
         ];
 
         $queued = array_values(array_filter($steps, fn ($s) => $s['status'] === 'ready_to_queue'));
-        $afterSync = array_values(array_filter($steps, fn ($s) => $s['status'] === 'ready_after_sync'));
-        $skipped = array_values(array_filter($steps, fn ($s) => $s['status'] === 'skipped'));
 
         return [
             'location_name' => $location->name,
@@ -83,9 +44,54 @@ class LocationInitialSetupSyncService
             'steps' => $steps,
             'summary' => [
                 'ready_to_queue' => count($queued),
-                'ready_after_sync' => count($afterSync),
-                'skipped' => count($skipped),
             ],
+            '_google' => $hasGoogle,
+            '_identity_id' => $identityId,
+        ];
+    }
+
+    public function dispatch(Location $location): array
+    {
+        $plan = $this->plan($location);
+
+        if (! $plan['can_start']) {
+            return [
+                'started' => false,
+                'dispatched' => 0,
+                'skipped' => 0,
+                'blocking_issues' => $plan['blocking_issues'],
+            ];
+        }
+
+        $hasGoogle = $plan['_google'];
+        $identityId = $plan['_identity_id'];
+        $dispatched = 0;
+
+        if ($hasGoogle) {
+            DataForSeoReviewSyncJob::dispatch($location->id, $identityId);
+            $dispatched++;
+            DataForSeoBusinessProfileSyncJob::dispatch($location->id, $identityId);
+            $dispatched++;
+        }
+
+        return [
+            'started' => true,
+            'dispatched' => $dispatched,
+            'skipped' => 6,
+            'blocking_issues' => [],
+            'note' => $hasGoogle
+                ? 'Review sync and business profile sync jobs dispatched. Other steps run automatically after sync completes.'
+                : 'No Google identity — review and profile sync skipped.',
+        ];
+    }
+
+    private function step(string $key, string $label, bool $ready, string $readyReason, string $skipReason): array
+    {
+        return [
+            'key' => $key,
+            'label' => $label,
+            'status' => $ready ? 'ready_to_queue' : 'skipped',
+            'reason' => $ready ? $readyReason : $skipReason,
         ];
     }
 }

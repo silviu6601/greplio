@@ -12,14 +12,15 @@ class LocationInitialSetupSyncCommand extends Command
                             {--tenant= : Tenant ID}
                             {--tenant-id= : Tenant ID (alias)}
                             {--location= : Specific location ID}
-                            {--dry-run : Preview only, do not start}';
+                            {--dry-run : Preview only, do not dispatch}';
 
-    protected $description = 'Show initial setup plan for locations (dry-run by default)';
+    protected $description = 'Start initial setup sync for locations';
 
     public function handle(LocationInitialSetupSyncService $svc): int
     {
         $tenantId = (int) ($this->option('tenant') ?: $this->option('tenant-id') ?: 0);
         $locationId = $this->option('location');
+        $dryRun = $this->option('dry-run');
 
         $query = Location::query();
         if ($tenantId > 0) {
@@ -37,22 +38,21 @@ class LocationInitialSetupSyncCommand extends Command
         }
 
         foreach ($locations as $loc) {
-            $plan = $svc->plan($loc);
-            $this->info("{$plan['location_name']}: ".($plan['can_start'] ? 'Ready' : 'Blocked'));
-            if (! $plan['can_start']) {
-                foreach ($plan['blocking_issues'] as $issue) {
-                    $this->line("  BLOCKED: {$issue['label']} — {$issue['explanation']}");
+            if ($dryRun) {
+                $plan = $svc->plan($loc);
+                $this->info("{$plan['location_name']}: ".($plan['can_start'] ? 'Ready' : 'Blocked'));
+                foreach ($plan['steps'] ?? [] as $s) {
+                    $this->line('  '.($s['status'] === 'ready_to_queue' ? '>' : 'x')." {$s['label']}: {$s['reason']}");
                 }
             } else {
-                foreach ($plan['steps'] as $step) {
-                    $icon = $step['status'] === 'ready_to_queue' ? '>' : ($step['status'] === 'ready_after_sync' ? '~' : 'x');
-                    $this->line("  {$icon} {$step['label']}: {$step['reason']}");
-                }
+                $result = $svc->dispatch($loc);
+                $this->info("{$loc->name}: ".($result['started'] ? "Dispatched {$result['dispatched']} jobs" : 'Blocked'));
             }
-            $this->newLine();
         }
 
-        $this->info('Dry-run only. Use the Location view page action to start actual sync.');
+        if ($dryRun) {
+            $this->warn('Dry run — nothing dispatched.');
+        }
 
         return self::SUCCESS;
     }

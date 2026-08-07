@@ -48,7 +48,17 @@ class ViewLocation extends ViewRecord
                         'plan' => $plan,
                     ]);
                 })
-                ->modalSubmitAction(false)
+                ->action(function (): void {
+                    $svc = app(LocationInitialSetupSyncService::class);
+                    $result = $svc->dispatch($this->record);
+                    Notification::make()
+                        ->title($result['started'] ? __('Sync started') : __('Cannot start'))
+                        ->body($result['started']
+                            ? __(':count jobs dispatched. Other steps run after sync completes.', ['count' => $result['dispatched']])
+                            : __('Blocking readiness issues prevent sync.'))
+                        ->{$result['started'] ? 'success' : 'danger'}()
+                        ->send();
+                })
                 ->modalCancelActionLabel(__('Close')),
 
             EditAction::make()
