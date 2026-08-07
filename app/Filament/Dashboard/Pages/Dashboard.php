@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Pages;
 use App\Filament\Dashboard\Widgets\GreplioAttentionWidget;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Filament\Dashboard\Widgets\ReviewOperationsOverviewWidget;
+use App\Filament\Dashboard\Widgets\TodaysPrioritiesWidget;
 use Filament\Widgets\Widget;
 use Filament\Widgets\WidgetConfiguration;
 
@@ -19,6 +20,7 @@ class Dashboard extends \Filament\Pages\Dashboard
             GreplioGettingStartedWidget::class,
             ReviewOperationsOverviewWidget::class,
             GreplioAttentionWidget::class,
+            TodaysPrioritiesWidget::class,
         ];
     }
 
