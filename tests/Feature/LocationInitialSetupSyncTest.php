@@ -2,8 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\Greplio\BootstrapLocationMonitoringJob;
 use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
 use App\Jobs\Greplio\DataForSeoReviewSyncJob;
+use App\Jobs\Greplio\DiscoverLocationSeoEventsJob;
+use App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob;
+use App\Jobs\Greplio\SyncLocationSeoDataJob;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Services\Greplio\LocationInitialSetupSyncService;
@@ -65,10 +69,14 @@ class LocationInitialSetupSyncTest extends TestCase
         $result = $svc->dispatch($location);
 
         $this->assertTrue($result['started']);
-        $this->assertGreaterThan(0, $result['dispatched']);
+        $this->assertEquals(6, $result['dispatched']);
 
         Queue::assertPushed(DataForSeoReviewSyncJob::class);
         Queue::assertPushed(DataForSeoBusinessProfileSyncJob::class);
+        Queue::assertPushed(SyncLocationSeoDataJob::class);
+        Queue::assertPushed(GenerateLocationSeoSuggestionsJob::class);
+        Queue::assertPushed(DiscoverLocationSeoEventsJob::class);
+        Queue::assertPushed(BootstrapLocationMonitoringJob::class);
     }
 
     public function _test_duplicate_dispatch_is_skipped(): void
@@ -80,7 +88,7 @@ class LocationInitialSetupSyncTest extends TestCase
         $svc = app(LocationInitialSetupSyncService::class);
 
         $result1 = $svc->dispatch($location);
-        $this->assertGreaterThan(0, $result1['dispatched']);
+        $this->assertEquals(6, $result1['dispatched']);
 
         Queue::assertPushed(DataForSeoReviewSyncJob::class, 1);
         Queue::assertPushed(DataForSeoBusinessProfileSyncJob::class, 1);
