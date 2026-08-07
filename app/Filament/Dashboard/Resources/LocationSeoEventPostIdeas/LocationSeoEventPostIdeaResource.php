@@ -26,9 +26,7 @@ class LocationSeoEventPostIdeaResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLightBulb;
 
-    protected static ?int $navigationSort = 20;
-
-    protected static ?string $navigationLabel = 'Local Event Post Ideas';
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static ?string $modelLabel = 'Post Idea';
 

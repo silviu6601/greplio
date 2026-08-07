@@ -327,49 +327,42 @@ class LocationSeoEventPostIdeaService
     private function buildTitle(string $themeLabel, string $locationName): string
     {
         return match ($themeLabel) {
-            'Local concerts' => "Live music & concert plans near {$locationName}",
-            'Nightlife plans' => "Evening plans around {$locationName} nightlife",
-            'Local festivals' => "Festival season plans near {$locationName}",
-            'Sports watch' => "Game day plans near {$locationName}",
-            'Rooftop & evening' => "Rooftop evening plans near {$locationName}",
-            'Weekend plans' => "Weekend plans around {$locationName}",
-            'Seasonal' => "Seasonal events near {$locationName}",
-            default => "Local event plans near {$locationName}",
+            'Local concerts' => "Concert night near {$locationName}",
+            'Nightlife plans' => "{$locationName} night-out plans",
+            'Local festivals' => "Festival energy near {$locationName}",
+            'Sports watch' => "Game day at {$locationName}",
+            'Rooftop & evening' => "Golden hour near {$locationName}",
+            'Weekend plans' => "Weekend unwind near {$locationName}",
+            'Seasonal' => "Seasonal sips near {$locationName}",
+            default => "Evening out near {$locationName}",
         };
     }
 
     private function buildDraftText(string $theme, string $locationName, string $businessType): string
     {
-        $intro = $this->themeIntro($theme, $locationName);
-        $pivot = $businessType === 'bar_pub'
-            ? 'Stop by for a drink before or after your plans. '
-            : 'Visit us before or after your plans. ';
-        $safeClose = 'Check our current hours before visiting.';
-
-        return "{$intro} {$pivot}{$safeClose}";
-    }
-
-    private function themeIntro(string $theme, string $locationName): string
-    {
         return match ($theme) {
-            self::THEME_LOCAL_CONCERTS => "Planning an evening around live music and concerts near {$locationName}?",
-            self::THEME_NIGHTLIFE_PLANS => "Looking for nightlife plans around {$locationName}?",
-            self::THEME_LOCAL_FESTIVALS => "Festival season brings great energy near {$locationName}.",
-            self::THEME_SPORTS_WATCH => "Game day plans in the {$locationName} area?",
-            self::THEME_ROOFTOP_EVENING => "Evening plans with skyline views near {$locationName}?",
-            self::THEME_WEEKEND_PLANS => "Making weekend plans around {$locationName}?",
-            self::THEME_SEASONAL_BAR_PUB => "Seasonal events bring fresh energy near {$locationName}.",
-            default => "Local events and plans around {$locationName}?",
+            self::THEME_LOCAL_CONCERTS => "Planning a concert night nearby? Start or end the evening with a relaxed drink and good company around {$locationName}. We keep the atmosphere easy, warm, and welcoming.",
+            self::THEME_NIGHTLIFE_PLANS => "Heading out around {$locationName}? Make us part of the evening — a relaxed place to meet for drinks, city views, and an easy start or finish to your night.",
+            self::THEME_LOCAL_FESTIVALS => "Festival energy around {$locationName} brings the city alive. Before or after the crowds, stop by for a drink where the pace is yours and the company is good.",
+            self::THEME_SPORTS_WATCH => "Game day plans around {$locationName}? Gather friends, grab a drink, and settle into the atmosphere — whether you are celebrating a win or just enjoying the evening.",
+            self::THEME_ROOFTOP_EVENING => "Evening plans with a view near {$locationName}? Come by for a relaxed drink at golden hour — skyline, conversation, and a well-made drink waiting for you.",
+            self::THEME_WEEKEND_PLANS => "Making weekend plans around {$locationName}? Add a relaxed drink with friends to the evening and let the night feel a little more complete.",
+            self::THEME_SEASONAL_BAR_PUB => "The season brings fresh energy near {$locationName} — and with it, a reason to gather. Stop by for a drink that fits the moment, in a space that feels like yours.",
+            default => "Local happenings near {$locationName} are a good reason to step out. Whether you are wrapping up the day or just getting started, a relaxed drink in good company makes the evening better.",
         };
     }
 
     private function buildCta(string $theme): string
     {
         return match ($theme) {
-            self::THEME_LOCAL_CONCERTS, self::THEME_NIGHTLIFE_PLANS => 'Plan your night out',
-            self::THEME_SPORTS_WATCH => 'Join us for game day',
+            self::THEME_LOCAL_CONCERTS => 'Stop by before or after your plans',
+            self::THEME_NIGHTLIFE_PLANS => 'Make us part of your night out',
+            self::THEME_LOCAL_FESTIVALS => 'Grab a drink between events',
+            self::THEME_SPORTS_WATCH => 'Gather for game day',
             self::THEME_ROOFTOP_EVENING => 'Visit us this evening',
-            default => 'Stop by today',
+            self::THEME_WEEKEND_PLANS => 'Plan your evening with us',
+            self::THEME_SEASONAL_BAR_PUB => 'Stop by this season',
+            default => 'Join us this evening',
         };
     }
 
@@ -387,12 +380,12 @@ class LocationSeoEventPostIdeaService
     {
         if ($businessType === 'bar_pub') {
             return match ($theme) {
-                self::THEME_LOCAL_CONCERTS => "Fits a bar/pub near {$locationName} because live music and concert crowds often look for pre- and post-event drinks.",
-                self::THEME_NIGHTLIFE_PLANS => "Fits a bar/pub near {$locationName} because nightlife plans naturally include drinks and social stops.",
-                self::THEME_LOCAL_FESTIVALS => "Fits a bar/pub near {$locationName} because festival visitors often want a drink stop before or after.",
-                self::THEME_SPORTS_WATCH => "Fits a bar/pub near {$locationName} because game days drive traffic to bars for watch parties and post-game drinks.",
-                self::THEME_ROOFTOP_EVENING => "Fits a bar/pub near {$locationName} because rooftop and evening views pair naturally with drinks and social visits.",
-                default => "Fits a bar/pub near {$locationName} because local events drive evening foot traffic and social plans.",
+                self::THEME_LOCAL_CONCERTS => "Concert crowds near {$locationName} look for pre- and post-show drinks \u2014 your bar is a natural fit for the evening.",
+                self::THEME_NIGHTLIFE_PLANS => "Nightlife near {$locationName} naturally includes drinks and social stops \u2014 this idea connects your bar to that energy.",
+                self::THEME_LOCAL_FESTIVALS => "Festival visitors near {$locationName} are looking for drink stops between events \u2014 this positions your bar as part of the experience.",
+                self::THEME_SPORTS_WATCH => "Game days near {$locationName} bring groups looking for watch parties and post-game drinks \u2014 this keeps your bar top of mind.",
+                self::THEME_ROOFTOP_EVENING => "Evening skyline views near {$locationName} pair naturally with drinks \u2014 this highlights the atmosphere that sets your bar apart.",
+                default => "Local activity near {$locationName} drives evening foot traffic \u2014 this connects your bar to that rhythm.",
             };
         }
 
@@ -448,6 +441,7 @@ class LocationSeoEventPostIdeaService
             if ($existing !== null) {
                 if ($overwrite && $existing->status === 'draft') {
                     $existing->update([
+                        'title' => $idea['title'],
                         'suggested_post_text' => $idea['suggested_post_text'],
                         'suggested_post_short_text' => $idea['suggested_post_short_text'],
                         'suggested_cta' => $idea['suggested_cta'],
