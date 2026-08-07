@@ -11,41 +11,35 @@ class LocationSeoEventOpportunityQueueService
     public const MAX_DEFAULT_QUEUE = 30;
 
     /**
-     * Get curated default queue: use_this first (all), then top check_first (capped).
-     *
-     * @return Collection<int, LocationSeoEventOpportunity>
+     * Action queue: ready_to_draft + review_existing_draft only.
+     * NO source pages.
      */
-    public function getDefaultQueue(int $tenantId): Collection
+    public function getActionQueue(int $tenantId): Collection
     {
-        $base = LocationSeoEventOpportunity::query()
+        return LocationSeoEventOpportunity::query()
             ->where('tenant_id', $tenantId)
             ->where('is_duplicate_canonical', true)
-            ->whereNotIn('owner_action_v2', ['skip', 'historical'])
-            ->with(['location', 'suggestions']);
+            ->whereIn('owner_action_v2', ['ready_to_draft', 'review_existing_draft'])
+            ->with(['location', 'suggestions'])
+            ->orderByRaw("FIELD(owner_action_v2, 'ready_to_draft', 'review_existing_draft')")
+            ->orderBy('business_fit_score', 'desc')
+            ->get();
+    }
 
-        // Prioritize specific events and seasonal prompts over directories
-        $specific = (clone $base)
-            ->whereIn('event_record_type', ['specific_event', 'seasonal_prompt'])
+    /**
+     * Event sources: choose_event_first only, capped.
+     */
+    public function getEventSources(int $tenantId): Collection
+    {
+        return LocationSeoEventOpportunity::query()
+            ->where('tenant_id', $tenantId)
+            ->where('is_duplicate_canonical', true)
+            ->where('owner_action_v2', 'choose_event_first')
+            ->with(['location', 'suggestions'])
             ->whereNotNull('event_date')
             ->orderBy('business_fit_score', 'desc')
-            ->orderBy('actionability_score', 'desc')
+            ->take(self::MAX_DEFAULT_QUEUE)
             ->get();
-
-        $remaining = self::MAX_DEFAULT_QUEUE - $specific->count();
-
-        if ($remaining <= 0) {
-            return $specific->take(self::MAX_DEFAULT_QUEUE);
-        }
-
-        $other = (clone $base)
-            ->whereNotIn('event_record_type', ['specific_event', 'seasonal_prompt'])
-            ->whereNotNull('event_date')
-            ->orderBy('business_fit_score', 'desc')
-            ->orderBy('actionability_score', 'desc')
-            ->take($remaining)
-            ->get();
-
-        return $specific->merge($other);
     }
 
     /**
@@ -57,39 +51,38 @@ class LocationSeoEventOpportunityQueueService
             ->where('tenant_id', $tenantId)
             ->where('is_duplicate_canonical', true);
 
-        $allCanonical = (clone $base)->count();
-        $useThis = (clone $base)->where('owner_action', 'use_this')->count();
-        $checkFirst = (clone $base)->where('owner_action', 'check_first')->count();
-        $notGoodFit = (clone $base)->where('owner_action', 'not_a_good_fit')->count();
-        $historical = (clone $base)->where('owner_action', 'historical')->count();
-        $withDrafts = (clone $base)->whereHas('suggestions')->count();
-        $queueCount = $this->getDefaultQueue($tenantId)->count();
-        $hiddenFromQueue = $allCanonical - $queueCount;
+        $readyEvents = (clone $base)->where('owner_action_v2', 'ready_to_draft')->count();
+        $reviewDrafts = (clone $base)->where('owner_action_v2', 'review_existing_draft')->count();
+        $chooseEvent = (clone $base)->where('owner_action_v2', 'choose_event_first')->count();
+        $skipCount = (clone $base)->where('owner_action_v2', 'skip')->count();
+        $historicalCount = (clone $base)->where('owner_action_v2', 'historical')->count();
+        $hidden = $skipCount + $historicalCount;
+        $drafts = (clone $base)->whereHas('suggestions')->count();
+        $actionQueue = $this->getActionQueue($tenantId)->count();
 
         return [
-            'use_this' => $useThis,
-            'check_first' => $checkFirst,
-            'hidden_from_queue' => $hiddenFromQueue,
-            'curated_queue' => $queueCount,
-            'drafts' => $withDrafts,
+            'ready_events' => $readyEvents,
+            'review_drafts' => $reviewDrafts,
+            'event_sources' => $chooseEvent,
+            'hidden' => $hidden,
+            'drafts' => $drafts,
+            'action_queue' => $actionQueue,
         ];
     }
 
-    /**
-     * @return array<int, int>
-     */
-    public function getDefaultQueueIds(int $tenantId): array
+    public function getActionQueueIds(int $tenantId): array
     {
-        return $this->getDefaultQueue($tenantId)->pluck('id')->toArray();
+        return $this->getActionQueue($tenantId)->pluck('id')->toArray();
     }
 
-    /**
-     * Scope the query to the curated default queue.
-     */
-    public function scopeDefaultQueue(Builder $query, int $tenantId): Builder
+    public function getDefaultQueue(int $tenantId): Collection
     {
-        $ids = $this->getDefaultQueueIds($tenantId);
+        return $this->getActionQueue($tenantId);
+    }
 
+    public function scopeActionQueue(Builder $query, int $tenantId): Builder
+    {
+        $ids = $this->getActionQueueIds($tenantId);
         if ($ids === []) {
             return $query->whereRaw('1 = 0');
         }

@@ -12,27 +12,25 @@ class EventOpportunityQueueSummary extends Widget
 
     protected int|string|array $columnSpan = 'full';
 
-    /**
-     * @return array<string, mixed>
-     */
     protected function getViewData(): array
     {
         $tenantId = Filament::getTenant()?->id;
         if ($tenantId === null) {
             return [
-                'useThis' => 0, 'checkFirst' => 0, 'hiddenFromQueue' => 0,
-                'drafts' => 0, 'curatedQueue' => 0,
+                'readyEvents' => 0, 'reviewDrafts' => 0, 'eventSources' => 0,
+                'hidden' => 0, 'actionQueue' => 0, 'drafts' => 0,
             ];
         }
 
         $summary = app(LocationSeoEventOpportunityQueueService::class)->summary($tenantId);
 
         return [
-            'useThis' => $summary['use_this'],
-            'checkFirst' => $summary['check_first'],
-            'hiddenFromQueue' => $summary['hidden_from_queue'],
+            'readyEvents' => $summary['ready_events'],
+            'reviewDrafts' => $summary['review_drafts'],
+            'eventSources' => $summary['event_sources'],
+            'hidden' => $summary['hidden'],
+            'actionQueue' => $summary['action_queue'],
             'drafts' => $summary['drafts'],
-            'curatedQueue' => $summary['curated_queue'],
         ];
     }
 
