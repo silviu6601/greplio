@@ -53,6 +53,7 @@ class LocationSeoSuggestion extends Model
         'completed_at',
         'completed_by',
         'metadata',
+        'content_quality_flags',
     ];
 
     protected $attributes = [
@@ -75,6 +76,7 @@ class LocationSeoSuggestion extends Model
             'generated_at' => 'datetime',
             'completed_at' => 'datetime',
             'metadata' => 'array',
+            'content_quality_flags' => 'array',
         ];
     }
 

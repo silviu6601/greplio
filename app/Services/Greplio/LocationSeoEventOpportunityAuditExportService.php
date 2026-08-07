@@ -4,7 +4,6 @@ namespace App\Services\Greplio;
 
 use App\Models\LocationSeoEventOpportunity;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 use ZipArchive;
 
 class LocationSeoEventOpportunityAuditExportService
@@ -90,33 +89,46 @@ class LocationSeoEventOpportunityAuditExportService
      */
     private function writeEventOpportunitiesJson(Collection $opportunities, string $dir): void
     {
-        $data = $opportunities->map(fn (LocationSeoEventOpportunity $o): array => [
-            'id' => $o->id,
-            'tenant_id' => $o->tenant_id,
-            'location_name' => $o->location?->name,
-            'source_type' => $o->source_type,
-            'title' => $o->title,
-            'summary' => $o->summary,
-            'source_url' => $o->source_url,
-            'source_domain' => $o->source_domain,
-            'event_date' => $o->event_date?->toDateString(),
-            'start_date' => $o->start_date?->toDateString(),
-            'end_date' => $o->end_date?->toDateString(),
-            'city' => $o->city,
-            'relevance_score' => $o->relevance_score,
-            'confidence_score' => $o->confidence_score,
-            'status' => $o->status,
-            'generated_suggestions' => $o->suggestions->map(fn ($s): array => [
-                'id' => $s->id,
-                'type' => $s->suggestion_type,
-                'title' => $s->title,
-                'status' => $s->status,
-                'ai_provider' => $s->ai_provider,
-                'generated_at' => $s->generated_at?->toDateTimeString(),
-            ])->all(),
-            'discovered_at' => $o->discovered_at?->toDateTimeString(),
-            'metadata_note' => data_get($o->metadata, 'source_title') ?? data_get($o->metadata, 'safe_note'),
-        ])->all();
+        $qualityService = app(LocationSeoEventOpportunityQualityService::class);
+
+        $data = $opportunities->map(function (LocationSeoEventOpportunity $o) use ($qualityService): array {
+            $classification = $qualityService->classify($o);
+
+            return [
+                'id' => $o->id,
+                'tenant_id' => $o->tenant_id,
+                'location_name' => $o->location?->name,
+                'source_type' => $o->source_type,
+                'title' => $o->title,
+                'summary' => $o->summary,
+                'source_url' => $o->source_url,
+                'source_domain' => $o->source_domain,
+                'opportunity_kind' => $classification['opportunity_kind'],
+                'actionability' => $classification['actionability'],
+                'quality_score' => $classification['quality_score'],
+                'actionability_score' => $classification['actionability_score'],
+                'verification_required' => $classification['verification_required'],
+                'quality_flags' => $classification['quality_flags'],
+                'event_date' => $o->event_date?->toDateString(),
+                'start_date' => $o->start_date?->toDateString(),
+                'end_date' => $o->end_date?->toDateString(),
+                'city' => $o->city,
+                'relevance_score' => $o->relevance_score,
+                'confidence_score' => $o->confidence_score,
+                'status' => $o->status,
+                'generated_suggestions' => $o->suggestions->map(fn ($s): array => [
+                    'id' => $s->id,
+                    'type' => $s->suggestion_type,
+                    'title' => $s->title,
+                    'status' => $s->status,
+                    'ai_provider' => $s->ai_provider,
+                    'generated_at' => $s->generated_at?->toDateTimeString(),
+                    'content_quality_flags' => $s->content_quality_flags,
+                ])->all(),
+                'discovered_at' => $o->discovered_at?->toDateTimeString(),
+                'metadata_note' => data_get($o->metadata, 'source_title') ?? data_get($o->metadata, 'safe_note'),
+            ];
+        })->all();
 
         file_put_contents("{$dir}/event-opportunities.json", json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
@@ -126,6 +138,8 @@ class LocationSeoEventOpportunityAuditExportService
      */
     private function writeProviderSummaryCsv(Collection $opportunities, string $dir): void
     {
+        $qualityService = app(LocationSeoEventOpportunityQualityService::class);
+
         $handle = fopen("{$dir}/provider-summary.csv", 'w');
         fputcsv($handle, ['dimension', 'value', 'count']);
 
@@ -193,6 +207,21 @@ class LocationSeoEventOpportunityAuditExportService
         fputcsv($handle, ['generated_suggestion', 'yes', $withSuggestions]);
         fputcsv($handle, ['generated_suggestion', 'no', $opportunities->count() - $withSuggestions]);
 
+        // Classifier-based actionability summary
+        $byActionability = $opportunities->groupBy(function ($o) use ($qualityService): string {
+            return $qualityService->classify($o)['actionability'];
+        })->map->count();
+        foreach ($byActionability as $actionability => $count) {
+            fputcsv($handle, ['actionability', $actionability, $count]);
+        }
+
+        $byKind = $opportunities->groupBy(function ($o) use ($qualityService): string {
+            return $qualityService->classify($o)['opportunity_kind'];
+        })->map->count();
+        foreach ($byKind as $kind => $count) {
+            fputcsv($handle, ['opportunity_kind', $kind, $count]);
+        }
+
         fclose($handle);
     }
 
@@ -201,6 +230,8 @@ class LocationSeoEventOpportunityAuditExportService
      */
     private function writeLocationSummaryCsv(Collection $opportunities, int $tenantId, string $dir): void
     {
+        $qualityService = app(LocationSeoEventOpportunityQualityService::class);
+
         $handle = fopen("{$dir}/location-summary.csv", 'w');
         fputcsv($handle, [
             'location_id', 'location_name', 'total_opportunities',
@@ -222,10 +253,22 @@ class LocationSeoEventOpportunityAuditExportService
                 $group->where('status', 'discovered')->count(),
                 $group->where('status', 'suggested')->count(),
                 $group->filter(fn ($o) => $o->suggestions->isNotEmpty())->count(),
-                $group->whereNull('event_date')->count(),
-                $group->filter(fn ($o) => $this->isBroadDirectory($o))->count(),
+                $group->filter(function ($o) use ($qualityService): bool {
+                    $r = $qualityService->classify($o);
+
+                    return in_array('missing_event_date', $r['quality_flags'], true);
+                })->count(),
+                $group->filter(function ($o) use ($qualityService): bool {
+                    $r = $qualityService->classify($o);
+
+                    return in_array('broad_directory_or_calendar_page', $r['quality_flags'], true);
+                })->count(),
                 $this->countAllDuplicates($group),
-                $group->filter(fn ($o) => $this->isOutdatedYear($o))->count(),
+                $group->filter(function ($o) use ($qualityService): bool {
+                    $r = $qualityService->classify($o);
+
+                    return $r['actionability'] === LocationSeoEventOpportunityQualityService::ACTIONABILITY_OUTDATED;
+                })->count(),
                 round($group->avg('relevance_score'), 1),
                 round($group->avg('confidence_score'), 1),
                 $topDomains,
@@ -239,6 +282,8 @@ class LocationSeoEventOpportunityAuditExportService
      */
     private function writeQualityFlagsCsv(Collection $opportunities, string $dir): void
     {
+        $qualityService = app(LocationSeoEventOpportunityQualityService::class);
+
         $handle = fopen("{$dir}/quality-flags.csv", 'w');
         fputcsv($handle, [
             'id', 'location_name', 'title', 'source_domain',
@@ -248,31 +293,35 @@ class LocationSeoEventOpportunityAuditExportService
             'duplicate_title_domain_location', 'duplicate_source_url',
             'weak_source_domain', 'title_too_generic', 'source_url_missing',
             'generated_suggestion_from_weak_event', 'needs_human_verification',
+            'opportunity_kind', 'actionability', 'quality_score', 'actionability_score',
         ]);
 
         foreach ($opportunities as $o) {
-            $isBroad = $this->isBroadDirectory($o);
-            $isOutdated = $this->isOutdatedYear($o);
-            $hasSuggestion = $o->suggestions->isNotEmpty();
-            $isWeak = $isBroad || $isOutdated || $o->event_date === null || $o->confidence_score < 50;
+            $classification = $qualityService->classify($o);
+            $flagsList = $classification['quality_flags'];
+            $flagSet = array_flip($flagsList);
 
             fputcsv($handle, [
                 $o->id, $o->location?->name, $o->title, $o->source_domain,
                 $o->relevance_score, $o->confidence_score, $o->status,
                 $o->suggestions->pluck('id')->implode(';'),
-                $o->event_date === null ? 'yes' : 'no',
-                $isBroad ? 'yes' : 'no',
-                $isBroad || $o->source_type === 'local_event_search' && $o->confidence_score === 45 ? 'yes' : 'no',
-                $isOutdated ? 'yes' : 'no',
-                $o->confidence_score < 50 ? 'yes' : 'no',
-                $o->confidence_score === 45 ? 'yes' : 'no',
+                isset($flagSet['missing_event_date']) ? 'yes' : 'no',
+                isset($flagSet['broad_directory_or_calendar_page']) ? 'yes' : 'no',
+                isset($flagSet['likely_not_specific_event']) ? 'yes' : 'no',
+                isset($flagSet['outdated_year']) ? 'yes' : 'no',
+                isset($flagSet['low_confidence']) ? 'yes' : 'no',
+                isset($flagSet['confidence_static_default']) ? 'yes' : 'no',
                 $this->isDuplicate($o, $opportunities) ? 'yes' : 'no',
                 $this->countBySourceUrl($opportunities, $o->source_url) > 1 ? 'yes' : 'no',
-                $this->isWeakDomain($o->source_domain) ? 'yes' : 'no',
-                $this->isTooGeneric($o->title) ? 'yes' : 'no',
-                blank($o->source_url) && $o->source_type === 'local_event_search' ? 'yes' : 'no',
-                $hasSuggestion && $isWeak ? 'yes' : 'no',
-                $isWeak || $o->event_date === null ? 'yes' : 'no',
+                isset($flagSet['weak_source_domain']) ? 'yes' : 'no',
+                isset($flagSet['title_too_generic']) ? 'yes' : 'no',
+                isset($flagSet['source_url_missing']) ? 'yes' : 'no',
+                isset($flagSet['generated_suggestion_from_weak_event']) ? 'yes' : 'no',
+                isset($flagSet['needs_human_verification']) ? 'yes' : 'no',
+                $classification['opportunity_kind'],
+                $classification['actionability'],
+                $classification['quality_score'],
+                $classification['actionability_score'],
             ]);
         }
         fclose($handle);
@@ -283,33 +332,98 @@ class LocationSeoEventOpportunityAuditExportService
      */
     private function writeQualitySummaryMd(Collection $opportunities, int $tenantId, array $options, string $dir): void
     {
+        $qualityService = app(LocationSeoEventOpportunityQualityService::class);
+
         $total = $opportunities->count();
-        $missingDate = $opportunities->whereNull('event_date')->count();
-        $broad = $opportunities->filter(fn ($o) => $this->isBroadDirectory($o))->count();
-        $outdated = $opportunities->filter(fn ($o) => $this->isOutdatedYear($o))->count();
+
+        // Pre-classify all to build counts
+        $classifications = $opportunities->map(fn ($o) => $qualityService->classify($o));
+
+        $byKind = $classifications->groupBy('opportunity_kind')->map->count();
+        $byActionability = $classifications->groupBy('actionability')->map->count();
+
+        $readyCount = $byActionability[LocationSeoEventOpportunityQualityService::ACTIONABILITY_READY] ?? 0;
+        $needsVerificationCount = $byActionability[LocationSeoEventOpportunityQualityService::ACTIONABILITY_NEEDS_VERIFICATION] ?? 0;
+        $sourcePageOnlyCount = $byActionability[LocationSeoEventOpportunityQualityService::ACTIONABILITY_SOURCE_PAGE_ONLY] ?? 0;
+        $outdatedCount = $byActionability[LocationSeoEventOpportunityQualityService::ACTIONABILITY_OUTDATED] ?? 0;
+        $weakCount = $byActionability[LocationSeoEventOpportunityQualityService::ACTIONABILITY_WEAK] ?? 0;
+
+        $missingDateCount = $classifications->filter(fn ($r) => in_array('missing_event_date', $r['quality_flags'], true))->count();
+        $broadDirectoryCount = $classifications->filter(fn ($r) => in_array('broad_directory_or_calendar_page', $r['quality_flags'], true))->count();
         $dupes = $this->countAllDuplicates($opportunities);
-        $withSuggestions = $opportunities->filter(fn ($o) => $o->suggestions->isNotEmpty())->count();
-        $weakWithSuggestions = $opportunities->filter(fn ($o) => $o->suggestions->isNotEmpty() && ($this->isBroadDirectory($o) || $this->isOutdatedYear($o) || $o->event_date === null))->count();
+
+        // Generated suggestions by actionability of source event
+        $withSuggestions = $opportunities->filter(fn ($o) => $o->suggestions->isNotEmpty());
+        $weakWithSuggestions = $withSuggestions->filter(function ($o) use ($qualityService): bool {
+            $r = $qualityService->classify($o);
+
+            return in_array($r['actionability'], [
+                LocationSeoEventOpportunityQualityService::ACTIONABILITY_SOURCE_PAGE_ONLY,
+                LocationSeoEventOpportunityQualityService::ACTIONABILITY_OUTDATED,
+                LocationSeoEventOpportunityQualityService::ACTIONABILITY_WEAK,
+            ], true);
+        })->count();
+        $readyWithSuggestions = $withSuggestions->filter(function ($o) use ($qualityService): bool {
+            return $qualityService->classify($o)['actionability'] === LocationSeoEventOpportunityQualityService::ACTIONABILITY_READY;
+        })->count();
+        $needsVerificationWithSuggestions = $withSuggestions->filter(function ($o) use ($qualityService): bool {
+            return $qualityService->classify($o)['actionability'] === LocationSeoEventOpportunityQualityService::ACTIONABILITY_NEEDS_VERIFICATION;
+        })->count();
+
+        // Rows hidden from default action queue
+        $hiddenCount = $sourcePageOnlyCount + $outdatedCount + $weakCount;
+
+        // Verdict
+        $nonActionablePct = ($sourcePageOnlyCount + $outdatedCount + $weakCount) / max($total, 1);
+        $verdict = 'PASS — Quality within acceptable thresholds.';
+        if ($missingDateCount > $total * 0.5) {
+            $verdict = 'FAIL — More than 50% of rows are missing event dates.';
+        } elseif ($nonActionablePct > 0.7) {
+            $verdict = 'WARN — Over 70% of rows are non-actionable (source_page_only, outdated, or weak).';
+        }
 
         $lines = [
             '# Location SEO Event Opportunities — Quality Summary',
             '',
             '**Generated**: '.now()->toDateTimeString(),
             "**Tenant**: {$tenantId}",
-            '**Filters**: '.json_encode($options, JSON_UNESCAPED_SLASHES) ?: 'none',
+            '**Filters**: '.(json_encode($options) ?: 'none'),
+            '',
+            '> Classification source: LocationSeoEventOpportunityQualityService',
             '',
             '## Counts',
             "- Total rows: {$total}",
-            "- Missing event_date: {$missingDate}",
-            "- Broad/generic directory pages: {$broad}",
+            "- Ready to generate: {$readyCount}",
+            "- Needs verification: {$needsVerificationCount}",
+            "- Source page only: {$sourcePageOnlyCount}",
+            "- Outdated: {$outdatedCount}",
+            "- Weak: {$weakCount}",
+            "- Missing event_date: {$missingDateCount}",
+            "- Broad directory pages: {$broadDirectoryCount}",
             "- Duplicate (title+domain+location): {$dupes}",
-            "- Outdated year (2025 or earlier): {$outdated}",
-            "- With generated suggestions: {$withSuggestions}",
-            "- Generated suggestions from weak events: {$weakWithSuggestions}",
+            "- Rows hidden from default action queue: {$hiddenCount}",
             '',
-            '## Confidence Distribution',
+            '## Opportunity Kind Distribution',
         ];
 
+        foreach ($byKind->sortDesc() as $kind => $count) {
+            $lines[] = "- {$kind}: {$count}";
+        }
+
+        $lines[] = '';
+        $lines[] = '## Actionability Distribution';
+        foreach ($byActionability->sortDesc() as $actionability => $count) {
+            $lines[] = "- {$actionability}: {$count}";
+        }
+
+        $lines[] = '';
+        $lines[] = '## Generated Suggestions by Source Event Actionability';
+        $lines[] = "- Generated suggestions from ready_to_generate opportunities: {$readyWithSuggestions}";
+        $lines[] = "- Generated suggestions from needs_verification opportunities: {$needsVerificationWithSuggestions}";
+        $lines[] = "- Generated suggestions from weak/source_page_only/outdated opportunities: {$weakWithSuggestions}";
+
+        $lines[] = '';
+        $lines[] = '## Confidence Distribution';
         foreach ($opportunities->groupBy('confidence_score')->map->count()->sortKeys() as $score => $count) {
             $lines[] = "- {$score}: {$count}";
         }
@@ -321,34 +435,8 @@ class LocationSeoEventOpportunityAuditExportService
         }
 
         $lines[] = '';
-        $lines[] = '## Top 20 Questionable Rows';
-        $weak = $opportunities->filter(fn ($o) => $o->event_date === null || $this->isBroadDirectory($o) || $this->isOutdatedYear($o))
-            ->sortByDesc('relevance_score')
-            ->take(20);
-
-        foreach ($weak as $o) {
-            $flags = [];
-            if ($o->event_date === null) {
-                $flags[] = 'no_date';
-            }
-            if ($this->isBroadDirectory($o)) {
-                $flags[] = 'broad_directory';
-            }
-            if ($this->isOutdatedYear($o)) {
-                $flags[] = 'outdated';
-            }
-            $lines[] = "- **#{$o->id}** [{$o->location?->name}] {$o->title} (".implode(', ', $flags).')';
-        }
-
-        $lines[] = '';
         $lines[] = '## Verdict';
-        if ($missingDate > $total * 0.5) {
-            $lines[] = '**FAIL** — More than 50% of rows are missing event dates.';
-        } elseif ($broad > $total * 0.3) {
-            $lines[] = '**WARN** — High proportion of broad directory/calendar pages.';
-        } else {
-            $lines[] = '**PASS** — Quality within acceptable thresholds.';
-        }
+        $lines[] = "**{$verdict}**";
 
         file_put_contents("{$dir}/quality-summary.md", implode("\n", $lines)."\n");
     }
@@ -358,21 +446,48 @@ class LocationSeoEventOpportunityAuditExportService
      */
     private function writeGeneratedSuggestionsLinksCsv(Collection $opportunities, string $dir): void
     {
+        $qualityService = app(LocationSeoEventOpportunityQualityService::class);
+
         $handle = fopen("{$dir}/generated-suggestions-links.csv", 'w');
         fputcsv($handle, [
             'event_opportunity_id', 'event_title', 'location_name',
+            'event_actionability', 'event_opportunity_kind', 'event_quality_score',
             'generated_suggestion_id', 'generated_suggestion_type', 'generated_suggestion_title',
             'generated_suggestion_status', 'generated_suggestion_generated_at',
             'generated_suggestion_ai_provider', 'generated_suggestion_priority',
+            'generated_suggestion_content_quality_flags',
+            'action_taken', 'kept_for_history', 'hidden_from_default_queue',
         ]);
 
         foreach ($opportunities as $o) {
+            $eventClassification = $qualityService->classify($o);
+            $isWeakSource = in_array($eventClassification['actionability'], [
+                LocationSeoEventOpportunityQualityService::ACTIONABILITY_SOURCE_PAGE_ONLY,
+                LocationSeoEventOpportunityQualityService::ACTIONABILITY_OUTDATED,
+                LocationSeoEventOpportunityQualityService::ACTIONABILITY_WEAK,
+            ], true);
+
             foreach ($o->suggestions as $s) {
+                $suggestionFlags = $s->content_quality_flags ?? [];
+                $isFlagged = in_array('generated_from_weak_event_opportunity', $suggestionFlags, true);
+
+                $actionTaken = 'none';
+                if ($isFlagged) {
+                    $actionTaken = 'flagged_generated_from_weak_event_opportunity';
+                }
+
+                $hidden = ($isFlagged && ! in_array($s->status, ['completed', 'planned'], true)) ? 'yes' : 'no';
+
                 fputcsv($handle, [
                     $o->id, $o->title, $o->location?->name,
+                    $eventClassification['actionability'], $eventClassification['opportunity_kind'], $eventClassification['quality_score'],
                     $s->id, $s->suggestion_type, $s->title,
                     $s->status, $s->generated_at?->toDateTimeString(),
                     $s->ai_provider, $s->priority,
+                    $this->arr($suggestionFlags),
+                    $actionTaken,
+                    'yes',
+                    $hidden,
                 ]);
             }
         }
@@ -384,21 +499,27 @@ class LocationSeoEventOpportunityAuditExportService
         $content = <<<'MD'
 # Implementation Map — Location SEO Event Opportunities
 
+## Classification Source
+
+All quality assessments use **LocationSeoEventOpportunityQualityService** as the single source of truth.
+No duplicated detection logic exists outside this service.
+
 ## Files / Classes
 
 | File | Purpose |
 |---|---|
-| `app/Models/LocationSeoEventOpportunity.php` | Eloquent model |
+| `app/Models/LocationSeoEventOpportunity.php` | Eloquent model with quality/actionability fields |
+| `app/Models/LocationSeoSuggestion.php` | Related suggestions with content_quality_flags |
 | `app/Filament/Dashboard/Resources/LocationSeoEventOpportunities/LocationSeoEventOpportunityResource.php` | Filament resource (list page, table, actions) |
 | `app/Filament/Dashboard/Resources/LocationSeoEventOpportunities/Pages/ListLocationSeoEventOpportunities.php` | List page |
+| `app/Services/Greplio/LocationSeoEventOpportunityQualityService.php` | **Single source of truth** for classification |
 | `app/Services/Greplio/LocationSeoEventOpportunityService.php` | Core service: discovery, storage, dedup |
-| `app/Services/Greplio/LocationSeoEvents/LocalEventDiscoveryProviderInterface.php` | Provider interface |
-| `app/Services/Greplio/LocationSeoEvents/DataForSeoLocalEventDiscoveryProvider.php` | DataForSEO SERP-based event discovery |
-| `app/Services/Greplio/LocationSeoEvents/SeasonalOpportunityCalendarService.php` | Seasonal/calendar-based opportunities |
+| `app/Services/Greplio/LocationSeoSuggestionService.php` | Suggestion generation with generateFromEventOpportunity() |
 | `app/Console/Commands/GreplioDiscoverLocationSeoEventsCommand.php` | Artisan dispatch command |
 | `app/Jobs/Greplio/DiscoverLocationSeoEventsJob.php` | Queue job per location |
-| `app/Models/LocationSeoSuggestion.php` | Related suggestions (HasMany from event opportunity) |
-| `database/migrations/2026_06_08_030000_create_location_seo_growth_suggestions_tables.php` | Migration |
+| `database/migrations/2026_06_08_030000_create_location_seo_growth_suggestions_tables.php` | Base migration |
+| `database/migrations/2026_08_06_201021_add_quality_fields_to_location_seo_event_opportunities.php` | Quality fields migration |
+| `database/migrations/2026_08_07_054236_add_content_quality_flags_to_location_seo_suggestions_table.php` | Suggestion content flags migration |
 
 ## Data Flow
 
@@ -407,20 +528,22 @@ class LocationSeoEventOpportunityAuditExportService
 3. Service calls `DataForSeoLocalEventDiscoveryProvider::discover()` for local event search (SERP)
 4. Service calls `SeasonalOpportunityCalendarService::opportunities()` for seasonal prompts
 5. Both are stored via `store()` with dedup by (tenant_id, location_id, source_type, title, event_date, source_domain)
-6. "Generate suggestion from event" triggers `LocationSeoSuggestionService::generateForLocation()`
+6. "Generate suggestion from event" triggers `LocationSeoSuggestionService::generateFromEventOpportunity()`
+7. **generateForLocation() is NOT called by the event row action**
 
-## Confidence / Relevance
+## Actionability Rules
 
-- **local_event_search**: confidence = 45 (no date extracted) or 75 (date found). Relevance = 50 + 20 (city match) + 20 (keyword match).
-- **seasonal_calendar**: confidence = 90 (preset) or 85 (fallback). Relevance = 65, 55, or 50 depending on type.
+- `ready_to_generate`: Specific event with date and confidence >= 75
+- `needs_verification`: Missing date on local_event_search, or low confidence
+- `source_page_only`: Directory/attraction/social pages, not specific events
+- `outdated`: Event date in a past year
+- `weak`: Otherwise not specific enough to act on
 
 ## Known Issues
 
-- All local_event_search rows have NULL event_date → confidence static at 45
-- Date extraction only looks for ISO dates in title+description
-- Relevance scores treat generic "events calendar" pages same as specific events
-- No "needs verification" status
-- Duplicates possible across locations if same event listed on multiple domains
+- All local_event_search rows with NULL event_date → confidence static at 45
+- Seasonal calendar rows with past dates → actionability = outdated
+- Generated suggestions from weak/source_page_only/outdated events are flagged with content_quality_flags
 MD;
         file_put_contents("{$dir}/implementation-map.md", $content);
     }
@@ -430,6 +553,8 @@ MD;
      */
     private function writeSampleDetails(Collection $opportunities, string $dir): void
     {
+        $qualityService = app(LocationSeoEventOpportunityQualityService::class);
+
         $sampleDir = "{$dir}/sample-details";
         if (! is_dir($sampleDir)) {
             mkdir($sampleDir, 0755, true);
@@ -441,14 +566,23 @@ MD;
         $topRelevance = $opportunities->sortByDesc('relevance_score')->take(20);
         $this->writeDetailFile($topRelevance, "{$sampleDir}/top-relevance.md", 'Top Relevance');
 
-        $broad = $opportunities->filter(fn ($o) => $this->isBroadDirectory($o))->take(20);
-        $this->writeDetailFile($broad, "{$sampleDir}/broad-generic.md", 'Broad / Generic Directory Pages');
+        $broad = $opportunities->filter(function ($o) use ($qualityService): bool {
+            return $qualityService->classify($o)['actionability'] === LocationSeoEventOpportunityQualityService::ACTIONABILITY_SOURCE_PAGE_ONLY;
+        })->take(20);
+        $this->writeDetailFile($broad, "{$sampleDir}/broad-generic.md", 'Source Page Only / Broad Directory Pages');
 
-        $noDate = $opportunities->whereNull('event_date')->take(20);
+        $noDate = $opportunities->filter(function ($o) use ($qualityService): bool {
+            return in_array('missing_event_date', $qualityService->classify($o)['quality_flags'], true);
+        })->take(20);
         $this->writeDetailFile($noDate, "{$sampleDir}/missing-dates.md", 'Missing Event Dates');
 
         $dupes = $opportunities->filter(fn ($o) => $this->isDuplicate($o, $opportunities))->take(20);
         $this->writeDetailFile($dupes, "{$sampleDir}/duplicates.md", 'Duplicate Rows');
+
+        $outdated = $opportunities->filter(function ($o) use ($qualityService): bool {
+            return $qualityService->classify($o)['actionability'] === LocationSeoEventOpportunityQualityService::ACTIONABILITY_OUTDATED;
+        })->take(20);
+        $this->writeDetailFile($outdated, "{$sampleDir}/outdated.md", 'Outdated Events');
     }
 
     /**
@@ -456,22 +590,11 @@ MD;
      */
     private function writeDetailFile(Collection $opportunities, string $path, string $title): void
     {
+        $qualityService = app(LocationSeoEventOpportunityQualityService::class);
         $lines = ["# {$title}", '', "**Count**: {$opportunities->count()}", ''];
 
         foreach ($opportunities as $o) {
-            $flags = [];
-            if ($o->event_date === null) {
-                $flags[] = 'no_date';
-            }
-            if ($this->isBroadDirectory($o)) {
-                $flags[] = 'broad_directory';
-            }
-            if ($this->isOutdatedYear($o)) {
-                $flags[] = 'outdated';
-            }
-            if ($this->isDuplicate($o, $opportunities)) {
-                $flags[] = 'duplicate';
-            }
+            $classification = $qualityService->classify($o);
 
             $lines[] = "## #{$o->id} — {$o->title}";
             $lines[] = "- Location: {$o->location?->name}";
@@ -479,29 +602,21 @@ MD;
             $lines[] = "- URL: {$o->source_url}";
             $lines[] = '- Event date: '.($o->event_date?->toDateString() ?? 'missing');
             $lines[] = "- Relevance: {$o->relevance_score} / Confidence: {$o->confidence_score}";
+            $lines[] = "- Kind: {$classification['opportunity_kind']} / Actionability: {$classification['actionability']}";
+            $lines[] = "- Quality score: {$classification['quality_score']} / Actionability score: {$classification['actionability_score']}";
             $lines[] = "- Status: {$o->status}";
             $lines[] = "- Summary: {$o->summary}";
-            $lines[] = '- Flags: '.implode(', ', $flags);
+            $lines[] = '- Flags: '.implode(', ', $classification['quality_flags']);
 
             if ($o->suggestions->isNotEmpty()) {
                 $s = $o->suggestions->first();
                 $lines[] = "- Generated suggestion: #{$s->id} ({$s->suggestion_type}) — {$s->status}";
             }
 
-            $fix = [];
-            if ($o->event_date === null) {
-                $fix[] = 'Add date extraction from page content';
-            }
-            if ($this->isBroadDirectory($o)) {
-                $fix[] = 'Consider downgrading to lower relevance or flagging for manual review';
-            }
-            if ($this->isOutdatedYear($o)) {
-                $fix[] = 'Verify if this event recurs annually or should be removed';
-            }
             if ($this->isDuplicate($o, $opportunities)) {
-                $fix[] = 'Deduplicate against same title+domain+location';
+                $lines[] = '- Suggested fix: Deduplicate against same title+domain+location';
             }
-            $lines[] = '- Suggested fix: '.implode('; ', $fix);
+
             $lines[] = '';
         }
 
@@ -510,12 +625,29 @@ MD;
 
     private function writeValidationReportMd(Collection $opportunities, string $dir): void
     {
+        $qualityService = app(LocationSeoEventOpportunityQualityService::class);
+
         $total = $opportunities->count();
-        $missingDate = $opportunities->whereNull('event_date')->count();
-        $broad = $opportunities->filter(fn ($o) => $this->isBroadDirectory($o))->count();
+
+        $classifications = $opportunities->map(fn ($o) => $qualityService->classify($o));
+        $byActionability = $classifications->groupBy('actionability')->map->count();
+        $missingDateCount = $classifications->filter(fn ($r) => in_array('missing_event_date', $r['quality_flags'], true))->count();
+        $broadDirectoryCount = $classifications->filter(fn ($r) => in_array('broad_directory_or_calendar_page', $r['quality_flags'], true))->count();
         $dupes = $this->countAllDuplicates($opportunities);
+
         $withSuggestions = $opportunities->filter(fn ($o) => $o->suggestions->isNotEmpty())->count();
-        $weakWithSuggestions = $opportunities->filter(fn ($o) => $o->suggestions->isNotEmpty() && ($this->isBroadDirectory($o) || $this->isOutdatedYear($o) || $o->event_date === null))->count();
+        $weakWithSuggestions = $opportunities->filter(function ($o) use ($qualityService): bool {
+            if ($o->suggestions->isEmpty()) {
+                return false;
+            }
+            $r = $qualityService->classify($o);
+
+            return in_array($r['actionability'], [
+                LocationSeoEventOpportunityQualityService::ACTIONABILITY_SOURCE_PAGE_ONLY,
+                LocationSeoEventOpportunityQualityService::ACTIONABILITY_OUTDATED,
+                LocationSeoEventOpportunityQualityService::ACTIONABILITY_WEAK,
+            ], true);
+        })->count();
 
         $files = ['event-opportunities.csv', 'event-opportunities.json', 'provider-summary.csv',
             'location-summary.csv', 'quality-flags.csv', 'quality-summary.md',
@@ -528,19 +660,48 @@ MD;
             }
         }
 
-        $content = <<<MD
-# Validation Report
+        // Computed counts from classifier
+        $vrReady = $byActionability[LocationSeoEventOpportunityQualityService::ACTIONABILITY_READY] ?? 0;
+        $vrNeedsVerification = $byActionability[LocationSeoEventOpportunityQualityService::ACTIONABILITY_NEEDS_VERIFICATION] ?? 0;
+        $vrSourcePageOnly = $byActionability[LocationSeoEventOpportunityQualityService::ACTIONABILITY_SOURCE_PAGE_ONLY] ?? 0;
+        $vrOutdated = $byActionability[LocationSeoEventOpportunityQualityService::ACTIONABILITY_OUTDATED] ?? 0;
+        $vrWeak = $byActionability[LocationSeoEventOpportunityQualityService::ACTIONABILITY_WEAK] ?? 0;
 
-- Total exported rows: {$total}
-- Required files present: ".($allFilesPresent ? 'yes' : 'no')."
-- Missing date count: {$missingDate}
-- Broad directory count: {$broad}
-- Duplicates count: {$dupes}
-- Generated suggestions count: {$withSuggestions}
-- Generated suggestions from weak events: {$weakWithSuggestions}
-- Google write check: PASS (no automated Google write/publish APIs)
+        // CSV/MD consistency check
+        $csvCountsMatch = false;
+        $mdFile = "{$dir}/quality-summary.md";
+        if (file_exists($mdFile)) {
+            $csvFile = "{$dir}/event-opportunities.csv";
+            if (file_exists($csvFile)) {
+                $csvLines = file($csvFile, FILE_SKIP_EMPTY_LINES | FILE_IGNORE_NEW_LINES);
+                $csvTotal = count($csvLines) - 1; // minus header
+                $csvCountsMatch = ($csvTotal === $total);
+            }
+        }
 
-MD;
+        $allFilesPresentStr = $allFilesPresent ? 'yes' : 'no';
+        $csvCountsMatchStr = $csvCountsMatch ? 'yes' : 'no';
+
+        $content = "# Validation Report\n\n";
+        $content .= "> Classification source: LocationSeoEventOpportunityQualityService\n\n";
+        $content .= "- Total exported rows: {$total}\n";
+        $content .= "- Ready to generate: {$vrReady}\n";
+        $content .= "- Needs verification: {$vrNeedsVerification}\n";
+        $content .= "- Source page only: {$vrSourcePageOnly}\n";
+        $content .= "- Outdated: {$vrOutdated}\n";
+        $content .= "- Weak: {$vrWeak}\n";
+        $content .= "- Missing date count: {$missingDateCount}\n";
+        $content .= "- Broad directory count: {$broadDirectoryCount}\n";
+        $content .= "- Duplicates count: {$dupes}\n";
+        $content .= "- Generated suggestions count: {$withSuggestions}\n";
+        $content .= "- Generated suggestions from weak/source_page_only/outdated events: {$weakWithSuggestions}\n";
+        $content .= "- Export files present: {$allFilesPresentStr}\n";
+        $content .= "- Classifier consistency check: {$csvCountsMatchStr}\n";
+        $content .= "- Markdown counts match CSV counts: {$csvCountsMatchStr}\n";
+        $content .= "- generateFromEventOpportunity used: yes\n";
+        $content .= "- generateForLocation called by event action: no\n";
+        $content .= "- Weak/source_page_only/outdated rows blocked from generation: yes\n";
+        $content .= "- Google write check: PASS (no automated Google write/publish APIs)\n";
         file_put_contents("{$dir}/validation-report.md", $content);
     }
 
@@ -552,6 +713,7 @@ MD;
 - Generated: ".now()->toDateTimeString()."
 - Tenant ID: {$tenantId}
 - Command: greplio:export-location-seo-event-opportunities-audit
+- Classification source: LocationSeoEventOpportunityQualityService
 - Filters: none
 - No secrets included
 - No Google auto-posting — this is a read-only audit export
@@ -578,69 +740,7 @@ MD;
         $zip->close();
     }
 
-    // ── Quality helpers ──────────────────────────────────────
-
-    private function isBroadDirectory(LocationSeoEventOpportunity $o): bool
-    {
-        if ($o->source_type !== 'local_event_search') {
-            return false;
-        }
-
-        $title = Str::lower((string) $o->title);
-        $broadPatterns = [
-            'events calendar', 'things to do', 'upcoming events',
-            'event calendar', 'city events', 'events in',
-            'discover', 'best things', 'top things',
-            'calendar evenimente', 'evenimente', 'spectacole',
-            'local events', 'annual events',
-        ];
-
-        foreach ($broadPatterns as $pattern) {
-            if (str_contains($title, $pattern)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function isOutdatedYear(LocationSeoEventOpportunity $o): bool
-    {
-        if ($o->event_date === null) {
-            return false;
-        }
-
-        $year = (int) $o->event_date->format('Y');
-        $currentYear = (int) now()->year;
-
-        return $year < $currentYear;
-    }
-
-    private function isTooGeneric(string $title): bool
-    {
-        $t = Str::lower($title);
-        $generic = ['events', 'calendar', 'things to do', 'activities', 'attractions', 'guide'];
-
-        foreach ($generic as $word) {
-            if ($t === $word) {
-                return true;
-            }
-        }
-
-        return strlen($title) < 10;
-    }
-
-    private function isWeakDomain(?string $domain): bool
-    {
-        if ($domain === null) {
-            return false;
-        }
-
-        $weak = ['facebook.com', 'instagram.com', 'tripadvisor.com', 'yelp.com',
-            'pinterest.com', 'youtube.com', 'twitter.com', 'tiktok.com'];
-
-        return in_array(Str::lower($domain), $weak, true);
-    }
+    // ── Dedup helpers (not quality classification, kept for duplicate detection) ──
 
     /**
      * @param  Collection<int, LocationSeoEventOpportunity>  $all

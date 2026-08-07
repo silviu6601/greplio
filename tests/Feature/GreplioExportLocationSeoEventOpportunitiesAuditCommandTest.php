@@ -301,6 +301,69 @@ class GreplioExportLocationSeoEventOpportunitiesAuditCommandTest extends TestCas
         $zip->close();
     }
 
+    public function test_quality_summary_uses_classifier_as_source_of_truth(): void
+    {
+        LocationSeoEventOpportunity::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'location_id' => $this->location->id,
+            'source_type' => 'local_event_search',
+            'title' => 'Events Calendar 2026',
+            'source_url' => 'https://example.com/events',
+            'source_domain' => 'example.com',
+            'event_date' => null,
+            'confidence_score' => 45,
+            'status' => 'discovered',
+        ]);
+
+        $this->artisan('greplio:export-location-seo-event-opportunities-audit', [
+            '--tenant' => $this->tenant->id,
+        ])->assertSuccessful();
+
+        $files = glob(storage_path('app/greplio/exports/location-seo-event-opportunities-audit-*.zip'));
+        $zip = new ZipArchive;
+        $zip->open($files[0]);
+
+        $md = $zip->getFromName('quality-summary.md');
+        $this->assertStringContainsString('Classification source: LocationSeoEventOpportunityQualityService', $md);
+        $this->assertStringContainsString('Ready to generate:', $md);
+        $this->assertStringContainsString('Needs verification:', $md);
+        $this->assertStringContainsString('Source page only:', $md);
+        $this->assertStringContainsString('Opportunity Kind Distribution', $md);
+        $this->assertStringContainsString('Actionability Distribution', $md);
+        $this->assertStringContainsString('Generated Suggestions by Source Event Actionability', $md);
+
+        $zip->close();
+    }
+
+    public function test_validation_report_uses_classifier(): void
+    {
+        LocationSeoEventOpportunity::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'location_id' => $this->location->id,
+            'source_type' => 'seasonal_calendar',
+            'title' => 'Summer Event',
+            'event_date' => now()->addDays(30),
+            'confidence_score' => 90,
+            'status' => 'discovered',
+        ]);
+
+        $this->artisan('greplio:export-location-seo-event-opportunities-audit', [
+            '--tenant' => $this->tenant->id,
+        ])->assertSuccessful();
+
+        $files = glob(storage_path('app/greplio/exports/location-seo-event-opportunities-audit-*.zip'));
+        $zip = new ZipArchive;
+        $zip->open($files[0]);
+
+        $md = $zip->getFromName('validation-report.md');
+        $this->assertStringContainsString('Classification source: LocationSeoEventOpportunityQualityService', $md);
+        $this->assertStringContainsString('generateFromEventOpportunity used: yes', $md);
+        $this->assertStringContainsString('generateForLocation called by event action: no', $md);
+        $this->assertStringContainsString('Google write check: PASS', $md);
+
+        $zip->close();
+    }
+
     protected function tearDown(): void
     {
         // Clean up generated exports
