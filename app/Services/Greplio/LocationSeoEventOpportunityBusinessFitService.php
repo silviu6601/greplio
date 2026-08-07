@@ -199,11 +199,31 @@ class LocationSeoEventOpportunityBusinessFitService
             return self::OWNER_NOT_GOOD_FIT;
         }
 
-        if ($actionability === 'needs_verification' || $businessFit === self::FIT_NEEDS_HUMAN_REVIEW) {
+        return self::OWNER_CHECK_FIRST;
+    }
+
+    public function ownerActionWithKind(string $businessFit, string $actionability, ?string $opportunityKind): string
+    {
+        if ($actionability === 'outdated') {
+            return self::OWNER_HISTORICAL;
+        }
+
+        if (in_array($businessFit, [self::FIT_NOT_SUITABLE, self::FIT_WEAK], true)) {
+            return self::OWNER_NOT_GOOD_FIT;
+        }
+
+        // Directories, source pages, social media — never "use this"
+        $nonSpecificKinds = ['event_directory', 'attraction_or_things_to_do', 'social_page', 'ticketing_search_page'];
+        if (in_array($opportunityKind, $nonSpecificKinds, true)) {
             return self::OWNER_CHECK_FIRST;
         }
 
-        return self::OWNER_USE_THIS;
+        // Only specific_event or seasonal_prompt with strong fit can be use_this
+        if ($businessFit === self::FIT_STRONG && $actionability === 'ready_to_generate') {
+            return self::OWNER_USE_THIS;
+        }
+
+        return self::OWNER_CHECK_FIRST;
     }
 
     public function ownerNextStep(string $ownerAction): string
@@ -219,25 +239,43 @@ class LocationSeoEventOpportunityBusinessFitService
 
     public function ownerExplanation(LocationSeoEventOpportunity $opportunity, array $fitResult): string
     {
+        $kind = $opportunity->opportunity_kind;
+
         if ($fitResult['blocked_reason'] !== null) {
-            return "Not a good fit: {$fitResult['blocked_reason']}.";
+            return "Skip: {$fitResult['blocked_reason']}.";
+        }
+
+        if (in_array($kind, ['event_directory', 'attraction_or_things_to_do', 'social_page'], true)) {
+            $dateInfo = $opportunity->event_date ? 'has a date' : 'no specific date';
+
+            return "Check first: event listing page ({$dateInfo}). Open the source and pick one event before generating.";
+        }
+
+        if ($kind === 'ticketing_search_page') {
+            return 'Check first: ticketing page. Confirm one specific event before generating.';
         }
 
         if ($fitResult['business_fit'] === self::FIT_STRONG) {
-            $angle = $fitResult['suggested_angle'] ?? 'This event fits this business.';
-
-            return "Good fit: {$angle}";
+            return 'Use this: confirmed seasonal opportunity that fits a bar/pub.';
         }
 
         if ($fitResult['business_fit'] === self::FIT_POSSIBLE) {
-            return 'Check first: this could work but verify the event details.';
+            if ($opportunity->event_date === null) {
+                return 'Check first: possible fit but no specific date. Verify before generating.';
+            }
+
+            return 'Check first: possible fit. Verify the event details before generating.';
         }
 
         if ($opportunity->actionability === 'needs_verification') {
-            return 'Check first: this is not a specific event. Open the source to confirm.';
+            return 'Check first: source needs verification. Open and confirm the event.';
         }
 
-        return 'Review this opportunity before taking action.';
+        if ($opportunity->event_date === null) {
+            return 'Check first: no specific date. Verify before acting.';
+        }
+
+        return 'Check first: review this opportunity before taking action.';
     }
 
     private function getIndustry(?Tenant $tenant): ?IndustryOnboardingSetting

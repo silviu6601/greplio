@@ -169,6 +169,14 @@ class LocationSeoEventOpportunityResource extends Resource
                     ->query(fn (Builder $query): Builder => $query->whereHas('suggestions')),
             ])
             ->recordActions([
+                Action::make('viewPlan')
+                    ->label(__('View plan'))
+                    ->icon('heroicon-o-document-text')
+                    ->modalHeading(fn (LocationSeoEventOpportunity $record): string => $record->title)
+                    ->modalContent(fn (LocationSeoEventOpportunity $record) => view('filament.dashboard.location-seo-event-opportunities.view-plan', ['record' => $record]))
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel(__('Close')),
+
                 Action::make('generateDraft')
                     ->label(__('Generate draft'))
                     ->icon('heroicon-o-sparkles')

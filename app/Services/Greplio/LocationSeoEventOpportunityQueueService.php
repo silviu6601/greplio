@@ -20,36 +20,32 @@ class LocationSeoEventOpportunityQueueService
         $base = LocationSeoEventOpportunity::query()
             ->where('tenant_id', $tenantId)
             ->where('is_duplicate_canonical', true)
-            ->whereIn('owner_action', ['use_this', 'check_first'])
+            ->whereNotIn('owner_action', ['not_a_good_fit', 'historical'])
             ->with(['location', 'suggestions']);
 
-        // All use_this rows first (they are the best opportunities)
-        $useThis = (clone $base)
-            ->where('owner_action', 'use_this')
+        // Prioritize specific events and seasonal prompts over directories
+        $specific = (clone $base)
+            ->whereIn('opportunity_kind', ['specific_event', 'seasonal_prompt'])
+            ->whereNotNull('event_date')
             ->orderBy('business_fit_score', 'desc')
             ->orderBy('actionability_score', 'desc')
             ->get();
 
-        $remaining = self::MAX_DEFAULT_QUEUE - $useThis->count();
+        $remaining = self::MAX_DEFAULT_QUEUE - $specific->count();
 
         if ($remaining <= 0) {
-            return $useThis;
+            return $specific->take(self::MAX_DEFAULT_QUEUE);
         }
 
-        // Top check_first rows (ranked by quality)
-        $checkFirst = (clone $base)
-            ->where('owner_action', 'check_first')
+        $other = (clone $base)
+            ->whereNotIn('opportunity_kind', ['specific_event', 'seasonal_prompt'])
             ->whereNotNull('event_date')
-            ->where('business_fit', '!=', 'not_suitable')
-            ->where('opportunity_kind', '!=', 'event_directory')
-            ->where('opportunity_kind', '!=', 'attraction_or_things_to_do')
             ->orderBy('business_fit_score', 'desc')
             ->orderBy('actionability_score', 'desc')
-            ->orderBy('quality_score', 'desc')
             ->take($remaining)
             ->get();
 
-        return $useThis->merge($checkFirst);
+        return $specific->merge($other);
     }
 
     /**
