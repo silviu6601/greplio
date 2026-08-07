@@ -4,6 +4,10 @@ namespace App\Services\Greplio;
 
 use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
 use App\Jobs\Greplio\DataForSeoReviewSyncJob;
+use App\Jobs\Greplio\BootstrapLocationMonitoringJob;
+use App\Jobs\Greplio\DiscoverLocationSeoEventsJob;
+use App\Jobs\Greplio\GenerateLocationSeoSuggestionsJob;
+use App\Jobs\Greplio\SyncLocationSeoDataJob;
 use App\Models\Location;
 use App\Models\LocationInitialSetupSyncRun;
 use Illuminate\Support\Facades\Cache;
@@ -95,6 +99,42 @@ class LocationInitialSetupSyncService
             }
         }
 
+        // Additional safe setup jobs
+        $extraKeys = [
+            'seo_data' => "initial_setup_seo_data_{$location->id}",
+            'seo_suggestions' => "initial_setup_seo_suggestions_{$location->id}",
+            'seo_events' => "initial_setup_seo_events_{$location->id}",
+            'monitoring' => "initial_setup_monitoring_{$location->id}",
+        ];
+
+        if (! Cache::has($extraKeys['seo_data'])) {
+            SyncLocationSeoDataJob::dispatch($location->tenant_id, $location->id);
+            Cache::put($extraKeys['seo_data'], true, now()->addMinutes(15));
+            $dispatched++;
+        } else {
+            $dupSkipped++;
+        }
+        if (! Cache::has($extraKeys['seo_suggestions'])) {
+            GenerateLocationSeoSuggestionsJob::dispatch($location->tenant_id, $location->id);
+            Cache::put($extraKeys['seo_suggestions'], true, now()->addMinutes(15));
+            $dispatched++;
+        } else {
+            $dupSkipped++;
+        }
+        if (! Cache::has($extraKeys['seo_events'])) {
+            DiscoverLocationSeoEventsJob::dispatch($location->tenant_id, $location->id);
+            Cache::put($extraKeys['seo_events'], true, now()->addMinutes(15));
+            $dispatched++;
+        } else {
+            $dupSkipped++;
+        }
+        if (! Cache::has($extraKeys['monitoring'])) {
+            BootstrapLocationMonitoringJob::dispatch($location->tenant_id, $location->id);
+            Cache::put($extraKeys['monitoring'], true, now()->addMinutes(15));
+            $dispatched++;
+        } else {
+            $dupSkipped++;
+        }
         $this->recordRun($location, 'dispatched', $triggerSource, $dispatched, 6, $dupSkipped);
 
         return [
