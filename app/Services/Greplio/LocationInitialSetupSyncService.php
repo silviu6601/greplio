@@ -100,7 +100,7 @@ class LocationInitialSetupSyncService
         return [
             'started' => true,
             'dispatched' => $dispatched,
-            'skipped' => 6,
+            'skipped' => 2,
             'duplicate_skipped' => $dupSkipped,
             'blocking_issues' => [],
             'note' => $hasGoogle
