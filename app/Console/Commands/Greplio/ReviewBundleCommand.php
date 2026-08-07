@@ -37,8 +37,8 @@ class ReviewBundleCommand extends Command
         $this->info('Review bundle created successfully.');
         $this->newLine();
 
-        $this->line('REVIEW_BUNDLE_URL='.$result['url']);
-        $this->line('expires_at='.$result['expires_at']);
+        $this->line('REVIEW_URL='.$result['url']);
+        $this->line('expires_cleanup='.$result['expires_cleanup']);
         $this->line('bundle_sha256='.$result['sha256']);
         $this->line('bundle_filename='.$result['filename']);
         $this->newLine();

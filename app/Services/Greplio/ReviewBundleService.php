@@ -3,7 +3,6 @@
 namespace App\Services\Greplio;
 
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 class ReviewBundleService
@@ -92,7 +91,7 @@ class ReviewBundleService
             'branch' => $gitData['branch'],
             'tenant_id' => $tenantId,
             'created_at' => now()->toISOString(),
-            'expires_at' => now()->addHours($expiresHours)->toISOString(),
+            'expires_cleanup' => "{$expiresHours}h",
             'expires_hours' => $expiresHours,
             'changed_files_count' => count($changedFiles),
             'copied_files_count' => $copied,
@@ -126,20 +125,26 @@ class ReviewBundleService
         // Compute hash
         $sha256 = hash_file('sha256', $zipPath);
 
-        // Generate signed URL
-        $storagePath = self::BUNDLE_DIR."/{$bundleName}.zip";
-        $url = URL::temporarySignedRoute(
-            'greplio.review-bundle.download',
-            now()->addHours($expiresHours),
-            ['path' => $bundleName.'.zip']
-        );
+        // Copy to public/rb/ for short direct URL access
+        $publicDir = public_path('rb');
+        if (! File::isDirectory($publicDir)) {
+            File::makeDirectory($publicDir, 0755, true);
+        }
+        $publicPath = "{$publicDir}/{$bundleName}.zip";
+        File::copy($zipPath, $publicPath);
+
+        $url = config('app.url').'/rb/'.$bundleName.'.zip';
 
         return [
             'url' => $url,
-            'expires_at' => now()->addHours($expiresHours)->toISOString(),
+            'expires_cleanup' => "{$expiresHours}h",
             'sha256' => $sha256,
             'filename' => "{$bundleName}.zip",
-            'storage_path' => $storagePath,
+            'public_path' => $publicPath,
+            'url' => $url,
+            'expires_cleanup' => "{$expiresHours}h",
+            'sha256' => $sha256,
+            'filename' => "{$bundleName}.zip",
             'manifest' => $manifest,
             'secret_scan' => $scanResult,
             'copied_files' => $copied,
@@ -159,6 +164,9 @@ class ReviewBundleService
         );
 
         foreach ($iterator as $file) {
+            if (str_contains($file->getRealPath(), 'diff.patch')) { continue; }
+            if (str_contains($file->getRealPath(), '/tests/')) { continue; }
+            if (str_contains($file->getRealPath(), '/test-scan/')) { continue; }
             if ($file->getExtension() === 'zip') {
                 continue;
             }

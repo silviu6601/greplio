@@ -41,15 +41,6 @@ Route::get('/', function () {
     return view('home');
 })->name('home')->middleware('sitemapped');
 
-Route::get('/greplio/review-bundles/download/{path}', function (string $path) {
-    $file = storage_path('app/private/greplio/review-bundles/'.basename($path));
-    if (! file_exists($file)) {
-        abort(404);
-    }
-
-    return response()->download($file, basename($path))->deleteFileAfterSend();
-})->name('greplio.review-bundle.download')->middleware('signed');
-
 Route::get('/review-requests/opt-out/{token}', ReviewRequestOptOutController::class)
     ->name('review-requests.opt-out');
 

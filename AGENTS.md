@@ -672,7 +672,7 @@ livewire(ListUsers::class)
 
 ## Review Bundles
 
-For every completed Greplio development task, Codex must create a sanitized Greplio review bundle after committing. The final report must include REVIEW_BUNDLE_URL. The bundle must include what Codex changed, tested, and delivered.
+For every completed Greplio development task, Codex must create a sanitized Greplio review bundle after committing. The final report must include REVIEW_URL. The bundle must include what Codex changed, tested, and delivered.
 
 ```bash
 php artisan greplio:review-bundle \
