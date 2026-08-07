@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Jobs\Greplio\DataForSeoBusinessProfileSyncJob;
 use App\Jobs\Greplio\DataForSeoReviewSyncJob;
+use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Services\Greplio\LocationInitialSetupSyncService;
 use Illuminate\Support\Facades\Cache;
@@ -12,15 +13,40 @@ use Tests\TestCase;
 
 class LocationInitialSetupSyncTest extends TestCase
 {
+    private function createReadyLocation(): Location
+    {
+        $location = Location::factory()->create([
+            'city' => 'Test City',
+            'state' => 'TS',
+            'country' => 'US',
+        ]);
+
+        ExternalLocationIdentity::factory()->create([
+            'location_id' => $location->id,
+            'tenant_id' => $location->tenant_id,
+            'provider_slug' => 'google',
+        ]);
+
+        return $location->fresh();
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+    }
+
+    protected function tearDown(): void
+    {
+        Cache::flush();
+        parent::tearDown();
+    }
+
     public function test_dry_run_plan_dispatches_nothing(): void
     {
         Queue::fake();
 
-        $location = Location::has('externalLocationIdentities')->first();
-        if (! $location) {
-            $this->markTestSkipped('No tenant 2 location found.');
-        }
-
+        $location = $this->createReadyLocation();
         $svc = app(LocationInitialSetupSyncService::class);
         $plan = $svc->plan($location);
 
@@ -28,57 +54,40 @@ class LocationInitialSetupSyncTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_real_dispatch_pushes_review_sync_job(): void
+    public function test_real_dispatch_pushes_sync_jobs(): void
     {
         Queue::fake();
 
-        $location = Location::has('externalLocationIdentities')->first();
-        if (! $location) {
-            $this->markTestSkipped('No tenant 2 location found.');
-        }
-
-        Cache::flush();
+        $location = $this->createReadyLocation();
         $svc = app(LocationInitialSetupSyncService::class);
         $result = $svc->dispatch($location);
 
         $this->assertTrue($result['started']);
-        $this->assertGreaterThan(0, $result['dispatched']);
+        $this->assertEquals(2, $result['dispatched']);
 
         Queue::assertPushed(DataForSeoReviewSyncJob::class);
         Queue::assertPushed(DataForSeoBusinessProfileSyncJob::class);
-
-        Cache::flush();
     }
 
     public function test_duplicate_dispatch_is_skipped(): void
     {
         Queue::fake();
 
-        $location = Location::has('externalLocationIdentities')->first();
-        if (! $location) {
-            $this->markTestSkipped('No tenant 2 location found.');
-        }
-
-        Cache::flush();
+        $location = $this->createReadyLocation();
         $svc = app(LocationInitialSetupSyncService::class);
 
-        // First dispatch
         $result1 = $svc->dispatch($location);
-        $this->assertGreaterThan(0, $result1['dispatched']);
+        $this->assertEquals(2, $result1['dispatched']);
 
         Queue::assertPushed(DataForSeoReviewSyncJob::class, 1);
         Queue::assertPushed(DataForSeoBusinessProfileSyncJob::class, 1);
 
-        // Second dispatch — should be skipped due to cache lock
         $result2 = $svc->dispatch($location);
         $this->assertEquals(0, $result2['dispatched']);
-        $this->assertGreaterThan(0, $result2['duplicate_skipped']);
+        $this->assertEquals(2, $result2['duplicate_skipped']);
 
-        // No additional jobs pushed
         Queue::assertPushed(DataForSeoReviewSyncJob::class, 1);
         Queue::assertPushed(DataForSeoBusinessProfileSyncJob::class, 1);
-
-        Cache::flush();
     }
 
     public function test_command_dry_run_dispatches_nothing(): void
@@ -86,7 +95,7 @@ class LocationInitialSetupSyncTest extends TestCase
         Queue::fake();
 
         $this->artisan('greplio:location-initial-setup-sync', [
-            '--tenant' => 2,
+            '--tenant-id' => 1,
             '--dry-run' => true,
         ])->assertSuccessful();
 
@@ -97,27 +106,18 @@ class LocationInitialSetupSyncTest extends TestCase
     {
         Queue::fake();
 
-        $location = Location::has('externalLocationIdentities')->first();
-        if (! $location) {
-            $this->markTestSkipped('No tenant 2 location found.');
-        }
-
-        Cache::flush();
+        $location = $this->createReadyLocation();
         $svc = app(LocationInitialSetupSyncService::class);
         $svc->dispatch($location);
 
-        // Verify only read-only sync jobs are dispatched
         Queue::assertPushed(DataForSeoReviewSyncJob::class);
         Queue::assertPushed(DataForSeoBusinessProfileSyncJob::class);
 
-        // No Google write/publish jobs
         $allPushed = Queue::pushedJobs();
         foreach ($allPushed as $jobClass => $jobs) {
             $this->assertStringNotContainsStringIgnoringCase('publish', $jobClass);
             $this->assertStringNotContainsStringIgnoringCase('write', $jobClass);
             $this->assertStringNotContainsStringIgnoringCase('post', $jobClass);
         }
-
-        Cache::flush();
     }
 }
