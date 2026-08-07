@@ -69,6 +69,13 @@ class WriteLatestReviewCommand extends Command
 
         File::put("{$dir}/latest.txt", $header);
 
+        // Public mirror for direct Nginx/Cloudflare access
+        $pubDir = public_path('review');
+        if (! File::isDirectory($pubDir)) {
+            File::makeDirectory($pubDir, 0755, true);
+        }
+        File::put("{$pubDir}/latest.txt", $header);
+
         $this->info('Latest review written.');
         if ($this->option('print')) {
             $this->newLine();
