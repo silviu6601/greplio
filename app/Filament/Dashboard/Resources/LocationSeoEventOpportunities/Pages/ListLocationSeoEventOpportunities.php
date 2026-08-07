@@ -3,24 +3,30 @@
 namespace App\Filament\Dashboard\Resources\LocationSeoEventOpportunities\Pages;
 
 use App\Filament\Dashboard\Resources\LocationSeoEventOpportunities\LocationSeoEventOpportunityResource;
-use App\Filament\Dashboard\Resources\LocationSeoEventOpportunities\Widgets\EventOpportunityHelpHeader;
-use App\Filament\Dashboard\Resources\LocationSeoEventOpportunities\Widgets\EventOpportunityQueueSummary;
+use Filament\Facades\Filament;
 use Filament\Resources\Pages\ListRecords;
 
 class ListLocationSeoEventOpportunities extends ListRecords
 {
     protected static string $resource = LocationSeoEventOpportunityResource::class;
 
+    public function mount(): void
+    {
+        $tenant = Filament::getTenant();
+        $path = $tenant
+            ? "/dashboard/{$tenant->uuid}/local-event-post-ideas-page"
+            : '/dashboard/local-event-post-ideas-page';
+
+        $this->redirect($path, navigate: false);
+    }
+
     public function getSubheading(): ?string
     {
-        return __('Review local event-inspired Google post drafts. Greplio never publishes automatically.');
+        return __('');
     }
 
     protected function getHeaderWidgets(): array
     {
-        return [
-            EventOpportunityHelpHeader::class,
-            EventOpportunityQueueSummary::class,
-        ];
+        return [];
     }
 }

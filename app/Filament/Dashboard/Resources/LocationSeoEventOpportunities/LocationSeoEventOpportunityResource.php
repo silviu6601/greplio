@@ -35,6 +35,8 @@ class LocationSeoEventOpportunityResource extends Resource
 
     protected static ?int $navigationSort = 22;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $navigationLabel = 'Event Source Research';
 
     public static function form(Schema $schema): Schema
