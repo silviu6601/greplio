@@ -13,6 +13,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -130,6 +131,27 @@ class LocationSeoEventPostResource extends Resource
                     }),
             ])
             ->defaultSort('business_fit_score', 'desc')
+            ->filters([
+                SelectFilter::make('location_id')
+                    ->label(__('Location'))
+                    ->relationship('location', 'name'),
+
+                SelectFilter::make('fit')
+                    ->label(__('Fit'))
+                    ->options([
+                        'good_fit' => __('Good fit'),
+                        'verify_first' => __('Verify first'),
+                        'not_suitable' => __('Not suitable'),
+                        'outdated' => __('Outdated'),
+                    ])
+                    ->query(function (Builder $query, array $data): void {
+                        $value = $data['value'] ?? null;
+                        if (! $value) {
+                            return;
+                        }
+                        $query->whereHas('eventPostDraft', fn ($q) => $q->whereJsonContains('metadata->applicability', $value));
+                    }),
+            ])
             ->defaultPaginationPageOption(25)
             ->actions([
                 Action::make('view')
@@ -194,7 +216,7 @@ class LocationSeoEventPostResource extends Resource
     {
         $tenantId = Filament::getTenant()?->id;
         if (! $tenantId) {
-            return ['draft_ready' => 0, 'needs_review' => 0, 'not_suitable' => 0, 'showing' => 0];
+            return ['good_fit' => 0, 'verify_first' => 0, 'not_suitable' => 0, 'outdated' => 0, 'showing' => 0];
         }
 
         $base = LocationSeoEventOpportunity::query()
@@ -202,19 +224,25 @@ class LocationSeoEventPostResource extends Resource
             ->where('is_duplicate_canonical', true)
             ->whereNotIn('owner_action_v2', ['skip', 'historical']);
 
-        $draftReady = (clone $base)->whereHas('eventPostDraft', fn ($q) => $q->whereNotNull('suggested_post_text'))->count();
-        $needsReview = (clone $base)->whereHas('eventPostDraft', fn ($q) => $q->whereNull('suggested_post_text'))->count();
+        $goodFit = (clone $base)->whereHas('eventPostDraft', fn ($q) => $q->whereJsonContains('metadata->applicability', 'good_fit'))->count();
+        $verifyFirst = (clone $base)->whereHas('eventPostDraft', fn ($q) => $q->whereJsonContains('metadata->applicability', 'verify_first'))->count();
         $notSuitable = LocationSeoEventOpportunity::query()
             ->where('tenant_id', $tenantId)
             ->where('is_duplicate_canonical', true)
             ->whereIn('owner_action_v2', ['skip', 'historical'])
             ->count();
+        $outdated = LocationSeoEventOpportunity::query()
+            ->where('tenant_id', $tenantId)
+            ->where('is_duplicate_canonical', true)
+            ->where('owner_action_v2', 'historical')
+            ->count();
 
         return [
-            'draft_ready' => $draftReady,
-            'needs_review' => $needsReview,
+            'good_fit' => $goodFit,
+            'verify_first' => $verifyFirst,
             'not_suitable' => $notSuitable,
-            'showing' => $draftReady + $needsReview,
+            'outdated' => $outdated,
+            'showing' => $goodFit + $verifyFirst,
         ];
     }
 
