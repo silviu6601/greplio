@@ -669,3 +669,19 @@ livewire(ListUsers::class)
   - `$view`: `protected string` (not `protected static string`) on `Page` and `Widget` classes
 
 </laravel-boost-guidelines>
+
+## Review Bundles
+
+For every completed Greplio development task, Codex must create a sanitized Greplio review bundle after committing. The final report must include REVIEW_BUNDLE_URL. The bundle must include what Codex changed, tested, and delivered.
+
+```bash
+php artisan greplio:review-bundle \
+  --base=origin/main \
+  --label=<feature-label> \
+  --tenant=2 \
+  --report=/tmp/codex-final-report.md \
+  --tests=/tmp/tests.txt \
+  --pint=/tmp/pint.txt \
+  --build=/tmp/build.txt \
+  --expires=24
+```
