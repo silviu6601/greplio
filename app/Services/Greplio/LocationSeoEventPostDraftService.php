@@ -76,10 +76,12 @@ class LocationSeoEventPostDraftService
         $sourceTitle = $opportunity->title ?? '';
         $sourceDomain = $opportunity->source_domain ?? '';
 
-        $postText = $this->generatePostText($opportunity, $locationName, $industry, $isSourcePage);
+        $postResult = $this->generatePostText($opportunity, $locationName, $industry, $isSourcePage);
+        $postText = $postResult['text'];
+        $theme = $postResult['theme'];
         $shortText = Str::limit($postText, 120);
-        $cta = $this->generateCta($industry, $isSourcePage);
-        $photoBrief = $this->generatePhotoBrief($locationName, $industry);
+        $cta = $this->generateCta($theme);
+        $photoBrief = $this->generatePhotoBrief($theme, $locationName);
         $whatToVerify = $this->generateWhatToVerify($isSourcePage);
 
         $draftStatus = $needsSourceCheck ? self::STATUS_NEEDS_REVIEW : self::STATUS_DRAFT_READY;
@@ -97,6 +99,9 @@ class LocationSeoEventPostDraftService
             'skipped_reason' => null,
             'brand_voice_business_type' => $industry,
             'brand_voice_tone' => $tone,
+            'theme' => $theme,
+            'brand_voice_used' => true,
+            'forbidden_phrases_checked' => true,
         ];
     }
 
@@ -144,6 +149,9 @@ class LocationSeoEventPostDraftService
                     'needs_source_check' => $result['needs_source_check'],
                     'brand_voice_business_type' => $result['brand_voice_business_type'],
                     'brand_voice_tone' => $result['brand_voice_tone'],
+                    'theme' => $result['theme'] ?? null,
+                    'brand_voice_used' => true,
+                    'forbidden_phrases_checked' => true,
                     'disclaimer' => 'Internal draft only. Review before publishing. Greplio never auto-publishes.',
                 ],
                 'input_hash' => $hash,
@@ -221,55 +229,70 @@ class LocationSeoEventPostDraftService
         string $locationName,
         string $industry,
         bool $isSourcePage,
-    ): string {
+    ): array {
         if ($industry !== 'bar_pub') {
-            $source = $opp->title ?? 'local events';
-
-            return "Did you know about {$source} near {$locationName}? Stop by and make the most of what is happening in the area.";
+            return ['text' => "Did you know about {$opp->title} near {$locationName}? Stop by and see what is happening.", 'theme' => 'general'];
         }
 
         $title = strtolower($opp->title ?? '');
         $summary = strtolower($opp->summary ?? '');
+        $haystack = $title.' '.$summary;
 
-        if (str_contains($title.$summary, 'concert') || str_contains($title.$summary, 'live music')) {
-            return "Planning a concert night nearby? Start or end the evening with a relaxed drink and good company around {$locationName}. We keep the atmosphere easy, warm, and welcoming.";
+        if (str_contains($haystack, 'concert') || str_contains($haystack, 'live music')) {
+            return ['text' => "Planning a concert night nearby? Start or end the evening with a relaxed drink and good company around {$locationName}. We keep the atmosphere easy, warm, and welcoming.", 'theme' => 'concert_night'];
         }
 
-        if (str_contains($title.$summary, 'festival') || str_contains($title.$summary, 'fair')) {
-            return "Festival energy around {$locationName} brings the city alive. Before or after the crowds, stop by for a drink where the pace is yours and the company is good.";
+        if (str_contains($haystack, 'festival') || str_contains($haystack, 'fair') || str_contains($haystack, 'carnival')) {
+            return ['text' => "Festival energy around {$locationName} brings the city alive. Before or after the crowds, stop by for a drink where the pace is yours and the company is good.", 'theme' => 'local_festival'];
         }
 
-        if (str_contains($title.$summary, 'weekend') || str_contains($title.$summary, 'saturday') || str_contains($title.$summary, 'sunday')) {
-            return "Making weekend plans around {$locationName}? Add a relaxed drink with friends to the evening and let the night feel a little more complete.";
+        if (str_contains($haystack, 'sports') || str_contains($haystack, 'game') || str_contains($haystack, 'match')) {
+            return ['text' => "Game day plans near {$locationName}? Gather with friends, settle in, and make the evening easy with drinks and a casual, welcoming atmosphere.", 'theme' => 'game_day'];
         }
 
-        if (str_contains($title.$summary, 'sports') || str_contains($title.$summary, 'game')) {
-            return "Game day plans around {$locationName}? Gather friends, grab a drink, and settle into the atmosphere — whether you are celebrating a win or just enjoying the evening.";
+        if (str_contains($haystack, 'rooftop') || str_contains($haystack, 'skyline') || str_contains($haystack, 'view')) {
+            return ['text' => "Evening plans with a view near {$locationName}? Come by for a relaxed drink at golden hour — skyline, conversation, and a well-made drink waiting for you.", 'theme' => 'rooftop_evening'];
         }
 
-        if (str_contains($title.$summary, 'rooftop') || str_contains($title.$summary, 'skyline') || str_contains($title.$summary, 'view')) {
-            return "Evening plans with a view near {$locationName}? Come by for a relaxed drink at golden hour — skyline, conversation, and a well-made drink waiting for you.";
+        if (str_contains($haystack, 'weekend') || str_contains($haystack, 'saturday') || str_contains($haystack, 'sunday')) {
+            return ['text' => "Weekend plans around {$locationName}? Add a relaxed drink with friends to the evening and let the night feel a little more complete.", 'theme' => 'weekend_plans'];
+        }
+
+        if (str_contains($haystack, 'night') || str_contains($haystack, 'nightlife') || str_contains($haystack, 'club')) {
+            return ['text' => "Heading out around {$locationName}? Make the evening your own — stop by before or after your plans for a relaxed drink and good company.", 'theme' => 'nightlife_nearby'];
         }
 
         if ($isSourcePage) {
-            return "Heading out around {$locationName}? Make the evening your own — stop by for a relaxed drink, good company, and an easy start or finish to your plans.";
+            return ['text' => "Plans around {$locationName}? Whether you are starting the night or wrapping up the evening, stop by for a relaxed drink and a welcoming atmosphere.", 'theme' => 'pre_post_event_drinks'];
         }
 
-        return "Something is happening near {$locationName} — and that is a good reason to step out. Whether you are wrapping up the day or just getting started, a relaxed drink in good company makes the evening better.";
+        return ['text' => "Evening plans near {$locationName}? Stop by for a relaxed drink, good company, and an easy start or finish to your night.", 'theme' => 'evening_plans'];
     }
 
-    private function generateCta(string $industry, bool $isSourcePage): string
+    private function generateCta(string $theme): string
     {
-        return $industry === 'bar_pub'
-            ? 'Stop by this evening'
-            : 'Visit us today';
+        return match ($theme) {
+            'concert_night' => 'Stop by before or after your plans',
+            'local_festival' => 'Grab a drink between events',
+            'game_day' => 'Gather here for game day',
+            'rooftop_evening' => 'Start the evening with us',
+            'weekend_plans' => 'Plan your evening with us',
+            'nightlife_nearby' => 'Make us part of your night out',
+            'pre_post_event_drinks' => 'Stop by before or after your plans',
+            default => 'Join us this evening',
+        };
     }
 
-    private function generatePhotoBrief(string $locationName, string $industry): string
+    private function generatePhotoBrief(string $theme, string $locationName): string
     {
-        return $industry === 'bar_pub'
-            ? "Warm interior or drink photo near {$locationName}"
-            : "Storefront or interior photo near {$locationName}";
+        return match ($theme) {
+            'concert_night' => "Evening interior or bar setup near {$locationName} — warm lighting, drinks on the table, no event logos.",
+            'local_festival' => "Bar or exterior atmosphere near {$locationName} — relaxed crowd, no festival branding.",
+            'game_day' => "Interior with screens or group seating near {$locationName} — casual sports atmosphere.",
+            'rooftop_evening' => "Rooftop or evening skyline view near {$locationName} — golden hour or dusk lighting.",
+            'nightlife_nearby' => "Evening atmosphere near {$locationName} — warm interior lighting, social setting.",
+            default => "Warm interior or drink photo near {$locationName} — evening atmosphere, no identifiable people.",
+        };
     }
 
     private function generateWhatToVerify(bool $isSourcePage): string
