@@ -278,4 +278,235 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
 
         $this->assertCount(0, $profileItems, 'Stale profile suggestion claiming missing website should be excluded when snapshot says no fields are missing.');
     }
+
+    // ── Hotfix: empty content display ───────────────────────
+
+    public function test_why_it_matters_full_returns_untruncated_reason(): void
+    {
+        $longReason = 'Service is a positive review topic but also appears among low-rating issues, alongside wait time. A measured post should acknowledge the feedback without making unverified promises.';
+
+        $suggestion = LocationSeoSuggestion::factory()->create([
+            'suggestion_type' => 'review_driven_content',
+            'reason' => $longReason,
+            'status' => 'suggested',
+        ]);
+
+        $resourceClass = LocationSeoSuggestionResource::class;
+        $ref = new ReflectionClass($resourceClass);
+        $method = $ref->getMethod('whyItMattersFull');
+        $method->setAccessible(true);
+        $result = $method->invoke(null, $suggestion);
+
+        $this->assertSame($longReason, $result, 'whyItMattersFull must return the full untruncated reason.');
+    }
+
+    public function test_why_it_matters_still_truncates_for_table_column(): void
+    {
+        $longReason = 'Service is a positive review topic but also appears among low-rating issues, alongside wait time. A measured post should acknowledge the feedback without making unverified promises.';
+
+        $suggestion = LocationSeoSuggestion::factory()->create([
+            'suggestion_type' => 'review_driven_content',
+            'reason' => $longReason,
+            'status' => 'suggested',
+        ]);
+
+        $resourceClass = LocationSeoSuggestionResource::class;
+        $ref = new ReflectionClass($resourceClass);
+        $method = $ref->getMethod('whyItMatters');
+        $method->setAccessible(true);
+        $result = $method->invoke(null, $suggestion);
+
+        // The truncated result must be <= 80 characters
+        $this->assertLessThanOrEqual(80, mb_strlen($result), 'whyItMatters must still truncate for table column.');
+        // Must not contain the full text
+        $this->assertNotSame($longReason, $result, 'whyItMatters must truncate the reason.');
+    }
+
+    public function test_why_it_matters_full_uses_fallback_when_reason_is_null(): void
+    {
+        $suggestion = LocationSeoSuggestion::factory()->create([
+            'suggestion_type' => 'review_driven_content',
+            'reason' => null,
+            'status' => 'suggested',
+        ]);
+
+        $resourceClass = LocationSeoSuggestionResource::class;
+        $ref = new ReflectionClass($resourceClass);
+        $method = $ref->getMethod('whyItMattersFull');
+        $method->setAccessible(true);
+        $result = $method->invoke(null, $suggestion);
+
+        $this->assertSame('Customer themes make authentic, trustworthy content.', $result);
+    }
+
+    public function test_next_step_shows_no_content_message_when_post_text_is_empty(): void
+    {
+        $suggestion = LocationSeoSuggestion::factory()->create([
+            'suggestion_type' => 'review_driven_content',
+            'suggested_post_text' => null,
+            'status' => 'suggested',
+        ]);
+
+        $resourceClass = LocationSeoSuggestionResource::class;
+        $ref = new ReflectionClass($resourceClass);
+        $method = $ref->getMethod('nextStep');
+        $method->setAccessible(true);
+        $result = $method->invoke(null, $suggestion);
+
+        $this->assertStringContainsString('No ready-to-copy', $result);
+    }
+
+    public function test_next_step_shows_copy_message_when_post_text_is_filled(): void
+    {
+        $suggestion = LocationSeoSuggestion::factory()->create([
+            'suggestion_type' => 'review_driven_content',
+            'suggested_post_text' => 'Some valid post text here.',
+            'status' => 'suggested',
+        ]);
+
+        $resourceClass = LocationSeoSuggestionResource::class;
+        $ref = new ReflectionClass($resourceClass);
+        $method = $ref->getMethod('nextStep');
+        $method->setAccessible(true);
+        $result = $method->invoke(null, $suggestion);
+
+        $this->assertStringContainsString('Copy the post', $result);
+    }
+
+    public function test_detail_modal_variables_set_for_empty_content(): void
+    {
+        $suggestion = LocationSeoSuggestion::factory()->create([
+            'suggestion_type' => 'review_driven_content',
+            'suggested_post_text' => null,
+            'suggested_post_short_text' => null,
+            'suggested_article_text' => null,
+            'suggested_photo_brief' => null,
+            'suggested_article_outline' => null,
+            'suggested_keywords' => null,
+            'suggested_hashtags' => null,
+            'suggested_local_keywords' => null,
+            'suggested_cta' => null,
+            'seo_score' => 82,
+            'seo_notes' => ['Keep the message helpful.'],
+        ]);
+
+        $rendered = view('filament.dashboard.location-seo-suggestions.details', [
+            'record' => $suggestion->loadMissing(['location', 'eventOpportunity']),
+            'postTextId' => 'test-post',
+            'shortTextId' => 'test-short',
+            'articleTextId' => 'test-article',
+            'photoBriefId' => 'test-photo',
+            'articleOutlineId' => 'test-outline',
+            'recommendedAction' => 'Publish a review-supported Google post',
+            'whyItMatters' => 'Customer themes make authentic, trustworthy content.',
+            'nextStep' => 'No ready-to-copy post text. Regenerate or review the suggestion.',
+        ])->render();
+
+        // Should show the no-content fallback message
+        $this->assertStringContainsString(
+            'No ready-to-copy content is available for this suggestion.',
+            $rendered
+        );
+
+        // Should NOT show Google Business Profile post heading
+        $this->assertStringNotContainsString(
+            'Google Business Profile post',
+            $rendered
+        );
+
+        // Should NOT show SEO support section (hasSeoContent=true but hasAnyCopyContent=false)
+        $this->assertStringNotContainsString(
+            'SEO support',
+            $rendered
+        );
+
+        // Should NOT show Short version heading
+        $this->assertStringNotContainsString(
+            'Short version',
+            $rendered
+        );
+
+        // Should NOT show Article / blog version heading
+        $this->assertStringNotContainsString(
+            'Article / blog version',
+            $rendered
+        );
+
+        // Should NOT show Photo brief heading
+        $this->assertStringNotContainsString(
+            'Photo brief',
+            $rendered
+        );
+    }
+
+    public function test_detail_modal_renders_content_sections_when_post_text_exists(): void
+    {
+        $suggestion = LocationSeoSuggestion::factory()->create([
+            'suggestion_type' => 'review_driven_content',
+            'suggested_post_text' => 'Check out our fresh menu items this week.',
+            'suggested_post_short_text' => 'Fresh menu items this week.',
+            'suggested_article_text' => 'Our restaurant introduces new seasonal dishes.',
+            'suggested_photo_brief' => 'A bright photo of the new dish presentation.',
+            'suggested_keywords' => ['restaurant', 'menu'],
+            'suggested_hashtags' => ['#LocalEats'],
+        ]);
+
+        $rendered = view('filament.dashboard.location-seo-suggestions.details', [
+            'record' => $suggestion->loadMissing(['location', 'eventOpportunity']),
+            'postTextId' => 'test-post',
+            'shortTextId' => 'test-short',
+            'articleTextId' => 'test-article',
+            'photoBriefId' => 'test-photo',
+            'articleOutlineId' => 'test-outline',
+            'recommendedAction' => 'Publish a review-supported Google post',
+            'whyItMatters' => 'Customer themes make authentic, trustworthy content.',
+            'nextStep' => 'Copy the post, publish manually, mark completed.',
+        ])->render();
+
+        // Should show these sections
+        $this->assertStringContainsString('Google Business Profile post', $rendered);
+        $this->assertStringContainsString('Short version', $rendered);
+        $this->assertStringContainsString('Article / blog version', $rendered);
+        $this->assertStringContainsString('Photo brief', $rendered);
+        $this->assertStringContainsString('SEO support', $rendered);
+
+        // Should NOT show the empty-content fallback
+        $this->assertStringNotContainsString(
+            'No ready-to-copy content is available for this suggestion.',
+            $rendered
+        );
+    }
+
+    public function test_profile_optimization_shows_seo_support_without_copy_content(): void
+    {
+        // Profile optimization suggestions legitimately have no copy text
+        // but may have SEO metadata — they should still show SEO support
+        $suggestion = LocationSeoSuggestion::factory()->create([
+            'suggestion_type' => 'profile_optimization',
+            'suggested_post_text' => null,
+            'suggested_post_short_text' => null,
+            'suggested_article_text' => null,
+            'suggested_photo_brief' => null,
+            'suggested_keywords' => ['restaurant', 'jersey city'],
+            'seo_score' => 85,
+        ]);
+
+        $rendered = view('filament.dashboard.location-seo-suggestions.details', [
+            'record' => $suggestion->loadMissing(['location', 'eventOpportunity']),
+            'postTextId' => 'test-post',
+            'shortTextId' => 'test-short',
+            'articleTextId' => 'test-article',
+            'photoBriefId' => 'test-photo',
+            'articleOutlineId' => 'test-outline',
+            'recommendedAction' => 'Add website to Google Business Profile',
+            'whyItMatters' => 'Incomplete profiles rank lower in local search.',
+            'nextStep' => 'Confirm the field value and update manually in Google.',
+        ])->render();
+
+        // Profile opt should show SEO support even without copy content
+        $this->assertStringContainsString('SEO support', $rendered);
+
+        // Should show Manual update required section (since isProfileOpt and no post content)
+        $this->assertStringContainsString('Manual update required', $rendered);
+    }
 }

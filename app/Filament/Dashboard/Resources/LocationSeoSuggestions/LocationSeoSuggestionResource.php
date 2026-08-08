@@ -319,6 +319,20 @@ class LocationSeoSuggestionResource extends Resource
             return str($record->reason)->limit(80, '')->toString();
         }
 
+        return self::whyItMattersFallback($record);
+    }
+
+    private static function whyItMattersFull(LocationSeoSuggestion $record): string
+    {
+        if (filled($record->reason)) {
+            return $record->reason;
+        }
+
+        return self::whyItMattersFallback($record);
+    }
+
+    private static function whyItMattersFallback(LocationSeoSuggestion $record): string
+    {
         return match ($record->suggestion_type) {
             'profile_optimization' => __('Incomplete profiles rank lower in local search.'),
             'google_post' => __('Regular posts improve local search visibility.'),
@@ -342,7 +356,9 @@ class LocationSeoSuggestionResource extends Resource
 
         return match ($record->suggestion_type) {
             'profile_optimization' => __('Confirm the field value and update manually in Google.'),
-            'google_post', 'review_driven_content', 'seasonal_content' => __('Copy the post, publish manually, mark completed.'),
+            'google_post', 'review_driven_content', 'seasonal_content' => filled($record->suggested_post_text)
+                ? __('Copy the post, publish manually, mark completed.')
+                : __('No ready-to-copy post text. Regenerate or review the suggestion.'),
             'photo' => __('Take or select real photos and upload to Google.'),
             'local_event_content' => __('Verify event details first, then copy and post manually.'),
             'offer', 'event', 'product_service' => __('Confirm the offer/event is approved, then copy and post.'),

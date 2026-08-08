@@ -91,7 +91,11 @@
     @endif
 
     {{-- Copy content --}}
-    @if ($hasPostContent || $hasShortContent || $hasArticleContent || $hasPhotoBrief || filled($outline))
+    @php
+        $hasAnyCopyContent = $hasPostContent || $hasShortContent || $hasArticleContent || $hasPhotoBrief || filled($outline);
+    @endphp
+
+    @if ($hasAnyCopyContent)
         <div class="space-y-4">
             @if ($isProfileOpt)
                 <div class="rounded-lg border border-gray-950/10 bg-white p-4 dark:border-white/10 dark:bg-white/5">
@@ -152,10 +156,14 @@
                 @endif
             @endif
         </div>
+    @else
+        <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/20 dark:bg-amber-500/10">
+            <p class="text-sm text-amber-800 dark:text-amber-200">{{ __('No ready-to-copy content is available for this suggestion. Review or regenerate it before publishing.') }}</p>
+        </div>
     @endif
 
     {{-- SEO support --}}
-    @if ($hasSeoContent)
+    @if ($hasSeoContent && ($hasAnyCopyContent || $isProfileOpt))
         <div class="rounded-lg border border-gray-950/10 bg-white p-4 dark:border-white/10 dark:bg-white/5">
             <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('SEO support') }}</h3>
             <div class="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
