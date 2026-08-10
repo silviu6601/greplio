@@ -3,10 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Dashboard\Resources\LocationGrowthPlans\LocationGrowthPlanResource;
-use App\Models\Location;
 use App\Models\LocationGrowthPlan;
-use App\Models\LocationSeoEventOpportunity;
-use App\Models\LocationSeoSuggestion;
 use Carbon\Carbon;
 use ReflectionClass;
 
@@ -89,7 +86,7 @@ class LocationGrowthPlanResourceTest extends FeatureTest
     {
         $source = file_get_contents((new ReflectionClass(LocationGrowthPlanResource::class))->getFileName());
 
-        $this->assertStringContainsString('Grid::make(2)', $source);
+        $this->assertStringNotContainsString('Grid::make(2)', $source);
     }
 
     public function test_list_page_has_count_columns(): void

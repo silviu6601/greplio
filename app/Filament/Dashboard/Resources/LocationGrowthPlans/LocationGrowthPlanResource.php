@@ -24,7 +24,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -54,29 +53,25 @@ class LocationGrowthPlanResource extends Resource
                         ->required()
                         ->live(onBlur: true)
                         ->columnSpanFull(),
-                    Grid::make(2)->schema([
-                        TagsInput::make('planned_services')
-                            ->label(__('Approved services'))
-                            ->placeholder(__('Private events, rooftop dining, birthday reservations'))
-                            ->helperText(__('Real services the business offers.')),
-                        TagsInput::make('planned_products')
-                            ->label(__('Approved products'))
-                            ->placeholder(__('Cocktails, brunch menu, craft beer, tasting menu'))
-                            ->helperText(__('Real products the business sells.')),
-                        TagsInput::make('planned_offers')
-                            ->label(__('Approved offers'))
-                            ->placeholder(__('Weekday lunch special, birthday package'))
-                            ->helperText(__('Real approved promotions.')),
-                        TagsInput::make('planned_events')
-                            ->label(__('Approved events'))
-                            ->placeholder(__('Live music Fridays, trivia night, DJ nights'))
-                            ->helperText(__('Real approved recurring activities.')),
-                    ]),
+                    TagsInput::make('planned_services')
+                        ->label(__('Approved services'))
+                        ->placeholder(__('Private events, rooftop dining, birthday reservations'))
+                        ->helperText(__('Real services the business offers.')),
+                    TagsInput::make('planned_products')
+                        ->label(__('Approved products'))
+                        ->placeholder(__('Cocktails, brunch menu, craft beer, tasting menu'))
+                        ->helperText(__('Real products the business sells.')),
+                    TagsInput::make('planned_offers')
+                        ->label(__('Approved offers'))
+                        ->placeholder(__('Weekday lunch special, birthday package'))
+                        ->helperText(__('Real approved promotions.')),
+                    TagsInput::make('planned_events')
+                        ->label(__('Approved events'))
+                        ->placeholder(__('Live music Fridays, trivia night, DJ nights'))
+                        ->helperText(__('Real approved recurring activities.')),
                     Textarea::make('notes')->label(__('Notes'))->maxLength(2000)->columnSpanFull(),
-                    Grid::make(2)->schema([
-                        DatePicker::make('active_from')->label(__('Active from')),
-                        DatePicker::make('active_until')->label(__('Active until')),
-                    ]),
+                    DatePicker::make('active_from')->label(__('Active from')),
+                    DatePicker::make('active_until')->label(__('Active until')),
                 ]),
             Section::make(__('Starter ideas'))
                 ->description(__('Suggestions from existing Greplio data. Review before adding. Only add items that are real and approved.'))
