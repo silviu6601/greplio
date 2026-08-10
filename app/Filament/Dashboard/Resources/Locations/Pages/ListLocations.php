@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\Locations\Pages;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Support\GreplioActionStyle;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Services\Greplio\DataForSeoConnectionCheckService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
@@ -16,6 +17,10 @@ use Filament\Resources\Pages\ListRecords;
 
 class ListLocations extends ListRecords
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'locations';
+
     protected static string $resource = LocationResource::class;
 
     public function getSubheading(): ?string
@@ -26,6 +31,7 @@ class ListLocations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             GreplioActionStyle::primary(
                 Action::make('addLocationFromGoogle')
                     ->label(__('Add Location'))

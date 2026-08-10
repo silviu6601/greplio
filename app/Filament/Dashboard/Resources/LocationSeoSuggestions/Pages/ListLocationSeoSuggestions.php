@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\LocationSeoSuggestions\Pages;
 
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\Widgets\LocationSeoActionQueueSummary;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Services\Greplio\LocationSeoSuggestionAuditExportService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -13,6 +14,10 @@ use Illuminate\Support\Facades\Log;
 
 class ListLocationSeoSuggestions extends ListRecords
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'location_seo_suggestions';
+
     protected static string $resource = LocationSeoSuggestionResource::class;
 
     public function getSubheading(): ?string
@@ -23,6 +28,7 @@ class ListLocationSeoSuggestions extends ListRecords
     protected function getHeaderWidgets(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             LocationSeoActionQueueSummary::class,
         ];
     }
@@ -30,6 +36,7 @@ class ListLocationSeoSuggestions extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             Action::make('exportQualityAudit')
                 ->label(__('Export Quality Audit ZIP'))
                 ->icon('heroicon-o-arrow-down-tray')

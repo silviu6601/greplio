@@ -3,11 +3,16 @@
 namespace App\Filament\Dashboard\Resources\BrandVoiceSettings\Pages;
 
 use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResource;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
 class ListBrandVoiceSettings extends ListRecords
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'brand_voice';
+
     protected static string $resource = BrandVoiceSettingResource::class;
 
     public function getTitle(): string
@@ -23,6 +28,7 @@ class ListBrandVoiceSettings extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             CreateAction::make()
                 ->label(__('New Brand Voice')),
         ];

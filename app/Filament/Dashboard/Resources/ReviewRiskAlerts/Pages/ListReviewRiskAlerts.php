@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\ReviewRiskAlerts\Pages;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewRiskSeverity;
 use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRiskAlert;
 use Filament\Resources\Pages\ListRecords;
@@ -12,6 +13,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListReviewRiskAlerts extends ListRecords
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'risk_alerts';
+
     protected static string $resource = ReviewRiskAlertResource::class;
 
     public function getSubheading(): ?string
@@ -36,6 +41,7 @@ class ListReviewRiskAlerts extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [];
+        return [
+            $this->getHowItWorksHeaderAction(), ];
     }
 }

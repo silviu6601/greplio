@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\ReviewReplyDrafts\Pages;
 
 use App\Filament\Dashboard\Resources\ReviewReplyDrafts\ReviewReplyDraftResource;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Services\Greplio\GoogleBusinessProfileReadinessService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -13,6 +14,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListReviewReplyDrafts extends ListRecords
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'reviews';
+
     protected static string $resource = ReviewReplyDraftResource::class;
 
     public function getSubheading(): ?string
@@ -27,6 +32,7 @@ class ListReviewReplyDrafts extends ListRecords
     public function getTabs(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             'all' => Tab::make(__('All'))
                 ->badge($this->totalCount()),
             'ready' => Tab::make(__('Ready'))
@@ -84,6 +90,7 @@ class ListReviewReplyDrafts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             Action::make('googleBusinessProfileReadiness')
                 ->label(__('Google Publishing Readiness'))
                 ->modalHeading(__('Google publishing not connected'))

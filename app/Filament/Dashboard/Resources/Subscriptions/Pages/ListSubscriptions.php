@@ -3,10 +3,15 @@
 namespace App\Filament\Dashboard\Resources\Subscriptions\Pages;
 
 use App\Filament\Dashboard\Resources\Subscriptions\SubscriptionResource;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use Filament\Resources\Pages\ListRecords;
 
 class ListSubscriptions extends ListRecords
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'billing';
+
     protected static string $resource = SubscriptionResource::class;
 
     public function getSubheading(): ?string
@@ -17,6 +22,7 @@ class ListSubscriptions extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
 
         ];
     }

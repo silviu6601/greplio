@@ -6,6 +6,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
 use App\Filament\Dashboard\Resources\GoogleLiveChecks\GoogleLiveCheckResource;
 use App\Filament\Dashboard\Resources\ReviewSyncRuns\ReviewSyncRunResource;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Services\Greplio\GoogleReviewPolicySourceService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
@@ -18,6 +19,10 @@ use UnitEnum;
 
 class AdvancedMonitoring extends Page
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'advanced_monitoring';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
 
     protected static string|UnitEnum|null $navigationGroup = 'Settings';
@@ -225,5 +230,12 @@ class AdvancedMonitoring extends Page
         }
 
         return Carbon::parse($value)->diffForHumans();
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            $this->getHowItWorksHeaderAction(),
+        ];
     }
 }

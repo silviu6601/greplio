@@ -3,11 +3,16 @@
 namespace App\Filament\Dashboard\Resources\ReputationTasks\Pages;
 
 use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
 class ListReputationTasks extends ListRecords
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'staff_tasks';
+
     protected static string $resource = ReputationTaskResource::class;
 
     public function getSubheading(): ?string
@@ -18,6 +23,7 @@ class ListReputationTasks extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             CreateAction::make(),
         ];
     }

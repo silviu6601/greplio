@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Pages;
 
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Services\Greplio\Onboarding\GreplioOnboardingChecklistService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -11,6 +12,10 @@ use UnitEnum;
 
 class SetupGreplio extends Page
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'setup_greplio';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
 
     protected static string|UnitEnum|null $navigationGroup = 'Documentation';
@@ -80,5 +85,12 @@ class SetupGreplio extends Page
     public static function canAccess(): bool
     {
         return Filament::getTenant() !== null && auth()->user()?->canAccessTenant(Filament::getTenant()) === true;
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            $this->getHowItWorksHeaderAction(),
+        ];
     }
 }

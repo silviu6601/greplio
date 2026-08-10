@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\LocationGrowthPlans\Pages;
 
 use App\Constants\LocationStatus;
 use App\Filament\Dashboard\Resources\LocationGrowthPlans\LocationGrowthPlanResource;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Location;
 use App\Models\LocationGrowthPlan;
@@ -14,6 +15,10 @@ use Filament\Resources\Pages\ListRecords;
 
 class ListLocationGrowthPlans extends ListRecords
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'location_growth_plans';
+
     protected static string $resource = LocationGrowthPlanResource::class;
 
     public function getSubheading(): ?string
@@ -24,6 +29,7 @@ class ListLocationGrowthPlans extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             CreateAction::make()
                 ->label(__('Create Growth Plan')),
             Action::make('createDefaultPlans')

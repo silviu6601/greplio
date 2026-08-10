@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Pages;
 
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -11,6 +12,10 @@ use Filament\Support\Icons\Heroicon;
 
 class Users extends Page
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'users';
+
     protected string $view = 'filament.dashboard.pages.users';
 
     protected static string|null|BackedEnum $navigationIcon = Heroicon::OutlinedUsers;
@@ -39,5 +44,12 @@ class Users extends Page
             auth()->user(),
             TenancyPermissionConstants::PERMISSION_MANAGE_TEAM
         );
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            $this->getHowItWorksHeaderAction(),
+        ];
     }
 }

@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\Pages;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewReportStatus;
 use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\Review;
 use App\Services\Greplio\AiReplySettingsResolver;
@@ -21,6 +22,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListReviewReportabilityAnalyses extends ListRecords
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'reportable_reviews';
+
     protected static string $resource = ReviewReportabilityAnalysisResource::class;
 
     public function getSubheading(): string|Htmlable|null
@@ -96,6 +101,7 @@ class ListReviewReportabilityAnalyses extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             Action::make('refreshGooglePolicyCache')
                 ->label(__('Refresh Google policy cache'))
                 ->icon('heroicon-o-arrow-path')
@@ -196,6 +202,7 @@ class ListReviewReportabilityAnalyses extends ListRecords
     public function getTabs(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             'best_candidates' => Tab::make(__('Best candidates'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', [
                     ReviewReportabilityStatus::LIKELY_REPORTABLE,

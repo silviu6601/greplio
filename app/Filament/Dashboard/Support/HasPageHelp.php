@@ -1,0 +1,326 @@
+<?php
+
+namespace App\Filament\Dashboard\Support;
+
+use Filament\Actions\Action;
+use Illuminate\Support\HtmlString;
+
+trait HasPageHelp
+{
+    /**
+     * Return a "How it works?" header action with a modal.
+     */
+    protected function howItWorksAction(): Action
+    {
+        return Action::make('howItWorks')
+            ->label(__('How it works?'))
+            ->link()
+            ->icon('heroicon-o-question-mark-circle')
+            ->modalHeading(__('How it works?'))
+            ->modalDescription($this->howItWorksDescription())
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'))
+            ->modalContent(fn (): HtmlString => new HtmlString(view('filament.dashboard.support.page-help-modal', [
+                'content' => $this->howItWorksContent(),
+            ])->render()));
+    }
+
+    /**
+     * Return combined header actions including the help action.
+     */
+    protected function getHowItWorksHeaderAction(): Action
+    {
+        return $this->howItWorksAction();
+    }
+
+    /**
+     * Override to return the page key. The trait provides a default based on getPageHelpKey().
+     */
+    protected function howItWorksContent(): string
+    {
+        $key = property_exists($this, 'pageHelpKey') ? $this->pageHelpKey : 'default';
+
+        return self::pageHelpContent($key);
+    }
+
+    protected function howItWorksDescription(): ?string
+    {
+        $key = property_exists($this, 'pageHelpKey') ? $this->pageHelpKey : 'default';
+
+        return self::pageHelpDescription($key);
+    }
+
+    // ── Help content registry ───────────────────────────────
+
+    public static function pageHelpContent(string $key): string
+    {
+        $all = self::allHelpContent();
+
+        return $all[$key]['content'] ?? $all['default']['content'];
+    }
+
+    public static function pageHelpDescription(string $key): ?string
+    {
+        $all = self::allHelpContent();
+
+        return $all[$key]['description'] ?? $all['default']['description'];
+    }
+
+    /**
+     * @return array<string, array{description: string, content: string}>
+     */
+    private static function allHelpContent(): array
+    {
+        return [
+            'default' => [
+                'description' => '',
+                'content' => '<p>'.__('This page helps you manage an important part of your Greplio workspace.').'</p>',
+            ],
+            'dashboard' => [
+                'description' => __('Your daily starting point for monitoring reputation, risks, replies, and growth opportunities.'),
+                'content' => '<p>'.__('Your dashboard shows setup progress, reputation metrics across locations, risk alerts, pending reply drafts, and growth opportunities — all in one place.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Finish setup first — connect locations, configure brand voice, and verify monitoring is active.').'</li>
+<li>'.__('Check the priorities section daily for items needing attention.').'</li>
+<li>'.__('Use the overview cards to spot trends across all locations.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('publish replies, post to Google, or take automatic actions without your review.').'</p>',
+            ],
+            'locations' => [
+                'description' => __('Manage each business location Greplio monitors.'),
+                'content' => '<p>'.__('Each location connects your real Google Business Profile to Greplio reports, review sync, reply drafts, and growth suggestions.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Add a location by searching Google Maps or entering details manually.').'</li>
+<li>'.__('After adding, setup sync pulls available profile and review data.').'</li>
+<li>'.__('Keep location details accurate — Greplio uses them to make relevant suggestions.').'</li>
+</ul>
+<p><strong>'.__('Example:').'</strong> '.__('A restaurant location enables review monitoring, reputation reports, SEO suggestions, and event post drafts for that specific venue.').'</p>',
+            ],
+            'hq_reports' => [
+                'description' => __('Multi-location comparison for owners and managers.'),
+                'content' => '<p>'.__('HQ Reports help owners with multiple locations compare performance side by side.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Review rating distribution, reply rates, and review trends per location.').'</li>
+<li>'.__('Use for weekly or monthly reporting to spot which locations need coaching or resources.').'</li>
+</ul>',
+            ],
+            'overview' => [
+                'description' => __('High-level review health across all locations.'),
+                'content' => '<p>'.__('The Overview shows review volume, average rating, and trend direction across all monitored locations.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Use it to spot rating drops or review volume changes early.').'</li>
+<li>'.__('Compare locations to identify which need attention.').'</li>
+<li>'.__('Check it weekly or before team meetings.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('modify reviews, remove negative feedback, or contact reviewers automatically.').'</p>',
+            ],
+            'alerts' => [
+                'description' => __('Issues that need your attention.'),
+                'content' => '<p>'.__('Alerts surface reputation issues, monitoring problems, or urgent items across your locations.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Check alerts regularly — they flag things that may need immediate action.').'</li>
+<li>'.__('Each alert includes a summary and recommended next step.').'</li>
+<li>'.__('Dismiss or resolve alerts after addressing the underlying issue.').'</li>
+</ul>',
+            ],
+            'reviews' => [
+                'description' => __('Review incoming Google reviews and AI-assisted draft replies.'),
+                'content' => '<p>'.__('This page shows synced reviews from your connected Google Business Profiles. Greplio can draft reply suggestions based on your Brand Voice settings.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Read each review and the AI draft reply if available.').'</li>
+<li>'.__('Edit the draft to match your voice and confirm accuracy.').'</li>
+<li>'.__('Copy the reply and paste it into Google Business Profile manually.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('publish replies automatically. You review, edit, and publish manually.').'</p>',
+            ],
+            'reportable_reviews' => [
+                'description' => __('Reviews that may violate platform policies.'),
+                'content' => '<p>'.__('Greplio analyzes incoming reviews and flags ones that may be worth reporting to Google based on policy signals.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Review flagged items and confirm whether they actually violate Google\'s policies.').'</li>
+<li>'.__('If a review is genuinely in violation, report it through Google Business Profile.').'</li>
+<li>'.__('Greplio provides the analysis — the decision to report is yours.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('report or remove reviews automatically.').'</p>',
+            ],
+            'risk_alerts' => [
+                'description' => __('Reputation themes needing attention — low ratings, repeated complaints, urgent issues.'),
+                'content' => '<p>'.__('Risk Alerts surface patterns like sudden rating drops, repeated complaint topics, or reviews that may harm your reputation if left unaddressed.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Check the triage summary to understand the risk at a glance.').'</li>
+<li>'.__('Read the full alert for context and recommended actions.').'</li>
+<li>'.__('Use the suggested reply guidance as a starting point for your response.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('contact reviewers or post replies automatically.').'</p>',
+            ],
+            'qr_review_assets' => [
+                'description' => __('Create QR codes and print-ready assets for collecting reviews.'),
+                'content' => '<p>'.__('QR Review Assets help you generate QR codes linked to your Google review page, ready for print or digital use.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Generate a QR asset for each location.').'</li>
+<li>'.__('Download and use on table tents, receipts, signage, or email signatures.').'</li>
+<li>'.__('Make sure the link goes to the correct review page before printing.').'</li>
+</ul>',
+            ],
+            'review_requests' => [
+                'description' => __('Plan and manage review request workflows.'),
+                'content' => '<p>'.__('Review Requests help you send approved messaging to real customers, inviting them to share feedback.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Set up templates with approved wording first.').'</li>
+<li>'.__('Upload or manage recipient lists carefully — only real customers.').'</li>
+<li>'.__('Review sending settings before launching any campaign.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('send messages without your review and approval.').'</p>',
+            ],
+            'location_seo_event_posts' => [
+                'description' => __('Local event and opportunity-based Google post drafts.'),
+                'content' => '<p>'.__('Greplio finds local events, seasonal moments, and opportunities near your locations and drafts ready-to-review Google post ideas.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Review each draft and the event or opportunity it is based on.').'</li>
+<li>'.__('Verify event dates, details, and relevance for your business.').'</li>
+<li>'.__('Copy approved drafts and publish manually in Google Business Profile.').'</li>
+<li>'.__('Dismiss drafts that are not relevant.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('post to Google automatically. Every draft requires your review and manual publishing.').'</p>',
+            ],
+            'location_seo_suggestions' => [
+                'description' => __('Review, profile, and SEO signals turned into suggested manual actions.'),
+                'content' => '<p>'.__('Location SEO Suggestions turn your review data, profile completeness, and local signals into practical action ideas — post drafts, photo suggestions, profile fixes, and more.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Review each suggestion — priority tells you what matters most.').'</li>
+<li>'.__('Copy approved post text or photo briefs.').'</li>
+<li>'.__('Publish manually in Google Business Profile.').'</li>
+<li>'.__('Mark suggestions as planned or completed to track progress.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('publish to Google or change your profile automatically.').'</p>',
+            ],
+            'location_growth_plans' => [
+                'description' => __('Approved promotion guardrails for a location.'),
+                'content' => '<p>'.__('A Growth Plan tells Greplio what each location is actually allowed to promote — real services, products, offers, and events.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Add only services, products, offers, and events that are real and approved.').'</li>
+<li>'.__('Greplio uses this as guardrails — it will not invent things not in your plan.').'</li>
+<li>'.__('An empty plan means fewer approved things for Greplio to safely recommend.').'</li>
+<li>'.__('Starter ideas are suggestions only — you must approve them before they become guardrails.').'</li>
+</ul>
+<p><strong>'.__('Example:').'</strong> '.__('A restaurant adds "private dining, rooftop events, brunch menu, live jazz Fridays" so Greplio can suggest relevant post ideas without making things up.').'</p>',
+            ],
+            'staff_tasks' => [
+                'description' => __('Operational reputation tasks for your team.'),
+                'content' => '<p>'.__('Staff Tasks track reputation-related work items — things like replying to a flagged review, updating profile info, or taking photos.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Assign tasks to team members.').'</li>
+<li>'.__('Track status from open to completed.').'</li>
+<li>'.__('Use it to make sure nothing falls through the cracks.').'</li>
+</ul>',
+            ],
+            'notifications' => [
+                'description' => __('System and user notifications about important activity.'),
+                'content' => '<p>'.__('Greplio sends notifications when important things happen — new reviews, alert updates, sync completions, and more.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Check this page to see recent notifications.').'</li>
+<li>'.__('Click through to the relevant page for more detail.').'</li>
+<li>'.__('Configure your notification preferences to control what you receive.').'</li>
+</ul>',
+            ],
+            'users' => [
+                'description' => __('Manage team members who access Greplio.'),
+                'content' => '<p>'.__('Control who can access your Greplio workspace and what they can do.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Add team members who need access to manage locations or reviews.').'</li>
+<li>'.__('Assign roles to control permissions — not everyone needs full access.').'</li>
+<li>'.__('Remove access when someone leaves the team.').'</li>
+</ul>',
+            ],
+            'invitations' => [
+                'description' => __('Invite new team members to Greplio.'),
+                'content' => '<p>'.__('Send invitations to bring new team members into your Greplio workspace.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Enter the email address and assign a role.').'</li>
+<li>'.__('The recipient receives an invitation link to join.').'</li>
+<li>'.__('Pending invitations can be resent or cancelled.').'</li>
+</ul>',
+            ],
+            'brand_voice' => [
+                'description' => __('Define how AI drafts should sound to match your business.'),
+                'content' => '<p>'.__('Brand Voice settings help Greplio\'s AI generate replies and post drafts that match your business personality.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Add examples of how you actually reply to customers.').'</li>
+<li>'.__('Set tone, style, and guidelines that match your brand.').'</li>
+<li>'.__('AI drafts will follow these guidelines — but always review before using.').'</li>
+</ul>
+<p><strong>'.__('Example:').'</strong> '.__('A friendly casual restaurant might use warm, conversational tone. A medical practice might prefer professional and reassuring.').'</p>',
+            ],
+            'notification_preferences' => [
+                'description' => __('Control which alerts and updates you receive.'),
+                'content' => '<p>'.__('Choose what Greplio notifies you about — new reviews, risk alerts, sync completions, and more.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Turn on notifications for things you need to act on.').'</li>
+<li>'.__('Turn off notifications that create noise.').'</li>
+<li>'.__('Changes apply to your account only.').'</li>
+</ul>',
+            ],
+            'advanced_monitoring' => [
+                'description' => __('Configure deeper monitoring options.'),
+                'content' => '<p>'.__('Advanced Monitoring lets you fine-tune how Greplio watches your online presence.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Review available monitoring options carefully.').'</li>
+<li>'.__('Only enable settings you understand and need.').'</li>
+<li>'.__('Changes may affect how often data is checked and what alerts are generated.').'</li>
+</ul>',
+            ],
+            'billing' => [
+                'description' => __('Plan, invoices, and payment management.'),
+                'content' => '<p>'.__('Manage your Greplio subscription, review invoices, and update payment details.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('View your current plan and usage.').'</li>
+<li>'.__('Download past invoices.').'</li>
+<li>'.__('Update payment method as needed.').'</li>
+</ul>',
+            ],
+            'setup_greplio' => [
+                'description' => __('Step-by-step guide to get Greplio working for you.'),
+                'content' => '<p>'.__('Setup Greplio walks you through connecting locations, configuring brand voice, creating QR assets, and setting up your team — everything needed to make Greplio useful.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Follow the steps in order for the smoothest experience.').'</li>
+<li>'.__('Each completed step unlocks more of Greplio\'s capabilities.').'</li>
+<li>'.__('You can return anytime to finish remaining steps.').'</li>
+</ul>',
+            ],
+            'how_greplio_works' => [
+                'description' => __('Understand how Greplio helps manage your online reputation.'),
+                'content' => '<p>'.__('Greplio connects to your Google Business Profiles, syncs reviews and profile data, and provides AI-assisted drafts and suggestions — all designed to be reviewed and published by you, never automatically.').'</p>
+<p><strong>'.__('Core workflow:').'</strong></p>
+<ul>
+<li><strong>'.__('Connect').'</strong> — '.__('Add your locations so Greplio can monitor them.').'</li>
+<li><strong>'.__('Sync').'</strong> — '.__('Greplio pulls in reviews, profile data, and local signals.').'</li>
+<li><strong>'.__('Review').'</strong> — '.__('Check drafts, suggestions, and alerts.').'</li>
+<li><strong>'.__('Publish').'</strong> — '.__('You copy, edit, and post manually.').'</li>
+</ul>
+<p><strong>'.__('Greplio never:').'</strong> '.__('posts to Google, publishes replies, reports reviews, or changes your profile automatically.').'</p>',
+            ],
+        ];
+    }
+}

@@ -6,6 +6,7 @@ use App\Constants\ReportLocationScope;
 use App\Constants\ReportPeriodType;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\WeeklyReports\WeeklyReportResource;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Models\Location;
 use App\Services\Greplio\ReputationReportService;
 use App\Services\TenantPermissionService;
@@ -20,6 +21,10 @@ use Filament\Schemas\Components\Utilities\Get;
 
 class ListWeeklyReports extends ListRecords
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'hq_reports';
+
     protected static string $resource = WeeklyReportResource::class;
 
     public function getSubheading(): ?string
@@ -30,6 +35,7 @@ class ListWeeklyReports extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             Action::make('generateReport')
                 ->label(__('Generate HQ report'))
                 ->visible(fn (): bool => $this->canManageReports())

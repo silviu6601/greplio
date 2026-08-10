@@ -3,10 +3,15 @@
 namespace App\Filament\Dashboard\Resources\GreplioAlerts\Pages;
 
 use App\Filament\Dashboard\Resources\GreplioAlerts\GreplioAlertResource;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use Filament\Resources\Pages\ListRecords;
 
 class ListGreplioAlerts extends ListRecords
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'alerts';
+
     protected static string $resource = GreplioAlertResource::class;
 
     public function getSubheading(): ?string
@@ -16,6 +21,7 @@ class ListGreplioAlerts extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [];
+        return [
+            $this->getHowItWorksHeaderAction(), ];
     }
 }

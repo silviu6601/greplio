@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\LocationSeoEventPosts\Pages;
 
 use App\Filament\Dashboard\Resources\LocationSeoEventPosts\LocationSeoEventPostResource;
 use App\Filament\Dashboard\Resources\LocationSeoEventPosts\Widgets\EventPostSummary;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Models\LocationSeoEventOpportunity;
 use App\Services\Greplio\LocationSeoEventPostDraftService;
 use Filament\Actions\Action;
@@ -13,6 +14,10 @@ use Filament\Resources\Pages\ListRecords;
 
 class ListLocationSeoEventPosts extends ListRecords
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'location_seo_event_posts';
+
     protected static string $resource = LocationSeoEventPostResource::class;
 
     public function getTitle(): string
@@ -28,6 +33,7 @@ class ListLocationSeoEventPosts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             Action::make('generateMissing')
                 ->label(__('Generate missing drafts'))
                 ->color('gray')
@@ -73,6 +79,7 @@ class ListLocationSeoEventPosts extends ListRecords
     protected function getHeaderWidgets(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             EventPostSummary::class,
         ];
     }

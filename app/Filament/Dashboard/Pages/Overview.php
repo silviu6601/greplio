@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Pages;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\BusinessProfileSyncRun;
@@ -27,6 +28,10 @@ use UnitEnum;
 
 class Overview extends Page
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'overview';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
     protected static string|UnitEnum|null $navigationGroup = 'Reputation Overview';
@@ -611,5 +616,12 @@ class Overview extends Page
     public static function getNavigationLabel(): string
     {
         return __('Overview');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            $this->getHowItWorksHeaderAction(),
+        ];
     }
 }

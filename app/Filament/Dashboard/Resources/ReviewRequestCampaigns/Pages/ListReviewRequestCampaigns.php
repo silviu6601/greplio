@@ -6,6 +6,7 @@ use App\Constants\ReviewRequestCampaignStatus;
 use App\Filament\Dashboard\Resources\ReviewRequestCampaigns\ReviewRequestCampaignResource;
 use App\Filament\Dashboard\Resources\ReviewRequestSendingSettings\ReviewRequestSendingSettingResource;
 use App\Filament\Dashboard\Support\GreplioActionStyle;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestSendingSetting;
@@ -24,11 +25,16 @@ use Filament\View\PanelsRenderHook;
 
 class ListReviewRequestCampaigns extends ListRecords
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'review_requests';
+
     protected static string $resource = ReviewRequestCampaignResource::class;
 
     protected function getHeaderActions(): array
     {
         return [
+            $this->getHowItWorksHeaderAction(),
             CreateAction::make()
                 ->label(__('Create Campaign')),
             GreplioActionStyle::secondary(
@@ -116,6 +122,7 @@ class ListReviewRequestCampaigns extends ListRecords
         $complianceReady = $readiness->checkComplianceOnly($tenant)['is_ready'];
 
         return [
+            $this->getHowItWorksHeaderAction(),
             [
                 'label' => __('Email sender'),
                 'status' => $emailReady ? __('Ready') : __('Not configured'),

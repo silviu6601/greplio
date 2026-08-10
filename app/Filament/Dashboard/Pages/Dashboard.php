@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Pages;
 
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Widgets\GreplioAttentionWidget;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Filament\Dashboard\Widgets\ReviewOperationsOverviewWidget;
@@ -11,6 +12,10 @@ use Filament\Widgets\WidgetConfiguration;
 
 class Dashboard extends \Filament\Pages\Dashboard
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'dashboard';
+
     /**
      * @return array<class-string<Widget> | WidgetConfiguration>
      */
@@ -32,5 +37,12 @@ class Dashboard extends \Filament\Pages\Dashboard
     public function getTitle(): string
     {
         return __('Dashboard');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            $this->getHowItWorksHeaderAction(),
+        ];
     }
 }
