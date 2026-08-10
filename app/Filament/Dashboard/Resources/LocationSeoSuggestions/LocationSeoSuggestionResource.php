@@ -506,7 +506,7 @@ class LocationSeoSuggestionResource extends Resource
                         'photoBriefId' => 'loc-seo-photo-'.$record->id,
                         'articleOutlineId' => 'loc-seo-article-'.$record->id,
                         'recommendedAction' => self::recommendedAction($record),
-                        'whyItMatters' => self::whyItMatters($record),
+                        'whyItMatters' => self::whyItMattersFull($record),
                         'nextStep' => self::nextStep($record),
                     ])->render()))
                     ->columnSpanFull(),
