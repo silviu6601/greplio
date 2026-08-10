@@ -20,6 +20,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -38,25 +39,37 @@ class LocationGrowthPlanResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('location_id')
-                ->label(__('Location'))
-                ->options(fn (): array => LocationScopedDashboardResource::locationOptions())
-                ->required(),
-            TagsInput::make('planned_services')
-                ->label(__('Planned services'))
-                ->helperText(__('Only add real approved services. Greplio will not invent services.')),
-            TagsInput::make('planned_products')
-                ->label(__('Planned products'))
-                ->helperText(__('Only add real approved products. Greplio will not invent products.')),
-            TagsInput::make('planned_offers')
-                ->label(__('Planned offers'))
-                ->helperText(__('Only add real approved offers/events. Greplio will not invent discounts.')),
-            TagsInput::make('planned_events')
-                ->label(__('Planned events'))
-                ->helperText(__('Only add real approved offers/events. Greplio will not invent discounts.')),
-            Textarea::make('notes')->label(__('Notes'))->maxLength(2000)->columnSpanFull(),
-            DatePicker::make('active_from')->label(__('Active from')),
-            DatePicker::make('active_until')->label(__('Active until')),
+            Section::make(__('Growth plan guardrails'))
+                ->description(__('Tell Greplio what this location is allowed to promote. Greplio uses this as guardrails so it does not invent services, products, offers, or events.'))
+                ->schema([
+                    Select::make('location_id')
+                        ->label(__('Location'))
+                        ->options(fn (): array => LocationScopedDashboardResource::locationOptions())
+                        ->required(),
+                    TagsInput::make('planned_services')
+                        ->label(__('Approved services to promote'))
+                        ->placeholder(__('Private events, rooftop dining, birthday reservations'))
+                        ->helperText(__('Add only real services the business actually offers.'))
+                        ->columnSpanFull(),
+                    TagsInput::make('planned_products')
+                        ->label(__('Approved products / menu items to promote'))
+                        ->placeholder(__('Cocktails, brunch menu, craft beer, tasting menu'))
+                        ->helperText(__('Add only real products the business actually sells.'))
+                        ->columnSpanFull(),
+                    TagsInput::make('planned_offers')
+                        ->label(__('Approved offers / promotions'))
+                        ->placeholder(__('Weekday lunch special, birthday package'))
+                        ->helperText(__('Add only real approved promotions. Greplio will not invent discounts.'))
+                        ->columnSpanFull(),
+                    TagsInput::make('planned_events')
+                        ->label(__('Approved events / recurring activities'))
+                        ->placeholder(__('Live music Fridays, trivia night, DJ nights'))
+                        ->helperText(__('Add only real approved events. Greplio will not invent events.'))
+                        ->columnSpanFull(),
+                    Textarea::make('notes')->label(__('Notes'))->maxLength(2000)->columnSpanFull(),
+                    DatePicker::make('active_from')->label(__('Active from')),
+                    DatePicker::make('active_until')->label(__('Active until')),
+                ]),
         ]);
     }
 
