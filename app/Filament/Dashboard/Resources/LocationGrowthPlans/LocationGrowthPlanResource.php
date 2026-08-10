@@ -7,7 +7,10 @@ use App\Filament\Dashboard\Resources\LocationGrowthPlans\Pages\CreateLocationGro
 use App\Filament\Dashboard\Resources\LocationGrowthPlans\Pages\EditLocationGrowthPlan;
 use App\Filament\Dashboard\Resources\LocationGrowthPlans\Pages\ListLocationGrowthPlans;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
+use App\Models\Location;
 use App\Models\LocationGrowthPlan;
+use App\Models\LocationSeoEventOpportunity;
+use App\Models\LocationSeoSuggestion;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -16,10 +19,12 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -27,6 +32,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 
 class LocationGrowthPlanResource extends Resource
 {
@@ -45,31 +51,42 @@ class LocationGrowthPlanResource extends Resource
                     Select::make('location_id')
                         ->label(__('Location'))
                         ->options(fn (): array => LocationScopedDashboardResource::locationOptions())
-                        ->required(),
-                    TagsInput::make('planned_services')
-                        ->label(__('Approved services to promote'))
-                        ->placeholder(__('Private events, rooftop dining, birthday reservations'))
-                        ->helperText(__('Add only real services the business actually offers.'))
+                        ->required()
+                        ->live(onBlur: true)
                         ->columnSpanFull(),
-                    TagsInput::make('planned_products')
-                        ->label(__('Approved products / menu items to promote'))
-                        ->placeholder(__('Cocktails, brunch menu, craft beer, tasting menu'))
-                        ->helperText(__('Add only real products the business actually sells.'))
-                        ->columnSpanFull(),
-                    TagsInput::make('planned_offers')
-                        ->label(__('Approved offers / promotions'))
-                        ->placeholder(__('Weekday lunch special, birthday package'))
-                        ->helperText(__('Add only real approved promotions. Greplio will not invent discounts.'))
-                        ->columnSpanFull(),
-                    TagsInput::make('planned_events')
-                        ->label(__('Approved events / recurring activities'))
-                        ->placeholder(__('Live music Fridays, trivia night, DJ nights'))
-                        ->helperText(__('Add only real approved events. Greplio will not invent events.'))
-                        ->columnSpanFull(),
+                    Grid::make(2)->schema([
+                        TagsInput::make('planned_services')
+                            ->label(__('Approved services'))
+                            ->placeholder(__('Private events, rooftop dining, birthday reservations'))
+                            ->helperText(__('Real services the business offers.')),
+                        TagsInput::make('planned_products')
+                            ->label(__('Approved products'))
+                            ->placeholder(__('Cocktails, brunch menu, craft beer, tasting menu'))
+                            ->helperText(__('Real products the business sells.')),
+                        TagsInput::make('planned_offers')
+                            ->label(__('Approved offers'))
+                            ->placeholder(__('Weekday lunch special, birthday package'))
+                            ->helperText(__('Real approved promotions.')),
+                        TagsInput::make('planned_events')
+                            ->label(__('Approved events'))
+                            ->placeholder(__('Live music Fridays, trivia night, DJ nights'))
+                            ->helperText(__('Real approved recurring activities.')),
+                    ]),
                     Textarea::make('notes')->label(__('Notes'))->maxLength(2000)->columnSpanFull(),
-                    DatePicker::make('active_from')->label(__('Active from')),
-                    DatePicker::make('active_until')->label(__('Active until')),
+                    Grid::make(2)->schema([
+                        DatePicker::make('active_from')->label(__('Active from')),
+                        DatePicker::make('active_until')->label(__('Active until')),
+                    ]),
                 ]),
+            Section::make(__('Starter ideas'))
+                ->description(__('Suggestions from existing Greplio data. Review before adding. Only add items that are real and approved.'))
+                ->schema([
+                    Placeholder::make('starter_ideas_content')
+                        ->label('')
+                        ->content(fn (?LocationGrowthPlan $record): HtmlString => new HtmlString(self::starterIdeasHtml($record)))
+                        ->columnSpanFull(),
+                ])
+                ->collapsed(),
         ]);
     }
 
@@ -78,12 +95,42 @@ class LocationGrowthPlanResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('location.name')->label(__('Location'))->searchable()->sortable(),
-                TextColumn::make('planned_services')->label(__('Planned services'))->listWithLineBreaks()->limitList(2),
-                TextColumn::make('planned_products')->label(__('Planned products'))->listWithLineBreaks()->limitList(2),
-                TextColumn::make('planned_offers')->label(__('Planned offers'))->listWithLineBreaks()->limitList(2),
-                TextColumn::make('planned_events')->label(__('Planned events'))->listWithLineBreaks()->limitList(2),
-                TextColumn::make('active_from')->label(__('Active from'))->date()->sortable(),
-                TextColumn::make('active_until')->label(__('Active until'))->date()->sortable(),
+                TextColumn::make('services_count')
+                    ->label(__('Services'))
+                    ->state(fn (LocationGrowthPlan $record): int => count($record->planned_services ?? []))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw('json_length(planned_services) '.$direction)),
+                TextColumn::make('products_count')
+                    ->label(__('Products'))
+                    ->state(fn (LocationGrowthPlan $record): int => count($record->planned_products ?? []))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw('json_length(planned_products) '.$direction)),
+                TextColumn::make('offers_count')
+                    ->label(__('Offers'))
+                    ->state(fn (LocationGrowthPlan $record): int => count($record->planned_offers ?? []))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw('json_length(planned_offers) '.$direction)),
+                TextColumn::make('events_count')
+                    ->label(__('Events'))
+                    ->state(fn (LocationGrowthPlan $record): int => count($record->planned_events ?? []))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw('json_length(planned_events) '.$direction)),
+                TextColumn::make('plan_status')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->state(fn (LocationGrowthPlan $record): string => self::planStatus($record))
+                    ->color(fn (string $state): string => match ($state) {
+                        'empty' => 'gray',
+                        'needs_details' => 'warning',
+                        'ready' => 'success',
+                        'expired' => 'danger',
+                        default => 'gray',
+                    })
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'empty' => __('Empty'),
+                        'needs_details' => __('Needs details'),
+                        'ready' => __('Ready'),
+                        'expired' => __('Expired'),
+                        default => $state,
+                    }),
+                TextColumn::make('active_from')->label(__('Active from'))->date()->sortable()->toggleable(),
+                TextColumn::make('active_until')->label(__('Active until'))->date()->sortable()->toggleable(),
             ])
             ->defaultSort('updated_at', 'desc')
             ->recordActions([
@@ -98,7 +145,7 @@ class LocationGrowthPlanResource extends Resource
                 ]),
             ])
             ->emptyStateHeading(__('No growth plan yet'))
-            ->emptyStateDescription(__('No growth plan yet. Add planned services, products, offers, or events so AI can create more accurate post ideas.'));
+            ->emptyStateDescription(__('Create a growth plan to give Greplio approved guardrails for service, product, offer, and event suggestions.'));
     }
 
     public static function getEloquentQuery(): Builder
@@ -156,5 +203,112 @@ class LocationGrowthPlanResource extends Resource
     public static function getNavigationLabel(): string
     {
         return __('Location Growth Plans');
+    }
+
+    // ── Status helper ───────────────────────────────────────
+
+    public static function planStatus(LocationGrowthPlan $plan): string
+    {
+        if ($plan->active_until !== null && $plan->active_until->isPast()) {
+            return 'expired';
+        }
+
+        $services = count($plan->planned_services ?? []);
+        $products = count($plan->planned_products ?? []);
+        $offers = count($plan->planned_offers ?? []);
+        $events = count($plan->planned_events ?? []);
+
+        $filledCategories = 0;
+        if ($services > 0) {
+            $filledCategories++;
+        }
+        if ($products > 0) {
+            $filledCategories++;
+        }
+        if ($offers > 0) {
+            $filledCategories++;
+        }
+        if ($events > 0) {
+            $filledCategories++;
+        }
+
+        if ($filledCategories === 0) {
+            return 'empty';
+        }
+
+        if ($filledCategories >= 2) {
+            return 'ready';
+        }
+
+        return 'needs_details';
+    }
+
+    // ── Starter ideas ───────────────────────────────────────
+
+    private static function starterIdeasHtml(?LocationGrowthPlan $record): string
+    {
+        $tenantId = Filament::getTenant()?->id;
+        $locationId = $record?->location_id;
+
+        if (! $tenantId || ! $locationId) {
+            $locationId = old('location_id') ?? request()->input('location_id');
+        }
+
+        if (! $tenantId || ! $locationId) {
+            return '<p class="text-sm text-gray-500 dark:text-gray-400">'.__('Select a location first to see starter ideas from existing Greplio data.').'</p>';
+        }
+
+        $location = Location::query()->find($locationId);
+        if (! $location) {
+            return '<p class="text-sm text-gray-500 dark:text-gray-400">'.__('No starter ideas available yet. Add approved services, products, offers, or events manually.').'</p>';
+        }
+
+        $lines = [];
+
+        // Business category hint
+        if (filled($location->primary_category)) {
+            $lines[] = '<p class="text-xs text-gray-500 dark:text-gray-400">'.__('Business category').': <span class="font-medium text-gray-700 dark:text-gray-300">'.e($location->primary_category).'</span></p>';
+        }
+
+        // Recent SEO suggestion topics
+        $suggestionTitles = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenantId)
+            ->where('location_id', $locationId)
+            ->whereNotNull('title')
+            ->latest('generated_at')
+            ->limit(5)
+            ->pluck('title')
+            ->toArray();
+
+        if ($suggestionTitles !== []) {
+            $lines[] = '<p class="mt-1 text-xs font-medium text-gray-700 dark:text-gray-300">'.__('Recent SEO suggestion topics').'</p>';
+            $items = array_map(fn (string $t): string => '<span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-gray-400">'.e(str($t)->limit(50, '…')->toString()).'</span>', $suggestionTitles);
+            $lines[] = '<div class="mt-1 flex flex-wrap gap-1">'.implode('', $items).'</div>';
+        }
+
+        // Recent event opportunities
+        $eventTitles = LocationSeoEventOpportunity::query()
+            ->where('tenant_id', $tenantId)
+            ->where('location_id', $locationId)
+            ->where('is_duplicate_canonical', true)
+            ->whereNotIn('owner_action_v2', ['skip', 'historical'])
+            ->latest('discovered_at')
+            ->limit(3)
+            ->pluck('title')
+            ->toArray();
+
+        if ($eventTitles !== []) {
+            $lines[] = '<p class="mt-2 text-xs font-medium text-gray-700 dark:text-gray-300">'.__('Recent event opportunities').'</p>';
+            $items = array_map(fn (string $t): string => '<span class="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-xs text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">'.e(str($t)->limit(50, '…')->toString()).'</span>', $eventTitles);
+            $lines[] = '<div class="mt-1 flex flex-wrap gap-1">'.implode('', $items).'</div>';
+        }
+
+        if ($lines === []) {
+            return '<p class="text-sm text-gray-500 dark:text-gray-400">'.__('No starter ideas available yet. Add approved services, products, offers, or events manually.').'</p>';
+        }
+
+        $lines[] = '<p class="mt-2 text-xs text-gray-400 dark:text-gray-500">'.__('Review before adding — not automatically approved.').'</p>';
+
+        return implode("\n", $lines);
     }
 }
