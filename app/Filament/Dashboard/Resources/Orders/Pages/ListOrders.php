@@ -33,7 +33,6 @@ class ListOrders extends ListRecords
     public function getTabs(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
             'all' => Tab::make(),
             'success' => Tab::make()
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', OrderStatus::SUCCESS)),

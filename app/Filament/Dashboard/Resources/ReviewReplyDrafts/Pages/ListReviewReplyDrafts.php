@@ -32,7 +32,6 @@ class ListReviewReplyDrafts extends ListRecords
     public function getTabs(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
             'all' => Tab::make(__('All'))
                 ->badge($this->totalCount()),
             'ready' => Tab::make(__('Ready'))

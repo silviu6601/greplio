@@ -202,7 +202,6 @@ class ListReviewReportabilityAnalyses extends ListRecords
     public function getTabs(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
             'best_candidates' => Tab::make(__('Best candidates'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', [
                     ReviewReportabilityStatus::LIKELY_REPORTABLE,
