@@ -295,4 +295,60 @@ class InvitationLocationAssignmentTest extends FeatureTest
         Livewire::test(CreateInvitation::class)
             ->assertFormFieldExists('greplio_location_ids');
     }
+
+    public function test_invite_form_has_workspace_role_label(): void
+    {
+        [$tenant, $inviter] = $this->tenantInviteFixture([
+            TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_ASSIGNMENTS,
+        ]);
+
+        $this->actingAsDashboardUser($inviter, $tenant);
+        Event::fake();
+
+        Livewire::test(CreateInvitation::class)
+            ->assertSee('Workspace role')
+            ->assertSee('Controls general Greplio workspace permissions');
+    }
+
+    public function test_invite_form_has_location_access_level_label(): void
+    {
+        [$tenant, $inviter] = $this->tenantInviteFixture([
+            TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_ASSIGNMENTS,
+        ]);
+
+        $this->actingAsDashboardUser($inviter, $tenant);
+        Event::fake();
+
+        Livewire::test(CreateInvitation::class)
+            ->assertSee('Location access level')
+            ->assertSee('Controls what this user can do for the selected locations only');
+    }
+
+    public function test_invite_form_has_subtitle(): void
+    {
+        [$tenant, $inviter] = $this->tenantInviteFixture([
+            TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS,
+        ]);
+
+        $this->actingAsDashboardUser($inviter, $tenant);
+        Event::fake();
+
+        Livewire::test(CreateInvitation::class)
+            ->assertSee('Invite a team member');
+    }
+
+    public function test_invite_form_has_how_it_works(): void
+    {
+        [$tenant, $inviter] = $this->tenantInviteFixture([
+            TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS,
+        ]);
+
+        $this->actingAsDashboardUser($inviter, $tenant);
+        Event::fake();
+
+        Livewire::test(CreateInvitation::class)
+            ->assertSee('How it works?');
+    }
 }

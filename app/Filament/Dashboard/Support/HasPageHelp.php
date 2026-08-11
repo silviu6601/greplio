@@ -295,6 +295,14 @@ trait HasPageHelp
 <li>'.__('Remove access when someone leaves the team.').'</li>
 </ul>',
             ],
+            'invitations_create' => [
+                'description' => __('Invite a team member and set up their workspace and location access.'),
+                'content' => '<p>'.__('Use this page to invite a teammate to your Greplio workspace.').'</p>
+<p><strong>'.__('Workspace role:').'</strong> '.__('The workspace role controls their general permissions — what they can do across the whole workspace.').'</p>
+<p><strong>'.__('Location access:').'</strong> '.__('Selected locations control which location tasks and notifications they can see. Assigned staff only receive tasks and notifications for locations they are assigned to.').'</p>
+<p><strong>'.__('Staff Schedules:').'</strong> '.__('After they accept the invitation, working hours can be configured in Staff Schedules.').'</p>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('post replies or publish content automatically from this page.').'</p>',
+            ],
             'invitations' => [
                 'description' => __('Invite new team members to Greplio.'),
                 'content' => '<p>'.__('Send invitations to bring new team members into your Greplio workspace.').'</p>

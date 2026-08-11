@@ -17,6 +17,14 @@ Keep token usage low.
 - Prefer focused tests over full suite unless the change is broad.
 - Known unrelated baseline: MetricServiceTest ARPU may fail, expected 6.67 vs actual 10.0.
 
+
+
+## UI consistency rules
+- Greplio dashboard pages should have a clear subtitle and inline "How it works?" help when user-facing.
+- Main create/edit forms should default to one clear column unless there is a specific usability reason.
+- Avoid duplicated/confusing labels. If two fields use similar concepts (e.g., role), name them by scope: "Workspace role" vs "Location access level".
+- Browser-visible UX issues override source-only "tests pass" claims.
+
 ## Output rules
 - Do not paste huge logs, full diffs, or long test output.
 - Summarize failures only.

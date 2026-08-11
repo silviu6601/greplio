@@ -3,16 +3,27 @@
 namespace App\Filament\Dashboard\Resources\Invitations\Pages;
 
 use App\Filament\Dashboard\Resources\Invitations\InvitationResource;
+use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Services\Greplio\PendingInvitationLocationAssignmentService;
 use App\Services\TenantService;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class CreateInvitation extends CreateRecord
 {
+    use HasPageHelp;
+
+    protected string $pageHelpKey = 'invitations_create';
+
     protected static string $resource = InvitationResource::class;
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return $this->subheadingWithHelp(__('Invite a team member, choose their workspace role, and optionally limit access to specific locations.'));
+    }
 
     protected function handleRecordCreation(array $data): Model
     {

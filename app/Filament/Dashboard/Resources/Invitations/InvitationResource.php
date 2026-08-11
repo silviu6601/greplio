@@ -101,8 +101,8 @@ class InvitationResource extends Resource
                         return $tenantPermissionService->getAllAvailableTenantRolesForDisplay(Filament::getTenant());
                     })
                     ->default(TenancyPermissionConstants::ROLE_USER)
-                    ->label(__('Role'))
-                    ->helperText(__('Choose the role for this user.')),
+                    ->label(__('Workspace role'))
+                    ->helperText(__('Controls general Greplio workspace permissions. For location-specific access, use the section below.')),
                 Select::make('team_id')
                     ->label(__('Team'))
                     ->visible(fn (): bool => config('app.teams_enabled', false))
@@ -143,7 +143,8 @@ class InvitationResource extends Resource
                         Grid::make(2)
                             ->schema([
                                 Select::make('greplio_assignment_role')
-                                    ->label(__('Assignment role'))
+                                    ->label(__('Location access level'))
+                                    ->helperText(__('Controls what this user can do for the selected locations only.'))
                                     ->options(self::locationAssignmentRoleOptions())
                                     ->nullable(),
                                 Checkbox::make('greplio_receives_alerts')
@@ -189,7 +190,7 @@ class InvitationResource extends Resource
                     ->visible(fn (): bool => config('app.teams_enabled', false))
                     ->sortable(),
                 TextColumn::make('role')
-                    ->label(__('Role'))
+                    ->label(__('Workspace role'))
                     ->default('-')
                     ->formatStateUsing(function ($state) {
                         return Str::of($state)->title();
