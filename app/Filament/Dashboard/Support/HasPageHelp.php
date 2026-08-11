@@ -162,6 +162,19 @@ trait HasPageHelp
 <li>'.__('Dismiss or resolve alerts after addressing the underlying issue.').'</li>
 </ul>',
             ],
+            'reviews_list' => [
+                'description' => __('Review imported Google reviews and A.I.-assisted reply drafts.'),
+                'content' => '<p>'.__('This page shows imported Google reviews and Greplio\'s A.I.-assisted reply drafts.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Read the customer review and the suggested reply carefully.').'</li>
+<li>'.__('Adjust the tone if needed to match your brand voice.').'</li>
+<li>'.__('When satisfied, copy the reply and use it manually in Google Business Profile.').'</li>
+<li>'.__('All replies require your review and manual posting.').'</li>
+</ul>
+<p><strong>'.__('Example:').'</strong> '.__('For a negative review, check the complaint carefully and avoid promising fixes that are not confirmed.').'</p>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('post replies automatically. Confirm accuracy before using any reply.').'</p>',
+            ],
             'reviews' => [
                 'description' => __('Review incoming Google reviews and AI-assisted draft replies.'),
                 'content' => '<p>'.__('This page shows synced reviews from your connected Google Business Profiles. Greplio can draft reply suggestions based on your Brand Voice settings.').'</p>

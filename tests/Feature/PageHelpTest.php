@@ -16,11 +16,11 @@ class PageHelpTest extends FeatureTest
         $keys = [
             'dashboard', 'locations', 'overview', 'alerts', 'reviews',
             'reportable_reviews', 'risk_alerts', 'qr_review_assets',
-            'review_requests', 'location_seo_event_posts', 'location_seo_suggestions',
+            'review_requests', 'location_seo_event_posts', 'location_seo_suggestions', 'reviews_list',
             'location_growth_plans', 'staff_tasks', 'notifications',
             'users', 'invitations', 'brand_voice', 'notification_preferences',
             'advanced_monitoring', 'billing', 'setup_greplio', 'how_greplio_works',
-            'hq_reports',
+            'hq_reports', 'reviews_list',
         ];
 
         foreach ($keys as $key) {
@@ -46,7 +46,7 @@ class PageHelpTest extends FeatureTest
 
     public function test_help_content_states_no_auto_publishing_where_relevant(): void
     {
-        $autoPublishKeys = ['reviews', 'risk_alerts', 'reportable_reviews', 'location_seo_event_posts', 'location_seo_suggestions'];
+        $autoPublishKeys = ['reviews', 'risk_alerts', 'reportable_reviews', 'location_seo_event_posts', 'location_seo_suggestions', 'reviews_list'];
 
         foreach ($autoPublishKeys as $key) {
             $content = HasPageHelp::pageHelpContent($key);
@@ -173,6 +173,7 @@ class PageHelpTest extends FeatureTest
             'GreplioDocumentation' => app_path('Filament/Dashboard/Pages/GreplioDocumentation.php'),
             'ListLocations' => app_path('Filament/Dashboard/Resources/Locations/Pages/ListLocations.php'),
             'ListReviewReplyDrafts' => app_path('Filament/Dashboard/Resources/ReviewReplyDrafts/Pages/ListReviewReplyDrafts.php'),
+            app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php'),
             'ListReviewReportabilityAnalyses' => app_path('Filament/Dashboard/Resources/ReviewReportabilityAnalyses/Pages/ListReviewReportabilityAnalyses.php'),
             'ListReviewRiskAlerts' => app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Pages/ListReviewRiskAlerts.php'),
             'ListGreplioAlerts' => app_path('Filament/Dashboard/Resources/GreplioAlerts/Pages/ListGreplioAlerts.php'),
@@ -289,6 +290,7 @@ class PageHelpTest extends FeatureTest
             app_path('Filament/Dashboard/Pages/GreplioDocumentation.php'),
             app_path('Filament/Dashboard/Resources/Locations/Pages/ListLocations.php'),
             app_path('Filament/Dashboard/Resources/ReviewReplyDrafts/Pages/ListReviewReplyDrafts.php'),
+            app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php'),
             app_path('Filament/Dashboard/Resources/ReviewReportabilityAnalyses/Pages/ListReviewReportabilityAnalyses.php'),
             app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Pages/ListReviewRiskAlerts.php'),
             app_path('Filament/Dashboard/Resources/GreplioAlerts/Pages/ListGreplioAlerts.php'),
@@ -335,5 +337,28 @@ class PageHelpTest extends FeatureTest
         $subheading = $this->extractMethod($source, 'getSubheading');
         $this->assertStringContainsString('subheadingWithHelp', $subheading, 'HQ Reports subheading must use subheadingWithHelp');
         $this->assertStringNotContainsString('getHowItWorksHiddenAction', $source, 'HQ Reports must NOT have stale hidden action');
+    }
+
+    public function test_reviews_list_page_has_inline_help(): void
+    {
+        $source = file_get_contents(app_path('Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php'));
+        $this->assertStringContainsString('HasPageHelp', $source);
+        $this->assertStringContainsString("pageHelpKey = 'reviews_list'", $source);
+        $this->assertStringContainsString('subheadingWithHelp', $source);
+
+        // Verify the subtitle text
+        $subheading = $this->extractMethod($source, 'getSubheading');
+        $this->assertStringContainsString('Review imported Google reviews', $subheading);
+
+        // Verify it is NOT using the old plain-text return (no subheadingWithHelp)
+        $this->assertStringNotContainsString('getHowItWorksHeaderAction', $source);
+    }
+
+    public function test_reviews_list_help_content_exists(): void
+    {
+        $content = HasPageHelp::pageHelpContent('reviews_list');
+        $this->assertNotEmpty($content);
+        $text = strip_tags($content);
+        $this->assertStringContainsString('not', strtolower($text));
     }
 }
