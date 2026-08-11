@@ -91,7 +91,7 @@ class ListStaffWorkingSchedules extends ListRecords
                 ->unique(
                     table: 'staff_working_schedules',
                     column: 'user_id',
-                    ignorable: fn ($context) => $context === 'edit' ? request()->route('record') : null,
+                    ignorable: fn ($record) => $record,
                 ),
             Section::make(__('Schedule'))
                 ->description(__('Use this to describe when this staff member normally works. Greplio can use it later to avoid sending task notifications outside working hours.'))

@@ -364,4 +364,136 @@ class StaffWorkingScheduleTest extends FeatureTest
         $this->assertStringContainsString('Filament\\Actions\\CreateAction', $source);
         $this->assertStringContainsString('use App\\Models\\StaffWorkingSchedule;', $source);
     }
+
+    public function test_edit_same_user_succeeds(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+
+        // Edit: keep same user, change times
+        $schedule->update([
+            'monday_start_time' => '10:00:00',
+            'monday_end_time' => '18:00:00',
+        ]);
+
+        $schedule->refresh();
+        $this->assertSame('10:00:00', $schedule->monday_start_time);
+        $this->assertSame('18:00:00', $schedule->monday_end_time);
+        $this->assertSame($user->id, $schedule->user_id);
+        $this->assertSame(1, StaffWorkingSchedule::query()->where('tenant_id', $tenant->id)->count());
+    }
+
+    public function test_edit_to_duplicate_user_in_same_tenant_blocked(): void
+    {
+        $tenant = $this->createTenant();
+        $userA = $this->createUser($tenant);
+        $userB = $this->createUser($tenant);
+
+        // User A already has a schedule
+        StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $userA->id,
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+
+        // User B also has a schedule
+        $scheduleB = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $userB->id,
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+
+        // Try to change user B's schedule to user A (who already has one)
+        $this->expectException(QueryException::class);
+        $scheduleB->update(['user_id' => $userA->id]);
+    }
+
+    public function test_edit_schedule_does_not_create_second_row(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+
+        $schedule->update([
+            'tuesday_enabled' => true,
+            'tuesday_start_time' => '09:00:00',
+            'tuesday_end_time' => '17:00:00',
+            'notes' => 'Updated notes',
+        ]);
+
+        // Only one row should exist
+        $this->assertSame(1, StaffWorkingSchedule::query()->where('tenant_id', $tenant->id)->count());
+        $this->assertSame('Updated notes', $schedule->fresh()->notes);
+    }
+
+    public function test_same_user_different_tenants_allowed(): void
+    {
+        $tenantA = $this->createTenant();
+        $tenantB = $this->createTenant();
+        $user = $this->createUser();
+
+        StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenantA->id,
+            'user_id' => $user->id,
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+
+        // Should succeed: same user, different tenant
+        StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenantB->id,
+            'user_id' => $user->id,
+            'monday_enabled' => true,
+            'monday_start_time' => '08:00:00',
+            'monday_end_time' => '16:00:00',
+        ]);
+
+        $this->assertSame(1, StaffWorkingSchedule::query()->where('tenant_id', $tenantA->id)->count());
+        $this->assertSame(1, StaffWorkingSchedule::query()->where('tenant_id', $tenantB->id)->count());
+    }
+
+    public function test_edit_timezone_and_notes_succeeds(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'timezone' => 'America/New_York',
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+            'notes' => 'Original notes',
+        ]);
+
+        $schedule->update([
+            'timezone' => 'America/Chicago',
+            'notes' => 'Updated notes',
+        ]);
+
+        $schedule->refresh();
+        $this->assertSame('America/Chicago', $schedule->timezone);
+        $this->assertSame('Updated notes', $schedule->notes);
+    }
 }
