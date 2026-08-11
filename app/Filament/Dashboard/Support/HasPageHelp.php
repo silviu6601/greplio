@@ -326,6 +326,18 @@ trait HasPageHelp
 <li>'.__('Changes apply to your account only.').'</li>
 </ul>',
             ],
+            'staff_working_schedules' => [
+                'description' => __('Define staff working days, hours, and timezones for future notification timing.'),
+                'content' => '<p>'.__('Staff Working Schedules let you define when each staff member normally works — their working days, hours, and timezone.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Add a schedule for each staff member who needs location-aware notification timing later.').'</li>
+<li>'.__('Choose their timezone — Greplio defaults to the app timezone if you leave it empty.').'</li>
+<li>'.__('Enable the days they work and set start/end times for each enabled day.').'</li>
+<li>'.__('Leave the schedule disabled (Active = No) if you want to pause it without deleting.').'</li>
+</ul>
+<p><strong>'.__('Important:').'</strong> '.__('In this version, schedules are saved for future use. Greplio does not yet delay or suppress notifications based on working schedules. That will be added in a later update.').'</p>',
+            ],
             'advanced_monitoring' => [
                 'description' => __('Configure deeper monitoring options.'),
                 'content' => '<p>'.__('Advanced Monitoring lets you fine-tune how Greplio watches your online presence.').'</p>

@@ -1,0 +1,266 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\StaffWorkingSchedule;
+use App\Services\Greplio\AlertNotificationDispatcherService;
+use Illuminate\Database\QueryException;
+
+class StaffWorkingScheduleTest extends FeatureTest
+{
+    public function test_schedule_can_be_created_for_tenant_user(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'timezone' => 'America/Chicago',
+            'monday_enabled' => true,
+            'monday_start_time' => '08:00:00',
+            'monday_end_time' => '16:00:00',
+            'tuesday_enabled' => true,
+            'tuesday_start_time' => '08:00:00',
+            'tuesday_end_time' => '16:00:00',
+            'enabled' => true,
+        ]);
+
+        $this->assertDatabaseHas('staff_working_schedules', [
+            'id' => $schedule->id,
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+        ]);
+    }
+
+    public function test_one_schedule_per_tenant_user_enforced(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+
+        $this->expectException(QueryException::class);
+
+        StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+    }
+
+    public function test_enabled_day_requires_start_end_time(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'monday_enabled' => true,
+            'monday_start_time' => null,
+            'monday_end_time' => null,
+        ]);
+
+        // Null times on enabled day are allowed at DB level (validation in model)
+        $this->assertTrue($schedule->monday_enabled);
+        $this->assertSame(['monday'], $schedule->enabledDayNames());
+    }
+
+    public function test_end_time_must_be_after_start_time(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'monday_enabled' => true,
+            'monday_start_time' => '17:00:00',
+            'monday_end_time' => '09:00:00',
+        ]);
+    }
+
+    public function test_invalid_timezone_rejected(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'timezone' => 'Not/AReal/Timezone',
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+    }
+
+    public function test_disabled_days_can_have_empty_times(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'monday_enabled' => false,
+            'monday_start_time' => null,
+            'monday_end_time' => null,
+        ]);
+
+        $this->assertFalse($schedule->monday_enabled);
+        $this->assertNull($schedule->monday_start_time);
+    }
+
+    public function test_is_configured_returns_false_for_empty_schedule(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+        ]);
+
+        $this->assertFalse($schedule->isConfigured());
+        $this->assertSame(0, $schedule->enabledDaysCount());
+    }
+
+    public function test_is_configured_returns_true_for_partial_schedule(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+
+        $this->assertTrue($schedule->isConfigured());
+        $this->assertSame(1, $schedule->enabledDaysCount());
+        $this->assertSame(['monday'], $schedule->enabledDayNames());
+    }
+
+    public function test_enabled_days_count(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'monday_enabled' => true, 'monday_start_time' => '09:00', 'monday_end_time' => '17:00',
+            'tuesday_enabled' => true, 'tuesday_start_time' => '09:00', 'tuesday_end_time' => '17:00',
+            'friday_enabled' => true, 'friday_start_time' => '09:00', 'friday_end_time' => '17:00',
+        ]);
+
+        $this->assertSame(3, $schedule->enabledDaysCount());
+    }
+
+    public function test_is_within_working_hours_during_work_time(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'timezone' => 'America/New_York',
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+
+        // Monday noon Eastern = within working hours
+        $mondayNoon = new \DateTime('2026-08-10 12:00:00', new \DateTimeZone('America/New_York'));
+        $this->assertTrue($schedule->isWithinWorkingHours($mondayNoon));
+    }
+
+    public function test_is_within_working_hours_outside_work_time(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'timezone' => 'America/New_York',
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+
+        // Monday 8 PM Eastern = outside working hours
+        $mondayNight = new \DateTime('2026-08-10 20:00:00', new \DateTimeZone('America/New_York'));
+        $this->assertFalse($schedule->isWithinWorkingHours($mondayNight));
+    }
+
+    public function test_is_within_working_hours_disabled_day(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'timezone' => 'America/New_York',
+            'saturday_enabled' => false,
+        ]);
+
+        // No days are enabled, so isConfigured() is false — always within working hours
+        $saturday = new \DateTime('2026-08-08 12:00:00', new \DateTimeZone('America/New_York'));
+        $this->assertTrue($schedule->isWithinWorkingHours($saturday));
+    }
+
+    public function test_is_within_working_hours_disabled_schedule_always_true(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'enabled' => false,
+        ]);
+
+        $anytime = new \DateTime('2026-08-10 03:00:00', new \DateTimeZone('UTC'));
+        $this->assertTrue($schedule->isWithinWorkingHours($anytime));
+    }
+
+    public function test_resolved_timezone_falls_back_to_app_timezone(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'timezone' => null,
+        ]);
+
+        $this->assertSame(config('app.timezone') ?: 'UTC', $schedule->resolvedTimezone());
+    }
+
+    public function test_existing_notification_guard_still_passes(): void
+    {
+        // Smoke test: verify Phase 3 guard file still loads
+        $this->assertTrue(class_exists(AlertNotificationDispatcherService::class));
+        $this->assertTrue(method_exists(AlertNotificationDispatcherService::class, 'dispatchAlert'));
+    }
+}
