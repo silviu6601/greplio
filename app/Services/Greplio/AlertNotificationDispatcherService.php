@@ -5,13 +5,16 @@ namespace App\Services\Greplio;
 use App\Constants\AlertNotificationChannel;
 use App\Constants\AlertNotificationDeliveryStatus;
 use App\Constants\GreplioAlertType;
+use App\Constants\TenancyPermissionConstants;
 use App\Models\AlertNotificationDelivery;
 use App\Models\GreplioAlert;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\Notifications\GreplioNotificationDeliveryService;
 use App\Services\Greplio\Notifications\GreplioNotificationRoutingService;
 use App\Services\Greplio\Tasks\ReputationTaskEscalationService;
+use App\Services\TenantPermissionService;
 use Illuminate\Support\Collection;
 
 class AlertNotificationDispatcherService
@@ -21,6 +24,8 @@ class AlertNotificationDispatcherService
         private GreplioNotificationRoutingService $routingService,
         private ReputationTaskEscalationService $taskEscalationService,
         private GreplioNotificationDeliveryService $deliveryService,
+        private LocationAccessService $locationAccessService,
+        private TenantPermissionService $tenantPermissionService,
     ) {}
 
     /**
@@ -41,6 +46,12 @@ class AlertNotificationDispatcherService
 
                 return $deliveries;
             }
+        }
+
+        // Defense-in-depth: when a specific user is provided, verify they can
+        // receive notifications for the alert's location (if location-scoped).
+        if ($user !== null && ! $this->userCanReceiveAlert($user, $alert)) {
+            return [];
         }
 
         foreach (AlertNotificationChannel::CHANNELS as $channel) {
@@ -182,5 +193,60 @@ class AlertNotificationDispatcherService
         }
 
         return $errorMessage;
+    }
+
+    /**
+     * Check whether a specific user should receive a location-scoped alert.
+     * Admins and users with VIEW_ALL_LOCATIONS can receive all alerts.
+     * Non-admin users can only receive alerts for locations they are assigned to.
+     * Alerts with no location are delivered to all valid tenant users (existing behavior).
+     */
+    private function userCanReceiveAlert(User $user, GreplioAlert $alert): bool
+    {
+        $tenant = $alert->tenant;
+
+        if ($tenant === null) {
+            return false;
+        }
+
+        // Blocked users never receive alerts
+        if ($user->is_blocked) {
+            return false;
+        }
+
+        // User must belong to the alert's tenant
+        if (! $user->tenants()->where('tenant_id', $tenant->id)->exists()) {
+            return false;
+        }
+
+        // Admins and all-location users can receive any tenant alert
+        if (in_array(TenancyPermissionConstants::ROLE_ADMIN, $this->tenantPermissionService->getTenantUserRoles($tenant, $user), true)) {
+            return true;
+        }
+
+        if ($this->tenantPermissionService->tenantUserHasPermissionTo($tenant, $user, TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS)) {
+            return true;
+        }
+
+        // Non-admin users: check location access
+        // Resolve location: prefer alert's direct location, fall back to task's location
+        $alert->loadMissing('location', 'reputationTask.location');
+
+        $alertLocationId = $alert->location_id;
+        $taskLocationId = $alert->reputationTask?->location_id;
+
+        // If both exist and conflict, do not deliver
+        if ($alertLocationId !== null && $taskLocationId !== null && $alertLocationId !== $taskLocationId) {
+            return false;
+        }
+
+        $effectiveLocationId = $alertLocationId ?? $taskLocationId;
+
+        // Alerts with no location: deliver to all valid tenant users (existing behavior)
+        if ($effectiveLocationId === null) {
+            return true;
+        }
+
+        return $this->locationAccessService->canAccessLocation($user, $tenant, $effectiveLocationId);
     }
 }
