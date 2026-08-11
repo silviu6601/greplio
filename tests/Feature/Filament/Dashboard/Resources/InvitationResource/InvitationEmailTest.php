@@ -678,13 +678,14 @@ class InvitationEmailTest extends FeatureTest
             'role' => TenancyPermissionConstants::ROLE_USER,
         ]);
 
-        // When an unauthenticated user visits /invitations, they are redirected to login.
+        // When an unauthenticated user with no existing account visits /invitations,
+        // they are redirected to register (not login) because they need to create an account first.
         // The intended URL with the invitation_uuid is stored in the session.
         $this->withExceptionHandling();
 
         $inviteUrl = route('invitations', ['invitation_uuid' => $invitation->uuid]);
         $response = $this->get($inviteUrl);
-        $response->assertRedirect(route('login'));
+        $response->assertRedirect(route('register'));
 
         $intended = session()->get('url.intended', '');
         $this->assertStringContainsString('invitation_uuid='.$invitation->uuid, $intended);

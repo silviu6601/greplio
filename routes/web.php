@@ -233,7 +233,7 @@ Route::controller(RoadmapController::class)
 Route::get('/invitations', [
     InvitationController::class,
     'index',
-])->name('invitations')->middleware('auth');
+])->name('invitations');
 
 // Invoice
 
