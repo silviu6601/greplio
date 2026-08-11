@@ -724,4 +724,52 @@ class InvitationEmailTest extends FeatureTest
         $pendingInvitations = app(TenantService::class)->getUserInvitations($user);
         $this->assertCount(1, $pendingInvitations);
     }
+
+    public function test_invitation_page_with_valid_uuid_shows_targeted_for_wrong_email(): void
+    {
+        $tenant = $this->createTenant();
+        $inviter = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+        $wrongUser = $this->createUser($tenant, attributes: ['email' => 'wrong-user@example.test']);
+        $this->actingAs($wrongUser);
+        $invitation = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $inviter->id,
+            'email' => 'theirtarget@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+        $response = $this->get(route('invitations', ['invitation_uuid' => $invitation->uuid]));
+        $response->assertOk();
+        $response->assertDontSee(__('You have no invitations.'));
+        $response->assertSee($invitation->tenant->name);
+        $response->assertSee($invitation->email);
+    }
+
+    public function test_correct_email_user_sees_accept_button(): void
+    {
+        $tenant = $this->createTenant();
+        $inviter = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+        $invitedUser = $this->createUser(attributes: ['email' => 'correct-match@example.test']);
+        $this->actingAs($invitedUser);
+        $invitation = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $inviter->id,
+            'email' => 'correct-match@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+        $response = $this->get(route('invitations', ['invitation_uuid' => $invitation->uuid]));
+        $response->assertOk();
+        $response->assertSee(__('Accept'));
+    }
+
+    public function test_invitation_page_with_invalid_uuid_falls_back(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+        $this->actingAs($user);
+        $response = $this->get(route('invitations', ['invitation_uuid' => '00000000-0000-0000-0000-000000000000']));
+        $response->assertOk();
+        $response->assertSee(__('You have no invitations.'));
+    }
 }

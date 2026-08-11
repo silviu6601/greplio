@@ -20,9 +20,17 @@ class MyInvitations extends Component
 
     public function render(TenantService $tenantService): View
     {
+        $targetedInvitation = null;
+        if ($this->invitationUuid !== null) {
+            $targetedInvitation = Invitation::where('uuid', $this->invitationUuid)
+                ->with('tenant', 'user')
+                ->first();
+        }
+
         return view('livewire.invitations.my-invitations', [
             'invitations' => $tenantService->getUserInvitations(auth()->user()),
             'highlightedUuid' => $this->invitationUuid,
+            'targetedInvitation' => $targetedInvitation,
         ]);
     }
 

@@ -1,10 +1,43 @@
 <div>
     <div class="overflow-x-auto relative">
 
-        @if($invitations->isEmpty())
+        @if($invitations->isEmpty() && !$targetedInvitation)
             <div class="text-center p-8">
                 <p class="">{{ __('You have no invitations.') }}</p>
             </div>
+        @elseif($targetedInvitation && $invitations->isEmpty())
+            @if($targetedInvitation->status === 'pending' && $targetedInvitation->expires_at >= now())
+                <div class="text-center p-4 mb-4 bg-base-200 rounded">
+                    <p class="text-lg font-semibold">{{ __('Invitation from :tenant', ['tenant' => $targetedInvitation->tenant->name]) }}</p>
+                    <p class="text-sm opacity-70">
+                        {{ __('This invitation was sent to :email.', ['email' => $targetedInvitation->email]) }}
+                        @if(auth()->user()->email !== $targetedInvitation->email)
+                            {{ __('You are currently logged in as :current. Please log out and register or log in with the invited email to accept.', ['current' => auth()->user()->email]) }}
+                        @endif
+                    </p>
+                    @if(auth()->user()->email === $targetedInvitation->email)
+                    <div class="mt-3">
+                        <x-button-link.primary wire:click="acceptInvitation('{{ $targetedInvitation->uuid }}')" wire:loading.class="opacity-50 pointer-events-none" wire:target="acceptInvitation('{{ $targetedInvitation->uuid }}')">
+                            {{ __('Accept') }}
+                        </x-button-link.primary>
+                    </div>
+                    @endif
+                </div>
+            @else
+                <div class="text-center p-8">
+                    <p class="">{{ __('This invitation is no longer available.') }}</p>
+                </div>
+            @endif
+        @elseif($targetedInvitation && !$invitations->contains('uuid', $targetedInvitation->uuid))
+            @if($targetedInvitation->status === 'pending' && $targetedInvitation->expires_at >= now())
+                <div class="text-center p-4 mb-4 bg-base-200 rounded">
+                    <p class="text-lg font-semibold">{{ __('Invitation from :tenant', ['tenant' => $targetedInvitation->tenant->name]) }}</p>
+                    <p class="text-sm opacity-70">
+                        {{ __('This invitation was sent to :email.', ['email' => $targetedInvitation->email]) }}
+                        {{ __('You are logged in as :current. Please log in with the invited email to accept.', ['current' => auth()->user()->email]) }}
+                    </p>
+                </div>
+            @endif
         @else
 
             @error('invitation')

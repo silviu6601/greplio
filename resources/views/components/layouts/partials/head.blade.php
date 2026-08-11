@@ -6,9 +6,9 @@
 
 <title>
     @isset($title)
-        {{ $title }} | {{ config('app.name', 'SaaSykit') }}
+        {{ $title }} | {{ config('app.name', 'Greplio') }}
     @else
-        {{ config('app.name', 'SaaSykit') }}
+        {{ config('app.name', 'Greplio') }}
     @endisset
 </title>
 
