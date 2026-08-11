@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\Invitations;
 
 use App\Constants\InvitationStatus;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\Invitations\Actions\ResendInvitationAction;
 use App\Filament\Dashboard\Resources\Invitations\Pages\CreateInvitation;
 use App\Filament\Dashboard\Resources\Invitations\Pages\EditInvitation;
 use App\Filament\Dashboard\Resources\Invitations\Pages\ListInvitations;
@@ -211,6 +212,7 @@ class InvitationResource extends Resource
             ])
             ->recordActions([
                 DeleteAction::make(),
+                ResendInvitationAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
