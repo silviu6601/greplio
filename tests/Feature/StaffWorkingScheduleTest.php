@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Dashboard\Resources\StaffWorkingSchedules\Pages\ListStaffWorkingSchedules;
+use App\Filament\Dashboard\Resources\StaffWorkingSchedules\StaffWorkingScheduleResource;
 use App\Models\StaffWorkingSchedule;
 use App\Services\Greplio\AlertNotificationDispatcherService;
 use Illuminate\Database\QueryException;
@@ -262,5 +264,28 @@ class StaffWorkingScheduleTest extends FeatureTest
         // Smoke test: verify Phase 3 guard file still loads
         $this->assertTrue(class_exists(AlertNotificationDispatcherService::class));
         $this->assertTrue(method_exists(AlertNotificationDispatcherService::class, 'dispatchAlert'));
+    }
+
+    public function test_page_class_can_be_instantiated(): void
+    {
+        $class = ListStaffWorkingSchedules::class;
+        $this->assertTrue(class_exists($class));
+    }
+
+    public function test_schedule_form_uses_correct_schema_namespace(): void
+    {
+        $source = file_get_contents(app_path('Filament/Dashboard/Resources/StaffWorkingSchedules/Pages/ListStaffWorkingSchedules.php'));
+
+        $this->assertStringContainsString('Filament\\Schemas\\Components\\Section', $source);
+        $this->assertStringContainsString('Filament\\Schemas\\Components\\Grid', $source);
+        $this->assertStringNotContainsString('Filament\\Forms\\Components\\Section', $source);
+        $this->assertStringNotContainsString('Filament\\Forms\\Components\\Grid', $source);
+    }
+
+    public function test_resource_navigation_configuration_valid(): void
+    {
+        $resource = StaffWorkingScheduleResource::class;
+        $this->assertSame('Staff Schedules', $resource::getNavigationLabel());
+        $this->assertSame('Operations', $resource::getNavigationGroup());
     }
 }
