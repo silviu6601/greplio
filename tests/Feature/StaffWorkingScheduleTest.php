@@ -342,4 +342,26 @@ class StaffWorkingScheduleTest extends FeatureTest
         $source = file_get_contents(app_path('Filament/Dashboard/Resources/StaffWorkingSchedules/Pages/ListStaffWorkingSchedules.php'));
         $this->assertStringContainsString('use App\\Models\\StaffWorkingSchedule;', $source);
     }
+
+    public function test_no_invalid_filament_v5_namespaces_in_staff_schedules(): void
+    {
+        $source = file_get_contents(app_path('Filament/Dashboard/Resources/StaffWorkingSchedules/Pages/ListStaffWorkingSchedules.php'));
+
+        // Filament v5: Forms components moved to Schemas
+        $this->assertStringNotContainsString('Filament\\Forms\\Components\\Section', $source);
+        $this->assertStringNotContainsString('Filament\\Forms\\Components\\Grid', $source);
+
+        // Filament v5: Actions moved from Tables\Actions to Actions
+        $this->assertStringNotContainsString('Filament\\Tables\\Actions\\EditAction', $source);
+        $this->assertStringNotContainsString('Filament\\Tables\\Actions\\DeleteAction', $source);
+        $this->assertStringNotContainsString('Filament\\Tables\\Actions\\CreateAction', $source);
+
+        // Correct imports must be present
+        $this->assertStringContainsString('Filament\\Schemas\\Components\\Section', $source);
+        $this->assertStringContainsString('Filament\\Schemas\\Components\\Grid', $source);
+        $this->assertStringContainsString('Filament\\Actions\\EditAction', $source);
+        $this->assertStringContainsString('Filament\\Actions\\DeleteAction', $source);
+        $this->assertStringContainsString('Filament\\Actions\\CreateAction', $source);
+        $this->assertStringContainsString('use App\\Models\\StaffWorkingSchedule;', $source);
+    }
 }
