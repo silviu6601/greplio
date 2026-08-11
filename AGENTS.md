@@ -16,6 +16,11 @@ Keep token usage low.
 - No external provider calls in tests.
 - Prefer focused tests over full suite unless the change is broad.
 - Known unrelated baseline: MetricServiceTest ARPU may fail, expected 6.67 vs actual 10.0.
+### SaaSykit upstream rules
+- For SaaSykit-owned or SaaSykit-derived flows — auth, login, registration, invitations, tenants/workspaces, teams, billing, subscriptions, orders, payments — inspect SaaSykit docs (https://saasykit.com/docs) and GitHub/upstream code (https://github.com/saasykit) before changing behavior.
+- Do not guess SaaSykit route names, lifecycle hooks, or auth redirect semantics from memory.
+- Tests must cover the real route/page path, not only helper methods.
+- Browser-visible SaaSykit branding in Greplio is a UI bug unless intentionally deferred.
 
 
 

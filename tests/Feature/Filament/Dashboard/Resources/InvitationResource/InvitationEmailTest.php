@@ -11,6 +11,7 @@ use App\Models\Invitation;
 use App\Models\Location;
 use App\Models\LocationUserAssignment;
 use App\Models\PendingInvitationLocationAssignment;
+use App\Models\User;
 use App\Services\TenantService;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Event;
@@ -663,5 +664,64 @@ class InvitationEmailTest extends FeatureTest
         $this->assertTrue(app(TenantService::class)->acceptInvitation($invitation, $invited));
 
         $this->assertTrue($tenant->fresh()->users->contains($invited));
+    }
+
+    public function test_redirect_path_preserves_invitation_uuid(): void
+    {
+        $tenant = $this->createTenant();
+        $inviter = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+        $invitation = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $inviter->id,
+            'email' => 'redirect-test@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+
+        // When an unauthenticated user visits /invitations, they are redirected to login.
+        // The intended URL with the invitation_uuid is stored in the session.
+        $this->withExceptionHandling();
+
+        $inviteUrl = route('invitations', ['invitation_uuid' => $invitation->uuid]);
+        $response = $this->get($inviteUrl);
+        $response->assertRedirect(route('login'));
+
+        $intended = session()->get('url.intended', '');
+        $this->assertStringContainsString('invitation_uuid='.$invitation->uuid, $intended);
+    }
+
+    public function test_focus_layout_uses_greplio_text_branding(): void
+    {
+        $layout = file_get_contents(resource_path('views/components/layouts/focus.blade.php'));
+
+        $this->assertStringContainsString('Greplio', $layout);
+        $this->assertStringNotContainsString('logo-dark.png', $layout);
+        $this->assertStringNotContainsString('logo-light.png', $layout);
+    }
+
+    public function test_invitation_accept_flow_new_user_register(): void
+    {
+        $tenant = $this->createTenant();
+        $inviter = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+        $invitedEmail = 'new-staff@example.test';
+        Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $inviter->id,
+            'email' => $invitedEmail,
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+        $response = $this->post(route('register'), [
+            'name' => 'New Staff',
+            'email' => $invitedEmail,
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ]);
+        $response->assertRedirect(route('invitations'));
+        $this->assertAuthenticated();
+        $user = User::where('email', $invitedEmail)->first();
+        $this->assertNotNull($user);
+        $pendingInvitations = app(TenantService::class)->getUserInvitations($user);
+        $this->assertCount(1, $pendingInvitations);
     }
 }

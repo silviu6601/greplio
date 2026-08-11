@@ -46,11 +46,18 @@ class RegisterController extends Controller
     {
         $user = auth()->user();
 
+        $intended = Redirect::getIntendedUrl();
+
+        // Preserve invitation_uuid from the intended URL so the user lands on the highlighted invitation
+        if ($intended !== null && str_contains($intended, 'invitation')) {
+            return $intended;
+        }
+
         if ($user && $this->tenantService->getUserInvitationCount($user) > 0) {
             return route('invitations');
         }
 
-        return Redirect::getIntendedUrl() ?? route('home');
+        return $intended ?? route('home');
     }
 
     /**
