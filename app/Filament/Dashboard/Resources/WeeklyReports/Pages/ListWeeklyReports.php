@@ -36,7 +36,6 @@ class ListWeeklyReports extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHiddenAction(),
             Action::make('generateReport')
                 ->label(__('Generate HQ report'))
                 ->visible(fn (): bool => $this->canManageReports())

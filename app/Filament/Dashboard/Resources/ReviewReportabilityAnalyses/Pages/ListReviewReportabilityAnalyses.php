@@ -102,7 +102,6 @@ class ListReviewReportabilityAnalyses extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHiddenAction(),
             Action::make('refreshGooglePolicyCache')
                 ->label(__('Refresh Google policy cache'))
                 ->icon('heroicon-o-arrow-path')

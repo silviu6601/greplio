@@ -19,10 +19,4 @@ class ListGreplioAlerts extends ListRecords
     {
         return $this->subheadingWithHelp(__('See reputation and operations alerts that need attention.'));
     }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            $this->getHowItWorksHiddenAction(), ];
-    }
 }

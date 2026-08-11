@@ -34,7 +34,6 @@ class ListLocationSeoEventPosts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHiddenAction(),
             Action::make('generateMissing')
                 ->label(__('Generate missing drafts'))
                 ->color('gray')

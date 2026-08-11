@@ -32,7 +32,6 @@ class ListLocations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHiddenAction(),
             GreplioActionStyle::primary(
                 Action::make('addLocationFromGoogle')
                     ->label(__('Add Location'))

@@ -36,7 +36,6 @@ class ListLocationSeoSuggestions extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHiddenAction(),
             Action::make('exportQualityAudit')
                 ->label(__('Export Quality Audit ZIP'))
                 ->icon('heroicon-o-arrow-down-tray')

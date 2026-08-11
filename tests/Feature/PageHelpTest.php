@@ -160,8 +160,10 @@ class PageHelpTest extends FeatureTest
         $this->assertStringNotContainsString('getHowItWorksHeaderAction', $source);
     }
 
-    public function test_all_help_pages_use_hidden_action(): void
+    public function test_all_help_pages_use_inline_trigger(): void
     {
+        // After the modal click fix, the inline help uses a Blade view with Alpine events.
+        // The hidden Filament Action is no longer required.
         $pages = [
             'Dashboard' => app_path('Filament/Dashboard/Pages/Dashboard.php'),
             'Overview' => app_path('Filament/Dashboard/Pages/Overview.php'),
@@ -192,18 +194,20 @@ class PageHelpTest extends FeatureTest
 
         foreach ($pages as $name => $filePath) {
             $source = file_get_contents($filePath);
-            $this->assertStringContainsString(
-                'getHowItWorksHiddenAction',
-                $source,
-                "{$name} must use getHowItWorksHiddenAction in getHeaderActions"
-            );
-            // Must not use the visible version
-            $headerActions = $this->extractMethod($source, 'getHeaderActions');
-            $this->assertStringNotContainsString(
-                'getHowItWorksHeaderAction',
-                $headerActions,
-                "{$name} must not use getHowItWorksHeaderAction in getHeaderActions"
-            );
+            // Must not use the visible version in getHeaderActions
+            if (str_contains($source, 'function getHeaderActions')) {
+                $headerActions = $this->extractMethod($source, 'getHeaderActions');
+                $this->assertStringNotContainsString(
+                    'getHowItWorksHeaderAction',
+                    $headerActions,
+                    "{$name} must not use getHowItWorksHeaderAction in getHeaderActions"
+                );
+                $this->assertStringNotContainsString(
+                    'getHowItWorksHiddenAction',
+                    $headerActions,
+                    "{$name} must not use getHowItWorksHiddenAction in getHeaderActions"
+                );
+            }
         }
     }
 
@@ -248,28 +252,30 @@ class PageHelpTest extends FeatureTest
         return '';
     }
 
-    public function test_inline_help_link_uses_wire_click_mount_action(): void
+    public function test_inline_help_trigger_uses_blade_view_with_alpine(): void
     {
-        // Verify the rendered HTML uses wire:click — the same pattern Filament uses for its action buttons
-        $link = App\Filament\Dashboard\Support\HasPageHelp::class;
-        // We cannot call the non-static method directly, but we can inspect the trait source
+        // Verify the trigger uses the shared Blade view with Alpine $dispatch for modal
         $source = file_get_contents(app_path('Filament/Dashboard/Support/HasPageHelp.php'));
         $method = $this->extractMethod($source, 'getInlineHelpLink');
 
-        $this->assertStringContainsString('wire:click', $method);
-        $this->assertStringContainsString("mountAction('howItWorks')", $method);
-        $this->assertStringContainsString('mountAction', $method);
+        $this->assertStringContainsString('inline-help-trigger', $method);
+        $this->assertStringContainsString('view(', $method);
     }
 
-    public function test_inline_help_link_has_blue_info_styling(): void
+    public function test_inline_help_blade_uses_alpine_open_modal(): void
     {
-        $source = file_get_contents(app_path('Filament/Dashboard/Support/HasPageHelp.php'));
-        $method = $this->extractMethod($source, 'getInlineHelpLink');
+        $source = file_get_contents(resource_path('views/filament/dashboard/support/inline-help-trigger.blade.php'));
+        $this->assertStringContainsString('open-modal', $source);
+        $this->assertStringContainsString('page-help-modal', $source);
+        $this->assertStringContainsString('x-on:click', $source);
+    }
 
-        $this->assertStringContainsString('#2563eb', $method);
-        $this->assertStringContainsString('fi-link', $method);
-        $this->assertStringContainsString('svg', $method);
-        $this->assertStringContainsString('circle', $method);
+    public function test_inline_help_trigger_has_blue_info_styling(): void
+    {
+        $source = file_get_contents(resource_path('views/filament/dashboard/support/inline-help-trigger.blade.php'));
+        $this->assertStringContainsString('#2563eb', $source);
+        $this->assertStringContainsString('fi-link', $source);
+        $this->assertStringContainsString('information-circle', $source);
     }
 
     public function test_all_help_pages_use_inline_help_in_subheading(): void
@@ -306,9 +312,15 @@ class PageHelpTest extends FeatureTest
             $source = file_get_contents($filePath);
             // Every help-enabled page must use inline help in subheading
             $hasInline = str_contains($source, 'getInlineHelpLink') || str_contains($source, 'subheadingWithHelp');
+            // Also check that no stale hidden action remains
+            $hasStaleHiddenAction = str_contains($source, 'getHowItWorksHiddenAction');
             $this->assertTrue(
                 $hasInline,
                 basename(dirname(dirname($filePath))).' must use getInlineHelpLink or subheadingWithHelp in getSubheading'
+            );
+            $this->assertFalse(
+                $hasStaleHiddenAction,
+                basename(dirname(dirname($filePath))).' must NOT have stale getHowItWorksHiddenAction'
             );
         }
     }
@@ -322,6 +334,6 @@ class PageHelpTest extends FeatureTest
         $this->assertStringContainsString('hq_reports', $source);
         $subheading = $this->extractMethod($source, 'getSubheading');
         $this->assertStringContainsString('subheadingWithHelp', $subheading, 'HQ Reports subheading must use subheadingWithHelp');
-        $this->assertStringContainsString('getHowItWorksHiddenAction', $source);
+        $this->assertStringNotContainsString('getHowItWorksHiddenAction', $source, 'HQ Reports must NOT have stale hidden action');
     }
 }

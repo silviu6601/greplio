@@ -36,7 +36,6 @@ class ListReviewRequestCampaigns extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHiddenAction(),
             CreateAction::make()
                 ->label(__('Create Campaign')),
             GreplioActionStyle::secondary(

@@ -39,11 +39,4 @@ class Dashboard extends \Filament\Pages\Dashboard
     {
         return __('Dashboard');
     }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            $this->getHowItWorksHiddenAction(),
-        ];
-    }
 }

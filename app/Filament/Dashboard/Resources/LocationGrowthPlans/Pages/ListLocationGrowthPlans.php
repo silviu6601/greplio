@@ -30,7 +30,6 @@ class ListLocationGrowthPlans extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHiddenAction(),
             CreateAction::make()
                 ->label(__('Create Growth Plan')),
             Action::make('createDefaultPlans')

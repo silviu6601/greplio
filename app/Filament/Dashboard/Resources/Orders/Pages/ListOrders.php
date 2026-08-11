@@ -23,14 +23,6 @@ class ListOrders extends ListRecords
         return $this->subheadingWithHelp(__('View purchases and billing orders for this workspace.'));
     }
 
-    protected function getHeaderActions(): array
-    {
-        return [
-            $this->getHowItWorksHiddenAction(),
-
-        ];
-    }
-
     public function getTabs(): array
     {
         return [

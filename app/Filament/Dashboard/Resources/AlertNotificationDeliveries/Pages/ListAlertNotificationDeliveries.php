@@ -19,11 +19,4 @@ class ListAlertNotificationDeliveries extends ListRecords
     {
         return $this->subheadingWithHelp(__('See Greplio alerts, delivery history, and important system updates.'));
     }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            $this->getHowItWorksHiddenAction(),
-        ];
-    }
 }

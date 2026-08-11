@@ -19,12 +19,4 @@ class ListTransactions extends ListRecords
     {
         return $this->subheadingWithHelp(__('View payment history and billing records.'));
     }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            $this->getHowItWorksHiddenAction(),
-
-        ];
-    }
 }

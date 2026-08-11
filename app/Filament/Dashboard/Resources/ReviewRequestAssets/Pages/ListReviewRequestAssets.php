@@ -24,7 +24,6 @@ class ListReviewRequestAssets extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHiddenAction(),
             CreateAction::make()
                 ->tooltip(__('Create a simple QR sign or card before setting up email or SMS review requests.')),
         ];

@@ -36,20 +36,24 @@ class ReviewReportabilityTabsTest extends FeatureTest
         $this->assertStringNotContainsString('getHowItWorksHeaderAction', $this->extractMethod($source, 'getTabs'));
     }
 
-    public function test_reportability_page_has_help_in_header_actions(): void
-    {
-        $source = file_get_contents((new ReflectionClass(ListReviewReportabilityAnalyses::class))->getFileName());
-
-        $this->assertStringContainsString('getHeaderActions', $source);
-        $this->assertStringContainsString('getHowItWorksHiddenAction', $this->extractMethod($source, 'getHeaderActions'));
-    }
-
     public function test_reportability_page_has_inline_help_in_subheading(): void
     {
         $source = file_get_contents((new ReflectionClass(ListReviewReportabilityAnalyses::class))->getFileName());
 
         $subheading = $this->extractMethod($source, 'getSubheading');
         $this->assertStringContainsString('getInlineHelpLink', $subheading);
+    }
+
+    public function test_reportability_header_actions_do_not_contain_help_action(): void
+    {
+        $source = file_get_contents((new ReflectionClass(ListReviewReportabilityAnalyses::class))->getFileName());
+
+        if (str_contains($source, 'function getHeaderActions')) {
+            $headerActions = $this->extractMethod($source, 'getHeaderActions');
+            $this->assertStringNotContainsString('getHowItWorksHeaderAction', $headerActions);
+            $this->assertStringNotContainsString('getHowItWorksHiddenAction', $headerActions);
+            $this->assertStringNotContainsString('howItWorksAction', $headerActions);
+        }
     }
 
     public function test_no_help_action_in_any_dashboard_tabs(): void

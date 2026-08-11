@@ -46,11 +46,4 @@ class Users extends Page
             TenancyPermissionConstants::PERMISSION_MANAGE_TEAM
         );
     }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            $this->getHowItWorksHiddenAction(),
-        ];
-    }
 }

@@ -24,7 +24,6 @@ class ListInvitations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHiddenAction(),
             CreateAction::make(),
         ];
     }

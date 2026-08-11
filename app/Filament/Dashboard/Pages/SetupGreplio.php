@@ -87,11 +87,4 @@ class SetupGreplio extends Page
     {
         return Filament::getTenant() !== null && auth()->user()?->canAccessTenant(Filament::getTenant()) === true;
     }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            $this->getHowItWorksHiddenAction(),
-        ];
-    }
 }

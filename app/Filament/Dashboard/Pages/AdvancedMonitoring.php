@@ -232,11 +232,4 @@ class AdvancedMonitoring extends Page
 
         return Carbon::parse($value)->diffForHumans();
     }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            $this->getHowItWorksHiddenAction(),
-        ];
-    }
 }

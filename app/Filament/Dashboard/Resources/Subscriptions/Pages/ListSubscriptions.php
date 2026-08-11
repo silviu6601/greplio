@@ -20,14 +20,6 @@ class ListSubscriptions extends ListRecords
         return $this->subheadingWithHelp(__('Manage the active plan that controls your monitored location limit.'));
     }
 
-    protected function getHeaderActions(): array
-    {
-        return [
-            $this->getHowItWorksHiddenAction(),
-
-        ];
-    }
-
     public function getView(): string
     {
         if ($this->getTableRecords()->count() === 0) {

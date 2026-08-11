@@ -42,10 +42,4 @@ class ListReviewRiskAlerts extends ListRecords
     {
         return __('Risk Alerts');
     }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            $this->getHowItWorksHiddenAction(), ];
-    }
 }

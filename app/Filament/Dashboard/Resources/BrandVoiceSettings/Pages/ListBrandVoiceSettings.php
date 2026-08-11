@@ -29,7 +29,6 @@ class ListBrandVoiceSettings extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHiddenAction(),
             CreateAction::make()
                 ->label(__('New Brand Voice')),
         ];

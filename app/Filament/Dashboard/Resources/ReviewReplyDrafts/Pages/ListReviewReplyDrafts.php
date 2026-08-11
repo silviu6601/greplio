@@ -93,7 +93,6 @@ class ListReviewReplyDrafts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHiddenAction(),
             Action::make('googleBusinessProfileReadiness')
                 ->label(__('Google Publishing Readiness'))
                 ->modalHeading(__('Google publishing not connected'))

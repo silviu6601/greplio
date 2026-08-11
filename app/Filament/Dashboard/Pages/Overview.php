@@ -618,11 +618,4 @@ class Overview extends Page
     {
         return __('Overview');
     }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            $this->getHowItWorksHiddenAction(),
-        ];
-    }
 }
