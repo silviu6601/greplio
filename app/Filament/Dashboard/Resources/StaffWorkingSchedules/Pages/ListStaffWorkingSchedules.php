@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\StaffWorkingSchedules\Pages;
 
 use App\Filament\Dashboard\Resources\StaffWorkingSchedules\StaffWorkingScheduleResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Models\StaffWorkingSchedule;
 use App\Models\User;
 use Filament\Actions\CreateAction;
 use Filament\Facades\Filament;

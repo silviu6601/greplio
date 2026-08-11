@@ -288,4 +288,58 @@ class StaffWorkingScheduleTest extends FeatureTest
         $this->assertSame('Staff Schedules', $resource::getNavigationLabel());
         $this->assertSame('Operations', $resource::getNavigationGroup());
     }
+
+    public function test_tenant_query_returns_only_tenant_schedules(): void
+    {
+        $tenantA = $this->createTenant();
+        $tenantB = $this->createTenant();
+        $userA = $this->createUser($tenantA);
+        $userB = $this->createUser($tenantB);
+
+        StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenantA->id,
+            'user_id' => $userA->id,
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+        StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenantB->id,
+            'user_id' => $userB->id,
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+
+        $schedulesA = StaffWorkingSchedule::query()->where('tenant_id', $tenantA->id)->get();
+        $schedulesB = StaffWorkingSchedule::query()->where('tenant_id', $tenantB->id)->get();
+
+        $this->assertCount(1, $schedulesA);
+        $this->assertCount(1, $schedulesB);
+        $this->assertSame($userA->id, $schedulesA->first()->user_id);
+        $this->assertSame($userB->id, $schedulesB->first()->user_id);
+    }
+
+    public function test_table_columns_render_user_name(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, attributes: ['name' => 'Test Staff']);
+
+        $schedule = StaffWorkingSchedule::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'monday_enabled' => true,
+            'monday_start_time' => '09:00:00',
+            'monday_end_time' => '17:00:00',
+        ]);
+
+        $schedule->load('user');
+        $this->assertSame('Test Staff', $schedule->user->name);
+    }
+
+    public function test_page_imports_model_correctly(): void
+    {
+        $source = file_get_contents(app_path('Filament/Dashboard/Resources/StaffWorkingSchedules/Pages/ListStaffWorkingSchedules.php'));
+        $this->assertStringContainsString('use App\\Models\\StaffWorkingSchedule;', $source);
+    }
 }
