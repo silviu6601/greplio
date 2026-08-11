@@ -25,7 +25,7 @@
                 <tbody>
 
                 @foreach($invitations as $invitation)
-                    <tr>
+                    <tr @if ($invitation->uuid === ($highlightedUuid ?? null)) class="bg-base-200" @endif>
                         <td>{{ $invitation->tenant->name }}</td>
                         <td>{{ $invitation->user->name }}</td>
                         <td class="text-end flex gap-4 items-end justify-end">

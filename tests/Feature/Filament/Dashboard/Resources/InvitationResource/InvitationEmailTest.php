@@ -316,7 +316,7 @@ class InvitationEmailTest extends FeatureTest
         ]);
 
         $mailable = new UserInvitation($invitation);
-        $mailable->assertSeeInHtml(route('invitations'));
+        $mailable->assertSeeInHtml(route('invitations', ['invitation_uuid' => $invitation->uuid]));
     }
 
     public function test_invitation_email_has_correct_subject(): void
@@ -495,5 +495,173 @@ class InvitationEmailTest extends FeatureTest
         $this->assertStringNotContainsString('logo-light.png', $rendered);
         // Ensure Greplio text branding is present
         $this->assertStringContainsString('Greplio', $rendered);
+    }
+
+    public function test_accept_link_includes_invitation_uuid(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+
+        $invitation = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'email' => 'uuid-link@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+
+        $mailable = new UserInvitation($invitation);
+        $rendered = $mailable->render();
+
+        $this->assertStringContainsString('invitation_uuid='.$invitation->uuid, $rendered);
+        $this->assertStringContainsString(route('invitations'), $rendered);
+    }
+
+    public function test_accept_link_is_not_just_generic_invitations_route(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+
+        $invitation = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'email' => 'not-generic@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+
+        $mailable = new UserInvitation($invitation);
+        $rendered = $mailable->render();
+
+        $this->assertStringNotContainsString('href="'.route('invitations').'"', $rendered);
+    }
+
+    public function test_resend_email_includes_correct_uuid_link(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+
+        $invitation = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'email' => 'resend-link@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+
+        Mail::fake();
+
+        $tenantService = app(TenantService::class);
+        $tenantService->handleAfterInvitationCreated($invitation);
+
+        Mail::assertQueued(UserInvitation::class, function ($mail) use ($invitation) {
+            $rendered = $mail->render();
+
+            return str_contains($rendered, 'invitation_uuid='.$invitation->uuid);
+        });
+    }
+
+    public function test_bulk_invitations_have_unique_accept_links(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        Mail::fake();
+
+        Livewire::test(CreateInvitation::class)
+            ->fillForm([
+                'email' => 'bulk1@example.test, bulk2@example.test',
+                'role' => TenancyPermissionConstants::ROLE_USER,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $invitations = Invitation::query()
+            ->whereIn('email', ['bulk1@example.test', 'bulk2@example.test'])
+            ->get();
+
+        $this->assertCount(2, $invitations);
+
+        Mail::assertQueued(UserInvitation::class, 2);
+
+        foreach ($invitations as $inv) {
+            $mailable = new UserInvitation($inv);
+            $rendered = $mailable->render();
+            $this->assertStringContainsString('invitation_uuid='.$inv->uuid, $rendered);
+        }
+    }
+
+    public function test_invitation_controller_passes_uuid_to_view(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+
+        $invitation = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'email' => 'controller-test@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+
+        $this->actingAs($user);
+
+        $response = $this->get(route('invitations', ['invitation_uuid' => $invitation->uuid]));
+
+        $response->assertOk();
+        $response->assertSee($invitation->uuid);
+    }
+
+    public function test_invitations_page_works_without_uuid(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+
+        $this->actingAs($user);
+
+        $response = $this->get(route('invitations'));
+
+        $response->assertOk();
+    }
+
+    public function test_accepted_invitation_cannot_be_accepted_twice(): void
+    {
+        $tenant = $this->createTenant();
+        $inviter = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+        $invited = $this->createUser(attributes: ['email' => 'once-only@example.test']);
+
+        $invitation = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $inviter->id,
+            'email' => 'once-only@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+
+        $this->assertTrue(app(TenantService::class)->acceptInvitation($invitation, $invited));
+
+        $this->assertFalse(app(TenantService::class)->acceptInvitation($invitation, $invited));
+    }
+
+    public function test_tenant_membership_exists_after_accept(): void
+    {
+        $tenant = $this->createTenant();
+        $inviter = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+        $invited = $this->createUser(attributes: ['email' => 'member-test@example.test']);
+
+        $invitation = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $inviter->id,
+            'email' => 'member-test@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+
+        $this->assertTrue(app(TenantService::class)->acceptInvitation($invitation, $invited));
+
+        $this->assertTrue($tenant->fresh()->users->contains($invited));
     }
 }

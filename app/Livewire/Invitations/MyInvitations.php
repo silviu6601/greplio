@@ -11,10 +11,18 @@ use Livewire\Component;
 
 class MyInvitations extends Component
 {
+    public ?string $invitationUuid = null;
+
+    public function mount(?string $invitationUuid = null): void
+    {
+        $this->invitationUuid = $invitationUuid;
+    }
+
     public function render(TenantService $tenantService): View
     {
         return view('livewire.invitations.my-invitations', [
             'invitations' => $tenantService->getUserInvitations(auth()->user()),
+            'highlightedUuid' => $this->invitationUuid,
         ]);
     }
 

@@ -12,7 +12,7 @@
         </div>
 
         <div class="mx-auto max-w-4xl mt-16">
-            <livewire:invitations.my-invitations/>
+            <livewire:invitations.my-invitations :invitationUuid="$invitationUuid ?? null"/>
         </div>
     </div>
 
