@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\Locations\Schemas;
 use App\Models\Location;
 use App\Services\Greplio\Reporting\LocationScorecardService;
 use App\Services\Greplio\Reporting\QrScanMetricsService;
+use App\Services\Greplio\Reporting\ReviewRequestMetricsService;
 use Carbon\Carbon;
 use Filament\Facades\Filament;
 use Filament\Infolists\Components\TextEntry;
@@ -233,5 +234,38 @@ class LocationInfolist
         }
 
         return Carbon::parse($lastScan)->diffForHumans();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function rrMetrics(?Location $record): array
+    {
+        $tenant = Filament::getTenant();
+
+        if ($record === null || $tenant === null) {
+            return [
+                'review_requests_total_sent' => 0,
+                'review_requests_last_sent_at' => null,
+            ];
+        }
+
+        return app(ReviewRequestMetricsService::class)->locationMetrics($tenant, $record);
+    }
+
+    private static function rrMetricsValue(?Location $record, string $key): string
+    {
+        return (string) (self::rrMetrics($record)[$key] ?? 0);
+    }
+
+    private static function rrLastSentText(?Location $record): string
+    {
+        $lastSent = self::rrMetrics($record)['review_requests_last_sent_at'] ?? null;
+
+        if ($lastSent === null) {
+            return '-';
+        }
+
+        return Carbon::parse($lastSent)->diffForHumans();
     }
 }
