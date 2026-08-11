@@ -247,4 +247,81 @@ class PageHelpTest extends FeatureTest
 
         return '';
     }
+
+    public function test_inline_help_link_uses_wire_click_mount_action(): void
+    {
+        // Verify the rendered HTML uses wire:click — the same pattern Filament uses for its action buttons
+        $link = App\Filament\Dashboard\Support\HasPageHelp::class;
+        // We cannot call the non-static method directly, but we can inspect the trait source
+        $source = file_get_contents(app_path('Filament/Dashboard/Support/HasPageHelp.php'));
+        $method = $this->extractMethod($source, 'getInlineHelpLink');
+
+        $this->assertStringContainsString('wire:click', $method);
+        $this->assertStringContainsString("mountAction('howItWorks')", $method);
+        $this->assertStringContainsString('mountAction', $method);
+    }
+
+    public function test_inline_help_link_has_blue_info_styling(): void
+    {
+        $source = file_get_contents(app_path('Filament/Dashboard/Support/HasPageHelp.php'));
+        $method = $this->extractMethod($source, 'getInlineHelpLink');
+
+        $this->assertStringContainsString('#2563eb', $method);
+        $this->assertStringContainsString('fi-link', $method);
+        $this->assertStringContainsString('svg', $method);
+        $this->assertStringContainsString('circle', $method);
+    }
+
+    public function test_all_help_pages_use_inline_help_in_subheading(): void
+    {
+        $pages = [
+            app_path('Filament/Dashboard/Pages/Dashboard.php'),
+            app_path('Filament/Dashboard/Pages/Overview.php'),
+            app_path('Filament/Dashboard/Pages/SetupGreplio.php'),
+            app_path('Filament/Dashboard/Pages/Users.php'),
+            app_path('Filament/Dashboard/Pages/AdvancedMonitoring.php'),
+            app_path('Filament/Dashboard/Pages/GreplioDocumentation.php'),
+            app_path('Filament/Dashboard/Resources/Locations/Pages/ListLocations.php'),
+            app_path('Filament/Dashboard/Resources/ReviewReplyDrafts/Pages/ListReviewReplyDrafts.php'),
+            app_path('Filament/Dashboard/Resources/ReviewReportabilityAnalyses/Pages/ListReviewReportabilityAnalyses.php'),
+            app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Pages/ListReviewRiskAlerts.php'),
+            app_path('Filament/Dashboard/Resources/GreplioAlerts/Pages/ListGreplioAlerts.php'),
+            app_path('Filament/Dashboard/Resources/ReputationTasks/Pages/ListReputationTasks.php'),
+            app_path('Filament/Dashboard/Resources/AlertNotificationDeliveries/Pages/ListAlertNotificationDeliveries.php'),
+            app_path('Filament/Dashboard/Resources/AlertNotificationPreferences/Pages/ListAlertNotificationPreferences.php'),
+            app_path('Filament/Dashboard/Resources/BrandVoiceSettings/Pages/ListBrandVoiceSettings.php'),
+            app_path('Filament/Dashboard/Resources/Invitations/Pages/ListInvitations.php'),
+            app_path('Filament/Dashboard/Resources/ReviewRequestAssets/Pages/ListReviewRequestAssets.php'),
+            app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/Pages/ListReviewRequestCampaigns.php'),
+            app_path('Filament/Dashboard/Resources/Transactions/Pages/ListTransactions.php'),
+            app_path('Filament/Dashboard/Resources/Subscriptions/Pages/ListSubscriptions.php'),
+            app_path('Filament/Dashboard/Resources/WeeklyReports/Pages/ListWeeklyReports.php'),
+            app_path('Filament/Dashboard/Resources/Orders/Pages/ListOrders.php'),
+            app_path('Filament/Dashboard/Resources/LocationGrowthPlans/Pages/ListLocationGrowthPlans.php'),
+            app_path('Filament/Dashboard/Resources/LocationSeoEventPosts/Pages/ListLocationSeoEventPosts.php'),
+            app_path('Filament/Dashboard/Resources/LocationSeoSuggestions/Pages/ListLocationSeoSuggestions.php'),
+        ];
+
+        foreach ($pages as $filePath) {
+            $source = file_get_contents($filePath);
+            // Every help-enabled page must use inline help in subheading
+            $hasInline = str_contains($source, 'getInlineHelpLink') || str_contains($source, 'subheadingWithHelp');
+            $this->assertTrue(
+                $hasInline,
+                basename(dirname(dirname($filePath))).' must use getInlineHelpLink or subheadingWithHelp in getSubheading'
+            );
+        }
+    }
+
+    public function test_hq_reports_specifically_has_inline_help(): void
+    {
+        $source = file_get_contents(app_path('Filament/Dashboard/Resources/WeeklyReports/Pages/ListWeeklyReports.php'));
+
+        $this->assertStringContainsString('HasPageHelp', $source);
+        $this->assertStringContainsString('pageHelpKey', $source);
+        $this->assertStringContainsString('hq_reports', $source);
+        $subheading = $this->extractMethod($source, 'getSubheading');
+        $this->assertStringContainsString('subheadingWithHelp', $subheading, 'HQ Reports subheading must use subheadingWithHelp');
+        $this->assertStringContainsString('getHowItWorksHiddenAction', $source);
+    }
 }

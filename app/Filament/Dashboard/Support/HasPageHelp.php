@@ -53,13 +53,13 @@ trait HasPageHelp
         $svg = '<svg class="fi-icon h-4 w-4 inline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
 
         return new HtmlString(
-            ' <button type="button"'
-            .' x-on:click="$wire.mountAction(\'howItWorks\')"'
-            .' class="fi-link inline-flex items-center gap-1 text-sm font-medium text-custom-600 hover:underline dark:text-custom-400"'
-            .' style="color: #2563eb; cursor: pointer; background: none; border: none; padding: 0;"'
-            .'>'
-            .$svg.' '.e(__('How it works?'))
-            .'</button>'
+            ' <button type="button"'.
+            " wire:click=\"mountAction('howItWorks')\"".
+            ' class="fi-link inline-flex items-center gap-1 text-sm font-medium text-custom-600 hover:underline dark:text-custom-400"'.
+            ' style="color: #2563eb; cursor: pointer; background: none; border: none; padding: 0;"'.
+            '>'.
+            $svg.' '.e(__('How it works?')).
+            '</button>'
         );
     }
 
