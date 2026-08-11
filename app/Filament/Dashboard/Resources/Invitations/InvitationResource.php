@@ -111,7 +111,7 @@ class InvitationResource extends Resource
                         return Filament::getTenant()->teams()->pluck('name', 'id')->toArray();
                     }),
                 Section::make(__('Greplio location access'))
-                    ->description(__('Optionally choose which locations this invited user can manage. SaaSykit roles still control what they can do.'))
+                    ->description(__('Optionally choose which locations this invited user can see and receive notifications for. Assigned staff will only see tasks and notifications for selected locations. Greplio does not auto-post or auto-reply. After they accept the invitation, configure working hours in Staff Schedules.'))
                     ->visible(fn (): bool => app(PendingInvitationLocationAssignmentService::class)->canManage(auth()->user(), Filament::getTenant()))
                     ->schema([
                         Checkbox::make('greplio_assign_all_locations')

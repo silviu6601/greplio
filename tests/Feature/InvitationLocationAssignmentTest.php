@@ -265,4 +265,34 @@ class InvitationLocationAssignmentTest extends FeatureTest
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($tenant);
     }
+
+    public function test_invite_form_has_location_access_helper_text(): void
+    {
+        [$tenant, $inviter] = $this->tenantInviteFixture([
+            TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_ASSIGNMENTS,
+        ]);
+
+        $this->actingAsDashboardUser($inviter, $tenant);
+        Event::fake();
+
+        Livewire::test(CreateInvitation::class)
+            ->assertSee('Greplio location access')
+            ->assertSee('Assigned staff will only see tasks and notifications for selected locations')
+            ->assertSee('Staff Schedules');
+    }
+
+    public function test_invite_form_still_supports_location_multi_select(): void
+    {
+        [$tenant, $inviter, $location] = $this->tenantInviteFixture([
+            TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_ASSIGNMENTS,
+        ]);
+
+        $this->actingAsDashboardUser($inviter, $tenant);
+        Event::fake();
+
+        Livewire::test(CreateInvitation::class)
+            ->assertFormFieldExists('greplio_location_ids');
+    }
 }

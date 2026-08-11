@@ -28,7 +28,7 @@ class UserAssignmentsRelationManager extends RelationManager
 {
     protected static string $relationship = 'userAssignments';
 
-    protected static ?string $title = 'Assigned Team Members';
+    protected static ?string $title = 'Assigned Staff';
 
     public function form(Schema $schema): Schema
     {
@@ -67,8 +67,8 @@ class UserAssignmentsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->heading(__('Assigned Team Members'))
-            ->description(__('Choose which tenant members can manage this location. SaaSykit roles still control what each user can do.'))
+            ->heading(__('Assigned Staff'))
+            ->description(__('Choose which staff members can access this location. Assigned staff will only see tasks and notifications for locations they are assigned to.'))
             ->recordTitle(fn (LocationUserAssignment $record): string => $record->user?->name ?? __('Team Member'))
             ->columns([
                 TextColumn::make('user.name')

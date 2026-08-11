@@ -160,7 +160,7 @@ class LocationAssignmentTest extends FeatureTest
             'ownerRecord' => $location,
             'pageClass' => EditLocation::class,
         ])
-            ->assertSee('Assigned Team Members')
+            ->assertSee('Assigned Staff')
             ->assertSee('Assigned Member')
             ->assertSee('Location Manager');
 
