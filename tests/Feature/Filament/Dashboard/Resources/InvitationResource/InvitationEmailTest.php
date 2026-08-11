@@ -375,4 +375,125 @@ class InvitationEmailTest extends FeatureTest
         $this->assertTrue(app(TenantService::class)->rejectInvitation($invitation, $invitedUser));
         $this->assertFalse(app(TenantService::class)->acceptInvitation($invitation, $invitedUser));
     }
+
+    public function test_resend_sends_exactly_one_email_for_selected_invitation(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+
+        $invitation = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'email' => 'target@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+
+        Mail::fake();
+
+        /** @var TenantService $tenantService */
+        $tenantService = app(TenantService::class);
+        $tenantService->handleAfterInvitationCreated($invitation);
+
+        Mail::assertQueued(UserInvitation::class, 1);
+        Mail::assertQueued(UserInvitation::class, function ($mail) {
+            return $mail->hasTo('target@example.test');
+        });
+    }
+
+    public function test_resend_does_not_send_to_other_pending_invitations(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+
+        $invitationA = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'email' => 'target-a@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+
+        Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'email' => 'target-b@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+
+        Mail::fake();
+
+        /** @var TenantService $tenantService */
+        $tenantService = app(TenantService::class);
+        $tenantService->handleAfterInvitationCreated($invitationA);
+
+        // Only one email should be queued, for invitationA only
+        Mail::assertQueued(UserInvitation::class, 1);
+        Mail::assertQueued(UserInvitation::class, function ($mail) {
+            return $mail->hasTo('target-a@example.test');
+        });
+        Mail::assertNotQueued(UserInvitation::class, function ($mail) {
+            return $mail->hasTo('target-b@example.test');
+        });
+    }
+
+    public function test_invitation_email_renders_greplio_branding(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+
+        $invitation = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'email' => 'branding@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+
+        $mailable = new UserInvitation($invitation);
+        $mailable->assertSeeInHtml('Greplio');
+    }
+
+    public function test_invitation_email_does_not_contain_saasykit_branding(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+
+        $invitation = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'email' => 'no-saasy@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+
+        $mailable = new UserInvitation($invitation);
+        $mailable->assertDontSeeInHtml('SaaSykit');
+        $mailable->assertDontSeeInHtml('SaaSyKit');
+        $mailable->assertDontSeeInHtml('saasykit');
+    }
+
+    public function test_email_layout_uses_text_based_greplio_branding(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_INVITE_MEMBERS]);
+
+        $invitation = Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'email' => 'text-brand@example.test',
+            'status' => InvitationStatus::PENDING->value,
+            'role' => TenancyPermissionConstants::ROLE_USER,
+        ]);
+
+        $mailable = new UserInvitation($invitation);
+        $rendered = $mailable->render();
+
+        // Ensure no image logo reference (text-based branding)
+        $this->assertStringNotContainsString('logo-dark.png', $rendered);
+        $this->assertStringNotContainsString('logo-light.png', $rendered);
+        // Ensure Greplio text branding is present
+        $this->assertStringContainsString('Greplio', $rendered);
+    }
 }
