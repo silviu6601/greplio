@@ -8,6 +8,7 @@ use App\Constants\GreplioAlertType;
 use App\Constants\TenancyPermissionConstants;
 use App\Models\AlertNotificationDelivery;
 use App\Models\GreplioAlert;
+use App\Models\StaffWorkingSchedule;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
@@ -51,6 +52,11 @@ class AlertNotificationDispatcherService
         // Defense-in-depth: when a specific user is provided, verify they can
         // receive notifications for the alert's location (if location-scoped).
         if ($user !== null && ! $this->userCanReceiveAlert($user, $alert)) {
+            return [];
+        }
+
+        // Schedule enforcement: skip non-admin users outside their working hours
+        if ($user !== null && ! $this->userIsWithinNotificationSchedule($user, $alert)) {
             return [];
         }
 
@@ -248,5 +254,58 @@ class AlertNotificationDispatcherService
         }
 
         return $this->locationAccessService->canAccessLocation($user, $tenant, $effectiveLocationId);
+    }
+
+    /**
+     * Check whether the user is within their working schedule for this alert.
+     * Admins and all-location users bypass schedule checks.
+     * Staff without a schedule, or with a disabled schedule, are not restricted.
+     * Only applies to location-scoped alerts; tenant-wide alerts bypass schedule.
+     */
+    private function userIsWithinNotificationSchedule(User $user, GreplioAlert $alert): bool
+    {
+        $tenant = $alert->tenant;
+
+        if ($tenant === null || $user->is_blocked) {
+            return false;
+        }
+
+        // Admins and all-location users are not restricted by schedule
+        if (in_array(TenancyPermissionConstants::ROLE_ADMIN, $this->tenantPermissionService->getTenantUserRoles($tenant, $user), true)) {
+            return true;
+        }
+
+        if ($this->tenantPermissionService->tenantUserHasPermissionTo($tenant, $user, TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS)) {
+            return true;
+        }
+
+        // Only apply schedule to location-scoped alerts
+        $alert->loadMissing('location', 'reputationTask.location');
+
+        $alertLocationId = $alert->location_id;
+        $taskLocationId = $alert->reputationTask?->location_id;
+
+        $effectiveLocationId = $alertLocationId ?? $taskLocationId;
+
+        if ($effectiveLocationId === null) {
+            return true; // Tenant-wide alert — no schedule restriction
+        }
+
+        // Look up the user's schedule
+        $schedule = StaffWorkingSchedule::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        if ($schedule === null || ! $schedule->enabled) {
+            return true; // No schedule or disabled — no restriction
+        }
+
+        // Resolve timezone: schedule > alert location > app default
+        if ($schedule->timezone === null && $alert->location?->timezone !== null) {
+            $schedule->timezone = $alert->location->timezone;
+        }
+
+        return $schedule->isWithinWorkingHours(now());
     }
 }
