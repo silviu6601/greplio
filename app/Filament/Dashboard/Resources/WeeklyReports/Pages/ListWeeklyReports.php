@@ -18,6 +18,7 @@ use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Contracts\Support\Htmlable;
 
 class ListWeeklyReports extends ListRecords
 {
@@ -27,15 +28,15 @@ class ListWeeklyReports extends ListRecords
 
     protected static string $resource = WeeklyReportResource::class;
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Create and review leadership reports for location performance and reputation health.');
+        return $this->subheadingWithHelp(__('Create and review leadership reports for location performance and reputation health.'));
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
             Action::make('generateReport')
                 ->label(__('Generate HQ report'))
                 ->visible(fn (): bool => $this->canManageReports())

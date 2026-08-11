@@ -14,6 +14,7 @@ use Filament\Actions\CreateAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Contracts\Support\Htmlable;
 
 class ListLocations extends ListRecords
 {
@@ -23,15 +24,15 @@ class ListLocations extends ListRecords
 
     protected static string $resource = LocationResource::class;
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Manage the places Greplio monitors and their Google review links.');
+        return $this->subheadingWithHelp(__('Manage the places Greplio monitors and their Google review links.'));
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
             GreplioActionStyle::primary(
                 Action::make('addLocationFromGoogle')
                     ->label(__('Add Location'))

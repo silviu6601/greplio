@@ -10,7 +10,9 @@ use Filament\Facades\Filament;
 use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Text;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 
 class ListReviewReplyDrafts extends ListRecords
 {
@@ -20,13 +22,15 @@ class ListReviewReplyDrafts extends ListRecords
 
     protected static string $resource = ReviewReplyDraftResource::class;
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
         $actionableCount = $this->actionableCount();
 
-        return $actionableCount === 0
+        $text = $actionableCount === 0
             ? __('No suggested replies ready for review.')
             : __(':count suggested replies ready for review.', ['count' => $actionableCount]);
+
+        return new HtmlString(e($text).$this->getInlineHelpLink());
     }
 
     public function getTabs(): array
@@ -89,7 +93,7 @@ class ListReviewReplyDrafts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
             Action::make('googleBusinessProfileReadiness')
                 ->label(__('Google Publishing Readiness'))
                 ->modalHeading(__('Google publishing not connected'))

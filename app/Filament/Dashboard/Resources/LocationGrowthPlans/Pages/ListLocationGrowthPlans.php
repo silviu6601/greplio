@@ -12,6 +12,7 @@ use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Contracts\Support\Htmlable;
 
 class ListLocationGrowthPlans extends ListRecords
 {
@@ -21,15 +22,15 @@ class ListLocationGrowthPlans extends ListRecords
 
     protected static string $resource = LocationGrowthPlanResource::class;
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Turn review, profile, and SEO opportunities into a simple action plan.');
+        return $this->subheadingWithHelp(__('Turn review, profile, and SEO opportunities into a simple action plan.'));
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
             CreateAction::make()
                 ->label(__('Create Growth Plan')),
             Action::make('createDefaultPlans')

@@ -9,6 +9,7 @@ use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 
 class Users extends Page
 {
@@ -30,9 +31,9 @@ class Users extends Page
         return __('Users');
     }
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Manage people who can access this workspace.');
+        return $this->subheadingWithHelp(__('Manage people who can access this workspace.'));
     }
 
     public static function canAccess(): bool
@@ -49,7 +50,7 @@ class Users extends Page
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
         ];
     }
 }

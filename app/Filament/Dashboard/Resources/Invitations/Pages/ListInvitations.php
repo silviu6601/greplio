@@ -6,6 +6,7 @@ use App\Filament\Dashboard\Resources\Invitations\InvitationResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Contracts\Support\Htmlable;
 
 class ListInvitations extends ListRecords
 {
@@ -15,15 +16,15 @@ class ListInvitations extends ListRecords
 
     protected static string $resource = InvitationResource::class;
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Invite teammates and choose their workspace role.');
+        return $this->subheadingWithHelp(__('Invite teammates and choose their workspace role.'));
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
             CreateAction::make(),
         ];
     }

@@ -13,6 +13,7 @@ use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use UnitEnum;
@@ -41,9 +42,9 @@ class AdvancedMonitoring extends Page
         return __('Advanced Monitoring');
     }
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Check whether monitoring is working and what changed recently.');
+        return $this->subheadingWithHelp(__('Check whether monitoring is working and what changed recently.'));
     }
 
     /**
@@ -235,7 +236,7 @@ class AdvancedMonitoring extends Page
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
         ];
     }
 }

@@ -22,6 +22,8 @@ use Filament\Schemas\Components\RenderHook;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
 
 class ListReviewRequestCampaigns extends ListRecords
 {
@@ -34,7 +36,7 @@ class ListReviewRequestCampaigns extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
             CreateAction::make()
                 ->label(__('Create Campaign')),
             GreplioActionStyle::secondary(
@@ -71,7 +73,7 @@ class ListReviewRequestCampaigns extends ListRecords
         return __('Review Requests');
     }
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
         $lastSent = ReviewRequestCampaign::query()
             ->tap(fn ($query) => LocationScopedDashboardResource::scope($query))
@@ -82,13 +84,15 @@ class ListReviewRequestCampaigns extends ListRecords
         $subheading = __('Send review requests by email or SMS to customers who gave permission. Configure your sender, add consented leads, then preview and send.');
 
         if ($lastSent === null) {
-            return $subheading;
+            return new HtmlString(e($subheading).$this->getInlineHelpLink());
         }
 
-        return $subheading.' '.__('Last sent campaign: :name at :time', [
+        $text = $subheading.' '.__('Last sent campaign: :name at :time', [
             'name' => $lastSent->name,
             'time' => $lastSent->last_sent_at?->toDayDateTimeString(),
         ]);
+
+        return new HtmlString(e($text).$this->getInlineHelpLink());
     }
 
     public function content(Schema $schema): Schema
@@ -122,7 +126,6 @@ class ListReviewRequestCampaigns extends ListRecords
         $complianceReady = $readiness->checkComplianceOnly($tenant)['is_ready'];
 
         return [
-            $this->getHowItWorksHeaderAction(),
             [
                 'label' => __('Email sender'),
                 'status' => $emailReady ? __('Ready') : __('Not configured'),

@@ -9,6 +9,7 @@ use App\Filament\Dashboard\Widgets\ReviewOperationsOverviewWidget;
 use App\Filament\Dashboard\Widgets\TodaysPrioritiesWidget;
 use Filament\Widgets\Widget;
 use Filament\Widgets\WidgetConfiguration;
+use Illuminate\Contracts\Support\Htmlable;
 
 class Dashboard extends \Filament\Pages\Dashboard
 {
@@ -29,9 +30,9 @@ class Dashboard extends \Filament\Pages\Dashboard
         ];
     }
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.');
+        return $this->subheadingWithHelp(__('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.'));
     }
 
     public function getTitle(): string
@@ -42,7 +43,7 @@ class Dashboard extends \Filament\Pages\Dashboard
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
         ];
     }
 }

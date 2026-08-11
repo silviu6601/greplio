@@ -11,6 +11,7 @@ use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Contracts\Support\Htmlable;
 
 class ListLocationSeoEventPosts extends ListRecords
 {
@@ -25,15 +26,15 @@ class ListLocationSeoEventPosts extends ListRecords
         return __('Location SEO Event Posts');
     }
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Review local event-inspired Google post drafts. Greplio never publishes automatically.');
+        return $this->subheadingWithHelp(__('Review local event-inspired Google post drafts. Greplio never publishes automatically.'));
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
             Action::make('generateMissing')
                 ->label(__('Generate missing drafts'))
                 ->color('gray')
@@ -79,7 +80,6 @@ class ListLocationSeoEventPosts extends ListRecords
     protected function getHeaderWidgets(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
             EventPostSummary::class,
         ];
     }

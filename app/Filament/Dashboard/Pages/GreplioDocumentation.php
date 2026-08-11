@@ -7,6 +7,7 @@ use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use UnitEnum;
 
 class GreplioDocumentation extends Page
@@ -33,9 +34,9 @@ class GreplioDocumentation extends Page
         return __('How Greplio Works');
     }
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Plain-language guidance for using Greplio day to day.');
+        return $this->subheadingWithHelp(__('Plain-language guidance for using Greplio day to day.'));
     }
 
     /**
@@ -58,7 +59,7 @@ class GreplioDocumentation extends Page
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
         ];
     }
 }

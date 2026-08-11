@@ -10,6 +10,7 @@ use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Log;
 
 class ListLocationSeoSuggestions extends ListRecords
@@ -20,15 +21,14 @@ class ListLocationSeoSuggestions extends ListRecords
 
     protected static string $resource = LocationSeoSuggestionResource::class;
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Review suggested Google profile improvements. Confirm accuracy before publishing.');
+        return $this->subheadingWithHelp(__('Review suggested Google profile improvements. Confirm accuracy before publishing.'));
     }
 
     protected function getHeaderWidgets(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
             LocationSeoActionQueueSummary::class,
         ];
     }
@@ -36,7 +36,7 @@ class ListLocationSeoSuggestions extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
             Action::make('exportQualityAudit')
                 ->label(__('Export Quality Audit ZIP'))
                 ->icon('heroicon-o-arrow-down-tray')

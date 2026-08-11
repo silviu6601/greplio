@@ -6,6 +6,7 @@ use App\Filament\Dashboard\Resources\ReputationTasks\ReputationTaskResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Contracts\Support\Htmlable;
 
 class ListReputationTasks extends ListRecords
 {
@@ -15,15 +16,15 @@ class ListReputationTasks extends ListRecords
 
     protected static string $resource = ReputationTaskResource::class;
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Assign and track reputation, review, and Google profile tasks for your team.');
+        return $this->subheadingWithHelp(__('Assign and track reputation, review, and Google profile tasks for your team.'));
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
             CreateAction::make(),
         ];
     }

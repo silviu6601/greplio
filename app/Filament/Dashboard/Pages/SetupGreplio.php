@@ -8,6 +8,7 @@ use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use UnitEnum;
 
 class SetupGreplio extends Page
@@ -34,9 +35,9 @@ class SetupGreplio extends Page
         return __('Setup Greplio');
     }
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Follow the required and optional steps to start monitoring your first location.');
+        return $this->subheadingWithHelp(__('Follow the required and optional steps to start monitoring your first location.'));
     }
 
     /**
@@ -90,7 +91,7 @@ class SetupGreplio extends Page
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
         ];
     }
 }

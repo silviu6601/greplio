@@ -19,6 +19,7 @@ use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 
 class ListReviewReportabilityAnalyses extends ListRecords
 {
@@ -71,7 +72,7 @@ class ListReviewReportabilityAnalyses extends ListRecords
 
         $summary .= "\n".__('Greplio uses your Brand Voice approval threshold to decide which reviews appear in this reportability queue.');
 
-        return $summary;
+        return new HtmlString($summary.$this->getInlineHelpLink());
     }
 
     public function getDefaultActiveTab(): string
@@ -101,7 +102,7 @@ class ListReviewReportabilityAnalyses extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
             Action::make('refreshGooglePolicyCache')
                 ->label(__('Refresh Google policy cache'))
                 ->icon('heroicon-o-arrow-path')

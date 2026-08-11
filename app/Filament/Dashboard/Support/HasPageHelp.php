@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Support;
 
 use Filament\Actions\Action;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 
 trait HasPageHelp
@@ -34,7 +35,46 @@ trait HasPageHelp
     }
 
     /**
-     * Override to return the page key. The trait provides a default based on getPageHelpKey().
+     * Return a hidden copy of the "How it works?" action for registration only.
+     * Use this in getHeaderActions() when inline help link is rendered via subheading.
+     * The hidden action registers the modal so wire:click="mountAction('howItWorks')" works.
+     */
+    protected function getHowItWorksHiddenAction(): Action
+    {
+        return $this->howItWorksAction()->hidden();
+    }
+
+    /**
+     * Return an inline HTML link that opens the "How it works?" modal.
+     * Append this to getSubheading() for inline-after-subtitle placement.
+     */
+    public function getInlineHelpLink(): Htmlable
+    {
+        $label = e(__('How it works?'));
+
+        return new HtmlString(
+            " <a href=\"#\" wire:click.prevent=\"mountAction('howItWorks')\"".
+            ' class="hover:underline cursor-pointer"'.
+            ' style="color: inherit; text-decoration-style: dotted; text-underline-offset: 4px;"'.
+            '>'.$label.'</a>'
+        );
+    }
+
+    /**
+     * Convenience: wrap a plain-text subheading with the inline help link appended.
+     * Returns null when text is null, an Htmlable otherwise.
+     */
+    public function subheadingWithHelp(?string $text): string|Htmlable|null
+    {
+        if ($text === null) {
+            return null;
+        }
+
+        return new HtmlString(e($text).$this->getInlineHelpLink());
+    }
+
+    /**
+     * Override to return the page key.
      */
     protected function howItWorksContent(): string
     {

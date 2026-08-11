@@ -6,6 +6,7 @@ use App\Filament\Dashboard\Resources\BrandVoiceSettings\BrandVoiceSettingResourc
 use App\Filament\Dashboard\Support\HasPageHelp;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Contracts\Support\Htmlable;
 
 class ListBrandVoiceSettings extends ListRecords
 {
@@ -20,15 +21,15 @@ class ListBrandVoiceSettings extends ListRecords
         return __('Brand Voice');
     }
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Tell Greplio what kind of business this is, how replies should sound, and when AI draft replies are allowed.');
+        return $this->subheadingWithHelp(__('Tell Greplio what kind of business this is, how replies should sound, and when AI draft replies are allowed.'));
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
             CreateAction::make()
                 ->label(__('New Brand Voice')),
         ];

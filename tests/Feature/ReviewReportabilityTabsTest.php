@@ -41,7 +41,15 @@ class ReviewReportabilityTabsTest extends FeatureTest
         $source = file_get_contents((new ReflectionClass(ListReviewReportabilityAnalyses::class))->getFileName());
 
         $this->assertStringContainsString('getHeaderActions', $source);
-        $this->assertStringContainsString('getHowItWorksHeaderAction', $this->extractMethod($source, 'getHeaderActions'));
+        $this->assertStringContainsString('getHowItWorksHiddenAction', $this->extractMethod($source, 'getHeaderActions'));
+    }
+
+    public function test_reportability_page_has_inline_help_in_subheading(): void
+    {
+        $source = file_get_contents((new ReflectionClass(ListReviewReportabilityAnalyses::class))->getFileName());
+
+        $subheading = $this->extractMethod($source, 'getSubheading');
+        $this->assertStringContainsString('getInlineHelpLink', $subheading);
     }
 
     public function test_no_help_action_in_any_dashboard_tabs(): void
@@ -61,7 +69,7 @@ class ReviewReportabilityTabsTest extends FeatureTest
             }
 
             $methodBody = $this->extractMethod($content, 'getTabs');
-            if (str_contains($methodBody, 'getHowItWorksHeaderAction')) {
+            if (str_contains($methodBody, 'getHowItWorksHeaderAction') || str_contains($methodBody, 'getHowItWorksHiddenAction') || str_contains($methodBody, 'howItWorksAction') || str_contains($methodBody, 'getInlineHelpLink')) {
                 $badFiles[] = $file->getPathname();
             }
         }

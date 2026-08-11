@@ -6,6 +6,7 @@ use App\Filament\Dashboard\Resources\AlertNotificationPreferences\AlertNotificat
 use App\Filament\Dashboard\Support\HasPageHelp;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Contracts\Support\Htmlable;
 
 class ListAlertNotificationPreferences extends ListRecords
 {
@@ -15,15 +16,15 @@ class ListAlertNotificationPreferences extends ListRecords
 
     protected static string $resource = AlertNotificationPreferenceResource::class;
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Choose where Greplio sends alerts, reminders, and reports.');
+        return $this->subheadingWithHelp(__('Choose where Greplio sends alerts, reminders, and reports.'));
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
             CreateAction::make(),
         ];
     }

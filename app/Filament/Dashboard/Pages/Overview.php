@@ -23,6 +23,7 @@ use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
@@ -54,9 +55,9 @@ class Overview extends Page
         $this->date_until ??= now()->endOfMonth()->toDateString();
     }
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.');
+        return $this->subheadingWithHelp(__('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.'));
     }
 
     public function getTitle(): string
@@ -621,7 +622,7 @@ class Overview extends Page
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
         ];
     }
 }

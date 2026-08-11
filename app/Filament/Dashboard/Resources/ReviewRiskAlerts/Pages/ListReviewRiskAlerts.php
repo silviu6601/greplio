@@ -9,7 +9,9 @@ use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRiskAlert;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 
 class ListReviewRiskAlerts extends ListRecords
 {
@@ -19,7 +21,7 @@ class ListReviewRiskAlerts extends ListRecords
 
     protected static string $resource = ReviewRiskAlertResource::class;
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
         $query = ReviewRiskAlert::query()
             ->where('status', ReviewRiskAlertStatus::OPEN)
@@ -31,7 +33,9 @@ class ListReviewRiskAlerts extends ListRecords
 
         $summary = "{$criticalCount} critical \u{00b7} {$highCount} high \u{00b7} {$openCount} open";
 
-        return __('Prioritize reviews that may need manager attention, service recovery, or compliance review. Showing one row per review, ranked by biggest risk.');
+        $text = __('Prioritize reviews that may need manager attention, service recovery, or compliance review. Showing one row per review, ranked by biggest risk.');
+
+        return new HtmlString(e($text).$this->getInlineHelpLink());
     }
 
     public function getHeading(): string
@@ -42,6 +46,6 @@ class ListReviewRiskAlerts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(), ];
+            $this->getHowItWorksHiddenAction(), ];
     }
 }

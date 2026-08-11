@@ -7,6 +7,7 @@ use App\Filament\Dashboard\Resources\Orders\OrderResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListOrders extends ListRecords
@@ -17,15 +18,15 @@ class ListOrders extends ListRecords
 
     protected static string $resource = OrderResource::class;
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('View purchases and billing orders for this workspace.');
+        return $this->subheadingWithHelp(__('View purchases and billing orders for this workspace.'));
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
 
         ];
     }

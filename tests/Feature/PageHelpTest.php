@@ -131,4 +131,120 @@ class PageHelpTest extends FeatureTest
             $this->assertStringNotContainsString($pattern, $source);
         }
     }
+
+    public function test_dashboard_has_inline_help_in_subheading(): void
+    {
+        $source = file_get_contents(app_path('Filament/Dashboard/Pages/Dashboard.php'));
+        $this->assertStringContainsString('subheadingWithHelp', $source);
+        $this->assertStringNotContainsString('getHowItWorksHeaderAction()', $source);
+    }
+
+    public function test_seo_event_posts_has_inline_help_in_subheading(): void
+    {
+        $source = file_get_contents(app_path('Filament/Dashboard/Resources/LocationSeoEventPosts/Pages/ListLocationSeoEventPosts.php'));
+        $this->assertStringContainsString('subheadingWithHelp', $source);
+        $this->assertStringNotContainsString('getHowItWorksHeaderAction', $source);
+    }
+
+    public function test_seo_suggestions_has_inline_help_in_subheading(): void
+    {
+        $source = file_get_contents(app_path('Filament/Dashboard/Resources/LocationSeoSuggestions/Pages/ListLocationSeoSuggestions.php'));
+        $this->assertStringContainsString('subheadingWithHelp', $source);
+        $this->assertStringNotContainsString('getHowItWorksHeaderAction', $source);
+    }
+
+    public function test_growth_plans_has_inline_help_in_subheading(): void
+    {
+        $source = file_get_contents(app_path('Filament/Dashboard/Resources/LocationGrowthPlans/Pages/ListLocationGrowthPlans.php'));
+        $this->assertStringContainsString('subheadingWithHelp', $source);
+        $this->assertStringNotContainsString('getHowItWorksHeaderAction', $source);
+    }
+
+    public function test_all_help_pages_use_hidden_action(): void
+    {
+        $pages = [
+            'Dashboard' => app_path('Filament/Dashboard/Pages/Dashboard.php'),
+            'Overview' => app_path('Filament/Dashboard/Pages/Overview.php'),
+            'SetupGreplio' => app_path('Filament/Dashboard/Pages/SetupGreplio.php'),
+            'Users' => app_path('Filament/Dashboard/Pages/Users.php'),
+            'AdvancedMonitoring' => app_path('Filament/Dashboard/Pages/AdvancedMonitoring.php'),
+            'GreplioDocumentation' => app_path('Filament/Dashboard/Pages/GreplioDocumentation.php'),
+            'ListLocations' => app_path('Filament/Dashboard/Resources/Locations/Pages/ListLocations.php'),
+            'ListReviewReplyDrafts' => app_path('Filament/Dashboard/Resources/ReviewReplyDrafts/Pages/ListReviewReplyDrafts.php'),
+            'ListReviewReportabilityAnalyses' => app_path('Filament/Dashboard/Resources/ReviewReportabilityAnalyses/Pages/ListReviewReportabilityAnalyses.php'),
+            'ListReviewRiskAlerts' => app_path('Filament/Dashboard/Resources/ReviewRiskAlerts/Pages/ListReviewRiskAlerts.php'),
+            'ListGreplioAlerts' => app_path('Filament/Dashboard/Resources/GreplioAlerts/Pages/ListGreplioAlerts.php'),
+            'ListReputationTasks' => app_path('Filament/Dashboard/Resources/ReputationTasks/Pages/ListReputationTasks.php'),
+            'ListAlertNotificationDeliveries' => app_path('Filament/Dashboard/Resources/AlertNotificationDeliveries/Pages/ListAlertNotificationDeliveries.php'),
+            'ListAlertNotificationPreferences' => app_path('Filament/Dashboard/Resources/AlertNotificationPreferences/Pages/ListAlertNotificationPreferences.php'),
+            'ListBrandVoiceSettings' => app_path('Filament/Dashboard/Resources/BrandVoiceSettings/Pages/ListBrandVoiceSettings.php'),
+            'ListInvitations' => app_path('Filament/Dashboard/Resources/Invitations/Pages/ListInvitations.php'),
+            'ListReviewRequestAssets' => app_path('Filament/Dashboard/Resources/ReviewRequestAssets/Pages/ListReviewRequestAssets.php'),
+            'ListReviewRequestCampaigns' => app_path('Filament/Dashboard/Resources/ReviewRequestCampaigns/Pages/ListReviewRequestCampaigns.php'),
+            'ListTransactions' => app_path('Filament/Dashboard/Resources/Transactions/Pages/ListTransactions.php'),
+            'ListSubscriptions' => app_path('Filament/Dashboard/Resources/Subscriptions/Pages/ListSubscriptions.php'),
+            'ListWeeklyReports' => app_path('Filament/Dashboard/Resources/WeeklyReports/Pages/ListWeeklyReports.php'),
+            'ListOrders' => app_path('Filament/Dashboard/Resources/Orders/Pages/ListOrders.php'),
+            'ListLocationGrowthPlans' => app_path('Filament/Dashboard/Resources/LocationGrowthPlans/Pages/ListLocationGrowthPlans.php'),
+            'ListLocationSeoEventPosts' => app_path('Filament/Dashboard/Resources/LocationSeoEventPosts/Pages/ListLocationSeoEventPosts.php'),
+            'ListLocationSeoSuggestions' => app_path('Filament/Dashboard/Resources/LocationSeoSuggestions/Pages/ListLocationSeoSuggestions.php'),
+        ];
+
+        foreach ($pages as $name => $filePath) {
+            $source = file_get_contents($filePath);
+            $this->assertStringContainsString(
+                'getHowItWorksHiddenAction',
+                $source,
+                "{$name} must use getHowItWorksHiddenAction in getHeaderActions"
+            );
+            // Must not use the visible version
+            $headerActions = $this->extractMethod($source, 'getHeaderActions');
+            $this->assertStringNotContainsString(
+                'getHowItWorksHeaderAction',
+                $headerActions,
+                "{$name} must not use getHowItWorksHeaderAction in getHeaderActions"
+            );
+        }
+    }
+
+    public function test_no_help_action_in_get_header_widgets(): void
+    {
+        $pages = [
+            app_path('Filament/Dashboard/Resources/LocationSeoEventPosts/Pages/ListLocationSeoEventPosts.php'),
+            app_path('Filament/Dashboard/Resources/LocationSeoSuggestions/Pages/ListLocationSeoSuggestions.php'),
+        ];
+
+        foreach ($pages as $filePath) {
+            $source = file_get_contents($filePath);
+            if (str_contains($source, 'function getHeaderWidgets')) {
+                $method = $this->extractMethod($source, 'getHeaderWidgets');
+                $this->assertStringNotContainsString('getHowItWorks', $method);
+                $this->assertStringNotContainsString('howItWorksAction', $method);
+            }
+        }
+    }
+
+    private function extractMethod(string $source, string $methodName): string
+    {
+        if (preg_match('/function\s+'.$methodName.'\s*\([^)]*\)[^{]*\{/s', $source, $matches, PREG_OFFSET_CAPTURE)) {
+            $start = $matches[0][1] + strlen($matches[0][0]);
+            $depth = 1;
+            $pos = $start;
+            $len = strlen($source);
+
+            while ($depth > 0 && $pos < $len) {
+                if ($source[$pos] === '{') {
+                    $depth++;
+                }
+                if ($source[$pos] === '}') {
+                    $depth--;
+                }
+                $pos++;
+            }
+
+            return substr($source, $start, $pos - $start - 1);
+        }
+
+        return '';
+    }
 }

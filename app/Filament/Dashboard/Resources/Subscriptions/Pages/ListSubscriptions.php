@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\Subscriptions\Pages;
 use App\Filament\Dashboard\Resources\Subscriptions\SubscriptionResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Contracts\Support\Htmlable;
 
 class ListSubscriptions extends ListRecords
 {
@@ -14,15 +15,15 @@ class ListSubscriptions extends ListRecords
 
     protected static string $resource = SubscriptionResource::class;
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|Htmlable|null
     {
-        return __('Manage the active plan that controls your monitored location limit.');
+        return $this->subheadingWithHelp(__('Manage the active plan that controls your monitored location limit.'));
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            $this->getHowItWorksHeaderAction(),
+            $this->getHowItWorksHiddenAction(),
 
         ];
     }
