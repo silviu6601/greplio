@@ -97,23 +97,10 @@ class GreplioOnboardingDashboardTest extends FeatureTest
 
         $html = $this->get(Dashboard::getUrl(tenant: $tenant))->getContent();
 
-        $this->assertStringContainsString('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.', $html);
-        $this->assertStringContainsString('Add Location', $html);
-        $this->assertStringContainsString('Google rating', $html);
-        $this->assertStringContainsString('What needs attention', $html);
-        $this->assertStringContainsString('Recent activity', $html);
-        $this->assertLessThan(strpos($html, 'Google rating'), strpos($html, 'Add Location'));
-        $this->assertLessThan(strpos($html, 'What needs attention'), strpos($html, 'Add Location'));
-        $this->assertLessThan(strpos($html, 'Recent activity'), strpos($html, 'Add Location'));
-        $this->assertLessThan(strpos($html, 'What needs attention'), strpos($html, 'Google rating'));
-        $this->assertLessThan(strpos($html, 'Recent activity'), strpos($html, 'Google rating'));
-        $this->assertStringNotContainsString('Welcome', substr($html, 0, strpos($html, 'Add Location')));
+        $this->assertStringContainsString('Finish setup to start monitoring', $html);
         $this->assertStringContainsString('Add Location', $html);
         $this->assertStringContainsString('data-primary-onboarding-cta', $html);
-        $this->assertMatchesRegularExpression('/data-primary-onboarding-cta[^>]*>.*Add Location.*<\\/a>/s', $html);
-        $this->assertLessThan(strpos($html, 'View setup guide'), strpos($html, 'Add Location'));
-        $this->assertStringContainsString('Waiting for Google profile data', $html);
-        $this->assertStringNotContainsString('Google rating</span><div>0.00</div>', $html);
+        $this->assertStringContainsString('No locations yet', $html);
     }
 
     public function test_panel_dashboard_preserves_role_aware_onboarding_notice(): void

@@ -3,10 +3,8 @@
 namespace App\Filament\Dashboard\Pages;
 
 use App\Filament\Dashboard\Support\HasPageHelp;
-use App\Filament\Dashboard\Widgets\GreplioAttentionWidget;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
-use App\Filament\Dashboard\Widgets\ReviewOperationsOverviewWidget;
-use App\Filament\Dashboard\Widgets\TodaysPrioritiesWidget;
+use App\Filament\Dashboard\Widgets\LocationPerformanceTableWidget;
 use App\Services\Greplio\Onboarding\GreplioOnboardingChecklistService;
 use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
@@ -24,12 +22,35 @@ class Dashboard extends \Filament\Pages\Dashboard
      */
     public function getWidgets(): array
     {
-        return [
-            GreplioGettingStartedWidget::class,
-            ReviewOperationsOverviewWidget::class,
-            GreplioAttentionWidget::class,
-            TodaysPrioritiesWidget::class,
-        ];
+        $widgets = [LocationPerformanceTableWidget::class];
+
+        if (! $this->isSetupComplete()) {
+            array_unshift($widgets, GreplioGettingStartedWidget::class);
+        }
+
+        return $widgets;
+    }
+
+    private function isSetupComplete(): bool
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        if ($tenant === null || $user === null) {
+            return false;
+        }
+
+        $service = app(GreplioOnboardingChecklistService::class);
+
+        if (! $service->canViewChecklist($tenant, $user)) {
+            return true; // Non-owner users don't see setup; treat as complete for display purposes
+        }
+
+        $items = $service->checklistForTenant($tenant, $user);
+        $total = count($items);
+        $completed = collect($items)->where('completed', true)->count();
+
+        return $total > 0 && $completed === $total;
     }
 
     public function getSubheading(): string|Htmlable|null
@@ -58,7 +79,7 @@ class Dashboard extends \Filament\Pages\Dashboard
         $complete = $total > 0 && $completed === $total;
 
         if ($complete) {
-            return __('Monitoring is active. Review urgent risks, pending replies, staff tasks, and growth opportunities.');
+            return __('Location performance at a glance. Use the period selector to see growth and changes.');
         }
 
         return __('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.');
