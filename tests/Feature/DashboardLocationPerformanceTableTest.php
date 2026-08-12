@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard as DashboardPage;
+use App\Filament\Dashboard\Pages\Overview;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Widgets\LocationPerformanceTableWidget;
 use App\Models\BrandVoiceSetting;
 use App\Models\BusinessProfileSnapshot;
@@ -11,9 +13,14 @@ use App\Models\ExternalLocationIdentity;
 use App\Models\IndustryOnboardingSetting;
 use App\Models\Invitation;
 use App\Models\Location;
+use App\Models\LocationSeoSuggestion;
 use App\Models\LocationUserAssignment;
+use App\Models\Review;
+use App\Models\ReviewReplyDraft;
+use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewRequestAsset;
 use App\Models\ReviewRequestSendingSetting;
+use App\Models\ReviewRiskAlert;
 use App\Services\Greplio\LocationPerformanceTableService;
 use App\Services\TenantPermissionService;
 use Carbon\CarbonImmutable;
@@ -22,7 +29,7 @@ use Livewire\Livewire;
 
 class DashboardLocationPerformanceTableTest extends FeatureTest
 {
-    public function test_table_renders_empty_when_no_locations(): void
+    public function test_matrix_renders_empty_when_no_locations(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
@@ -34,34 +41,102 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('No locations yet', $html);
     }
 
-    public function test_table_shows_all_locations_row(): void
+    public function test_legacy_period_selector_and_horizontal_scroll_wrapper_are_removed(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
         app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
-        $loc = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Test Cafe']);
-        BusinessProfileSnapshot::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $loc->id,
-            'rating' => 4.50,
-            'review_count' => 100,
-            'rating_distribution' => [1 => 5, 2 => 3, 3 => 10, 4 => 32, 5 => 50],
-            'synced_at' => now(),
-        ]);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
         $this->actingAsDashboardUser($user, $tenant);
 
         $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
 
-        $this->assertStringContainsString('All locations', $html);
-        $this->assertStringContainsString('Test Cafe', $html);
-        $this->assertStringContainsString('4.50', $html);
+        $this->assertStringContainsString('data-greplio-period-matrix-table', $html);
+        $this->assertStringNotContainsString('overflow-x-auto', $html);
+        $this->assertStringNotContainsString('Period:', $html);
     }
 
-    public function test_table_shows_period_selector(): void
+    public function test_all_locations_card_appears_before_location_card(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
         app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Zulu Cafe']);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+
+        $this->assertLessThan(
+            strpos($html, 'Zulu Cafe'),
+            strpos($html, 'All locations'),
+        );
+    }
+
+    public function test_admin_sees_all_tenant_location_cards(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'First Location']);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Second Location']);
+        $this->createSnapshot($tenant, $locOne);
+        $this->createSnapshot($tenant, $locTwo);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+
+        $this->assertStringContainsString('First Location', $html);
+        $this->assertStringContainsString('Second Location', $html);
+    }
+
+    public function test_staff_user_sees_only_assigned_location_cards(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS]);
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Visible Loc']);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Hidden Loc']);
+        $this->createSnapshot($tenant, $locOne);
+
+        LocationUserAssignment::create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'location_id' => $locOne->id,
+        ]);
+
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+
+        $this->assertStringContainsString('Visible Loc', $html);
+        $this->assertStringNotContainsString('Hidden Loc', $html);
+    }
+
+    public function test_cross_tenant_location_cards_are_hidden(): void
+    {
+        $tenant = $this->createTenant();
+        $otherTenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Tenant One Cafe']);
+        Location::factory()->create(['tenant_id' => $otherTenant->id, 'name' => 'Tenant Two Cafe']);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+
+        $this->assertStringContainsString('Tenant One Cafe', $html);
+        $this->assertStringNotContainsString('Tenant Two Cafe', $html);
+    }
+
+    public function test_all_five_period_columns_render(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
         $this->actingAsDashboardUser($user, $tenant);
 
         $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
@@ -73,88 +148,257 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('12 months', $html);
     }
 
-    public function test_period_change_updates_data(): void
+    public function test_required_metric_rows_render(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
         app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
         $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
-        BusinessProfileSnapshot::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $loc->id,
-            'rating' => 4.00,
-            'review_count' => 50,
-            'rating_distribution' => [5 => 50],
-            'synced_at' => now(),
-        ]);
+        $this->createSnapshot($tenant, $loc);
         $this->actingAsDashboardUser($user, $tenant);
 
-        Livewire::test(LocationPerformanceTableWidget::class)
-            ->assertSet('period', '7d')
-            ->call('changePeriod', '1d')
-            ->assertSet('period', '1d');
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+        $matrix = $this->firstMatrixHtml($html);
+
+        foreach ([
+            'Rating change',
+            'Rating change %',
+            'Reviews gained',
+            'Review growth %',
+            '1★ reviews',
+            '2★ reviews',
+            '3★ reviews',
+            '4★ reviews',
+            '5★ reviews',
+            'QR scans',
+            'Review invitations sent',
+            'Failed invitations',
+            'Reported 1★ reviews',
+            'Posts posted',
+        ] as $label) {
+            $this->assertStringContainsString($label, $matrix);
+        }
     }
 
-    public function test_all_locations_rollup_has_no_open_link(): void
+    public function test_unavailable_rows_show_em_dash_for_all_periods(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
         app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
         $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
-        BusinessProfileSnapshot::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $loc->id,
-            'rating' => 4.00,
-            'review_count' => 10,
-            'rating_distribution' => [5 => 10],
-            'synced_at' => now(),
-        ]);
+        $this->createSnapshot($tenant, $loc);
         $this->actingAsDashboardUser($user, $tenant);
 
         $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+        $matrix = $this->firstMatrixHtml($html);
 
-        // All locations row should appear, and location rows should have Open links
-        $this->assertStringContainsString('All locations', $html);
+        foreach (['QR scans', 'Review invitations sent', 'Failed invitations', 'Posts posted'] as $label) {
+            $this->assertRowShowsDashForAllPeriods($matrix, $label);
+        }
     }
 
-    public function test_staff_user_sees_only_assigned_locations(): void
+    public function test_current_snapshot_header_shows_rating_and_total_reviews(): void
     {
         $tenant = $this->createTenant();
-        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS]);
-        $loc1 = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Visible Loc']);
-        Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Hidden Loc']);
-        BusinessProfileSnapshot::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $loc1->id,
-            'rating' => 4.00,
-            'review_count' => 10,
-            'rating_distribution' => [5 => 10],
-            'synced_at' => now(),
-        ]);
-
-        // Assign user to loc1 only
-        LocationUserAssignment::create([
-            'tenant_id' => $tenant->id,
-            'user_id' => $user->id,
-            'location_id' => $loc1->id,
-        ]);
-
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc, ['rating' => 4.50, 'review_count' => 100]);
         $this->actingAsDashboardUser($user, $tenant);
 
         $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
 
-        $this->assertStringContainsString('Visible Loc', $html);
-        $this->assertStringNotContainsString('Hidden Loc', $html);
+        $this->assertStringContainsString('4.50', $html);
+        $this->assertStringContainsString('100', $html);
     }
 
-    public function test_setup_complete_dash_does_not_show_full_setup_path(): void
+    public function test_rating_change_and_percent_rows_use_snapshot_data(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc, [
+            'rating' => 4.50,
+            'review_count' => 110,
+            'synced_at' => now(),
+        ]);
+        $this->createSnapshot($tenant, $loc, [
+            'rating' => 4.00,
+            'review_count' => 100,
+            'synced_at' => now()->subDays(8),
+        ]);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+
+        $this->assertStringContainsString('+0.50', $html);
+        $this->assertStringContainsString('+12.5%', $html);
+    }
+
+    public function test_reviews_gained_and_growth_percent_rows_use_review_data(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc, [
+            'rating' => 4.00,
+            'review_count' => 100,
+            'synced_at' => now()->subDays(8),
+        ]);
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+            'rating' => 5,
+            'created_at' => now()->subDays(2),
+            'reviewed_at' => now()->subDays(2),
+        ]);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+
+        $this->assertStringContainsString('+1', $html);
+        $this->assertStringContainsString('+1.0%', $html);
+    }
+
+    public function test_star_rows_show_period_review_counts(): void
+    {
+        $tenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+
+        foreach ([1, 2, 3, 4, 5] as $rating) {
+            Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'rating' => $rating,
+                'created_at' => now()->subDays(2),
+                'reviewed_at' => now()->subDays(2),
+            ]);
+        }
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+        $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+
+        $this->assertSame([1 => 1, 2 => 1, 3 => 1, 4 => 1, 5 => 1], $locationCard['metrics']['7d']['star_counts']);
+    }
+
+    public function test_all_locations_rollup_sums_period_counts(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne, ['review_count' => 10]);
+        $this->createSnapshot($tenant, $locTwo, ['review_count' => 20]);
+
+        $locOneReview = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'rating' => 5,
+            'created_at' => now()->subDays(2),
+        ]);
+        $locTwoReview = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locTwo->id,
+            'rating' => 1,
+            'created_at' => now()->subDays(2),
+        ]);
+
+        ReviewReportabilityAnalysis::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'review_id' => $locOneReview,
+            'manually_reported_at' => now()->subDay(),
+        ]);
+        ReviewReportabilityAnalysis::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locTwo->id,
+            'review_id' => $locTwoReview,
+            'manually_reported_at' => now()->subDay(),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(2, $rollup['metrics']['7d']['reviews_gained']);
+        $this->assertSame([1 => 1, 2 => 0, 3 => 0, 4 => 0, 5 => 1], $rollup['metrics']['7d']['star_counts']);
+        $this->assertSame(2, $rollup['metrics']['7d']['reported_1star']);
+    }
+
+    public function test_all_locations_rating_is_weighted_by_snapshot_review_count(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne, ['rating' => 5.00, 'review_count' => 1]);
+        $this->createSnapshot($tenant, $locTwo, ['rating' => 4.00, 'review_count' => 3]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(4.25, $rollup['current_rating']);
+    }
+
+    public function test_current_state_counts_stay_out_of_period_matrix(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        ReviewRiskAlert::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
+        Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id, 'is_answered' => false]);
+        ReviewReplyDraft::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
+        LocationSeoSuggestion::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+        $matrix = $this->firstMatrixHtml($html);
+
+        $this->assertStringNotContainsString('Open risks', $matrix);
+        $this->assertStringNotContainsString('Unanswered', $matrix);
+        $this->assertStringNotContainsString('Pending drafts', $matrix);
+        $this->assertStringNotContainsString('SEO/Event drafts', $matrix);
+    }
+
+    public function test_open_links_use_tenant_and_location_uuid(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+        $expectedUrl = LocationResource::getUrl('view', ['record' => $loc->uuid], tenant: $tenant);
+
+        $this->assertStringContainsString($expectedUrl, $html);
+        $this->assertStringNotContainsString('/dashboard/2/', $html);
+    }
+
+    public function test_all_locations_open_link_uses_overview_route(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+
+        $this->assertStringContainsString(Overview::getUrl(tenant: $tenant), $html);
+    }
+
+    public function test_complete_setup_hides_full_setup_path(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
         app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
         $this->actingAsDashboardUser($user, $tenant);
 
-        // Seed complete setup
         $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
         ExternalLocationIdentity::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
         IndustryOnboardingSetting::factory()->create(['tenant_id' => $tenant->id]);
@@ -167,10 +411,10 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
 
         $this->assertStringNotContainsString('Setup path', $html);
         $this->assertStringNotContainsString('Setup progress', $html);
-        $this->assertStringContainsString('Location performance', $html);
+        $this->assertStringContainsString('Compare 1 day, 7 days, 3 months, 6 months, and 12 months.', $html);
     }
 
-    public function test_incomplete_setup_shows_setup_card(): void
+    public function test_incomplete_setup_shows_compact_guidance(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
@@ -183,79 +427,16 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('No locations yet', $html);
     }
 
-    public function test_ratings_rendered_with_two_decimals(): void
-    {
-        $tenant = $this->createTenant();
-        $user = $this->createUser($tenant);
-        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
-        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
-        BusinessProfileSnapshot::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $loc->id,
-            'rating' => 4.87,
-            'review_count' => 1,
-            'rating_distribution' => [5 => 1],
-            'synced_at' => now(),
-        ]);
-        $this->actingAsDashboardUser($user, $tenant);
-
-        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
-
-        $this->assertStringContainsString('4.87', $html);
-    }
-
-    public function test_no_hardcoded_dashboard_2_links(): void
-    {
-        $tenant = $this->createTenant();
-        $user = $this->createUser($tenant);
-        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
-        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
-        BusinessProfileSnapshot::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $loc->id,
-            'rating' => 4.00,
-            'review_count' => 10,
-            'rating_distribution' => [5 => 10],
-            'synced_at' => now(),
-        ]);
-        $this->actingAsDashboardUser($user, $tenant);
-
-        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
-
-        $this->assertStringNotContainsString('/dashboard/2/', $html);
-    }
-
-    public function test_open_links_use_tenant_uuid(): void
-    {
-        $tenant = $this->createTenant();
-        $user = $this->createUser($tenant);
-        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
-        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
-        BusinessProfileSnapshot::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $loc->id,
-            'rating' => 4.00,
-            'review_count' => 10,
-            'rating_distribution' => [5 => 10],
-            'synced_at' => now(),
-        ]);
-        $this->actingAsDashboardUser($user, $tenant);
-
-        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
-
-        $this->assertStringContainsString('Open', $html);
-    }
-
     public function test_resolve_period_start_maps_correctly(): void
     {
         $now = CarbonImmutable::parse('2026-08-12 12:00:00');
-        $svc = new LocationPerformanceTableService;
+        $service = new LocationPerformanceTableService;
 
-        $this->assertSame('2026-08-11 00:00:00', $svc->resolvePeriodStart($now, '1d')->toDateTimeString());
-        $this->assertSame('2026-08-05 00:00:00', $svc->resolvePeriodStart($now, '7d')->toDateTimeString());
-        $this->assertSame('2026-05-12 00:00:00', $svc->resolvePeriodStart($now, '3m')->toDateTimeString());
-        $this->assertSame('2026-02-12 00:00:00', $svc->resolvePeriodStart($now, '6m')->toDateTimeString());
-        $this->assertSame('2025-08-12 00:00:00', $svc->resolvePeriodStart($now, '12m')->toDateTimeString());
+        $this->assertSame('2026-08-11 00:00:00', $service->resolvePeriodStart($now, '1d')->toDateTimeString());
+        $this->assertSame('2026-08-05 00:00:00', $service->resolvePeriodStart($now, '7d')->toDateTimeString());
+        $this->assertSame('2026-05-12 00:00:00', $service->resolvePeriodStart($now, '3m')->toDateTimeString());
+        $this->assertSame('2026-02-12 00:00:00', $service->resolvePeriodStart($now, '6m')->toDateTimeString());
+        $this->assertSame('2025-08-12 00:00:00', $service->resolvePeriodStart($now, '12m')->toDateTimeString());
     }
 
     private function actingAsDashboardUser($user, $tenant): void
@@ -263,5 +444,36 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($tenant);
+    }
+
+    private function createSnapshot($tenant, Location $location, array $overrides = []): BusinessProfileSnapshot
+    {
+        return BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'rating' => 4.50,
+            'review_count' => 100,
+            'rating_distribution' => [1 => 0, 2 => 0, 3 => 10, 4 => 40, 5 => 50],
+            'synced_at' => now(),
+            ...$overrides,
+        ]);
+    }
+
+    private function firstMatrixHtml(string $html): string
+    {
+        preg_match('/<table[^>]*data-greplio-period-matrix-table[^>]*>(.*?)<\/table>/s', $html, $matches);
+
+        return $matches[1] ?? '';
+    }
+
+    private function assertRowShowsDashForAllPeriods(string $matrix, string $label): void
+    {
+        $position = strpos($matrix, $label);
+
+        $this->assertNotFalse($position, "Missing matrix row: {$label}");
+
+        $row = substr($matrix, $position, strpos($matrix, '</tr>', $position) - $position);
+
+        $this->assertSame(5, substr_count($row, '—'), "Expected five unavailable cells in row: {$label}");
     }
 }

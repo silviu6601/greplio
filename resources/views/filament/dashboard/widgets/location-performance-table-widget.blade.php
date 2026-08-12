@@ -1,123 +1,142 @@
 @php
     $data = $this->tableData();
-    $rows = $data['rows'] ?? [];
-    $hasRows = count($rows) > 0;
+    $cards = $data['cards'] ?? [];
+    $statusLine = $data['status_line'] ?? '';
+    $periods = $this->periodColumns();
+    $tenant = \Filament\Facades\Filament::getTenant();
 @endphp
 
 <x-filament-widgets::widget>
-    <x-filament::section>
-        <div class="space-y-4">
-            {{-- Period selector --}}
-            <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('Period') }}:</span>
-                @foreach ($this->periodOptions() as $option)
-                    <button
-                        wire:click="changePeriod('{{ $option['value'] }}')"
-                        @class([
-                            'rounded-md px-3 py-1.5 text-sm font-medium transition',
-                            'bg-teal-600 text-white shadow-sm' => $this->period === $option['value'],
-                            'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700' => $this->period !== $option['value'],
-                        ])
-                    >
-                        {{ $option['label'] }}
-                    </button>
-                @endforeach
-            </div>
-
-            {{-- Table --}}
-            @if ($hasRows)
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
-                        <thead>
-                            <tr class="bg-gray-50 text-left dark:bg-gray-950">
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">{{ __('Location') }}</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">{{ __('Rating') }}</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">{{ __('Change') }}</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">{{ __('Reviews') }}</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">{{ __('Growth') }}</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">1★</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">2★</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">3★</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">4★</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">5★</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">{{ __('Risks') }}</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">{{ __('Unanswered') }}</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">{{ __('Drafts') }}</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">{{ __('SEO') }}</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200">{{ __('Reported') }}</th>
-                                <th class="px-3 py-2 font-semibold text-gray-700 dark:text-gray-200"></th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
-                            @foreach ($rows as $row)
-                                @php
-                                    $isRollup = ($row['location_id'] ?? null) === null;
-                                    $rating = $row['rating'];
-                                    $ratingPrev = $row['rating_previous'];
-                                    $totalReviews = $row['total_reviews'];
-                                    $periodCount = $row['period_review_count'];
-                                    $starCounts = $row['star_counts'] ?? [];
-                                    $locationUrl = $isRollup
-                                        ? null
-                                        : \App\Filament\Dashboard\Resources\Locations\LocationResource::getUrl('view', ['record' => $row['location_id']], tenant: \Filament\Facades\Filament::getTenant());
-                                @endphp
-                                <tr @class([
-                                    'bg-gray-50/50 dark:bg-gray-950/30' => $isRollup,
-                                    'font-semibold' => $isRollup,
-                                ])>
-                                    <td class="whitespace-nowrap px-3 py-2 text-gray-900 dark:text-white">
-                                        <div>{{ $row['location_name'] }}</div>
-                                        @if ($row['city'])
-                                            <div class="text-xs text-gray-500 dark:text-gray-400">{{ $row['city'] }}</div>
-                                        @endif
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-2 text-gray-900 dark:text-white">
-                                        {{ $rating !== null ? number_format((float) $rating, 2) : '—' }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-2 {{ str_starts_with($this->ratingChange($rating, $ratingPrev), '+') ? 'text-emerald-600 dark:text-emerald-400' : (str_starts_with($this->ratingChange($rating, $ratingPrev), '-') ? 'text-red-600 dark:text-red-400' : 'text-gray-500') }}">
-                                        {{ $this->ratingChange($rating, $ratingPrev) }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-2 text-gray-900 dark:text-white">
-                                        {{ number_format((int) $totalReviews) }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-2 text-emerald-600 dark:text-emerald-400">
-                                        {{ $this->reviewGrowth($periodCount, $row['total_reviews_previous']) }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-2 text-gray-600 dark:text-gray-400">{{ $this->starCount($starCounts, 1) }}</td>
-                                    <td class="whitespace-nowrap px-3 py-2 text-gray-600 dark:text-gray-400">{{ $this->starCount($starCounts, 2) }}</td>
-                                    <td class="whitespace-nowrap px-3 py-2 text-gray-600 dark:text-gray-400">{{ $this->starCount($starCounts, 3) }}</td>
-                                    <td class="whitespace-nowrap px-3 py-2 text-gray-600 dark:text-gray-400">{{ $this->starCount($starCounts, 4) }}</td>
-                                    <td class="whitespace-nowrap px-3 py-2 text-gray-600 dark:text-gray-400">{{ $this->starCount($starCounts, 5) }}</td>
-                                    <td class="whitespace-nowrap px-3 py-2 {{ ($row['open_risk_alerts'] ?? 0) > 0 ? 'text-red-600 dark:text-red-400 font-medium' : 'text-gray-500' }}">
-                                        {{ $row['open_risk_alerts'] ?? 0 }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-2 {{ ($row['unanswered_reviews'] ?? 0) > 0 ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-gray-500' }}">
-                                        {{ $row['unanswered_reviews'] ?? 0 }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-2 {{ ($row['pending_reply_drafts'] ?? 0) > 0 ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-gray-500' }}">
-                                        {{ $row['pending_reply_drafts'] ?? 0 }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-2 {{ ($row['pending_seo_suggestions'] ?? 0) > 0 ? 'text-blue-600 dark:text-blue-400 font-medium' : 'text-gray-500' }}">
-                                        {{ $row['pending_seo_suggestions'] ?? 0 }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-2 {{ ($row['period_reported_1star'] ?? 0) > 0 ? 'text-red-600 dark:text-red-400 font-medium' : 'text-gray-500' }}">
-                                        {{ $row['period_reported_1star'] ?? 0 }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-2">
-                                        @if ($locationUrl)
-                                            <a href="{{ $locationUrl }}" class="text-sm font-medium text-teal-600 hover:underline dark:text-teal-400">{{ __('Open') }}</a>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+    <div class="space-y-6" data-greplio-period-matrix-widget>
+            @if ($statusLine)
+                <div class="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300">
+                    <span class="mt-0.5 flex h-2 w-2 shrink-0 rounded-full bg-teal-500 dark:bg-teal-400"></span>
+                    <span>{{ $statusLine }}</span>
                 </div>
-            @else
+            @endif
+
+            @if (count($cards) === 0)
                 <div class="rounded-md bg-gray-50 px-4 py-8 text-center text-sm text-gray-500 dark:bg-gray-950 dark:text-gray-400">
                     {{ __('No locations yet. Add a location to see performance data.') }}
                 </div>
+            @else
+                @foreach ($cards as $card)
+                    @php
+                        $isRollup = ($card['location_id'] ?? null) === null;
+                        $locationUrl = $isRollup
+                            ? \App\Filament\Dashboard\Pages\Overview::getUrl(tenant: $tenant)
+                            : \App\Filament\Dashboard\Resources\Locations\LocationResource::getUrl(
+                                'view',
+                                ['record' => $card['location_uuid']],
+                                tenant: $tenant,
+                            );
+                    @endphp
+
+                    <x-filament::section data-greplio-performance-card>
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                    <h2 class="text-base font-semibold text-gray-950 dark:text-white">
+                                        {{ $card['location_name'] }}
+                                    </h2>
+                                    @if ($card['city'])
+                                        <span class="text-xs text-gray-500 dark:text-gray-400">{{ $card['city'] }}</span>
+                                    @endif
+                                </div>
+
+                                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                                    {{ __('Rating') }}
+                                    <span class="font-semibold text-gray-900 dark:text-white">
+                                        {{ $this->currentRating($card['current_rating'] ?? null) }}
+                                    </span>
+                                    ·
+                                    {{ __('Reviews') }}
+                                    <span class="font-semibold text-gray-900 dark:text-white">
+                                        {{ number_format((int) ($card['total_reviews'] ?? 0)) }}
+                                    </span>
+                                    ·
+                                    {{ __('Open risks') }}
+                                    <span @class([
+                                        'font-semibold',
+                                        'text-red-600 dark:text-red-400' => ($card['open_risk_alerts'] ?? 0) > 0,
+                                        'text-gray-900 dark:text-white' => ($card['open_risk_alerts'] ?? 0) === 0,
+                                    ])>
+                                        {{ $card['open_risk_alerts'] ?? 0 }}
+                                    </span>
+                                    ·
+                                    {{ __('Pending drafts') }}
+                                    <span @class([
+                                        'font-semibold',
+                                        'text-amber-600 dark:text-amber-400' => ($card['pending_reply_drafts'] ?? 0) > 0,
+                                        'text-gray-900 dark:text-white' => ($card['pending_reply_drafts'] ?? 0) === 0,
+                                    ])>
+                                        {{ $card['pending_reply_drafts'] ?? 0 }}
+                                    </span>
+                                </p>
+
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                    {{ __('Unanswered') }}
+                                    <span class="font-medium">{{ $card['unanswered_reviews'] ?? 0 }}</span>
+                                    ·
+                                    {{ __('SEO/Event drafts') }}
+                                    <span class="font-medium">{{ $card['pending_seo_drafts'] ?? 0 }}</span>
+                                </p>
+                            </div>
+
+                            <a
+                                href="{{ $locationUrl }}"
+                                class="inline-flex shrink-0 items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium text-teal-600 ring-1 ring-teal-200 transition hover:bg-teal-50 dark:text-teal-400 dark:ring-teal-800 dark:hover:bg-teal-950"
+                            >
+                                {{ __('Open') }}
+                            </a>
+                        </div>
+
+                        <div class="mt-4 overflow-hidden rounded-lg ring-1 ring-gray-200 dark:ring-gray-800">
+                            <table class="w-full table-fixed border-collapse text-sm" data-greplio-period-matrix-table>
+                                <thead class="bg-gray-50 dark:bg-gray-950">
+                                    <tr>
+                                        <th class="px-3 py-2 text-left text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
+                                            {{ __('Metric') }}
+                                        </th>
+                                        @foreach ($periods as $period)
+                                            <th class="px-2 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400">
+                                                {{ $period['label'] }}
+                                            </th>
+                                        @endforeach
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                    @foreach ($this->metricRows() as $row)
+                                        @if (isset($row['group']))
+                                            <tr class="bg-gray-50/70 dark:bg-gray-950/40">
+                                                <td colspan="6" class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                                    {{ $row['group'] }}
+                                                </td>
+                                            </tr>
+                                        @else
+                                            @php
+                                                $labelKey = $row['key'];
+                                            @endphp
+                                            <tr>
+                                                <td class="break-words px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                                                    {{ $row['label'] }}
+                                                </td>
+                                                @foreach ($periods as $period)
+                                                    @php
+                                                        $periodMetric = $card['metrics'][$period['key']] ?? [];
+                                                    @endphp
+                                                    <td class="px-2 py-2 text-right text-sm {{ $this->metricTone($periodMetric, $labelKey) }}">
+                                                        {{ $this->metricCell($periodMetric, $labelKey) }}
+                                                    </td>
+                                                @endforeach
+                                            </tr>
+                                        @endif
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </x-filament::section>
+                @endforeach
             @endif
-        </div>
-    </x-filament::section>
+    </div>
 </x-filament-widgets::widget>

@@ -79,7 +79,7 @@ class Dashboard extends \Filament\Pages\Dashboard
         $complete = $total > 0 && $completed === $total;
 
         if ($complete) {
-            return __('Location performance at a glance. Use the period selector to see growth and changes.');
+            return __('Location performance at a glance. Compare 1 day, 7 days, 3 months, 6 months, and 12 months.');
         }
 
         return __('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.');
