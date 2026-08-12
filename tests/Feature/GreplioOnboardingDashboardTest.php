@@ -7,7 +7,13 @@ use App\Filament\Dashboard\Pages\Dashboard;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
+use App\Models\BrandVoiceSetting;
+use App\Models\ExternalLocationIdentity;
+use App\Models\IndustryOnboardingSetting;
+use App\Models\Invitation;
 use App\Models\Location;
+use App\Models\ReviewRequestAsset;
+use App\Models\ReviewRequestSendingSetting;
 use App\Services\TenantPermissionService;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
@@ -172,5 +178,105 @@ class GreplioOnboardingDashboardTest extends FeatureTest
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($tenant);
+    }
+
+    public function test_setup_card_says_monitoring_is_ready_when_complete(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $this->seedCompleteSetup($tenant, $user);
+
+        $widget = new GreplioGettingStartedWidget;
+        $summary = $widget->setupSummary();
+
+        $this->assertNotNull($summary);
+        $this->assertTrue($summary['complete']);
+
+        $rendered = Livewire::test(GreplioGettingStartedWidget::class)
+            ->html();
+
+        $this->assertStringContainsString('Monitoring is ready', $rendered);
+        $this->assertStringNotContainsString('Start by connecting Google', $rendered);
+    }
+
+    public function test_setup_card_says_start_by_connecting_google_when_incomplete(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $rendered = Livewire::test(GreplioGettingStartedWidget::class)
+            ->html();
+
+        $this->assertStringContainsString('Start by connecting Google', $rendered);
+        $this->assertStringNotContainsString('Monitoring is ready', $rendered);
+    }
+
+    public function test_overview_subtitle_says_monitoring_active_when_setup_complete(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $this->seedCompleteSetup($tenant, $user);
+
+        Livewire::test(Overview::class)
+            ->assertSee('Monitoring is active. Review rating trends, risk distribution, location rankings, and growth activity.');
+    }
+
+    public function test_overview_subtitle_says_finish_setup_when_incomplete(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        Livewire::test(Overview::class)
+            ->assertSee('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.');
+    }
+
+    public function test_overview_says_manage_locations_when_locations_exist(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        Livewire::test(Overview::class)
+            ->assertSee('Manage Locations');
+    }
+
+    /**
+     * Seed the minimum data needed for a complete onboarding checklist.
+     */
+    private function seedCompleteSetup($tenant, $user): void
+    {
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        ExternalLocationIdentity::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+        ]);
+        IndustryOnboardingSetting::factory()->create(['tenant_id' => $tenant->id]);
+        BrandVoiceSetting::factory()->create(['tenant_id' => $tenant->id]);
+        ReviewRequestAsset::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+        ]);
+        Invitation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'email' => fake()->safeEmail(),
+            'user_id' => $user->id,
+        ]);
+        ReviewRequestSendingSetting::factory()->create([
+            'tenant_id' => $tenant->id,
+            'email_enabled' => true,
+            'compliance_acknowledged_at' => now(),
+        ]);
     }
 }

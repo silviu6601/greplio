@@ -16,9 +16,9 @@
                     </div>
                     <div>
                         <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $complete ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-400/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/20' }} ring-1">{{ $complete ? __('Monitoring ready') : __('Setup required') }}</span>
-                        <h2 class="mt-2 text-xl font-semibold text-gray-950 dark:text-white">{{ __('Start by connecting Google') }}</h2>
+                        <h2 class="mt-2 text-xl font-semibold text-gray-950 dark:text-white">{{ $complete ? __('Monitoring is ready') : __('Start by connecting Google') }}</h2>
                         <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
-                            {{ __('Connect your Google Business Profile so Greplio can sync your official rating, total reviews, recent reviews, and profile status.') }}
+                            {{ $complete ? __('Google is connected and Greplio is syncing reviews, ratings, reply opportunities, risks, and growth signals.') : __('Connect your Google Business Profile so Greplio can sync your official rating, total reviews, recent reviews, and profile status.') }}
                         </p>
                         @if ($summary['role_notice'] ?? null)
                             <p class="mt-4 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700 ring-1 ring-gray-200 dark:bg-gray-950/40 dark:text-gray-300 dark:ring-gray-800">{{ $summary['role_notice'] }}</p>

@@ -57,7 +57,34 @@ class Overview extends Page
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.'));
+        return $this->subheadingWithHelp($this->overviewSubheadingCopy());
+    }
+
+    private function overviewSubheadingCopy(): string
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        if ($tenant === null || $user === null) {
+            return __('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.');
+        }
+
+        $service = app(GreplioOnboardingChecklistService::class);
+
+        if (! $service->canViewChecklist($tenant, $user)) {
+            return __('Reputation metrics, trends, and location rankings with filters for date range and location.');
+        }
+
+        $items = $service->checklistForTenant($tenant, $user);
+        $total = count($items);
+        $completed = collect($items)->where('completed', true)->count();
+        $complete = $total > 0 && $completed === $total;
+
+        if ($complete) {
+            return __('Monitoring is active. Review rating trends, risk distribution, location rankings, and growth activity.');
+        }
+
+        return __('Finish setup to start monitoring reviews, risks, replies, and growth opportunities.');
     }
 
     public function getTitle(): string
