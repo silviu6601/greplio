@@ -357,7 +357,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
         foreach ([
-            'Rating then',
+            'Rating at start',
             'Rating change',
             'Reviews gained',
             '1★ reviews',
@@ -372,6 +372,72 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         ] as $label) {
             $this->assertStringContainsString($label, $matrix, "Missing matrix row: {$label}");
         }
+
+        $this->assertStringNotContainsString('Rating then', $matrix);
+    }
+
+    public function test_matrix_metric_tones_use_static_readability_classes(): void
+    {
+        $widget = new LocationPerformanceTableWidget;
+
+        $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['rating_change' => 0.5], 'rating_change'));
+        $this->assertStringContainsString('text-red-600', $widget->metricTone(['rating_change' => -0.5], 'rating_change'));
+        $this->assertStringContainsString('text-gray-700', $widget->metricTone(['rating_change' => 0.0], 'rating_change'));
+        $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['reviews_gained' => 2], 'reviews_gained'));
+        $this->assertStringContainsString('text-red-600', $widget->metricTone(['star_counts' => [1 => 1, 2 => 0, 3 => 0, 4 => 0, 5 => 0]], 'star_1'));
+        $this->assertStringContainsString('text-orange-600', $widget->metricTone(['star_counts' => [1 => 0, 2 => 1, 3 => 0, 4 => 0, 5 => 0]], 'star_2'));
+        $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['star_counts' => [1 => 0, 2 => 0, 3 => 0, 4 => 1, 5 => 0]], 'star_4'));
+        $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['star_counts' => [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 1]], 'star_5'));
+        $this->assertStringContainsString('text-red-600', $widget->metricTone(['reported_1star' => 1], 'reported_1star'));
+        $this->assertStringContainsString('text-gray-400', $widget->metricTone(['qr_scans' => null], 'qr_scans'));
+    }
+
+    public function test_metric_and_period_tooltips_render(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+
+        $this->assertStringContainsString('Google rating from the latest snapshot before this period started.', $html);
+        $this->assertStringContainsString('Last rolling 24 hours through now.', $html);
+        $this->assertStringContainsString('Current rating minus the rating at the start of this period.', $html);
+        $this->assertStringContainsString('New synced reviews created during this rolling period.', $html);
+        $this->assertStringContainsString('Published post tracking is not available yet.', $html);
+        $this->assertStringContainsString('title=', $html);
+        $this->assertStringContainsString('aria-label=', $html);
+    }
+
+    public function test_summary_readability_classes_render_for_risk_warning_and_opportunity(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $riskReview = Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id, 'rating' => 1]);
+        ReviewRiskAlert::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id, 'review_id' => $riskReview->id]);
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+            'is_answered' => false,
+            'created_at' => now()->subDays(2),
+            'reviewed_at' => now()->subDays(2),
+        ]);
+        ReviewReplyDraft::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
+        LocationSeoSuggestion::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id, 'status' => 'suggested']);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+
+        $this->assertStringContainsString('text-red-600', $html);
+        $this->assertStringContainsString('text-orange-600', $html);
+        $this->assertStringContainsString('text-blue-600', $html);
+        $this->assertStringContainsString('text-emerald-600', $html);
     }
 
     public function test_per_location_matrix_includes_rating_row(): void
@@ -386,7 +452,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $matrix = $this->firstPerLocationMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
         $this->assertStringContainsString('Rating', $matrix);
-        $this->assertStringContainsString('Rating then', $matrix);
+        $this->assertStringContainsString('Rating at start', $matrix);
         $this->assertStringContainsString('Rating change', $matrix);
     }
 
@@ -406,7 +472,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         }
 
         foreach ([
-            'Rating then',
+            'Rating at start',
             'Rating change',
             'Reviews gained',
             '1★ reviews',

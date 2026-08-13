@@ -9,6 +9,18 @@ use Filament\Widgets\Widget;
 
 class LocationPerformanceTableWidget extends Widget
 {
+    public const POSITIVE_TONE = 'text-emerald-600 dark:text-emerald-400 font-medium';
+
+    public const RISK_TONE = 'text-red-600 dark:text-red-400 font-medium';
+
+    public const WARNING_TONE = 'text-orange-600 dark:text-orange-400 font-medium';
+
+    public const OPPORTUNITY_TONE = 'text-blue-600 dark:text-blue-400 font-medium';
+
+    public const MUTED_TONE = 'text-gray-400 dark:text-gray-500';
+
+    public const NEUTRAL_TONE = 'text-gray-700 dark:text-gray-300';
+
     protected string $view = 'filament.dashboard.widgets.location-performance-table-widget';
 
     protected int|string|array $columnSpan = 'full';
@@ -40,37 +52,37 @@ class LocationPerformanceTableWidget extends Widget
     }
 
     /**
-     * @return array<int, array{key: string, label: string}>
+     * @return array<int, array{key: string, label: string, tooltip: string}>
      */
     public function periodColumns(): array
     {
         return [
-            ['key' => '1d', 'label' => __('1 day')],
-            ['key' => '7d', 'label' => __('7 days')],
-            ['key' => '3m', 'label' => __('3 months')],
-            ['key' => '6m', 'label' => __('6 months')],
-            ['key' => '12m', 'label' => __('12 months')],
+            ['key' => '1d', 'label' => __('1 day'), 'tooltip' => __('Last rolling 24 hours through now.')],
+            ['key' => '7d', 'label' => __('7 days'), 'tooltip' => __('Last rolling 7 days through now.')],
+            ['key' => '3m', 'label' => __('3 months'), 'tooltip' => __('Last rolling 3 months through now.')],
+            ['key' => '6m', 'label' => __('6 months'), 'tooltip' => __('Last rolling 6 months through now.')],
+            ['key' => '12m', 'label' => __('12 months'), 'tooltip' => __('Last rolling 12 months through now.')],
         ];
     }
 
     /**
-     * @return array<int, array<string, string|null>>
+     * @return array<int, array{key: string, label: string, tooltip: string}>
      */
     public function metricRows(): array
     {
         return [
-            ['key' => 'rating', 'label' => __('Rating then')],
-            ['key' => 'rating_change', 'label' => __('Rating change')],
-            ['key' => 'reviews_gained', 'label' => __('Reviews gained')],
-            ['key' => 'star_1', 'label' => __('1★ reviews')],
-            ['key' => 'star_2', 'label' => __('2★ reviews')],
-            ['key' => 'star_3', 'label' => __('3★ reviews')],
-            ['key' => 'star_4', 'label' => __('4★ reviews')],
-            ['key' => 'star_5', 'label' => __('5★ reviews')],
-            ['key' => 'qr_scans', 'label' => __('QR scans')],
-            ['key' => 'invitations_sent', 'label' => __('Review invitations sent')],
-            ['key' => 'posts_posted', 'label' => __('Posts posted')],
-            ['key' => 'reported_1star', 'label' => __('Reported 1★ reviews')],
+            ['key' => 'rating', 'label' => __('Rating at start'), 'tooltip' => __('Google rating from the latest snapshot before this period started.')],
+            ['key' => 'rating_change', 'label' => __('Rating change'), 'tooltip' => __('Current rating minus the rating at the start of this period.')],
+            ['key' => 'reviews_gained', 'label' => __('Reviews gained'), 'tooltip' => __('New synced reviews created during this rolling period.')],
+            ['key' => 'star_1', 'label' => __('1★ reviews'), 'tooltip' => __('New one-star reviews during this rolling period.')],
+            ['key' => 'star_2', 'label' => __('2★ reviews'), 'tooltip' => __('New two-star reviews during this rolling period.')],
+            ['key' => 'star_3', 'label' => __('3★ reviews'), 'tooltip' => __('New three-star reviews during this rolling period.')],
+            ['key' => 'star_4', 'label' => __('4★ reviews'), 'tooltip' => __('New four-star reviews during this rolling period.')],
+            ['key' => 'star_5', 'label' => __('5★ reviews'), 'tooltip' => __('New five-star reviews during this rolling period.')],
+            ['key' => 'qr_scans', 'label' => __('QR scans'), 'tooltip' => __('Period QR scan history is not tracked yet.')],
+            ['key' => 'invitations_sent', 'label' => __('Review invitations sent'), 'tooltip' => __('Period invitation send history is not tracked yet.')],
+            ['key' => 'posts_posted', 'label' => __('Posts posted'), 'tooltip' => __('Published post tracking is not available yet.')],
+            ['key' => 'reported_1star', 'label' => __('Reported 1★ reviews'), 'tooltip' => __('Manually reported one-star reviews during this rolling period.')],
         ];
     }
 
@@ -100,14 +112,16 @@ class LocationPerformanceTableWidget extends Widget
     public function metricTone(array $metric, string $key): string
     {
         return match ($key) {
+            'rating' => ($metric['rating'] ?? null) === null ? self::MUTED_TONE : self::NEUTRAL_TONE,
             'rating_change' => $this->signedTone($metric[$key] ?? null),
-            'reviews_gained' => ($metric['reviews_gained'] ?? 0) > 0
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-gray-600 dark:text-gray-400',
-            'reported_1star' => ($metric['reported_1star'] ?? 0) > 0
-                ? 'text-red-600 dark:text-red-400'
-                : 'text-gray-600 dark:text-gray-400',
-            default => 'text-gray-600 dark:text-gray-400',
+            'reviews_gained' => ($metric['reviews_gained'] ?? 0) > 0 ? self::POSITIVE_TONE : self::NEUTRAL_TONE,
+            'star_1' => ($metric['star_counts'][1] ?? 0) > 0 ? self::RISK_TONE : self::NEUTRAL_TONE,
+            'star_2' => ($metric['star_counts'][2] ?? 0) > 0 ? self::WARNING_TONE : self::NEUTRAL_TONE,
+            'star_3' => self::NEUTRAL_TONE,
+            'star_4', 'star_5' => ($metric['star_counts'][(int) substr($key, -1)] ?? 0) > 0 ? self::POSITIVE_TONE : self::NEUTRAL_TONE,
+            'qr_scans', 'invitations_sent', 'posts_posted' => self::MUTED_TONE,
+            'reported_1star' => ($metric['reported_1star'] ?? 0) > 0 ? self::RISK_TONE : self::NEUTRAL_TONE,
+            default => self::NEUTRAL_TONE,
         };
     }
 
@@ -154,20 +168,20 @@ class LocationPerformanceTableWidget extends Widget
     private function signedTone(mixed $value): string
     {
         if (! is_numeric($value)) {
-            return 'text-gray-500 dark:text-gray-400';
+            return self::MUTED_TONE;
         }
 
         $value = (float) $value;
 
         if ($value > 0) {
-            return 'text-emerald-600 dark:text-emerald-400';
+            return self::POSITIVE_TONE;
         }
 
         if ($value < 0) {
-            return 'text-red-600 dark:text-red-400';
+            return self::RISK_TONE;
         }
 
-        return 'text-gray-600 dark:text-gray-400';
+        return self::NEUTRAL_TONE;
     }
 
     public static function canView(): bool
