@@ -66,10 +66,11 @@ class LocationPerformanceTableService
 
         foreach ($periods as $period) {
             $start = $period['start'];
+            $end = $now;
             $periodData[$period['key']] = [
-                'review_counts' => $this->reviewCountsByLocation($tenantId, $locationIds, $start),
-                'star_counts' => $this->starCountsByLocation($tenantId, $locationIds, $start),
-                'reported_1star' => $this->reported1StarByLocation($tenantId, $locationIds, $start),
+                'review_counts' => $this->reviewCountsByLocation($tenantId, $locationIds, $start, $end),
+                'star_counts' => $this->starCountsByLocation($tenantId, $locationIds, $start, $end),
+                'reported_1star' => $this->reported1StarByLocation($tenantId, $locationIds, $start, $end),
             ];
         }
 
@@ -328,7 +329,7 @@ class LocationPerformanceTableService
      * @param  array<int, int>  $locationIds
      * @return array<int, int>
      */
-    private function reviewCountsByLocation(int $tenantId, array $locationIds, CarbonImmutable $start): array
+    private function reviewCountsByLocation(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
     {
         if ($locationIds === []) {
             return [];
@@ -338,6 +339,7 @@ class LocationPerformanceTableService
             ->where('tenant_id', $tenantId)
             ->whereIn('location_id', $locationIds)
             ->where('created_at', '>=', $start)
+            ->where('created_at', '<', $end)
             ->selectRaw('location_id, COUNT(*) as cnt')
             ->groupBy('location_id')
             ->pluck('cnt', 'location_id')
@@ -349,7 +351,7 @@ class LocationPerformanceTableService
      * @param  array<int, int>  $locationIds
      * @return array<int, array<int, int>>
      */
-    private function starCountsByLocation(int $tenantId, array $locationIds, CarbonImmutable $start): array
+    private function starCountsByLocation(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
     {
         if ($locationIds === []) {
             return [];
@@ -359,6 +361,7 @@ class LocationPerformanceTableService
             ->where('tenant_id', $tenantId)
             ->whereIn('location_id', $locationIds)
             ->where('created_at', '>=', $start)
+            ->where('created_at', '<', $end)
             ->selectRaw('location_id, rating, COUNT(*) as cnt')
             ->groupBy('location_id', 'rating')
             ->get();
@@ -380,7 +383,7 @@ class LocationPerformanceTableService
      * @param  array<int, int>  $locationIds
      * @return array<int, int>
      */
-    private function reported1StarByLocation(int $tenantId, array $locationIds, CarbonImmutable $start): array
+    private function reported1StarByLocation(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
     {
         if ($locationIds === []) {
             return [];
@@ -391,6 +394,7 @@ class LocationPerformanceTableService
             ->whereIn('location_id', $locationIds)
             ->where('rating', 1)
             ->where('manually_reported_at', '>=', $start)
+            ->where('manually_reported_at', '<', $end)
             ->selectRaw('location_id, COUNT(*) as cnt')
             ->groupBy('location_id')
             ->pluck('cnt', 'location_id')

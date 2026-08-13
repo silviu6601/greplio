@@ -174,6 +174,79 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertSame(2, $locationCard['low_star_last_7d']);
     }
 
+    public function test_summary_7d_values_match_matrix_7d_values_for_all_locations_and_each_location(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne);
+        $this->createSnapshot($tenant, $locTwo);
+
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'rating' => 1,
+            'created_at' => now()->subDays(2),
+            'reviewed_at' => now()->subDays(2),
+        ]);
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locTwo->id,
+            'rating' => 2,
+            'created_at' => now()->subDays(3),
+            'reviewed_at' => now()->subDays(3),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $cards = collect($data['cards']);
+        $rollup = $cards->firstWhere('location_id', null);
+        $locOneCard = $cards->firstWhere('location_id', $locOne->id);
+        $locTwoCard = $cards->firstWhere('location_id', $locTwo->id);
+
+        $this->assertSame($rollup['reviews_last_7d'], $rollup['metrics']['7d']['reviews_gained']);
+        $this->assertSame(
+            $rollup['low_star_last_7d'],
+            $rollup['metrics']['7d']['star_counts'][1] + $rollup['metrics']['7d']['star_counts'][2],
+        );
+        $this->assertSame($locOneCard['reviews_last_7d'], $locOneCard['metrics']['7d']['reviews_gained']);
+        $this->assertSame(
+            $locOneCard['low_star_last_7d'],
+            $locOneCard['metrics']['7d']['star_counts'][1] + $locOneCard['metrics']['7d']['star_counts'][2],
+        );
+        $this->assertSame($locTwoCard['reviews_last_7d'], $locTwoCard['metrics']['7d']['reviews_gained']);
+        $this->assertSame(
+            $locTwoCard['low_star_last_7d'],
+            $locTwoCard['metrics']['7d']['star_counts'][1] + $locTwoCard['metrics']['7d']['star_counts'][2],
+        );
+    }
+
+    public function test_per_location_cells_use_only_that_location(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne);
+        $this->createSnapshot($tenant, $locTwo);
+
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'rating' => 5,
+            'created_at' => now()->subDays(2),
+            'reviewed_at' => now()->subDays(2),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $cards = collect($data['cards']);
+        $locOneCard = $cards->firstWhere('location_id', $locOne->id);
+        $locTwoCard = $cards->firstWhere('location_id', $locTwo->id);
+
+        $this->assertSame(1, $locOneCard['metrics']['7d']['reviews_gained']);
+        $this->assertSame(0, $locTwoCard['metrics']['7d']['reviews_gained']);
+        $this->assertSame(1, $locOneCard['metrics']['7d']['star_counts'][5]);
+        $this->assertSame(0, $locTwoCard['metrics']['7d']['star_counts'][5]);
+    }
+
     public function test_summary_table_uses_reliable_qr_and_invite_totals(): void
     {
         $tenant = $this->createTenant();
@@ -236,6 +309,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
 
         $this->assertStringContainsString('Visible Loc', $html);
         $this->assertStringNotContainsString('Hidden Loc', $html);
+        $this->assertSame(2, substr_count($html, 'data-greplio-period-matrix-table'));
     }
 
     public function test_cross_tenant_location_rows_are_hidden(): void
@@ -316,6 +390,56 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('Rating change', $matrix);
     }
 
+    public function test_per_location_matrix_has_the_same_columns_and_rows_as_all_locations(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $matrix = $this->firstPerLocationMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
+
+        foreach (['Metric', '1 day', '7 days', '3 months', '6 months', '12 months'] as $column) {
+            $this->assertStringContainsString($column, $matrix, "Missing per-location column: {$column}");
+        }
+
+        foreach ([
+            'Rating then',
+            'Rating change',
+            'Reviews gained',
+            '1★ reviews',
+            '2★ reviews',
+            '3★ reviews',
+            '4★ reviews',
+            '5★ reviews',
+            'QR scans',
+            'Review invitations sent',
+            'Posts posted',
+            'Reported 1★ reviews',
+        ] as $row) {
+            $this->assertStringContainsString($row, $matrix, "Missing per-location row: {$row}");
+        }
+    }
+
+    public function test_each_accessible_location_has_one_matrix_without_duplicate_all_locations_matrix(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'First Location']);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Second Location']);
+        $this->createSnapshot($tenant, $locOne);
+        $this->createSnapshot($tenant, $locTwo);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+
+        $this->assertSame(1, substr_count($html, 'data-greplio-all-locations-matrix-table'));
+        $this->assertSame(3, substr_count($html, 'data-greplio-period-matrix-table'));
+    }
+
     public function test_missing_baseline_rating_renders_dash(): void
     {
         $widget = new LocationPerformanceTableWidget;
@@ -374,6 +498,122 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         } finally {
             CarbonImmutable::setTestNow();
         }
+    }
+
+    public function test_1_day_window_uses_rolling_boundaries(): void
+    {
+        $this->assertRollingPeriodCount(
+            '1d',
+            CarbonImmutable::parse('2026-08-12 12:00:00'),
+            CarbonImmutable::parse('2026-08-11 12:00:00'),
+        );
+    }
+
+    public function test_7_day_window_uses_rolling_boundaries(): void
+    {
+        $this->assertRollingPeriodCount(
+            '7d',
+            CarbonImmutable::parse('2026-08-12 12:00:00'),
+            CarbonImmutable::parse('2026-08-05 12:00:00'),
+        );
+    }
+
+    public function test_3_month_window_uses_rolling_boundaries(): void
+    {
+        $this->assertRollingPeriodCount(
+            '3m',
+            CarbonImmutable::parse('2026-08-12 12:00:00'),
+            CarbonImmutable::parse('2026-05-12 12:00:00'),
+        );
+    }
+
+    public function test_6_month_window_uses_rolling_boundaries(): void
+    {
+        $this->assertRollingPeriodCount(
+            '6m',
+            CarbonImmutable::parse('2026-08-12 12:00:00'),
+            CarbonImmutable::parse('2026-02-12 12:00:00'),
+        );
+    }
+
+    public function test_12_month_window_uses_rolling_boundaries(): void
+    {
+        $this->assertRollingPeriodCount(
+            '12m',
+            CarbonImmutable::parse('2026-08-12 12:00:00'),
+            CarbonImmutable::parse('2025-08-12 12:00:00'),
+        );
+    }
+
+    public function test_moving_frozen_time_forward_updates_rolling_windows(): void
+    {
+        $firstNow = CarbonImmutable::parse('2026-08-12 12:00:00');
+        $secondNow = $firstNow->addDay();
+        $tenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        CarbonImmutable::setTestNow($firstNow);
+
+        try {
+            $this->createSnapshot($tenant, $loc, [
+                'rating' => 4.50,
+                'review_count' => 110,
+                'synced_at' => $firstNow,
+            ]);
+            Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'rating' => 5,
+                'created_at' => $firstNow->subHours(23),
+                'reviewed_at' => $firstNow->subHours(23),
+            ]);
+
+            $firstData = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+            $firstCard = collect($firstData['cards'])->firstWhere('location_id', $loc->id);
+
+            $this->assertSame(1, $firstCard['metrics']['1d']['reviews_gained']);
+
+            CarbonImmutable::setTestNow($secondNow);
+
+            $secondData = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+            $secondCard = collect($secondData['cards'])->firstWhere('location_id', $loc->id);
+
+            $this->assertSame(0, $secondCard['metrics']['1d']['reviews_gained']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_rating_change_updates_when_current_snapshot_changes(): void
+    {
+        $tenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc, [
+            'rating' => 4.00,
+            'review_count' => 100,
+            'synced_at' => now()->subDays(8),
+        ]);
+        $this->createSnapshot($tenant, $loc, [
+            'rating' => 4.50,
+            'review_count' => 110,
+            'synced_at' => now(),
+        ]);
+
+        $firstData = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+        $firstCard = collect($firstData['cards'])->firstWhere('location_id', $loc->id);
+
+        $this->assertSame(0.5, $firstCard['metrics']['7d']['rating_change']);
+
+        $this->createSnapshot($tenant, $loc, [
+            'rating' => 4.20,
+            'review_count' => 120,
+            'synced_at' => now(),
+        ]);
+
+        $secondData = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+        $secondCard = collect($secondData['cards'])->firstWhere('location_id', $loc->id);
+
+        $this->assertSame(0.2, $secondCard['metrics']['7d']['rating_change']);
     }
 
     public function test_reported_1star_excludes_manually_reported_non_1star_reviews(): void
@@ -792,6 +1032,54 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         preg_match_all('/<table[^>]*data-greplio-period-matrix-table[^>]*>(.*?)<\/table>/s', $html, $matches);
 
         return $matches[1][1] ?? '';
+    }
+
+    private function assertRollingPeriodCount(string $periodKey, CarbonImmutable $now, CarbonImmutable $start): void
+    {
+        CarbonImmutable::setTestNow($now);
+
+        try {
+            $tenant = $this->createTenant();
+            $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+            $this->createSnapshot($tenant, $loc, [
+                'rating' => 4.50,
+                'review_count' => 110,
+                'synced_at' => $now,
+            ]);
+
+            Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'rating' => 5,
+                'created_at' => $start,
+                'reviewed_at' => $start,
+            ]);
+            Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'rating' => 4,
+                'created_at' => $start->subMinute(),
+                'reviewed_at' => $start->subMinute(),
+            ]);
+            Review::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'rating' => 5,
+                'created_at' => $now->addMinute(),
+                'reviewed_at' => $now->addMinute(),
+            ]);
+
+            $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+            $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+
+            $this->assertSame(
+                1,
+                $locationCard['metrics'][$periodKey]['reviews_gained'],
+                "Expected one review inside {$periodKey} window",
+            );
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
     }
 
     private function assertRowShowsDashForAllPeriods(string $matrix, string $label): void
