@@ -19,6 +19,7 @@ use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewRequestAsset;
+use App\Models\ReviewRequestCampaign;
 use App\Models\ReviewRequestSendingSetting;
 use App\Models\ReviewRiskAlert;
 use App\Services\Greplio\LocationPerformanceTableService;
@@ -41,7 +42,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('No locations yet', $html);
     }
 
-    public function test_legacy_period_selector_and_horizontal_scroll_wrapper_are_removed(): void
+    public function test_dashboard_has_location_summary_table_before_detail_cards(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
@@ -52,12 +53,15 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
 
         $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
 
-        $this->assertStringContainsString('data-greplio-period-matrix-table', $html);
-        $this->assertStringNotContainsString('overflow-x-auto', $html);
-        $this->assertStringNotContainsString('Period:', $html);
+        $this->assertStringContainsString('data-greplio-location-summary-table', $html);
+        $this->assertStringContainsString('Location summary', $html);
+        $this->assertLessThan(
+            strpos($html, 'data-greplio-period-matrix-table'),
+            strpos($html, 'data-greplio-location-summary-table'),
+        );
     }
 
-    public function test_all_locations_card_appears_before_location_card(): void
+    public function test_summary_table_has_all_locations_row_first(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
@@ -66,15 +70,113 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->createSnapshot($tenant, $loc);
         $this->actingAsDashboardUser($user, $tenant);
 
-        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+        $summary = $this->firstSummaryHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
         $this->assertLessThan(
-            strpos($html, 'Zulu Cafe'),
-            strpos($html, 'All locations'),
+            strpos($summary, 'Zulu Cafe'),
+            strpos($summary, 'All locations'),
         );
     }
 
-    public function test_admin_sees_all_tenant_location_cards(): void
+    public function test_summary_table_contains_required_columns(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $summary = $this->firstSummaryHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
+
+        foreach ([
+            'Location',
+            'Rating',
+            'Reviews',
+            '7d reviews',
+            '7d low-star',
+            'Open risks',
+            'Unanswered',
+            'Drafts',
+            'SEO/Event',
+            'QR',
+            'Invites',
+            'Posts',
+            'Open',
+        ] as $label) {
+            $this->assertStringContainsString($label, $summary, "Missing summary column: {$label}");
+        }
+    }
+
+    public function test_summary_table_shows_current_rating_and_total_reviews(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc, ['rating' => 4.50, 'review_count' => 100]);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $summary = $this->firstSummaryHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
+
+        $this->assertStringContainsString('4.50', $summary);
+        $this->assertStringContainsString('100', $summary);
+    }
+
+    public function test_summary_table_uses_seven_day_review_and_low_star_counts(): void
+    {
+        $tenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+            'rating' => 1,
+            'created_at' => now()->subDays(2),
+            'reviewed_at' => now()->subDays(2),
+        ]);
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+            'rating' => 2,
+            'created_at' => now()->subDays(3),
+            'reviewed_at' => now()->subDays(3),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+        $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+
+        $this->assertSame(2, $locationCard['reviews_last_7d']);
+        $this->assertSame(2, $locationCard['low_star_last_7d']);
+    }
+
+    public function test_summary_table_uses_reliable_qr_and_invite_totals(): void
+    {
+        $tenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+
+        ReviewRequestAsset::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+            'scan_count' => 5,
+        ]);
+        ReviewRequestCampaign::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+            'sent_count' => 7,
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+        $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+
+        $this->assertSame(5, $locationCard['qr_total_scans']);
+        $this->assertSame(7, $locationCard['invites_sent']);
+        $this->assertNull($locationCard['posts_posted']);
+    }
+
+    public function test_admin_sees_all_tenant_location_rows(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
@@ -85,13 +187,13 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->createSnapshot($tenant, $locTwo);
         $this->actingAsDashboardUser($user, $tenant);
 
-        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+        $summary = $this->firstSummaryHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
-        $this->assertStringContainsString('First Location', $html);
-        $this->assertStringContainsString('Second Location', $html);
+        $this->assertStringContainsString('First Location', $summary);
+        $this->assertStringContainsString('Second Location', $summary);
     }
 
-    public function test_staff_user_sees_only_assigned_location_cards(): void
+    public function test_staff_sees_only_assigned_location_rows(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS]);
@@ -113,7 +215,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringNotContainsString('Hidden Loc', $html);
     }
 
-    public function test_cross_tenant_location_cards_are_hidden(): void
+    public function test_cross_tenant_location_rows_are_hidden(): void
     {
         $tenant = $this->createTenant();
         $otherTenant = $this->createTenant();
@@ -139,13 +241,11 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->createSnapshot($tenant, $loc);
         $this->actingAsDashboardUser($user, $tenant);
 
-        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+        $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
-        $this->assertStringContainsString('1 day', $html);
-        $this->assertStringContainsString('7 days', $html);
-        $this->assertStringContainsString('3 months', $html);
-        $this->assertStringContainsString('6 months', $html);
-        $this->assertStringContainsString('12 months', $html);
+        foreach (['1 day', '7 days', '3 months', '6 months', '12 months'] as $label) {
+            $this->assertStringContainsString($label, $matrix);
+        }
     }
 
     public function test_required_metric_rows_render(): void
@@ -157,14 +257,12 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->createSnapshot($tenant, $loc);
         $this->actingAsDashboardUser($user, $tenant);
 
-        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
-        $matrix = $this->firstMatrixHtml($html);
+        $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
         foreach ([
+            'Rating',
             'Rating change',
-            'Rating change %',
             'Reviews gained',
-            'Review growth %',
             '1★ reviews',
             '2★ reviews',
             '3★ reviews',
@@ -172,12 +270,26 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
             '5★ reviews',
             'QR scans',
             'Review invitations sent',
-            'Failed invitations',
-            'Reported 1★ reviews',
             'Posts posted',
+            'Reported 1★ reviews',
         ] as $label) {
-            $this->assertStringContainsString($label, $matrix);
+            $this->assertStringContainsString($label, $matrix, "Missing matrix row: {$label}");
         }
+    }
+
+    public function test_percent_rows_are_removed(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
+
+        $this->assertStringNotContainsString('Rating change %', $matrix);
+        $this->assertStringNotContainsString('Review growth %', $matrix);
     }
 
     public function test_unavailable_rows_show_em_dash_for_all_periods(): void
@@ -189,34 +301,37 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->createSnapshot($tenant, $loc);
         $this->actingAsDashboardUser($user, $tenant);
 
-        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
-        $matrix = $this->firstMatrixHtml($html);
+        $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
-        foreach (['QR scans', 'Review invitations sent', 'Failed invitations', 'Posts posted'] as $label) {
+        foreach (['QR scans', 'Review invitations sent', 'Posts posted'] as $label) {
             $this->assertRowShowsDashForAllPeriods($matrix, $label);
         }
     }
 
-    public function test_current_snapshot_header_shows_rating_and_total_reviews(): void
+    public function test_current_state_counts_stay_out_of_period_matrix(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
         app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
         $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
-        $this->createSnapshot($tenant, $loc, ['rating' => 4.50, 'review_count' => 100]);
+        $this->createSnapshot($tenant, $loc);
+        ReviewRiskAlert::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
+        Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id, 'is_answered' => false]);
+        ReviewReplyDraft::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
+        LocationSeoSuggestion::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
         $this->actingAsDashboardUser($user, $tenant);
 
-        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+        $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
-        $this->assertStringContainsString('4.50', $html);
-        $this->assertStringContainsString('100', $html);
+        $this->assertStringNotContainsString('Open risks', $matrix);
+        $this->assertStringNotContainsString('Unanswered', $matrix);
+        $this->assertStringNotContainsString('Pending drafts', $matrix);
+        $this->assertStringNotContainsString('SEO/Event drafts', $matrix);
     }
 
-    public function test_rating_change_and_percent_rows_use_snapshot_data(): void
+    public function test_rating_row_uses_latest_snapshot_before_period_start(): void
     {
         $tenant = $this->createTenant();
-        $user = $this->createUser($tenant);
-        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
         $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
         $this->createSnapshot($tenant, $loc, [
             'rating' => 4.50,
@@ -228,20 +343,32 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
             'review_count' => 100,
             'synced_at' => now()->subDays(8),
         ]);
-        $this->actingAsDashboardUser($user, $tenant);
+        $this->createSnapshot($tenant, $loc, [
+            'rating' => 4.20,
+            'review_count' => 90,
+            'synced_at' => now()->subDays(100),
+        ]);
 
-        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+        $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
 
-        $this->assertStringContainsString('+0.50', $html);
-        $this->assertStringContainsString('+12.5%', $html);
+        $this->assertSame(4.0, $locationCard['metrics']['7d']['rating']);
+        $this->assertSame(4.2, $locationCard['metrics']['3m']['rating']);
+        $this->assertNull($locationCard['metrics']['6m']['rating']);
+        $this->assertNull($locationCard['metrics']['12m']['rating']);
     }
 
-    public function test_reviews_gained_and_growth_percent_rows_use_review_data(): void
+    public function test_rating_change_and_reviews_gained_rows_use_real_data(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
         app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
         $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc, [
+            'rating' => 4.50,
+            'review_count' => 110,
+            'synced_at' => now(),
+        ]);
         $this->createSnapshot($tenant, $loc, [
             'rating' => 4.00,
             'review_count' => 100,
@@ -258,8 +385,10 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
 
         $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
 
+        $this->assertStringContainsString('4.00', $html);
+        $this->assertStringContainsString('+0.50', $html);
         $this->assertStringContainsString('+1', $html);
-        $this->assertStringContainsString('+1.0%', $html);
+        $this->assertStringNotContainsString('+12.5%', $html);
     }
 
     public function test_star_rows_show_period_review_counts(): void
@@ -340,28 +469,6 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertSame(4.25, $rollup['current_rating']);
     }
 
-    public function test_current_state_counts_stay_out_of_period_matrix(): void
-    {
-        $tenant = $this->createTenant();
-        $user = $this->createUser($tenant);
-        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
-        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
-        $this->createSnapshot($tenant, $loc);
-        ReviewRiskAlert::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
-        Review::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id, 'is_answered' => false]);
-        ReviewReplyDraft::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
-        LocationSeoSuggestion::factory()->create(['tenant_id' => $tenant->id, 'location_id' => $loc->id]);
-        $this->actingAsDashboardUser($user, $tenant);
-
-        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
-        $matrix = $this->firstMatrixHtml($html);
-
-        $this->assertStringNotContainsString('Open risks', $matrix);
-        $this->assertStringNotContainsString('Unanswered', $matrix);
-        $this->assertStringNotContainsString('Pending drafts', $matrix);
-        $this->assertStringNotContainsString('SEO/Event drafts', $matrix);
-    }
-
     public function test_open_links_use_tenant_and_location_uuid(): void
     {
         $tenant = $this->createTenant();
@@ -427,6 +534,18 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('No locations yet', $html);
     }
 
+    public function test_zero_values_are_rendered_as_zero(): void
+    {
+        $widget = new LocationPerformanceTableWidget;
+
+        $this->assertSame('0', $widget->metricCell([
+            'reviews_gained' => 0,
+        ], 'reviews_gained'));
+        $this->assertSame('0', $widget->metricCell([
+            'star_counts' => [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0],
+        ], 'star_1'));
+    }
+
     public function test_resolve_period_start_maps_correctly(): void
     {
         $now = CarbonImmutable::parse('2026-08-12 12:00:00');
@@ -457,6 +576,13 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
             'synced_at' => now(),
             ...$overrides,
         ]);
+    }
+
+    private function firstSummaryHtml(string $html): string
+    {
+        preg_match('/<table[^>]*data-greplio-location-summary-table[^>]*>(.*?)<\/table>/s', $html, $matches);
+
+        return $matches[1] ?? '';
     }
 
     private function firstMatrixHtml(string $html): string

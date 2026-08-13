@@ -11,6 +11,9 @@ use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewRiskAlert;
+use App\Models\Tenant;
+use App\Services\Greplio\Reporting\QrScanMetricsService;
+use App\Services\Greplio\Reporting\ReviewRequestMetricsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -51,6 +54,13 @@ class LocationPerformanceTableService
             'pending_reply_drafts' => $this->pendingReplyDraftsByLocation($tenantId, $locationIds),
             'pending_seo_drafts' => $this->pendingSeoDraftsByLocation($tenantId, $locationIds),
         ];
+        $tenant = Tenant::query()->whereKey($tenantId)->first();
+        $qrMetrics = $tenant === null
+            ? collect()
+            : app(QrScanMetricsService::class)->batchLocationMetrics($tenant, $locationIds)->keyBy('location_id');
+        $reviewRequestMetrics = $tenant === null
+            ? collect()
+            : app(ReviewRequestMetricsService::class)->batchLocationMetrics($tenant, $locationIds)->keyBy('location_id');
 
         $periodData = [];
 
@@ -70,11 +80,20 @@ class LocationPerformanceTableService
                 $currentCounts,
                 $periodData,
                 $periods,
+                $qrMetrics,
+                $reviewRequestMetrics,
             ))
             ->values()
             ->all();
 
-        $rollup = $this->rollupCard($snapshotsByLocation, $currentCounts, $periodData, $periods);
+        $rollup = $this->rollupCard(
+            $snapshotsByLocation,
+            $currentCounts,
+            $periodData,
+            $periods,
+            $qrMetrics,
+            $reviewRequestMetrics,
+        );
         array_unshift($cards, $rollup);
 
         return [
@@ -132,6 +151,8 @@ class LocationPerformanceTableService
      * @param  array<string, array<int, int>>  $currentCounts
      * @param  array<string, array<string, mixed>>  $periodData
      * @param  array<int, array{key: string, label: string, start: CarbonImmutable}>  $periods
+     * @param  Collection<int, array<string, mixed>>  $qrMetrics
+     * @param  Collection<int, array<string, mixed>>  $reviewRequestMetrics
      * @return array<string, mixed>
      */
     private function locationCard(
@@ -140,6 +161,8 @@ class LocationPerformanceTableService
         array $currentCounts,
         array $periodData,
         array $periods,
+        Collection $qrMetrics,
+        Collection $reviewRequestMetrics,
     ): array {
         $latestSnapshot = $locationSnapshots->first();
         $locationId = $location->id;
@@ -153,23 +176,20 @@ class LocationPerformanceTableService
                 ->first(fn (BusinessProfileSnapshot $snapshot): bool => $snapshot->synced_at !== null && $snapshot->synced_at->lt($start));
             $reviewsGained = (int) ($periodData[$key]['review_counts'][$locationId] ?? 0);
             $ratingChange = $this->ratingChange($latestSnapshot?->rating, $previousSnapshot?->rating);
-            $ratingChangePercent = $this->ratingChangePercent($ratingChange, $previousSnapshot?->rating);
-            $growth = $this->reviewGrowthPercent($reviewsGained, $previousSnapshot?->review_count);
 
             $metrics[$key] = [
+                'rating' => $previousSnapshot?->rating,
                 'rating_change' => $ratingChange,
-                'rating_change_percent' => $ratingChangePercent,
                 'reviews_gained' => $reviewsGained,
-                'review_growth_percent' => $growth['percent'],
-                'review_growth_is_new' => $growth['is_new'],
                 'star_counts' => $periodData[$key]['star_counts'][$locationId] ?? $this->emptyStarCounts(),
                 'reported_1star' => (int) ($periodData[$key]['reported_1star'][$locationId] ?? 0),
                 'qr_scans' => null,
                 'invitations_sent' => null,
-                'failed_invitations' => null,
                 'posts_posted' => null,
             ];
         }
+
+        $sevenDayMetric = $metrics['7d'];
 
         return [
             'location_id' => $locationId,
@@ -182,6 +202,12 @@ class LocationPerformanceTableService
             'unanswered_reviews' => (int) ($currentCounts['unanswered_reviews'][$locationId] ?? 0),
             'pending_reply_drafts' => (int) ($currentCounts['pending_reply_drafts'][$locationId] ?? 0),
             'pending_seo_drafts' => (int) ($currentCounts['pending_seo_drafts'][$locationId] ?? 0),
+            'reviews_last_7d' => (int) ($sevenDayMetric['reviews_gained'] ?? 0),
+            'low_star_last_7d' => $this->lowStarCount($sevenDayMetric['star_counts'] ?? []),
+            'seo_event_count' => (int) ($currentCounts['pending_seo_drafts'][$locationId] ?? 0),
+            'qr_total_scans' => (int) ($qrMetrics->get($locationId)['qr_total_scans'] ?? 0),
+            'invites_sent' => (int) ($reviewRequestMetrics->get($locationId)['review_requests_total_sent'] ?? 0),
+            'posts_posted' => null,
             'metrics' => $metrics,
         ];
     }
@@ -191,6 +217,8 @@ class LocationPerformanceTableService
      * @param  array<string, array<int, int>>  $currentCounts
      * @param  array<string, array<string, mixed>>  $periodData
      * @param  array<int, array{key: string, label: string, start: CarbonImmutable}>  $periods
+     * @param  Collection<int, array<string, mixed>>  $qrMetrics
+     * @param  Collection<int, array<string, mixed>>  $reviewRequestMetrics
      * @return array<string, mixed>
      */
     private function rollupCard(
@@ -198,6 +226,8 @@ class LocationPerformanceTableService
         array $currentCounts,
         array $periodData,
         array $periods,
+        Collection $qrMetrics,
+        Collection $reviewRequestMetrics,
     ): array {
         $latestSnapshots = $snapshotsByLocation
             ->map(fn (Collection $snapshots): ?BusinessProfileSnapshot => $snapshots->first())
@@ -218,22 +248,20 @@ class LocationPerformanceTableService
             $previousRating = $this->weightedRating($previousSnapshots);
             $ratingChange = $this->ratingChange($currentRating, $previousRating);
             $reviewsGained = $this->sumCountMap($periodData[$key]['review_counts']);
-            $growth = $this->reviewGrowthPercent($reviewsGained, $previousSnapshots->sum('review_count'));
 
             $metrics[$key] = [
+                'rating' => $previousRating,
                 'rating_change' => $ratingChange,
-                'rating_change_percent' => $this->ratingChangePercent($ratingChange, $previousRating),
                 'reviews_gained' => $reviewsGained,
-                'review_growth_percent' => $growth['percent'],
-                'review_growth_is_new' => $growth['is_new'],
                 'star_counts' => $this->sumStarCounts($periodData[$key]['star_counts']),
                 'reported_1star' => $this->sumCountMap($periodData[$key]['reported_1star']),
                 'qr_scans' => null,
                 'invitations_sent' => null,
-                'failed_invitations' => null,
                 'posts_posted' => null,
             ];
         }
+
+        $sevenDayMetric = $metrics['7d'];
 
         return [
             'location_id' => null,
@@ -246,6 +274,12 @@ class LocationPerformanceTableService
             'unanswered_reviews' => $this->sumCountMap($currentCounts['unanswered_reviews']),
             'pending_reply_drafts' => $this->sumCountMap($currentCounts['pending_reply_drafts']),
             'pending_seo_drafts' => $this->sumCountMap($currentCounts['pending_seo_drafts']),
+            'reviews_last_7d' => (int) ($sevenDayMetric['reviews_gained'] ?? 0),
+            'low_star_last_7d' => $this->lowStarCount($sevenDayMetric['star_counts'] ?? []),
+            'seo_event_count' => $this->sumCountMap($currentCounts['pending_seo_drafts']),
+            'qr_total_scans' => (int) $qrMetrics->sum('qr_total_scans'),
+            'invites_sent' => (int) $reviewRequestMetrics->sum('review_requests_total_sent'),
+            'posts_posted' => null,
             'metrics' => $metrics,
         ];
     }
@@ -288,33 +322,6 @@ class LocationPerformanceTableService
         }
 
         return round($current - $previous, 2);
-    }
-
-    private function ratingChangePercent(?float $ratingChange, ?float $previous): ?float
-    {
-        if ($ratingChange === null || $previous === null || $previous == 0.0) {
-            return null;
-        }
-
-        return round(($ratingChange / $previous) * 100, 1);
-    }
-
-    /**
-     * @return array{percent: ?float, is_new: bool}
-     */
-    private function reviewGrowthPercent(int $reviewsGained, ?int $previousTotal): array
-    {
-        if ($previousTotal === null || $previousTotal === 0) {
-            return [
-                'percent' => null,
-                'is_new' => $reviewsGained > 0,
-            ];
-        }
-
-        return [
-            'percent' => round(($reviewsGained / $previousTotal) * 100, 1),
-            'is_new' => false,
-        ];
     }
 
     /**
@@ -473,6 +480,14 @@ class LocationPerformanceTableService
     private function sumCountMap(array $counts): int
     {
         return (int) array_sum($counts);
+    }
+
+    /**
+     * @param  array<int, int>  $starCounts
+     */
+    private function lowStarCount(array $starCounts): int
+    {
+        return (int) ($starCounts[1] ?? 0) + (int) ($starCounts[2] ?? 0);
     }
 
     /**
