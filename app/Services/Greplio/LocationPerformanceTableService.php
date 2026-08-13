@@ -120,11 +120,11 @@ class LocationPerformanceTableService
     public function resolvePeriodStart(CarbonImmutable $now, string $period): CarbonImmutable
     {
         return match ($period) {
-            '1d' => $now->subDay()->startOfDay(),
-            '3m' => $now->subMonths(3)->startOfDay(),
-            '6m' => $now->subMonths(6)->startOfDay(),
-            '12m' => $now->subYear()->startOfDay(),
-            default => $now->subDays(7)->startOfDay(),
+            '1d' => $now->subDay(),
+            '3m' => $now->subMonths(3),
+            '6m' => $now->subMonths(6),
+            '12m' => $now->subYear(),
+            default => $now->subDays(7),
         };
     }
 
@@ -389,6 +389,7 @@ class LocationPerformanceTableService
         return ReviewReportabilityAnalysis::query()
             ->where('tenant_id', $tenantId)
             ->whereIn('location_id', $locationIds)
+            ->where('rating', 1)
             ->where('manually_reported_at', '>=', $start)
             ->selectRaw('location_id, COUNT(*) as cnt')
             ->groupBy('location_id')

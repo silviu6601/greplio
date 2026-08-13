@@ -59,7 +59,7 @@ class LocationPerformanceTableWidget extends Widget
     public function metricRows(): array
     {
         return [
-            ['key' => 'rating', 'label' => __('Rating')],
+            ['key' => 'rating', 'label' => __('Rating then')],
             ['key' => 'rating_change', 'label' => __('Rating change')],
             ['key' => 'reviews_gained', 'label' => __('Reviews gained')],
             ['key' => 'star_1', 'label' => __('1★ reviews')],
