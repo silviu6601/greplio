@@ -42,7 +42,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('No locations yet', $html);
     }
 
-    public function test_dashboard_has_location_summary_table_before_detail_cards(): void
+    public function test_all_locations_period_matrix_appears_before_location_summary_table(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
@@ -53,11 +53,34 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
 
         $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
 
+        $this->assertStringContainsString('data-greplio-all-locations-matrix-table', $html);
         $this->assertStringContainsString('data-greplio-location-summary-table', $html);
         $this->assertStringContainsString('Location summary', $html);
         $this->assertLessThan(
-            strpos($html, 'data-greplio-period-matrix-table'),
             strpos($html, 'data-greplio-location-summary-table'),
+            strpos($html, 'data-greplio-all-locations-matrix-table'),
+        );
+        $this->assertLessThan(
+            strpos($html, 'data-greplio-location-details-heading'),
+            strpos($html, 'data-greplio-location-summary-table'),
+        );
+    }
+
+    public function test_top_matrix_is_the_first_business_data_table(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+
+        $this->assertStringContainsString('data-greplio-top-matrix', $html);
+        $this->assertLessThan(
+            strpos($html, 'data-greplio-location-summary-table'),
+            strpos($html, 'data-greplio-top-matrix'),
         );
     }
 
@@ -275,6 +298,51 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         ] as $label) {
             $this->assertStringContainsString($label, $matrix, "Missing matrix row: {$label}");
         }
+    }
+
+    public function test_per_location_matrix_includes_rating_row(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $matrix = $this->firstPerLocationMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
+
+        $this->assertStringContainsString('Rating', $matrix);
+        $this->assertStringContainsString('Rating change', $matrix);
+    }
+
+    public function test_all_locations_matrix_is_not_rendered_twice(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+
+        $this->assertSame(1, substr_count($html, 'data-greplio-all-locations-matrix-table'));
+        $this->assertSame(2, substr_count($html, 'data-greplio-period-matrix-table'));
+    }
+
+    public function test_no_old_horizontal_table_appears(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $html = Livewire::test(LocationPerformanceTableWidget::class)->html();
+
+        $this->assertStringNotContainsString('overflow-x-auto', $html);
+        $this->assertStringNotContainsString('Period:', $html);
     }
 
     public function test_percent_rows_are_removed(): void
@@ -590,6 +658,13 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         preg_match('/<table[^>]*data-greplio-period-matrix-table[^>]*>(.*?)<\/table>/s', $html, $matches);
 
         return $matches[1] ?? '';
+    }
+
+    private function firstPerLocationMatrixHtml(string $html): string
+    {
+        preg_match_all('/<table[^>]*data-greplio-period-matrix-table[^>]*>(.*?)<\/table>/s', $html, $matches);
+
+        return $matches[1][1] ?? '';
     }
 
     private function assertRowShowsDashForAllPeriods(string $matrix, string $label): void
