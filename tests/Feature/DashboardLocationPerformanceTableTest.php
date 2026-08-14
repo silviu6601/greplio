@@ -2,21 +2,27 @@
 
 namespace Tests\Feature;
 
+use App\Constants\AlertNotificationDeliveryStatus;
+use App\Constants\ReviewReportabilityStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard as DashboardPage;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Widgets\LocationPerformanceTableWidget;
+use App\Models\AlertNotificationDelivery;
 use App\Models\BrandVoiceSetting;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\ExternalLocationIdentity;
+use App\Models\GreplioAlert;
 use App\Models\IndustryOnboardingSetting;
 use App\Models\Invitation;
 use App\Models\Location;
 use App\Models\LocationBusinessPost;
 use App\Models\LocationSeoEventOpportunity;
+use App\Models\LocationSeoEventPostIdea;
 use App\Models\LocationSeoSuggestion;
 use App\Models\LocationUserAssignment;
+use App\Models\ReputationTask;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewReportabilityAnalysis;
@@ -368,10 +374,15 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
             'Review growth %',
             'New risk alerts',
             'New reply drafts',
-            'New growth ideas',
-            'QR scans',
+            'New reportable reviews',
+            'New staff tasks',
+            'Notifications sent',
+            'New QR assets',
             'Review invitations sent',
+            'New SEO suggestions',
+            'New event post ideas',
             'Posts posted',
+            'QR scans',
             'Reported 1★ reviews',
             '1★ reviews',
             '2★ reviews',
@@ -386,6 +397,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringNotContainsString('Rating at start', $matrix);
         $this->assertStringNotContainsString('Reviews gained', $matrix);
         $this->assertStringNotContainsString('New SEO/Event ideas', $matrix);
+        $this->assertStringNotContainsString('New growth ideas', $matrix);
     }
 
     public function test_matrix_row_order_prioritizes_reputation_then_activity_then_risk_and_breakdown(): void
@@ -404,7 +416,14 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertLessThan(strpos($matrix, 'New reviews'), strpos($matrix, 'Rating change %'));
         $this->assertLessThan(strpos($matrix, 'Review growth %'), strpos($matrix, 'New reviews'));
         $this->assertLessThan(strpos($matrix, 'New risk alerts'), strpos($matrix, 'Review growth %'));
-        $this->assertLessThan(strpos($matrix, 'Reported 1★ reviews'), strpos($matrix, 'Posts posted'));
+        $this->assertLessThan(strpos($matrix, 'New reply drafts'), strpos($matrix, 'New risk alerts'));
+        $this->assertLessThan(strpos($matrix, 'New reportable reviews'), strpos($matrix, 'New reply drafts'));
+        $this->assertLessThan(strpos($matrix, 'New staff tasks'), strpos($matrix, 'New reportable reviews'));
+        $this->assertLessThan(strpos($matrix, 'Notifications sent'), strpos($matrix, 'New staff tasks'));
+        $this->assertLessThan(strpos($matrix, 'New QR assets'), strpos($matrix, 'Notifications sent'));
+        $this->assertLessThan(strpos($matrix, 'New SEO suggestions'), strpos($matrix, 'Review invitations sent'));
+        $this->assertLessThan(strpos($matrix, 'New event post ideas'), strpos($matrix, 'New SEO suggestions'));
+        $this->assertLessThan(strpos($matrix, 'Reported 1★ reviews'), strpos($matrix, 'QR scans'));
         $this->assertLessThan(strpos($matrix, '1★ reviews'), strpos($matrix, 'Reported 1★ reviews'));
     }
 
@@ -477,9 +496,14 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('text-gray-400', $widget->metricTone(['review_growth_percent' => null], 'review_growth_percent'));
         $this->assertStringContainsString('text-red-600', $widget->metricTone(['new_risk_alerts' => 1], 'new_risk_alerts'));
         $this->assertStringContainsString('text-orange-600', $widget->metricTone(['new_reply_drafts' => 1], 'new_reply_drafts'));
-        $this->assertStringContainsString('text-blue-600', $widget->metricTone(['new_seo_event_ideas' => 1], 'new_seo_event_ideas'));
+        $this->assertStringContainsString('text-red-600', $widget->metricTone(['new_reportable_reviews' => 1], 'new_reportable_reviews'));
+        $this->assertStringContainsString('text-orange-600', $widget->metricTone(['new_staff_tasks' => 1], 'new_staff_tasks'));
+        $this->assertStringContainsString('text-blue-600', $widget->metricTone(['notifications_sent' => 1], 'notifications_sent'));
+        $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['new_qr_assets' => 1], 'new_qr_assets'));
         $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['invitations_sent' => 1], 'invitations_sent'));
         $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['posts_posted' => 1], 'posts_posted'));
+        $this->assertStringContainsString('text-blue-600', $widget->metricTone(['new_seo_suggestions' => 1], 'new_seo_suggestions'));
+        $this->assertStringContainsString('text-blue-600', $widget->metricTone(['new_event_post_ideas' => 1], 'new_event_post_ideas'));
         $this->assertStringContainsString('text-red-600', $widget->metricTone(['star_counts' => [1 => 1, 2 => 0, 3 => 0, 4 => 0, 5 => 0]], 'star_1'));
         $this->assertStringContainsString('text-orange-600', $widget->metricTone(['star_counts' => [1 => 0, 2 => 1, 3 => 0, 4 => 0, 5 => 0]], 'star_2'));
         $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['star_counts' => [1 => 0, 2 => 0, 3 => 0, 4 => 1, 5 => 0]], 'star_4'));
@@ -507,9 +531,14 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('Percentage growth in total Google reviews relative to the review count at the start of this period.', $html);
         $this->assertStringContainsString('Risk alerts opened during this rolling period.', $html);
         $this->assertStringContainsString('AI-assisted reply drafts created during this rolling period.', $html);
-        $this->assertStringContainsString('New local SEO suggestions and event post ideas created during this rolling period.', $html);
+        $this->assertStringContainsString('Reviews identified as potentially reportable during this rolling period.', $html);
+        $this->assertStringContainsString('Staff tasks created during this rolling period.', $html);
+        $this->assertStringContainsString('Greplio notifications delivered during this rolling period.', $html);
+        $this->assertStringContainsString('Review QR assets created during this rolling period.', $html);
         $this->assertStringContainsString('Period QR scan history is not tracked yet.', $html);
         $this->assertStringContainsString('Review invitations sent during this rolling period.', $html);
+        $this->assertStringContainsString('Local SEO suggestions created during this rolling period.', $html);
+        $this->assertStringContainsString('Local event post ideas created during this rolling period.', $html);
         $this->assertStringContainsString('Published Google posts during this rolling period.', $html);
         $this->assertStringContainsString('New synced reviews by star rating during this rolling period.', $html);
         $this->assertStringContainsString('title=', $html);
@@ -583,10 +612,15 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
             'Review growth %',
             'New risk alerts',
             'New reply drafts',
-            'New growth ideas',
-            'QR scans',
+            'New reportable reviews',
+            'New staff tasks',
+            'Notifications sent',
+            'New QR assets',
             'Review invitations sent',
+            'New SEO suggestions',
+            'New event post ideas',
             'Posts posted',
+            'QR scans',
             'Reported 1★ reviews',
             '1★ reviews',
             '2★ reviews',
@@ -720,6 +754,25 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         );
     }
 
+    public function test_new_staff_tasks_follow_all_rolling_boundaries(): void
+    {
+        $periods = [
+            ['1d', '2026-08-12 12:00:00', '2026-08-11 12:00:00'],
+            ['7d', '2026-08-12 12:00:00', '2026-08-05 12:00:00'],
+            ['3m', '2026-08-12 12:00:00', '2026-05-12 12:00:00'],
+            ['6m', '2026-08-12 12:00:00', '2026-02-12 12:00:00'],
+            ['12m', '2026-08-12 12:00:00', '2025-08-12 12:00:00'],
+        ];
+
+        foreach ($periods as [$periodKey, $now, $start]) {
+            $this->assertNewStaffTaskBoundary(
+                $periodKey,
+                CarbonImmutable::parse($now),
+                CarbonImmutable::parse($start),
+            );
+        }
+    }
+
     public function test_moving_frozen_time_forward_updates_rolling_windows(): void
     {
         $firstNow = CarbonImmutable::parse('2026-08-12 12:00:00');
@@ -754,6 +807,43 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
             $secondCard = collect($secondData['cards'])->firstWhere('location_id', $loc->id);
 
             $this->assertSame(0, $secondCard['metrics']['1d']['reviews_gained']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_moving_frozen_time_forward_updates_new_staff_tasks(): void
+    {
+        $firstNow = CarbonImmutable::parse('2026-08-12 12:00:00');
+        $secondNow = $firstNow->addDay();
+        $tenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        CarbonImmutable::setTestNow($firstNow);
+
+        try {
+            $this->createSnapshot($tenant, $loc, [
+                'rating' => 4.50,
+                'review_count' => 110,
+                'synced_at' => $firstNow,
+            ]);
+            ReputationTask::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'created_at' => $firstNow->subHours(23),
+            ]);
+
+            $firstData = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+            $firstCard = collect($firstData['cards'])->firstWhere('location_id', $loc->id);
+
+            $this->assertSame(1, $firstCard['metrics']['1d']['new_staff_tasks']);
+
+            CarbonImmutable::setTestNow($secondNow);
+
+            $secondData = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+            $secondCard = collect($secondData['cards'])->firstWhere('location_id', $loc->id);
+
+            $this->assertSame(0, $secondCard['metrics']['1d']['new_staff_tasks']);
         } finally {
             CarbonImmutable::setTestNow();
         }
@@ -892,7 +982,109 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertSame(1, $rollup['metrics']['7d']['new_reply_drafts']);
     }
 
-    public function test_new_seo_event_ideas_are_counted_scoped_and_rolled_up(): void
+    public function test_new_reportable_reviews_are_counted_scoped_and_rolled_up(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne);
+        $this->createSnapshot($tenant, $locTwo);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'rating' => 1,
+            'created_at' => now()->subDays(2),
+        ]);
+        ReviewReportabilityAnalysis::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'review_id' => $review->id,
+            'status' => ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            'created_at' => now()->subDays(2),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $locOneCard = collect($data['cards'])->firstWhere('location_id', $locOne->id);
+        $locTwoCard = collect($data['cards'])->firstWhere('location_id', $locTwo->id);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(1, $locOneCard['metrics']['7d']['new_reportable_reviews']);
+        $this->assertSame(0, $locTwoCard['metrics']['7d']['new_reportable_reviews']);
+        $this->assertSame(1, $rollup['metrics']['7d']['new_reportable_reviews']);
+    }
+
+    public function test_new_staff_tasks_are_counted_scoped_and_rolled_up(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne);
+        $this->createSnapshot($tenant, $locTwo);
+        ReputationTask::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'created_at' => now()->subDays(2),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $locOneCard = collect($data['cards'])->firstWhere('location_id', $locOne->id);
+        $locTwoCard = collect($data['cards'])->firstWhere('location_id', $locTwo->id);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(1, $locOneCard['metrics']['7d']['new_staff_tasks']);
+        $this->assertSame(0, $locTwoCard['metrics']['7d']['new_staff_tasks']);
+        $this->assertSame(1, $rollup['metrics']['7d']['new_staff_tasks']);
+    }
+
+    public function test_notifications_sent_are_counted_scoped_and_rolled_up(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne);
+        $this->createSnapshot($tenant, $locTwo);
+        $alert = GreplioAlert::factory()->forLocation($locOne)->create();
+        AlertNotificationDelivery::factory()->create([
+            'tenant_id' => $tenant->id,
+            'greplio_alert_id' => $alert->id,
+            'status' => AlertNotificationDeliveryStatus::SENT,
+            'sent_at' => now()->subDays(2),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $locOneCard = collect($data['cards'])->firstWhere('location_id', $locOne->id);
+        $locTwoCard = collect($data['cards'])->firstWhere('location_id', $locTwo->id);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(1, $locOneCard['metrics']['7d']['notifications_sent']);
+        $this->assertSame(0, $locTwoCard['metrics']['7d']['notifications_sent']);
+        $this->assertSame(1, $rollup['metrics']['7d']['notifications_sent']);
+    }
+
+    public function test_new_qr_assets_are_counted_scoped_and_rolled_up(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne);
+        $this->createSnapshot($tenant, $locTwo);
+        ReviewRequestAsset::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'created_at' => now()->subDays(2),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $locOneCard = collect($data['cards'])->firstWhere('location_id', $locOne->id);
+        $locTwoCard = collect($data['cards'])->firstWhere('location_id', $locTwo->id);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(1, $locOneCard['metrics']['7d']['new_qr_assets']);
+        $this->assertSame(0, $locTwoCard['metrics']['7d']['new_qr_assets']);
+        $this->assertSame(1, $rollup['metrics']['7d']['new_qr_assets']);
+    }
+
+    public function test_new_seo_suggestions_are_counted_scoped_and_rolled_up(): void
     {
         $tenant = $this->createTenant();
         $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
@@ -904,10 +1096,30 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
             'location_id' => $locOne->id,
             'created_at' => now()->subDays(2),
         ]);
-        LocationSeoEventOpportunity::factory()->create([
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $locOneCard = collect($data['cards'])->firstWhere('location_id', $locOne->id);
+        $locTwoCard = collect($data['cards'])->firstWhere('location_id', $locTwo->id);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(1, $locOneCard['metrics']['7d']['new_seo_suggestions']);
+        $this->assertSame(0, $locTwoCard['metrics']['7d']['new_seo_suggestions']);
+        $this->assertSame(1, $rollup['metrics']['7d']['new_seo_suggestions']);
+    }
+
+    public function test_new_event_post_ideas_are_counted_scoped_and_rolled_up(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne);
+        $this->createSnapshot($tenant, $locTwo);
+        LocationSeoEventPostIdea::create([
             'tenant_id' => $tenant->id,
             'location_id' => $locOne->id,
-            'discovered_at' => now()->subDays(3),
+            'idea_key' => 'test-idea-'.$locOne->id,
+            'title' => 'Test event post idea',
+            'generated_at' => now()->subDays(2),
         ]);
 
         $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
@@ -915,9 +1127,30 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $locTwoCard = collect($data['cards'])->firstWhere('location_id', $locTwo->id);
         $rollup = collect($data['cards'])->firstWhere('location_id', null);
 
-        $this->assertSame(2, $locOneCard['metrics']['7d']['new_seo_event_ideas']);
-        $this->assertSame(0, $locTwoCard['metrics']['7d']['new_seo_event_ideas']);
-        $this->assertSame(2, $rollup['metrics']['7d']['new_seo_event_ideas']);
+        $this->assertSame(1, $locOneCard['metrics']['7d']['new_event_post_ideas']);
+        $this->assertSame(0, $locTwoCard['metrics']['7d']['new_event_post_ideas']);
+        $this->assertSame(1, $rollup['metrics']['7d']['new_event_post_ideas']);
+    }
+
+    public function test_new_activity_metrics_exclude_cross_tenant_data(): void
+    {
+        $tenant = $this->createTenant();
+        $otherTenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $otherLoc = Location::factory()->create(['tenant_id' => $otherTenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        ReputationTask::factory()->create([
+            'tenant_id' => $otherTenant->id,
+            'location_id' => $otherLoc->id,
+            'created_at' => now()->subDays(2),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+        $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(0, $locationCard['metrics']['7d']['new_staff_tasks']);
+        $this->assertSame(0, $rollup['metrics']['7d']['new_staff_tasks']);
     }
 
     public function test_period_invitations_sent_and_posts_posted_are_supported(): void
@@ -1433,14 +1666,29 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
             'new_reply_drafts' => 0,
         ], 'new_reply_drafts'));
         $this->assertSame('0', $widget->metricCell([
-            'new_seo_event_ideas' => 0,
-        ], 'new_seo_event_ideas'));
+            'new_reportable_reviews' => 0,
+        ], 'new_reportable_reviews'));
+        $this->assertSame('0', $widget->metricCell([
+            'new_staff_tasks' => 0,
+        ], 'new_staff_tasks'));
+        $this->assertSame('0', $widget->metricCell([
+            'notifications_sent' => 0,
+        ], 'notifications_sent'));
+        $this->assertSame('0', $widget->metricCell([
+            'new_qr_assets' => 0,
+        ], 'new_qr_assets'));
         $this->assertSame('0', $widget->metricCell([
             'invitations_sent' => 0,
         ], 'invitations_sent'));
         $this->assertSame('0', $widget->metricCell([
             'posts_posted' => 0,
         ], 'posts_posted'));
+        $this->assertSame('0', $widget->metricCell([
+            'new_seo_suggestions' => 0,
+        ], 'new_seo_suggestions'));
+        $this->assertSame('0', $widget->metricCell([
+            'new_event_post_ideas' => 0,
+        ], 'new_event_post_ideas'));
         $this->assertSame('0.0%', $widget->metricCell([
             'rating_change_percent' => 0.0,
         ], 'rating_change_percent'));
@@ -1593,6 +1841,48 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
                 1,
                 $locationCard['metrics'][$periodKey]['reviews_gained'],
                 "Expected one review inside {$periodKey} window",
+            );
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    private function assertNewStaffTaskBoundary(string $periodKey, CarbonImmutable $now, CarbonImmutable $start): void
+    {
+        CarbonImmutable::setTestNow($now);
+
+        try {
+            $tenant = $this->createTenant();
+            $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+            $this->createSnapshot($tenant, $loc, [
+                'rating' => 4.50,
+                'review_count' => 110,
+                'synced_at' => $now,
+            ]);
+
+            ReputationTask::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'created_at' => $start,
+            ]);
+            ReputationTask::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'created_at' => $start->subMinute(),
+            ]);
+            ReputationTask::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'created_at' => $now->addMinute(),
+            ]);
+
+            $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+            $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+
+            $this->assertSame(
+                1,
+                $locationCard['metrics'][$periodKey]['new_staff_tasks'],
+                "Expected one staff task inside {$periodKey} window",
             );
         } finally {
             CarbonImmutable::setTestNow();
