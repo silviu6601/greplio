@@ -6,6 +6,7 @@ use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
+use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
@@ -53,6 +54,7 @@ class LocationPerformanceTableService
             'unanswered_reviews' => $this->unansweredReviewsByLocation($tenantId, $locationIds),
             'pending_reply_drafts' => $this->pendingReplyDraftsByLocation($tenantId, $locationIds),
             'pending_seo_drafts' => $this->pendingSeoDraftsByLocation($tenantId, $locationIds),
+            'event_opportunities' => $this->eventOpportunitiesByLocation($tenantId, $locationIds),
         ];
         $tenant = Tenant::query()->whereKey($tenantId)->first();
         $qrMetrics = $tenant === null
@@ -209,7 +211,8 @@ class LocationPerformanceTableService
             'pending_seo_drafts' => (int) ($currentCounts['pending_seo_drafts'][$locationId] ?? 0),
             'reviews_last_7d' => (int) ($sevenDayMetric['reviews_gained'] ?? 0),
             'low_star_last_7d' => $this->lowStarCount($sevenDayMetric['star_counts'] ?? []),
-            'seo_event_count' => (int) ($currentCounts['pending_seo_drafts'][$locationId] ?? 0),
+            'seo_event_count' => (int) ($currentCounts['pending_seo_drafts'][$locationId] ?? 0)
+                + (int) ($currentCounts['event_opportunities'][$locationId] ?? 0),
             'qr_total_scans' => (int) ($qrMetrics->get($locationId)['qr_total_scans'] ?? 0),
             'invites_sent' => (int) ($reviewRequestMetrics->get($locationId)['review_requests_total_sent'] ?? 0),
             'posts_posted' => null,
@@ -253,9 +256,15 @@ class LocationPerformanceTableService
             $previousRating = $this->weightedRating($previousSnapshots);
             $ratingChange = $this->ratingChange($currentRating, $previousRating);
             $reviewsGained = $this->sumCountMap($periodData[$key]['review_counts']);
+            $reviewsGainedForGrowth = 0;
+
+            foreach ($previousLocationIds as $locationId) {
+                $reviewsGainedForGrowth += (int) ($periodData[$key]['review_counts'][$locationId] ?? 0);
+            }
+
             $ratingChangePercent = $this->ratingChangePercent($ratingChange, $previousRating);
             $reviewGrowthPercent = $this->reviewGrowthPercent(
-                $reviewsGained,
+                $reviewsGainedForGrowth,
                 (int) $previousSnapshots->sum('review_count'),
             );
 
@@ -290,7 +299,8 @@ class LocationPerformanceTableService
             'pending_seo_drafts' => $this->sumCountMap($currentCounts['pending_seo_drafts']),
             'reviews_last_7d' => (int) ($sevenDayMetric['reviews_gained'] ?? 0),
             'low_star_last_7d' => $this->lowStarCount($sevenDayMetric['star_counts'] ?? []),
-            'seo_event_count' => $this->sumCountMap($currentCounts['pending_seo_drafts']),
+            'seo_event_count' => $this->sumCountMap($currentCounts['pending_seo_drafts'])
+                + $this->sumCountMap($currentCounts['event_opportunities']),
             'qr_total_scans' => (int) $qrMetrics->sum('qr_total_scans'),
             'invites_sent' => (int) $reviewRequestMetrics->sum('review_requests_total_sent'),
             'posts_posted' => null,
@@ -486,6 +496,27 @@ class LocationPerformanceTableService
                 ->where('tenant_id', $tenantId)
                 ->whereIn('location_id', $locationIds)
                 ->whereIn('status', ['suggested', 'accepted', 'planned']),
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, int>
+     */
+    private function eventOpportunitiesByLocation(int $tenantId, array $locationIds): array
+    {
+        if ($locationIds === []) {
+            return [];
+        }
+
+        return $this->countByLocation(
+            LocationSeoEventOpportunity::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('location_id', $locationIds)
+                ->whereIn('status', ['discovered', 'suggested'])
+                ->where(fn (Builder $query): Builder => $query
+                    ->whereNull('event_date')
+                    ->orWhereDate('event_date', '>=', now()->toDateString())),
         );
     }
 

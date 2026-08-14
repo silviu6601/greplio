@@ -112,6 +112,8 @@
                             @foreach ($cards as $card)
                                 @php
                                     $isRollup = ($card['location_id'] ?? null) === null;
+                                    $ratingValue = $card['current_rating'] ?? null;
+                                    $reviewsValue = $card['total_reviews'] ?? null;
                                     $locationUrl = $isRollup
                                         ? \App\Filament\Dashboard\Pages\Overview::getUrl(tenant: $tenant)
                                         : \App\Filament\Dashboard\Resources\Locations\LocationResource::getUrl(
@@ -128,13 +130,31 @@
                                             <div class="text-xs text-gray-500 dark:text-gray-400">{{ $card['city'] }}</div>
                                         @endif
                                     </td>
-                                    <td class="px-2 py-2 text-right font-medium text-gray-900 dark:text-white">
-                                        {{ $this->currentRating($card['current_rating'] ?? null) }}
+                                    <td @class([
+                                        'px-2 py-2 text-right font-medium',
+                                        'text-gray-400 dark:text-gray-500' => $ratingValue === null,
+                                        'text-gray-900 dark:text-white' => $ratingValue !== null,
+                                    ])
+                                        @if ($ratingValue === null)
+                                            title="{{ __('Latest Google rating is unavailable until profile data is synced.') }}"
+                                            aria-label="{{ __('Latest Google rating is unavailable until profile data is synced.') }}"
+                                        @endif
+                                    >
+                                        {{ $this->currentRating($ratingValue) }}
                                     </td>
-                                    <td class="px-2 py-2 text-right text-gray-700 dark:text-gray-300">
-                                        {{ ($card['total_reviews'] ?? null) === null
+                                    <td @class([
+                                        'px-2 py-2 text-right',
+                                        'text-gray-400 dark:text-gray-500' => $reviewsValue === null,
+                                        'text-gray-700 dark:text-gray-300' => $reviewsValue !== null,
+                                    ])
+                                        @if ($reviewsValue === null)
+                                            title="{{ __('Latest Google review count is unavailable until profile data is synced.') }}"
+                                            aria-label="{{ __('Latest Google review count is unavailable until profile data is synced.') }}"
+                                        @endif
+                                    >
+                                        {{ $reviewsValue === null
                                             ? $this::UNAVAILABLE
-                                            : number_format((int) $card['total_reviews']) }}
+                                            : number_format((int) $reviewsValue) }}
                                     </td>
                                     <td @class([
                                         'px-2 py-2 text-right',

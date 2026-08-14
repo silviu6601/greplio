@@ -13,6 +13,7 @@ use App\Models\ExternalLocationIdentity;
 use App\Models\IndustryOnboardingSetting;
 use App\Models\Invitation;
 use App\Models\Location;
+use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSuggestion;
 use App\Models\LocationUserAssignment;
 use App\Models\Review;
@@ -765,6 +766,31 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertSame(1, $rollup['seo_event_count']);
     }
 
+    public function test_summary_seo_event_count_includes_event_opportunities(): void
+    {
+        $tenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+            'status' => 'suggested',
+        ]);
+        LocationSeoEventOpportunity::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+            'status' => 'discovered',
+            'event_date' => now()->addDays(3)->toDateString(),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+        $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(2, $locationCard['seo_event_count']);
+        $this->assertSame(2, $rollup['seo_event_count']);
+    }
+
     public function test_all_locations_matrix_is_not_rendered_twice(): void
     {
         $tenant = $this->createTenant();
@@ -1070,6 +1096,47 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertSame(15.0, $rollup['metrics']['7d']['review_growth_percent']);
     }
 
+    public function test_all_locations_review_growth_percent_excludes_locations_without_baseline(): void
+    {
+        $tenant = $this->createTenant();
+        $locWithBaseline = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locWithoutBaseline = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locWithBaseline, [
+            'rating' => 4.00,
+            'review_count' => 110,
+            'synced_at' => now(),
+        ]);
+        $this->createSnapshot($tenant, $locWithBaseline, [
+            'rating' => 4.00,
+            'review_count' => 100,
+            'synced_at' => now()->subDays(8),
+        ]);
+        $this->createSnapshot($tenant, $locWithoutBaseline, [
+            'rating' => 4.50,
+            'review_count' => 50,
+            'synced_at' => now(),
+        ]);
+
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locWithBaseline->id,
+            'rating' => 5,
+            'created_at' => now()->subDays(2),
+        ]);
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locWithoutBaseline->id,
+            'rating' => 4,
+            'created_at' => now()->subDays(2),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locWithBaseline->id, $locWithoutBaseline->id]);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(2, $rollup['metrics']['7d']['reviews_gained']);
+        $this->assertSame(1.0, $rollup['metrics']['7d']['review_growth_percent']);
+    }
+
     public function test_open_links_use_tenant_and_location_uuid(): void
     {
         $tenant = $this->createTenant();
@@ -1197,6 +1264,9 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $summary = $this->firstSummaryHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
         $this->assertStringContainsString('-', $summary);
+        $this->assertStringContainsString('Latest Google rating is unavailable until profile data is synced.', $summary);
+        $this->assertStringContainsString('Latest Google review count is unavailable until profile data is synced.', $summary);
+        $this->assertStringContainsString('text-gray-400', $summary);
     }
 
     public function test_resolve_period_start_maps_correctly(): void
