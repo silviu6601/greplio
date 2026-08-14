@@ -8,6 +8,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\Dashboard as DashboardPage;
 use App\Filament\Dashboard\Pages\Overview;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Filament\Dashboard\Widgets\LocationPerformanceTableWidget;
 use App\Models\AlertNotificationDelivery;
 use App\Models\BrandVoiceSetting;
@@ -509,7 +510,8 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['star_counts' => [1 => 0, 2 => 0, 3 => 0, 4 => 1, 5 => 0]], 'star_4'));
         $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['star_counts' => [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 1]], 'star_5'));
         $this->assertStringContainsString('text-red-600', $widget->metricTone(['reported_1star' => 1], 'reported_1star'));
-        $this->assertStringContainsString('text-gray-400', $widget->metricTone(['qr_scans' => null], 'qr_scans'));
+        $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['qr_scans' => 1], 'qr_scans'));
+        $this->assertStringContainsString('text-gray-700', $widget->metricTone(['qr_scans' => 0], 'qr_scans'));
     }
 
     public function test_metric_and_period_tooltips_render(): void
@@ -535,7 +537,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('Staff tasks created during this rolling period.', $html);
         $this->assertStringContainsString('Greplio notifications delivered during this rolling period.', $html);
         $this->assertStringContainsString('Review QR assets created during this rolling period.', $html);
-        $this->assertStringContainsString('Period QR scan history is not tracked yet.', $html);
+        $this->assertStringContainsString('Known latest QR scan per review asset during this rolling period. Per-scan event history is not tracked yet.', $html);
         $this->assertStringContainsString('Review invitations sent during this rolling period.', $html);
         $this->assertStringContainsString('Local SEO suggestions created during this rolling period.', $html);
         $this->assertStringContainsString('Local event post ideas created during this rolling period.', $html);
@@ -1084,6 +1086,232 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertSame(1, $rollup['metrics']['7d']['new_qr_assets']);
     }
 
+    public function test_qr_scan_count_one_is_attributed_to_last_scanned_at_periods(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-08-14 12:00:00'));
+
+        try {
+            $tenant = $this->createTenant();
+            $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+            $this->createSnapshot($tenant, $loc, ['synced_at' => CarbonImmutable::now()]);
+
+            ReviewRequestAsset::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'scan_count' => 1,
+                'last_scanned_at' => CarbonImmutable::parse('2026-08-02 16:18:35'),
+            ]);
+
+            $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+            $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+            $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+            $this->assertSame([0, 0, 1, 1, 1], $this->qrScanPeriodCounts($locationCard));
+            $this->assertSame([0, 0, 1, 1, 1], $this->qrScanPeriodCounts($rollup));
+            $this->assertSame(1, $locationCard['qr_total_scans']);
+            $this->assertSame(1, $rollup['qr_total_scans']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_qr_scan_count_zero_is_zero_for_every_period(): void
+    {
+        $tenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+
+        ReviewRequestAsset::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+            'scan_count' => 0,
+            'last_scanned_at' => null,
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+        $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame([0, 0, 0, 0, 0], $this->qrScanPeriodCounts($locationCard));
+        $this->assertSame([0, 0, 0, 0, 0], $this->qrScanPeriodCounts($rollup));
+    }
+
+    public function test_qr_scan_rollup_sums_known_latest_scans_across_visible_locations(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne);
+        $this->createSnapshot($tenant, $locTwo);
+
+        ReviewRequestAsset::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'scan_count' => 1,
+            'last_scanned_at' => now()->subDays(3),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+        $locOneCard = collect($data['cards'])->firstWhere('location_id', $locOne->id);
+        $locTwoCard = collect($data['cards'])->firstWhere('location_id', $locTwo->id);
+
+        $this->assertSame([0, 1, 1, 1, 1], $this->qrScanPeriodCounts($rollup));
+        $this->assertSame([0, 1, 1, 1, 1], $this->qrScanPeriodCounts($locOneCard));
+        $this->assertSame([0, 0, 0, 0, 0], $this->qrScanPeriodCounts($locTwoCard));
+
+        foreach (['1d', '7d', '3m', '6m', '12m'] as $periodKey) {
+            $visibleTotal = $locOneCard['metrics'][$periodKey]['qr_scans']
+                + $locTwoCard['metrics'][$periodKey]['qr_scans'];
+
+            $this->assertSame($visibleTotal, $rollup['metrics'][$periodKey]['qr_scans']);
+        }
+    }
+
+    public function test_qr_scan_period_counts_exclude_cross_tenant_asset(): void
+    {
+        $tenant = $this->createTenant();
+        $otherTenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $otherLoc = Location::factory()->create(['tenant_id' => $otherTenant->id]);
+        $this->createSnapshot($tenant, $loc);
+
+        ReviewRequestAsset::factory()->create([
+            'tenant_id' => $otherTenant->id,
+            'location_id' => $otherLoc->id,
+            'scan_count' => 1,
+            'last_scanned_at' => now()->subDays(3),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+        $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame([0, 0, 0, 0, 0], $this->qrScanPeriodCounts($locationCard));
+        $this->assertSame([0, 0, 0, 0, 0], $this->qrScanPeriodCounts($rollup));
+    }
+
+    public function test_staff_qr_scan_period_counts_use_only_assigned_location_ids(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS]);
+        $visibleLoc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $hiddenLoc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $visibleLoc);
+        $this->createSnapshot($tenant, $hiddenLoc);
+
+        LocationUserAssignment::create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'location_id' => $visibleLoc->id,
+        ]);
+
+        ReviewRequestAsset::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $visibleLoc->id,
+            'scan_count' => 1,
+            'last_scanned_at' => now()->subDays(3),
+        ]);
+        ReviewRequestAsset::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $hiddenLoc->id,
+            'scan_count' => 1,
+            'last_scanned_at' => now()->subDays(3),
+        ]);
+
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $locationIds = LocationScopedDashboardResource::locationIds()
+            ->map(fn (int|string $id): int => (int) $id)
+            ->all();
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, $locationIds);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+        $visibleCard = collect($data['cards'])->firstWhere('location_id', $visibleLoc->id);
+
+        $this->assertSame([$visibleLoc->id], $locationIds);
+        $this->assertSame([0, 1, 1, 1, 1], $this->qrScanPeriodCounts($visibleCard));
+        $this->assertSame([0, 1, 1, 1, 1], $this->qrScanPeriodCounts($rollup));
+        $this->assertNull(collect($data['cards'])->firstWhere('location_id', $hiddenLoc->id));
+    }
+
+    public function test_qr_scan_count_greater_than_one_does_not_fabricate_history(): void
+    {
+        $tenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+
+        ReviewRequestAsset::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+            'scan_count' => 7,
+            'last_scanned_at' => now()->subDays(3),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+        $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+
+        $this->assertSame([0, 1, 1, 1, 1], $this->qrScanPeriodCounts($locationCard));
+        $this->assertSame(7, $locationCard['qr_total_scans']);
+        $this->assertSame(1, $locationCard['metrics']['3m']['qr_scans']);
+        $this->assertSame(1, $locationCard['metrics']['6m']['qr_scans']);
+        $this->assertSame(1, $locationCard['metrics']['12m']['qr_scans']);
+    }
+
+    public function test_qr_scan_periods_follow_all_rolling_boundaries(): void
+    {
+        $periods = [
+            ['1d', '2026-08-12 12:00:00', '2026-08-11 12:00:00'],
+            ['7d', '2026-08-12 12:00:00', '2026-08-05 12:00:00'],
+            ['3m', '2026-08-12 12:00:00', '2026-05-12 12:00:00'],
+            ['6m', '2026-08-12 12:00:00', '2026-02-12 12:00:00'],
+            ['12m', '2026-08-12 12:00:00', '2025-08-12 12:00:00'],
+        ];
+
+        foreach ($periods as [$periodKey, $now, $start]) {
+            $this->assertQrScanBoundary(
+                $periodKey,
+                CarbonImmutable::parse($now),
+                CarbonImmutable::parse($start),
+            );
+        }
+    }
+
+    public function test_moving_frozen_time_forward_updates_qr_scan_cells(): void
+    {
+        $firstNow = CarbonImmutable::parse('2026-08-12 12:00:00');
+        $secondNow = $firstNow->addDay();
+        $tenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        CarbonImmutable::setTestNow($firstNow);
+
+        try {
+            $this->createSnapshot($tenant, $loc, ['synced_at' => $firstNow]);
+            ReviewRequestAsset::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'scan_count' => 1,
+                'last_scanned_at' => $firstNow->subHours(23),
+            ]);
+
+            $firstData = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+            $firstCard = collect($firstData['cards'])->firstWhere('location_id', $loc->id);
+
+            $this->assertSame(1, $firstCard['metrics']['1d']['qr_scans']);
+            $this->assertSame(1, $firstCard['metrics']['7d']['qr_scans']);
+
+            CarbonImmutable::setTestNow($secondNow);
+
+            $secondData = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+            $secondCard = collect($secondData['cards'])->firstWhere('location_id', $loc->id);
+
+            $this->assertSame(0, $secondCard['metrics']['1d']['qr_scans']);
+            $this->assertSame(1, $secondCard['metrics']['7d']['qr_scans']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     public function test_new_seo_suggestions_are_counted_scoped_and_rolled_up(): void
     {
         $tenant = $this->createTenant();
@@ -1283,7 +1511,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('Review growth %', $matrix);
     }
 
-    public function test_unsupported_qr_row_shows_hyphen_for_all_periods(): void
+    public function test_qr_scans_row_shows_zero_for_all_periods_when_no_scans_exist(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
@@ -1295,7 +1523,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
         foreach (['QR scans'] as $label) {
-            $this->assertRowShowsHyphenForAllPeriods($matrix, $label);
+            $this->assertRowShowsZeroForAllPeriods($matrix, $label);
         }
     }
 
@@ -1689,6 +1917,12 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertSame('0', $widget->metricCell([
             'new_event_post_ideas' => 0,
         ], 'new_event_post_ideas'));
+        $this->assertSame('0', $widget->metricCell([
+            'qr_scans' => 0,
+        ], 'qr_scans'));
+        $this->assertSame('1', $widget->metricCell([
+            'qr_scans' => 1,
+        ], 'qr_scans'));
         $this->assertSame('0.0%', $widget->metricCell([
             'rating_change_percent' => 0.0,
         ], 'rating_change_percent'));
@@ -1887,6 +2121,79 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         } finally {
             CarbonImmutable::setTestNow();
         }
+    }
+
+    private function assertQrScanBoundary(string $periodKey, CarbonImmutable $now, CarbonImmutable $start): void
+    {
+        CarbonImmutable::setTestNow($now);
+
+        try {
+            $tenant = $this->createTenant();
+            $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+            $this->createSnapshot($tenant, $loc, [
+                'rating' => 4.50,
+                'review_count' => 110,
+                'synced_at' => $now,
+            ]);
+
+            ReviewRequestAsset::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'scan_count' => 1,
+                'last_scanned_at' => $start,
+            ]);
+            ReviewRequestAsset::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'scan_count' => 1,
+                'last_scanned_at' => $start->subMinute(),
+            ]);
+            ReviewRequestAsset::factory()->create([
+                'tenant_id' => $tenant->id,
+                'location_id' => $loc->id,
+                'scan_count' => 1,
+                'last_scanned_at' => $now->addMinute(),
+            ]);
+
+            $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+            $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+
+            $this->assertSame(
+                1,
+                $locationCard['metrics'][$periodKey]['qr_scans'],
+                "Expected one known latest QR scan inside {$periodKey} window",
+            );
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $card
+     * @return array<int, int>
+     */
+    private function qrScanPeriodCounts(array $card): array
+    {
+        return [
+            $card['metrics']['1d']['qr_scans'],
+            $card['metrics']['7d']['qr_scans'],
+            $card['metrics']['3m']['qr_scans'],
+            $card['metrics']['6m']['qr_scans'],
+            $card['metrics']['12m']['qr_scans'],
+        ];
+    }
+
+    private function assertRowShowsZeroForAllPeriods(string $matrix, string $label): void
+    {
+        $position = strpos($matrix, $label);
+
+        $this->assertNotFalse($position, "Missing matrix row: {$label}");
+
+        $row = substr($matrix, $position, strpos($matrix, '</tr>', $position) - $position);
+
+        preg_match_all('/<td[^>]*>\s*0\s*<\/td>/s', $row, $matches);
+
+        $this->assertSame(5, count($matches[0]), "Expected five zero cells in row: {$label}");
     }
 
     private function assertRowShowsHyphenForAllPeriods(string $matrix, string $label): void

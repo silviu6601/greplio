@@ -87,6 +87,7 @@ class LocationPerformanceTableService
                 'new_staff_tasks' => $this->staffTasksByLocation($tenantId, $locationIds, $start, $end),
                 'notifications_sent' => $this->notificationsSentByLocation($tenantId, $locationIds, $start, $end),
                 'new_qr_assets' => $this->qrAssetsByLocation($tenantId, $locationIds, $start, $end),
+                'qr_scans' => $this->qrScansByLocation($tenantId, $locationIds, $start, $end),
                 'invitations_sent' => $this->invitationsSentByLocation($tenantId, $locationIds, $start, $end),
                 'new_seo_suggestions' => $this->seoSuggestionsByLocation($tenantId, $locationIds, $start, $end),
                 'new_event_post_ideas' => $this->eventPostIdeasByLocation($tenantId, $locationIds, $start, $end),
@@ -214,7 +215,7 @@ class LocationPerformanceTableService
                 'new_staff_tasks' => (int) ($periodData[$key]['new_staff_tasks'][$locationId] ?? 0),
                 'notifications_sent' => (int) ($periodData[$key]['notifications_sent'][$locationId] ?? 0),
                 'new_qr_assets' => (int) ($periodData[$key]['new_qr_assets'][$locationId] ?? 0),
-                'qr_scans' => null,
+                'qr_scans' => (int) ($periodData[$key]['qr_scans'][$locationId] ?? 0),
                 'invitations_sent' => (int) ($periodData[$key]['invitations_sent'][$locationId] ?? 0),
                 'new_seo_suggestions' => (int) ($periodData[$key]['new_seo_suggestions'][$locationId] ?? 0),
                 'new_event_post_ideas' => (int) ($periodData[$key]['new_event_post_ideas'][$locationId] ?? 0),
@@ -308,7 +309,7 @@ class LocationPerformanceTableService
                 'new_staff_tasks' => $this->sumCountMap($periodData[$key]['new_staff_tasks']),
                 'notifications_sent' => $this->sumCountMap($periodData[$key]['notifications_sent']),
                 'new_qr_assets' => $this->sumCountMap($periodData[$key]['new_qr_assets']),
-                'qr_scans' => null,
+                'qr_scans' => $this->sumCountMap($periodData[$key]['qr_scans']),
                 'invitations_sent' => $this->sumCountMap($periodData[$key]['invitations_sent']),
                 'new_seo_suggestions' => $this->sumCountMap($periodData[$key]['new_seo_suggestions']),
                 'new_event_post_ideas' => $this->sumCountMap($periodData[$key]['new_event_post_ideas']),
@@ -600,6 +601,27 @@ class LocationPerformanceTableService
                 ->whereIn('location_id', $locationIds)
                 ->where('created_at', '>=', $start)
                 ->where('created_at', '<', $end),
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, int>
+     */
+    private function qrScansByLocation(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        if ($locationIds === []) {
+            return [];
+        }
+
+        return $this->countByLocation(
+            ReviewRequestAsset::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('location_id', $locationIds)
+                ->where('scan_count', '>', 0)
+                ->whereNotNull('last_scanned_at')
+                ->where('last_scanned_at', '>=', $start)
+                ->where('last_scanned_at', '<', $end),
         );
     }
 
