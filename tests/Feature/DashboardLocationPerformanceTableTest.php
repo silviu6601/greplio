@@ -13,6 +13,7 @@ use App\Models\ExternalLocationIdentity;
 use App\Models\IndustryOnboardingSetting;
 use App\Models\Invitation;
 use App\Models\Location;
+use App\Models\LocationBusinessPost;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSuggestion;
 use App\Models\LocationUserAssignment;
@@ -21,6 +22,8 @@ use App\Models\ReviewReplyDraft;
 use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewRequestAsset;
 use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRequestCampaignRecipient;
+use App\Models\ReviewRequestRecipient;
 use App\Models\ReviewRequestSendingSetting;
 use App\Models\ReviewRiskAlert;
 use App\Services\Greplio\LocationPerformanceTableService;
@@ -363,20 +366,59 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
             'Rating change %',
             'Reviews gained',
             'Review growth %',
+            'New risk alerts',
+            'New reply drafts',
+            'New SEO/Event ideas',
+            'QR scans',
+            'Review invitations sent',
+            'Posts posted',
+            'Reported 1★ reviews',
             '1★ reviews',
             '2★ reviews',
             '3★ reviews',
             '4★ reviews',
             '5★ reviews',
-            'QR scans',
-            'Review invitations sent',
-            'Posts posted',
-            'Reported 1★ reviews',
         ] as $label) {
             $this->assertStringContainsString($label, $matrix, "Missing matrix row: {$label}");
         }
 
         $this->assertStringNotContainsString('Rating then', $matrix);
+    }
+
+    public function test_matrix_row_order_prioritizes_reputation_then_activity_then_risk_and_breakdown(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
+
+        $this->assertLessThan(strpos($matrix, 'Rating change'), strpos($matrix, 'Rating at start'));
+        $this->assertLessThan(strpos($matrix, 'Rating change %'), strpos($matrix, 'Rating change'));
+        $this->assertLessThan(strpos($matrix, 'Reviews gained'), strpos($matrix, 'Rating change %'));
+        $this->assertLessThan(strpos($matrix, 'Review growth %'), strpos($matrix, 'Reviews gained'));
+        $this->assertLessThan(strpos($matrix, 'New risk alerts'), strpos($matrix, 'Review growth %'));
+        $this->assertLessThan(strpos($matrix, 'Reported 1★ reviews'), strpos($matrix, 'Posts posted'));
+        $this->assertLessThan(strpos($matrix, '1★ reviews'), strpos($matrix, 'Reported 1★ reviews'));
+    }
+
+    public function test_matrix_group_labels_render(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
+
+        foreach (['Reputation', 'Greplio activity', 'Risk actions', 'Review breakdown'] as $group) {
+            $this->assertStringContainsString($group, $matrix, "Missing matrix group: {$group}");
+        }
     }
 
     public function test_matrix_metric_tones_use_static_readability_classes(): void
@@ -396,6 +438,11 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('text-red-600', $widget->metricTone(['review_growth_percent' => -5.0], 'review_growth_percent'));
         $this->assertStringContainsString('text-gray-700', $widget->metricTone(['review_growth_percent' => 0.0], 'review_growth_percent'));
         $this->assertStringContainsString('text-gray-400', $widget->metricTone(['review_growth_percent' => null], 'review_growth_percent'));
+        $this->assertStringContainsString('text-red-600', $widget->metricTone(['new_risk_alerts' => 1], 'new_risk_alerts'));
+        $this->assertStringContainsString('text-orange-600', $widget->metricTone(['new_reply_drafts' => 1], 'new_reply_drafts'));
+        $this->assertStringContainsString('text-blue-600', $widget->metricTone(['new_seo_event_ideas' => 1], 'new_seo_event_ideas'));
+        $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['invitations_sent' => 1], 'invitations_sent'));
+        $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['posts_posted' => 1], 'posts_posted'));
         $this->assertStringContainsString('text-red-600', $widget->metricTone(['star_counts' => [1 => 1, 2 => 0, 3 => 0, 4 => 0, 5 => 0]], 'star_1'));
         $this->assertStringContainsString('text-orange-600', $widget->metricTone(['star_counts' => [1 => 0, 2 => 1, 3 => 0, 4 => 0, 5 => 0]], 'star_2'));
         $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['star_counts' => [1 => 0, 2 => 0, 3 => 0, 4 => 1, 5 => 0]], 'star_4'));
@@ -421,9 +468,13 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('Percentage change in Google rating relative to the rating at the start of this period.', $html);
         $this->assertStringContainsString('New synced reviews created during this rolling period.', $html);
         $this->assertStringContainsString('Percentage growth in total Google reviews relative to the review count at the start of this period.', $html);
-        $this->assertStringContainsString('Published post tracking is not available yet.', $html);
+        $this->assertStringContainsString('Risk alerts opened during this rolling period.', $html);
+        $this->assertStringContainsString('AI-assisted reply drafts created during this rolling period.', $html);
+        $this->assertStringContainsString('New local SEO suggestions and event post ideas created during this rolling period.', $html);
         $this->assertStringContainsString('Period QR scan history is not tracked yet.', $html);
-        $this->assertStringContainsString('Period invitation send history is not tracked yet.', $html);
+        $this->assertStringContainsString('Review invitations sent during this rolling period.', $html);
+        $this->assertStringContainsString('Published Google posts during this rolling period.', $html);
+        $this->assertStringContainsString('New synced reviews by star rating during this rolling period.', $html);
         $this->assertStringContainsString('title=', $html);
         $this->assertStringContainsString('aria-label=', $html);
     }
@@ -493,15 +544,18 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
             'Rating change %',
             'Reviews gained',
             'Review growth %',
+            'New risk alerts',
+            'New reply drafts',
+            'New SEO/Event ideas',
+            'QR scans',
+            'Review invitations sent',
+            'Posts posted',
+            'Reported 1★ reviews',
             '1★ reviews',
             '2★ reviews',
             '3★ reviews',
             '4★ reviews',
             '5★ reviews',
-            'QR scans',
-            'Review invitations sent',
-            'Posts posted',
-            'Reported 1★ reviews',
         ] as $row) {
             $this->assertStringContainsString($row, $matrix, "Missing per-location row: {$row}");
         }
@@ -742,6 +796,129 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertSame(1, $locationCard['metrics']['1d']['reported_1star']);
     }
 
+    public function test_new_risk_alerts_are_counted_scoped_and_rolled_up(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne);
+        $this->createSnapshot($tenant, $locTwo);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'rating' => 1,
+            'created_at' => now()->subDays(2),
+        ]);
+        ReviewRiskAlert::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'review_id' => $review->id,
+            'detected_at' => now()->subDays(2),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $locOneCard = collect($data['cards'])->firstWhere('location_id', $locOne->id);
+        $locTwoCard = collect($data['cards'])->firstWhere('location_id', $locTwo->id);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(1, $locOneCard['metrics']['7d']['new_risk_alerts']);
+        $this->assertSame(0, $locTwoCard['metrics']['7d']['new_risk_alerts']);
+        $this->assertSame(1, $rollup['metrics']['7d']['new_risk_alerts']);
+    }
+
+    public function test_new_reply_drafts_are_counted_scoped_and_rolled_up(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne);
+        $this->createSnapshot($tenant, $locTwo);
+        $review = Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'created_at' => now()->subDays(2),
+        ]);
+        ReviewReplyDraft::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'review_id' => $review->id,
+            'created_at' => now()->subDays(2),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $locOneCard = collect($data['cards'])->firstWhere('location_id', $locOne->id);
+        $locTwoCard = collect($data['cards'])->firstWhere('location_id', $locTwo->id);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(1, $locOneCard['metrics']['7d']['new_reply_drafts']);
+        $this->assertSame(0, $locTwoCard['metrics']['7d']['new_reply_drafts']);
+        $this->assertSame(1, $rollup['metrics']['7d']['new_reply_drafts']);
+    }
+
+    public function test_new_seo_event_ideas_are_counted_scoped_and_rolled_up(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne);
+        $this->createSnapshot($tenant, $locTwo);
+        LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'created_at' => now()->subDays(2),
+        ]);
+        LocationSeoEventOpportunity::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'discovered_at' => now()->subDays(3),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $locOneCard = collect($data['cards'])->firstWhere('location_id', $locOne->id);
+        $locTwoCard = collect($data['cards'])->firstWhere('location_id', $locTwo->id);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(2, $locOneCard['metrics']['7d']['new_seo_event_ideas']);
+        $this->assertSame(0, $locTwoCard['metrics']['7d']['new_seo_event_ideas']);
+        $this->assertSame(2, $rollup['metrics']['7d']['new_seo_event_ideas']);
+    }
+
+    public function test_period_invitations_sent_and_posts_posted_are_supported(): void
+    {
+        $tenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $campaign = ReviewRequestCampaign::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+        ]);
+        $recipient = ReviewRequestRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+        ]);
+        ReviewRequestCampaignRecipient::factory()->create([
+            'tenant_id' => $tenant->id,
+            'campaign_id' => $campaign->id,
+            'recipient_id' => $recipient->id,
+            'location_id' => $loc->id,
+            'sent_at' => now()->subDay(),
+        ]);
+        LocationBusinessPost::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+            'post_date' => now()->subDays(2),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+        $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(1, $locationCard['metrics']['7d']['invitations_sent']);
+        $this->assertSame(1, $locationCard['metrics']['7d']['posts_posted']);
+        $this->assertSame(1, $rollup['metrics']['7d']['invitations_sent']);
+        $this->assertSame(1, $rollup['metrics']['7d']['posts_posted']);
+    }
+
     public function test_summary_seo_event_count_uses_pending_seo_suggestions(): void
     {
         $tenant = $this->createTenant();
@@ -836,7 +1013,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('Review growth %', $matrix);
     }
 
-    public function test_unavailable_rows_show_hyphen_for_all_periods(): void
+    public function test_unsupported_qr_row_shows_hyphen_for_all_periods(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
@@ -847,7 +1024,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
 
         $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
-        foreach (['QR scans', 'Review invitations sent', 'Posts posted'] as $label) {
+        foreach (['QR scans'] as $label) {
             $this->assertRowShowsHyphenForAllPeriods($matrix, $label);
         }
     }
@@ -1212,6 +1389,21 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertSame('0', $widget->metricCell([
             'star_counts' => [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0],
         ], 'star_1'));
+        $this->assertSame('0', $widget->metricCell([
+            'new_risk_alerts' => 0,
+        ], 'new_risk_alerts'));
+        $this->assertSame('0', $widget->metricCell([
+            'new_reply_drafts' => 0,
+        ], 'new_reply_drafts'));
+        $this->assertSame('0', $widget->metricCell([
+            'new_seo_event_ideas' => 0,
+        ], 'new_seo_event_ideas'));
+        $this->assertSame('0', $widget->metricCell([
+            'invitations_sent' => 0,
+        ], 'invitations_sent'));
+        $this->assertSame('0', $widget->metricCell([
+            'posts_posted' => 0,
+        ], 'posts_posted'));
         $this->assertSame('0.0%', $widget->metricCell([
             'rating_change_percent' => 0.0,
         ], 'rating_change_percent'));

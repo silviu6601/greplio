@@ -52,29 +52,44 @@
                             </thead>
                             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                 @foreach ($this->metricRows() as $row)
-                                    @php
-                                        $labelKey = $row['key'];
-                                    @endphp
-                                    <tr>
-                                        <td class="break-words px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
-                                            <span title="{{ $row['tooltip'] }}" aria-label="{{ $row['tooltip'] }}">{{ $row['label'] }}</span>
-                                        </td>
-                                        @foreach ($periods as $period)
-                                            @php
-                                                $periodMetric = $topMatrixCard['metrics'][$period['key']] ?? [];
-                                                $cellValue = $this->metricCell($periodMetric, $labelKey);
-                                            @endphp
+                                    @if (isset($row['group']))
+                                        <tr class="bg-gray-50/80 dark:bg-gray-950/60">
                                             <td
-                                                class="px-2 py-2 text-right text-sm {{ $this->metricTone($periodMetric, $labelKey) }}"
-                                                @if ($cellValue === $this::UNAVAILABLE)
+                                                colspan="6"
+                                                class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
+                                                @if (isset($row['tooltip']))
                                                     title="{{ $row['tooltip'] }}"
                                                     aria-label="{{ $row['tooltip'] }}"
                                                 @endif
                                             >
-                                                {{ $cellValue }}
+                                                {{ $row['group'] }}
                                             </td>
-                                        @endforeach
-                                    </tr>
+                                        </tr>
+                                    @else
+                                        @php
+                                            $labelKey = $row['key'];
+                                        @endphp
+                                        <tr>
+                                            <td class="break-words px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                                                <span title="{{ $row['tooltip'] }}" aria-label="{{ $row['tooltip'] }}">{{ $row['label'] }}</span>
+                                            </td>
+                                            @foreach ($periods as $period)
+                                                @php
+                                                    $periodMetric = $topMatrixCard['metrics'][$period['key']] ?? [];
+                                                    $cellValue = $this->metricCell($periodMetric, $labelKey);
+                                                @endphp
+                                                <td
+                                                    class="px-2 py-2 text-right text-sm {{ $this->metricTone($periodMetric, $labelKey) }}"
+                                                    @if ($cellValue === $this::UNAVAILABLE)
+                                                        title="{{ $row['tooltip'] }}"
+                                                        aria-label="{{ $row['tooltip'] }}"
+                                                    @endif
+                                                >
+                                                    {{ $cellValue }}
+                                                </td>
+                                            @endforeach
+                                        </tr>
+                                    @endif
                                 @endforeach
                             </tbody>
                         </table>
@@ -296,29 +311,44 @@
                                 </thead>
                                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                     @foreach ($this->metricRows() as $row)
-                                        @php
-                                            $labelKey = $row['key'];
-                                        @endphp
-                                        <tr>
-                                            <td class="break-words px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
-                                                <span title="{{ $row['tooltip'] }}" aria-label="{{ $row['tooltip'] }}">{{ $row['label'] }}</span>
-                                            </td>
-                                            @foreach ($periods as $period)
-                                                @php
-                                                    $periodMetric = $card['metrics'][$period['key']] ?? [];
-                                                    $cellValue = $this->metricCell($periodMetric, $labelKey);
-                                                @endphp
+                                        @if (isset($row['group']))
+                                            <tr class="bg-gray-50/80 dark:bg-gray-950/60">
                                                 <td
-                                                    class="px-2 py-2 text-right text-sm {{ $this->metricTone($periodMetric, $labelKey) }}"
-                                                    @if ($cellValue === $this::UNAVAILABLE)
+                                                    colspan="6"
+                                                    class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
+                                                    @if (isset($row['tooltip']))
                                                         title="{{ $row['tooltip'] }}"
                                                         aria-label="{{ $row['tooltip'] }}"
                                                     @endif
                                                 >
-                                                    {{ $cellValue }}
+                                                    {{ $row['group'] }}
                                                 </td>
-                                            @endforeach
-                                        </tr>
+                                            </tr>
+                                        @else
+                                            @php
+                                                $labelKey = $row['key'];
+                                            @endphp
+                                            <tr>
+                                                <td class="break-words px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                                                    <span title="{{ $row['tooltip'] }}" aria-label="{{ $row['tooltip'] }}">{{ $row['label'] }}</span>
+                                                </td>
+                                                @foreach ($periods as $period)
+                                                    @php
+                                                        $periodMetric = $card['metrics'][$period['key']] ?? [];
+                                                        $cellValue = $this->metricCell($periodMetric, $labelKey);
+                                                    @endphp
+                                                    <td
+                                                        class="px-2 py-2 text-right text-sm {{ $this->metricTone($periodMetric, $labelKey) }}"
+                                                        @if ($cellValue === $this::UNAVAILABLE)
+                                                            title="{{ $row['tooltip'] }}"
+                                                            aria-label="{{ $row['tooltip'] }}"
+                                                        @endif
+                                                    >
+                                                        {{ $cellValue }}
+                                                    </td>
+                                                @endforeach
+                                            </tr>
+                                        @endif
                                     @endforeach
                                 </tbody>
                             </table>

@@ -6,11 +6,13 @@ use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewRiskAlertStatus;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
+use App\Models\LocationBusinessPost;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewReportabilityAnalysis;
+use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
 use App\Services\Greplio\Reporting\QrScanMetricsService;
@@ -73,6 +75,11 @@ class LocationPerformanceTableService
                 'review_counts' => $this->reviewCountsByLocation($tenantId, $locationIds, $start, $end),
                 'star_counts' => $this->starCountsByLocation($tenantId, $locationIds, $start, $end),
                 'reported_1star' => $this->reported1StarByLocation($tenantId, $locationIds, $start, $end),
+                'new_risk_alerts' => $this->riskAlertsByLocation($tenantId, $locationIds, $start, $end),
+                'new_reply_drafts' => $this->replyDraftsByLocation($tenantId, $locationIds, $start, $end),
+                'new_seo_event_ideas' => $this->seoEventIdeasByLocation($tenantId, $locationIds, $start, $end),
+                'invitations_sent' => $this->invitationsSentByLocation($tenantId, $locationIds, $start, $end),
+                'posts_posted' => $this->postsPostedByLocation($tenantId, $locationIds, $start, $end),
             ];
         }
 
@@ -190,9 +197,12 @@ class LocationPerformanceTableService
                 'review_growth_percent' => $reviewGrowthPercent,
                 'star_counts' => $periodData[$key]['star_counts'][$locationId] ?? $this->emptyStarCounts(),
                 'reported_1star' => (int) ($periodData[$key]['reported_1star'][$locationId] ?? 0),
+                'new_risk_alerts' => (int) ($periodData[$key]['new_risk_alerts'][$locationId] ?? 0),
+                'new_reply_drafts' => (int) ($periodData[$key]['new_reply_drafts'][$locationId] ?? 0),
+                'new_seo_event_ideas' => (int) ($periodData[$key]['new_seo_event_ideas'][$locationId] ?? 0),
                 'qr_scans' => null,
-                'invitations_sent' => null,
-                'posts_posted' => null,
+                'invitations_sent' => (int) ($periodData[$key]['invitations_sent'][$locationId] ?? 0),
+                'posts_posted' => (int) ($periodData[$key]['posts_posted'][$locationId] ?? 0),
             ];
         }
 
@@ -276,9 +286,12 @@ class LocationPerformanceTableService
                 'review_growth_percent' => $reviewGrowthPercent,
                 'star_counts' => $this->sumStarCounts($periodData[$key]['star_counts']),
                 'reported_1star' => $this->sumCountMap($periodData[$key]['reported_1star']),
+                'new_risk_alerts' => $this->sumCountMap($periodData[$key]['new_risk_alerts']),
+                'new_reply_drafts' => $this->sumCountMap($periodData[$key]['new_reply_drafts']),
+                'new_seo_event_ideas' => $this->sumCountMap($periodData[$key]['new_seo_event_ideas']),
                 'qr_scans' => null,
-                'invitations_sent' => null,
-                'posts_posted' => null,
+                'invitations_sent' => $this->sumCountMap($periodData[$key]['invitations_sent']),
+                'posts_posted' => $this->sumCountMap($periodData[$key]['posts_posted']),
             ];
         }
 
@@ -447,6 +460,114 @@ class LocationPerformanceTableService
      * @param  array<int, int>  $locationIds
      * @return array<int, int>
      */
+    private function riskAlertsByLocation(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        if ($locationIds === []) {
+            return [];
+        }
+
+        return $this->countByLocation(
+            ReviewRiskAlert::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('location_id', $locationIds)
+                ->whereNotNull('detected_at')
+                ->where('detected_at', '>=', $start)
+                ->where('detected_at', '<', $end),
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, int>
+     */
+    private function replyDraftsByLocation(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        if ($locationIds === []) {
+            return [];
+        }
+
+        return $this->countByLocation(
+            ReviewReplyDraft::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('location_id', $locationIds)
+                ->where('created_at', '>=', $start)
+                ->where('created_at', '<', $end),
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, int>
+     */
+    private function seoEventIdeasByLocation(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        if ($locationIds === []) {
+            return [];
+        }
+
+        $suggestions = $this->countByLocation(
+            LocationSeoSuggestion::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('location_id', $locationIds)
+                ->where('created_at', '>=', $start)
+                ->where('created_at', '<', $end),
+        );
+        $opportunities = $this->countByLocation(
+            LocationSeoEventOpportunity::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('location_id', $locationIds)
+                ->whereNotNull('discovered_at')
+                ->where('discovered_at', '>=', $start)
+                ->where('discovered_at', '<', $end),
+        );
+
+        return $this->mergeCountMaps($suggestions, $opportunities);
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, int>
+     */
+    private function invitationsSentByLocation(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        if ($locationIds === []) {
+            return [];
+        }
+
+        return $this->countByLocation(
+            ReviewRequestCampaignRecipient::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('location_id', $locationIds)
+                ->whereNotNull('sent_at')
+                ->where('sent_at', '>=', $start)
+                ->where('sent_at', '<', $end),
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, int>
+     */
+    private function postsPostedByLocation(int $tenantId, array $locationIds, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        if ($locationIds === []) {
+            return [];
+        }
+
+        return $this->countByLocation(
+            LocationBusinessPost::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('location_id', $locationIds)
+                ->whereNotNull('post_date')
+                ->where('post_date', '>=', $start)
+                ->where('post_date', '<', $end),
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, int>
+     */
     private function openRiskAlertsByLocation(int $tenantId, array $locationIds): array
     {
         return $this->countByLocation(
@@ -547,6 +668,22 @@ class LocationPerformanceTableService
     private function sumCountMap(array $counts): int
     {
         return (int) array_sum($counts);
+    }
+
+    /**
+     * @param  array<int, int>  $first
+     * @param  array<int, int>  $second
+     * @return array<int, int>
+     */
+    private function mergeCountMaps(array $first, array $second): array
+    {
+        $result = $first;
+
+        foreach ($second as $locationId => $count) {
+            $result[$locationId] = (int) ($result[$locationId] ?? 0) + (int) $count;
+        }
+
+        return $result;
     }
 
     /**

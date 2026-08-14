@@ -73,20 +73,27 @@ class LocationPerformanceTableWidget extends Widget
     public function metricRows(): array
     {
         return [
+            ['group' => __('Reputation')],
             ['key' => 'rating', 'label' => __('Rating at start'), 'tooltip' => __('Google rating from the latest snapshot before this period started.')],
             ['key' => 'rating_change', 'label' => __('Rating change'), 'tooltip' => __('Current rating minus the rating at the start of this period.')],
             ['key' => 'rating_change_percent', 'label' => __('Rating change %'), 'tooltip' => __('Percentage change in Google rating relative to the rating at the start of this period.')],
             ['key' => 'reviews_gained', 'label' => __('Reviews gained'), 'tooltip' => __('New synced reviews created during this rolling period.')],
             ['key' => 'review_growth_percent', 'label' => __('Review growth %'), 'tooltip' => __('Percentage growth in total Google reviews relative to the review count at the start of this period.')],
+            ['group' => __('Greplio activity')],
+            ['key' => 'new_risk_alerts', 'label' => __('New risk alerts'), 'tooltip' => __('Risk alerts opened during this rolling period.')],
+            ['key' => 'new_reply_drafts', 'label' => __('New reply drafts'), 'tooltip' => __('AI-assisted reply drafts created during this rolling period.')],
+            ['key' => 'new_seo_event_ideas', 'label' => __('New SEO/Event ideas'), 'tooltip' => __('New local SEO suggestions and event post ideas created during this rolling period.')],
+            ['key' => 'qr_scans', 'label' => __('QR scans'), 'tooltip' => __('Period QR scan history is not tracked yet.')],
+            ['key' => 'invitations_sent', 'label' => __('Review invitations sent'), 'tooltip' => __('Review invitations sent during this rolling period.')],
+            ['key' => 'posts_posted', 'label' => __('Posts posted'), 'tooltip' => __('Published Google posts during this rolling period.')],
+            ['group' => __('Risk actions')],
+            ['key' => 'reported_1star', 'label' => __('Reported 1★ reviews'), 'tooltip' => __('Manually reported one-star reviews during this rolling period.')],
+            ['group' => __('Review breakdown'), 'tooltip' => __('New synced reviews by star rating during this rolling period.')],
             ['key' => 'star_1', 'label' => __('1★ reviews'), 'tooltip' => __('New one-star reviews during this rolling period.')],
             ['key' => 'star_2', 'label' => __('2★ reviews'), 'tooltip' => __('New two-star reviews during this rolling period.')],
             ['key' => 'star_3', 'label' => __('3★ reviews'), 'tooltip' => __('New three-star reviews during this rolling period.')],
             ['key' => 'star_4', 'label' => __('4★ reviews'), 'tooltip' => __('New four-star reviews during this rolling period.')],
             ['key' => 'star_5', 'label' => __('5★ reviews'), 'tooltip' => __('New five-star reviews during this rolling period.')],
-            ['key' => 'qr_scans', 'label' => __('QR scans'), 'tooltip' => __('Period QR scan history is not tracked yet.')],
-            ['key' => 'invitations_sent', 'label' => __('Review invitations sent'), 'tooltip' => __('Period invitation send history is not tracked yet.')],
-            ['key' => 'posts_posted', 'label' => __('Posts posted'), 'tooltip' => __('Published post tracking is not available yet.')],
-            ['key' => 'reported_1star', 'label' => __('Reported 1★ reviews'), 'tooltip' => __('Manually reported one-star reviews during this rolling period.')],
         ];
     }
 
@@ -106,7 +113,11 @@ class LocationPerformanceTableWidget extends Widget
             'star_3' => $this->countCell($metric['star_counts'][3] ?? null),
             'star_4' => $this->countCell($metric['star_counts'][4] ?? null),
             'star_5' => $this->countCell($metric['star_counts'][5] ?? null),
-            'qr_scans', 'invitations_sent', 'posts_posted' => self::UNAVAILABLE,
+            'new_risk_alerts' => $this->countCell($metric['new_risk_alerts'] ?? null),
+            'new_reply_drafts' => $this->countCell($metric['new_reply_drafts'] ?? null),
+            'new_seo_event_ideas' => $this->countCell($metric['new_seo_event_ideas'] ?? null),
+            'qr_scans' => self::UNAVAILABLE,
+            'invitations_sent', 'posts_posted' => $this->countCell($metric[$key] ?? null),
             'reported_1star' => $this->countCell($metric['reported_1star'] ?? null),
             default => self::UNAVAILABLE,
         };
@@ -126,7 +137,11 @@ class LocationPerformanceTableWidget extends Widget
             'star_2' => ($metric['star_counts'][2] ?? 0) > 0 ? self::WARNING_TONE : self::NEUTRAL_TONE,
             'star_3' => self::NEUTRAL_TONE,
             'star_4', 'star_5' => ($metric['star_counts'][(int) substr($key, -1)] ?? 0) > 0 ? self::POSITIVE_TONE : self::NEUTRAL_TONE,
-            'qr_scans', 'invitations_sent', 'posts_posted' => self::MUTED_TONE,
+            'new_risk_alerts' => ($metric['new_risk_alerts'] ?? 0) > 0 ? self::RISK_TONE : self::NEUTRAL_TONE,
+            'new_reply_drafts' => ($metric['new_reply_drafts'] ?? 0) > 0 ? self::WARNING_TONE : self::NEUTRAL_TONE,
+            'new_seo_event_ideas' => ($metric['new_seo_event_ideas'] ?? 0) > 0 ? self::OPPORTUNITY_TONE : self::NEUTRAL_TONE,
+            'qr_scans' => self::MUTED_TONE,
+            'invitations_sent', 'posts_posted' => ($metric[$key] ?? 0) > 0 ? self::POSITIVE_TONE : self::NEUTRAL_TONE,
             'reported_1star' => ($metric['reported_1star'] ?? 0) > 0 ? self::RISK_TONE : self::NEUTRAL_TONE,
             default => self::NEUTRAL_TONE,
         };
