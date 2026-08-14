@@ -36,12 +36,12 @@
                         <table class="w-full table-fixed border-collapse text-sm" data-greplio-period-matrix-table data-greplio-all-locations-matrix-table>
                             <thead class="bg-gray-50 dark:bg-gray-950">
                                 <tr>
-                                    <th class="px-3 py-2 text-left text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
+                                    <th class="px-3 py-2 text-left text-xs font-bold uppercase tracking-wide text-gray-900 dark:text-white">
                                         {{ __('Metric') }}
                                     </th>
                                     @foreach ($periods as $period)
                                         <th
-                                            class="px-2 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400"
+                                            class="px-2 py-2 text-right text-xs font-bold tracking-wide text-gray-900 dark:text-white"
                                             title="{{ $period['tooltip'] }}"
                                             aria-label="{{ $period['tooltip'] }}"
                                         >
@@ -51,20 +51,20 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                                @foreach ($this->metricRows() as $row)
-                                    @if (isset($row['group']))
-                                        <tr class="bg-gray-50/80 dark:bg-gray-950/60">
-                                            <td
-                                                colspan="6"
-                                                class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
-                                                @if (isset($row['tooltip']))
-                                                    title="{{ $row['tooltip'] }}"
-                                                    aria-label="{{ $row['tooltip'] }}"
-                                                @endif
-                                            >
-                                                {{ $row['group'] }}
-                                            </td>
-                                        </tr>
+                                    @foreach ($this->metricRows() as $row)
+                                        @if (isset($row['group']))
+                                            <tr>
+                                                <td
+                                                    colspan="6"
+                                                    class="border-t border-gray-200 bg-gray-100 px-3 py-2.5 text-xs font-bold uppercase tracking-wider text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                                                    @if (isset($row['tooltip']))
+                                                        title="{{ $row['tooltip'] }}"
+                                                        aria-label="{{ $row['tooltip'] }}"
+                                                    @endif
+                                                >
+                                                    {{ $row['group'] }}
+                                                </td>
+                                            </tr>
                                     @else
                                         @php
                                             $labelKey = $row['key'];
@@ -295,12 +295,12 @@
                             <table class="w-full table-fixed border-collapse text-sm" data-greplio-period-matrix-table>
                                 <thead class="bg-gray-50 dark:bg-gray-950">
                                     <tr>
-                                        <th class="px-3 py-2 text-left text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
+                                        <th class="px-3 py-2 text-left text-xs font-bold uppercase tracking-wide text-gray-900 dark:text-white">
                                             {{ __('Metric') }}
                                         </th>
                                         @foreach ($periods as $period)
                                             <th
-                                                class="px-2 py-2 text-right text-xs font-semibold text-gray-500 dark:text-gray-400"
+                                                class="px-2 py-2 text-right text-xs font-bold tracking-wide text-gray-900 dark:text-white"
                                                 title="{{ $period['tooltip'] }}"
                                                 aria-label="{{ $period['tooltip'] }}"
                                             >
@@ -312,10 +312,10 @@
                                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                     @foreach ($this->metricRows() as $row)
                                         @if (isset($row['group']))
-                                            <tr class="bg-gray-50/80 dark:bg-gray-950/60">
-                                                <td
-                                                    colspan="6"
-                                                    class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
+                                        <tr>
+                                            <td
+                                                colspan="6"
+                                                class="border-t border-gray-200 bg-gray-100 px-3 py-2.5 text-xs font-bold uppercase tracking-wider text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                                                     @if (isset($row['tooltip']))
                                                         title="{{ $row['tooltip'] }}"
                                                         aria-label="{{ $row['tooltip'] }}"

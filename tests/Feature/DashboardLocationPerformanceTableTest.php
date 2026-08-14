@@ -361,14 +361,14 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
         foreach ([
-            'Rating at start',
+            'Starting rating',
             'Rating change',
             'Rating change %',
-            'Reviews gained',
+            'New reviews',
             'Review growth %',
             'New risk alerts',
             'New reply drafts',
-            'New SEO/Event ideas',
+            'New growth ideas',
             'QR scans',
             'Review invitations sent',
             'Posts posted',
@@ -383,6 +383,9 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         }
 
         $this->assertStringNotContainsString('Rating then', $matrix);
+        $this->assertStringNotContainsString('Rating at start', $matrix);
+        $this->assertStringNotContainsString('Reviews gained', $matrix);
+        $this->assertStringNotContainsString('New SEO/Event ideas', $matrix);
     }
 
     public function test_matrix_row_order_prioritizes_reputation_then_activity_then_risk_and_breakdown(): void
@@ -396,10 +399,10 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
 
         $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
-        $this->assertLessThan(strpos($matrix, 'Rating change'), strpos($matrix, 'Rating at start'));
+        $this->assertLessThan(strpos($matrix, 'Rating change'), strpos($matrix, 'Starting rating'));
         $this->assertLessThan(strpos($matrix, 'Rating change %'), strpos($matrix, 'Rating change'));
-        $this->assertLessThan(strpos($matrix, 'Reviews gained'), strpos($matrix, 'Rating change %'));
-        $this->assertLessThan(strpos($matrix, 'Review growth %'), strpos($matrix, 'Reviews gained'));
+        $this->assertLessThan(strpos($matrix, 'New reviews'), strpos($matrix, 'Rating change %'));
+        $this->assertLessThan(strpos($matrix, 'Review growth %'), strpos($matrix, 'New reviews'));
         $this->assertLessThan(strpos($matrix, 'New risk alerts'), strpos($matrix, 'Review growth %'));
         $this->assertLessThan(strpos($matrix, 'Reported 1★ reviews'), strpos($matrix, 'Posts posted'));
         $this->assertLessThan(strpos($matrix, '1★ reviews'), strpos($matrix, 'Reported 1★ reviews'));
@@ -419,6 +422,40 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         foreach (['Reputation', 'Greplio activity', 'Risk actions', 'Review breakdown'] as $group) {
             $this->assertStringContainsString($group, $matrix, "Missing matrix group: {$group}");
         }
+    }
+
+    public function test_table_headers_have_strong_visual_classes(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
+
+        $this->assertStringContainsString('font-bold', $matrix);
+        $this->assertStringContainsString('tracking-wide', $matrix);
+        $this->assertStringContainsString('text-gray-900', $matrix);
+        $this->assertStringContainsString('dark:text-white', $matrix);
+    }
+
+    public function test_section_headers_have_distinct_visual_classes(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
+
+        $this->assertStringContainsString('border-t', $matrix);
+        $this->assertStringContainsString('bg-gray-100', $matrix);
+        $this->assertStringContainsString('font-bold', $matrix);
+        $this->assertStringContainsString('uppercase', $matrix);
     }
 
     public function test_matrix_metric_tones_use_static_readability_classes(): void
@@ -519,7 +556,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $matrix = $this->firstPerLocationMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
         $this->assertStringContainsString('Rating', $matrix);
-        $this->assertStringContainsString('Rating at start', $matrix);
+        $this->assertStringContainsString('Starting rating', $matrix);
         $this->assertStringContainsString('Rating change', $matrix);
     }
 
@@ -539,14 +576,14 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         }
 
         foreach ([
-            'Rating at start',
+            'Starting rating',
             'Rating change',
             'Rating change %',
-            'Reviews gained',
+            'New reviews',
             'Review growth %',
             'New risk alerts',
             'New reply drafts',
-            'New SEO/Event ideas',
+            'New growth ideas',
             'QR scans',
             'Review invitations sent',
             'Posts posted',

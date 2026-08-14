@@ -74,15 +74,15 @@ class LocationPerformanceTableWidget extends Widget
     {
         return [
             ['group' => __('Reputation')],
-            ['key' => 'rating', 'label' => __('Rating at start'), 'tooltip' => __('Google rating from the latest snapshot before this period started.')],
+            ['key' => 'rating', 'label' => __('Starting rating'), 'tooltip' => __('Google rating from the latest snapshot before this period started.')],
             ['key' => 'rating_change', 'label' => __('Rating change'), 'tooltip' => __('Current rating minus the rating at the start of this period.')],
             ['key' => 'rating_change_percent', 'label' => __('Rating change %'), 'tooltip' => __('Percentage change in Google rating relative to the rating at the start of this period.')],
-            ['key' => 'reviews_gained', 'label' => __('Reviews gained'), 'tooltip' => __('New synced reviews created during this rolling period.')],
+            ['key' => 'reviews_gained', 'label' => __('New reviews'), 'tooltip' => __('New synced reviews created during this rolling period.')],
             ['key' => 'review_growth_percent', 'label' => __('Review growth %'), 'tooltip' => __('Percentage growth in total Google reviews relative to the review count at the start of this period.')],
             ['group' => __('Greplio activity')],
             ['key' => 'new_risk_alerts', 'label' => __('New risk alerts'), 'tooltip' => __('Risk alerts opened during this rolling period.')],
             ['key' => 'new_reply_drafts', 'label' => __('New reply drafts'), 'tooltip' => __('AI-assisted reply drafts created during this rolling period.')],
-            ['key' => 'new_seo_event_ideas', 'label' => __('New SEO/Event ideas'), 'tooltip' => __('New local SEO suggestions and event post ideas created during this rolling period.')],
+            ['key' => 'new_seo_event_ideas', 'label' => __('New growth ideas'), 'tooltip' => __('New local SEO suggestions and event post ideas created during this rolling period.')],
             ['key' => 'qr_scans', 'label' => __('QR scans'), 'tooltip' => __('Period QR scan history is not tracked yet.')],
             ['key' => 'invitations_sent', 'label' => __('Review invitations sent'), 'tooltip' => __('Review invitations sent during this rolling period.')],
             ['key' => 'posts_posted', 'label' => __('Posts posted'), 'tooltip' => __('Published Google posts during this rolling period.')],
