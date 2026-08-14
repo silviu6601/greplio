@@ -66,7 +66,7 @@
                                             @endphp
                                             <td
                                                 class="px-2 py-2 text-right text-sm {{ $this->metricTone($periodMetric, $labelKey) }}"
-                                                @if ($cellValue === '—')
+                                                @if ($cellValue === $this::UNAVAILABLE)
                                                     title="{{ $row['tooltip'] }}"
                                                     aria-label="{{ $row['tooltip'] }}"
                                                 @endif
@@ -132,7 +132,9 @@
                                         {{ $this->currentRating($card['current_rating'] ?? null) }}
                                     </td>
                                     <td class="px-2 py-2 text-right text-gray-700 dark:text-gray-300">
-                                        {{ number_format((int) ($card['total_reviews'] ?? 0)) }}
+                                        {{ ($card['total_reviews'] ?? null) === null
+                                            ? $this::UNAVAILABLE
+                                            : number_format((int) $card['total_reviews']) }}
                                     </td>
                                     <td @class([
                                         'px-2 py-2 text-right',
@@ -288,7 +290,7 @@
                                                 @endphp
                                                 <td
                                                     class="px-2 py-2 text-right text-sm {{ $this->metricTone($periodMetric, $labelKey) }}"
-                                                    @if ($cellValue === '—')
+                                                    @if ($cellValue === $this::UNAVAILABLE)
                                                         title="{{ $row['tooltip'] }}"
                                                         aria-label="{{ $row['tooltip'] }}"
                                                     @endif

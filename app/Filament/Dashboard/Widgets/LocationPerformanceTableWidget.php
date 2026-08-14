@@ -9,6 +9,8 @@ use Filament\Widgets\Widget;
 
 class LocationPerformanceTableWidget extends Widget
 {
+    public const UNAVAILABLE = '-';
+
     public const POSITIVE_TONE = 'text-emerald-600 dark:text-emerald-400 font-medium';
 
     public const RISK_TONE = 'text-red-600 dark:text-red-400 font-medium';
@@ -73,7 +75,9 @@ class LocationPerformanceTableWidget extends Widget
         return [
             ['key' => 'rating', 'label' => __('Rating at start'), 'tooltip' => __('Google rating from the latest snapshot before this period started.')],
             ['key' => 'rating_change', 'label' => __('Rating change'), 'tooltip' => __('Current rating minus the rating at the start of this period.')],
+            ['key' => 'rating_change_percent', 'label' => __('Rating change %'), 'tooltip' => __('Percentage change in Google rating relative to the rating at the start of this period.')],
             ['key' => 'reviews_gained', 'label' => __('Reviews gained'), 'tooltip' => __('New synced reviews created during this rolling period.')],
+            ['key' => 'review_growth_percent', 'label' => __('Review growth %'), 'tooltip' => __('Percentage growth in total Google reviews relative to the review count at the start of this period.')],
             ['key' => 'star_1', 'label' => __('1★ reviews'), 'tooltip' => __('New one-star reviews during this rolling period.')],
             ['key' => 'star_2', 'label' => __('2★ reviews'), 'tooltip' => __('New two-star reviews during this rolling period.')],
             ['key' => 'star_3', 'label' => __('3★ reviews'), 'tooltip' => __('New three-star reviews during this rolling period.')],
@@ -94,15 +98,17 @@ class LocationPerformanceTableWidget extends Widget
         return match ($key) {
             'rating' => $this->currentRating($metric['rating'] ?? null),
             'rating_change' => $this->signedDecimal($metric['rating_change'] ?? null, 2),
-            'reviews_gained' => $this->reviewGrowth((int) ($metric['reviews_gained'] ?? 0)),
+            'rating_change_percent' => $this->signedPercent($metric['rating_change_percent'] ?? null),
+            'reviews_gained' => $this->signedCount((int) ($metric['reviews_gained'] ?? 0)),
+            'review_growth_percent' => $this->signedPercent($metric['review_growth_percent'] ?? null),
             'star_1' => $this->countCell($metric['star_counts'][1] ?? null),
             'star_2' => $this->countCell($metric['star_counts'][2] ?? null),
             'star_3' => $this->countCell($metric['star_counts'][3] ?? null),
             'star_4' => $this->countCell($metric['star_counts'][4] ?? null),
             'star_5' => $this->countCell($metric['star_counts'][5] ?? null),
-            'qr_scans', 'invitations_sent', 'posts_posted' => '—',
+            'qr_scans', 'invitations_sent', 'posts_posted' => self::UNAVAILABLE,
             'reported_1star' => $this->countCell($metric['reported_1star'] ?? null),
-            default => '—',
+            default => self::UNAVAILABLE,
         };
     }
 
@@ -113,8 +119,9 @@ class LocationPerformanceTableWidget extends Widget
     {
         return match ($key) {
             'rating' => ($metric['rating'] ?? null) === null ? self::MUTED_TONE : self::NEUTRAL_TONE,
-            'rating_change' => $this->signedTone($metric[$key] ?? null),
-            'reviews_gained' => ($metric['reviews_gained'] ?? 0) > 0 ? self::POSITIVE_TONE : self::NEUTRAL_TONE,
+            'rating_change', 'rating_change_percent' => $this->signedTone($metric[$key] ?? null),
+            'reviews_gained' => $this->signedTone($metric['reviews_gained'] ?? 0),
+            'review_growth_percent' => $this->signedTone($metric['review_growth_percent'] ?? null),
             'star_1' => ($metric['star_counts'][1] ?? 0) > 0 ? self::RISK_TONE : self::NEUTRAL_TONE,
             'star_2' => ($metric['star_counts'][2] ?? 0) > 0 ? self::WARNING_TONE : self::NEUTRAL_TONE,
             'star_3' => self::NEUTRAL_TONE,
@@ -127,7 +134,7 @@ class LocationPerformanceTableWidget extends Widget
 
     public function currentRating(?float $rating): string
     {
-        return $rating === null ? '—' : number_format($rating, 2, '.', '');
+        return $rating === null ? self::UNAVAILABLE : number_format($rating, 2, '.', '');
     }
 
     public function signedCount(int $count): string
@@ -137,13 +144,13 @@ class LocationPerformanceTableWidget extends Widget
 
     public function dashIfNull(mixed $value): string
     {
-        return $value === null ? '—' : (string) $value;
+        return $value === null ? self::UNAVAILABLE : (string) $value;
     }
 
     private function signedDecimal(?float $value, int $decimals): string
     {
         if ($value === null) {
-            return '—';
+            return self::UNAVAILABLE;
         }
 
         $rounded = round($value, $decimals);
@@ -155,14 +162,24 @@ class LocationPerformanceTableWidget extends Widget
         return ($rounded > 0 ? '+' : '').number_format($rounded, $decimals, '.', '');
     }
 
-    private function reviewGrowth(int $count): string
+    private function signedPercent(?float $value, int $decimals = 1): string
     {
-        return $count > 0 ? '+'.$count : '0';
+        if ($value === null) {
+            return self::UNAVAILABLE;
+        }
+
+        $rounded = round($value, $decimals);
+
+        if ($rounded === 0.0) {
+            return number_format(0.0, $decimals, '.', '').'%';
+        }
+
+        return ($rounded > 0 ? '+' : '').number_format($rounded, $decimals, '.', '').'%';
     }
 
     private function countCell(mixed $value): string
     {
-        return $value === null ? '—' : (string) $value;
+        return $value === null ? self::UNAVAILABLE : (string) $value;
     }
 
     private function signedTone(mixed $value): string

@@ -177,11 +177,15 @@ class LocationPerformanceTableService
                 ->first(fn (BusinessProfileSnapshot $snapshot): bool => $snapshot->synced_at !== null && $snapshot->synced_at->lt($start));
             $reviewsGained = (int) ($periodData[$key]['review_counts'][$locationId] ?? 0);
             $ratingChange = $this->ratingChange($latestSnapshot?->rating, $previousSnapshot?->rating);
+            $ratingChangePercent = $this->ratingChangePercent($ratingChange, $previousSnapshot?->rating);
+            $reviewGrowthPercent = $this->reviewGrowthPercent($reviewsGained, $previousSnapshot?->review_count);
 
             $metrics[$key] = [
                 'rating' => $previousSnapshot?->rating,
                 'rating_change' => $ratingChange,
+                'rating_change_percent' => $ratingChangePercent,
                 'reviews_gained' => $reviewsGained,
+                'review_growth_percent' => $reviewGrowthPercent,
                 'star_counts' => $periodData[$key]['star_counts'][$locationId] ?? $this->emptyStarCounts(),
                 'reported_1star' => (int) ($periodData[$key]['reported_1star'][$locationId] ?? 0),
                 'qr_scans' => null,
@@ -198,7 +202,7 @@ class LocationPerformanceTableService
             'location_name' => $location->name,
             'city' => $location->city,
             'current_rating' => $latestSnapshot?->rating,
-            'total_reviews' => (int) ($latestSnapshot?->review_count ?? 0),
+            'total_reviews' => $latestSnapshot?->review_count,
             'open_risk_alerts' => (int) ($currentCounts['open_risk_alerts'][$locationId] ?? 0),
             'unanswered_reviews' => (int) ($currentCounts['unanswered_reviews'][$locationId] ?? 0),
             'pending_reply_drafts' => (int) ($currentCounts['pending_reply_drafts'][$locationId] ?? 0),
@@ -249,11 +253,18 @@ class LocationPerformanceTableService
             $previousRating = $this->weightedRating($previousSnapshots);
             $ratingChange = $this->ratingChange($currentRating, $previousRating);
             $reviewsGained = $this->sumCountMap($periodData[$key]['review_counts']);
+            $ratingChangePercent = $this->ratingChangePercent($ratingChange, $previousRating);
+            $reviewGrowthPercent = $this->reviewGrowthPercent(
+                $reviewsGained,
+                (int) $previousSnapshots->sum('review_count'),
+            );
 
             $metrics[$key] = [
                 'rating' => $previousRating,
                 'rating_change' => $ratingChange,
+                'rating_change_percent' => $ratingChangePercent,
                 'reviews_gained' => $reviewsGained,
+                'review_growth_percent' => $reviewGrowthPercent,
                 'star_counts' => $this->sumStarCounts($periodData[$key]['star_counts']),
                 'reported_1star' => $this->sumCountMap($periodData[$key]['reported_1star']),
                 'qr_scans' => null,
@@ -270,7 +281,9 @@ class LocationPerformanceTableService
             'location_name' => __('All locations'),
             'city' => null,
             'current_rating' => $this->weightedRating($latestSnapshots),
-            'total_reviews' => $latestSnapshots->sum(fn (BusinessProfileSnapshot $snapshot): int => (int) $snapshot->review_count),
+            'total_reviews' => $latestSnapshots->isEmpty()
+                ? null
+                : $latestSnapshots->sum(fn (BusinessProfileSnapshot $snapshot): int => (int) $snapshot->review_count),
             'open_risk_alerts' => $this->sumCountMap($currentCounts['open_risk_alerts']),
             'unanswered_reviews' => $this->sumCountMap($currentCounts['unanswered_reviews']),
             'pending_reply_drafts' => $this->sumCountMap($currentCounts['pending_reply_drafts']),
@@ -323,6 +336,24 @@ class LocationPerformanceTableService
         }
 
         return round($current - $previous, 2);
+    }
+
+    private function ratingChangePercent(?float $ratingChange, ?float $previous): ?float
+    {
+        if ($ratingChange === null || $previous === null || $previous == 0.0) {
+            return null;
+        }
+
+        return round(($ratingChange / $previous) * 100, 1);
+    }
+
+    private function reviewGrowthPercent(int $reviewsGained, ?int $previousTotal): ?float
+    {
+        if ($previousTotal === null || $previousTotal === 0) {
+            return null;
+        }
+
+        return round(($reviewsGained / $previousTotal) * 100, 1);
     }
 
     /**

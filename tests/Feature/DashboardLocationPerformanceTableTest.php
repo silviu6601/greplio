@@ -359,7 +359,9 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         foreach ([
             'Rating at start',
             'Rating change',
+            'Rating change %',
             'Reviews gained',
+            'Review growth %',
             '1★ reviews',
             '2★ reviews',
             '3★ reviews',
@@ -383,7 +385,16 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['rating_change' => 0.5], 'rating_change'));
         $this->assertStringContainsString('text-red-600', $widget->metricTone(['rating_change' => -0.5], 'rating_change'));
         $this->assertStringContainsString('text-gray-700', $widget->metricTone(['rating_change' => 0.0], 'rating_change'));
+        $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['rating_change_percent' => 5.0], 'rating_change_percent'));
+        $this->assertStringContainsString('text-red-600', $widget->metricTone(['rating_change_percent' => -5.0], 'rating_change_percent'));
+        $this->assertStringContainsString('text-gray-700', $widget->metricTone(['rating_change_percent' => 0.0], 'rating_change_percent'));
+        $this->assertStringContainsString('text-gray-400', $widget->metricTone(['rating_change_percent' => null], 'rating_change_percent'));
         $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['reviews_gained' => 2], 'reviews_gained'));
+        $this->assertStringContainsString('text-red-600', $widget->metricTone(['reviews_gained' => -2], 'reviews_gained'));
+        $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['review_growth_percent' => 5.0], 'review_growth_percent'));
+        $this->assertStringContainsString('text-red-600', $widget->metricTone(['review_growth_percent' => -5.0], 'review_growth_percent'));
+        $this->assertStringContainsString('text-gray-700', $widget->metricTone(['review_growth_percent' => 0.0], 'review_growth_percent'));
+        $this->assertStringContainsString('text-gray-400', $widget->metricTone(['review_growth_percent' => null], 'review_growth_percent'));
         $this->assertStringContainsString('text-red-600', $widget->metricTone(['star_counts' => [1 => 1, 2 => 0, 3 => 0, 4 => 0, 5 => 0]], 'star_1'));
         $this->assertStringContainsString('text-orange-600', $widget->metricTone(['star_counts' => [1 => 0, 2 => 1, 3 => 0, 4 => 0, 5 => 0]], 'star_2'));
         $this->assertStringContainsString('text-emerald-600', $widget->metricTone(['star_counts' => [1 => 0, 2 => 0, 3 => 0, 4 => 1, 5 => 0]], 'star_4'));
@@ -406,8 +417,12 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('Google rating from the latest snapshot before this period started.', $html);
         $this->assertStringContainsString('Last rolling 24 hours through now.', $html);
         $this->assertStringContainsString('Current rating minus the rating at the start of this period.', $html);
+        $this->assertStringContainsString('Percentage change in Google rating relative to the rating at the start of this period.', $html);
         $this->assertStringContainsString('New synced reviews created during this rolling period.', $html);
+        $this->assertStringContainsString('Percentage growth in total Google reviews relative to the review count at the start of this period.', $html);
         $this->assertStringContainsString('Published post tracking is not available yet.', $html);
+        $this->assertStringContainsString('Period QR scan history is not tracked yet.', $html);
+        $this->assertStringContainsString('Period invitation send history is not tracked yet.', $html);
         $this->assertStringContainsString('title=', $html);
         $this->assertStringContainsString('aria-label=', $html);
     }
@@ -474,7 +489,9 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         foreach ([
             'Rating at start',
             'Rating change',
+            'Rating change %',
             'Reviews gained',
+            'Review growth %',
             '1★ reviews',
             '2★ reviews',
             '3★ reviews',
@@ -506,11 +523,11 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertSame(3, substr_count($html, 'data-greplio-period-matrix-table'));
     }
 
-    public function test_missing_baseline_rating_renders_dash(): void
+    public function test_missing_baseline_rating_renders_hyphen(): void
     {
         $widget = new LocationPerformanceTableWidget;
 
-        $this->assertSame('—', $widget->metricCell(['rating' => null], 'rating'));
+        $this->assertSame('-', $widget->metricCell(['rating' => null], 'rating'));
     }
 
     public function test_zero_rating_change_renders_zero_with_two_decimals(): void
@@ -778,7 +795,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringNotContainsString('Period:', $html);
     }
 
-    public function test_percent_rows_are_removed(): void
+    public function test_percent_rows_render(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
@@ -789,11 +806,11 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
 
         $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
-        $this->assertStringNotContainsString('Rating change %', $matrix);
-        $this->assertStringNotContainsString('Review growth %', $matrix);
+        $this->assertStringContainsString('Rating change %', $matrix);
+        $this->assertStringContainsString('Review growth %', $matrix);
     }
 
-    public function test_unavailable_rows_show_em_dash_for_all_periods(): void
+    public function test_unavailable_rows_show_hyphen_for_all_periods(): void
     {
         $tenant = $this->createTenant();
         $user = $this->createUser($tenant);
@@ -805,7 +822,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $matrix = $this->firstMatrixHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
 
         foreach (['QR scans', 'Review invitations sent', 'Posts posted'] as $label) {
-            $this->assertRowShowsDashForAllPeriods($matrix, $label);
+            $this->assertRowShowsHyphenForAllPeriods($matrix, $label);
         }
     }
 
@@ -857,6 +874,13 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertSame(4.2, $locationCard['metrics']['3m']['rating']);
         $this->assertNull($locationCard['metrics']['6m']['rating']);
         $this->assertNull($locationCard['metrics']['12m']['rating']);
+        $this->assertSame(12.5, $locationCard['metrics']['7d']['rating_change_percent']);
+        $this->assertSame(7.1, $locationCard['metrics']['3m']['rating_change_percent']);
+        $this->assertSame(0.0, $locationCard['metrics']['7d']['review_growth_percent']);
+        $this->assertNull($locationCard['metrics']['6m']['rating_change_percent']);
+        $this->assertNull($locationCard['metrics']['12m']['rating_change_percent']);
+        $this->assertNull($locationCard['metrics']['6m']['review_growth_percent']);
+        $this->assertNull($locationCard['metrics']['12m']['review_growth_percent']);
     }
 
     public function test_rating_change_and_reviews_gained_rows_use_real_data(): void
@@ -889,7 +913,37 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertStringContainsString('4.00', $html);
         $this->assertStringContainsString('+0.50', $html);
         $this->assertStringContainsString('+1', $html);
-        $this->assertStringNotContainsString('+12.5%', $html);
+        $this->assertStringContainsString('+12.5%', $html);
+        $this->assertStringContainsString('+1.0%', $html);
+    }
+
+    public function test_percent_metrics_use_period_baseline_snapshots(): void
+    {
+        $tenant = $this->createTenant();
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $loc, [
+            'rating' => 4.50,
+            'review_count' => 110,
+            'synced_at' => now(),
+        ]);
+        $this->createSnapshot($tenant, $loc, [
+            'rating' => 4.00,
+            'review_count' => 100,
+            'synced_at' => now()->subDays(8),
+        ]);
+        Review::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $loc->id,
+            'rating' => 5,
+            'created_at' => now()->subDays(2),
+            'reviewed_at' => now()->subDays(2),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$loc->id]);
+        $locationCard = collect($data['cards'])->firstWhere('location_id', $loc->id);
+
+        $this->assertSame(12.5, $locationCard['metrics']['7d']['rating_change_percent']);
+        $this->assertSame(1.0, $locationCard['metrics']['7d']['review_growth_percent']);
     }
 
     public function test_star_rows_show_period_review_counts(): void
@@ -970,6 +1024,52 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertSame(4.25, $rollup['current_rating']);
     }
 
+    public function test_all_locations_percent_metrics_use_weighted_rollup_baseline(): void
+    {
+        $tenant = $this->createTenant();
+        $locOne = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $locTwo = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->createSnapshot($tenant, $locOne, [
+            'rating' => 5.00,
+            'review_count' => 110,
+            'synced_at' => now(),
+        ]);
+        $this->createSnapshot($tenant, $locOne, [
+            'rating' => 5.00,
+            'review_count' => 100,
+            'synced_at' => now()->subDays(8),
+        ]);
+        $this->createSnapshot($tenant, $locTwo, [
+            'rating' => 4.00,
+            'review_count' => 110,
+            'synced_at' => now(),
+        ]);
+        $this->createSnapshot($tenant, $locTwo, [
+            'rating' => 4.00,
+            'review_count' => 100,
+            'synced_at' => now()->subDays(8),
+        ]);
+
+        Review::factory()->count(10)->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locOne->id,
+            'rating' => 5,
+            'created_at' => now()->subDays(2),
+        ]);
+        Review::factory()->count(20)->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $locTwo->id,
+            'rating' => 4,
+            'created_at' => now()->subDays(2),
+        ]);
+
+        $data = app(LocationPerformanceTableService::class)->build($tenant->id, [$locOne->id, $locTwo->id]);
+        $rollup = collect($data['cards'])->firstWhere('location_id', null);
+
+        $this->assertSame(0.0, $rollup['metrics']['7d']['rating_change_percent']);
+        $this->assertSame(15.0, $rollup['metrics']['7d']['review_growth_percent']);
+    }
+
     public function test_open_links_use_tenant_and_location_uuid(): void
     {
         $tenant = $this->createTenant();
@@ -1045,6 +1145,58 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         $this->assertSame('0', $widget->metricCell([
             'star_counts' => [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0],
         ], 'star_1'));
+        $this->assertSame('0.0%', $widget->metricCell([
+            'rating_change_percent' => 0.0,
+        ], 'rating_change_percent'));
+        $this->assertSame('0.0%', $widget->metricCell([
+            'review_growth_percent' => 0.0,
+        ], 'review_growth_percent'));
+    }
+
+    public function test_percent_values_include_percent_symbol_and_sign(): void
+    {
+        $widget = new LocationPerformanceTableWidget;
+
+        $this->assertSame('+12.5%', $widget->metricCell([
+            'rating_change_percent' => 12.5,
+        ], 'rating_change_percent'));
+        $this->assertSame('-12.5%', $widget->metricCell([
+            'rating_change_percent' => -12.5,
+        ], 'rating_change_percent'));
+        $this->assertSame('+5.0%', $widget->metricCell([
+            'review_growth_percent' => 5.0,
+        ], 'review_growth_percent'));
+        $this->assertSame('-5.0%', $widget->metricCell([
+            'review_growth_percent' => -5.0,
+        ], 'review_growth_percent'));
+    }
+
+    public function test_missing_percent_metrics_render_hyphen(): void
+    {
+        $widget = new LocationPerformanceTableWidget;
+
+        $this->assertSame('-', $widget->metricCell([
+            'rating_change' => null,
+        ], 'rating_change'));
+        $this->assertSame('-', $widget->metricCell([
+            'rating_change_percent' => null,
+        ], 'rating_change_percent'));
+        $this->assertSame('-', $widget->metricCell([
+            'review_growth_percent' => null,
+        ], 'review_growth_percent'));
+    }
+
+    public function test_summary_renders_hyphen_for_missing_profile_data(): void
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant);
+        app(TenantPermissionService::class)->assignTenantUserRole($tenant, $user, TenancyPermissionConstants::ROLE_ADMIN);
+        $loc = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $summary = $this->firstSummaryHtml(Livewire::test(LocationPerformanceTableWidget::class)->html());
+
+        $this->assertStringContainsString('-', $summary);
     }
 
     public function test_resolve_period_start_maps_correctly(): void
@@ -1148,7 +1300,7 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
         }
     }
 
-    private function assertRowShowsDashForAllPeriods(string $matrix, string $label): void
+    private function assertRowShowsHyphenForAllPeriods(string $matrix, string $label): void
     {
         $position = strpos($matrix, $label);
 
@@ -1156,6 +1308,8 @@ class DashboardLocationPerformanceTableTest extends FeatureTest
 
         $row = substr($matrix, $position, strpos($matrix, '</tr>', $position) - $position);
 
-        $this->assertSame(5, substr_count($row, '—'), "Expected five unavailable cells in row: {$label}");
+        preg_match_all('/<td[^>]*>\s*-\s*<\/td>/s', $row, $matches);
+
+        $this->assertSame(5, count($matches[0]), "Expected five unavailable cells in row: {$label}");
     }
 }
