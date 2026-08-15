@@ -11,6 +11,7 @@ use App\Filament\Dashboard\Resources\ReviewRequestAssets\ReviewRequestAssetResou
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\ReviewRequestAsset;
+use App\Models\ReviewRequestAssetScanEvent;
 use App\Services\Greplio\ReviewRequestAssetService;
 use App\Services\Greplio\ReviewRequestReviewLinkResolver;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -176,6 +177,14 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
 
         $this->assertSame(1, $asset->scan_count);
         $this->assertNotNull($asset->last_scanned_at);
+
+        $scanEvents = ReviewRequestAssetScanEvent::query()->where('review_request_asset_id', $asset->id)->get();
+
+        $this->assertCount(1, $scanEvents);
+        $this->assertSame($tenant->id, $scanEvents->first()->tenant_id);
+        $this->assertSame($location->id, $scanEvents->first()->location_id);
+        $this->assertSame(ReviewRequestAssetScanEvent::SOURCE_LIVE_SCAN, $scanEvents->first()->source);
+        $this->assertTrue($scanEvents->first()->scanned_at->equalTo($asset->last_scanned_at));
     }
 
     public function test_scan_route_redirects_active_asset(): void
@@ -200,6 +209,15 @@ class ReviewRequestAssetFoundationTest extends FeatureTest
         $asset->refresh();
         $this->assertSame(1, $asset->scan_count);
         $this->assertNotNull($asset->last_scanned_at);
+
+        $scanEvent = ReviewRequestAssetScanEvent::query()
+            ->where('review_request_asset_id', $asset->id)
+            ->first();
+
+        $this->assertNotNull($scanEvent);
+        $this->assertSame($tenant->id, $scanEvent->tenant_id);
+        $this->assertSame($location->id, $scanEvent->location_id);
+        $this->assertSame(ReviewRequestAssetScanEvent::SOURCE_LIVE_SCAN, $scanEvent->source);
     }
 
     public function test_scan_route_does_not_redirect_inactive_asset(): void

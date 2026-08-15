@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ReviewRequestAsset extends Model
@@ -100,8 +101,19 @@ class ReviewRequestAsset extends Model
 
     public function recordScan(): void
     {
-        $this->increment('scan_count');
-        $this->update(['last_scanned_at' => now()]);
+        DB::transaction(function (): void {
+            $scannedAt = now();
+
+            $this->increment('scan_count');
+            $this->update(['last_scanned_at' => $scannedAt]);
+
+            $this->scanEvents()->create([
+                'tenant_id' => $this->tenant_id,
+                'location_id' => $this->location_id,
+                'scanned_at' => $scannedAt,
+                'source' => ReviewRequestAssetScanEvent::SOURCE_LIVE_SCAN,
+            ]);
+        });
     }
 
     public function isScannable(): bool
@@ -123,5 +135,10 @@ class ReviewRequestAsset extends Model
     public function reviewRequestCampaigns(): HasMany
     {
         return $this->hasMany(ReviewRequestCampaign::class);
+    }
+
+    public function scanEvents(): HasMany
+    {
+        return $this->hasMany(ReviewRequestAssetScanEvent::class);
     }
 }

@@ -18,6 +18,7 @@ use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewRequestAsset;
+use App\Models\ReviewRequestAssetScanEvent;
 use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRiskAlert;
 use App\Models\Tenant;
@@ -25,6 +26,7 @@ use App\Services\Greplio\Reporting\QrScanMetricsService;
 use App\Services\Greplio\Reporting\ReviewRequestMetricsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 
 class LocationPerformanceTableService
@@ -614,15 +616,38 @@ class LocationPerformanceTableService
             return [];
         }
 
-        return $this->countByLocation(
+        $counts = $this->countByLocation(
+            ReviewRequestAssetScanEvent::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('location_id', $locationIds)
+                ->where('scanned_at', '>=', $start)
+                ->where('scanned_at', '<', $end),
+        );
+
+        $eventTable = (new ReviewRequestAssetScanEvent)->getTable();
+        $assetTable = (new ReviewRequestAsset)->getTable();
+
+        $legacyCounts = $this->countByLocation(
             ReviewRequestAsset::query()
                 ->where('tenant_id', $tenantId)
                 ->whereIn('location_id', $locationIds)
-                ->where('scan_count', '>', 0)
+                ->where('scan_count', 1)
                 ->whereNotNull('last_scanned_at')
                 ->where('last_scanned_at', '>=', $start)
-                ->where('last_scanned_at', '<', $end),
+                ->where('last_scanned_at', '<', $end)
+                ->whereNotExists(function (QueryBuilder $query) use ($eventTable, $assetTable): QueryBuilder {
+                    return $query
+                        ->selectRaw('1')
+                        ->from($eventTable)
+                        ->whereColumn($eventTable.'.review_request_asset_id', $assetTable.'.id');
+                }),
         );
+
+        foreach ($legacyCounts as $locationId => $count) {
+            $counts[$locationId] = ($counts[$locationId] ?? 0) + $count;
+        }
+
+        return $counts;
     }
 
     /**
