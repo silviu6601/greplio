@@ -29,4 +29,12 @@
 * Developer-friendly: Built with developers in mind, uses best coding practices.
 * And much more...
 
+## Greplio Documentation
+
+- [Greplio Complete Project Documentation](docs/greplio-complete-project-documentation.md)
+- [Greplio Feature Map](docs/greplio-feature-map.md)
+- [Greplio Dashboard Metric Dictionary](docs/greplio-dashboard-metric-dictionary.md)
+- [Greplio Technical Architecture](docs/greplio-technical-architecture.md)
+- [Greplio Plain-English User Guide](docs/greplio-plain-english-user-guide.md)
+
 For more details, check the [documentation](https://saasykit.com/docs).
