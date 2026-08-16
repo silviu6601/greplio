@@ -8,6 +8,7 @@ use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Jobs\Greplio\ReconcileSocialWorkspaceJob;
 use App\Models\Location;
 use App\Models\SocialWorkspace;
+use App\Models\Tenant;
 use App\Services\Greplio\BundleSocial\SocialConnectionService;
 use App\Services\Greplio\BundleSocial\SocialWorkspaceService;
 use Filament\Actions\Action;
@@ -44,18 +45,21 @@ class ListSocialDestinations extends ListRecords
                 ->schema([
                     Select::make('location_id')
                         ->label(__('Workspace Location'))
-                        ->options(fn (): array => Filament::getTenant()->locations()
-                            ->where('status', 'active')
-                            ->orderBy('name')
-                            ->pluck('name', 'id')
-                            ->all())
+                        ->options(function (): array {
+                            $tenant = Tenant::query()->findOrFail(Filament::getTenant()->getKey());
+
+                            return $tenant->locations()
+                                ->where('status', 'active')
+                                ->orderBy('name')
+                                ->pluck('name', 'id')
+                                ->all();
+                        })
                         ->required()
                         ->searchable(),
                     Select::make('platform')
                         ->label(__('Platform'))
                         ->options([
                             SocialPlatform::GOOGLE_BUSINESS => __('Google Business Profile'),
-                            SocialPlatform::FACEBOOK => __('Facebook'),
                         ])
                         ->required(),
                 ])
@@ -81,7 +85,7 @@ class ListSocialDestinations extends ListRecords
                 ->requiresConfirmation()
                 ->action(function (): void {
                     $workspaces = SocialWorkspace::query()
-                        ->where('tenant_id', Filament::getTenant()->id)
+                        ->where('tenant_id', Filament::getTenant()->getKey())
                         ->whereNotNull('external_team_id')
                         ->get();
 

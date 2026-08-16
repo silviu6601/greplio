@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Constants\SocialConnectionStatus;
 use App\Constants\SocialPlatform;
 use App\Models\Location;
 use App\Services\Greplio\BundleSocial\ArrayBundleSocialClient;
@@ -80,32 +79,6 @@ class SocialCopyAndChannelTest extends FeatureTest
 
         $this->assertSame('verified', $binding->status);
         $this->assertSame('channel_b', $connection->selected_channel_id);
-    }
-
-    public function test_facebook_channel_mapping_uses_set_channel(): void
-    {
-        $client = new ArrayBundleSocialClient;
-        $this->app->instance(BundleSocialClientInterface::class, $client);
-
-        $location = Location::factory()->create();
-        $workspace = app(SocialWorkspaceService::class)->ensurePrimaryWorkspace($location);
-        $service = app(SocialConnectionService::class);
-        $client->addConnectedAccount(
-            $workspace->external_team_id,
-            SocialPlatform::FACEBOOK,
-            'facebook-user-1',
-            'page-external-1',
-            [['id' => 'page_1', 'name' => 'Facebook Page 1']],
-            'page_1',
-        );
-        $service->reconcileWorkspace($workspace);
-        $connection = $workspace->connections()->where('provider', SocialPlatform::FACEBOOK)->firstOrFail();
-        $destination = $connection->destinations()->firstOrFail();
-        $binding = $service->mapDestination($destination, $location);
-        $binding = $service->verifyBinding($binding);
-
-        $this->assertSame('verified', $binding->status);
-        $this->assertSame(SocialConnectionStatus::CONNECTED, $connection->fresh()->status);
     }
 
     public function test_same_external_destination_through_two_identities_is_not_auto_promoted(): void

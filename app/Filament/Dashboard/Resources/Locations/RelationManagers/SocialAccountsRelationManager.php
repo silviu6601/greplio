@@ -7,6 +7,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Jobs\Greplio\ReconcileSocialWorkspaceJob;
 use App\Models\Location;
+use App\Models\SocialConnection;
 use App\Models\SocialWorkspace;
 use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\BundleSocial\SocialConnectionService;
@@ -45,10 +46,14 @@ class SocialAccountsRelationManager extends RelationManager
                     ->badge(),
                 TextColumn::make('connections')
                     ->label(__('Platforms'))
-                    ->state(fn (SocialWorkspace $record): string => $record->connections
-                        ->map(fn ($connection): string => str($connection->provider)->headline()->toString())
-                        ->unique()
-                        ->implode(', '))
+                    ->state(function (SocialWorkspace $record): string {
+                        return SocialConnection::query()
+                            ->where('social_workspace_id', $record->id)
+                            ->pluck('provider')
+                            ->map(fn (string $provider): string => str($provider)->headline()->toString())
+                            ->unique()
+                            ->implode(', ');
+                    })
                     ->wrap(),
                 TextColumn::make('last_reconciled_at')
                     ->label(__('Last Synced'))
@@ -60,7 +65,7 @@ class SocialAccountsRelationManager extends RelationManager
                     ->label(__('Ensure Workspace'))
                     ->icon('heroicon-o-square-3-stack-3d')
                     ->action(function (SocialWorkspace $record, SocialWorkspaceService $service): void {
-                        $service->ensurePrimaryWorkspace($record->location);
+                        $service->ensurePrimaryWorkspace(Location::query()->findOrFail($record->location_id));
 
                         Notification::make()
                             ->title(__('Workspace ensured.'))
@@ -75,7 +80,6 @@ class SocialAccountsRelationManager extends RelationManager
                             ->label(__('Platform'))
                             ->options([
                                 SocialPlatform::GOOGLE_BUSINESS => __('Google Business Profile'),
-                                SocialPlatform::FACEBOOK => __('Facebook'),
                             ])
                             ->required(),
                     ])
@@ -83,7 +87,7 @@ class SocialAccountsRelationManager extends RelationManager
                         $url = $service->createPortalLink(
                             $record,
                             $data['platform'],
-                            LocationResource::getUrl('view', ['record' => $record->location]),
+                            LocationResource::getUrl('view', ['record' => Location::query()->findOrFail($record->location_id)]),
                         );
 
                         Notification::make()
@@ -112,7 +116,7 @@ class SocialAccountsRelationManager extends RelationManager
         /** @var TenantPermissionService $tenantPermissionService */
         $tenantPermissionService = app(TenantPermissionService::class);
 
-        return $ownerRecord->tenant_id === Filament::getTenant()->id
+        return $ownerRecord->getAttribute('tenant_id') === Filament::getTenant()->getKey()
             && $tenantPermissionService->tenantUserHasPermissionTo(
                 Filament::getTenant(),
                 auth()->user(),

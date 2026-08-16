@@ -5,7 +5,10 @@ namespace App\Filament\Dashboard\Resources\SocialDestinations\Tables;
 use App\Constants\SocialWorkspaceRole;
 use App\Jobs\Greplio\ReconcileSocialWorkspaceJob;
 use App\Models\Location;
+use App\Models\SocialConnection;
 use App\Models\SocialDestination;
+use App\Models\SocialWorkspace;
+use App\Models\Tenant;
 use App\Services\Greplio\BundleSocial\SocialConnectionService;
 use App\Services\Greplio\BundleSocial\SocialRoutingException;
 use Filament\Actions\Action;
@@ -53,11 +56,15 @@ class SocialDestinationsTable
                     ->schema([
                         Select::make('location_id')
                             ->label(__('Greplio Location'))
-                            ->options(fn (): array => Filament::getTenant()->locations()
-                                ->where('status', 'active')
-                                ->orderBy('name')
-                                ->pluck('name', 'id')
-                                ->all())
+                            ->options(function (): array {
+                                $tenant = Tenant::query()->findOrFail(Filament::getTenant()->getKey());
+
+                                return $tenant->locations()
+                                    ->where('status', 'active')
+                                    ->orderBy('name')
+                                    ->pluck('name', 'id')
+                                    ->all();
+                            })
                             ->required()
                             ->searchable(),
                     ])
@@ -104,7 +111,11 @@ class SocialDestinationsTable
                     ->label(__('Refresh Provider Truth'))
                     ->icon('heroicon-o-arrow-path')
                     ->action(function (SocialDestination $record): void {
-                        dispatch(new ReconcileSocialWorkspaceJob($record->connection->workspace));
+                        $connection = SocialConnection::query()->findOrFail($record->social_connection_id);
+                        $workspace = SocialWorkspace::query()
+                            ->findOrFail($connection->social_workspace_id);
+
+                        dispatch(new ReconcileSocialWorkspaceJob($workspace));
 
                         Notification::make()
                             ->title(__('Provider refresh queued.'))
@@ -117,7 +128,10 @@ class SocialDestinationsTable
                     ->color('danger')
                     ->requiresConfirmation()
                     ->action(function (SocialDestination $record, SocialConnectionService $service): void {
-                        $service->disconnect($record->connection);
+                        $connection = SocialConnection::query()
+                            ->findOrFail($record->social_connection_id);
+
+                        $service->disconnect($connection);
 
                         Notification::make()
                             ->title(__('Provider disconnected.'))

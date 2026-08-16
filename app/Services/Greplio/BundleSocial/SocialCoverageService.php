@@ -29,7 +29,6 @@ class SocialCoverageService
         $counts = [
             'locations' => $locations->count(),
             SocialPlatform::GOOGLE_BUSINESS => 0,
-            SocialPlatform::FACEBOOK => 0,
             'needs_attention' => 0,
         ];
 

@@ -11,7 +11,6 @@
                     <tr class="text-left text-gray-500 dark:text-gray-400">
                         <th class="py-2 pr-4">Location</th>
                         <th class="py-2 pr-4">Google Business</th>
-                        <th class="py-2">Facebook</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-white/10">
@@ -19,7 +18,6 @@
                         <tr>
                             <td class="py-2 pr-4">{{ $row['location']->name }}</td>
                             <td class="py-2 pr-4">{{ str($row['platforms'][\App\Constants\SocialPlatform::GOOGLE_BUSINESS])->headline() }}</td>
-                            <td class="py-2">{{ str($row['platforms'][\App\Constants\SocialPlatform::FACEBOOK])->headline() }}</td>
                         </tr>
                     @endforeach
                 </tbody>

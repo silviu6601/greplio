@@ -58,7 +58,7 @@ class SocialDestinationResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->where('tenant_id', Filament::getTenant()?->id);
+            ->where('tenant_id', Filament::getTenant()?->getKey());
     }
 
     public static function canAccess(): bool

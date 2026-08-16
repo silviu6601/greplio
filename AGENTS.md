@@ -8,6 +8,7 @@ Keep token usage low.
 - AI replies are drafts only. A human must review and publish.
 - Official Google rating/review count comes from latest Google profile data, not synced review rows.
 - Synced review rows are recent activity only.
+- Greplio's current social platform scope is Google Business Profile only. Facebook is not implemented, not part of current customer UX, tests, reports, or readiness requirements, and may only be reconsidered if the user explicitly requests it later.
 
 ## Coding rules
 - Preserve tenant scoping and permissions.

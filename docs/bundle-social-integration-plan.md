@@ -13,6 +13,8 @@ Reviewed sources, 2026-08-16:
 - https://info.bundle.social/llms.txt
 - https://github.com/bundleglobal
 
+Current Greplio product scope: Google Business Profile only. Facebook is not implemented, not part of current customer UX, tests, reports, or readiness requirements.
+
 ## Architecture correction
 
 This revision supersedes the earlier "one bundle.social team per Greplio tenant,
@@ -407,15 +409,13 @@ Greplio Tenant
 ├── Location 1
 │   └── PRIMARY SocialWorkspace
 │       └── Bundle Team 1
-│           ├── Facebook SocialAccount
-│           │   └── selected Facebook Page 1
 │           └── Google Business SocialAccount
 │               └── selected GBP Location 1
 ├── Location 2
 │   └── PRIMARY SocialWorkspace
 │       └── Bundle Team 2
-│           ├── Facebook Page 2
-│           └── GBP Location 2
+│           └── Google Business SocialAccount
+│               └── selected GBP Location 2
 └── Location N
     └── PRIMARY SocialWorkspace
         └── Bundle Team N
@@ -553,7 +553,7 @@ Never resolve using:
 - Normally enforce one active PRIMARY destination per Location + platform.
 - Allow discovered, candidate, or secondary destinations without making them active.
 - If the same external GBP Location is discovered through two Google identities, it is one external destination.
-- The same rule applies to Facebook Pages.
+- The same rule would apply to any future page/channel-based platform.
 - Use stable provider destination or channel identity.
 - Do not create duplicate active Greplio mappings.
 
@@ -609,12 +609,12 @@ Then allow another provider login connection. Merge or deduplicate overlapping d
 
 Greplio HQ should see connection coverage:
 
-| Location | Google Business | Facebook |
-| --- | --- | --- |
-| New York | Connected | Connected |
-| Brooklyn | Connected | Connected |
-| Queens | Connected | Needs setup |
-| Bronx | Needs setup | Connected |
+| Location | Google Business |
+| --- | --- |
+| New York | Connected |
+| Brooklyn | Connected |
+| Queens | Needs setup |
+| Bronx | Needs setup |
 
 The customer should never need to understand Bundle Team ID, SocialAccount ID, or channel ID.
 
@@ -663,7 +663,7 @@ Greplio Tenant
 ### SocialAccount to provider channel/destination
 
 - A SocialAccount has a selected channel or destination.
-- The channel is the actual publish target, such as a Facebook Page or Google Business Profile Location.
+- The channel is the actual publish target; Greplio V1 uses a Google Business Profile Location.
 - For platforms requiring `set-channel`, a SocialAccount without a selected channel cannot safely publish.
 
 ### Location to platform destination binding
@@ -1127,7 +1127,7 @@ Recommended independent settings:
 ### Allowed platforms
 
 - Start with `GOOGLE_BUSINESS` only.
-- Add Facebook and Instagram later after compliance review.
+- Keep the backend platform abstraction extensible, but Greplio V1 exposes Google Business Profile only.
 
 ### Default approval recipients
 
@@ -1752,7 +1752,7 @@ Proposed commands:
 
 ### Provider destination mapping
 
-- After a provider connection, show discovered Google Business Locations or Facebook Pages.
+- After a provider connection, show discovered Google Business Locations.
 - Let the user map each discovered destination to a Greplio Location.
 - Never auto-map by business-name similarity alone.
 - Allow the same destination to be deduplicated when discovered through multiple identities.
@@ -1817,7 +1817,7 @@ Future tests must cover at least:
 - One Google identity managing five Locations.
 - Two Google identities managing disjoint five Locations.
 - Two Google identities both managing all five Locations.
-- Separate Google and Facebook identities for the same Greplio Location.
+- Separate identities per platform for the same Greplio Location.
 - One provider account copied or shared across multiple Bundle teams.
 - Wrong inherited channel after copy.
 - Same external channel discovered through two identities.
@@ -1909,7 +1909,7 @@ Future tests must cover at least:
 
 - Verify architecture and provider behavior.
 - Confirm current Bundle OpenAPI and docs.
-- Verify copy behavior for Google Business and Facebook.
+- Verify copy behavior for Google Business.
 - Verify copied Google Business channel inspection, set-channel, and selected-channel verification.
 - Confirm review ID reconciliation.
 - Confirm webhook signing.
@@ -2013,11 +2013,12 @@ Implemented as foundation code, without posting or review-reply writes:
 - Social coverage dashboard widget.
 - Automated coverage for multi-account routing, wrong-channel safety, duplicate destinations, webhook idempotency, disconnect isolation, reset isolation, DataForSEO regression, and 100-location local coverage.
 
+The active customer UI and current readiness path are Google Business only.
+
 Real provider verification remains pending:
 
-- No Bundle.social API key, signing secret, or safe DEV Google/Facebook test credentials are configured in this environment.
+- No Bundle.social API key, signing secret, redirect URL, or safe DEV Google Business test credentials are configured in this environment.
 - No real Google Business copy experiment was run.
-- No real Facebook copy experiment was run.
 - No real posts or review replies were created.
 
 The documented OpenAPI verification is:

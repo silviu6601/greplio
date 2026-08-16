@@ -177,10 +177,10 @@ trait HasPageHelp
             ],
             'social_accounts' => [
                 'description' => __('Connect provider accounts and map social destinations to Greplio locations.'),
-                'content' => '<p>'.__('Social Accounts connects Greplio to Google Business Profiles and Facebook Pages for future publishing workflows.').'</p>
+                'content' => '<p>'.__('Social Accounts connects Greplio to Google Business Profiles for future publishing workflows.').'</p>
 <p><strong>'.__('How to use it:').'</strong></p>
 <ul>
-<li>'.__('Connect a Google or Facebook account.').'</li>
+<li>'.__('Connect a Google account.').'</li>
 <li>'.__('Discover the locations or Pages that account can manage.').'</li>
 <li>'.__('Map each provider destination to the correct Greplio Location.').'</li>
 <li>'.__('Verify the selected provider channel before considering the location ready.').'</li>
