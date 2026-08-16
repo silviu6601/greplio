@@ -13,6 +13,24 @@ Reviewed sources, 2026-08-16:
 - https://info.bundle.social/llms.txt
 - https://github.com/bundleglobal
 
+## Architecture correction
+
+This revision supersedes the earlier "one bundle.social team per Greplio tenant,
+with team-per-location only as fallback" recommendation.
+
+The accepted architecture is:
+
+- Greplio Tenant has many Locations.
+- Each Location has one PRIMARY SocialWorkspace by default.
+- Each PRIMARY SocialWorkspace maps to one bundle.social Team.
+- A SocialWorkspace may contain multiple provider connections and selected provider destinations.
+- A Location may have more than one SocialWorkspace in the model, normally one PRIMARY plus future SECONDARY workspaces.
+- A provider login identity is separate from a SocialWorkspace, SocialAccount, and final provider destination.
+- Publishing never dynamically changes a team channel immediately before a write. The verified destination binding is resolved from persisted local state.
+
+This location-centric topology exists for deterministic routing, concurrent publishing safety,
+clear ownership, independent failure/reconnection boundaries, scaling, debugging, and review-reply safety.
+
 ## 1. Executive summary
 
 Greplio currently reads Google review and Business Profile data through DataForSEO and generates helpful drafts, but it deliberately never publishes to Google. Bundle.social gives Greplio a hosted OAuth/account connection flow and API-based publishing for Google Business posts, profile edits, and Google review owner replies.
@@ -321,6 +339,22 @@ Webhook `post.published` uses `data.status`; `POSTED` means live and `ERROR` mea
 - Image min resolution 250x250.
 - Text max 1,500 characters.
 
+### Social account copy facts verified from current docs
+
+- `POST /api/v1/social-account/copy` is documented in OpenAPI.
+- Required fields are `fromTeamId`, `toTeamId`, and `socialAccountTypes`.
+- `socialAccountTypes` includes `FACEBOOK` and `GOOGLE_BUSINESS`.
+- `resetChannel` is optional.
+- `resetChannel` documentation states its reset behavior applies only to Facebook, Instagram, LinkedIn, and YouTube.
+
+### Channel facts verified from current docs
+
+- Channel Management says Google Business requires `set-channel`.
+- `set-channel` OpenAPI enum includes `GOOGLE_BUSINESS`.
+- Channel Management says `refresh-channels` supports Google Business Locations.
+- The separate `set-channel` endpoint prose is stale and omits Google Business, but the schema includes it.
+- Copied Google Business channel behavior still requires controlled DEV verification.
+
 ### Error and reconnect behavior
 
 - Bundle normalizes transient versus non-transient errors.
@@ -333,8 +367,8 @@ Webhook `post.published` uses `data.status`; `POSTED` means live and `ERROR` mea
 
 ### Endpoint details requiring OpenAPI confirmation
 
-- Whether a single Bundle team can hold multiple `GOOGLE_BUSINESS` social accounts at once.
-- Exact `social-account.set-channel` payload for Google Business location selection.
+- Exact behavior of copied `GOOGLE_BUSINESS` SocialAccounts, including selected channel transfer.
+- Exact `social-account.set-channel` and `refresh-channels` behavior for Google Business locations after copy.
 - Exact `referenceKey` retrieval behavior and whether all publish actions support it.
 - Exact post retry endpoint and expected payload.
 - Exact webhook canonical signing string.
@@ -345,120 +379,313 @@ Webhook `post.published` uses `data.status`; `POSTED` means live and `ERROR` mea
 
 ## 6. Enrollment architecture
 
-Recommended high-level flow:
+### Required domain separation
 
-1. Greplio tenant starts publishing setup.
-2. Greplio creates or links a Bundle team.
-3. User opens Bundle hosted portal link.
-4. User connects Google Business, Facebook, Instagram, or another supported platform.
-5. Greplio receives a webhook or the user returns to the redirect URL.
-6. Greplio refreshes connected account status.
-7. User maps the Bundle account/channel/location to a Greplio location.
-8. Greplio marks the location publishing-ready.
+Greplio must keep these concepts separate:
 
-### Step details
+- Greplio Tenant
+- Greplio Location
+- SocialWorkspace
+- Provider login or OAuth identity
+- bundle.social SocialAccount
+- Provider channel or destination
+- Location to platform destination binding
 
-1. **Start publishing setup**
-   - Add a Setup Greplio step or Settings page called "Publishing" or "Connected Accounts".
-   - Require an existing active Greplio location.
+These must not collapse into one model:
 
-2. **Create or link Bundle team**
-   - The Bundle organization is Greplio's platform-level organization.
-   - Greplio stores the Bundle `teamId` on the tenant.
-   - Use `POST /api/v1/team/` to create a team if no link exists.
-   - Use an idempotent lookup before creation to avoid duplicate teams.
+- Google login is not a Greplio Location.
+- bundle.social Team is not a Greplio Tenant.
+- SocialAccount is not the final publish destination.
+- Channel is not the provider login identity.
 
-3. **Open hosted portal**
-   - Greplio calls `POST /api/v1/social-account/create-portal-link`.
-   - Set `teamId`.
-   - Set `socialAccountTypes`.
-   - Set `redirectUrl` to a Greplio connected-accounts page.
-   - Use a short expiry, for example 30-60 minutes.
-   - Hide Bundle "powered by" wording if allowed by Greplio branding requirements.
+### Default topology
 
-4. **Connect accounts**
-   - Google Business users must select the correct business location.
-   - Facebook and Instagram via Facebook users must follow Bundle's Meta rule and select all managed pages/accounts during OAuth.
+Preferred V1 architecture:
 
-5. **Receive callback or webhook**
-   - Prefer webhook `social-account.created` or `social-account.updated`.
-   - Also handle the redirect URL as a UI refresh trigger.
-   - Never trust the redirect URL alone for account readiness.
+```text
+Greplio Tenant
+├── Location 1
+│   └── PRIMARY SocialWorkspace
+│       └── Bundle Team 1
+│           ├── Facebook SocialAccount
+│           │   └── selected Facebook Page 1
+│           └── Google Business SocialAccount
+│               └── selected GBP Location 1
+├── Location 2
+│   └── PRIMARY SocialWorkspace
+│       └── Bundle Team 2
+│           ├── Facebook Page 2
+│           └── GBP Location 2
+└── Location N
+    └── PRIMARY SocialWorkspace
+        └── Bundle Team N
+```
 
-6. **Refresh account status**
-   - Call the team/social-account endpoints or `GET /api/v1/social-account/by-type`.
-   - Store display name, platform, channel IDs, external ID, and disconnect deadline.
+Do not use one shared tenant-level Bundle team and dynamically switch channels immediately before publishing.
+That creates routing ambiguity and unsafe concurrent publishing behavior.
 
-7. **Map to Greplio location**
-   - For Google Business, map the selected Bundle business location/channel to a Greplio `Location`.
-   - Reuse `ExternalLocationIdentity`-style data or create a dedicated mapping table.
-   - Show the existing Greplio location name, address, place ID, and CID to reduce mapping mistakes.
+### SocialWorkspace and roles
 
-8. **Mark publishing-ready**
-   - Update location setup readiness.
-   - Do not mark publishing-ready unless the Bundle account is connected, channel-selected, and mapped.
+- Each Location has at least one PRIMARY SocialWorkspace in V1.
+- The data model should allow many SocialWorkspaces per Location.
+- Common roles are `PRIMARY` and `SECONDARY`.
+- V1 provisions one PRIMARY workspace per Location.
+- Secondary workspaces are architecture-ready only unless a current feature genuinely requires them.
 
-### Tenant-level versus location-level Bundle team decision
+This supports future additional destinations, migrations, agency/account transitions, and special multi-page cases without schema redesign.
 
-Options:
+### Provider login identity
 
-- One Bundle team per Greplio tenant.
-- One Bundle team per Greplio location.
+- A provider login identity is separate from SocialWorkspace and SocialAccount.
+- One Google identity may be usable across multiple Location workspaces.
+- Bundle exposes stable provider identity evidence such as `userId` and `externalId` in SocialAccount objects.
+- Greplio may persist provider identity evidence when needed.
+- Never deduplicate based only on display name, email-like label, avatar, or business name.
 
-Recommendation:
+### Recommended connection flow
 
-- Use one Bundle team per Greplio tenant as the primary model.
-- Connect one Google Business social account per Greplio location inside that team.
-- If Bundle confirms or enforces only one `GOOGLE_BUSINESS` social account per team, fall back to one team per location under the same tenant.
-- In either case, Greplio must store the mapping from Bundle `teamId` and social account to Greplio tenant and location.
+1. Greplio tenant opens a Social Accounts area.
+2. User connects a provider login, for example one Google account.
+3. Bundle hosted flow returns or emits `social-account.created`.
+4. Greplio refreshes channels and discovers the provider destinations available to that login.
+5. User maps discovered destinations to Greplio Locations.
+6. Greplio creates or reuses one PRIMARY SocialWorkspace per mapped Location.
+7. Greplio creates one Bundle Team per PRIMARY SocialWorkspace.
+8. Greplio associates or copies the provider connection into the destination team where Bundle supports it.
+9. Greplio sets and verifies the correct channel for the destination.
+10. Greplio stores a verified Location destination binding.
 
-Risks:
+For a Google login that manages five GBP locations:
 
-- Multiple same-type accounts in one team may be unsupported or difficult to query by type.
-- A per-tenant team can reduce location-level isolation if a bad publish action is not rechecked.
-- A per-location team increases team count and requires more mapping and deletion handling.
-- Monthly org-level caps are shared either way.
+```text
+Connect Google Account A once
+Discover: GBP L1, GBP L2, GBP L3, GBP L4, GBP L5
+Ensure: Team L1, Team L2, Team L3, Team L4, Team L5
+Copy or associate the provider connection where supported
+Bind each team to the correct GBP destination
+```
 
-Unknowns:
+The customer should not be forced to open OAuth once per Location when one login already manages many destinations.
 
-- Bundle team quotas and any soft limits.
-- Whether team name collision is allowed.
-- Whether `GET /api/v1/social-account/by-type` reliably supports multiple same-type accounts.
+### Social account copy behavior
+
+Current Bundle documentation and OpenAPI confirm:
+
+- `POST /api/v1/social-account/copy` exists.
+- Required request fields are `fromTeamId`, `toTeamId`, and `socialAccountTypes`.
+- `socialAccountTypes` includes `FACEBOOK` and `GOOGLE_BUSINESS`.
+- `resetChannel` is optional.
+
+Current `resetChannel` documentation says:
+
+- If `resetChannel` is true, the selected page is not transferred automatically.
+- The user must select the page again.
+- This applies only to Facebook, Instagram, LinkedIn, and YouTube.
+
+Therefore Greplio must verify, through OpenAPI and controlled DEV behavior:
+
+- Can a copied Google Business SocialAccount retain a selected channel?
+- Does the copied Google Business SocialAccount expose available locations in `socialAccount.channels`?
+- Can Greplio call `POST /api/v1/social-account/set-channel` with `type=GOOGLE_BUSINESS` and the correct `channelId`?
+- Can Greplio verify the selected channel after copy?
+
+Do not assume copied Google Business channel behavior.
+
+### Google Business channel verification
+
+Current docs confirm:
+
+- Channel Management lists Google Business as a platform requiring `set-channel`.
+- The `set-channel` request schema enum includes `GOOGLE_BUSINESS`.
+- Channel Management says `refresh-channels` supports Google Business Locations.
+- The separate set-channel prose description is stale and says "Needed only for some social account types - Youtube, Instagram, Facebook and Linkedin", but the OpenAPI enum includes `GOOGLE_BUSINESS`.
+
+Required verification before implementation:
+
+- Confirm current OpenAPI.
+- Confirm current docs.
+- If safe, confirm controlled DEV provider behavior.
+- Confirm copied Google Business channels can be inspected, selected, and verified.
+
+If Bundle behavior prevents safe channel assignment after copying, design the customer connection workflow around that actual limitation without weakening the domain model.
+
+### Canonical destination binding
+
+Create a canonical binding concept equivalent to `LocationSocialDestination`.
+
+It must identify:
+
+- Tenant.
+- Greplio Location.
+- Platform.
+- SocialWorkspace.
+- Bundle Team.
+- Provider SocialAccount.
+- Provider channel.
+- Role, normally `PRIMARY`.
+- Mapping status.
+- Verification timestamp.
+
+A future write must resolve:
+
+```text
+Publication or Review Reply
+-> Greplio Location
+-> platform
+-> verified PRIMARY destination
+-> SocialWorkspace
+-> Bundle Team
+-> Provider SocialAccount
+-> exact provider channel
+```
+
+Never resolve using:
+
+- First account.
+- First channel.
+- Array position.
+- Business-name similarity.
+- Tenant alone.
+- Provider login alone.
+
+### Uniqueness and duplication rules
+
+- Normally enforce one active PRIMARY destination per Location + platform.
+- Allow discovered, candidate, or secondary destinations without making them active.
+- If the same external GBP Location is discovered through two Google identities, it is one external destination.
+- The same rule applies to Facebook Pages.
+- Use stable provider destination or channel identity.
+- Do not create duplicate active Greplio mappings.
+
+### Wrong-location safety
+
+A future write must fail closed unless all of these are true:
+
+- Tenant matches.
+- Location matches.
+- SocialWorkspace is active.
+- Platform matches.
+- Provider account is healthy.
+- Destination binding is verified.
+- Provider selected channel matches the stored binding.
+
+If any invariant fails, Greplio must not post or reply.
+
+### Multi-location connection UX
+
+Do not design onboarding as repeated per-location OAuth:
+
+```text
+Open Location 1 -> OAuth
+Open Location 2 -> OAuth
+Open Location 3 -> OAuth
+```
+
+Preferred UX:
+
+```text
+Social Accounts
+[Connect Google account]
+
+Account connected.
+Profiles discovered:
+New York Dental
+Brooklyn Dental
+Queens Dental
+Bronx Dental
+Staten Island Dental
+
+Provider destination -> Greplio Location
+New York Dental -> New York Location
+Brooklyn Dental -> Brooklyn Location
+Queens Dental -> Queens Location
+Bronx Dental -> Bronx Location
+Staten Island Dental -> Staten Island Location
+```
+
+Then allow another provider login connection. Merge or deduplicate overlapping destinations.
+
+### Coverage UX
+
+Greplio HQ should see connection coverage:
+
+| Location | Google Business | Facebook |
+| --- | --- | --- |
+| New York | Connected | Connected |
+| Brooklyn | Connected | Connected |
+| Queens | Connected | Needs setup |
+| Bronx | Needs setup | Connected |
+
+The customer should never need to understand Bundle Team ID, SocialAccount ID, or channel ID.
 
 ## 7. Identity mapping
 
-The integration should not force a single identity model into the existing `ExternalLocationIdentity` table too early. A dedicated mapping layer is safer because Bundle has its own team, social account, channel, and review IDs.
+### Core identity graph
 
-### Greplio tenant to Bundle team
+Greplio should not force the integration into a flat tenant/team or location/account mapping. The identity graph has these layers:
 
-Proposed model:
+```text
+Greplio Tenant
+  -> many Greplio Locations
+    -> many SocialWorkspaces
+      -> one provider workspace boundary backed by Bundle Team
+        -> many provider SocialAccounts
+          -> many discovered channels/destinations
+            -> canonical Location destination bindings
+```
 
-`bundle_social_teams`
+### Greplio tenant to Bundle organization
 
-- `tenant_id`
-- `bundle_team_id`
-- `bundle_organization_id`
-- `name`
-- `status`
-- `last_synced_at`
-- `metadata`
+- The Greplio platform owns one Bundle organization.
+- The organization owns the API key, webhooks, billing, and organization-level limits.
+- Do not create one Bundle organization per Greplio tenant unless Greplio later needs fully isolated billing/API key domains.
 
-### Greplio location to Bundle social account or channel/location
+### Greplio Location to SocialWorkspace
 
-Proposed model:
+- A Location may have many SocialWorkspaces.
+- V1 normally creates one PRIMARY SocialWorkspace per Location.
+- A SocialWorkspace owns a Bundle Team reference.
+- The SocialWorkspace carries role and status independently from the Greplio Location.
 
-`bundle_social_location_mappings`
+### SocialWorkspace to Bundle Team
 
-- `tenant_id`
-- `location_id`
-- `bundle_team_id`
-- `bundle_social_account_id`
-- `external_location_id`
-- `external_channel_id`
-- `mapping_status`
-- `confidence`
-- `verified_at`
-- `metadata`
+- One PRIMARY SocialWorkspace maps to one Bundle Team.
+- The Bundle Team is provider workspace state, not the Greplio ownership boundary.
+- Greplio stores the Bundle Team ID locally but does not use it as a routing key without also resolving Location and destination.
+
+### Provider login to SocialAccount
+
+- Provider login identity is conceptually separate from SocialAccount.
+- Bundle SocialAccount may expose `userId`, `externalId`, `displayName`, platform, team, and channels.
+- Greplio may persist provider identity evidence for diagnostics and deduplication.
+- The same provider login can be used by multiple teams through copy/association.
+
+### SocialAccount to provider channel/destination
+
+- A SocialAccount has a selected channel or destination.
+- The channel is the actual publish target, such as a Facebook Page or Google Business Profile Location.
+- For platforms requiring `set-channel`, a SocialAccount without a selected channel cannot safely publish.
+
+### Location to platform destination binding
+
+The canonical binding is the final local routing authority:
+
+```text
+LocationSocialDestination
+- tenant_id
+- location_id
+- platform
+- social_workspace_id
+- bundle_team_id
+- social_account_id
+- provider_channel_id
+- external_destination_id
+- role
+- mapping_status
+- verified_at
+```
+
+This binding is used for both social posts and review replies.
 
 ### Greplio post draft to Bundle post
 
@@ -468,10 +695,13 @@ Proposed model:
 
 - `tenant_id`
 - `location_id`
+- `social_workspace_id`
+- `location_social_destination_id`
 - `source_type`
 - `source_id`
 - `bundle_team_id`
 - `bundle_social_account_id`
+- `bundle_channel_id`
 - `bundle_post_id`
 - `reference_key`
 - `status`
@@ -490,6 +720,7 @@ Proposed model:
 - `tenant_id`
 - `location_id`
 - `review_id`
+- `location_social_destination_id`
 - `bundle_team_id`
 - `bundle_social_account_id`
 - `bundle_review_id`
@@ -507,6 +738,7 @@ Proposed model:
 - UUID.
 - `tenant_id`
 - `location_id`
+- `location_social_destination_id`
 - `approvable_type`
 - `approvable_id`
 - `action`
@@ -546,7 +778,7 @@ Proposed model:
 ### Approval workflow
 
 1. Draft is selected.
-2. Greplio resolves the mapped Bundle team and Google Business social account.
+2. Greplio resolves the Location, platform, active PRIMARY destination, SocialWorkspace, Bundle Team, SocialAccount, and selected channel.
 3. Greplio creates a `publishing_approvals` row.
 4. Notifications route to location alert recipients.
 5. User opens the approval page.
@@ -630,7 +862,7 @@ Retry rules:
 ### Approval mode with magic link
 
 1. Greplio generates or selects a draft.
-2. Greplio maps the review to a Bundle Google review.
+2. Greplio maps the review to a Bundle Google review and resolves the same Location destination binding.
 3. If no high-confidence mapping exists, do not publish.
 4. Greplio creates a publishing approval.
 5. Staff receives a magic link.
@@ -871,6 +1103,21 @@ Recommended independent settings:
 - `approval`
 - `automatic`
 
+### SocialWorkspace role
+
+- `PRIMARY`
+- `SECONDARY`
+- One active PRIMARY destination per Location and platform in V1.
+- Secondary workspaces are future architecture state unless a current feature genuinely requires them.
+
+### Destination binding status
+
+- `candidate`
+- `mapped`
+- `verified`
+- `needs_review`
+- `archived`
+
 ### Review reply mode
 
 - `disabled`
@@ -916,19 +1163,24 @@ Recommended independent settings:
 
 This section proposes migrations only. No migrations are created in this documentation task.
 
-### bundle_social_teams
+The implementation should use Greplio naming conventions and reuse existing models where the same concept already exists.
+
+### social_workspaces
 
 Purpose:
 
-- Link a Greplio tenant to a Bundle team.
+- Represent the provider workspace boundary, currently backed by a Bundle Team.
+- One PRIMARY workspace per Location in V1.
 
 Key columns:
 
 - `id`
 - `tenant_id`
-- `bundle_team_id`
+- `location_id`
 - `bundle_organization_id`
+- `bundle_team_id`
 - `name`
+- `role`
 - `status`
 - `last_synced_at`
 - `metadata`
@@ -938,7 +1190,81 @@ Indexes:
 
 - unique `bundle_team_id`
 - index `tenant_id`
-- index `status`
+- index `location_id`
+- index `role + status`
+
+Scoping:
+
+- Tenant and Location.
+
+Status:
+
+- `active`, `disabled`, `needs_attention`, `archived`
+
+Retention/security:
+
+- No API keys or tokens in this table.
+
+### provider_identities
+
+Purpose:
+
+- Store provider login/OAuth identity evidence separately from SocialWorkspace.
+
+Key columns:
+
+- `id`
+- `tenant_id`
+- `provider`
+- `provider_user_id`
+- `provider_external_id`
+- `display_name`
+- `identity_status`
+- `last_seen_at`
+- `metadata`
+- timestamps
+
+Indexes:
+
+- unique `provider + provider_user_id`
+- index `tenant_id + provider`
+
+Scoping:
+
+- Tenant-owned provider identity.
+
+Status:
+
+- `active`, `needs_reauth`, `removed`
+
+Retention/security:
+
+- Never store OAuth tokens or refresh tokens.
+
+### social_connections
+
+Purpose:
+
+- Link a provider identity to a Bundle SocialAccount.
+
+Key columns:
+
+- `id`
+- `tenant_id`
+- `provider_identity_id`
+- `bundle_team_id`
+- `bundle_social_account_id`
+- `platform`
+- `status`
+- `reconnect_deadline_at`
+- `metadata`
+- timestamps
+
+Indexes:
+
+- unique `provider_identity_id + bundle_social_account_id`
+- index `bundle_team_id`
+- index `tenant_id + platform`
 
 Scoping:
 
@@ -946,17 +1272,106 @@ Scoping:
 
 Status:
 
-- `active`, `disabled`, `needs_attention`
+- `connected`, `reconnect_required`, `disconnected`, `scheduled_for_deletion`
 
 Retention/security:
 
-- No API keys or tokens in this table.
+- No access tokens, refresh tokens, or secrets.
+
+### discovered_destinations
+
+Purpose:
+
+- Store provider channels or destinations discovered through a SocialAccount.
+
+Key columns:
+
+- `id`
+- `tenant_id`
+- `bundle_team_id`
+- `bundle_social_account_id`
+- `platform`
+- `provider_channel_id`
+- `external_destination_id`
+- `display_name`
+- `destination_identity_hash`
+- `destination_status`
+- `discovered_at`
+- `last_seen_at`
+- `metadata`
+- timestamps
+
+Indexes:
+
+- unique `bundle_social_account_id + provider_channel_id`
+- index `tenant_id + platform`
+- index `destination_identity_hash`
+
+Scoping:
+
+- Tenant-owned provider discovery cache.
+
+Status:
+
+- `discovered`, `active`, `removed`, `needs_review`
+
+Retention/security:
+
+- Store only public provider identifiers and display metadata.
+
+### location_social_destinations
+
+Purpose:
+
+- Canonical verified binding from Greplio Location and platform to provider channel.
+
+Key columns:
+
+- `id`
+- `tenant_id`
+- `location_id`
+- `social_workspace_id`
+- `bundle_team_id`
+- `bundle_social_account_id`
+- `provider_channel_id`
+- `external_destination_id`
+- `platform`
+- `role`
+- `mapping_status`
+- `verified_at`
+- `metadata`
+- timestamps
+
+Indexes:
+
+- unique `location_id + platform + role` where role is active/PRIMARY
+- index `tenant_id`
+- index `bundle_team_id`
+- index `provider_channel_id`
+
+Scoping:
+
+- Tenant, Location, and platform.
+
+Status:
+
+- `candidate`, `mapped`, `verified`, `needs_review`, `archived`
+
+Retention/security:
+
+- Keep only public provider identifiers.
+
+### Legacy implementation alias note
+
+The earlier `bundle_social_teams` name is superseded by `social_workspaces`.
+The earlier `bundle_social_location_mappings` name is superseded by `location_social_destinations`.
+Do not create the old table names unless a later implementation review decides those are the best concrete Laravel names.
 
 ### bundle_social_accounts
 
 Purpose:
 
-- Store a connected Bundle social account.
+- Cache a connected Bundle SocialAccount.
 
 Key columns:
 
@@ -991,45 +1406,6 @@ Retention/security:
 
 - Never store access tokens, refresh tokens, or secrets.
 
-### bundle_social_location_mappings
-
-Purpose:
-
-- Map Greplio locations to Bundle team/social account/channel location.
-
-Key columns:
-
-- `id`
-- `tenant_id`
-- `location_id`
-- `bundle_team_id`
-- `bundle_social_account_id`
-- `external_location_id`
-- `external_channel_id`
-- `mapping_status`
-- `confidence`
-- `verified_at`
-- `metadata`
-- timestamps
-
-Indexes:
-
-- unique `location_id + bundle_social_account_id`
-- index `tenant_id`
-- index `bundle_team_id`
-
-Scoping:
-
-- Tenant and location.
-
-Status:
-
-- `pending`, `mapped`, `unmapped`, `needs_review`, `archived`
-
-Retention/security:
-
-- Keep only public provider identifiers.
-
 ### bundle_social_posts
 
 Purpose:
@@ -1041,10 +1417,13 @@ Key columns:
 - `id`
 - `tenant_id`
 - `location_id`
+- `social_workspace_id`
+- `location_social_destination_id`
 - `source_type`
 - `source_id`
 - `bundle_team_id`
 - `bundle_social_account_id`
+- `bundle_channel_id`
 - `bundle_post_id`
 - `reference_key`
 - `status`
@@ -1088,6 +1467,7 @@ Key columns:
 - `tenant_id`
 - `location_id`
 - `review_id`
+- `location_social_destination_id`
 - `bundle_team_id`
 - `bundle_social_account_id`
 - `bundle_review_id`
@@ -1238,6 +1618,16 @@ Retention/security:
 
 ## 15. Service and job design
 
+### LocationSocialDestinationResolver
+
+Responsibilities:
+
+- Resolve a write target from Greplio Location and platform.
+- Select only an active, verified PRIMARY destination.
+- Return tenant, location, SocialWorkspace, Bundle Team, SocialAccount, and exact provider channel.
+- Fail closed on missing, unverified, inactive, or ambiguous bindings.
+- Never use first-account, first-channel, or array-position heuristics.
+
 ### BundleSocialClient
 
 Responsibilities:
@@ -1252,8 +1642,8 @@ Responsibilities:
 
 Responsibilities:
 
-- Get or create a Bundle team for a Greplio tenant.
-- Look up teams.
+- Get or create a Bundle team for a SocialWorkspace.
+- Look up teams by stored ID.
 - Sync team metadata.
 - Handle idempotency.
 
@@ -1264,7 +1654,9 @@ Responsibilities:
 - Create hosted portal links.
 - Handle redirect/callback refresh.
 - Fetch connected social accounts.
-- Map Bundle account/channel to Greplio location.
+- Discover available provider channels.
+- Copy or associate provider connections between teams where supported.
+- Map Bundle account/channel to Greplio location through a canonical destination binding.
 - Mark disconnect states.
 
 ### BundleSocialPostPublisher
@@ -1272,7 +1664,7 @@ Responsibilities:
 Responsibilities:
 
 - Validate local post.
-- Resolve team and social account.
+- Resolve location, SocialWorkspace, Bundle Team, SocialAccount, and channel.
 - Build Bundle payload.
 - Call Bundle post create or schedule.
 - Store external post ID and reference key.
@@ -1282,6 +1674,7 @@ Responsibilities:
 Responsibilities:
 
 - Resolve review mapping.
+- Resolve the same canonical Location destination binding used by posting.
 - Validate reply.
 - Call Bundle review reply endpoint.
 - Update local review and draft status.
@@ -1321,6 +1714,8 @@ Proposed jobs:
 - `PublishBundleSocialPostJob`
 - `PublishBundleSocialReplyJob`
 - `RefreshBundleSocialAccountsJob`
+- `DiscoverBundleSocialDestinationsJob`
+- `VerifyBundleSocialDestinationBindingsJob`
 - `ReconcileBundleSocialPostsJob`
 - `ReconcileBundleSocialReviewsJob`
 - `ProcessBundleSocialWebhookJob`
@@ -1342,6 +1737,7 @@ Proposed commands:
 ### Setup Greplio publishing step
 
 - Add a "Connect publishing" step.
+- Explain that Greplio creates a location workspace and connects provider destinations.
 - Show a clear subtitle and "How it works?" help.
 - Link to the Bundle hosted portal.
 - Do not expose Bundle API credentials or DataForSEO wording.
@@ -1349,9 +1745,17 @@ Proposed commands:
 ### Connected Accounts page or section
 
 - List connected Google Business accounts.
-- Show selected location/channel.
+- Show discovered provider destinations independently from Greplio Locations.
+- Show mapping status: mapped, candidate, needs review, or ignored.
 - Show reconnect deadline.
 - Provide Connect, Refresh, Disconnect, and Manage actions.
+
+### Provider destination mapping
+
+- After a provider connection, show discovered Google Business Locations or Facebook Pages.
+- Let the user map each discovered destination to a Greplio Location.
+- Never auto-map by business-name similarity alone.
+- Allow the same destination to be deduplicated when discovered through multiple identities.
 
 ### Location publishing readiness
 
@@ -1362,6 +1766,12 @@ Proposed commands:
   - Mapped
   - Reconnect needed
   - Publishing blocked
+
+### Connection coverage
+
+- Show a tenant-level matrix of Location by platform.
+- States include Connected, Needs setup, Reconnect needed, and Not applicable.
+- Do not expose Bundle Team IDs, SocialAccount IDs, or channel IDs.
 
 ### Post approval queue
 
@@ -1399,6 +1809,24 @@ Proposed commands:
 - Link to reconnect when appropriate.
 
 ## 17. Testing strategy
+
+### Required multi-location matrix
+
+Future tests must cover at least:
+
+- One Google identity managing five Locations.
+- Two Google identities managing disjoint five Locations.
+- Two Google identities both managing all five Locations.
+- Separate Google and Facebook identities for the same Greplio Location.
+- One provider account copied or shared across multiple Bundle teams.
+- Wrong inherited channel after copy.
+- Same external channel discovered through two identities.
+- One identity disconnected while an alternate identity remains.
+- Wrong tenant.
+- Wrong Location.
+- Wrong channel.
+- Concurrent publishing to different Locations.
+- 100-Location routing without ambiguous destination selection.
 
 ### Connection setup
 
@@ -1479,48 +1907,48 @@ Proposed commands:
 
 ### Phase A: Discovery and spec only
 
-- Confirm exact Bundle OpenAPI shapes.
-- Confirm team-per-location or multi-account behavior.
+- Verify architecture and provider behavior.
+- Confirm current Bundle OpenAPI and docs.
+- Verify copy behavior for Google Business and Facebook.
+- Verify copied Google Business channel inspection, set-channel, and selected-channel verification.
 - Confirm review ID reconciliation.
 - Confirm webhook signing.
 - Confirm cost and limits.
 
-### Phase B: Bundle team/account connection, no publishing
+### Phase B: Location-centric SocialWorkspace and team foundation
 
-- Add mappings and connection UI.
+- Build SocialWorkspace, provider identity, SocialAccount, discovered destination, and Location destination binding concepts.
+- Create one PRIMARY SocialWorkspace and Bundle Team per Location by default.
+- Build provider connection and destination discovery.
+- Build mapping, reconciliation, and diagnostics.
 - Add fake client and tests.
 - No publish/reply calls.
 
-### Phase C: Posting approval mode with mocked API
+### Phase C: Approval-mode social posting
 
 - Implement local approval queue.
-- Fake Bundle publisher.
-- No production publishing.
+- Implement safe canonical destination resolution.
+- Publish only through an explicit verified PRIMARY destination.
 
-### Phase D: Real DEV-only posting test with explicit user confirmation
+### Phase D: Approval-mode Google review replies
 
-- Use a real connected DEV Google Business location.
-- Explicit user confirmation before each publish.
-- Audit and rollback/delete plan.
+- Implement exact review identity and destination proof.
+- Implement approval mode only.
+- Do not publish reply writes until review and destination mapping are high confidence.
 
-### Phase E: Review reply approval mode with mocked API
+### Phase E: Optional automatic posting
 
-- Implement mapping and approval flow.
-- Fake reply publisher.
+- Enable only after approval-mode posting is stable.
+- Keep all guardrails and destination verification.
 
-### Phase F: Real DEV-only review reply test with explicit user confirmation
+### Phase F: Optional safe automatic review replies
 
-- Use a real DEV Google Business review.
-- Explicit user confirmation before reply.
-- Confirm update/overwrite behavior.
+- Enable only after approval-mode reply safety is proven.
+- Default to 4/5-star, non-risk, non-reportable reviews.
 
-### Phase G: Automatic mode with guardrails
+Automatic modes are not prerequisites for the initial integration.
 
-- Enable only after approval mode is stable.
-- Start with 4/5-star non-risk reviews.
-- Add kill switch and observability.
-
-### Phase H: Production rollout checklist
+### Production rollout checklist
 
 - HTTPS webhook endpoint.
 - Webhook signing secret rotation plan.
@@ -1535,9 +1963,11 @@ Proposed commands:
 
 To confirm before coding:
 
-- Does one Bundle team support multiple `GOOGLE_BUSINESS` social accounts?
-- Is one team per tenant or one team per location the correct long-term model?
-- What is the exact Google Business location/channel selection payload?
+- Does copied `GOOGLE_BUSINESS` retain its selected channel?
+- Does copied `GOOGLE_BUSINESS` expose available locations through `socialAccount.channels`?
+- Is `set-channel` with `type=GOOGLE_BUSINESS` safe and deterministic after copy?
+- Is the selected Google Business channel verifiable after copy?
+- What is the exact `refresh-channels` response for Google Business Locations?
 - What is the exact review reply payload and response?
 - Does Bundle return the same external review ID as DataForSEO?
 - Can Bundle import all reviews needed for a location, including older reviews?
@@ -1548,7 +1978,7 @@ To confirm before coding:
 - What is the cost impact for high-volume tenants?
 - What is the approved production automatic-mode policy?
 - Which profile fields are safe for future Bundle-based profile updates?
-- How should Greplio handle a Bundle team deletion or social account copy?
+- How should Greplio handle a Bundle team deletion or account disconnect across a SocialWorkspace?
 
 ## 20. Recommended first implementation step
 
@@ -1557,9 +1987,9 @@ Do not start with posting or reply publishing.
 The safest first coding step after this plan is:
 
 - Add a `BundleSocialClient` contract and a `FakeBundleSocialClient`.
-- Add `bundle_social_teams` and `bundle_social_location_mappings` only after OpenAPI questions are confirmed.
-- Implement read-only team and connected-account synchronization behind a feature flag.
-- Add tests proving tenant scoping, mapping validation, and no external calls.
-- Do not enable any publish action until Phase C.
+- Model SocialWorkspace, provider identity, SocialAccount, discovered destination, and Location destination binding responsibilities.
+- Implement read-only team, connection, destination discovery, and mapping synchronization behind a feature flag.
+- Add tests proving tenant/location scoping, duplicate destination handling, and no external calls.
+- Do not enable any publish action until Phase C and no reply action until Phase D.
 
 This establishes the integration shell without changing Greplio's existing no-auto-publish behavior.
