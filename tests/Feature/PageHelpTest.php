@@ -16,7 +16,7 @@ class PageHelpTest extends FeatureTest
         $keys = [
             'dashboard', 'locations', 'overview', 'alerts', 'reviews',
             'reportable_reviews', 'risk_alerts', 'qr_review_assets',
-            'review_requests', 'location_seo_event_posts', 'location_seo_suggestions', 'reviews_list',
+            'review_requests', 'location_seo_event_posts', 'location_seo_suggestions', 'reviews_list', 'social_accounts',
             'location_growth_plans', 'staff_tasks', 'notifications',
             'users', 'invitations', 'brand_voice', 'notification_preferences',
             'advanced_monitoring', 'billing', 'setup_greplio', 'how_greplio_works',
@@ -46,7 +46,7 @@ class PageHelpTest extends FeatureTest
 
     public function test_help_content_states_no_auto_publishing_where_relevant(): void
     {
-        $autoPublishKeys = ['reviews', 'risk_alerts', 'reportable_reviews', 'location_seo_event_posts', 'location_seo_suggestions', 'reviews_list'];
+        $autoPublishKeys = ['reviews', 'risk_alerts', 'reportable_reviews', 'location_seo_event_posts', 'location_seo_suggestions', 'reviews_list', 'social_accounts'];
 
         foreach ($autoPublishKeys as $key) {
             $content = HasPageHelp::pageHelpContent($key);

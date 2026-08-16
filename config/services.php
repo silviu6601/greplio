@@ -141,6 +141,14 @@ return [
         'api_key' => env('OPENAI_API_KEY'),
     ],
 
+    'bundle_social' => [
+        'base_url' => env('BUNDLE_SOCIAL_BASE_URL', 'https://api.bundle.social'),
+        'api_key' => env('BUNDLE_SOCIAL_API_KEY'),
+        'webhook_signing_secret' => env('BUNDLE_SOCIAL_WEBHOOK_SIGNING_SECRET'),
+        'enabled' => env('BUNDLE_SOCIAL_ENABLED', false),
+        'redirect_url' => env('BUNDLE_SOCIAL_REDIRECT_URL'),
+    ],
+
     'greplio' => [
         'ai_reply_provider' => env('GREPLIO_AI_REPLY_PROVIDER', 'local'),
         'ai_reply_model' => env('GREPLIO_AI_REPLY_MODEL'),

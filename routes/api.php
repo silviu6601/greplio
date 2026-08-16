@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Greplio\BundleSocialWebhookController;
 use App\Http\Controllers\Greplio\DataForSeoBusinessProfilePingbackController;
 use App\Http\Controllers\Greplio\DataForSeoReviewPingbackController;
 use App\Http\Controllers\PaymentProviders\CreemController;
@@ -50,3 +51,6 @@ Route::match(['get', 'post'], '/greplio/dataforseo/reviews/pingback', DataForSeo
 
 Route::match(['get', 'post'], '/greplio/dataforseo/business-profiles/pingback', DataForSeoBusinessProfilePingbackController::class)
     ->name('greplio.dataforseo.business-profiles.pingback');
+
+Route::post('/greplio/bundle-social/webhook', BundleSocialWebhookController::class)
+    ->name('greplio.bundle-social.webhook');

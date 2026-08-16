@@ -11,6 +11,7 @@ use App\Filament\Dashboard\Pages\TwoFactorAuth\TwoFactorAuth;
 use App\Filament\Dashboard\Widgets\GreplioAttentionWidget;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
 use App\Filament\Dashboard\Widgets\ReviewOperationsOverviewWidget;
+use App\Filament\Dashboard\Widgets\SocialCoverageWidget;
 use App\Http\Middleware\UpdateUserLastSeenAt;
 use App\Livewire\AddressForm;
 use App\Models\Tenant;
@@ -91,6 +92,7 @@ class DashboardPanelProvider extends PanelProvider
                 GreplioGettingStartedWidget::class,
                 GreplioAttentionWidget::class,
                 ReviewOperationsOverviewWidget::class,
+                SocialCoverageWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

@@ -1993,3 +1993,38 @@ The safest first coding step after this plan is:
 - Do not enable any publish action until Phase C and no reply action until Phase D.
 
 This establishes the integration shell without changing Greplio's existing no-auto-publish behavior.
+
+## Phase B implementation status
+
+Implemented as foundation code, without posting or review-reply writes:
+
+- `social_workspaces`
+- `social_provider_identities`
+- `social_connections`
+- `social_destinations`
+- `location_social_destinations`
+- `social_webhook_events`
+- `social_audit_events`
+- Location-centric primary workspace provisioning.
+- Bundle.social provider abstraction with an HTTP client and deterministic fake client.
+- Hosted portal, copy, set-channel, unset-channel, disconnect, reconciliation, and reset foundations.
+- Fail-closed primary destination resolver.
+- HQ Social Accounts resource and Location Social Accounts relation manager.
+- Social coverage dashboard widget.
+- Automated coverage for multi-account routing, wrong-channel safety, duplicate destinations, webhook idempotency, disconnect isolation, reset isolation, DataForSEO regression, and 100-location local coverage.
+
+Real provider verification remains pending:
+
+- No Bundle.social API key, signing secret, or safe DEV Google/Facebook test credentials are configured in this environment.
+- No real Google Business copy experiment was run.
+- No real Facebook copy experiment was run.
+- No real posts or review replies were created.
+
+The documented OpenAPI verification is:
+
+- `copy` supports `FACEBOOK` and `GOOGLE_BUSINESS`.
+- `resetChannel` applies only to Facebook, Instagram, LinkedIn, and YouTube.
+- `set-channel` and `unset-channel` schema support `GOOGLE_BUSINESS`.
+- Controlled DEV behavior for copied Google Business channel selection remains unconfirmed.
+
+Phase B foundation code is ready for review, but `READY_FOR_PHASE_C_APPROVAL_POSTING` is NO until real provider behavior and credentials are confirmed.

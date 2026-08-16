@@ -79,6 +79,16 @@ class Location extends Model
         return $this->hasMany(ExternalLocationIdentity::class);
     }
 
+    public function socialWorkspaces(): HasMany
+    {
+        return $this->hasMany(SocialWorkspace::class);
+    }
+
+    public function locationSocialDestinations(): HasMany
+    {
+        return $this->hasMany(LocationSocialDestination::class);
+    }
+
     public function userAssignments(): HasMany
     {
         return $this->hasMany(LocationUserAssignment::class);

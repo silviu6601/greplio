@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Filament\Dashboard\Resources\Locations\RelationManagers;
+
+use App\Constants\SocialPlatform;
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Jobs\Greplio\ReconcileSocialWorkspaceJob;
+use App\Models\Location;
+use App\Models\SocialWorkspace;
+use App\Services\Greplio\Access\LocationAccessService;
+use App\Services\Greplio\BundleSocial\SocialConnectionService;
+use App\Services\Greplio\BundleSocial\SocialWorkspaceService;
+use App\Services\TenantPermissionService;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+
+class SocialAccountsRelationManager extends RelationManager
+{
+    protected static string $relationship = 'socialWorkspaces';
+
+    protected static ?string $title = 'Social Accounts';
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->heading(__('Social Accounts'))
+            ->recordTitleAttribute('name')
+            ->columns([
+                TextColumn::make('provider_slug')
+                    ->label(__('Provider'))
+                    ->badge()
+                    ->searchable(),
+                TextColumn::make('role')
+                    ->label(__('Workspace Role'))
+                    ->badge(),
+                TextColumn::make('status')
+                    ->label(__('Workspace Status'))
+                    ->badge(),
+                TextColumn::make('connections')
+                    ->label(__('Platforms'))
+                    ->state(fn (SocialWorkspace $record): string => $record->connections
+                        ->map(fn ($connection): string => str($connection->provider)->headline()->toString())
+                        ->unique()
+                        ->implode(', '))
+                    ->wrap(),
+                TextColumn::make('last_reconciled_at')
+                    ->label(__('Last Synced'))
+                    ->dateTime(config('app.datetime_format'))
+                    ->sortable(),
+            ])
+            ->recordActions([
+                Action::make('ensureWorkspace')
+                    ->label(__('Ensure Workspace'))
+                    ->icon('heroicon-o-square-3-stack-3d')
+                    ->action(function (SocialWorkspace $record, SocialWorkspaceService $service): void {
+                        $service->ensurePrimaryWorkspace($record->location);
+
+                        Notification::make()
+                            ->title(__('Workspace ensured.'))
+                            ->success()
+                            ->send();
+                    }),
+                Action::make('connectProvider')
+                    ->label(__('Connect Provider'))
+                    ->icon('heroicon-o-link')
+                    ->schema([
+                        Select::make('platform')
+                            ->label(__('Platform'))
+                            ->options([
+                                SocialPlatform::GOOGLE_BUSINESS => __('Google Business Profile'),
+                                SocialPlatform::FACEBOOK => __('Facebook'),
+                            ])
+                            ->required(),
+                    ])
+                    ->action(function (SocialWorkspace $record, array $data, SocialConnectionService $service): void {
+                        $url = $service->createPortalLink(
+                            $record,
+                            $data['platform'],
+                            LocationResource::getUrl('view', ['record' => $record->location]),
+                        );
+
+                        Notification::make()
+                            ->title(__('Opening provider connection.'))
+                            ->success()
+                            ->send();
+
+                        $this->redirect($url);
+                    }),
+                Action::make('refreshWorkspace')
+                    ->label(__('Refresh Provider Truth'))
+                    ->icon('heroicon-o-arrow-path')
+                    ->action(function (SocialWorkspace $record): void {
+                        dispatch(new ReconcileSocialWorkspaceJob($record));
+
+                        Notification::make()
+                            ->title(__('Provider refresh queued.'))
+                            ->success()
+                            ->send();
+                    }),
+            ]);
+    }
+
+    public static function canViewForRecord(Model|Location $ownerRecord, string $pageClass): bool
+    {
+        /** @var TenantPermissionService $tenantPermissionService */
+        $tenantPermissionService = app(TenantPermissionService::class);
+
+        return $ownerRecord->tenant_id === Filament::getTenant()->id
+            && $tenantPermissionService->tenantUserHasPermissionTo(
+                Filament::getTenant(),
+                auth()->user(),
+                TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES,
+            )
+            && app(LocationAccessService::class)->canAccessLocation(auth()->user(), Filament::getTenant(), $ownerRecord);
+    }
+}

@@ -9,6 +9,7 @@ use App\Filament\Dashboard\Resources\Locations\Pages\EditLocation;
 use App\Filament\Dashboard\Resources\Locations\Pages\ListLocations;
 use App\Filament\Dashboard\Resources\Locations\Pages\ViewLocation;
 use App\Filament\Dashboard\Resources\Locations\RelationManagers\ExternalLocationIdentitiesRelationManager;
+use App\Filament\Dashboard\Resources\Locations\RelationManagers\SocialAccountsRelationManager;
 use App\Filament\Dashboard\Resources\Locations\RelationManagers\TeamAssignmentsRelationManager;
 use App\Filament\Dashboard\Resources\Locations\RelationManagers\UserAssignmentsRelationManager;
 use App\Filament\Dashboard\Resources\Locations\Schemas\LocationForm;
@@ -56,6 +57,7 @@ class LocationResource extends Resource
             UserAssignmentsRelationManager::class,
             TeamAssignmentsRelationManager::class,
             ExternalLocationIdentitiesRelationManager::class,
+            SocialAccountsRelationManager::class,
         ];
     }
 

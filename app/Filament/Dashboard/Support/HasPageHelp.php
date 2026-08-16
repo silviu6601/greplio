@@ -175,6 +175,18 @@ trait HasPageHelp
 <p><strong>'.__('Example:').'</strong> '.__('For a negative review, check the complaint carefully and avoid promising fixes that are not confirmed.').'</p>
 <p><strong>'.__('Greplio does not:').'</strong> '.__('post replies automatically. Confirm accuracy before using any reply.').'</p>',
             ],
+            'social_accounts' => [
+                'description' => __('Connect provider accounts and map social destinations to Greplio locations.'),
+                'content' => '<p>'.__('Social Accounts connects Greplio to Google Business Profiles and Facebook Pages for future publishing workflows.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Connect a Google or Facebook account.').'</li>
+<li>'.__('Discover the locations or Pages that account can manage.').'</li>
+<li>'.__('Map each provider destination to the correct Greplio Location.').'</li>
+<li>'.__('Verify the selected provider channel before considering the location ready.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('publish posts or review replies in this foundation. Future publishing will use only verified mappings.').'</p>',
+            ],
             'reviews' => [
                 'description' => __('Review incoming Google reviews and AI-assisted draft replies.'),
                 'content' => '<p>'.__('This page shows synced reviews from your connected Google Business Profiles. Greplio can draft reply suggestions based on your Brand Voice settings.').'</p>
