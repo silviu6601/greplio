@@ -16,6 +16,42 @@ Reviewed sources, 2026-08-16:
 Current Greplio product scope: Google Business Profile only. Facebook is not implemented, not part of current customer UX, tests, reports, or readiness requirements.
 Greplio V1 does not require bundle.social webhooks. Explicit provider reconciliation after OAuth and during state verification is the canonical lifecycle.
 
+## Final scaling architecture decision
+
+### DOCUMENTED BUNDLE BEHAVIOR
+
+- A Bundle organization owns API keys, webhooks, billing, and organization-level monthly limits.
+- A Bundle Team is the container for SocialAccounts, posts, uploads, and channel selection.
+- Google Business requires one selected business location per connected Google SocialAccount.
+- `POST /api/v1/post` accepts `teamId` and `socialAccountTypes`; it does not accept a direct `socialAccountId` or GBP `channelId` in the current OpenAPI request body.
+- Google review import and reply endpoints route through `teamId`; imported review records carry `socialAccountId` and `externalReviewId`.
+- Review reply uses `PUT /api/v1/misc/google-business/reviews/{reviewId}/reply` with `teamId` and `comment`.
+- Rate limits are per team, daily posting quotas are per connected external account, and monthly caps are organization-level.
+
+### OBSERVED REAL PROVIDER BEHAVIOR
+
+- Greplio DEV Bundle authentication passes.
+- Real `GET /api/v1/team` succeeds.
+- The reused DEV organization currently reports three teams/social sets.
+- Real team creation returns `403` with `Social sets limit reached. Limit is 3 sets.`
+- The provider team limit is a current plan/provider capacity constraint, not a routing design principle.
+
+### GREPLIO APPLICATION REQUIREMENT
+
+Greplio must be able to route a future Google Business write to the exact tenant, Location, GBP destination, provider connection, and team without mutating selected channel state at write time. Tenant authorization remains authoritative.
+
+### ARCHITECTURAL DECISION
+
+Use one PRIMARY SocialWorkspace backed by one Bundle Team per Greplio Location by default.
+
+This is the safe deterministic routing boundary because Bundle post and Google review reply requests are team-scoped, and Google Business destination selection is mutable provider channel state on the SocialAccount.
+
+Do not share one team across multiple Greplio Locations and switch its selected channel before publishing.
+
+### PROVIDER PLAN REQUIREMENT
+
+The 10,000-location target requires approximately 10,000 primary teams under a Location-per-team model. Greplio should be architecture-ready for multiple Bundle organizations/API keys, even if V1 starts with one organization. The current three-team DEV plan limit is a provider entitlement issue, not a reason to weaken Greplio's routing model.
+
 ## Architecture correction
 
 This revision supersedes the earlier "one bundle.social team per Greplio tenant,
