@@ -32,9 +32,11 @@ Greplio V1 does not require bundle.social webhooks. Explicit provider reconcilia
 
 - Greplio DEV Bundle authentication passes.
 - Real `GET /api/v1/team` succeeds.
-- The reused DEV organization currently reports three teams/social sets.
-- Real team creation returns `403` with `Social sets limit reached. Limit is 3 sets.`
-- The provider team limit is a current plan/provider capacity constraint, not a routing design principle.
+- The reused DEV organization now reports tier `PRO`.
+- Real disposable team creation succeeds after the Pro upgrade.
+- The previous Free-plan `Social sets limit reached. Limit is 3 sets` constraint is removed.
+- A real Greplio-owned hosted Google Business portal link can be generated with a tenant-specific redirect.
+- A real Google OAuth authorization is now the next manual step needed before channel/copy/reply routing behavior can be observed.
 
 ### GREPLIO APPLICATION REQUIREMENT
 
@@ -50,7 +52,7 @@ Do not share one team across multiple Greplio Locations and switch its selected 
 
 ### PROVIDER PLAN REQUIREMENT
 
-The 10,000-location target requires approximately 10,000 primary teams under a Location-per-team model. Greplio should be architecture-ready for multiple Bundle organizations/API keys, even if V1 starts with one organization. The current three-team DEV plan limit is a provider entitlement issue, not a reason to weaken Greplio's routing model.
+The 1,000-location first-product-phase target requires approximately 1,000 primary teams under a Location-per-team model. Greplio should be architecture-ready for multiple Bundle organizations/API keys, even if V1 starts with one organization. The Pro upgrade removed the earlier Free-plan three-team constraint, but exact Pro team/social-set capacity still needs provider confirmation before committing to 1,000 teams on one organization.
 
 ## Architecture correction
 
