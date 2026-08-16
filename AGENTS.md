@@ -9,6 +9,7 @@ Keep token usage low.
 - Official Google rating/review count comes from latest Google profile data, not synced review rows.
 - Synced review rows are recent activity only.
 - Greplio's current social platform scope is Google Business Profile only. Facebook is not implemented, not part of current customer UX, tests, reports, or readiness requirements, and may only be reconsidered if the user explicitly requests it later.
+- Greplio V1 bundle.social integration uses explicit provider reconciliation after OAuth and for state verification. Bundle.social webhooks are not required for Google Business connection, mapping, publishing readiness, or review-reply readiness unless explicitly introduced later.
 
 ## Coding rules
 - Preserve tenant scoping and permissions.

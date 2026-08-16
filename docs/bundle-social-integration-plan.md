@@ -14,6 +14,7 @@ Reviewed sources, 2026-08-16:
 - https://github.com/bundleglobal
 
 Current Greplio product scope: Google Business Profile only. Facebook is not implemented, not part of current customer UX, tests, reports, or readiness requirements.
+Greplio V1 does not require bundle.social webhooks. Explicit provider reconciliation after OAuth and during state verification is the canonical lifecycle.
 
 ## Architecture correction
 
@@ -996,20 +997,20 @@ Edit:
 
 ## 11. Webhooks and reconciliation
 
-### Webhook endpoint
+### Optional future webhook endpoint
 
 Proposed route:
 
 `POST /api/greplio/bundle-social/webhook`
 
-- HTTPS required.
-- Public route with signature verification.
+- HTTPS required when enabled.
+- Public route with signature verification when a future webhook requirement is introduced.
 - Do not call external APIs synchronously in the webhook controller.
 
 ### Signature verification
 
-- Read `x-signature`.
-- Verify HMAC-SHA256 using the Bundle signing secret.
+- Read `x-signature` when enabled.
+- Verify HMAC-SHA256 using a configured Bundle signing secret when webhooks are enabled.
 - Reject unsigned or invalid requests.
 - Confirm the exact canonical string from OpenAPI or Bundle SDK before production.
 
@@ -1155,8 +1156,8 @@ Recommended independent settings:
 
 ### Bundle API settings
 
-- Store API key and signing secret as encrypted or environment-backed secrets.
-- Store organization ID, default redirect URL, webhook secret reference, and reconnect grace window.
+- Store API key as an encrypted or environment-backed secret.
+- Keep webhook signing secret optional and deferred for Greplio V1.
 - Never expose raw values in UI, logs, or reports.
 
 ## 14. New database design proposal
@@ -1912,7 +1913,6 @@ Future tests must cover at least:
 - Verify copy behavior for Google Business.
 - Verify copied Google Business channel inspection, set-channel, and selected-channel verification.
 - Confirm review ID reconciliation.
-- Confirm webhook signing.
 - Confirm cost and limits.
 
 ### Phase B: Location-centric SocialWorkspace and team foundation
@@ -1971,7 +1971,6 @@ To confirm before coding:
 - What is the exact review reply payload and response?
 - Does Bundle return the same external review ID as DataForSEO?
 - Can Bundle import all reviews needed for a location, including older reviews?
-- Is the webhook signing canonical string documented in OpenAPI or SDK?
 - Does the reply endpoint emit a webhook event?
 - What are the exact retry endpoints and semantics?
 - Are there platform, team, or organization soft limits not shown in the rate-limit docs?
@@ -2017,7 +2016,7 @@ The active customer UI and current readiness path are Google Business only.
 
 Real provider verification remains pending:
 
-- No Bundle.social API key, signing secret, redirect URL, or safe DEV Google Business test credentials are configured in this environment.
+- Greplio DEV Bundle authentication is configured through the existing DentalPostify DEV organization key. Webhook signing remains intentionally unconfigured because it is not a Greplio V1 requirement.
 - No real Google Business copy experiment was run.
 - No real posts or review replies were created.
 
