@@ -34,4 +34,12 @@
     <p class="text-xs text-gray-500 dark:text-gray-400">
         {{ __('Google publishing and review replies are separate setup steps. Greplio never publishes automatically.') }}
     </p>
+
+    <div class="flex flex-wrap gap-2">
+        @foreach ($actions as $action)
+            <a href="{{ $socialAccountsUrl }}" class="inline-flex items-center rounded-md bg-gray-950 px-3 py-2 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
+                {{ $action['label'] }}
+            </a>
+        @endforeach
+    </div>
 </div>

@@ -10,7 +10,7 @@ use App\Models\Location;
 use App\Models\SocialConnection;
 use App\Models\SocialWorkspace;
 use App\Services\Greplio\Access\LocationAccessService;
-use App\Services\Greplio\BundleSocial\SocialConnectionService;
+use App\Services\Greplio\BundleSocial\BundleSocialPortalService;
 use App\Services\Greplio\BundleSocial\SocialWorkspaceService;
 use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
@@ -83,15 +83,37 @@ class SocialAccountsRelationManager extends RelationManager
                             ])
                             ->required(),
                     ])
-                    ->action(function (SocialWorkspace $record, array $data, SocialConnectionService $service): void {
-                        $url = $service->createPortalLink(
+                    ->action(function (SocialWorkspace $record, array $data, BundleSocialPortalService $service): void {
+                        $url = $service->createForWorkspace(
                             $record,
-                            $data['platform'],
                             LocationResource::getUrl('view', ['record' => Location::query()->findOrFail($record->location_id)]).'?bundle_social_return=1',
                         );
 
                         Notification::make()
                             ->title(__('Opening provider connection.'))
+                            ->success()
+                            ->send();
+
+                        $this->redirect($url);
+                    }),
+                Action::make('reconnectProvider')
+                    ->label(__('Reconnect Google'))
+                    ->icon('heroicon-o-arrow-path')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->visible(fn (SocialWorkspace $record): bool => SocialConnection::query()
+                        ->where('social_workspace_id', $record->id)
+                        ->where('provider', SocialPlatform::GOOGLE_BUSINESS)
+                        ->whereIn('status', ['disconnected', 'needs_attention'])
+                        ->exists())
+                    ->action(function (SocialWorkspace $record, BundleSocialPortalService $service): void {
+                        $url = $service->createForWorkspace(
+                            $record,
+                            LocationResource::getUrl('view', ['record' => Location::query()->findOrFail($record->location_id)]).'?bundle_social_return=1',
+                        );
+
+                        Notification::make()
+                            ->title(__('Opening Google reconnection.'))
                             ->success()
                             ->send();
 

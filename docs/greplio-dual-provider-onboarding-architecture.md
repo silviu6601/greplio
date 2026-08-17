@@ -350,3 +350,17 @@ Delivered:
 - Bundle OAuth return pages trigger idempotent background reconciliation.
 
 Review-reply readiness remains false until exact writable review identity is certified in a later phase.
+
+## Phase 2 implementation status
+
+Delivered:
+
+- Canonical BundleSocialWorkspaceResolver hides provider workspace cardinality from customer flows.
+- BundleSocialPortalService creates fresh GOOGLE_BUSINESS portal sessions through the canonical connection service.
+- Customer actions distinguish Connect Google, Choose Business Profile, Change Business Profile, and Reconnect.
+- Exact Business Profile changes update the existing primary binding instead of creating duplicate Location bindings.
+- Disconnect fails closed when a provider workspace scope is ambiguous.
+- Bundle return handling remains debounced and idempotent.
+- HQ and Location provider modals use operational actions without exposing provider IDs.
+
+Google posts and review owner replies remain unimplemented.

@@ -9,7 +9,7 @@ use App\Jobs\Greplio\ReconcileSocialWorkspaceJob;
 use App\Models\Location;
 use App\Models\SocialWorkspace;
 use App\Models\Tenant;
-use App\Services\Greplio\BundleSocial\SocialConnectionService;
+use App\Services\Greplio\BundleSocial\BundleSocialPortalService;
 use App\Services\Greplio\BundleSocial\SocialWorkspaceService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -92,9 +92,8 @@ class ListSocialDestinations extends ListRecords
                 ->action(function (array $data): void {
                     $location = Location::query()->findOrFail($data['location_id']);
                     $workspace = app(SocialWorkspaceService::class)->ensurePrimaryWorkspace($location);
-                    $url = app(SocialConnectionService::class)->createPortalLink(
+                    $url = app(BundleSocialPortalService::class)->createForWorkspace(
                         $workspace,
-                        $data['platform'],
                         SocialDestinationResource::getUrl('index').'?bundle_social_return=1',
                     );
 

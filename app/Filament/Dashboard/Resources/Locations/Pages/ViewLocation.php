@@ -3,13 +3,15 @@
 namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Resources\SocialDestinations\SocialDestinationResource;
 use App\Models\Location;
 use App\Models\LocationInitialSetupSyncRun;
-use App\Services\Greplio\LocationConnectionHealthService;
 use App\Services\Greplio\LocationInitialSetupSyncService;
+use App\Services\Greplio\LocationProviderActionService;
 use App\Services\Greplio\LocationSetupReadinessService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
@@ -30,10 +32,12 @@ class ViewLocation extends ViewRecord
                 ->color('gray')
                 ->modalHeading(fn (): string => __('Google Business setup'))
                 ->modalContent(function () use ($record): View {
-                    $health = app(LocationConnectionHealthService::class)->forLocation($record);
+                    $setup = app(LocationProviderActionService::class)->forLocation($record);
 
                     return view('filament.dashboard.locations.provider-connection-health', [
-                        'health' => $health,
+                        'health' => $setup['health'],
+                        'actions' => $setup['actions'],
+                        'socialAccountsUrl' => SocialDestinationResource::getUrl('index', [], true, 'dashboard', tenant: Filament::getTenant()),
                     ]);
                 })
                 ->modalSubmitAction(false)

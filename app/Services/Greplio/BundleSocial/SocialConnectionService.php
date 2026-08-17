@@ -12,7 +12,9 @@ use App\Models\SocialConnection;
 use App\Models\SocialDestination;
 use App\Models\SocialProviderIdentity;
 use App\Models\SocialWorkspace;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class SocialConnectionService
 {
@@ -119,10 +121,15 @@ class SocialConnectionService
     public function disconnect(SocialConnection $connection): SocialConnection
     {
         $workspace = $this->workspaceForConnection($connection);
-        $this->client->disconnect([
-            'type' => $connection->provider,
-            'teamId' => $workspace->external_team_id,
-        ]);
+
+        $this->assertWorkspaceMutationScopeIsExact($workspace);
+
+        $this->withWorkspaceLock($workspace, function () use ($connection, $workspace): void {
+            $this->client->disconnect([
+                'type' => $connection->provider,
+                'teamId' => $workspace->external_team_id,
+            ]);
+        });
 
         $connection->update([
             'status' => SocialConnectionStatus::DISCONNECTED,
@@ -146,6 +153,146 @@ class SocialConnectionService
         );
 
         return $connection->refresh();
+    }
+
+    public function changeDestination(SocialDestination $destination, Location $location): LocationSocialDestination
+    {
+        if ($destination->tenant_id !== $location->tenant_id) {
+            throw new SocialRoutingException('Provider destination and location belong to different tenants.');
+        }
+
+        $connection = SocialConnection::query()->findOrFail($destination->social_connection_id);
+        $workspace = $this->workspaceForConnection($connection);
+
+        return $this->withWorkspaceLock($workspace, function () use ($connection, $workspace, $destination, $location): LocationSocialDestination {
+            $selectedChannelId = $connection->selected_channel_id;
+
+            if ($selectedChannelId !== $destination->external_channel_id) {
+                if (filled($selectedChannelId)) {
+                    $this->unsetChannel($connection);
+                }
+
+                $this->setChannel($connection, $destination->external_channel_id);
+                $connection = $connection->refresh();
+            }
+
+            $this->reconcileWorkspace($workspace);
+
+            return DB::transaction(function () use ($connection, $destination, $location): LocationSocialDestination {
+                $existing = LocationSocialDestination::query()
+                    ->where('location_id', $location->id)
+                    ->where('provider', $destination->provider)
+                    ->where('role', SocialWorkspaceRole::PRIMARY)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existing !== null && $existing->social_connection_id !== $connection->id) {
+                    throw new SocialRoutingException('Alternate provider identity for this destination requires explicit verification before promotion.');
+                }
+
+                if ($existing !== null && $existing->provider_channel_id === $destination->external_channel_id) {
+                    return $this->verifyBinding($existing);
+                }
+
+                if ($existing !== null) {
+                    $existing->update([
+                        'social_destination_id' => $destination->id,
+                        'provider_channel_id' => $destination->external_channel_id,
+                        'status' => LocationSocialDestinationStatus::MAPPED,
+                        'verified_at' => null,
+                        'metadata' => array_merge($existing->metadata ?? [], [
+                            'source' => 'explicit_change_profile',
+                            'previous_provider_channel_id' => $existing->provider_channel_id,
+                        ]),
+                    ]);
+
+                    $this->auditLogger->record(
+                        $location->tenant,
+                        'social.destination.changed',
+                        auth()->user(),
+                        $existing,
+                        [
+                            'location_id' => $location->id,
+                            'previous_provider_channel_id' => $existing->getOriginal('provider_channel_id'),
+                            'new_provider_channel_id' => $destination->external_channel_id,
+                        ],
+                    );
+
+                    return $this->verifyBinding($existing->refresh());
+                }
+
+                $binding = LocationSocialDestination::query()->create([
+                    'tenant_id' => $location->tenant_id,
+                    'location_id' => $location->id,
+                    'social_workspace_id' => $connection->social_workspace_id,
+                    'social_connection_id' => $connection->id,
+                    'social_destination_id' => $destination->id,
+                    'provider' => $destination->provider,
+                    'provider_channel_id' => $destination->external_channel_id,
+                    'role' => SocialWorkspaceRole::PRIMARY,
+                    'status' => LocationSocialDestinationStatus::MAPPED,
+                    'verified_at' => null,
+                    'metadata' => [
+                        'source' => 'explicit_change_profile',
+                        'previous_provider_channel_id' => null,
+                    ],
+                ]);
+
+                $this->auditLogger->record(
+                    $location->tenant,
+                    'social.destination.changed',
+                    auth()->user(),
+                    $binding,
+                    [
+                        'location_id' => $location->id,
+                        'previous_provider_channel_id' => null,
+                        'new_provider_channel_id' => $destination->external_channel_id,
+                    ],
+                );
+
+                return $this->verifyBinding($binding);
+            });
+        });
+    }
+
+    private function assertWorkspaceMutationScopeIsExact(SocialWorkspace $workspace): void
+    {
+        $sharedWorkspaceCount = SocialWorkspace::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('external_team_id', $workspace->external_team_id)
+            ->where('id', '!=', $workspace->id)
+            ->count();
+
+        if ($sharedWorkspaceCount > 0) {
+            throw new SocialRoutingException('Provider mutation scope is ambiguous for this shared provider workspace.');
+        }
+    }
+
+    /**
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    private function withWorkspaceLock(SocialWorkspace $workspace, callable $callback): mixed
+    {
+        $lock = Cache::lock('greplio:bundle-social:workspace:'.$workspace->id, 60);
+
+        if (! $lock->get()) {
+            throw new SocialRoutingException('Provider workspace is busy. Try again.');
+        }
+
+        try {
+            return $callback();
+        } catch (Throwable $exception) {
+            if ($exception instanceof SocialRoutingException) {
+                throw $exception;
+            }
+
+            throw new BundleSocialClientException($exception->getMessage(), 0, $exception);
+        } finally {
+            $lock->release();
+        }
     }
 
     public function mapDestination(SocialDestination $destination, Location $location): LocationSocialDestination

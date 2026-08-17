@@ -72,11 +72,21 @@ class SocialDestinationsTable
                         $location = Location::query()->findOrFail($data['location_id']);
 
                         try {
-                            $binding = $service->mapDestination($record, $location);
-                            $service->verifyBinding($binding);
+                            $existing = $record->locationDestinations()
+                                ->where('location_id', $location->id)
+                                ->where('provider', $record->provider)
+                                ->where('role', SocialWorkspaceRole::PRIMARY)
+                                ->first();
+
+                            if ($existing !== null) {
+                                $binding = $service->changeDestination($record, $location);
+                            } else {
+                                $binding = $service->mapDestination($record, $location);
+                                $service->verifyBinding($binding);
+                            }
 
                             Notification::make()
-                                ->title(__('Destination mapped and verified.'))
+                                ->title($existing !== null ? __('Business Profile changed and verified.') : __('Destination mapped and verified.'))
                                 ->success()
                                 ->send();
                         } catch (SocialRoutingException $exception) {
@@ -131,12 +141,20 @@ class SocialDestinationsTable
                         $connection = SocialConnection::query()
                             ->findOrFail($record->social_connection_id);
 
-                        $service->disconnect($connection);
+                        try {
+                            $service->disconnect($connection);
 
-                        Notification::make()
-                            ->title(__('Provider disconnected.'))
-                            ->success()
-                            ->send();
+                            Notification::make()
+                                ->title(__('Provider disconnected.'))
+                                ->success()
+                                ->send();
+                        } catch (SocialRoutingException $exception) {
+                            Notification::make()
+                                ->title(__('Disconnect requires attention.'))
+                                ->body($exception->getMessage())
+                                ->warning()
+                                ->send();
+                        }
                     }),
             ]);
     }

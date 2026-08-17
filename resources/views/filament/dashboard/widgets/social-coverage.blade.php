@@ -1,5 +1,14 @@
 <x-filament-widgets::widget>
-    @php($coverage = $this->coverage())
+    @php
+        $coverage = $this->coverage();
+        $socialAccountsUrl = \App\Filament\Dashboard\Resources\SocialDestinations\SocialDestinationResource::getUrl(
+            'index',
+            [],
+            true,
+            'dashboard',
+            tenant: Filament::getTenant(),
+        );
+    @endphp
 
     <x-filament::section>
         <x-slot name="heading">Social account coverage</x-slot>
@@ -21,7 +30,11 @@
                         <tr>
                             <td class="py-2 pr-4">{{ $row['location']->name }}</td>
                             <td class="py-2 pr-4">{{ str($row['reviews'])->headline() }}</td>
-                            <td class="py-2 pr-4">{{ str($row['google'])->headline() }}</td>
+                            <td class="py-2 pr-4">
+                                <a href="{{ $socialAccountsUrl }}" class="text-teal-700 hover:underline dark:text-teal-300">
+                                    {{ str($row['google'])->headline() }}
+                                </a>
+                            </td>
                             <td class="py-2 pr-4">{{ str($row['posting'])->headline() }}</td>
                             <td class="py-2 pr-4">{{ str($row['replies'])->headline() }}</td>
                         </tr>
