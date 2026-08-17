@@ -2,9 +2,8 @@
 
 namespace App\Providers;
 
-use App\Services\Greplio\BundleSocial\ArrayBundleSocialClient;
 use App\Services\Greplio\BundleSocial\BundleSocialClientInterface;
-use App\Services\Greplio\BundleSocial\HttpBundleSocialClient;
+use App\Services\Greplio\BundleSocial\BundleSocialClientSelector;
 use App\Services\Greplio\LocationSeoEvents\DataForSeoLocalEventDiscoveryProvider;
 use App\Services\Greplio\LocationSeoEvents\LocalEventDiscoveryProviderInterface;
 use App\Services\Greplio\LocationSeoSuggestions\LocationSeoAiGeneratorInterface;
@@ -60,11 +59,13 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->bind(LocalEventDiscoveryProviderInterface::class, DataForSeoLocalEventDiscoveryProvider::class);
-        if (app()->environment('local', 'testing')) {
-            $this->app->singleton(BundleSocialClientInterface::class, ArrayBundleSocialClient::class);
-        } else {
-            $this->app->bind(BundleSocialClientInterface::class, HttpBundleSocialClient::class);
-        }
+        $bundleClientClass = BundleSocialClientSelector::resolve(
+            (string) config('services.bundle_social.client_mode'),
+            (bool) config('services.bundle_social.enabled'),
+            (string) $this->app->environment(),
+        );
+
+        $this->app->singleton(BundleSocialClientInterface::class, $bundleClientClass);
         $this->app->bind(LocationSeoAiGeneratorInterface::class, function () {
             return config('services.greplio.location_seo_provider', 'openai') === 'openai'
                 ? app(OpenAiLocationSeoGenerator::class)

@@ -390,3 +390,11 @@ Delivered:
 - DataForSEO review reads remain unchanged.
 
 No owner-reply write is implemented. A real non-empty Google review source is still required before the controlled write test.
+
+## Provider client-selection rule
+
+ArrayBundleSocialClient is test/fake infrastructure only.
+
+The real DEV UI resolves HttpBundleSocialClient when Bundle.social is enabled, even with APP_ENV=local. ArrayBundleSocialClient is selected only in automated tests or explicit fake mode.
+
+Fake-looking persisted provider teams are repaired through the canonical workspace resolver before portal creation.

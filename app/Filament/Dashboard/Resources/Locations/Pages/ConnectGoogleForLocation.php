@@ -8,6 +8,7 @@ use App\Jobs\Greplio\ReconcileSocialWorkspaceJob;
 use App\Models\Location;
 use App\Models\SocialDestination;
 use App\Models\SocialWorkspace;
+use App\Services\Greplio\BundleSocial\BundleSocialClientException;
 use App\Services\Greplio\BundleSocial\BundleSocialPortalService;
 use App\Services\Greplio\BundleSocial\SocialConnectionService;
 use App\Services\Greplio\BundleSocial\SocialRoutingException;
@@ -49,10 +50,21 @@ class ConnectGoogleForLocation extends ViewRecord
         $this->authorizeAccess();
         $location = $this->location();
 
-        $url = $service->createForLocation(
-            $location,
-            LocationResource::getUrl('connect-google', ['record' => $location], true, 'dashboard', tenant: Filament::getTenant()).'?bundle_social_return=1',
-        );
+        try {
+            $url = $service->createForLocation(
+                $location,
+                LocationResource::getUrl('connect-google', ['record' => $location], true, 'dashboard', tenant: Filament::getTenant()).'?bundle_social_return=1',
+            );
+        } catch (BundleSocialClientException $exception) {
+            report($exception);
+
+            Notification::make()
+                ->title(__("We couldn't start the Google connection. Please try again."))
+                ->warning()
+                ->send();
+
+            return null;
+        }
 
         Notification::make()
             ->title(__('Opening Google connection.'))

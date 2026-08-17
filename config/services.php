@@ -147,6 +147,7 @@ return [
         'webhook_signing_secret' => env('BUNDLE_SOCIAL_WEBHOOK_SIGNING_SECRET'),
         'enabled' => env('BUNDLE_SOCIAL_ENABLED', false),
         'redirect_url' => env('BUNDLE_SOCIAL_REDIRECT_URL'),
+        'client_mode' => env('BUNDLE_SOCIAL_CLIENT_MODE', 'auto'),
     ],
 
     'greplio' => [
