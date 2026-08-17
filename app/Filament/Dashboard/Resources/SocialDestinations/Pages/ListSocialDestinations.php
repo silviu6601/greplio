@@ -17,6 +17,7 @@ use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Cache;
 
 class ListSocialDestinations extends ListRecords
 {
@@ -25,6 +26,31 @@ class ListSocialDestinations extends ListRecords
     protected string $pageHelpKey = 'social_accounts';
 
     protected static string $resource = SocialDestinationResource::class;
+
+    public function mount(): void
+    {
+        $tenant = Filament::getTenant();
+
+        if ($tenant === null || ! request()->boolean('bundle_social_return')) {
+            return;
+        }
+
+        $tenantId = (int) $tenant->getKey();
+        $cacheKey = 'greplio:bundle-social:return:'.$tenantId;
+
+        if (! Cache::add($cacheKey, true, now()->addMinutes(5))) {
+            return;
+        }
+
+        $workspaces = SocialWorkspace::query()
+            ->where('tenant_id', $tenantId)
+            ->whereNotNull('external_team_id')
+            ->get();
+
+        foreach ($workspaces as $workspace) {
+            dispatch(new ReconcileSocialWorkspaceJob($workspace));
+        }
+    }
 
     public function getTitle(): string
     {
@@ -69,7 +95,7 @@ class ListSocialDestinations extends ListRecords
                     $url = app(SocialConnectionService::class)->createPortalLink(
                         $workspace,
                         $data['platform'],
-                        SocialDestinationResource::getUrl('index'),
+                        SocialDestinationResource::getUrl('index').'?bundle_social_return=1',
                     );
 
                     Notification::make()

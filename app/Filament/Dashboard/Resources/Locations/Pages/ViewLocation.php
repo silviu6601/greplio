@@ -3,11 +3,14 @@
 namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Models\Location;
 use App\Models\LocationInitialSetupSyncRun;
+use App\Services\Greplio\LocationConnectionHealthService;
 use App\Services\Greplio\LocationInitialSetupSyncService;
 use App\Services\Greplio\LocationSetupReadinessService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\View\View;
@@ -18,15 +21,32 @@ class ViewLocation extends ViewRecord
 
     protected function getHeaderActions(): array
     {
+        $record = Location::query()->findOrFail($this->getRecord()->getKey());
+
         return [
+            Action::make('providerConnection')
+                ->label(__('Provider connection'))
+                ->icon(Heroicon::OutlinedLink)
+                ->color('gray')
+                ->modalHeading(fn (): string => __('Google Business setup'))
+                ->modalContent(function () use ($record): View {
+                    $health = app(LocationConnectionHealthService::class)->forLocation($record);
+
+                    return view('filament.dashboard.locations.provider-connection-health', [
+                        'health' => $health,
+                    ]);
+                })
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel(__('Close')),
+
             Action::make('readiness')
                 ->label(__('Setup readiness'))
                 ->icon(Heroicon::OutlinedCheckCircle)
                 ->color('gray')
                 ->modalHeading(fn (): string => __('Setup readiness'))
-                ->modalContent(function (): View {
+                ->modalContent(function () use ($record): View {
                     $svc = app(LocationSetupReadinessService::class);
-                    $result = $svc->check($this->record);
+                    $result = $svc->check($record);
 
                     return view('filament.dashboard.locations.readiness-checklist', [
                         'result' => $result,
@@ -41,17 +61,17 @@ class ViewLocation extends ViewRecord
                 ->color('success')
                 ->modalHeading(fn (): string => __('Start initial setup sync'))
                 ->modalDescription(__('This shows what setup steps can start for this location. No data is published to Google.'))
-                ->modalContent(function (): View {
+                ->modalContent(function () use ($record): View {
                     $svc = app(LocationInitialSetupSyncService::class);
-                    $plan = $svc->plan($this->record);
+                    $plan = $svc->plan($record);
 
                     return view('filament.dashboard.locations.initial-sync-plan', [
                         'plan' => $plan,
                     ]);
                 })
-                ->action(function (): void {
+                ->action(function () use ($record): void {
                     $svc = app(LocationInitialSetupSyncService::class);
-                    $result = $svc->dispatch($this->record);
+                    $result = $svc->dispatch($record);
                     Notification::make()
                         ->title($result['started'] ? __('Sync started') : __('Cannot start'))
                         ->body($result['started']
@@ -67,8 +87,8 @@ class ViewLocation extends ViewRecord
                 ->icon(Heroicon::OutlinedClock)
                 ->color('gray')
                 ->modalHeading(fn (): string => __('Setup sync history'))
-                ->modalContent(function (): View {
-                    $runs = LocationInitialSetupSyncRun::where('location_id', $this->record->id)
+                ->modalContent(function () use ($record): View {
+                    $runs = LocationInitialSetupSyncRun::where('location_id', $record->id)
                         ->latest()
                         ->limit(10)
                         ->get();
@@ -83,16 +103,16 @@ class ViewLocation extends ViewRecord
                 ->icon(Heroicon::OutlinedInformationCircle)
                 ->color('gray')
                 ->modalHeading(fn (): string => __('Setup sync status'))
-                ->modalContent(function (): View {
-                    $run = $this->record->latestSetupSyncRun;
+                ->modalContent(function () use ($record): View {
+                    $run = $record->latestSetupSyncRun()->first();
 
-                    return view('filament.dashboard.locations.sync-status', ['run' => $run, 'location' => $this->record]);
+                    return view('filament.dashboard.locations.sync-status', ['run' => $run, 'location' => $record]);
                 })
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel(__('Close')),
 
             EditAction::make()
-                ->visible(fn (): bool => auth()->user()?->can('update', $this->record) ?? false),
+                ->visible(fn (): bool => auth()->user()?->can('update', $record) ?? false),
         ];
     }
 }

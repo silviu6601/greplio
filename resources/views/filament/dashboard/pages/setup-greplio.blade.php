@@ -6,6 +6,7 @@
     @if ($setup !== null)
         @php
             $progressPercent = max(0, min(100, (int) $setup['percent']));
+            $dualProviderSetup = $this->dualProviderSetup();
         @endphp
 
         <div class="space-y-6">
@@ -45,6 +46,52 @@
                     </div>
                 @endif
             </section>
+
+            @if ($dualProviderSetup !== null)
+                <section class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                        <div>
+                            <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Google Business setup') }}</h2>
+                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                                {{ __('Connect Google to choose the Business Profile Greplio should manage. Reviews and profile data can still sync before this step is complete.') }}
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <a href="{{ $dualProviderSetup['social_accounts_url'] }}" class="inline-flex items-center rounded-md bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400">
+                                {{ __('Connect Google Business') }}
+                            </a>
+                            <a href="{{ $dualProviderSetup['locations_url'] }}" class="inline-flex items-center rounded-md border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
+                                {{ __('Manage Locations') }}
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="text-left text-gray-500 dark:text-gray-400">
+                                    <th class="py-2 pr-4">{{ __('Business') }}</th>
+                                    <th class="py-2 pr-4">{{ __('Reviews') }}</th>
+                                    <th class="py-2 pr-4">{{ __('Google Connection') }}</th>
+                                    <th class="py-2 pr-4">{{ __('Posting') }}</th>
+                                    <th class="py-2 pr-4">{{ __('Replies') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-white/10">
+                                @foreach ($dualProviderSetup['rows'] as $row)
+                                    <tr>
+                                        <td class="py-2 pr-4">{{ $row['health']['location']->name }}</td>
+                                        <td class="py-2 pr-4">{{ str($row['health']['read_state'])->headline() }}</td>
+                                        <td class="py-2 pr-4">{{ str($row['health']['google_state'])->headline() }}</td>
+                                        <td class="py-2 pr-4">{{ str($row['health']['posting_state'])->headline() }}</td>
+                                        <td class="py-2 pr-4">{{ str($row['health']['replies_state'])->headline() }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endif
 
             @if ($setup['owner_setup'])
                 <section class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">

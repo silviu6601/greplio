@@ -2,7 +2,10 @@
 
 namespace App\Filament\Dashboard\Pages;
 
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Resources\SocialDestinations\SocialDestinationResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Services\Greplio\LocationOnboardingProgressService;
 use App\Services\Greplio\Onboarding\GreplioOnboardingChecklistService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -80,6 +83,29 @@ class SetupGreplio extends Page
             'percent' => $total === 0 ? 0 : (int) round(($completed / $total) * 100),
             'next' => collect($items)->firstWhere('completed', false),
             'owner_setup' => $service->isOwnerSetupUser($tenant, $user),
+        ];
+    }
+
+    /**
+     * @return array{rows: array<int, array<string, mixed>>, connected: int, read_only: int, social_accounts_url: string, locations_url: string}|null
+     */
+    public function dualProviderSetup(): ?array
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        if ($tenant === null || $user === null || ! $user->canAccessTenant($tenant)) {
+            return null;
+        }
+
+        $progress = app(LocationOnboardingProgressService::class)->forTenant($tenant);
+
+        return [
+            'rows' => $progress['rows'],
+            'connected' => $progress['connected'],
+            'read_only' => $progress['read_only'],
+            'social_accounts_url' => SocialDestinationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
+            'locations_url' => LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
         ];
     }
 

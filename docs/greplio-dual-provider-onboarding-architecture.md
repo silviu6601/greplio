@@ -337,3 +337,16 @@ This document is architecture and implementation-planning only.
 PRODUCTION_TOUCHED=NO
 
 ARCHITECTURE_READY_FOR_ONBOARDING_IMPLEMENTATION=YES
+
+## Phase 1 implementation status
+
+Delivered:
+
+- LocationConnectionHealthService derives read, Google connection, destination verification, posting, and review-reply dimensions from persisted facts.
+- LocationOnboardingProgressService derives resumable onboarding stages without a redundant progress table.
+- SocialCoverageService now renders Reviews, Google Connection, Posting, and Replies from local persisted state.
+- Location View exposes a customer-safe provider-connection status modal.
+- Setup Greplio surfaces the Google Business setup path without provider terminology.
+- Bundle OAuth return pages trigger idempotent background reconciliation.
+
+Review-reply readiness remains false until exact writable review identity is certified in a later phase.

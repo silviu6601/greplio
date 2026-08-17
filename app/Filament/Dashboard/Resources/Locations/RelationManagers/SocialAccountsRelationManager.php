@@ -87,7 +87,7 @@ class SocialAccountsRelationManager extends RelationManager
                         $url = $service->createPortalLink(
                             $record,
                             $data['platform'],
-                            LocationResource::getUrl('view', ['record' => Location::query()->findOrFail($record->location_id)]),
+                            LocationResource::getUrl('view', ['record' => Location::query()->findOrFail($record->location_id)]).'?bundle_social_return=1',
                         );
 
                         Notification::make()

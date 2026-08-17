@@ -2,60 +2,81 @@
 
 namespace App\Services\Greplio\BundleSocial;
 
-use App\Constants\SocialPlatform;
-use App\Models\Location;
-use App\Models\LocationSocialDestination;
+use App\Constants\LocationConnectionState;
+use App\Constants\LocationStatus;
 use App\Models\Tenant;
+use App\Services\Greplio\LocationConnectionHealthService;
 
 class SocialCoverageService
 {
+    public function __construct(
+        private readonly LocationConnectionHealthService $healthService,
+    ) {}
+
     /**
      * @return array{locations: int, counts: array<string, int>, rows: array<int, array<string, mixed>>}
      */
     public function forTenant(Tenant $tenant): array
     {
-        $locations = Location::query()
-            ->where('tenant_id', $tenant->id)
-            ->where('status', 'active')
+        $locations = $tenant->locations()
+            ->where('status', LocationStatus::ACTIVE)
             ->orderBy('name')
             ->get();
 
-        $bindings = LocationSocialDestination::query()
-            ->with('connection')
-            ->where('tenant_id', $tenant->id)
-            ->get()
-            ->groupBy(fn (LocationSocialDestination $binding): string => $binding->location_id.'|'.$binding->provider);
+        $healthRows = $this->healthService->forLocations($locations);
 
         $counts = [
             'locations' => $locations->count(),
-            SocialPlatform::GOOGLE_BUSINESS => 0,
+            'connected' => 0,
+            'read_only' => 0,
             'needs_attention' => 0,
+            'needs_google_connection' => 0,
+            'needs_location_mapping' => 0,
+            'needs_reconnect' => 0,
         ];
 
         $rows = [];
 
-        foreach ($locations as $location) {
-            $row = [
-                'location' => $location,
-                'platforms' => [],
+        foreach ($healthRows as $health) {
+            $state = $health['state'];
+            $rows[] = [
+                'location' => $health['location'],
+                'state' => $state,
+                'reviews' => $health['read_state'],
+                'google' => $health['google_state'],
+                'posting' => $health['posting_state'],
+                'replies' => $health['replies_state'],
+                'platforms' => [
+                    'GOOGLE_BUSINESS' => $state,
+                ],
             ];
 
-            foreach (SocialPlatform::supported() as $platform) {
-                $binding = $bindings->get($location->id.'|'.$platform)?->first();
-
-                $state = $this->customerState($binding);
-                $row['platforms'][$platform] = $state;
-
-                if ($state === 'connected') {
-                    $counts[$platform]++;
-                }
-
-                if (in_array($state, ['needs_attention', 'reconnect_required'], true)) {
-                    $counts['needs_attention']++;
-                }
+            if ($state === LocationConnectionState::CONNECTED) {
+                $counts['connected']++;
             }
 
-            $rows[] = $row;
+            if ($state === LocationConnectionState::READ_ONLY) {
+                $counts['read_only']++;
+            }
+
+            if (in_array($state, [
+                LocationConnectionState::NEEDS_ATTENTION,
+                LocationConnectionState::NEEDS_RECONNECT,
+            ], true)) {
+                $counts['needs_attention']++;
+            }
+
+            if ($state === LocationConnectionState::NEEDS_GOOGLE_CONNECTION) {
+                $counts['needs_google_connection']++;
+            }
+
+            if ($state === LocationConnectionState::NEEDS_LOCATION_MAPPING) {
+                $counts['needs_location_mapping']++;
+            }
+
+            if ($state === LocationConnectionState::NEEDS_RECONNECT) {
+                $counts['needs_reconnect']++;
+            }
         }
 
         return [
@@ -63,22 +84,5 @@ class SocialCoverageService
             'counts' => $counts,
             'rows' => $rows,
         ];
-    }
-
-    private function customerState(?object $binding): string
-    {
-        if ($binding === null) {
-            return 'needs_setup';
-        }
-
-        $connection = $binding->connection;
-
-        return match (true) {
-            $connection?->status === 'disconnected' => 'reconnect_required',
-            $connection?->status === 'needs_attention' => 'needs_attention',
-            $binding->status === 'verified' => 'connected',
-            $binding->status === 'candidate' || $binding->status === 'mapped' => 'choose_location',
-            default => 'needs_setup',
-        };
     }
 }
