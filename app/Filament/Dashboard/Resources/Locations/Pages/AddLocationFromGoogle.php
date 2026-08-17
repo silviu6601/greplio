@@ -116,11 +116,15 @@ class AddLocationFromGoogle extends Page
 
     public function save(LocationOnboardingService $locationOnboardingService): mixed
     {
-        if ($this->persistLocation($locationOnboardingService) === null) {
+        $location = $this->persistLocation($locationOnboardingService);
+
+        if ($location === null) {
             return null;
         }
 
-        return redirect()->to(LocationResource::getUrl('index'));
+        return redirect()->to(LocationResource::getUrl('connect-google', [
+            'record' => $location,
+        ], true, 'dashboard', tenant: Filament::getTenant()));
     }
 
     public function saveAndAddAnother(LocationOnboardingService $locationOnboardingService): void
@@ -269,7 +273,7 @@ class AddLocationFromGoogle extends Page
     {
         return filled($this->place_id)
             && ExternalLocationIdentity::query()
-                ->where('tenant_id', Filament::getTenant()?->id)
+                ->where('tenant_id', Filament::getTenant()?->getKey())
                 ->where('provider_slug', 'google')
                 ->where('external_id_type', 'place_id')
                 ->where('external_id_value', $this->place_id)

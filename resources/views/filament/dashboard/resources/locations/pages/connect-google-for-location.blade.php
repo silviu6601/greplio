@@ -1,0 +1,64 @@
+<x-filament-panels::page>
+    @php
+        $health = $this->health();
+        $setup = $this->providerSetup();
+        $destinations = $this->destinations();
+    @endphp
+
+    <div class="mx-auto max-w-3xl space-y-6">
+        <section class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+            <div class="flex items-start gap-3">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-semibold text-white">4</span>
+                <div class="min-w-0 flex-1 space-y-3">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-950 dark:text-white">{{ __('Connect Google Business') }}</h2>
+                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                            {{ __('Connect the Google account that manages this Business Profile to publish updates and reply to Google reviews from Greplio.') }}
+                        </p>
+                    </div>
+
+                    <dl class="grid gap-3 sm:grid-cols-2">
+                        <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Google Business') }}</dt>
+                            <dd class="mt-1 text-sm font-medium text-gray-950 dark:text-white">{{ str($health['google_state'])->headline() }}</dd>
+                        </div>
+                        <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Posting') }}</dt>
+                            <dd class="mt-1 text-sm font-medium text-gray-950 dark:text-white">{{ $health['posting_ready'] ? __('Ready') : __('Setup required') }}</dd>
+                        </div>
+                        <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Review replies') }}</dt>
+                            <dd class="mt-1 text-sm font-medium text-gray-950 dark:text-white">{{ $health['review_reply_ready'] ? __('Ready') : __('Setup required') }}</dd>
+                        </div>
+                    </dl>
+
+                    <div class="flex flex-wrap gap-3">
+                        <button type="button" wire:click="connectGoogle" class="inline-flex items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400">
+                            {{ __('Connect Google Business') }}
+                        </button>
+                        <button type="button" wire:click="doLater" class="inline-flex items-center rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
+                            {{ __('Do this later') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        @if ($destinations !== [])
+            <section class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Choose the Business Profile for this Location') }}</h2>
+                <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                    @foreach ($destinations as $destination)
+                        <article class="rounded-md border border-gray-200 p-4 dark:border-gray-800">
+                            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ $destination['name'] }}</h3>
+                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $destination['address'] }}</p>
+                            <button type="button" wire:click="selectDestination({{ $destination['id'] }})" class="mt-3 inline-flex items-center rounded-md bg-gray-950 px-3 py-2 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
+                                {{ __('Select') }}
+                            </button>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+    </div>
+</x-filament-panels::page>

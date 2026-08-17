@@ -30,6 +30,7 @@ class LocationOnboardingServiceTest extends FeatureTest
 
         Http::preventStrayRequests();
         config()->set('services.greplio.location_billing_default_max_locations', 100);
+        config()->set('greplio.auto_setup_sync_enabled', false);
     }
 
     public function test_creates_location_and_external_identity_from_selected_place_payload(): void

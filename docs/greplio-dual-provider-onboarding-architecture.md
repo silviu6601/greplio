@@ -364,3 +364,16 @@ Delivered:
 - HQ and Location provider modals use operational actions without exposing provider IDs.
 
 Google posts and review owner replies remain unimplemented.
+
+## Seamless Add Location integration
+
+The canonical customer entry point is Add Location.
+
+- DataForSEO discovery and read setup begin immediately after Location save.
+- Bundle OAuth is optional and occurs after the Location is persisted.
+- Save Location continues to the Location-scoped Connect Google Business step.
+- Save and add another Location does not force OAuth.
+- Do this later remains a first-class skip path.
+- One Google connection can later discover destinations for multiple existing Locations.
+
+Initial Google authentication does not originate from Social Accounts; that screen remains an advanced management destination.

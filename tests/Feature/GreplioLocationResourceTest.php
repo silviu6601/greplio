@@ -195,13 +195,13 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->assertStringContainsString('GreplioActionStyle::primary', $tableSource);
     }
 
-    public function test_google_location_primary_save_redirects_to_locations_list(): void
+    public function test_google_location_primary_save_continues_to_google_connection(): void
     {
         [$tenant, $user] = $this->tenantUserWithSubscription(3);
         $this->actingAsDashboardUser($user, $tenant);
         Bus::fake();
 
-        Livewire::test(AddLocationFromGoogle::class)
+        $component = Livewire::test(AddLocationFromGoogle::class)
             ->set('google_place_search', 'Greplio Coffee Downtown')
             ->set('place_id', 'ChIJGreplioPlace456')
             ->set('name', 'Greplio Coffee Downtown')
@@ -217,10 +217,13 @@ class GreplioLocationResourceTest extends FeatureTest
                 'url' => 'https://maps.google.com/?cid=4567890',
             ])))
             ->call('save')
-            ->assertHasNoErrors()
-            ->assertRedirect(LocationResource::getUrl('index'));
+            ->assertHasNoErrors();
 
-        $this->assertTrue(Location::query()->where('tenant_id', $tenant->id)->where('name', 'Greplio Coffee Downtown')->exists());
+        $location = Location::query()->where('tenant_id', $tenant->id)->where('name', 'Greplio Coffee Downtown')->firstOrFail();
+        $component->assertRedirect(LocationResource::getUrl('connect-google', [
+            'record' => $location,
+        ], true, 'dashboard', tenant: $tenant));
+
         Bus::assertDispatched(BootstrapLocationMonitoringJob::class, fn (BootstrapLocationMonitoringJob $job): bool => $job->tenantId === $tenant->id);
         Http::assertNothingSent();
     }
@@ -231,7 +234,7 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
         Bus::fake();
 
-        Livewire::test(AddLocationFromGoogle::class)
+        $component = Livewire::test(AddLocationFromGoogle::class)
             ->set('google_place_search', 'Greplio Coffee Downtown')
             ->set('place_id', 'ChIJGreplioPlace123')
             ->set('name', 'Greplio Coffee Downtown')
@@ -262,7 +265,7 @@ class GreplioLocationResourceTest extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
         Bus::fake();
 
-        Livewire::test(AddLocationFromGoogle::class)
+        $component = Livewire::test(AddLocationFromGoogle::class)
             ->set('google_place_search', 'Greplio Coffee Downtown')
             ->set('place_id', 'ChIJGreplioPlace789')
             ->set('name', 'Greplio Coffee Downtown')
@@ -273,10 +276,13 @@ class GreplioLocationResourceTest extends FeatureTest
                 'url' => 'https://maps.google.com/?cid=7894561230',
             ])))
             ->call('save')
-            ->assertHasNoErrors()
-            ->assertRedirect(LocationResource::getUrl('index'));
+            ->assertHasNoErrors();
 
-        $this->assertTrue(Location::query()->where('tenant_id', $tenant->id)->where('name', 'Greplio Coffee Downtown')->exists());
+        $location = Location::query()->where('tenant_id', $tenant->id)->where('name', 'Greplio Coffee Downtown')->firstOrFail();
+        $component->assertRedirect(LocationResource::getUrl('connect-google', [
+            'record' => $location,
+        ], true, 'dashboard', tenant: $tenant));
+
         Bus::assertDispatched(BootstrapLocationMonitoringJob::class);
         Http::assertNothingSent();
     }

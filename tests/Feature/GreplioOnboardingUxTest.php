@@ -155,7 +155,7 @@ class GreplioOnboardingUxTest extends FeatureTest
         [$tenant, $user] = $this->ownerWithSubscription(1);
         $this->actingAsDashboardUser($user, $tenant);
 
-        Livewire::test(AddLocationFromGoogle::class)
+        $component = Livewire::test(AddLocationFromGoogle::class)
             ->assertSee('Add Location')
             ->assertDontSee('Search Google')
             ->assertSee('Find & Choose a Location on Google')
@@ -240,10 +240,13 @@ class GreplioOnboardingUxTest extends FeatureTest
                 'source' => 'google_places_autocomplete',
             ]))
             ->call('save')
-            ->assertHasNoErrors()
-            ->assertRedirect(LocationResource::getUrl('index'));
+            ->assertHasNoErrors();
 
         $location = Location::query()->where('tenant_id', $tenant->id)->where('name', 'Greplio Coffee Downtown')->firstOrFail();
+        $component->assertRedirect(LocationResource::getUrl('connect-google', [
+            'record' => $location,
+        ], true, 'dashboard', tenant: $tenant));
+
         $identity = ExternalLocationIdentity::query()->where('tenant_id', $tenant->id)->where('location_id', $location->id)->firstOrFail();
 
         $this->assertSame('100 Main St, Austin, TX 78701, USA', $location->formatted_address);

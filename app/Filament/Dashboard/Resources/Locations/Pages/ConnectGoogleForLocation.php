@@ -1,0 +1,201 @@
+<?php
+
+namespace App\Filament\Dashboard\Resources\Locations\Pages;
+
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Jobs\Greplio\ReconcileSocialWorkspaceJob;
+use App\Models\Location;
+use App\Models\SocialDestination;
+use App\Models\SocialWorkspace;
+use App\Services\Greplio\BundleSocial\BundleSocialPortalService;
+use App\Services\Greplio\BundleSocial\SocialConnectionService;
+use App\Services\Greplio\BundleSocial\SocialRoutingException;
+use App\Services\Greplio\LocationConnectionHealthService;
+use App\Services\Greplio\LocationProviderActionService;
+use App\Services\TenantPermissionService;
+use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Support\Facades\Cache;
+
+class ConnectGoogleForLocation extends ViewRecord
+{
+    protected static string $resource = LocationResource::class;
+
+    protected string $view = 'filament.dashboard.resources.locations.pages.connect-google-for-location';
+
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+
+        if (request()->boolean('bundle_social_return')) {
+            $this->reconcileAfterReturn();
+        }
+    }
+
+    public function getTitle(): string
+    {
+        return __('Connect Google Business');
+    }
+
+    public function getSubheading(): string
+    {
+        return __('Finish setting up Google Business access for this location.');
+    }
+
+    public function connectGoogle(BundleSocialPortalService $service): mixed
+    {
+        $this->authorizeAccess();
+        $location = $this->location();
+
+        $url = $service->createForLocation(
+            $location,
+            LocationResource::getUrl('connect-google', ['record' => $location], true, 'dashboard', tenant: Filament::getTenant()).'?bundle_social_return=1',
+        );
+
+        Notification::make()
+            ->title(__('Opening Google connection.'))
+            ->success()
+            ->send();
+
+        return redirect($url);
+    }
+
+    public function doLater(): mixed
+    {
+        $location = $this->location();
+
+        return redirect(LocationResource::getUrl('view', ['record' => $location], true, 'dashboard', tenant: Filament::getTenant()));
+    }
+
+    public function selectDestination(int $destinationId, SocialConnectionService $service): mixed
+    {
+        $this->authorizeAccess();
+        $location = $this->location();
+
+        $destination = SocialDestination::query()
+            ->whereKey($destinationId)
+            ->where('tenant_id', Filament::getTenant()?->getKey())
+            ->where('provider', 'GOOGLE_BUSINESS')
+            ->firstOrFail();
+
+        try {
+            $existing = $destination->locationDestinations()
+                ->where('location_id', $location->id)
+                ->where('provider', 'GOOGLE_BUSINESS')
+                ->where('role', 'primary')
+                ->first();
+
+            if ($existing !== null) {
+                $service->changeDestination($destination, $location);
+            } else {
+                $binding = $service->mapDestination($destination, $location);
+                $service->verifyBinding($binding);
+            }
+        } catch (SocialRoutingException $exception) {
+            Notification::make()
+                ->title(__('Google Business Profile needs attention.'))
+                ->body($exception->getMessage())
+                ->warning()
+                ->send();
+
+            return null;
+        }
+
+        Notification::make()
+            ->title(__('Business Profile verified.'))
+            ->success()
+            ->send();
+
+        return redirect(LocationResource::getUrl('view', ['record' => $location], true, 'dashboard', tenant: Filament::getTenant()));
+    }
+
+    public function health(): array
+    {
+        return app(LocationConnectionHealthService::class)->forLocation($this->location());
+    }
+
+    public function providerSetup(): array
+    {
+        return app(LocationProviderActionService::class)->forLocation($this->location());
+    }
+
+    public function destinations(): array
+    {
+        $location = $this->location();
+        $workspace = SocialWorkspace::query()
+            ->where('tenant_id', Filament::getTenant()?->getKey())
+            ->where('location_id', $location->id)
+            ->where('provider_slug', 'bundle_social')
+            ->where('role', 'primary')
+            ->first();
+
+        if ($workspace === null) {
+            return [];
+        }
+
+        return SocialDestination::query()
+            ->where('tenant_id', Filament::getTenant()?->getKey())
+            ->where('social_connection_id', $workspace->connections()->where('provider', 'GOOGLE_BUSINESS')->value('id'))
+            ->orderBy('name')
+            ->get()
+            ->map(fn (SocialDestination $destination): array => [
+                'id' => $destination->id,
+                'name' => $destination->name,
+                'address' => $destination->address,
+            ])
+            ->all();
+    }
+
+    private function reconcileAfterReturn(): void
+    {
+        $tenant = Filament::getTenant();
+
+        if ($tenant === null) {
+            return;
+        }
+
+        $location = $this->location();
+        $cacheKey = 'greplio:bundle-social:location-return:'.$location->id;
+
+        if (! Cache::add($cacheKey, true, now()->addMinutes(5))) {
+            return;
+        }
+
+        $workspaces = SocialWorkspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('location_id', $location->id)
+            ->whereNotNull('external_team_id')
+            ->get();
+
+        foreach ($workspaces as $workspace) {
+            dispatch(new ReconcileSocialWorkspaceJob($workspace));
+        }
+    }
+
+    protected function authorizeAccess(): void
+    {
+        parent::authorizeAccess();
+
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        if ($tenant === null || $user === null || ! $user->canAccessTenant($tenant)) {
+            abort(403);
+        }
+
+        if (! app(TenantPermissionService::class)->tenantUserHasPermissionTo(
+            $tenant,
+            $user,
+            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES,
+        )) {
+            abort(403);
+        }
+    }
+
+    private function location(): Location
+    {
+        return Location::query()->findOrFail($this->getRecord()->getKey());
+    }
+}
