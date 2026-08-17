@@ -24,6 +24,6 @@ class SocialCoveragePerformanceTest extends FeatureTest
         DB::disableQueryLog();
 
         $this->assertSame(100, $result['locations']);
-        $this->assertLessThanOrEqual(5, count($queries));
+        $this->assertLessThanOrEqual(6, count($queries));
     }
 }

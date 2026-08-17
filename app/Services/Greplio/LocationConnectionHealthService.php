@@ -13,6 +13,7 @@ use App\Constants\SocialWorkspaceStatus;
 use App\Models\ExternalLocationIdentity;
 use App\Models\Location;
 use App\Models\LocationSocialDestination;
+use App\Models\ReviewProviderMapping;
 use App\Models\SocialConnection;
 use App\Models\SocialWorkspace;
 use App\Models\Tenant;
@@ -63,11 +64,22 @@ class LocationConnectionHealthService
             ->get()
             ->keyBy('location_id');
 
+        $eligibleReviewMappings = ReviewProviderMapping::query()
+            ->whereIn('location_id', $locationIds)
+            ->where('provider', 'bundlesocial')
+            ->where('status', 'eligible')
+            ->where('verification_method', 'EXACT')
+            ->whereNotNull('verified_at')
+            ->selectRaw('location_id, COUNT(*) as count')
+            ->groupBy('location_id')
+            ->pluck('count', 'location_id');
+
         return $locations->map(function (Location $location) use (
             $readIdentities,
             $workspaces,
             $connections,
             $bindings,
+            $eligibleReviewMappings,
         ): array {
             return $this->buildState(
                 $location,
@@ -75,6 +87,7 @@ class LocationConnectionHealthService
                 $workspaces->get($location->id),
                 $connections->get($workspaces->get($location->id)?->id),
                 $bindings->get($location->id),
+                $eligibleReviewMappings->get($location->id, 0),
             );
         });
     }
@@ -112,6 +125,7 @@ class LocationConnectionHealthService
         ?SocialWorkspace $workspace,
         ?SocialConnection $connection,
         ?LocationSocialDestination $binding,
+        int $eligibleReviewMappings,
     ): array {
         $readReady = $this->readIdentityHealthy($readIdentity);
         $initialSyncRunning = false;
@@ -129,7 +143,7 @@ class LocationConnectionHealthService
             && $workspace->status === SocialWorkspaceStatus::ACTIVE
             && $connection->selected_channel_id === $binding->provider_channel_id;
 
-        $reviewReplyReady = false;
+        $reviewReplyReady = $postingReady && $eligibleReviewMappings > 0;
 
         $state = match (true) {
             $reconnectRequired => LocationConnectionState::NEEDS_RECONNECT,
@@ -152,7 +166,7 @@ class LocationConnectionHealthService
             'destination_verified' => $destinationVerified,
             'posting_ready' => $postingReady,
             'review_reply_ready' => $reviewReplyReady,
-            'review_reply_reason' => 'writable_review_identity_not_available',
+            'review_reply_reason' => $reviewReplyReady ? 'exact_writable_review_identity_available' : 'writable_review_identity_not_available',
             'read_state' => $this->readState($readReady, $initialSyncRunning),
             'google_state' => $this->googleState($googleConnected, $reconnectRequired, $destinationMapped),
             'posting_state' => $postingReady ? 'ready' : 'not_ready',

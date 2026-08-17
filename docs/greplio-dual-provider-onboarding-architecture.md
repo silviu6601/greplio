@@ -377,3 +377,16 @@ The canonical customer entry point is Add Location.
 - One Google connection can later discover destinations for multiple existing Locations.
 
 Initial Google authentication does not originate from Social Accounts; that screen remains an advanced management destination.
+
+## Phase 3 implementation status
+
+Delivered:
+
+- BundleReviewImportRun persists provider import state, quota evidence, and terminal status.
+- ReviewProviderMapping persists exact Bundle writable review identity separately from DataForSEO review rows.
+- BundleGoogleReviewClient and BundleGoogleReviewImportService provide one canonical review import/reconciliation path.
+- Imported review mappings require exact externalReviewId-to-destination identity and are idempotent.
+- LocationConnectionHealthService now treats owner replies as ready only when an exact eligible writable mapping exists.
+- DataForSEO review reads remain unchanged.
+
+No owner-reply write is implemented. A real non-empty Google review source is still required before the controlled write test.
