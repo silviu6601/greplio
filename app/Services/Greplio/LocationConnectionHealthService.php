@@ -143,7 +143,7 @@ class LocationConnectionHealthService
             && $workspace->status === SocialWorkspaceStatus::ACTIVE
             && $connection->selected_channel_id === $binding->provider_channel_id;
 
-        $reviewReplyReady = $postingReady && $eligibleReviewMappings > 0;
+        $reviewReplyReady = $postingReady;
 
         $state = match (true) {
             $reconnectRequired => LocationConnectionState::NEEDS_RECONNECT,
@@ -166,7 +166,7 @@ class LocationConnectionHealthService
             'destination_verified' => $destinationVerified,
             'posting_ready' => $postingReady,
             'review_reply_ready' => $reviewReplyReady,
-            'review_reply_reason' => $reviewReplyReady ? 'exact_writable_review_identity_available' : 'writable_review_identity_not_available',
+            'review_reply_reason' => $reviewReplyReady ? 'bundle_google_business_connected' : 'bundle_google_business_not_connected',
             'read_state' => $this->readState($readReady, $initialSyncRunning),
             'google_state' => $this->googleState($googleConnected, $reconnectRequired, $destinationMapped),
             'posting_state' => $postingReady ? 'ready' : 'not_ready',

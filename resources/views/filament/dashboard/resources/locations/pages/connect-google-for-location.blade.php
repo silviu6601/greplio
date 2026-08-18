@@ -36,6 +36,9 @@
                         <button type="button" wire:click="connectGoogle" class="inline-flex items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400">
                             {{ __('Connect Google Business') }}
                         </button>
+                        <button type="button" wire:click="refreshGoogle" class="inline-flex items-center rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
+                            {{ __('Refresh connection') }}
+                        </button>
                         <button type="button" wire:click="doLater" class="inline-flex items-center rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
                             {{ __('Do this later') }}
                         </button>

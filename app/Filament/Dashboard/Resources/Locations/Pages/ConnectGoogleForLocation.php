@@ -4,10 +4,10 @@ namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
-use App\Jobs\Greplio\ReconcileSocialWorkspaceJob;
 use App\Models\Location;
 use App\Models\SocialDestination;
 use App\Models\SocialWorkspace;
+use App\Services\Greplio\BundleSocial\BundleGoogleBusinessConnectionService;
 use App\Services\Greplio\BundleSocial\BundleSocialClientException;
 use App\Services\Greplio\BundleSocial\BundleSocialPortalService;
 use App\Services\Greplio\BundleSocial\SocialConnectionService;
@@ -72,6 +72,29 @@ class ConnectGoogleForLocation extends ViewRecord
             ->send();
 
         return redirect($url);
+    }
+
+    public function refreshGoogle(): mixed
+    {
+        $this->authorizeAccess();
+        $location = $this->location();
+        $connection = app(BundleGoogleBusinessConnectionService::class)->reconcile($location);
+
+        if ($connection['connected']) {
+            Notification::make()
+                ->title(__('Google Business connection verified.'))
+                ->success()
+                ->send();
+        } else {
+            Notification::make()
+                ->title(__('Google Business is not fully connected yet.'))
+                ->body((string) ($connection['reason'] ?? __('Please connect Google Business through Bundle.social.')))
+                ->warning()
+                ->send();
+        }
+
+        return redirect(request()->header('Referer')
+            ?? LocationResource::getUrl('connect-google', ['record' => $location], true, 'dashboard', tenant: Filament::getTenant()));
     }
 
     public function doLater(): mixed
@@ -175,15 +198,7 @@ class ConnectGoogleForLocation extends ViewRecord
             return;
         }
 
-        $workspaces = SocialWorkspace::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->where('location_id', $location->id)
-            ->whereNotNull('external_team_id')
-            ->get();
-
-        foreach ($workspaces as $workspace) {
-            dispatch(new ReconcileSocialWorkspaceJob($workspace));
-        }
+        app(BundleGoogleBusinessConnectionService::class)->reconcile($location);
     }
 
     protected function authorizeAccess(): void

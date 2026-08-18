@@ -83,7 +83,7 @@ class LocationConnectionHealthServiceTest extends FeatureTest
         $this->assertTrue($health['google_connected']);
         $this->assertTrue($health['destination_verified']);
         $this->assertTrue($health['posting_ready']);
-        $this->assertFalse($health['review_reply_ready']);
+        $this->assertTrue($health['review_reply_ready']);
     }
 
     public function test_disconnected_bundle_connection_needs_reconnect(): void
@@ -135,8 +135,8 @@ class LocationConnectionHealthServiceTest extends FeatureTest
         $progress = app(LocationOnboardingProgressService::class)->forLocation($location);
 
         $this->assertSame(LocationOnboardingStage::READY, $progress['next_stage']);
-        $this->assertFalse($progress['health']['review_reply_ready']);
-        $this->assertSame('writable_review_identity_not_available', $progress['health']['review_reply_reason']);
+        $this->assertTrue($progress['health']['review_reply_ready']);
+        $this->assertSame('bundle_google_business_connected', $progress['health']['review_reply_reason']);
     }
 
     private function readIdentity(Location $location): ExternalLocationIdentity
