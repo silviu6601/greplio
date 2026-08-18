@@ -5,8 +5,10 @@ namespace App\Filament\Dashboard\Resources\Reviews;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
 use App\Constants\ReviewReportabilityStatus;
+use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewSentiment;
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ViewReview;
 use App\Filament\Dashboard\Resources\Reviews\Schemas\ReviewInfolist;
@@ -16,6 +18,9 @@ use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewAnalysisSource;
 use App\Models\ReviewReplyDraft;
+use App\Models\ReviewRiskAlert;
+use App\Services\Greplio\BundleSocial\BundleGoogleBusinessConnectionService;
+use App\Services\Greplio\BundleSocial\BundleReviewReplyPublisher;
 use App\Services\Greplio\ReviewIntelligenceService;
 use App\Services\Greplio\ReviewOriginalUrlService;
 use App\Services\Greplio\ReviewReplyDraftService;
@@ -235,6 +240,8 @@ class ReviewResource extends Resource
             ->recordActions([
                 self::readAndReplyAction()->extraAttributes(['class' => 'hidden']),
                 ActionGroup::make([
+                    self::postReplyToGoogleAction(),
+                    self::connectGoogleBusinessAction(),
                     self::viewAction(),
                     self::editSuggestedReplyAction(),
                     self::copySuggestedReplyAction(),
@@ -438,6 +445,94 @@ class ReviewResource extends Resource
             ->icon('heroicon-o-eye')
             ->tooltip(__('Open the full review record page.'))
             ->url(fn (Review $record): string => static::getUrl('view', ['record' => $record]));
+    }
+
+    public static function postReplyToGoogleAction(): Action
+    {
+        return Action::make('postReplyToGoogle')
+            ->label(__('Post reply to Google'))
+            ->icon('heroicon-o-paper-airplane')
+            ->color('primary')
+            ->tooltip(fn (Review $record): string => self::bundlePublishBlockReason($record) ?? __('Post the suggested reply as the Google owner reply through Bundle.social.'))
+            ->visible(fn (Review $record): bool => self::canManageReviews()
+                && app(BundleGoogleBusinessConnectionService::class)->forLocation($record->location)['connected'])
+            ->disabled(fn (Review $record): bool => self::bundlePublishBlockReason($record) !== null)
+            ->modalHeading(__('Post reply to Google?'))
+            ->modalDescription(__('This will publish the suggested reply as the owner reply on the connected Google Business Profile through Bundle.social.'))
+            ->modalSubmitActionLabel(__('Post reply to Google'))
+            ->modalCancelActionLabel(__('Cancel'))
+            ->modalWidth('2xl')
+            ->schema([
+                Placeholder::make('post_location')
+                    ->label(__('Location'))
+                    ->content(fn (Review $record): string => self::locationLabel($record->location)),
+                Placeholder::make('post_rating')
+                    ->label(__('Rating'))
+                    ->content(fn (Review $record): string => self::ratingLabel($record)),
+                Placeholder::make('post_connection')
+                    ->label(__('Google Business'))
+                    ->content(__('Connected through Bundle.social')),
+                Placeholder::make('post_review_excerpt')
+                    ->label(__('Review'))
+                    ->content(fn (Review $record): string => self::reviewText($record))
+                    ->columnSpanFull(),
+                Placeholder::make('post_suggested_reply')
+                    ->label(__('Suggested reply'))
+                    ->content(fn (Review $record): string => self::suggestedReplyText($record))
+                    ->columnSpanFull(),
+                Placeholder::make('post_sensitive_warning')
+                    ->label(__('Sensitive review'))
+                    ->content(__('This review may be sensitive. Confirm you want to post this reply manually.'))
+                    ->visible(fn (Review $record): bool => self::requiresSensitivePostConfirmation($record))
+                    ->columnSpanFull(),
+            ])
+            ->action(function (Review $record, BundleReviewReplyPublisher $publisher): void {
+                $user = auth()->user();
+                $tenant = Filament::getTenant();
+
+                if ($user === null || $tenant === null) {
+                    Notification::make()
+                        ->title(__('You must be signed in to post replies.'))
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
+
+                try {
+                    $publisher->publish($record, $user, $tenant);
+                } catch (Throwable $exception) {
+                    Notification::make()
+                        ->title(__('Could not post reply.'))
+                        ->body($exception->getMessage())
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
+                Notification::make()
+                    ->title(__('Reply posted to Google.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    public static function connectGoogleBusinessAction(): Action
+    {
+        return Action::make('connectGoogleBusiness')
+            ->label(__('Connect Google Business to post replies'))
+            ->icon('heroicon-o-link')
+            ->tooltip(__('Google Business must be connected before replies can be posted.'))
+            ->visible(fn (Review $record): bool => self::canManageReviews()
+                && ! app(BundleGoogleBusinessConnectionService::class)->forLocation($record->location)['connected'])
+            ->url(fn (Review $record): string => LocationResource::getUrl(
+                'connect-google',
+                ['record' => $record->location],
+                true,
+                'dashboard',
+                tenant: Filament::getTenant(),
+            ));
     }
 
     public static function editSuggestedReplyAction(string $name = 'editSuggestedReply'): Action
@@ -903,6 +998,54 @@ class ReviewResource extends Resource
             ReviewReplyPublishStatus::FAILED => __('Blocked'),
             default => '-',
         };
+    }
+
+    private static function bundlePublishBlockReason(Review $review): ?string
+    {
+        if (! self::hasSuggestedReply($review)) {
+            return __('No suggested reply ready');
+        }
+
+        $draft = self::latestReplyDraft($review);
+
+        if ($review->is_answered
+            || $review->has_owner_answer
+            || filled($review->owner_answer)
+            || filled($review->owner_reply_text)
+            || $draft?->publish_status === ReviewReplyPublishStatus::PUBLISHED) {
+            return __('Already published');
+        }
+
+        if ($draft !== null && in_array($draft->status, [ReviewReplyDraftStatus::REJECTED, ReviewReplyDraftStatus::ARCHIVED], true)) {
+            return __('Suggested reply is not available');
+        }
+
+        $riskAlert = ReviewRiskAlert::query()
+            ->where('review_id', $review->id)
+            ->where('status', ReviewRiskAlertStatus::OPEN)
+            ->exists();
+
+        if ($riskAlert) {
+            return __('This review has an open risk alert');
+        }
+
+        $reportableStatus = $review->latestReportabilityAnalysis?->status;
+
+        if (in_array($reportableStatus, [
+            ReviewReportabilityStatus::LIKELY_REPORTABLE,
+            ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+            ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+        ], true)) {
+            return __('This review has a reportability flag');
+        }
+
+        return null;
+    }
+
+    private static function requiresSensitivePostConfirmation(Review $review): bool
+    {
+        return $review->rating <= 3
+            || in_array($review->latestAnalysisResult?->risk_level, ['high', 'critical'], true);
     }
 
     public static function locationTooltip(?Location $location): string

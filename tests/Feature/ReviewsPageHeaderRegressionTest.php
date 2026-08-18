@@ -115,7 +115,9 @@ class ReviewsPageHeaderRegressionTest extends FeatureTest
             ->assertTableActionVisible('readAndReply', $review)
             ->assertTableActionVisible('view', $review)
             ->assertTableActionVisible('editSuggestedReply', $review)
-            ->assertTableActionVisible('copySuggestedReply', $review);
+            ->assertTableActionVisible('copySuggestedReply', $review)
+            ->assertTableActionVisible('connectGoogleBusiness', $review)
+            ->assertTableActionHidden('postReplyToGoogle', $review);
 
         Http::assertNothingSent();
     }
