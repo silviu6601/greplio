@@ -57,6 +57,22 @@ Route::get('/review/latest.txt', function () {
     ]);
 });
 
+Route::get('/review/doc.txt', function () {
+    $path = storage_path('app/greplio/review/doc.txt');
+    if (! file_exists($path)) {
+        return response('No project documentation available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
 Route::get('/review-requests/opt-out/{token}', ReviewRequestOptOutController::class)
     ->name('review-requests.opt-out');
 

@@ -8,6 +8,12 @@ use Illuminate\Support\Facades\File;
 
 class WriteLatestReviewCommand extends Command
 {
+    private const DOCUMENTATION_SOURCES = [
+        'docs/greplio-current-state.md',
+        'docs/greplio-complete-project-documentation.md',
+        'docs/bundle-social-integration-plan.md',
+    ];
+
     protected $signature = 'greplio:write-latest-review
                             {--report= : Path to Codex final report markdown (required)}
                             {--label=review : Short feature label}
@@ -76,6 +82,8 @@ class WriteLatestReviewCommand extends Command
         }
         File::put("{$pubDir}/latest.txt", $header);
 
+        $this->writeProjectDocumentation($header);
+
         $this->info('Latest review written.');
         if ($this->option('print')) {
             $this->newLine();
@@ -83,7 +91,49 @@ class WriteLatestReviewCommand extends Command
             $this->newLine();
         }
         $this->info('REVIEW_URL=https://dev.greplio.com/review/latest.txt');
+        $this->info('DOC_URL=https://dev.greplio.com/review/doc.txt');
 
         return self::SUCCESS;
+    }
+
+    private function writeProjectDocumentation(string $latestReview): void
+    {
+        $separator = str_repeat('=', 60);
+        $documentation = "GREPLIO AI PROJECT HANDOFF\n"
+            .'GENERATED_AT: '.now()->toISOString()."\n"
+            .'LATEST_REVIEW_URL: https://dev.greplio.com/review/latest.txt'."\n"
+            .'PRIMARY_SOURCES: '.implode(', ', self::DOCUMENTATION_SOURCES)."\n"
+            ."\n"
+            ."{$separator}\n"
+            ."LATEST REVIEW\n"
+            ."{$separator}\n\n"
+            .$latestReview."\n\n";
+
+        foreach (self::DOCUMENTATION_SOURCES as $source) {
+            $path = base_path($source);
+
+            if (! File::exists($path)) {
+                continue;
+            }
+
+            $documentation .= "{$separator}\n"
+                ."DOCUMENTATION SOURCE: {$source}\n"
+                ."{$separator}\n\n"
+                .File::get($path)
+                ."\n\n";
+        }
+
+        $dir = storage_path('app/greplio/review');
+        if (! File::isDirectory($dir)) {
+            File::makeDirectory($dir, 0755, true);
+        }
+
+        $pubDir = public_path('review');
+        if (! File::isDirectory($pubDir)) {
+            File::makeDirectory($pubDir, 0755, true);
+        }
+
+        File::put("{$dir}/doc.txt", $documentation);
+        File::put("{$pubDir}/doc.txt", $documentation);
     }
 }

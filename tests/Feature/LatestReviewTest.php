@@ -9,17 +9,45 @@ class LatestReviewTest extends TestCase
 {
     private string $storagePath;
 
+    private string $documentationStoragePath;
+
+    private string $publicLatestPath;
+
+    private string $publicDocumentationPath;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->storagePath = storage_path('app/greplio/review/latest.txt');
+        $this->documentationStoragePath = storage_path('app/greplio/review/doc.txt');
+        $this->publicLatestPath = public_path('review/latest.txt');
+        $this->publicDocumentationPath = public_path('review/doc.txt');
+
+        foreach ([
+            $this->storagePath,
+            $this->documentationStoragePath,
+            $this->publicLatestPath,
+            $this->publicDocumentationPath,
+        ] as $path) {
+            if (file_exists($path)) {
+                unlink($path);
+            }
+        }
     }
 
     protected function tearDown(): void
     {
-        if (file_exists($this->storagePath)) {
-            unlink($this->storagePath);
+        foreach ([
+            $this->storagePath,
+            $this->documentationStoragePath,
+            $this->publicLatestPath,
+            $this->publicDocumentationPath,
+        ] as $path) {
+            if (file_exists($path)) {
+                unlink($path);
+            }
         }
+
         parent::tearDown();
     }
 
@@ -46,17 +74,38 @@ class LatestReviewTest extends TestCase
         unlink($report);
     }
 
-    public function test_command_does_not_write_public(): void
+    public function test_command_writes_public_mirror(): void
     {
         $report = sys_get_temp_dir().'/no-public.md';
         File::put($report, '# Test');
 
         $this->artisan('greplio:write-latest-review', [
             '--report' => $report,
-            '--label' => 'no-public',
+            '--label' => 'public-mirror',
         ])->assertSuccessful();
 
-        $this->assertFileDoesNotExist(public_path('review/latest.txt'));
+        $this->assertFileExists($this->publicLatestPath);
+
+        unlink($report);
+    }
+
+    public function test_command_writes_project_documentation(): void
+    {
+        $report = sys_get_temp_dir().'/doc-report.md';
+        File::put($report, '# Documentation Test Report');
+
+        $this->artisan('greplio:write-latest-review', [
+            '--report' => $report,
+            '--label' => 'doc-test',
+        ])->assertSuccessful();
+
+        $this->assertFileExists($this->documentationStoragePath);
+        $this->assertFileExists($this->publicDocumentationPath);
+
+        $content = File::get($this->documentationStoragePath);
+        $this->assertStringContainsString('GREPLIO AI PROJECT HANDOFF', $content);
+        $this->assertStringContainsString('# Documentation Test Report', $content);
+        $this->assertStringContainsString('docs/greplio-complete-project-documentation.md', $content);
 
         unlink($report);
     }
@@ -111,16 +160,39 @@ class LatestReviewTest extends TestCase
         unlink($report);
     }
 
+    public function test_documentation_route_returns_text_plain(): void
+    {
+        $report = sys_get_temp_dir().'/doc-route-test.md';
+        File::put($report, '# Documentation Route Test');
+
+        $this->artisan('greplio:write-latest-review', [
+            '--report' => $report,
+            '--label' => 'doc-route-test',
+        ])->assertSuccessful();
+
+        $response = $this->get('/review/doc.txt');
+        $this->assertTrue($response->isOk());
+        $this->assertStringContainsString('text/plain', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('no-cache', $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('GREPLIO AI PROJECT HANDOFF', $response->content());
+        $this->assertStringContainsString('# Documentation Route Test', $response->content());
+
+        unlink($report);
+    }
+
     public function test_missing_latest_returns_friendly(): void
     {
-        // Ensure no latest.txt exists
-        if (file_exists($this->storagePath)) {
-            unlink($this->storagePath);
-        }
-
         $response = $this->get('/review/latest.txt');
         $this->assertTrue($response->isOk());
         $this->assertStringContainsString('No review available', $response->content());
+    }
+
+    public function test_missing_documentation_returns_friendly(): void
+    {
+        $response = $this->get('/review/doc.txt');
+        $this->assertTrue($response->isOk());
+        $this->assertStringContainsString('No project documentation available', $response->content());
     }
 
     public function test_freshness_header_has_required_fields(): void
