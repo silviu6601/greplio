@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\Greplio\AdvancedMonitoringJsonController;
+use App\Http\Controllers\Greplio\ReviewReplyApprovalMagicLinkController;
 use App\Http\Controllers\Greplio\ReviewRequestAssetScanController;
 use App\Http\Controllers\Greplio\ReviewRequestCampaignLeadImportController;
 use App\Http\Controllers\Greplio\ReviewRequestOptOutController;
@@ -75,6 +76,22 @@ Route::get('/review/doc.txt', function () {
 
 Route::get('/review-requests/opt-out/{token}', ReviewRequestOptOutController::class)
     ->name('review-requests.opt-out');
+
+Route::get('/review-reply-approvals/{approval}', [ReviewReplyApprovalMagicLinkController::class, 'show'])
+    ->middleware('signed')
+    ->name('review-reply-approvals.magic');
+
+Route::post('/review-reply-approvals/{approval}/approve', [ReviewReplyApprovalMagicLinkController::class, 'approve'])
+    ->middleware('signed')
+    ->name('review-reply-approvals.magic.approve');
+
+Route::post('/review-reply-approvals/{approval}/reject', [ReviewReplyApprovalMagicLinkController::class, 'reject'])
+    ->middleware('signed')
+    ->name('review-reply-approvals.magic.reject');
+
+Route::get('/review-reply-approvals/{approval}/result', [ReviewReplyApprovalMagicLinkController::class, 'result'])
+    ->middleware('signed')
+    ->name('review-reply-approvals.magic.result');
 
 Route::get('/r/{publicKey}', ReviewRequestAssetScanController::class)
     ->name('review-request-asset.scan');

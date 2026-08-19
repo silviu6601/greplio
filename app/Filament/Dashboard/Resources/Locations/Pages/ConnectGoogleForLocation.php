@@ -123,6 +123,7 @@ class ConnectGoogleForLocation extends ViewRecord
         if (! in_array($mode, [
             ReviewReplyAutomationMode::MANUAL_ONLY,
             ReviewReplyAutomationMode::AUTO_SAFE_ONLY,
+            ReviewReplyAutomationMode::APPROVAL_REQUIRED,
         ], true)) {
             return;
         }

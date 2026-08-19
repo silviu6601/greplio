@@ -6,6 +6,8 @@ use App\Models\Review;
 use App\Models\Tenant;
 use App\Services\Greplio\BundleSocial\BundleReviewReplyPublisher;
 use App\Services\Greplio\BundleSocial\SocialAuditLogger;
+use App\Services\Greplio\ReviewReplyApprovalEligibilityService;
+use App\Services\Greplio\ReviewReplyApprovalService;
 use App\Services\Greplio\ReviewReplyAutomationEligibilityService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -17,12 +19,15 @@ use Throwable;
     {--execute : Post replies to eligible reviews}
     {--tenant-id= : Limit processing to one tenant}
     {--location-id= : Limit processing to one location}
-    {--limit=1 : Maximum number of reviews to process}')]
+    {--limit=1 : Maximum number of reviews to process}
+    {--mode=auto_safe_only : auto_safe_only, approval_required, or all}')]
 #[Description('Safely auto-post 5-star Google review replies through Bundle.social.')]
 class GreplioAutoReplySafeGoogleReviewsCommand extends Command
 {
     public function __construct(
         private readonly ReviewReplyAutomationEligibilityService $eligibilityService,
+        private readonly ReviewReplyApprovalEligibilityService $approvalEligibilityService,
+        private readonly ReviewReplyApprovalService $approvalService,
         private readonly BundleReviewReplyPublisher $publisher,
         private readonly SocialAuditLogger $auditLogger,
     ) {
@@ -50,6 +55,26 @@ class GreplioAutoReplySafeGoogleReviewsCommand extends Command
         $limit = max(1, (int) ($this->option('limit') ?: 1));
         $tenantId = $this->option('tenant-id');
         $locationId = $this->option('location-id');
+        $mode = $this->option('mode') ?: 'auto_safe_only';
+
+        if ($mode === 'approval_required') {
+            return $this->handleApprovalRequired($limit, $tenantId, $locationId, $execute);
+        }
+
+        if ($mode === 'all') {
+            $autoResult = $this->handleAutoSafe($limit, $tenantId, $locationId, $execute);
+            $approvalResult = $this->handleApprovalRequired($limit, $tenantId, $locationId, $execute);
+
+            return $autoResult === self::FAILURE || $approvalResult === self::FAILURE
+                ? self::FAILURE
+                : self::SUCCESS;
+        }
+
+        return $this->handleAutoSafe($limit, $tenantId, $locationId, $execute);
+    }
+
+    private function handleAutoSafe(int $limit, ?string $tenantId, ?string $locationId, bool $execute): int
+    {
         $posted = 0;
         $eligibleSeen = 0;
         $skipped = 0;
@@ -115,6 +140,68 @@ class GreplioAutoReplySafeGoogleReviewsCommand extends Command
         }
 
         $this->info(sprintf('Summary: mode=%s eligible=%d skipped=%d posted=%d failed=%d', $execute ? 'execute' : 'dry_run', $eligibleSeen, $skipped, $posted, $failed));
+
+        return $failed > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function handleApprovalRequired(int $limit, ?string $tenantId, ?string $locationId, bool $execute): int
+    {
+        $created = 0;
+        $eligibleSeen = 0;
+        $skipped = 0;
+        $failed = 0;
+
+        $reviews = Review::query()
+            ->with(['location.monitoringSetting', 'latestReportabilityAnalysis', 'replyDrafts'])
+            ->whereIn('rating', [4, 5])
+            ->whereIn('provider_slug', ['google', 'google-business-profile', 'dataforseo'])
+            ->when($tenantId, fn ($query) => $query->where('tenant_id', (int) $tenantId))
+            ->when($locationId, fn ($query) => $query->where('location_id', (int) $locationId))
+            ->latest('id')
+            ->limit($limit * 20)
+            ->get();
+
+        foreach ($reviews as $review) {
+            if ($execute && $created >= $limit) {
+                break;
+            }
+
+            if (! $execute && $eligibleSeen >= $limit) {
+                break;
+            }
+
+            $eligibility = $this->approvalEligibilityService->evaluate($review);
+
+            if (! $eligibility['eligible']) {
+                $skipped++;
+                $this->recordAudit($review, $execute ? 'execute' : 'dry_run', 'skipped', implode(' ', $eligibility['reasons']));
+                $this->line(sprintf('SKIP approval review=%d reason=%s', $review->id, implode(' | ', $eligibility['reasons'])));
+
+                continue;
+            }
+
+            $eligibleSeen++;
+
+            if (! $execute) {
+                $this->recordAudit($review, 'dry_run', 'skipped', 'Approval eligible in dry-run.');
+                $this->line(sprintf('APPROVAL_ELIGIBLE review=%d rating=%d', $review->id, $review->rating));
+
+                continue;
+            }
+
+            try {
+                $this->approvalService->createPendingApproval($review);
+                $created++;
+                $this->recordAudit($review, 'execute', 'created', 'Pending approval created.');
+                $this->line(sprintf('APPROVAL_CREATED review=%d', $review->id));
+            } catch (Throwable $exception) {
+                $failed++;
+                $this->recordAudit($review, 'execute', 'failed', $exception->getMessage());
+                $this->warn(sprintf('APPROVAL_FAILED review=%d reason=%s', $review->id, $exception->getMessage()));
+            }
+        }
+
+        $this->info(sprintf('Approval summary: mode=%s eligible=%d skipped=%d created=%d failed=%d', $execute ? 'execute' : 'dry_run', $eligibleSeen, $skipped, $created, $failed));
 
         return $failed > 0 ? self::FAILURE : self::SUCCESS;
     }

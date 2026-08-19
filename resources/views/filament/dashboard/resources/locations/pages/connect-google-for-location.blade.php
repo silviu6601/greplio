@@ -66,6 +66,7 @@
                     >
                         <option value="manual_only">{{ __('Manual only') }}</option>
                         <option value="auto_safe_only">{{ __('Automatic safe replies') }}</option>
+                        <option value="approval_required">{{ __('Approval required') }}</option>
                     </select>
                 </div>
             </div>

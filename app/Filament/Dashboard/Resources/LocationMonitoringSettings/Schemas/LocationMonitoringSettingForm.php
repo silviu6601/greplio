@@ -43,6 +43,7 @@ class LocationMonitoringSettingForm
                                     ->options([
                                         ReviewReplyAutomationMode::MANUAL_ONLY => __('Manual only'),
                                         ReviewReplyAutomationMode::AUTO_SAFE_ONLY => __('Automatic safe replies'),
+                                        ReviewReplyAutomationMode::APPROVAL_REQUIRED => __('Approval required'),
                                     ])
                                     ->helperText(__('When enabled, Greplio can automatically post safe 5-star suggested replies through Bundle.social. Risk, reportable, low-star, already replied, or unmapped reviews are never posted automatically.'))
                                     ->default(ReviewReplyAutomationMode::MANUAL_ONLY)
