@@ -17,6 +17,7 @@ use App\Models\ReviewProviderMapping;
 use App\Models\SocialConnection;
 use App\Models\SocialWorkspace;
 use App\Models\Tenant;
+use App\Support\Greplio\BundleSocialIdentifiers;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -189,7 +190,15 @@ class LocationConnectionHealthService
             return false;
         }
 
+        if (BundleSocialIdentifiers::looksLikeFakeTeamId($workspace->external_team_id)) {
+            return false;
+        }
+
         if ($connection === null || blank($connection->external_social_account_id)) {
+            return false;
+        }
+
+        if (BundleSocialIdentifiers::looksLikeFakeAccountId($connection->external_social_account_id)) {
             return false;
         }
 
@@ -211,6 +220,11 @@ class LocationConnectionHealthService
     private function bindingVerified(?LocationSocialDestination $binding, ?SocialConnection $connection): bool
     {
         if ($binding === null || $connection === null) {
+            return false;
+        }
+
+        if (BundleSocialIdentifiers::looksLikeFakeChannelId($binding->provider_channel_id)
+            || BundleSocialIdentifiers::looksLikeFakeChannelId($connection->selected_channel_id)) {
             return false;
         }
 

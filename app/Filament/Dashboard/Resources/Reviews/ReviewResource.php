@@ -471,7 +471,9 @@ class ReviewResource extends Resource
                     ->content(fn (Review $record): string => self::ratingLabel($record)),
                 Placeholder::make('post_connection')
                     ->label(__('Google Business'))
-                    ->content(__('Connected through Bundle.social')),
+                    ->content(fn (Review $record): string => app(BundleGoogleBusinessConnectionService::class)->forLocation($record->location)['connected']
+                        ? __('Connected through Bundle.social')
+                        : __('Not connected')),
                 Placeholder::make('post_review_excerpt')
                     ->label(__('Review'))
                     ->content(fn (Review $record): string => self::reviewText($record))

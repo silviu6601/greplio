@@ -64,7 +64,7 @@ class BundleReviewReplyPublisher
         $connection = $this->connectionService->forLocation($review->location);
 
         if (! $connection['connected']) {
-            throw new SocialRoutingException((string) ($connection['reason'] ?? 'Google Business is not connected for this location.'));
+            throw new SocialRoutingException('Connect Google Business for this location before posting replies.');
         }
 
         $bundleReview = $this->resolveBundleReview($review, $connection);

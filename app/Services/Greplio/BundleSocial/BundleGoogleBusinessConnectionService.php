@@ -12,6 +12,7 @@ use App\Models\LocationSocialDestination;
 use App\Models\SocialConnection;
 use App\Models\SocialDestination;
 use App\Models\SocialWorkspace;
+use App\Support\Greplio\BundleSocialIdentifiers;
 
 class BundleGoogleBusinessConnectionService
 {
@@ -44,6 +45,7 @@ class BundleGoogleBusinessConnectionService
             || $workspace->location_id !== $location->id
             || $workspace->role !== SocialWorkspaceRole::PRIMARY
             || $workspace->status !== SocialWorkspaceStatus::ACTIVE
+            || BundleSocialIdentifiers::looksLikeFakeTeamId($workspace->external_team_id)
             || blank($workspace->external_team_id)) {
             return $this->notConnected('The location social workspace is not active or does not have a Bundle team id.');
         }
@@ -56,7 +58,10 @@ class BundleGoogleBusinessConnectionService
             || $connection->provider !== 'GOOGLE_BUSINESS'
             || $connection->status !== SocialConnectionStatus::CONNECTED
             || blank($connection->external_social_account_id)
+            || BundleSocialIdentifiers::looksLikeFakeAccountId($connection->external_social_account_id)
             || blank($connection->selected_channel_id)
+            || BundleSocialIdentifiers::looksLikeFakeChannelId($connection->selected_channel_id)
+            || BundleSocialIdentifiers::looksLikeFakeChannelId($binding->provider_channel_id)
             || $connection->selected_channel_id !== $binding->provider_channel_id) {
             return $this->notConnected('The connected Google Business account or channel is not healthy for this location.');
         }
