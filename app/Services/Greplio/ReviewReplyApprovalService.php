@@ -74,6 +74,7 @@ class ReviewReplyApprovalService
             'expires_at' => now()->addHours(72),
             'metadata' => [
                 'source' => 'review_reply_approval_scan',
+                'magic_link_allowed' => (bool) ($eligibility['magic_link_allowed'] ?? false),
             ],
         ]);
 

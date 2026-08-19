@@ -48,6 +48,32 @@ class LocationMonitoringSettingForm
                                     ->helperText(__('When enabled, Greplio can automatically post safe 5-star suggested replies through Bundle.social. Risk, reportable, low-star, already replied, or unmapped reviews are never posted automatically.'))
                                     ->default(ReviewReplyAutomationMode::MANUAL_ONLY)
                                     ->required(),
+                                Select::make('approval_required_ratings')
+                                    ->label(__('Approval required star ratings'))
+                                    ->options([
+                                        1 => '1★',
+                                        2 => '2★',
+                                        3 => '3★',
+                                        4 => '4★',
+                                        5 => '5★',
+                                    ])
+                                    ->multiple()
+                                    ->default([1, 2, 3, 4, 5])
+                                    ->required()
+                                    ->columnSpanFull(),
+                                Select::make('magic_link_ratings')
+                                    ->label(__('Magic link approval star ratings'))
+                                    ->options([
+                                        1 => '1★',
+                                        2 => '2★',
+                                        3 => '3★',
+                                        4 => '4★',
+                                        5 => '5★',
+                                    ])
+                                    ->multiple()
+                                    ->default([1, 2, 3, 4, 5])
+                                    ->required()
+                                    ->columnSpanFull(),
                                 Toggle::make('reviews_monitoring_enabled')
                                     ->label(__('Reviews Monitoring'))
                                     ->default(true),

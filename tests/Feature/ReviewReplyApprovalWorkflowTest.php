@@ -59,11 +59,11 @@ class ReviewReplyApprovalWorkflowTest extends FeatureTest
         }
     }
 
-    public function test_approval_eligibility_rejects_low_star_risk_reportable_and_unmapped_reviews(): void
+    public function test_approval_eligibility_accepts_all_configured_stars_but_rejects_risk_reportable_and_unmapped_reviews(): void
     {
         foreach ([1, 2, 3] as $rating) {
             $context = $this->createEligibleReview($rating, ReviewReplyAutomationMode::APPROVAL_REQUIRED);
-            $this->assertFalse(app(ReviewReplyApprovalEligibilityService::class)->evaluate($context['review'])['eligible']);
+            $this->assertTrue(app(ReviewReplyApprovalEligibilityService::class)->evaluate($context['review'])['eligible']);
         }
 
         $risk = $this->createEligibleReview(5, ReviewReplyAutomationMode::APPROVAL_REQUIRED);

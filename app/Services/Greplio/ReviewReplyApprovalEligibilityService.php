@@ -29,13 +29,15 @@ class ReviewReplyApprovalEligibilityService
         $connection = app(BundleGoogleBusinessConnectionService::class)->forLocation($location);
         $mapping = $this->exactMapping($review);
         $mode = $location->monitoringSetting?->review_reply_mode ?? ReviewReplyAutomationMode::MANUAL_ONLY;
+        $approvalRatings = $location->monitoringSetting?->approval_required_ratings ?? [1, 2, 3, 4, 5];
+        $magicLinkRatings = $location->monitoringSetting?->magic_link_ratings ?? [1, 2, 3, 4, 5];
         $localOwnerReply = $this->hasLocalOwnerReply($review, $draft);
         $riskAlert = $this->hasOpenRiskAlert($review);
         $reportable = $this->isReportable($review);
 
         $checks = [
             'google_origin' => in_array($review->provider_slug, ['google', 'google-business-profile', 'dataforseo'], true),
-            'rating_allowed' => in_array((int) $review->rating, [4, 5], true),
+            'rating_allowed' => in_array((int) $review->rating, $approvalRatings, true),
             'connection_verified' => (bool) $connection['connected'],
             'exact_mapping' => $mapping !== null,
             'approval_mode_enabled' => $mode === ReviewReplyAutomationMode::APPROVAL_REQUIRED,
@@ -54,7 +56,7 @@ class ReviewReplyApprovalEligibilityService
 
         foreach ([
             'google_origin' => 'Review origin is not Google.',
-            'rating_allowed' => 'Approval queue only supports 4-star and 5-star reviews in Phase 1.',
+            'rating_allowed' => 'This review rating is not configured for approval.',
             'connection_verified' => 'Google Business is not connected for this location.',
             'exact_mapping' => 'An exact Bundle review mapping is required.',
             'approval_mode_enabled' => 'Approval required mode is not enabled for this location.',
@@ -84,6 +86,7 @@ class ReviewReplyApprovalEligibilityService
             'bundle_connection_status' => $connection['connected'] ? 'connected' : 'not_connected',
             'bundle_mapping_status' => $mapping === null ? 'missing' : 'exact',
             'draft_text' => $draftText,
+            'magic_link_allowed' => in_array((int) $review->rating, $magicLinkRatings, true) && ! $riskAlert && ! $reportable,
         ];
     }
 

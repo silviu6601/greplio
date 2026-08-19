@@ -29,12 +29,16 @@
                 </div>
             </dl>
             <div class="mt-6 flex flex-wrap gap-3">
+                @if ($magicLinkAllowed)
                 <form action="{{ URL::signedRoute('review-reply-approvals.magic.approve', ['approval' => $approval]) }}" method="post">
                     @csrf
                     <button type="submit" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
                         {{ __('Approve and post reply') }}
                     </button>
                 </form>
+                @else
+                    <p class="text-sm font-medium text-amber-700">{{ __('This reply requires platform review and cannot be approved from this link.') }}</p>
+                @endif
                 <form action="{{ URL::signedRoute('review-reply-approvals.magic.reject', ['approval' => $approval]) }}" method="post">
                     @csrf
                     <button type="submit" class="rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">

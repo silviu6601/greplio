@@ -11,7 +11,13 @@
         <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
             <h1 class="text-lg font-semibold text-gray-950">{{ __('Review reply approval result') }}</h1>
             <p class="mt-3 text-sm text-gray-700">
-                {{ $status === 'approved' ? __('The reply was approved and posted through Bundle.social.') : __('The reply was rejected and was not posted.') }}
+                @if ($status === 'approved')
+                    {{ __('The reply was approved and posted through Bundle.social.') }}
+                @elseif ($status === 'blocked')
+                    {{ __('This reply requires platform review and was not posted from this link.') }}
+                @else
+                    {{ __('The reply was rejected and was not posted.') }}
+                @endif
             </p>
         </div>
     </main>

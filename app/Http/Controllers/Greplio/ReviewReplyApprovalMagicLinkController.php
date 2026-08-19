@@ -14,11 +14,18 @@ class ReviewReplyApprovalMagicLinkController
     {
         return view('greplio.review-reply-approvals.magic', [
             'approval' => $approval->load(['review', 'location']),
+            'magicLinkAllowed' => (bool) data_get($approval->metadata, 'magic_link_allowed', true),
         ]);
     }
 
     public function approve(ReviewReplyApproval $approval, ReviewReplyApprovalService $service): RedirectResponse
     {
+        if (! (bool) data_get($approval->metadata, 'magic_link_allowed', true)) {
+            return redirect()
+                ->route('review-reply-approvals.magic.result', ['approval' => $approval])
+                ->with('status', 'blocked');
+        }
+
         $result = $service->approveAndPublish($approval, null);
 
         return redirect()

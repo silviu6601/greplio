@@ -29,6 +29,8 @@ class LocationMonitoringSetting extends Model
         'alert_on_new_risky_reviews_enabled',
         'alert_on_unanswered_reviews_after_hours',
         'review_reply_mode',
+        'approval_required_ratings',
+        'magic_link_ratings',
     ];
 
     protected $attributes = [
@@ -41,6 +43,8 @@ class LocationMonitoringSetting extends Model
         'alert_on_new_risky_reviews_enabled' => true,
         'alert_on_unanswered_reviews_after_hours' => 24,
         'review_reply_mode' => ReviewReplyAutomationMode::MANUAL_ONLY,
+        'approval_required_ratings' => '[1,2,3,4,5]',
+        'magic_link_ratings' => '[1,2,3,4,5]',
     ];
 
     protected function casts(): array
@@ -52,6 +56,8 @@ class LocationMonitoringSetting extends Model
             'new_review_alerts_enabled' => 'boolean',
             'alert_on_new_risky_reviews_enabled' => 'boolean',
             'alert_on_unanswered_reviews_after_hours' => 'integer',
+            'approval_required_ratings' => 'json',
+            'magic_link_ratings' => 'json',
         ];
     }
 
