@@ -51,9 +51,9 @@
 
         <section class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <div class="max-w-2xl">
-                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Automatic safe replies') }}</h2>
+                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Automatic publish') }}</h2>
                 <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
-                    {{ __('When enabled, Greplio can automatically post safe 5-star suggested replies through Bundle.social. Risk, reportable, low-star, already replied, or unmapped reviews are never posted automatically.') }}
+                    {{ __('When enabled, Greplio can automatically post safe suggested replies through Bundle.social. Risk, reportable, already replied, or unmapped reviews are never posted automatically.') }}
                 </p>
                 <div class="mt-4">
                     <label for="reviewReplyMode" class="block text-xs font-medium text-gray-500 dark:text-gray-400">
@@ -65,7 +65,7 @@
                         class="mt-1 block w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                     >
                         <option value="manual_only">{{ __('Manual only') }}</option>
-                        <option value="auto_safe_only">{{ __('Automatic safe replies') }}</option>
+                        <option value="auto_safe_only">{{ __('Automatic publish') }}</option>
                         <option value="approval_required">{{ __('Approval required') }}</option>
                     </select>
                 </div>

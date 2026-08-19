@@ -48,6 +48,11 @@ class ReviewReplyApprovalWorkflowTest extends FeatureTest
     {
         $this->assertSame(ReviewReplyAutomationMode::MANUAL_ONLY, app(LocationMonitoringSetting::class)->getAttribute('review_reply_mode'));
         $this->assertContains(ReviewReplyAutomationMode::APPROVAL_REQUIRED, array_keys(ReviewReplyAutomationMode::OPTIONS));
+
+        $setting = LocationMonitoringSetting::factory()->create();
+
+        $this->assertSame([1, 2, 3, 4, 5], $setting->approval_required_ratings);
+        $this->assertSame([1, 2, 3, 4, 5], $setting->magic_link_ratings);
     }
 
     public function test_approval_eligibility_accepts_four_and_five_star_reviews(): void
@@ -87,6 +92,17 @@ class ReviewReplyApprovalWorkflowTest extends FeatureTest
         $unmapped = $this->createEligibleReview(5, ReviewReplyAutomationMode::APPROVAL_REQUIRED);
         ReviewProviderMapping::query()->where('greplio_review_id', $unmapped['review']->id)->delete();
         $this->assertFalse(app(ReviewReplyApprovalEligibilityService::class)->evaluate($unmapped['review'])['eligible']);
+    }
+
+    public function test_magic_link_all_stars_are_allowed_for_approval(): void
+    {
+        foreach ([1, 2, 3, 4, 5] as $rating) {
+            $context = $this->createEligibleReview($rating, ReviewReplyAutomationMode::APPROVAL_REQUIRED);
+            $eligibility = app(ReviewReplyApprovalEligibilityService::class)->evaluate($context['review']);
+
+            $this->assertTrue($eligibility['eligible']);
+            $this->assertTrue($eligibility['magic_link_allowed']);
+        }
     }
 
     public function test_approval_service_creates_pending_approval_and_task_once(): void

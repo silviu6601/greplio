@@ -17,6 +17,12 @@ class LocationMonitoringSetting extends Model
 
     public const REVIEW_DEPTH_OPTIONS = [10, 20, 50];
 
+    public const AUTO_PUBLISH_DEFAULT_STARS = [1, 2, 3, 4, 5];
+
+    public const APPROVAL_REQUEST_DEFAULT_STARS = [1, 2, 3, 4, 5];
+
+    public const MAGIC_LINK_DEFAULT_STARS = [1, 2, 3, 4, 5];
+
     protected $fillable = [
         'tenant_id',
         'location_id',
@@ -44,7 +50,7 @@ class LocationMonitoringSetting extends Model
         'alert_on_new_risky_reviews_enabled' => true,
         'alert_on_unanswered_reviews_after_hours' => 24,
         'review_reply_mode' => ReviewReplyAutomationMode::MANUAL_ONLY,
-        'auto_safe_only_ratings' => '[5]',
+        'auto_safe_only_ratings' => '[1,2,3,4,5]',
         'approval_required_ratings' => '[1,2,3,4,5]',
         'magic_link_ratings' => '[1,2,3,4,5]',
     ];

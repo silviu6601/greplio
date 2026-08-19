@@ -46,6 +46,27 @@ class SafeAutoReviewReplyPhase1Test extends FeatureTest
         $this->assertSame(ReviewReplyAutomationMode::MANUAL_ONLY, $setting->review_reply_mode);
     }
 
+    public function test_automatic_publish_star_default_is_all_stars(): void
+    {
+        $setting = LocationMonitoringSetting::factory()->create();
+
+        $this->assertSame([1, 2, 3, 4, 5], $setting->auto_safe_only_ratings);
+    }
+
+    public function test_approval_request_star_default_is_all_stars(): void
+    {
+        $setting = LocationMonitoringSetting::factory()->create();
+
+        $this->assertSame([1, 2, 3, 4, 5], $setting->approval_required_ratings);
+    }
+
+    public function test_magic_link_star_default_is_all_stars(): void
+    {
+        $setting = LocationMonitoringSetting::factory()->create();
+
+        $this->assertSame([1, 2, 3, 4, 5], $setting->magic_link_ratings);
+    }
+
     public function test_location_monitoring_setting_can_enable_auto_safe_only_and_is_location_scoped(): void
     {
         $tenant = $this->createTenant();
@@ -79,25 +100,36 @@ class SafeAutoReviewReplyPhase1Test extends FeatureTest
         $this->assertSame('connected', $result['bundle_connection_status']);
     }
 
-    public function test_eligibility_rejects_four_star_review(): void
+    public function test_eligibility_accepts_all_default_auto_publish_stars(): void
     {
-        $context = $this->createEligibleReview(4);
+        foreach ([1, 2, 3, 4, 5] as $rating) {
+            $context = $this->createEligibleReview($rating);
 
-        $result = app(ReviewReplyAutomationEligibilityService::class)->evaluate($context['review']);
+            $result = app(ReviewReplyAutomationEligibilityService::class)->evaluate($context['review']);
+
+            $this->assertTrue($result['eligible'], "Rating {$rating} should be eligible by default.");
+            $this->assertSame([], $result['reasons']);
+        }
+    }
+
+    public function test_eligibility_respects_custom_auto_publish_star_list(): void
+    {
+        foreach ([2, 3] as $rating) {
+            $context = $this->createEligibleReview($rating);
+            $context['setting']->update(['auto_safe_only_ratings' => [2, 3]]);
+
+            $result = app(ReviewReplyAutomationEligibilityService::class)->evaluate($context['review']);
+
+            $this->assertTrue($result['eligible'], "Rating {$rating} should be eligible when configured.");
+        }
+
+        $blocked = $this->createEligibleReview(5);
+        $blocked['setting']->update(['auto_safe_only_ratings' => [2, 3]]);
+
+        $result = app(ReviewReplyAutomationEligibilityService::class)->evaluate($blocked['review']);
 
         $this->assertFalse($result['eligible']);
         $this->assertStringContainsString('rating', implode(' ', $result['reasons']));
-    }
-
-    public function test_eligibility_rejects_one_two_and_three_star_reviews(): void
-    {
-        foreach ([1, 2, 3] as $rating) {
-            $context = $this->createEligibleReview($rating);
-            $result = app(ReviewReplyAutomationEligibilityService::class)->evaluate($context['review']);
-
-            $this->assertFalse($result['eligible'], "Rating {$rating} should not be eligible.");
-            $this->assertStringContainsString('rating', implode(' ', $result['reasons']));
-        }
     }
 
     public function test_eligibility_rejects_risk_and_reportable_reviews(): void

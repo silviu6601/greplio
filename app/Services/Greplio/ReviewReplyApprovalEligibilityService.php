@@ -7,6 +7,7 @@ use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewRiskAlertStatus;
+use App\Models\LocationMonitoringSetting;
 use App\Models\Review;
 use App\Models\ReviewProviderMapping;
 use App\Models\ReviewReplyDraft;
@@ -29,8 +30,8 @@ class ReviewReplyApprovalEligibilityService
         $connection = app(BundleGoogleBusinessConnectionService::class)->forLocation($location);
         $mapping = $this->exactMapping($review);
         $mode = $location->monitoringSetting?->review_reply_mode ?? ReviewReplyAutomationMode::MANUAL_ONLY;
-        $approvalRatings = $location->monitoringSetting?->approval_required_ratings ?? [1, 2, 3, 4, 5];
-        $magicLinkRatings = $location->monitoringSetting?->magic_link_ratings ?? [1, 2, 3, 4, 5];
+        $approvalRatings = $location->monitoringSetting?->approval_required_ratings ?? LocationMonitoringSetting::APPROVAL_REQUEST_DEFAULT_STARS;
+        $magicLinkRatings = $location->monitoringSetting?->magic_link_ratings ?? LocationMonitoringSetting::MAGIC_LINK_DEFAULT_STARS;
         $localOwnerReply = $this->hasLocalOwnerReply($review, $draft);
         $riskAlert = $this->hasOpenRiskAlert($review);
         $reportable = $this->isReportable($review);

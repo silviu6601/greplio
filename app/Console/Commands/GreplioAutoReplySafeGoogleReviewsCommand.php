@@ -21,7 +21,7 @@ use Throwable;
     {--location-id= : Limit processing to one location}
     {--limit=1 : Maximum number of reviews to process}
     {--mode=auto_safe_only : auto_safe_only, approval_required, or all}')]
-#[Description('Safely auto-post 5-star Google review replies through Bundle.social.')]
+#[Description('Safely auto-post Google review replies through Bundle.social.')]
 class GreplioAutoReplySafeGoogleReviewsCommand extends Command
 {
     public function __construct(
@@ -112,7 +112,7 @@ class GreplioAutoReplySafeGoogleReviewsCommand extends Command
 
             if (! $execute) {
                 $this->recordAudit($review, 'dry_run', 'skipped', 'Eligible in dry-run; no write was attempted.');
-                $this->line(sprintf('ELIGIBLE review=%d rating=5 draft=%s', $review->id, str($eligibility['draft_text'])->limit(40)));
+                $this->line(sprintf('ELIGIBLE review=%d rating=%d draft=%s', $review->id, $review->rating, str($eligibility['draft_text'])->limit(40)));
 
                 continue;
             }
@@ -152,7 +152,6 @@ class GreplioAutoReplySafeGoogleReviewsCommand extends Command
 
         $reviews = Review::query()
             ->with(['location.monitoringSetting', 'latestReportabilityAnalysis', 'replyDrafts'])
-            ->whereIn('rating', [4, 5])
             ->whereIn('provider_slug', ['google', 'google-business-profile', 'dataforseo'])
             ->when($tenantId, fn ($query) => $query->where('tenant_id', (int) $tenantId))
             ->when($locationId, fn ($query) => $query->where('location_id', (int) $locationId))

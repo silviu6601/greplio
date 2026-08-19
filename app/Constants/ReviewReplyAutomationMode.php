@@ -12,7 +12,7 @@ final class ReviewReplyAutomationMode
 
     public const OPTIONS = [
         self::MANUAL_ONLY => 'Manual only',
-        self::AUTO_SAFE_ONLY => 'Automatic safe replies',
+        self::AUTO_SAFE_ONLY => 'Automatic publish',
         self::APPROVAL_REQUIRED => 'Approval required',
     ];
 }

@@ -39,17 +39,17 @@ class LocationMonitoringSettingForm
                                     ->default(10)
                                     ->required(),
                                 Select::make('review_reply_mode')
-                                    ->label(__('Automatic safe replies'))
+                                    ->label(__('Automatic publish'))
                                     ->options([
                                         ReviewReplyAutomationMode::MANUAL_ONLY => __('Manual only'),
-                                        ReviewReplyAutomationMode::AUTO_SAFE_ONLY => __('Automatic safe replies'),
+                                        ReviewReplyAutomationMode::AUTO_SAFE_ONLY => __('Automatic publish'),
                                         ReviewReplyAutomationMode::APPROVAL_REQUIRED => __('Approval required'),
                                     ])
-                                    ->helperText(__('When enabled, Greplio can automatically post safe 5-star suggested replies through Bundle.social. Risk, reportable, low-star, already replied, or unmapped reviews are never posted automatically.'))
+                                    ->helperText(__('When enabled, Greplio can automatically post safe suggested replies through Bundle.social. Risk, reportable, already replied, or unmapped reviews are never posted automatically.'))
                                     ->default(ReviewReplyAutomationMode::MANUAL_ONLY)
                                     ->required(),
                                 Select::make('auto_safe_only_ratings')
-                                    ->label(__('Auto safe star ratings'))
+                                    ->label(__('Automatic publish star ratings'))
                                     ->options([
                                         1 => '1★',
                                         2 => '2★',
@@ -58,7 +58,7 @@ class LocationMonitoringSettingForm
                                         5 => '5★',
                                     ])
                                     ->multiple()
-                                    ->default([5])
+                                    ->default(LocationMonitoringSetting::AUTO_PUBLISH_DEFAULT_STARS)
                                     ->required()
                                     ->columnSpanFull(),
                                 Select::make('approval_required_ratings')
@@ -71,7 +71,7 @@ class LocationMonitoringSettingForm
                                         5 => '5★',
                                     ])
                                     ->multiple()
-                                    ->default([1, 2, 3, 4, 5])
+                                    ->default(LocationMonitoringSetting::APPROVAL_REQUEST_DEFAULT_STARS)
                                     ->required()
                                     ->columnSpanFull(),
                                 Select::make('magic_link_ratings')
@@ -84,7 +84,7 @@ class LocationMonitoringSettingForm
                                         5 => '5★',
                                     ])
                                     ->multiple()
-                                    ->default([1, 2, 3, 4, 5])
+                                    ->default(LocationMonitoringSetting::MAGIC_LINK_DEFAULT_STARS)
                                     ->required()
                                     ->columnSpanFull(),
                                 Toggle::make('reviews_monitoring_enabled')

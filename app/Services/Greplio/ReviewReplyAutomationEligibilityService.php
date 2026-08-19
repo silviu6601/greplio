@@ -7,6 +7,7 @@ use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
 use App\Constants\ReviewReportabilityStatus;
 use App\Constants\ReviewRiskAlertStatus;
+use App\Models\LocationMonitoringSetting;
 use App\Models\Review;
 use App\Models\ReviewProviderMapping;
 use App\Models\ReviewReplyDraft;
@@ -30,7 +31,7 @@ class ReviewReplyAutomationEligibilityService
         $connection = app(BundleGoogleBusinessConnectionService::class)->forLocation($location);
         $mapping = $this->exactMapping($review);
         $mode = $location->monitoringSetting?->review_reply_mode ?? ReviewReplyAutomationMode::MANUAL_ONLY;
-        $autoRatings = $location->monitoringSetting?->auto_safe_only_ratings ?? [5];
+        $autoRatings = $location->monitoringSetting?->auto_safe_only_ratings ?? LocationMonitoringSetting::AUTO_PUBLISH_DEFAULT_STARS;
         $localOwnerReply = $this->hasLocalOwnerReply($review, $draft);
         $riskAlert = $this->hasOpenRiskAlert($review);
         $reportable = $this->isReportable($review);
@@ -57,7 +58,7 @@ class ReviewReplyAutomationEligibilityService
             'rating_allowed' => 'This review rating is not enabled for automatic publishing.',
             'connection_verified' => 'Google Business is not connected for this location.',
             'exact_mapping' => 'An exact Bundle review mapping is required.',
-            'auto_mode_enabled' => 'Automatic safe replies are not enabled for this location.',
+            'auto_mode_enabled' => 'Automatic publish is not enabled for this location.',
             'not_published' => 'This review already has a local owner reply or published status.',
             'no_risk_alert' => 'This review has an open risk alert.',
             'not_reportable' => 'This review has a reportability flag.',
