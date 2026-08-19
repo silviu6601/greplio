@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
+use App\Constants\ReviewReplyAutomationMode;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Models\Location;
@@ -26,6 +27,8 @@ class ConnectGoogleForLocation extends ViewRecord
 
     protected string $view = 'filament.dashboard.resources.locations.pages.connect-google-for-location';
 
+    public string $reviewReplyMode = ReviewReplyAutomationMode::MANUAL_ONLY;
+
     public function mount(int|string $record): void
     {
         parent::mount($record);
@@ -33,6 +36,9 @@ class ConnectGoogleForLocation extends ViewRecord
         if (request()->boolean('bundle_social_return')) {
             $this->reconcileAfterReturn();
         }
+
+        $this->reviewReplyMode = $this->location()->monitoringSetting?->review_reply_mode
+            ?? ReviewReplyAutomationMode::MANUAL_ONLY;
     }
 
     public function getTitle(): string
@@ -102,6 +108,44 @@ class ConnectGoogleForLocation extends ViewRecord
         $location = $this->location();
 
         return redirect(LocationResource::getUrl('view', ['record' => $location], true, 'dashboard', tenant: Filament::getTenant()));
+    }
+
+    public function updatedReviewReplyMode(string $value): void
+    {
+        $this->saveReviewReplyMode($value);
+    }
+
+    public function saveReviewReplyMode(?string $value = null): void
+    {
+        $this->authorizeAccess();
+        $mode = $value ?? $this->reviewReplyMode;
+
+        if (! in_array($mode, [
+            ReviewReplyAutomationMode::MANUAL_ONLY,
+            ReviewReplyAutomationMode::AUTO_SAFE_ONLY,
+        ], true)) {
+            return;
+        }
+
+        $location = $this->location();
+        $setting = $location->monitoringSetting()->firstOrCreate(
+            [
+                'tenant_id' => $location->tenant_id,
+                'location_id' => $location->id,
+            ],
+            [
+                'reviews_monitoring_enabled' => true,
+                'business_profile_monitoring_enabled' => true,
+                'review_reply_mode' => $mode,
+            ],
+        );
+
+        $setting->update(['review_reply_mode' => $mode]);
+
+        Notification::make()
+            ->title(__('Automatic reply setting saved.'))
+            ->success()
+            ->send();
     }
 
     public function selectDestination(int $destinationId, SocialConnectionService $service): mixed

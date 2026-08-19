@@ -44,6 +44,31 @@ class BundleReviewReplyPublisher
     {
         $this->authorize($review, $user, $tenant);
 
+        return $this->publishNow($review, $tenant, $replyText, $user);
+    }
+
+    /**
+     * @throws AuthorizationException
+     * @throws BundleSocialClientException
+     * @throws InvalidArgumentException
+     * @throws SocialRoutingException
+     */
+    public function publishAutomation(Review $review, Tenant $tenant, string $replyText): array
+    {
+        if ((int) $review->tenant_id !== (int) $tenant->id) {
+            throw new AuthorizationException('This review does not belong to the current workspace.');
+        }
+
+        return $this->publishNow($review, $tenant, $replyText, null);
+    }
+
+    /**
+     * @throws BundleSocialClientException
+     * @throws InvalidArgumentException
+     * @throws SocialRoutingException
+     */
+    private function publishNow(Review $review, Tenant $tenant, ?string $replyText, ?User $user): array
+    {
         $review->loadMissing(['location', 'latestReportabilityAnalysis', 'riskAlerts']);
         $draft = $this->latestDraft($review);
 
@@ -93,7 +118,7 @@ class BundleReviewReplyPublisher
             $draft->update([
                 'publish_status' => ReviewReplyPublishStatus::PUBLISHED,
                 'published_at' => now(),
-                'published_by' => $user->id,
+                'published_by' => $user?->id,
                 'external_publish_reference' => $bundleReviewId,
                 'publish_blocked_reason' => null,
                 'publish_metadata' => [
@@ -117,7 +142,7 @@ class BundleReviewReplyPublisher
                 'location_id' => $review->location_id,
                 'review_reply_draft_id' => $draft->id,
                 'review_id' => $review->id,
-                'user_id' => $user->id,
+                'user_id' => $user?->id,
                 'event_type' => ReviewReplyDraftEventType::MANUALLY_PUBLISHED,
                 'from_status' => $fromStatus,
                 'to_status' => ReviewReplyPublishStatus::PUBLISHED,

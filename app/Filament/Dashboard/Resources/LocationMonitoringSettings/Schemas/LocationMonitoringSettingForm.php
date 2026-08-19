@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\LocationMonitoringSettings\Schemas;
 
 use App\Constants\ProfileSyncFrequency;
+use App\Constants\ReviewReplyAutomationMode;
 use App\Constants\ReviewSyncFrequency;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationMonitoringSetting;
@@ -36,6 +37,15 @@ class LocationMonitoringSettingForm
                                         LocationMonitoringSetting::REVIEW_DEPTH_OPTIONS,
                                     ))
                                     ->default(10)
+                                    ->required(),
+                                Select::make('review_reply_mode')
+                                    ->label(__('Automatic safe replies'))
+                                    ->options([
+                                        ReviewReplyAutomationMode::MANUAL_ONLY => __('Manual only'),
+                                        ReviewReplyAutomationMode::AUTO_SAFE_ONLY => __('Automatic safe replies'),
+                                    ])
+                                    ->helperText(__('When enabled, Greplio can automatically post safe 5-star suggested replies through Bundle.social. Risk, reportable, low-star, already replied, or unmapped reviews are never posted automatically.'))
+                                    ->default(ReviewReplyAutomationMode::MANUAL_ONLY)
                                     ->required(),
                                 Toggle::make('reviews_monitoring_enabled')
                                     ->label(__('Reviews Monitoring'))

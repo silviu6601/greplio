@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Constants\ProfileSyncFrequency;
+use App\Constants\ReviewReplyAutomationMode;
 use App\Constants\ReviewSyncFrequency;
 use Database\Factories\LocationMonitoringSettingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,6 +28,7 @@ class LocationMonitoringSetting extends Model
         'new_review_alerts_enabled',
         'alert_on_new_risky_reviews_enabled',
         'alert_on_unanswered_reviews_after_hours',
+        'review_reply_mode',
     ];
 
     protected $attributes = [
@@ -38,6 +40,7 @@ class LocationMonitoringSetting extends Model
         'new_review_alerts_enabled' => true,
         'alert_on_new_risky_reviews_enabled' => true,
         'alert_on_unanswered_reviews_after_hours' => 24,
+        'review_reply_mode' => ReviewReplyAutomationMode::MANUAL_ONLY,
     ];
 
     protected function casts(): array
