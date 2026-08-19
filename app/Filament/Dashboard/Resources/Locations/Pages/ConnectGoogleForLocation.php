@@ -48,7 +48,7 @@ class ConnectGoogleForLocation extends ViewRecord
 
     public function getSubheading(): string
     {
-        return __('Finish setting up Google Business access for this location.');
+        return __('Connect the Google account that manages this exact Business Profile. Each Greplio location must be connected separately.');
     }
 
     public function connectGoogle(BundleSocialPortalService $service): mixed

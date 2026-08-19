@@ -3,58 +3,84 @@
         $health = $this->health();
         $setup = $this->providerSetup();
         $destinations = $this->destinations();
+        $connected = $health['google_state'] === 'connected';
     @endphp
 
     <div class="mx-auto max-w-3xl space-y-6">
         <section class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <div class="flex items-start gap-3">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-semibold text-white">4</span>
                 <div class="min-w-0 flex-1 space-y-3">
                     <div>
                         <h2 class="text-lg font-semibold text-gray-950 dark:text-white">{{ __('Connect Google Business') }}</h2>
                         <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
-                            {{ $health['google_state'] === 'connected'
+                            {{ $connected
                                 ? __('This location is connected through Bundle.social. Greplio can use this connection for Google Business posts and approved review replies.')
                                 : __('Connect the Google account that manages this exact Business Profile. Each location must be connected separately.') }}
                         </p>
                     </div>
 
+                    <ol class="list-decimal space-y-1 pl-5 text-sm text-gray-700 dark:text-gray-300">
+                        <li>{{ __('Choose this location’s Business Profile.') }}</li>
+                        <li>{{ __('Connect through Bundle.social.') }}</li>
+                        <li>{{ __('Return to Greplio and refresh connection.') }}</li>
+                    </ol>
+
                     <dl class="grid gap-3 sm:grid-cols-2">
                         <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
                             <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Google Business') }}</dt>
-                            <dd class="mt-1 text-sm font-medium text-gray-950 dark:text-white">{{ str($health['google_state'])->headline() }}</dd>
+                            <dd class="mt-1 text-sm font-medium text-gray-950 dark:text-white">{{ $connected ? __('Connected through Bundle.social') : __('Setup required') }}</dd>
                         </div>
                         <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
                             <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Posting') }}</dt>
-                            <dd class="mt-1 text-sm font-medium text-gray-950 dark:text-white">{{ $health['posting_ready'] ? __('Ready') : __('Setup required') }}</dd>
+                            <dd class="mt-1 text-sm font-medium text-gray-950 dark:text-white">{{ $health['posting_ready'] ? __('Ready') : __('Not ready') }}</dd>
                         </div>
                         <div class="rounded-md border border-gray-200 p-3 dark:border-gray-800">
                             <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Review replies') }}</dt>
-                            <dd class="mt-1 text-sm font-medium text-gray-950 dark:text-white">{{ $health['review_reply_ready'] ? __('Ready') : __('Setup required') }}</dd>
+                            <dd class="mt-1 text-sm font-medium text-gray-950 dark:text-white">{{ $health['review_reply_ready'] ? __('Ready') : __('Not ready') }}</dd>
                         </div>
                     </dl>
 
                     <div class="flex flex-wrap gap-3">
-                        <button type="button" wire:click="connectGoogle" class="inline-flex items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400">
-                            {{ __('Connect Google Business') }}
-                        </button>
-                        <button type="button" wire:click="refreshGoogle" class="inline-flex items-center rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
-                            {{ __('Refresh connection') }}
-                        </button>
+                        @if ($connected)
+                            <button type="button" wire:click="refreshGoogle" class="inline-flex items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400">
+                                {{ __('Manage Google Business connection') }}
+                            </button>
+                        @else
+                            <button type="button" wire:click="connectGoogle" class="inline-flex items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 dark:bg-teal-500 dark:text-gray-950 dark:hover:bg-teal-400">
+                                {{ __('Connect Google Business') }}
+                            </button>
+                            <button type="button" wire:click="refreshGoogle" class="inline-flex items-center rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
+                                {{ __('Refresh connection') }}
+                            </button>
+                        @endif
                         <button type="button" wire:click="doLater" class="inline-flex items-center rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
                             {{ __('Do this later') }}
                         </button>
                     </div>
+
+                    <p class="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
+                        {{ __('Do not connect a different business profile. The connected Google Business Profile must match this Greplio location.') }}
+                    </p>
                 </div>
             </div>
         </section>
 
         <section class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <div class="max-w-2xl">
-                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Automatic publish') }}</h2>
-                <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
-                    {{ __('When enabled, Greplio can automatically post safe suggested replies through Bundle.social. Risk, reportable, already replied, or unmapped reviews are never posted automatically.') }}
-                </p>
+                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Review reply automation') }}</h2>
+                @if ($reviewReplyMode === 'auto_safe_only')
+                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                        {{ __('Greplio can automatically publish suggested replies through Bundle.social for the selected star ratings. Use lower-star automatic replies carefully.') }}
+                    </p>
+                @elseif ($reviewReplyMode === 'approval_required')
+                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                        {{ __('Greplio creates approval requests before publishing replies.') }}
+                    </p>
+                @else
+                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                        {{ __('Replies are reviewed and published manually. Greplio does not post replies automatically in this mode.') }}
+                    </p>
+                @endif
                 <div class="mt-4">
                     <label for="reviewReplyMode" class="block text-xs font-medium text-gray-500 dark:text-gray-400">
                         {{ __('Review reply mode') }}

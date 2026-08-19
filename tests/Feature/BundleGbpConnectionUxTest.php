@@ -145,7 +145,9 @@ class BundleGbpConnectionUxTest extends FeatureTest
 
         $this->assertStringContainsString('This location is connected through Bundle.social.', $pageSource);
         $this->assertStringContainsString('Each location must be connected separately.', $pageSource);
-        $this->assertStringContainsString('$health[\'google_state\'] === \'connected\'', $pageSource);
+        $this->assertStringContainsString('$connected', $pageSource);
+        $this->assertStringContainsString('Choose this location’s Business Profile.', $pageSource);
+        $this->assertStringContainsString('Do not connect a different business profile.', $pageSource);
     }
 
     public function test_connect_page_renders_connected_and_setup_required_states(): void

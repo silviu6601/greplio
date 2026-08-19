@@ -2,9 +2,11 @@
 
 namespace App\Filament\Dashboard\Resources\Reviews\Pages;
 
+use App\Filament\Dashboard\Resources\ReviewReplyApprovals\ReviewReplyApprovalResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
@@ -31,14 +33,11 @@ class ListReviews extends ListRecords
 
     protected function getHeaderActions(): array
     {
+        $actions = [];
         $readyCount = ReviewResource::readySuggestedRepliesCount();
 
-        if ($readyCount === 0) {
-            return [];
-        }
-
-        return [
-            Action::make('readySuggestedReplies')
+        if ($readyCount > 0) {
+            $actions[] = Action::make('readySuggestedReplies')
                 ->label(__(':count suggested replies ready — review and post manually.', ['count' => $readyCount]))
                 ->icon('heroicon-o-sparkles')
                 ->color('primary')
@@ -48,7 +47,17 @@ class ListReviews extends ListRecords
                             'value' => 'ready',
                         ],
                     ],
-                ])),
-        ];
+                ]));
+        }
+
+        $actions[] = Action::make('reviewReplyApprovals')
+            ->label(__('Review reply approvals'))
+            ->icon('heroicon-o-check-badge')
+            ->tooltip(__('View pending Google review reply approvals.'))
+            ->color('gray')
+            ->url(ReviewReplyApprovalResource::getUrl('index', [], true, 'dashboard', tenant: Filament::getTenant()))
+            ->visible(fn (): bool => ReviewReplyApprovalResource::canAccess());
+
+        return $actions;
     }
 }

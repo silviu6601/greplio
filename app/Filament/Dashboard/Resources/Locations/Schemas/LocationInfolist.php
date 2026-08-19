@@ -2,13 +2,17 @@
 
 namespace App\Filament\Dashboard\Resources\Locations\Schemas;
 
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Models\Location;
+use App\Services\Greplio\BundleSocial\BundleGoogleBusinessConnectionService;
+use App\Services\Greplio\LocationConnectionHealthService;
 use App\Services\Greplio\Reporting\LocationScorecardService;
 use App\Services\Greplio\Reporting\QrScanMetricsService;
 use App\Services\Greplio\Reporting\ReviewRequestMetricsService;
 use Carbon\Carbon;
 use Filament\Facades\Filament;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -19,6 +23,20 @@ class LocationInfolist
     {
         return $schema
             ->components([
+                Section::make(__('Google Business setup'))
+                    ->description(__('Check and complete this location’s Google Business connection.'))
+                    ->schema([
+                        ViewEntry::make('google_business_connection_card')
+                            ->hiddenLabel()
+                            ->view(
+                                'filament.dashboard.locations.google-business-connection-card',
+                                fn (?Location $record): array => self::googleBusinessConnectionViewData($record),
+                            )
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(1)
+                    ->columnSpanFull(),
+
                 Section::make(__('Location scorecard'))
                     ->description(__('Based on current tenant data.'))
                     ->visible(fn (?Location $record): bool => self::scorecard($record) !== null)
@@ -134,6 +152,51 @@ class LocationInfolist
                     ->columns(3)
                     ->columnSpanFull(),
             ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function googleBusinessConnectionViewData(?Location $record): array
+    {
+        if ($record === null) {
+            return [
+                'connected' => false,
+                'title' => __('Google Business setup required'),
+                'body' => __('Connect this exact Business Profile through Bundle.social so Greplio can publish Google posts and review replies for this location.'),
+                'ctaLabel' => __('Connect Google Business'),
+                'ctaUrl' => '#',
+                'chips' => [
+                    'google_business' => __('Setup required'),
+                    'posting' => __('Not ready'),
+                    'review_replies' => __('Not ready'),
+                ],
+            ];
+        }
+
+        $health = app(LocationConnectionHealthService::class)->forLocation($record);
+        $connected = (bool) app(BundleGoogleBusinessConnectionService::class)->forLocation($record)['connected'];
+
+        return [
+            'connected' => $connected,
+            'title' => $connected ? __('Google Business connected') : __('Google Business setup required'),
+            'body' => $connected
+                ? __('This location is connected through Bundle.social. Greplio can use this connection for Google posts and review replies.')
+                : __('Connect this exact Business Profile through Bundle.social so Greplio can publish Google posts and review replies for this location.'),
+            'ctaLabel' => $connected ? __('Manage Google Business connection') : __('Connect Google Business'),
+            'ctaUrl' => LocationResource::getUrl(
+                'connect-google',
+                ['record' => $record],
+                true,
+                'dashboard',
+                tenant: Filament::getTenant(),
+            ),
+            'chips' => [
+                'google_business' => $connected ? __('Connected') : __('Setup required'),
+                'posting' => $health['posting_ready'] ? __('Ready') : __('Not ready'),
+                'review_replies' => $health['review_reply_ready'] ? __('Ready') : __('Not ready'),
+            ],
+        ];
     }
 
     /**
