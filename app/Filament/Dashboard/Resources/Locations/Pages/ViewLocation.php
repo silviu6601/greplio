@@ -2,13 +2,16 @@
 
 namespace App\Filament\Dashboard\Resources\Locations\Pages;
 
+use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\SocialDestinations\SocialDestinationResource;
 use App\Models\Location;
 use App\Models\LocationInitialSetupSyncRun;
+use App\Services\Greplio\BundleSocial\BundleGoogleBusinessConnectionService;
 use App\Services\Greplio\LocationInitialSetupSyncService;
 use App\Services\Greplio\LocationProviderActionService;
 use App\Services\Greplio\LocationSetupReadinessService;
+use App\Services\TenantPermissionService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
@@ -26,6 +29,25 @@ class ViewLocation extends ViewRecord
         $record = Location::query()->findOrFail($this->getRecord()->getKey());
 
         return [
+            Action::make('googleBusinessConnection')
+                ->label(fn (Location $record): string => app(BundleGoogleBusinessConnectionService::class)->forLocation($record)['connected']
+                    ? __('Manage Google Business connection')
+                    : __('Connect Google Business'))
+                ->icon(Heroicon::OutlinedLink)
+                ->color(fn (Location $record): string => app(BundleGoogleBusinessConnectionService::class)->forLocation($record)['connected']
+                    ? 'gray'
+                    : 'primary')
+                ->tooltip(fn (Location $record): string => app(BundleGoogleBusinessConnectionService::class)->forLocation($record)['connected']
+                    ? __('View or refresh this location’s Bundle.social Google Business connection.')
+                    : __('Connect this location’s Google Business Profile with Bundle.social.'))
+                ->visible(fn (Location $record): bool => self::canManageGoogleBusinessConnection($record))
+                ->url(fn (Location $record): string => LocationResource::getUrl(
+                    'connect-google',
+                    ['record' => $record],
+                    true,
+                    'dashboard',
+                    tenant: Filament::getTenant(),
+                )),
             Action::make('providerConnection')
                 ->label(__('Provider connection'))
                 ->icon(Heroicon::OutlinedLink)
@@ -118,5 +140,21 @@ class ViewLocation extends ViewRecord
             EditAction::make()
                 ->visible(fn (): bool => auth()->user()?->can('update', $record) ?? false),
         ];
+    }
+
+    private static function canManageGoogleBusinessConnection(Location $record): bool
+    {
+        $tenant = Filament::getTenant();
+        $user = auth()->user();
+
+        if ($tenant === null || $user === null || ! $user->canAccessTenant($tenant)) {
+            return false;
+        }
+
+        return app(TenantPermissionService::class)->tenantUserHasPermissionTo(
+            $tenant,
+            $user,
+            TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES,
+        );
     }
 }

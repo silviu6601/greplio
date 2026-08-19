@@ -2,6 +2,7 @@
 
 namespace App\Filament\Dashboard\Resources\Locations\Tables;
 
+use App\Constants\LocationConnectionState;
 use App\Constants\LocationStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\BusinessProfileSyncRuns\BusinessProfileSyncRunResource;
@@ -16,8 +17,10 @@ use App\Models\Location;
 use App\Models\LocationSeoEventOpportunity;
 use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
+use App\Services\Greplio\BundleSocial\BundleGoogleBusinessConnectionService;
 use App\Services\Greplio\DataForSeoDiagnosticsLogger;
 use App\Services\Greplio\DataForSeoLocationSyncDispatchService;
+use App\Services\Greplio\LocationConnectionHealthService;
 use App\Services\Greplio\Reporting\LocationScorecardService;
 use App\Services\Greplio\Reporting\QrScanMetricsService;
 use App\Services\Greplio\Reporting\ReviewRequestMetricsService;
@@ -69,6 +72,13 @@ class LocationsTable
                     ->badge()
                     ->color(fn (string $state): string => self::statusColor($state))
                     ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString())),
+                TextColumn::make('google_business_connection')
+                    ->label(__('Google Business'))
+                    ->state(fn (Location $record): string => self::googleBusinessConnectionState($record))
+                    ->tooltip(fn (Location $record): string => self::googleBusinessConnectionTooltip($record))
+                    ->badge()
+                    ->color(fn (string $state): string => self::googleBusinessConnectionColor($state))
+                    ->formatStateUsing(fn (string $state): string => self::googleBusinessConnectionLabel($state)),
                 TextColumn::make('setup_sync_status')
                     ->label(__('Setup sync'))
                     ->badge()
@@ -230,6 +240,32 @@ class LocationsTable
             ->recordActions([
                 ActionGroup::make([
                     ViewAction::make(),
+                    Action::make('manageGoogleBusinessConnection')
+                        ->label(__('Manage Google Business connection'))
+                        ->icon('heroicon-o-link')
+                        ->tooltip(__('View or refresh this location’s Bundle.social Google Business connection.'))
+                        ->visible(fn (Location $record): bool => self::canManageGoogleBusinessConnection()
+                            && app(BundleGoogleBusinessConnectionService::class)->forLocation($record)['connected'])
+                        ->url(fn (Location $record): string => LocationResource::getUrl(
+                            'connect-google',
+                            ['record' => $record],
+                            true,
+                            'dashboard',
+                            tenant: Filament::getTenant(),
+                        )),
+                    Action::make('connectGoogleBusiness')
+                        ->label(__('Connect Google Business'))
+                        ->icon('heroicon-o-link')
+                        ->tooltip(__('Connect this location’s Google Business Profile with Bundle.social.'))
+                        ->visible(fn (Location $record): bool => self::canManageGoogleBusinessConnection()
+                            && ! app(BundleGoogleBusinessConnectionService::class)->forLocation($record)['connected'])
+                        ->url(fn (Location $record): string => LocationResource::getUrl(
+                            'connect-google',
+                            ['record' => $record],
+                            true,
+                            'dashboard',
+                            tenant: Filament::getTenant(),
+                        )),
                     EditAction::make()
                         ->visible(fn (Location $record): bool => auth()->user()?->can('update', $record) ?? false),
                     Action::make('seoSuggestions')
@@ -325,6 +361,51 @@ class LocationsTable
             ->where('location_id', $record->id)
             ->latest('synced_at')
             ->first();
+    }
+
+    private static function googleBusinessConnectionState(Location $record): string
+    {
+        $connection = app(BundleGoogleBusinessConnectionService::class)->forLocation($record);
+
+        if ($connection['connected']) {
+            return 'connected';
+        }
+
+        $health = app(LocationConnectionHealthService::class)->forLocation($record);
+
+        return match ($health['state']) {
+            LocationConnectionState::NEEDS_LOCATION_MAPPING,
+            LocationConnectionState::NEEDS_RECONNECT,
+            LocationConnectionState::NEEDS_ATTENTION => 'needs_verification',
+            default => 'setup_required',
+        };
+    }
+
+    private static function googleBusinessConnectionLabel(string $state): string
+    {
+        return match ($state) {
+            'connected' => __('Connected'),
+            'needs_verification' => __('Needs verification'),
+            default => __('Setup required'),
+        };
+    }
+
+    private static function googleBusinessConnectionColor(string $state): string
+    {
+        return match ($state) {
+            'connected' => 'success',
+            'needs_verification' => 'warning',
+            default => 'danger',
+        };
+    }
+
+    private static function googleBusinessConnectionTooltip(Location $record): string
+    {
+        return match (self::googleBusinessConnectionState($record)) {
+            'connected' => __('This location is connected to Google Business through Bundle.social. Greplio can post updates and publish approved review replies for this location.'),
+            'needs_verification' => __('Greplio found a possible Bundle.social connection, but it could not verify this exact location. Refresh or reconnect Google Business.'),
+            default => __('Connect this location’s Google Business Profile through Bundle.social before Greplio can post updates or publish review replies.'),
+        };
     }
 
     private static function latestProfileRatingLabel(Location $record): string
@@ -460,6 +541,11 @@ class LocationsTable
     private static function canManageSyncs(): bool
     {
         return self::canUseAction(TenancyPermissionConstants::PERMISSION_MANAGE_REVIEW_SYNCS);
+    }
+
+    private static function canManageGoogleBusinessConnection(): bool
+    {
+        return self::canUseAction(TenancyPermissionConstants::PERMISSION_MANAGE_LOCATION_IDENTITIES);
     }
 
     private static function canUseAction(string $permission): bool

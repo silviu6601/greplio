@@ -13,7 +13,9 @@
                     <div>
                         <h2 class="text-lg font-semibold text-gray-950 dark:text-white">{{ __('Connect Google Business') }}</h2>
                         <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
-                            {{ __('Connect the Google account that manages this Business Profile to publish updates and reply to Google reviews from Greplio.') }}
+                            {{ $health['google_state'] === 'connected'
+                                ? __('This location is connected through Bundle.social. Greplio can use this connection for Google Business posts and approved review replies.')
+                                : __('Connect the Google account that manages this exact Business Profile. Each location must be connected separately.') }}
                         </p>
                     </div>
 
