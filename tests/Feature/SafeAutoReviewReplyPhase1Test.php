@@ -86,7 +86,7 @@ class SafeAutoReviewReplyPhase1Test extends FeatureTest
         $result = app(ReviewReplyAutomationEligibilityService::class)->evaluate($context['review']);
 
         $this->assertFalse($result['eligible']);
-        $this->assertStringContainsString('5-star', implode(' ', $result['reasons']));
+        $this->assertStringContainsString('rating', implode(' ', $result['reasons']));
     }
 
     public function test_eligibility_rejects_one_two_and_three_star_reviews(): void
@@ -96,7 +96,7 @@ class SafeAutoReviewReplyPhase1Test extends FeatureTest
             $result = app(ReviewReplyAutomationEligibilityService::class)->evaluate($context['review']);
 
             $this->assertFalse($result['eligible'], "Rating {$rating} should not be eligible.");
-            $this->assertStringContainsString('5-star', implode(' ', $result['reasons']));
+            $this->assertStringContainsString('rating', implode(' ', $result['reasons']));
         }
     }
 

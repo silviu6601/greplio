@@ -48,6 +48,19 @@ class LocationMonitoringSettingForm
                                     ->helperText(__('When enabled, Greplio can automatically post safe 5-star suggested replies through Bundle.social. Risk, reportable, low-star, already replied, or unmapped reviews are never posted automatically.'))
                                     ->default(ReviewReplyAutomationMode::MANUAL_ONLY)
                                     ->required(),
+                                Select::make('auto_safe_only_ratings')
+                                    ->label(__('Auto safe star ratings'))
+                                    ->options([
+                                        1 => '1★',
+                                        2 => '2★',
+                                        3 => '3★',
+                                        4 => '4★',
+                                        5 => '5★',
+                                    ])
+                                    ->multiple()
+                                    ->default([5])
+                                    ->required()
+                                    ->columnSpanFull(),
                                 Select::make('approval_required_ratings')
                                     ->label(__('Approval required star ratings'))
                                     ->options([

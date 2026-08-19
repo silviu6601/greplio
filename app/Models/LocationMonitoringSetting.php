@@ -29,6 +29,7 @@ class LocationMonitoringSetting extends Model
         'alert_on_new_risky_reviews_enabled',
         'alert_on_unanswered_reviews_after_hours',
         'review_reply_mode',
+        'auto_safe_only_ratings',
         'approval_required_ratings',
         'magic_link_ratings',
     ];
@@ -43,6 +44,7 @@ class LocationMonitoringSetting extends Model
         'alert_on_new_risky_reviews_enabled' => true,
         'alert_on_unanswered_reviews_after_hours' => 24,
         'review_reply_mode' => ReviewReplyAutomationMode::MANUAL_ONLY,
+        'auto_safe_only_ratings' => '[5]',
         'approval_required_ratings' => '[1,2,3,4,5]',
         'magic_link_ratings' => '[1,2,3,4,5]',
     ];
@@ -56,6 +58,7 @@ class LocationMonitoringSetting extends Model
             'new_review_alerts_enabled' => 'boolean',
             'alert_on_new_risky_reviews_enabled' => 'boolean',
             'alert_on_unanswered_reviews_after_hours' => 'integer',
+            'auto_safe_only_ratings' => 'json',
             'approval_required_ratings' => 'json',
             'magic_link_ratings' => 'json',
         ];

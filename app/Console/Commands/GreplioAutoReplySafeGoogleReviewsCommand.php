@@ -82,7 +82,6 @@ class GreplioAutoReplySafeGoogleReviewsCommand extends Command
 
         $reviews = Review::query()
             ->with(['location.monitoringSetting', 'latestReportabilityAnalysis', 'replyDrafts'])
-            ->where('rating', 5)
             ->whereIn('provider_slug', ['google', 'google-business-profile', 'dataforseo'])
             ->when($tenantId, fn ($query) => $query->where('tenant_id', (int) $tenantId))
             ->when($locationId, fn ($query) => $query->where('location_id', (int) $locationId))
