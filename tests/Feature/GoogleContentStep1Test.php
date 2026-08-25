@@ -192,10 +192,10 @@ class GoogleContentStep1Test extends FeatureTest
         $this->assertSame(['Private events'], $plan->fresh()->planned_services);
     }
 
-    public function test_business_facts_and_ideas_hidden_from_primary_navigation(): void
+    public function test_business_facts_hidden_but_ideas_visible(): void
     {
         $this->assertFalse(LocationGrowthPlanResource::shouldRegisterNavigation());
-        $this->assertFalse(LocationContentIdeaResource::shouldRegisterNavigation());
+        $this->assertTrue(LocationContentIdeaResource::shouldRegisterNavigation());
     }
 
     public function test_google_posts_index_boots_with_no_image_records(): void

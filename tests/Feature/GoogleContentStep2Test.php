@@ -47,18 +47,26 @@ class GoogleContentStep2Test extends FeatureTest
             ->assertSee('available');
     }
 
-    public function test_google_content_is_visible_in_navigation(): void
+    public function test_google_content_landing_is_hidden_from_navigation(): void
     {
-        $this->assertTrue(GoogleContent::shouldRegisterNavigation());
-        $this->assertSame('Growth Assets', GoogleContent::getNavigationGroup());
+        $this->assertFalse(GoogleContent::shouldRegisterNavigation());
         $this->assertSame('Google Content', GoogleContent::getNavigationLabel());
     }
 
-    public function test_separate_primary_nav_items_are_hidden(): void
+    public function test_content_items_visible_in_their_navigation_groups(): void
     {
-        $this->assertFalse(LocationContentIdeaResource::shouldRegisterNavigation());
-        $this->assertFalse(LocationSeoSuggestionResource::shouldRegisterNavigation());
-        $this->assertFalse(GooglePostResource::shouldRegisterNavigation());
+        $this->assertTrue(LocationContentIdeaResource::shouldRegisterNavigation());
+        $this->assertSame('Content', LocationContentIdeaResource::getNavigationGroup());
+        $this->assertSame('Ideas & Sources', LocationContentIdeaResource::getNavigationLabel());
+
+        $this->assertTrue(LocationSeoSuggestionResource::shouldRegisterNavigation());
+        $this->assertSame('Content', LocationSeoSuggestionResource::getNavigationGroup());
+        $this->assertSame('Suggestions', LocationSeoSuggestionResource::getNavigationLabel());
+
+        $this->assertTrue(GooglePostResource::shouldRegisterNavigation());
+        $this->assertSame('Google Posts', GooglePostResource::getNavigationGroup());
+        $this->assertSame('Google Posts', GooglePostResource::getNavigationLabel());
+
         $this->assertFalse(LocationGrowthPlanResource::shouldRegisterNavigation());
         $this->assertFalse(LocationSeoEventPostResource::shouldRegisterNavigation());
     }
@@ -69,7 +77,7 @@ class GoogleContentStep2Test extends FeatureTest
         $this->assertTrue(ReviewRequestCampaignResource::shouldRegisterNavigation());
     }
 
-    public function test_landing_links_to_sources_suggestions_posts(): void
+    public function test_compatibility_landing_still_links_to_sources_suggestions_posts(): void
     {
         [$tenant, $user] = $this->dashboardActor();
         $html = Livewire::test(GoogleContent::class)->html();
@@ -82,53 +90,24 @@ class GoogleContentStep2Test extends FeatureTest
         $this->assertStringContainsString('location-growth-plans', $html);
     }
 
-    public function test_sources_page_has_sub_navigation(): void
+    public function test_sources_page_has_no_duplicate_header_navigation(): void
     {
+        foreach ([
+            ListLocationContentIdeas::class,
+            ListLocationSeoSuggestions::class,
+            ListGooglePosts::class,
+        ] as $pageClass) {
+            $source = file_get_contents((new \ReflectionClass($pageClass))->getFileName());
+            $this->assertStringNotContainsString('googleContentSubNavigation', $source);
+        }
+
         [$tenant, $user] = $this->dashboardActor();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
         LocationContentIdea::factory()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
         ]);
-
-        Livewire::test(ListLocationContentIdeas::class)
-            ->assertOk()
-            ->assertSee('Suggestions')
-            ->assertSee('Posts');
-    }
-
-    public function test_suggestions_page_has_sub_navigation(): void
-    {
-        [$tenant, $user] = $this->dashboardActor();
-        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
-        LocationSeoSuggestion::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $location->id,
-            'suggestion_type' => 'google_post',
-        ]);
-
-        Livewire::test(ListLocationSeoSuggestions::class)
-            ->assertOk()
-            ->assertSee('Sources')
-            ->assertSee('Posts');
-    }
-
-    public function test_google_posts_page_has_sub_navigation(): void
-    {
-        [$tenant, $user] = $this->dashboardActor();
-        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
-        LocationSeoSuggestion::factory()->create([
-            'tenant_id' => $tenant->id,
-            'location_id' => $location->id,
-            'suggestion_type' => 'google_post',
-            'suggested_post_text' => 'A post without an image.',
-            'post_image_url' => null,
-        ]);
-
-        Livewire::test(ListGooglePosts::class)
-            ->assertOk()
-            ->assertSee('Sources')
-            ->assertSee('Suggestions');
+        Livewire::test(ListLocationContentIdeas::class)->assertOk();
     }
 
     public function test_direct_urls_still_work(): void
