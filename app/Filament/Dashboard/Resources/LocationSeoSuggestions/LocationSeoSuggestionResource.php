@@ -7,6 +7,7 @@ use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\Pages\ListLocationSeoSuggestions;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationSeoSuggestion;
+use App\Services\Greplio\BundleGooglePostPublisher;
 use App\Services\Greplio\LocationSeoSuggestionQueueService;
 use App\Services\Greplio\LocationSeoSuggestions\ProfileFieldNormalizer;
 use App\Services\Greplio\LocationSeoSuggestionService;
@@ -20,8 +21,11 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -79,6 +83,12 @@ class LocationSeoSuggestionResource extends Resource
                     ->badge()
                     ->color(fn (string $state): string => self::statusColor($state))
                     ->sortable(),
+                TextColumn::make('publish_status')
+                    ->label(__('Publish'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => $state ? __(str($state)->replace('_', ' ')->headline()->toString()) : __('—'))
+                    ->color(fn (?string $state): string => self::publishStatusColor($state))
+                    ->toggleable(),
                 TextColumn::make('generated_at')
                     ->label(__('Generated'))
                     ->dateTime(config('app.datetime_format'))
@@ -376,6 +386,75 @@ class LocationSeoSuggestionResource extends Resource
     {
         return [
             self::detailsAction(),
+            Action::make('prepareGooglePost')
+                ->label(__('Prepare Google post'))
+                ->icon('heroicon-o-paper-airplane')
+                ->color('success')
+                ->visible(fn (LocationSeoSuggestion $record): bool => self::isPostTypeSuggestion($record))
+                ->schema([
+                    Textarea::make('post_text')
+                        ->label(__('Post copy'))
+                        ->required()
+                        ->maxLength(1500)
+                        ->rows(6),
+                    TextInput::make('post_image_url')
+                        ->label(__('Image URL'))
+                        ->url()
+                        ->helperText(__('Select the exact image to publish. Greplio never auto-generates or publishes without review.')),
+                    TextInput::make('post_image_alt')
+                        ->label(__('Image alt text'))
+                        ->maxLength(255),
+                    Placeholder::make('image_preview')
+                        ->label(__('Image preview'))
+                        ->content(fn (Get $get): ?HtmlString => filled($get('post_image_url'))
+                            ? new HtmlString('<img src="'.e((string) $get('post_image_url')).'" alt="'.e((string) ($get('post_image_alt') ?? '')).'" class="max-h-48 rounded-lg border border-gray-200 dark:border-gray-800" />')
+                            : null)
+                        ->columnSpanFull(),
+                ])
+                ->fillForm(fn (LocationSeoSuggestion $record): array => [
+                    'post_text' => $record->suggested_post_text ?? '',
+                    'post_image_url' => $record->post_image_url,
+                    'post_image_alt' => $record->post_image_alt,
+                ])
+                ->action(function (LocationSeoSuggestion $record, array $data): void {
+                    $record->update([
+                        'suggested_post_text' => $data['post_text'],
+                        'post_image_url' => $data['post_image_url'] ?? null,
+                        'post_image_alt' => $data['post_image_alt'] ?? null,
+                        'publish_status' => BundleGooglePostPublisher::STATUS_READY,
+                    ]);
+
+                    Notification::make()->title(__('Google post is ready for review.'))->success()->send();
+                }),
+            Action::make('publishGooglePost')
+                ->label(__('Publish to Google'))
+                ->icon('heroicon-o-paper-airplane')
+                ->color('success')
+                ->requiresConfirmation()
+                ->visible(fn (LocationSeoSuggestion $record): bool => self::isPostTypeSuggestion($record)
+                    && filled($record->post_image_url)
+                    && filled($record->suggested_post_text)
+                    && ! in_array($record->publish_status, [
+                        BundleGooglePostPublisher::STATUS_SUBMITTED,
+                        BundleGooglePostPublisher::STATUS_WAITING_FOR_GOOGLE,
+                        BundleGooglePostPublisher::STATUS_PUBLISHED,
+                    ], true))
+                ->action(function (LocationSeoSuggestion $record, BundleGooglePostPublisher $publisher): void {
+                    try {
+                        $publisher->publish($record);
+                        Notification::make()->title(__('Post submitted to Google publishing.'))->success()->send();
+                    } catch (\Throwable $exception) {
+                        Notification::make()->title(__('Could not publish post.'))->body($exception->getMessage())->danger()->send();
+                    }
+                }),
+            Action::make('reconcileGooglePost')
+                ->label(__('Check publication status'))
+                ->icon('heroicon-o-arrow-path')
+                ->visible(fn (LocationSeoSuggestion $record): bool => filled($record->provider_post_id))
+                ->action(function (LocationSeoSuggestion $record, BundleGooglePostPublisher $publisher): void {
+                    $publisher->reconcile($record);
+                    Notification::make()->title(__('Publication status updated.'))->success()->send();
+                }),
             Action::make('copyPostText')
                 ->label(__('Copy Google post'))
                 ->icon('heroicon-o-clipboard-document')
@@ -658,11 +737,38 @@ class LocationSeoSuggestionResource extends Resource
         };
     }
 
+    private static function publishStatusColor(?string $state): string
+    {
+        return match ($state) {
+            BundleGooglePostPublisher::STATUS_PUBLISHED => 'success',
+            BundleGooglePostPublisher::STATUS_SUBMITTED,
+            BundleGooglePostPublisher::STATUS_WAITING_FOR_GOOGLE => 'info',
+            BundleGooglePostPublisher::STATUS_READY => 'success',
+            BundleGooglePostPublisher::STATUS_REJECTED,
+            BundleGooglePostPublisher::STATUS_NEEDS_ATTENTION => 'danger',
+            BundleGooglePostPublisher::STATUS_FAILED_RETRYABLE => 'warning',
+            default => 'gray',
+        };
+    }
+
     private static function typeOptions(): array
     {
         return collect(['google_post', 'photo', 'article', 'offer', 'event', 'product_service', 'profile_optimization', 'review_driven_content', 'seasonal_content', 'local_event_content'])
             ->mapWithKeys(fn (string $type): array => [$type => str($type)->replace('_', ' ')->headline()->toString()])
             ->all();
+    }
+
+    private static function isPostTypeSuggestion(LocationSeoSuggestion $record): bool
+    {
+        return in_array($record->suggestion_type, [
+            'google_post',
+            'review_driven_content',
+            'seasonal_content',
+            'local_event_content',
+            'offer',
+            'event',
+            'product_service',
+        ], true);
     }
 
     private static function priorityOptions(): array

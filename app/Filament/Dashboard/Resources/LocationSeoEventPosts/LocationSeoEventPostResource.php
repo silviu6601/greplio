@@ -5,20 +5,26 @@ namespace App\Filament\Dashboard\Resources\LocationSeoEventPosts;
 use App\Filament\Dashboard\Resources\LocationSeoEventPosts\Pages\ListLocationSeoEventPosts;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationSeoEventOpportunity;
+use App\Models\LocationSeoSuggestion;
+use App\Services\Greplio\BundleGooglePostPublisher;
 use App\Services\Greplio\LocationSeoEventPostDraftService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -131,6 +137,30 @@ class LocationSeoEventPostResource extends Resource
                         LocationSeoEventPostDraftService::STATUS_NOT_SUITABLE, LocationSeoEventPostDraftService::STATUS_NOT_GENERATED => 'gray',
                         default => 'gray',
                     }),
+
+                TextColumn::make('publish_status')
+                    ->label(__('Publish'))
+                    ->badge()
+                    ->state(function (LocationSeoEventOpportunity $record): ?string {
+                        $draft = $record->eventPostDraft;
+                        if (! $draft || blank($draft->publish_status)) {
+                            return null;
+                        }
+
+                        return $draft->publish_status;
+                    })
+                    ->formatStateUsing(fn (?string $state): string => $state ? __(str($state)->replace('_', ' ')->headline()->toString()) : __('—'))
+                    ->color(fn (?string $state): string => match ($state) {
+                        BundleGooglePostPublisher::STATUS_PUBLISHED => 'success',
+                        BundleGooglePostPublisher::STATUS_SUBMITTED,
+                        BundleGooglePostPublisher::STATUS_WAITING_FOR_GOOGLE => 'info',
+                        BundleGooglePostPublisher::STATUS_READY => 'success',
+                        BundleGooglePostPublisher::STATUS_REJECTED,
+                        BundleGooglePostPublisher::STATUS_NEEDS_ATTENTION => 'danger',
+                        BundleGooglePostPublisher::STATUS_FAILED_RETRYABLE => 'warning',
+                        default => 'gray',
+                    })
+                    ->toggleable(),
             ])
             ->defaultSort('location.name', 'asc')
             ->filters([
@@ -212,6 +242,83 @@ class LocationSeoEventPostResource extends Resource
                         Notification::make()
                             ->title(__('Draft ready to copy'))
                             ->body(Str::limit($r->eventPostDraft?->suggested_post_text ?? '', 100))
+                            ->success()
+                            ->send();
+                    }),
+
+                Action::make('editPost')
+                    ->label(__('Edit post'))
+                    ->icon(Heroicon::OutlinedPencilSquare)
+                    ->visible(fn (LocationSeoEventOpportunity $r): bool => $r->eventPostDraft !== null)
+                    ->schema([
+                        Textarea::make('post_text')
+                            ->label(__('Post copy'))
+                            ->required()
+                            ->maxLength(1500)
+                            ->rows(6),
+                        TextInput::make('post_image_url')
+                            ->label(__('Image URL'))
+                            ->url()
+                            ->helperText(__('Use an image URL the customer selected. Greplio will not auto-generate or publish without review.')),
+                        TextInput::make('post_image_alt')
+                            ->label(__('Image alt text'))
+                            ->maxLength(255),
+                        Placeholder::make('image_preview')
+                            ->label(__('Image preview'))
+                            ->content(fn (Get $get): ?HtmlString => filled($get('post_image_url'))
+                                ? new HtmlString('<img src="'.e((string) $get('post_image_url')).'" alt="'.e((string) ($get('post_image_alt') ?? '')).'" class="max-h-48 rounded-lg border border-gray-200 dark:border-gray-800" />')
+                                : null)
+                            ->columnSpanFull(),
+                    ])
+                    ->fillForm(fn (LocationSeoEventOpportunity $r): array => [
+                        'post_text' => $r->eventPostDraft?->suggested_post_text ?? '',
+                        'post_image_url' => $r->eventPostDraft?->post_image_url,
+                        'post_image_alt' => $r->eventPostDraft?->post_image_alt,
+                    ])
+                    ->action(function (LocationSeoEventOpportunity $r, array $data): void {
+                        if ($r->eventPostDraft === null) {
+                            return;
+                        }
+
+                        $r->eventPostDraft->update([
+                            'suggested_post_text' => $data['post_text'],
+                            'post_image_url' => $data['post_image_url'] ?? null,
+                            'post_image_alt' => $data['post_image_alt'] ?? null,
+                            'publish_status' => BundleGooglePostPublisher::STATUS_READY,
+                        ]);
+
+                        Notification::make()->title(__('Post updated and ready for review.'))->success()->send();
+                    }),
+
+                Action::make('publishPost')
+                    ->label(__('Publish to Google'))
+                    ->icon(Heroicon::OutlinedPaperAirplane)
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->visible(fn (LocationSeoEventOpportunity $r): bool => $r->eventPostDraft !== null
+                        && ! in_array($r->eventPostDraft->publish_status, [
+                            BundleGooglePostPublisher::STATUS_SUBMITTED,
+                            BundleGooglePostPublisher::STATUS_WAITING_FOR_GOOGLE,
+                            BundleGooglePostPublisher::STATUS_PUBLISHED,
+                        ], true))
+                    ->action(function (LocationSeoEventOpportunity $r, BundleGooglePostPublisher $publisher): void {
+                        try {
+                            $publisher->publish($r->eventPostDraft);
+                            Notification::make()->title(__('Post submitted to Google publishing.'))->success()->send();
+                        } catch (\Throwable $exception) {
+                            Notification::make()->title(__('Could not publish post.'))->body($exception->getMessage())->danger()->send();
+                        }
+                    }),
+
+                Action::make('reconcilePost')
+                    ->label(__('Check publication status'))
+                    ->icon(Heroicon::OutlinedArrowPath)
+                    ->visible(fn (LocationSeoEventOpportunity $r): bool => filled($r->eventPostDraft?->provider_post_id))
+                    ->action(function (LocationSeoEventOpportunity $r, BundleGooglePostPublisher $publisher): void {
+                        $post = $publisher->reconcile($r->eventPostDraft);
+                        Notification::make()
+                            ->title(__('Publication status updated.'))
+                            ->body(__('Status: :status', ['status' => $post->publish_status]))
                             ->success()
                             ->send();
                     }),
