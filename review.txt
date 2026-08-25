@@ -616,3 +616,470 @@ LocationSeoEventPostDraftService, LocationSeoSuggestionService
 ORIGINAL IMPLEMENTATION REUSED: Event discovery/drafts, suggestion queue,
 Growth Plan guardrails, verified Bundle destination mapping
 TEST: tests/Feature/GoogleBusinessPostWorkflowTest.php
+================================================================
+GREPLIO EPIC — GOOGLE CONTENT STUDIO
+IDEAS & SOURCES → OPPORTUNITIES → GOOGLE POSTS
+================================================================
+
+TASK
+----
+Turn three implementation-named pages (Location Growth Plans, Location SEO
+Suggestions, Location SEO Event Posts) into a coherent customer workflow:
+Ideas & Sources -> Opportunities -> Google Posts, with AI text, AI image,
+customer upload, review/edit/preview, publish now or schedule through
+Bundle.social, and automatic reconciliation. Evolve the original product;
+do not redesign the rest of Greplio.
+
+HEAD BEFORE
+-----------
+4f1ec4bbdb2f5ecd2953dc745c563914bb2bab1e
+
+HEAD AFTER
+----------
+987c7efe0f2d8e34d3f46c6f925305cd937096cb (last code commit; docs/handoff commit follows)
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+WHY THE CUSTOMER MODEL CHANGED
+================================================================
+The old pages exposed implementation terminology (SEO, event fit, provider)
+and made customers operate a raw event discovery queue. The new model
+separates:
+
+- Ideas & Sources: customer-supplied knowledge (free-form business info,
+  photos, source URLs, active window).
+- Opportunities: Greplio-supplied intelligence (profile, photo, local,
+  seasonal, post opportunities) curated to the best few per location.
+- Google Posts: the final content/publishing workspace for every post
+  regardless of source (idea, local event, opportunity, manual).
+
+The valuable machinery (event discovery, fit classification, suggestion
+generation/queue, growth-plan guardrails, verified Bundle destination
+mapping) is preserved underneath.
+
+================================================================
+IDEAS & SOURCES
+================================================================
+NEW page over LocationContentIdea (tenant, location, content, source_url,
+priority, status, active window, created_by) with Spatie Media Library photos
+(JPEG/PNG/WebP, public disk). Customer states: Available / Use soon / Used /
+Expired / Archived. Primary action: Create Google post (opens the composer
+with the idea preselected; idea photos offered as the default image).
+
+The old Location Growth Plans page is retained as "Business Facts": approved
+services/products/offers/events, notes, active dates, starter ideas. These
+guardrails feed the AI text generator as approved grounding.
+
+================================================================
+OPPORTUNITIES
+================================================================
+The old Location SEO Suggestions resource becomes Opportunities:
+- Customer categories: Post idea / Profile improvement / Photo opportunity /
+  Local opportunity / Seasonal opportunity.
+- Default "Best opportunities" view: latest run + existing queue best-picks
+  (one best per bucket per location; raw discovery stays untouched).
+- Provider/OpenAI/DataForSEO badges removed from the ordinary table.
+- Verify-first suggestions show "Needs verification" with one reason and a
+  "Verify & create post" action for post-capable types.
+- event_post_draft rows are excluded here (they live in Google Posts).
+- Primary action for post types: Create Google post (opens composer with the
+  opportunity preselected). Profile/photo types keep review actions.
+
+================================================================
+GOOGLE POSTS
+================================================================
+NEW page over all post-type LocationSeoSuggestion records (event_post_draft,
+google_post, review_driven_content, seasonal_content, local_event_content,
+offer, event, product_service). The old Location SEO Event Posts URL stays
+reachable but is hidden from navigation.
+
+Table: image thumbnail, location, post preview, source (Your idea / Local
+opportunity / Greplio recommendation / ...), status badge (Draft / Ready to
+publish / Scheduled / Publishing / Published / Needs attention / Archived),
+date, actions (Review & edit, Publish to Google, Schedule post, Check status,
+Archive). Filters: Active / Drafts / Ready / Scheduled / Published /
+Needs attention / All. Top action: + Create Google post.
+
+Composer: location, source/why, post type (Update/Event/Offer), title, editable
+copy, AI Generate/Improve, image (upload / AI generate / stable idea-photo
+URL), preview, CTA (BOOK/ORDER/SHOP/LEARN_MORE/SIGN_UP/CALL + URL), event and
+offer fields when applicable, language, Publish now vs Schedule, confirmation.
+
+================================================================
+AI TEXT
+================================================================
+GooglePostTextGenerator (Responses API, existing OpenAI configuration):
+grounded only in the selected idea, approved business facts, location data,
+verified event facts, brand voice, and existing draft. No invented offers,
+prices, events, hours, medical claims, testimonials, or guarantees. Language
+defaults from location country (RO->ro, DE->de, FR->fr, IT->it, ES->es).
+
+================================================================
+AI IMAGE + CUSTOMER UPLOAD
+================================================================
+GooglePostImageGenerator posts to the existing OpenAI base URL
+/images/generations (same key), stores the b64 output durably on the public
+disk (google-posts/...), and returns path+URL. The customer reviews the
+stored image, can regenerate, upload instead (Spatie Media Library
+collection post_image, JPEG/PNG/WebP, 10 MB), or remove it. Idea-attached
+photos are offered automatically as a stable Greplio-hosted image URL.
+
+================================================================
+BUNDLE MEDIA + GBP PAYLOAD (AUTHORITATIVE)
+================================================================
+Authoritative Bundle.social schema confirmed from
+https://info.bundle.social/api-reference/platform-parameters,
+https://info.bundle.social/guides/building-scheduler,
+https://info.bundle.social/api-reference/client/upload/create-upload-from-url,
+and https://api.bundle.social/swagger-json (POST /api/v1/post/):
+
+- Media: upload first (multipart POST /api/v1/upload or POST
+  /api/v1/upload/from-url) -> uploadId stored in bundle_upload_id.
+- Post: teamId, title, postDate (UTC ISO), status DRAFT|SCHEDULED,
+  socialAccountTypes [GOOGLE_BUSINESS], data.GOOGLE_BUSINESS { text,
+  uploadIds[], topicType, languageCode, callToActionType, callToActionUrl,
+  eventTitle/eventStartDate/eventEndDate, offerCouponCode/
+  offerRedeemOnlineUrl/offerTermsConditions }.
+- The previously guessed "media" object was REMOVED.
+- A changed image fingerprint produces a NEW Bundle upload; old upload ids
+  are never reused.
+
+Destination safety unchanged: Location -> PRIMARY SocialWorkspace -> Bundle
+team -> connected Google account -> verified LocationSocialDestination.
+No fuzzy/name-only mapping.
+
+================================================================
+PUBLISH NOW / SCHEDULE / RECONCILIATION
+================================================================
+- Publish now: status DRAFT + postDate now. Schedule: status SCHEDULED +
+  future UTC postDate. Both require explicit confirmation; auto posting is OFF.
+- API acceptance -> submitted (now) or scheduled; NEVER published.
+- greplio:reconcile-google-posts scheduled every 5 minutes (without
+  overlapping) with bounded backoff (5 min, max 48 attempts). Manual Check
+  status remains secondary.
+- Provider statuses: POSTED -> published (published_at + provider_confirmed_at),
+  SCHEDULED -> scheduled, PROCESSING/RETRYING/REVIEW -> publishing,
+  ERROR -> needs attention (customer-safe reason), DRAFT/PENDING -> waiting.
+
+================================================================
+FILES CHANGED (THIS EPIC)
+================================================================
+- database/migrations/2026_08_25_100000_create_location_content_ideas_table.php
+- database/migrations/2026_08_25_100001_add_google_post_composer_fields_to_location_seo_suggestions_table.php
+- app/Models/LocationContentIdea.php
+- app/Models/LocationSeoSuggestion.php
+- app/Services/Greplio/GooglePostTextGenerator.php
+- app/Services/Greplio/GooglePostImageGenerator.php
+- app/Services/Greplio/BundleGooglePostPublisher.php
+- app/Services/Greplio/BundleSocial/BundleSocialPostClient.php
+- app/Console/Commands/GreplioReconcileGooglePostsCommand.php
+- app/Filament/Dashboard/Resources/LocationContentIdeas/ (new)
+- app/Filament/Dashboard/Resources/GooglePosts/ (new)
+- app/Filament/Dashboard/Resources/LocationSeoSuggestions/ (Opportunities)
+- app/Filament/Dashboard/Resources/LocationGrowthPlans/ (Business Facts labels)
+- app/Filament/Dashboard/Resources/LocationSeoEventPosts/ (legacy hidden)
+- routes/console.php (reconciliation schedule)
+- routes/web.php (safe review artifact routes)
+- tests/Feature/GoogleContentStudioIdeaTest.php
+- tests/Feature/GoogleContentStudioOpportunityTest.php
+- tests/Feature/GoogleContentStudioPostTest.php
+- tests/Feature/GoogleBusinessPostWorkflowTest.php (updated to authoritative schema)
+
+================================================================
+TESTS (THIS EPIC)
+================================================================
+New suites: GoogleContentStudioIdeaTest (7), GoogleContentStudioOpportunityTest
+(7), GoogleContentStudioPostTest (15). Updated GoogleBusinessPostWorkflowTest
+(7) to the authoritative uploadIds schema. Related gate green: 149 tests
+covering ideas, opportunities, posts, Bundle publishing/reconciliation,
+destination safety, suggestion/event generation, growth plan compatibility.
+All provider calls mocked; no real Google/Bundle writes.
+
+================================================================
+REAL EXTERNAL BLOCKERS (THIS EPIC)
+================================================================
+- A legitimate DEV Google Business Profile is required before any real
+  publication round-trip. No real write was performed.
+- Live OpenAI image generation requires the existing OpenAI account to have
+  image-generation model access; implementation is covered by mocked tests.
+
+================================================================
+SAMPLE DATA + ARTIFACTS
+================================================================
+- https://dev.greplio.com/review/google-content-samples-latest.txt
+- https://dev.greplio.com/review/google-content-studio-latest.txt
+
+================================================================
+NEXT
+================================================================
+Run one authorized DEV publication round-trip (with image) on a legitimate
+Google Business Profile and confirm live Google status reconciliation.
+
+================================================================
+PAGE IMPLEMENTATION CARDS (GOOGLE CONTENT STUDIO)
+================================================================
+
+--------------------------------------------------
+PAGE: Ideas & Sources
+--------------------------------------------------
+
+CUSTOMER LABEL: Ideas & Sources
+
+CURRENT URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-content-ideas
+
+CUSTOMER PURPOSE: Let the customer tell Greplio what is happening at the
+business (and what it may safely use) so Google content is grounded in real
+approved information instead of invented facts.
+
+ORIGINAL 51135b IMPLEMENTATION: Location Growth Plans — manual per-location
+guardrail records (approved services/products/offers/events, notes, active
+window) with starter ideas. No free-form ideas, no photos.
+
+BEFORE THIS EPIC: Same as original (label "Location Growth Plans").
+
+AFTER THIS EPIC: New resource over LocationContentIdea with free-form idea
+text, source URL, multiple photo upload (JPEG/PNG/WebP), priority, active
+window, confirmation checkbox, states Available/Use soon/Used/Expired/Archived,
+and a primary "Create Google post" action. The old Growth Plan guardrails
+remain as the "Business Facts" page.
+
+WHAT CUSTOMER SEES:
+Heading "Ideas & Sources"; subheading "Tell Greplio what is happening at your
+business and what it can safely use when preparing Google content." Table:
+Idea/Source, Location, Photos, Available until, Priority, Status, actions.
+Empty state: "No ideas yet" with guidance. Header action: "+ Add idea or source".
+
+WHAT CUSTOMER CAN DO: Add/edit/archive ideas, mark used, upload multiple
+photos, set availability, create a Google post from an idea (photos offered
+as the default image).
+
+AI TEXT: N/A here; idea content becomes grounding for the composer.
+AI IMAGE: N/A here.
+UPLOAD IMAGE: Multiple photos per idea via Spatie Media Library (public disk).
+
+AUTOMATION: Created-by stamping; tenant/location derivation on save.
+HUMAN ACTION: Add and maintain ideas; approve content for marketing.
+
+SOURCE OF TRUTH: location_content_ideas + media collection idea_photos.
+REUSED ORIGINAL: LocationScopedDashboardResource scoping, permission pattern,
+Growth Plan guardrail storage (relabeled Business Facts).
+NEW IMPLEMENTATION: LocationContentIdea model/resource/pages, media upload,
+states, Create Google post handoff.
+REMOVED / HIDDEN FROM CUSTOMER: "Location Growth Plans" terminology; plan
+guardrails moved to Business Facts.
+BUNDLE.SOCIAL: N/A.
+SAFETY: Tenant/location scoping; confirmation required on create; no external
+writes.
+MAIN FILES: app/Filament/Dashboard/Resources/LocationContentIdeas/*,
+app/Models/LocationContentIdea.php
+TESTS: GoogleContentStudioIdeaTest.
+INSPECTION URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-content-ideas
+SCREENSHOT: NONE (no authenticated browser tooling).
+
+--------------------------------------------------
+PAGE: Opportunities
+--------------------------------------------------
+
+CUSTOMER LABEL: Opportunities
+
+CURRENT URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-seo-suggestions
+
+CUSTOMER PURPOSE: Show the best useful content/profile/photo opportunities
+Greplio found, in plain language, with one obvious action each.
+
+ORIGINAL 51135b IMPLEMENTATION: Location SEO Suggestions — full AI/rule
+suggestion queue across many types with provider badges and raw type names.
+
+BEFORE THIS EPIC: Same as original plus the earlier Google post publish
+actions added in the previous task.
+
+AFTER THIS EPIC: Relabeled Opportunities with customer categories (Post idea /
+Profile improvement / Photo opportunity / Local opportunity / Seasonal
+opportunity), default "Best opportunities" view (latest run + queue best-picks
+per location), no provider/OpenAI/DataForSEO columns, verify-first
+"Needs verification" with one reason, and primary actions per type
+(Create Google post / Review improvement / Add & review photos).
+
+WHAT CUSTOMER SEES:
+Heading "Opportunities"; subheading "Useful content and profile improvements
+Greplio found for your locations." Columns: Location, Opportunity, Priority,
+Type (customer category), Recommended action, Why now, Status, Publish.
+Filters: View (Best opportunities/All), Location, Latest run, Best next
+actions, Priority, Status, Type, Active only, Needs verification, Generated
+from/until, Generated By.
+
+WHAT CUSTOMER CAN DO: Create a Google post from post-type opportunities
+(preselected source), verify & create from needs-verification opportunities,
+review profile improvements, review photo opportunities, dismiss/plan/
+complete/regenerate, bulk actions, CSV export.
+
+AI TEXT: AI generation exists in the queue service; the composer generates
+post copy from the selected opportunity.
+AI IMAGE: N/A here.
+UPLOAD IMAGE: N/A here.
+
+AUTOMATION: Suggestion generation and queue curation (existing services).
+HUMAN ACTION: Choose which opportunity to act on; verify local/seasonal facts.
+
+SOURCE OF TRUTH: LocationSeoSuggestion rows (excluding event_post_draft).
+REUSED ORIGINAL: Queue service, generation, actions, filters, export.
+NEW IMPLEMENTATION: Customer categories, Best view default, Create Google post
+handoff, no-provider table, needs-verification support.
+REMOVED / HIDDEN FROM CUSTOMER: Provider badges, raw suggestion_type names,
+event_post_draft rows.
+BUNDLE.SOCIAL: N/A directly (publishing happens in Google Posts).
+SAFETY: Tenant/location scoping; verify-first remains guarded.
+MAIN FILES: app/Filament/Dashboard/Resources/LocationSeoSuggestions/*
+TESTS: GoogleContentStudioOpportunityTest + LocationSeoSuggestionResourceTest.
+INSPECTION URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-seo-suggestions
+SCREENSHOT: NONE.
+
+--------------------------------------------------
+PAGE: Google Posts
+--------------------------------------------------
+
+CUSTOMER LABEL: Google Posts
+
+CURRENT URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+CUSTOMER PURPOSE: One workspace to draft, review, and publish Google Business
+Profile posts with AI text, AI or uploaded images, CTA, and scheduling.
+
+ORIGINAL 51135b IMPLEMENTATION: Location SEO Event Posts — customer view over
+raw LocationSeoEventOpportunity discovery rows with event_post_draft
+suggestion copy and fit statuses.
+
+BEFORE THIS EPIC: Same as original plus image/publish actions from the
+previous task (still event-opportunity-only).
+
+AFTER THIS EPIC: Resource over ALL post-type LocationSeoSuggestion records
+with image thumbnails, source labels, customer statuses, filters/tabs,
+"+ Create Google post", and a full composer (AI text, AI image, upload,
+preview, CTA, event/offer fields, publish now / schedule).
+
+WHAT CUSTOMER SEES:
+Heading "Google Posts"; subheading "Draft, review, and publish Google Business
+Profile posts with AI text, images, and scheduling. Greplio never posts
+automatically." Table: Image, Location, Post preview, Source, Status, Date,
+actions. Filters: Active/Drafts/Ready/Scheduled/Published/Needs attention/All,
+Location.
+
+WHAT CUSTOMER CAN DO: Create a post from an idea, opportunity, or scratch;
+generate/improve AI text; generate AI image; upload/replace/remove image;
+review preview; set CTA/event/offer fields; save draft; publish now or
+schedule with explicit confirmation; check status; archive.
+
+AI TEXT: GooglePostTextGenerator (grounded, editable, language-aware).
+AI IMAGE: GooglePostImageGenerator (durable storage, reviewed before publish).
+UPLOAD IMAGE: Spatie Media Library single-file post_image collection.
+
+AUTOMATION: Automatic reconciliation every 5 minutes (bounded backoff);
+ready-state computation on save.
+HUMAN ACTION: Review/edit content, select/approve image, confirm publish or
+schedule.
+
+SOURCE OF TRUTH: LocationSeoSuggestion post-type rows (copy, image, publish
+fields) + media collection post_image + Bundle upload/post ids.
+REUSED ORIGINAL: BundleSocialPostClient, LocationSocialDestinationResolver,
+BundleGoogleBusinessConnectionService, event_post_draft storage.
+NEW IMPLEMENTATION: GooglePostResource/pages, composer, AI services,
+BundleGooglePostPublisher (authoritative schema), media upload, reconciliation
+command.
+REMOVED / HIDDEN FROM CUSTOMER: Raw event discovery queue, provider post id,
+raw provider states, technical source names.
+BUNDLE.SOCIAL: Media upload -> uploadId -> data.GOOGLE_BUSINESS.uploadIds;
+status DRAFT|SCHEDULED; postDate UTC; verified destination required.
+SAFETY: Tenant/location scoping; explicit confirmation; no duplicate submit;
+no auto publish; no secrets rendered; cross-tenant blocked.
+MAIN FILES: app/Filament/Dashboard/Resources/GooglePosts/*,
+app/Services/Greplio/BundleGooglePostPublisher.php,
+app/Services/Greplio/GooglePostTextGenerator.php,
+app/Services/Greplio/GooglePostImageGenerator.php
+TESTS: GoogleContentStudioPostTest + GoogleBusinessPostWorkflowTest.
+INSPECTION URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+SCREENSHOT: NONE.
+
+--------------------------------------------------
+PAGE: Business Facts (relabeled Location Growth Plans)
+--------------------------------------------------
+
+CUSTOMER LABEL: Business Facts
+
+CURRENT URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-growth-plans
+
+CUSTOMER PURPOSE: Structured approved services/products/offers/events per
+location that Greplio may reference when preparing Google content.
+
+ORIGINAL 51135b IMPLEMENTATION: Location Growth Plans manual guardrails.
+BEFORE THIS EPIC: Same as original.
+AFTER THIS EPIC: Relabeled Business Facts with customer wording; behavior
+unchanged.
+WHAT CUSTOMER SEES: Location, Services/Products/Offers/Events counts, Status
+(Empty/Needs details/Ready/Expired), Active window; create/edit forms with
+guardrail tags, notes, starter ideas.
+WHAT CUSTOMER CAN DO: Add/edit/delete business facts per location.
+AI TEXT: Used as grounding by GooglePostTextGenerator.
+AI IMAGE: N/A. UPLOAD IMAGE: N/A.
+AUTOMATION: Status derivation; tenant/location scoping.
+HUMAN ACTION: Maintain approved facts.
+SOURCE OF TRUTH: LocationGrowthPlan rows.
+REUSED ORIGINAL: Entire resource.
+NEW IMPLEMENTATION: Labels/wording only.
+REMOVED / HIDDEN FROM CUSTOMER: "Growth Plan" terminology.
+BUNDLE.SOCIAL: N/A. SAFETY: Tenant/location scoping.
+MAIN FILES: app/Filament/Dashboard/Resources/LocationGrowthPlans/*
+TESTS: LocationGrowthPlanResourceTest (labels updated).
+INSPECTION URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-growth-plans
+SCREENSHOT: NONE.
+
+================================================================
+GOOGLE PROFILE POST PUBLISHING (END TO END, THIS EPIC)
+================================================================
+
+Ideas & Sources / Opportunities / raw local event discovery
+-> LocationSeoSuggestion post-type record (post_source provenance retained)
+-> Google Posts composer: final copy + image (upload/AI/idea photo) + CTA +
+   post type + language
+-> Ready to publish (draft when incomplete)
+-> customer Review/Edit + preview
+-> Publish to Google or Schedule post (explicit confirmation)
+-> exact verified Bundle destination (Location -> PRIMARY SocialWorkspace ->
+   Bundle team -> Google account -> verified LocationSocialDestination)
+-> Bundle media upload (uploadId) then POST /api/v1/post (uploadIds,
+   topicType, languageCode, CTA, event/offer fields, status DRAFT|SCHEDULED,
+   postDate UTC)
+-> submitted / scheduled (NEVER published on API acceptance)
+-> automatic reconciliation (every 5 min, bounded backoff) -> Bundle getPost
+-> POSTED -> published (published_at + provider_confirmed_at)
+   or SCHEDULED / PUBLISHING / NEEDS ATTENTION
+
+Only provider-confirmed publication counts as published in any future
+Results reporting.
+
+================================================================
+CAPABILITY INDEX ENTRY (GOOGLE CONTENT STUDIO)
+================================================================
+
+CAPABILITY: Google Content Studio (Ideas & Sources -> Opportunities -> Google Posts)
+CUSTOMER ENTRY PAGE: Growth Assets navigation
+CUSTOMER URL: see PAGE CARDS above
+WORKFLOW: Idea/Opportunity -> Composer -> AI text/image or upload -> Preview ->
+Ready -> Publish/Schedule via Bundle -> Reconcile -> Published / Needs attention
+UNDERLYING CURRENT IMPLEMENTATION: GooglePostResource, LocationContentIdea,
+BundleGooglePostPublisher, GooglePostTextGenerator, GooglePostImageGenerator,
+BundleSocialPostClient, LocationSocialDestinationResolver,
+GreplioReconcileGooglePostsCommand
+ORIGINAL IMPLEMENTATION REUSED: event discovery/drafts, suggestion queue,
+growth-plan guardrails, verified Bundle destination mapping
+TEST: GoogleContentStudio*Test + GoogleBusinessPostWorkflowTest
+
+================================================================
+PREVIOUS TASK (GOOGLE PROFILE GROWTH WORKFLOW) — KEPT BELOW
+================================================================
+
+The section below documents the previous task (Event Posts + SEO Suggestions +
+Growth Plans publishing foundation). It remains valid history; the Google
+Content Studio epic above is the current product state.
