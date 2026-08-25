@@ -7,11 +7,26 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-class LocationSeoSuggestion extends Model
+class LocationSeoSuggestion extends Model implements HasMedia
 {
     /** @use HasFactory<LocationSeoSuggestionFactory> */
     use HasFactory;
+    use InteractsWithMedia;
+
+    public const POST_TYPES = [
+        'event_post_draft',
+        'google_post',
+        'review_driven_content',
+        'seasonal_content',
+        'local_event_content',
+        'offer',
+        'event',
+        'product_service',
+    ];
 
     protected $fillable = [
         'tenant_id',
@@ -31,6 +46,24 @@ class LocationSeoSuggestion extends Model
         'post_image_url',
         'post_image_path',
         'post_image_alt',
+        'post_source',
+        'post_source_record_id',
+        'post_type',
+        'cta_type',
+        'cta_url',
+        'event_title',
+        'event_start_date',
+        'event_end_date',
+        'offer_coupon_code',
+        'offer_redeem_online_url',
+        'offer_terms_conditions',
+        'language_code',
+        'scheduled_for',
+        'bundle_upload_id',
+        'bundle_media_url',
+        'generated_image_path',
+        'reconcile_attempts',
+        'next_reconcile_at',
         'publish_status',
         'provider_post_id',
         'publish_attempted_at',
@@ -87,6 +120,10 @@ class LocationSeoSuggestion extends Model
             'publish_attempted_at' => 'datetime',
             'provider_confirmed_at' => 'datetime',
             'published_at' => 'datetime',
+            'event_start_date' => 'date',
+            'event_end_date' => 'date',
+            'scheduled_for' => 'datetime',
+            'next_reconcile_at' => 'datetime',
             'metadata' => 'array',
             'content_quality_flags' => 'array',
         ];
@@ -124,6 +161,47 @@ class LocationSeoSuggestion extends Model
     public function completedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'completed_by');
+    }
+
+    public function sourceIdea(): BelongsTo
+    {
+        return $this->belongsTo(LocationContentIdea::class, 'post_source_record_id');
+    }
+
+    public function isGooglePost(): bool
+    {
+        return in_array($this->suggestion_type, self::POST_TYPES, true);
+    }
+
+    public function customerSourceLabel(): string
+    {
+        return match ($this->post_source) {
+            'idea_source' => 'Your idea',
+            'local_event' => 'Local opportunity',
+            'seasonal' => 'Seasonal opportunity',
+            'profile_opportunity' => 'Greplio recommendation',
+            'review_driven' => 'Review insight',
+            'offer' => 'Offer',
+            'event' => 'Event',
+            'product_service' => 'Product or service',
+            default => $this->suggestion_type === 'event_post_draft' ? 'Local opportunity' : 'Greplio recommendation',
+        };
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('post_image')
+            ->singleFile()
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp'])
+            ->useDisk('public');
+    }
+
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this->addMediaConversion('thumb')
+            ->width(320)
+            ->height(320)
+            ->nonQueued();
     }
 
     public function events(): HasMany
