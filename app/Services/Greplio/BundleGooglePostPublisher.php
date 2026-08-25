@@ -13,6 +13,7 @@ use App\Services\Greplio\BundleSocial\SocialRoutingException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * Production-ready Google Business Profile post publisher.
@@ -29,6 +30,12 @@ use InvalidArgumentException;
  * The authoritative GOOGLE_BUSINESS post payload uses uploadIds (media upload
  * ids), topicType, languageCode, callToActionType/Url, and optional
  * event/offer fields. No guessed media objects are sent.
+ *
+ * Publish-now follows the official bundle.social client contract
+ * (https://info.bundle.social/api-reference/cli): posts:create sends status
+ * "SCHEDULED" with postDate = now (UTC ISO); only an explicit --draft sends
+ * status "DRAFT". Scheduling sends status "SCHEDULED" with a future UTC
+ * postDate. Bundle accepts postDate in UTC only.
  *
  * PREPARE -> REVIEW -> PUBLISH -> CONFIRM is the supported flow. This class
  * never auto-publishes: the caller must explicitly invoke publish() after the
@@ -103,6 +110,21 @@ class BundleGooglePostPublisher
             return ['ok' => false, 'reason' => 'An offer post requires a coupon code or redeem URL.'];
         }
 
+        if (filled($post->cta_type) && blank($post->cta_url)) {
+            return ['ok' => false, 'reason' => 'A call to action requires a URL.'];
+        }
+
+        if ($post->publish_status === self::STATUS_SCHEDULED
+            && $post->scheduled_for !== null
+            && ! $post->scheduled_for->isFuture()) {
+            return ['ok' => false, 'reason' => 'Choose a future date and time to schedule this post.'];
+        }
+
+        $imageFileSize = $this->localMediaFileSize($post);
+        if ($imageFileSize !== null && $imageFileSize > 5 * 1024 * 1024) {
+            return ['ok' => false, 'reason' => 'Google Business Profile images must be 5 MB or smaller.'];
+        }
+
         $connection = $this->connectionService->forLocation($post->location);
 
         if (! $connection['connected']) {
@@ -121,6 +143,10 @@ class BundleGooglePostPublisher
 
         if (! $assertion['ok']) {
             throw new InvalidArgumentException((string) $assertion['reason']);
+        }
+
+        if ($mode === 'schedule' && ($post->scheduled_for === null || ! $post->scheduled_for->isFuture())) {
+            throw new InvalidArgumentException('Choose a future date and time to schedule this post.');
         }
 
         try {
@@ -173,6 +199,37 @@ class BundleGooglePostPublisher
         return $post->refresh();
     }
 
+    /**
+     * Customer-safe failure message. Provider payloads/raw errors are never
+     * shown to ordinary customers; this maps failures to actionable copy.
+     */
+    public static function customerFacingReason(Throwable $exception): string
+    {
+        $message = $exception->getMessage();
+
+        if (str_contains($message, 'destination')) {
+            return 'Google publishing needs connection or verification for this location.';
+        }
+
+        if (str_contains($message, 'image')) {
+            return 'The image could not be uploaded. Try again or replace the image.';
+        }
+
+        if (str_contains($message, 'schedule')) {
+            return 'Fix the schedule and try again.';
+        }
+
+        if (str_contains($message, 'already submitted')) {
+            return 'This post is already submitted, scheduled, or published.';
+        }
+
+        if (str_contains($message, 'without a post id')) {
+            return 'Google publishing is still processing this post. Check back in a few minutes.';
+        }
+
+        return 'Google could not accept this post right now. Review the post and try again.';
+    }
+
     public function reconcile(LocationSeoSuggestion $post): LocationSeoSuggestion
     {
         if (blank($post->provider_post_id)) {
@@ -196,6 +253,10 @@ class BundleGooglePostPublisher
 
         $status = (string) ($provider['status'] ?? $provider['state'] ?? 'UNKNOWN');
         $mapped = $this->mapProviderStatus($status);
+
+        if ($mapped === self::STATUS_SCHEDULED && ($post->scheduled_for === null || ! $post->scheduled_for->isFuture())) {
+            $mapped = self::STATUS_PUBLISHING;
+        }
 
         $terminal = in_array($mapped, [self::STATUS_PUBLISHED, self::STATUS_NEEDS_ATTENTION, self::STATUS_REJECTED], true);
 
@@ -284,7 +345,7 @@ class BundleGooglePostPublisher
         }
 
         if ($post->post_type === 'event') {
-            $googleData['eventTitle'] = (string) ($post->event_title ?: $post->title);
+            $googleData['eventTitle'] = Str::limit((string) ($post->event_title ?: $post->title), 58);
             if ($post->event_start_date !== null) {
                 $googleData['eventStartDate'] = $post->event_start_date->toIso8601String();
             }
@@ -295,13 +356,13 @@ class BundleGooglePostPublisher
 
         if ($post->post_type === 'offer') {
             if (filled($post->offer_coupon_code)) {
-                $googleData['offerCouponCode'] = $post->offer_coupon_code;
+                $googleData['offerCouponCode'] = Str::limit((string) $post->offer_coupon_code, 58);
             }
             if (filled($post->offer_redeem_online_url)) {
                 $googleData['offerRedeemOnlineUrl'] = $post->offer_redeem_online_url;
             }
             if (filled($post->offer_terms_conditions)) {
-                $googleData['offerTermsConditions'] = $post->offer_terms_conditions;
+                $googleData['offerTermsConditions'] = Str::limit((string) $post->offer_terms_conditions, 1500);
             }
         }
 
@@ -313,7 +374,7 @@ class BundleGooglePostPublisher
             'postDate' => $isScheduled
                 ? $post->scheduled_for->utc()->toIso8601String()
                 : now()->utc()->toIso8601String(),
-            'status' => $isScheduled ? 'SCHEDULED' : 'DRAFT',
+            'status' => 'SCHEDULED',
             'socialAccountTypes' => [SocialPlatform::GOOGLE_BUSINESS],
             'data' => [
                 SocialPlatform::GOOGLE_BUSINESS => $googleData,
@@ -359,6 +420,19 @@ class BundleGooglePostPublisher
         return null;
     }
 
+    private function localMediaFileSize(LocationSeoSuggestion $post): ?int
+    {
+        $path = $this->localMediaAbsolutePath($post);
+
+        if ($path === null) {
+            return null;
+        }
+
+        $size = filesize($path);
+
+        return $size === false ? null : $size;
+    }
+
     private function currentImageFingerprint(LocationSeoSuggestion $post): string
     {
         $media = $post->getMedia('post_image')->first();
@@ -379,7 +453,7 @@ class BundleGooglePostPublisher
             && $post->bundle_media_url === $this->currentImageFingerprint($post);
     }
 
-    private function defaultLanguage(LocationSeoSuggestion $post): string
+    public function defaultLanguage(LocationSeoSuggestion $post): string
     {
         $country = strtoupper((string) ($post->location?->country));
 
@@ -392,5 +466,4 @@ class BundleGooglePostPublisher
             default => 'en',
         };
     }
-
 }

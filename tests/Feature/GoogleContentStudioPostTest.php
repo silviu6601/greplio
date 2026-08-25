@@ -207,7 +207,8 @@ class GoogleContentStudioPostTest extends FeatureTest
                 && ($gbp['topicType'] ?? null) === 'STANDARD'
                 && ($gbp['languageCode'] ?? null) === 'en'
                 && ($gbp['text'] ?? '') === 'Local event post text.'
-                && ($payload['status'] ?? null) === 'DRAFT';
+                && ($payload['status'] ?? null) === 'SCHEDULED'
+                && isset($payload['postDate']);
         });
     }
 

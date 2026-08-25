@@ -3,6 +3,7 @@
 namespace App\Services\Greplio;
 
 use App\Models\BrandVoiceSetting;
+use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\LocationContentIdea;
 use App\Models\LocationGrowthPlan;
@@ -76,12 +77,24 @@ class GooglePostTextGenerator
             ? LocationGrowthPlan::query()->where('location_id', $location->id)->first()
             : null;
 
+        $snapshot = $location
+            ? BusinessProfileSnapshot::query()
+                ->where('tenant_id', $location->tenant_id)
+                ->where('location_id', $location->id)
+                ->latest('synced_at')
+                ->first()
+            : null;
+
         $brandVoice = $post->tenant_id
             ? BrandVoiceSetting::query()->where('tenant_id', $post->tenant_id)->first()
             : null;
 
         $idea = $post->post_source === 'idea_source' && $post->post_source_record_id
             ? LocationContentIdea::query()->find($post->post_source_record_id)
+            : null;
+
+        $sourceSuggestion = $post->post_source_record_id && ! $idea
+            ? LocationSeoSuggestion::query()->find($post->post_source_record_id)
             : null;
 
         return [
@@ -100,9 +113,29 @@ class GooglePostTextGenerator
                 'address' => $location->formatted_address,
                 'website' => $location->website_url,
             ] : [],
+            'business_type' => $snapshot?->primary_category
+                ?: ($snapshot?->additional_categories[0] ?? null),
+            'business_profile' => $snapshot ? [
+                'business_name' => $snapshot->business_name,
+                'primary_category' => $snapshot->primary_category,
+                'additional_categories' => $snapshot->additional_categories,
+                'description' => $snapshot->description,
+                'work_hours' => $snapshot->work_hours,
+                'rating' => $snapshot->rating,
+                'review_count' => $snapshot->review_count,
+            ] : [],
             'customer_idea' => $idea ? [
                 'content' => $idea->content,
                 'source_url' => $idea->source_url,
+            ] : null,
+            'greplio_suggestion' => $sourceSuggestion ? [
+                'title' => $sourceSuggestion->title,
+                'summary' => $sourceSuggestion->summary,
+                'recommendation' => $sourceSuggestion->suggested_post_text,
+                'reason' => $sourceSuggestion->reason,
+                'evidence' => $sourceSuggestion->evidence,
+                'needs_verification' => $sourceSuggestion->status === 'needs_verification',
+                'verify_before_publishing' => $sourceSuggestion->metadata['verify_before_publishing'] ?? null,
             ] : null,
             'approved_business_facts' => $growthPlan ? [
                 'services' => $growthPlan->planned_services ?? [],
@@ -111,6 +144,12 @@ class GooglePostTextGenerator
                 'events' => $growthPlan->planned_events ?? [],
                 'notes' => $growthPlan->notes,
             ] : [],
+            'review_evidence' => $post->post_source === 'review_driven' || $post->suggestion_type === 'review_driven_content'
+                ? [
+                    'reason' => $post->reason,
+                    'evidence' => $post->evidence,
+                ]
+                : null,
             'verified_source' => [
                 'title' => $post->source_event_title,
                 'date' => $post->source_event_date?->toDateString(),
@@ -128,9 +167,12 @@ business. Return ONLY JSON matching the schema.
 
 Rules:
 - Ground every statement in the supplied context: customer idea, approved
-  business facts, verified event facts, profile data, and brand voice.
+  business facts, Greplio suggestion context, review evidence, verified event
+  facts, official profile data, business type, and brand voice.
 - Do NOT invent services, offers, prices, events, hours, medical claims,
   testimonials, guarantees, or urgency.
+- Do NOT quote or paraphrase individual reviews as testimonials; review
+  evidence may only be used as general, anonymized context.
 - If a fact is uncertain, omit it or ask the reader to check.
 - Do NOT use generic filler like "Looking for something to do nearby?" when
   real context exists. Write something specific to this business.
@@ -195,6 +237,7 @@ PROMPT;
                 if ($attempt >= $attempts) {
                     throw new RuntimeException('openai_network_error');
                 }
+
                 continue;
             }
 

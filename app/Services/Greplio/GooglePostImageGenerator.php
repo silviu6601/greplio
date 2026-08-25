@@ -2,10 +2,10 @@
 
 namespace App\Services\Greplio;
 
+use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\LocationContentIdea;
 use App\Models\LocationSeoSuggestion;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -80,8 +80,20 @@ class GooglePostImageGenerator
 
         $subject = $location?->name ?: 'the local business';
         $city = $location?->city;
+        $snapshot = $location
+            ? BusinessProfileSnapshot::query()
+                ->where('tenant_id', $location->tenant_id)
+                ->where('location_id', $location->id)
+                ->latest('synced_at')
+                ->first()
+            : null;
+        $businessType = $snapshot?->primary_category
+            ?: ($snapshot?->additional_categories[0] ?? null);
 
         $prompt = "Professional, natural, commercially usable marketing visual for a Google Business Profile post for {$subject}";
+        if (filled($businessType)) {
+            $prompt .= " ({$businessType})";
+        }
         if (filled($city)) {
             $prompt .= " in {$city}";
         }

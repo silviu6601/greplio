@@ -186,6 +186,38 @@ Route::get('/review/google-content-step2-5-latest.txt', function () {
     ]);
 });
 
+Route::get('/review/google-posts-step3-latest.txt', function () {
+    $path = storage_path('app/greplio/review/google-posts-step3-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Google posts step-3 artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
+Route::get('/review/google-post-bundle-sample-latest.txt', function () {
+    $path = storage_path('app/greplio/review/google-post-bundle-sample-latest.txt');
+    if (! file_exists($path)) {
+        return response('No sanitized Google post Bundle sample available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
 Route::get('/review-requests/opt-out/{token}', ReviewRequestOptOutController::class)
     ->name('review-requests.opt-out');
 

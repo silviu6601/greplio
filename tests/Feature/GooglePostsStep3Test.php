@@ -1,0 +1,1142 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Constants\LocationSocialDestinationStatus;
+use App\Constants\SocialConnectionStatus;
+use App\Constants\SocialPlatform;
+use App\Constants\SocialProvider;
+use App\Constants\SocialWorkspaceRole;
+use App\Constants\SocialWorkspaceStatus;
+use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
+use App\Filament\Dashboard\Resources\GooglePosts\Pages\CreateGooglePost;
+use App\Filament\Dashboard\Resources\GooglePosts\Pages\ListGooglePosts;
+use App\Filament\Dashboard\Resources\LocationContentIdeas\LocationContentIdeaResource;
+use App\Filament\Dashboard\Resources\LocationContentIdeas\Pages\ListLocationContentIdeas;
+use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
+use App\Filament\Dashboard\Resources\LocationSeoSuggestions\Pages\ListLocationSeoSuggestions;
+use App\Models\BrandVoiceSetting;
+use App\Models\BusinessProfileSnapshot;
+use App\Models\ExternalLocationIdentity;
+use App\Models\Location;
+use App\Models\LocationContentIdea;
+use App\Models\LocationGrowthPlan;
+use App\Models\LocationSeoSuggestion;
+use App\Models\LocationSocialDestination;
+use App\Models\SocialConnection;
+use App\Models\SocialDestination;
+use App\Models\SocialWorkspace;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\Greplio\BundleGooglePostPublisher;
+use App\Services\Greplio\GooglePostImageGenerator;
+use App\Services\Greplio\GooglePostTextGenerator;
+use Filament\Facades\Filament;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\FileUnacceptableForCollection;
+
+class GooglePostsStep3Test extends FeatureTest
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('services.bundle_social.enabled', true);
+        config()->set('services.bundle_social.base_url', 'https://api.bundle.social.test');
+        config()->set('services.bundle_social.api_key', 'test-key');
+        config()->set('greplio.auto_setup_sync_enabled', false);
+        config()->set('services.greplio.openai_base_url', 'https://openai.test/v1');
+        config()->set('services.greplio.openai_api_key', 'test-key');
+        config()->set('services.greplio.google_post_text_model', 'gpt-test');
+        config()->set('services.greplio.google_post_image_model', 'gpt-image-test');
+        config()->set('services.greplio.google_post_image_size', '1024x1024');
+    }
+
+    // ── MANUAL ─────────────────────────────────────────────
+
+    public function test_manual_post_from_scratch_with_location_selection(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'title' => 'Sunday brunch',
+                'suggested_post_text' => 'Sunday brunch every Sunday from 10:00.',
+                'post_image_url' => 'https://example.test/brunch.jpg',
+                'language_code' => 'en',
+                'confirmation' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $post = LocationSeoSuggestion::query()->latest('id')->first();
+        $this->assertNotNull($post);
+        $this->assertSame($location->id, $post->location_id);
+        $this->assertSame('manual', $post->post_source);
+        $this->assertSame('Sunday brunch every Sunday from 10:00.', $post->suggested_post_text);
+        $this->assertSame(BundleGooglePostPublisher::STATUS_READY, $post->publish_status);
+    }
+
+    public function test_composer_publish_now_sends_to_bundle_after_create(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->verifiedBinding($location);
+        $this->fakeBundle();
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'title' => 'Brunch',
+                'suggested_post_text' => 'Brunch is served every Sunday.',
+                'post_image_url' => 'https://example.test/brunch.jpg',
+                'language_code' => 'en',
+                'publish_mode' => 'publish_now',
+                'confirmation' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $post = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->latest('id')
+            ->first();
+        $this->assertSame('submitted', $post->publish_status);
+        $this->assertSame('post_123', $post->provider_post_id);
+        $this->assertNull($post->published_at);
+    }
+
+    public function test_composer_schedule_sends_to_bundle_after_create_in_location_timezone(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'timezone' => 'Europe/Bucharest',
+        ]);
+        $this->verifiedBinding($location);
+        $this->fakeBundle(postId: 'post_456', postStatus: 'SCHEDULED');
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'title' => 'Brunch',
+                'suggested_post_text' => 'Brunch is served every Sunday.',
+                'post_image_url' => 'https://example.test/brunch.jpg',
+                'language_code' => 'ro',
+                'publish_mode' => 'schedule',
+                'scheduled_for' => '2026-12-01 10:00',
+                'confirmation' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $post = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->latest('id')
+            ->first();
+        $this->assertSame('scheduled', $post->publish_status);
+        $this->assertSame('2026-12-01 08:00:00', $post->scheduled_for->utc()->format('Y-m-d H:i:s'));
+
+        Http::assertSent(function ($request): bool {
+            if (! str_contains($request->url(), 'api.bundle.social.test/api/v1/post')) {
+                return false;
+            }
+
+            $payload = $request->data();
+
+            return ($payload['status'] ?? null) === 'SCHEDULED'
+                && ($payload['postDate'] ?? null) === '2026-12-01T08:00:00+00:00';
+        });
+    }
+
+    public function test_ai_text_can_be_edited_manually_after_generation(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location);
+
+        Http::fake([
+            'openai.test/v1/responses' => Http::response([
+                'output' => [[
+                    'content' => [[
+                        'type' => 'output_text',
+                        'text' => json_encode([
+                            'post_text' => 'AI draft copy for the post.',
+                            'cta_type' => null,
+                            'language_code' => 'en',
+                        ]),
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        $result = app(GooglePostTextGenerator::class)->generate($post);
+        $post->update(['suggested_post_text' => $result['post_text']]);
+
+        $this->assertSame('AI draft copy for the post.', $post->fresh()->suggested_post_text);
+
+        $post->update(['suggested_post_text' => 'Customer edited final copy.']);
+
+        $this->assertSame('Customer edited final copy.', $post->fresh()->suggested_post_text);
+    }
+
+    // ── SOURCE: IDEA ───────────────────────────────────────
+
+    public function test_create_from_idea_preselects_location_and_provenance(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $idea = LocationContentIdea::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'content' => 'Sunday brunch starts September 6.',
+        ]);
+
+        request()->query->set('idea_id', (string) $idea->id);
+
+        $requestedLocation = new \ReflectionMethod(GooglePostResource::class, 'requestedLocationId');
+        $requestedLocation->setAccessible(true);
+        $this->assertSame($location->id, $requestedLocation->invoke(null));
+
+        $requestedKind = new \ReflectionMethod(GooglePostResource::class, 'requestedSourceKind');
+        $requestedKind->setAccessible(true);
+        $this->assertSame('idea_source', $requestedKind->invoke(null));
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'source_kind' => 'idea_source',
+                'source_idea_id' => $idea->id,
+                'post_type' => 'update',
+                'suggested_post_text' => 'Sunday brunch is here.',
+                'language_code' => 'en',
+                'confirmation' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $post = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->latest('id')
+            ->first();
+        $this->assertNotNull($post);
+        $this->assertSame($location->id, $post->location_id);
+        $this->assertSame('idea_source', $post->post_source);
+        $this->assertSame($idea->id, $post->post_source_record_id);
+    }
+
+    public function test_idea_content_grounds_ai_text(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $idea = LocationContentIdea::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'content' => 'Live music every Friday from 19:00.',
+        ]);
+        $post = $this->makePost($location, [
+            'post_source' => 'idea_source',
+            'post_source_record_id' => $idea->id,
+        ]);
+
+        Http::fake([
+            'openai.test/v1/responses' => Http::response([
+                'output' => [[
+                    'content' => [[
+                        'type' => 'output_text',
+                        'text' => json_encode(['post_text' => 'Join us for live music on Fridays.']),
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        app(GooglePostTextGenerator::class)->generate($post);
+
+        Http::assertSent(fn ($request): bool => str_contains((string) $request->body(), 'Live music every Friday from 19:00.'));
+    }
+
+    public function test_idea_photos_are_offered_as_image_options(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        Storage::fake('public');
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $idea = LocationContentIdea::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+        ]);
+        $idea->addMedia(UploadedFile::fake()->image('food1.jpg'))->toMediaCollection('idea_photos');
+        $idea->addMedia(UploadedFile::fake()->image('food2.jpg'))->toMediaCollection('idea_photos');
+
+        request()->query->set('idea_id', (string) $idea->id);
+
+        $requestedPhoto = new \ReflectionMethod(GooglePostResource::class, 'requestedIdeaPhotoUrl');
+        $requestedPhoto->setAccessible(true);
+        $this->assertSame($idea->getFirstMediaUrl('idea_photos'), $requestedPhoto->invoke(null));
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'source_kind' => 'idea_source',
+                'source_idea_id' => $idea->id,
+            ])
+            ->assertSee('Photo 1')
+            ->assertSee('Photo 2');
+    }
+
+    // ── SOURCE: SUGGESTION ─────────────────────────────────
+
+    public function test_create_from_suggestion_preserves_location_and_context(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $source = LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'review_driven_content',
+            'title' => 'Repeat visitors love the patio',
+            'summary' => 'Recent reviews mention the patio.',
+            'suggested_post_text' => 'Enjoy our patio this season.',
+            'status' => 'needs_verification',
+            'metadata' => ['verify_before_publishing' => 'Confirm patio is open this season.'],
+        ]);
+
+        request()->query->set('suggestion_id', (string) $source->id);
+
+        $requestedLocation = new \ReflectionMethod(GooglePostResource::class, 'requestedLocationId');
+        $requestedLocation->setAccessible(true);
+        $this->assertSame($location->id, $requestedLocation->invoke(null));
+
+        $requestedKind = new \ReflectionMethod(GooglePostResource::class, 'requestedSourceKind');
+        $requestedKind->setAccessible(true);
+        $this->assertSame('profile_opportunity', $requestedKind->invoke(null));
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'source_kind' => 'profile_opportunity',
+                'source_suggestion_id' => $source->id,
+                'suggested_post_text' => 'Enjoy our patio this season.',
+                'post_type' => 'update',
+                'language_code' => 'en',
+                'confirmation' => true,
+            ])
+            ->assertSee('Needs verification')
+            ->assertSee('Confirm patio is open this season.')
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $post = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->latest('id')
+            ->first();
+        $this->assertNotNull($post);
+        $this->assertSame($location->id, $post->location_id);
+        $this->assertSame('review_driven', $post->post_source);
+        $this->assertSame($source->id, $post->post_source_record_id);
+    }
+
+    public function test_suggestion_context_grounds_ai_text(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $source = LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'seasonal_content',
+            'title' => 'Holiday hours',
+            'reason' => 'Seasonal posting opportunity.',
+            'evidence' => [['source' => 'post_cadence', 'detail' => 'No recent post']],
+            'suggested_post_text' => 'Holiday hours are available on our profile.',
+        ]);
+        $post = $this->makePost($location, [
+            'post_source' => 'profile_opportunity',
+            'post_source_record_id' => $source->id,
+        ]);
+
+        Http::fake([
+            'openai.test/v1/responses' => Http::response([
+                'output' => [[
+                    'content' => [[
+                        'type' => 'output_text',
+                        'text' => json_encode(['post_text' => 'Check our holiday hours.']),
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        app(GooglePostTextGenerator::class)->generate($post);
+
+        Http::assertSent(fn ($request): bool => str_contains((string) $request->body(), 'Holiday hours'));
+    }
+
+    // ── IMAGE ──────────────────────────────────────────────
+
+    public function test_upload_jpeg_png_webp_accepted(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location);
+
+        $post->addMedia(UploadedFile::fake()->image('photo.jpg'))->toMediaCollection('post_image');
+        $post->clearMediaCollection('post_image');
+        $post->addMedia(UploadedFile::fake()->image('photo.png'))->toMediaCollection('post_image');
+        $post->clearMediaCollection('post_image');
+        $post->addMedia(UploadedFile::fake()->image('photo.webp'))->toMediaCollection('post_image');
+
+        $this->assertSame('image/webp', $post->getMedia('post_image')->first()->mime_type);
+    }
+
+    public function test_invalid_upload_type_is_rejected(): void
+    {
+        $this->expectException(FileUnacceptableForCollection::class);
+
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location);
+
+        $post->addMedia(UploadedFile::fake()->create('notes.txt', 10))->toMediaCollection('post_image');
+    }
+
+    public function test_image_can_be_replaced_and_removed(): void
+    {
+        Storage::fake('public');
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location);
+
+        $post->addMedia(UploadedFile::fake()->image('first.jpg'))->toMediaCollection('post_image');
+        $this->assertCount(1, $post->getMedia('post_image'));
+
+        $post->clearMediaCollection('post_image');
+        $this->assertCount(0, $post->getMedia('post_image'));
+
+        $post->fresh()->addMedia(UploadedFile::fake()->image('second.jpg'))->toMediaCollection('post_image');
+        $this->assertCount(1, $post->fresh()->getMedia('post_image'));
+        $this->assertNotNull($post->fresh()->getFirstMediaUrl('post_image'));
+    }
+
+    public function test_ai_image_generation_is_durable_and_regenerable(): void
+    {
+        Storage::fake('public');
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location);
+
+        Http::fake([
+            'openai.test/v1/images/*' => Http::response([
+                'data' => [['b64_json' => base64_encode(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='))]],
+            ]),
+        ]);
+
+        $first = app(GooglePostImageGenerator::class)->generate($post);
+        $second = app(GooglePostImageGenerator::class)->generate($post);
+
+        Storage::disk('public')->assertExists($first['path']);
+        Storage::disk('public')->assertExists($second['path']);
+        $this->assertNotSame($first['path'], $second['path']);
+    }
+
+    // ── AI ─────────────────────────────────────────────────
+
+    public function test_ai_text_uses_approved_business_facts(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        LocationGrowthPlan::query()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'planned_services' => ['Rooftop dining'],
+            'planned_offers' => ['Weekday lunch special'],
+        ]);
+        $post = $this->makePost($location);
+
+        Http::fake([
+            'openai.test/v1/responses' => Http::response([
+                'output' => [[
+                    'content' => [[
+                        'type' => 'output_text',
+                        'text' => json_encode(['post_text' => 'Rooftop dining is available.']),
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        app(GooglePostTextGenerator::class)->generate($post);
+
+        Http::assertSent(fn ($request): bool => str_contains((string) $request->body(), 'Rooftop dining')
+            && str_contains((string) $request->body(), 'Weekday lunch special'));
+    }
+
+    public function test_ai_text_uses_brand_voice(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        BrandVoiceSetting::query()->create([
+            'tenant_id' => $tenant->id,
+            'tone' => 'friendly local voice',
+        ]);
+        $post = $this->makePost($location);
+
+        Http::fake([
+            'openai.test/v1/responses' => Http::response([
+                'output' => [[
+                    'content' => [[
+                        'type' => 'output_text',
+                        'text' => json_encode(['post_text' => 'Warm copy.']),
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        app(GooglePostTextGenerator::class)->generate($post);
+
+        Http::assertSent(fn ($request): bool => str_contains((string) $request->body(), 'friendly local voice'));
+    }
+
+    public function test_romanian_location_uses_romanian_language_configuration(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'country' => 'RO',
+            'timezone' => 'Europe/Bucharest',
+        ]);
+        $post = $this->makePost($location);
+
+        $this->assertSame('ro', app(BundleGooglePostPublisher::class)->defaultLanguage($post));
+
+        Http::fake([
+            'openai.test/v1/responses' => Http::response([
+                'output' => [[
+                    'content' => [[
+                        'type' => 'output_text',
+                        'text' => json_encode(['post_text' => 'Postare în limba română.']),
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        $result = app(GooglePostTextGenerator::class)->generate($post);
+        $this->assertStringContainsString('limba română', $result['post_text']);
+
+        Http::assertSent(fn ($request): bool => str_contains((string) $request->body(), '\"language\":\"ro\"'));
+    }
+
+    public function test_ai_prompt_forbids_inventing_unsupported_facts(): void
+    {
+        $source = file_get_contents((new \ReflectionClass(GooglePostTextGenerator::class))->getFileName());
+
+        $this->assertStringContainsString('Do NOT invent services, offers, prices, events, hours, medical claims', $source);
+        $this->assertStringContainsString('testimonials, guarantees', $source);
+        $this->assertStringContainsString('If a fact is uncertain, omit it', $source);
+    }
+
+    public function test_business_profile_snapshot_and_business_type_are_used(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        BusinessProfileSnapshot::query()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'provider_slug' => 'dataforseo',
+            'business_name' => $location->name,
+            'primary_category' => 'Italian restaurant',
+            'description' => 'Family-run Italian restaurant.',
+            'rating' => 4.7,
+            'review_count' => 132,
+            'synced_at' => now(),
+        ]);
+        $post = $this->makePost($location);
+
+        Http::fake([
+            'openai.test/v1/responses' => Http::response([
+                'output' => [[
+                    'content' => [[
+                        'type' => 'output_text',
+                        'text' => json_encode(['post_text' => 'Italian food in town.']),
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        app(GooglePostTextGenerator::class)->generate($post);
+
+        Http::assertSent(fn ($request): bool => str_contains((string) $request->body(), 'Italian restaurant')
+            && str_contains((string) $request->body(), 'Family-run Italian restaurant.'));
+    }
+
+    // ── PREVIEW ────────────────────────────────────────────
+
+    public function test_preview_shows_image_exact_text_and_cta(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'title' => 'Brunch',
+                'suggested_post_text' => 'Exact final post copy for the customer.',
+                'post_image_url' => 'https://example.test/preview.jpg',
+                'cta_type' => 'LEARN_MORE',
+                'cta_url' => 'https://example.test/menu',
+                'language_code' => 'en',
+                'confirmation' => true,
+            ])
+            ->assertSee('Exact final post copy for the customer.')
+            ->assertSee('https://example.test/preview.jpg')
+            ->assertSee('Learn more')
+            ->assertSee('https://example.test/menu')
+            ->assertSee('Publish now');
+    }
+
+    // ── BUNDLE ─────────────────────────────────────────────
+
+    public function test_verified_destination_is_required(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location);
+
+        $assertion = app(BundleGooglePostPublisher::class)->assertPublishable($post);
+        $this->assertFalse($assertion['ok']);
+        $this->assertStringContainsString('destination', (string) $assertion['reason']);
+    }
+
+    public function test_media_uploaded_first_then_post_created_with_upload_id(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->verifiedBinding($location);
+        $post = $this->makePost($location);
+        $post->addMedia(UploadedFile::fake()->image('post.jpg'))->toMediaCollection('post_image');
+
+        $this->fakeBundle();
+
+        $published = app(BundleGooglePostPublisher::class)->publish($post, 'now');
+
+        $this->assertSame('submitted', $published->publish_status);
+        $this->assertSame('upload_abc', $published->bundle_upload_id);
+        $this->assertSame('post_123', $published->provider_post_id);
+        $this->assertNull($published->published_at);
+        $this->assertNull($published->provider_confirmed_at);
+
+        Http::assertSentInOrder([
+            fn ($request) => str_contains($request->url(), 'api.bundle.social.test/api/v1/upload'),
+            fn ($request) => str_contains($request->url(), 'api.bundle.social.test/api/v1/post'),
+        ]);
+    }
+
+    public function test_publish_now_uses_authoritative_payload(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->verifiedBinding($location);
+        $post = $this->makePost($location, [
+            'post_type' => 'offer',
+            'offer_coupon_code' => 'WELCOME20',
+            'cta_type' => 'SHOP',
+            'cta_url' => 'https://example.test/shop',
+            'language_code' => 'en',
+        ]);
+        $post->addMedia(UploadedFile::fake()->image('post.jpg'))->toMediaCollection('post_image');
+
+        $this->fakeBundle();
+
+        $before = now()->subSecond();
+        app(BundleGooglePostPublisher::class)->publish($post, 'now');
+
+        Http::assertSent(function ($request) use ($before): bool {
+            if (! str_contains($request->url(), 'api.bundle.social.test/api/v1/post')) {
+                return false;
+            }
+
+            $payload = $request->data();
+            $gbp = $payload['data']['GOOGLE_BUSINESS'] ?? [];
+            $postDate = Carbon::parse($payload['postDate'] ?? null);
+
+            return ($payload['status'] ?? null) === 'SCHEDULED'
+                && $postDate->gte($before)
+                && ($gbp['topicType'] ?? null) === 'OFFER'
+                && ($gbp['offerCouponCode'] ?? null) === 'WELCOME20'
+                && ($gbp['callToActionType'] ?? null) === 'SHOP'
+                && ($gbp['callToActionUrl'] ?? null) === 'https://example.test/shop'
+                && ($gbp['uploadIds'] ?? []) === ['upload_abc'];
+        });
+    }
+
+    public function test_cta_requires_url(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->verifiedBinding($location);
+        $post = $this->makePost($location, [
+            'cta_type' => 'LEARN_MORE',
+            'cta_url' => null,
+        ]);
+
+        $assertion = app(BundleGooglePostPublisher::class)->assertPublishable($post);
+        $this->assertFalse($assertion['ok']);
+        $this->assertStringContainsString('call to action requires a URL', (string) $assertion['reason']);
+    }
+
+    public function test_schedule_uses_location_timezone_and_utc_post_date(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'timezone' => 'Europe/Bucharest',
+        ]);
+        $this->verifiedBinding($location);
+        $local = Carbon::parse('2026-12-01 10:00:00', 'Europe/Bucharest');
+        $post = $this->makePost($location, [
+            'scheduled_for' => $local->copy()->utc(),
+            'language_code' => 'ro',
+        ]);
+
+        $this->fakeBundle(postId: 'post_456', postStatus: 'SCHEDULED');
+
+        $published = app(BundleGooglePostPublisher::class)->publish($post, 'schedule');
+
+        $this->assertSame('scheduled', $published->publish_status);
+        $this->assertNotSame('published', $published->publish_status);
+
+        Http::assertSent(function ($request) use ($local): bool {
+            if (! str_contains($request->url(), 'api.bundle.social.test/api/v1/post')) {
+                return false;
+            }
+
+            $payload = $request->data();
+            $postDate = Carbon::parse($payload['postDate'] ?? null);
+
+            return ($payload['status'] ?? null) === 'SCHEDULED'
+                && $postDate->equalTo($local->copy()->utc())
+                && ($payload['data']['GOOGLE_BUSINESS']['languageCode'] ?? null) === 'ro';
+        });
+    }
+
+    public function test_past_schedule_is_rejected(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->verifiedBinding($location);
+        $post = $this->makePost($location, [
+            'scheduled_for' => now()->subHour(),
+        ]);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('future');
+        app(BundleGooglePostPublisher::class)->publish($post, 'schedule');
+    }
+
+    public function test_duplicate_submit_is_blocked(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->verifiedBinding($location);
+        $post = $this->makePost($location, ['publish_status' => 'submitted', 'provider_post_id' => 'post_123']);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('already submitted');
+        app(BundleGooglePostPublisher::class)->publish($post);
+    }
+
+    public function test_cross_tenant_destination_cannot_publish(): void
+    {
+        $tenantA = $this->createTenant();
+        $locationA = Location::factory()->create(['tenant_id' => $tenantA->id]);
+        $tenantB = $this->createTenant();
+        $locationB = Location::factory()->create(['tenant_id' => $tenantB->id]);
+        $this->verifiedBinding($locationB);
+        $post = $this->makePost($locationA);
+
+        $this->expectException(\InvalidArgumentException::class);
+        app(BundleGooglePostPublisher::class)->publish($post);
+    }
+
+    public function test_changed_image_triggers_new_upload_and_old_upload_never_reused(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->verifiedBinding($location);
+        $post = $this->makePost($location, [
+            'post_image_url' => 'https://example.test/old.jpg',
+            'bundle_upload_id' => 'upload_old',
+            'bundle_media_url' => 'url:https://example.test/old.jpg',
+        ]);
+        $post->update(['post_image_url' => 'https://example.test/new.jpg']);
+
+        $this->fakeBundle(uploadId: 'upload_new', postId: 'post_new');
+
+        app(BundleGooglePostPublisher::class)->publish($post);
+
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), 'api.bundle.social.test/api/v1/upload/from-url'));
+        $this->assertSame('upload_new', $post->refresh()->bundle_upload_id);
+    }
+
+    // ── RECONCILIATION ─────────────────────────────────────
+
+    public function test_api_acceptance_never_marks_published(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->verifiedBinding($location);
+        $post = $this->makePost($location);
+        $post->addMedia(UploadedFile::fake()->image('post.jpg'))->toMediaCollection('post_image');
+
+        $this->fakeBundle();
+
+        $published = app(BundleGooglePostPublisher::class)->publish($post, 'now');
+
+        $this->assertNotSame('published', $published->publish_status);
+        $this->assertNull($published->published_at);
+    }
+
+    public function test_scheduled_is_not_published(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->verifiedBinding($location);
+        $post = $this->makePost($location, [
+            'scheduled_for' => now()->addDay(),
+            'publish_status' => 'scheduled',
+            'provider_post_id' => 'post_456',
+        ]);
+
+        $this->assertSame('scheduled', $post->publish_status);
+        $this->assertNull($post->published_at);
+        $this->assertSame('Scheduled', GooglePostResource::customerStatusLabel($post->publish_status));
+    }
+
+    public function test_pending_status_stays_publishing(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location, ['provider_post_id' => 'post_123']);
+
+        Http::fake([
+            'api.bundle.social.test/*' => Http::response(['id' => 'post_123', 'status' => 'PROCESSING']),
+        ]);
+
+        $post = app(BundleGooglePostPublisher::class)->reconcile($post);
+
+        $this->assertSame('publishing', $post->publish_status);
+        $this->assertNull($post->published_at);
+        $this->assertNotNull($post->next_reconcile_at);
+    }
+
+    public function test_publish_now_post_reported_scheduled_by_provider_stays_publishing(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location, [
+            'provider_post_id' => 'post_123',
+            'publish_status' => 'submitted',
+            'scheduled_for' => null,
+        ]);
+
+        Http::fake([
+            'api.bundle.social.test/*' => Http::response(['id' => 'post_123', 'status' => 'SCHEDULED']),
+        ]);
+
+        $post = app(BundleGooglePostPublisher::class)->reconcile($post);
+
+        $this->assertSame('publishing', $post->publish_status);
+        $this->assertNotSame('scheduled', $post->publish_status);
+    }
+
+    public function test_confirmation_becomes_published_with_timestamps(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location, [
+            'provider_post_id' => 'post_123',
+            'publish_attempted_at' => now(),
+        ]);
+
+        Http::fake([
+            'api.bundle.social.test/*' => Http::response(['id' => 'post_123', 'status' => 'POSTED']),
+        ]);
+
+        $post = app(BundleGooglePostPublisher::class)->reconcile($post);
+
+        $this->assertSame('published', $post->publish_status);
+        $this->assertNotNull($post->published_at);
+        $this->assertNotNull($post->provider_confirmed_at);
+        $this->assertNotNull($post->publish_attempted_at);
+    }
+
+    public function test_rejection_becomes_needs_attention(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location, ['provider_post_id' => 'post_123']);
+
+        Http::fake([
+            'api.bundle.social.test/*' => Http::response(['id' => 'post_123', 'status' => 'ERROR', 'message' => 'Google rejected the image.']),
+        ]);
+
+        $post = app(BundleGooglePostPublisher::class)->reconcile($post);
+
+        $this->assertSame('needs_attention', $post->publish_status);
+        $this->assertNull($post->published_at);
+        $this->assertStringContainsString('rejected', (string) $post->provider_rejected_reason);
+        $this->assertSame('Needs attention', GooglePostResource::customerStatusLabel($post->publish_status));
+    }
+
+    public function test_reconciliation_runs_without_customer_action(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location, [
+            'provider_post_id' => 'post_123',
+            'publish_status' => 'submitted',
+            'next_reconcile_at' => now()->subMinute(),
+        ]);
+
+        Http::fake([
+            'api.bundle.social.test/*' => Http::response(['id' => 'post_123', 'status' => 'POSTED']),
+        ]);
+
+        $this->artisan('greplio:reconcile-google-posts')->assertSuccessful();
+
+        $this->assertSame('published', $post->fresh()->publish_status);
+
+        $console = file_get_contents(base_path('routes/console.php'));
+        $this->assertStringContainsString("Schedule::command('greplio:reconcile-google-posts')", $console);
+        $this->assertStringContainsString('->everyFiveMinutes()', $console);
+        $this->assertStringContainsString('->withoutOverlapping()', $console);
+    }
+
+    public function test_failed_retry_attempts_are_bounded(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location, [
+            'provider_post_id' => 'post_123',
+            'reconcile_attempts' => 48,
+            'publish_status' => 'submitted',
+        ]);
+
+        Http::fake([
+            'api.bundle.social.test/*' => Http::response(['id' => 'post_123', 'status' => 'PROCESSING']),
+        ]);
+
+        $this->artisan('greplio:reconcile-google-posts', ['--json' => true])->assertSuccessful();
+
+        Http::assertNothingSent();
+    }
+
+    // ── REGRESSION / HANDSOFF ──────────────────────────────
+
+    public function test_sources_page_boots(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        LocationContentIdea::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+        ]);
+
+        Livewire::test(ListLocationContentIdeas::class)
+            ->assertOk()
+            ->assertSee('Ideas & Sources');
+    }
+
+    public function test_suggestions_page_boots(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+        ]);
+
+        Livewire::test(ListLocationSeoSuggestions::class)
+            ->assertOk()
+            ->assertSee('Suggestions');
+    }
+
+    public function test_source_handoff_targets_composer(): void
+    {
+        $source = file_get_contents((new \ReflectionClass(LocationContentIdeaResource::class))->getFileName());
+
+        $this->assertStringContainsString("GooglePostResource::getUrl('create').'?idea_id='", $source);
+    }
+
+    public function test_suggestion_handoff_targets_composer(): void
+    {
+        $source = file_get_contents((new \ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
+
+        $this->assertStringContainsString("GooglePostResource::getUrl('create').'?suggestion_id='", $source);
+    }
+
+    public function test_google_posts_list_boots_and_uses_state_aware_labels(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+            'suggested_post_text' => 'Ready post copy.',
+            'publish_status' => BundleGooglePostPublisher::STATUS_READY,
+            'post_image_url' => 'https://example.test/ready.jpg',
+        ]);
+        LocationSeoSuggestion::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+            'suggested_post_text' => 'Draft post copy.',
+            'publish_status' => BundleGooglePostPublisher::STATUS_DRAFT,
+        ]);
+
+        Livewire::test(ListGooglePosts::class)
+            ->assertOk()
+            ->assertSee('Ready post copy.')
+            ->assertSee('Draft post copy.')
+            ->assertSee('Review & publish')
+            ->assertSee('Edit');
+    }
+
+    public function test_all_external_calls_are_mocked(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->verifiedBinding($location);
+        $post = $this->makePost($location);
+        $post->addMedia(UploadedFile::fake()->image('post.jpg'))->toMediaCollection('post_image');
+
+        $this->fakeBundle();
+        app(BundleGooglePostPublisher::class)->publish($post, 'now');
+
+        Http::assertSent(function ($request): bool {
+            return str_contains($request->url(), 'api.bundle.social.test');
+        });
+        Http::assertSentCount(2);
+    }
+
+    // ── HELPERS ────────────────────────────────────────────
+
+    /**
+     * @return array{0: Tenant, 1: User}
+     */
+    private function dashboardActor(): array
+    {
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        return [$tenant, $user];
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function makePost(Location $location, array $attributes = []): LocationSeoSuggestion
+    {
+        return LocationSeoSuggestion::factory()->create(array_merge([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'suggestion_type' => 'google_post',
+            'title' => 'Local post',
+            'suggested_post_text' => 'Local post text.',
+            'status' => 'suggested',
+            'priority' => 'high',
+            'post_image_url' => 'https://example.test/post.jpg',
+            'post_image_alt' => 'Venue photo',
+            'language_code' => 'en',
+        ], $attributes));
+    }
+
+    private function fakeBundle(string $uploadId = 'upload_abc', string $postId = 'post_123', string $postStatus = 'SCHEDULED'): void
+    {
+        Http::fake(function ($request) use ($uploadId, $postId, $postStatus) {
+            if (str_contains($request->url(), '/api/v1/upload')) {
+                return Http::response(['id' => $uploadId, 'type' => 'image']);
+            }
+
+            if (str_contains($request->url(), '/api/v1/post')) {
+                return Http::response(['id' => $postId, 'status' => $postStatus]);
+            }
+
+            return Http::response([], 404);
+        });
+    }
+
+    private function verifiedBinding(Location $location): void
+    {
+        $workspace = SocialWorkspace::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'provider_slug' => SocialProvider::BUNDLE_SOCIAL,
+            'external_team_id' => 'team_'.fake()->uuid(),
+            'role' => SocialWorkspaceRole::PRIMARY,
+            'status' => SocialWorkspaceStatus::ACTIVE,
+            'name' => 'Greplio '.$location->name,
+        ]);
+
+        $connection = SocialConnection::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'social_workspace_id' => $workspace->id,
+            'provider' => SocialPlatform::GOOGLE_BUSINESS,
+            'external_social_account_id' => 'sa_'.fake()->uuid(),
+            'selected_channel_id' => 'accounts/1/locations/1',
+            'status' => SocialConnectionStatus::CONNECTED,
+            'last_reconciled_at' => now(),
+        ]);
+
+        $destination = SocialDestination::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'social_connection_id' => $connection->id,
+            'provider' => SocialPlatform::GOOGLE_BUSINESS,
+            'external_channel_id' => 'accounts/1/locations/1',
+            'external_destination_id' => 'accounts/1/locations/1',
+            'name' => $location->name,
+            'address' => 'Test address',
+            'destination_identity_hash' => hash('sha256', 'accounts/1/locations/1'),
+            'status' => 'discovered',
+            'last_seen_at' => now(),
+        ]);
+
+        LocationSocialDestination::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'social_workspace_id' => $workspace->id,
+            'social_connection_id' => $connection->id,
+            'social_destination_id' => $destination->id,
+            'provider' => SocialPlatform::GOOGLE_BUSINESS,
+            'provider_channel_id' => 'accounts/1/locations/1',
+            'role' => SocialWorkspaceRole::PRIMARY,
+            'status' => LocationSocialDestinationStatus::VERIFIED,
+            'verified_at' => now(),
+        ]);
+
+        ExternalLocationIdentity::query()->create([
+            'tenant_id' => $location->tenant_id,
+            'location_id' => $location->id,
+            'provider_slug' => 'google',
+            'provider_location_id' => 'ChIJ'.$location->id.'ReadIdentity',
+            'place_id' => 'ChIJ'.$location->id.'ReadIdentity',
+            'cid' => '1234567890123456789',
+            'last_verified_at' => now(),
+        ]);
+    }
+}
