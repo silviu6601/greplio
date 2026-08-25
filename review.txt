@@ -1264,3 +1264,206 @@ PREVIOUS SECTIONS (KEPT BELOW)
 The sections below document the Google Content Studio epic and the earlier
 Google Profile Growth workflow. They remain valid history; the Step 1 section
 above is the current product state for Ideas & Sources / Business Facts.
+================================================================
+GREPLIO GOOGLE CONTENT — STEP 2
+ONE CUSTOMER SHELL: GOOGLE CONTENT (SOURCES | SUGGESTIONS | POSTS)
+================================================================
+
+TASK
+----
+Navigation + customer orientation only. One sidebar entry "Google Content"
+replaces the three separate Ideas & Sources / Opportunities / Google Posts
+entries; a small landing page and consistent Sources | Suggestions | Posts
+sub-navigation tie them together. No workflow/backend redesign.
+
+HEAD BEFORE
+-----------
+e13f1ea5d02a8c202325888a8cf3e81313f1d889
+
+HEAD AFTER
+----------
+ecf8d623e78c57dec86bb8649f9dadd2ef1e2daa (last code commit; docs/handoff commit follows)
+
+================================================================
+PAGE: Google Content
+================================================================
+
+PAGE: Google Content
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-content
+
+CUSTOMER PURPOSE: One entry point for the whole Google content workflow:
+give Greplio accurate business information, review useful suggestions, and
+prepare Google Business Profile posts.
+
+ORIGINAL 51135b IMPLEMENTATION: N/A (did not exist).
+BEFORE STEP 2: Three separate Growth Assets entries (Ideas & Sources,
+Opportunities, Google Posts).
+AFTER STEP 2: Single Google Content page with three sections/cards
+(Sources, Suggestions, Posts) with scoped counts, primary/secondary actions,
+empty states, and a one-line workflow explanation.
+
+SIDEBAR: Growth Assets -> QR Review Assets, Review Requests, Google Content.
+
+GOOGLE CONTENT NAVIGATION: Landing page + per-area sub-navigation
+(Sources | Suggestions | Posts) added to each list page.
+
+WHAT CUSTOMER SEES: Three cards: Sources (available/use-soon counts, View
+sources, Add source, Business facts), Suggestions (best/needs-verification
+counts, View suggestions), Posts (drafts/ready/scheduled/published counts,
+View posts, Create post), then "How Google Content works" (1-2-3).
+
+WHAT CUSTOMER CAN DO: Add a source, view sources, edit business facts, view
+suggestions, view/create posts.
+
+UNDERLYING RESOURCE: Filament page (App\Filament\Dashboard\Pages\GoogleContent).
+DATA / SOURCE OF TRUTH: GoogleContentSummaryService scoped counts over
+LocationContentIdea, LocationSeoSuggestion, and post-type suggestions.
+
+REUSED ORIGINAL: N/A.
+REUSED STEP 1: Ideas & Sources + Business Facts integration.
+NEW IMPLEMENTATION: Landing page, summary service, sub-navigation trait.
+HIDDEN FROM PRIMARY NAVIGATION: Ideas & Sources, Suggestions, Google Posts
+(their routes remain).
+BACKWARD-COMPATIBLE ROUTES: /location-content-ideas, /location-seo-suggestions,
+/google-posts, /location-growth-plans, /location-seo-event-posts.
+PERMISSIONS: Requires tenant access + VIEW_LOCATIONS; counts are location-
+scoped via LocationAccessService.
+TESTS: GoogleContentStep2Test.
+INSPECTION URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-content
+
+================================================================
+PAGE: Sources / Ideas & Sources
+================================================================
+
+PAGE: Sources / Ideas & Sources
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-content-ideas
+
+CUSTOMER PURPOSE: What Greplio knows about the business — customer-supplied
+ideas, services, products, offers, events, updates/news, photos, URLs, and
+structured Business Facts.
+
+ORIGINAL 51135b IMPLEMENTATION: Location Growth Plans (manual guardrails).
+BEFORE STEP 2: Separate sidebar entry "Ideas & Sources".
+AFTER STEP 2: Sidebar entry hidden; page reachable from Google Content and
+sub-navigation; heading stays "Ideas & Sources"; tab label "Sources".
+
+SIDEBAR: Hidden (Google Content is the entry).
+GOOGLE CONTENT NAVIGATION: Sources (active) | Suggestions | Posts header
+actions.
+
+WHAT CUSTOMER SEES: Same table/form as Step 1 (Idea/Source, Type, Location,
+Photos, Available until, Priority, Status, actions) plus sub-navigation.
+WHAT CUSTOMER CAN DO: Add/edit/archive sources, mark used, upload photos,
+create a Google post, edit business facts.
+
+UNDERLYING RESOURCE: LocationContentIdeaResource.
+DATA / SOURCE OF TRUTH: location_content_ideas + media collection idea_photos.
+REUSED ORIGINAL: Location scoping/permissions; Growth Plan backend.
+REUSED STEP 1: Source types, Business Facts integration, crash fixes.
+NEW IMPLEMENTATION: shouldRegisterNavigation()=false; sub-navigation.
+HIDDEN FROM PRIMARY NAVIGATION: Yes (route kept).
+BACKWARD-COMPATIBLE ROUTES: /location-content-ideas (+/create, /{record}/edit).
+PERMISSIONS: Tenant + location scoped.
+TESTS: GoogleContentStep1Test + GoogleContentStep2Test.
+INSPECTION URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-content-ideas
+
+================================================================
+PAGE: Suggestions
+================================================================
+
+PAGE: Suggestions (was Opportunities)
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-seo-suggestions
+
+CUSTOMER PURPOSE: What Greplio recommends — post ideas, local/seasonal
+opportunities, review-driven content, profile improvements, photo
+opportunities.
+
+ORIGINAL 51135b IMPLEMENTATION: Location SEO Suggestions queue.
+BEFORE STEP 2: Sidebar entry labeled Opportunities.
+AFTER STEP 2: Label changed to Suggestions; sidebar entry hidden; page
+reachable from Google Content and sub-navigation; curation unchanged.
+
+SIDEBAR: Hidden (Google Content is the entry).
+GOOGLE CONTENT NAVIGATION: Sources | Suggestions (active) | Posts header
+actions.
+
+WHAT CUSTOMER SEES: Same curated table as before (Location, Opportunity,
+Type, Recommended action, Why now, Status, Publish) plus sub-navigation.
+WHAT CUSTOMER CAN DO: Create posts from post-type suggestions, verify-first,
+profile/photo review, dismiss/plan/complete/regenerate, export.
+
+UNDERLYING RESOURCE: LocationSeoSuggestionResource.
+DATA / SOURCE OF TRUTH: LocationSeoSuggestion rows (excluding event_post_draft).
+REUSED ORIGINAL: Queue/generation/actions/export.
+REUSED STEP 1: N/A (unchanged).
+NEW IMPLEMENTATION: Customer label Suggestions; hidden from sidebar;
+sub-navigation.
+HIDDEN FROM PRIMARY NAVIGATION: Yes (route kept).
+BACKWARD-COMPATIBLE ROUTES: /location-seo-suggestions.
+PERMISSIONS: Tenant + location scoped.
+TESTS: GoogleContentStep2Test + LocationSeoSuggestionResourceTest.
+INSPECTION URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-seo-suggestions
+
+================================================================
+PAGE: Posts / Google Posts
+================================================================
+
+PAGE: Posts / Google Posts
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+CUSTOMER PURPOSE: Content actually being prepared or published — drafts,
+ready posts, scheduled, publishing, published, needs-attention.
+
+ORIGINAL 51135b IMPLEMENTATION: Location SEO Event Posts (raw discovery).
+BEFORE STEP 2: Sidebar entry "Google Posts".
+AFTER STEP 2: Sidebar entry hidden; heading stays "Google Posts"; tab label
+"Posts"; no workflow change.
+
+SIDEBAR: Hidden (Google Content is the entry).
+GOOGLE CONTENT NAVIGATION: Sources | Suggestions | Posts (active) header
+actions.
+
+WHAT CUSTOMER SEES: Same posts table/composer as the Content Studio epic.
+WHAT CUSTOMER CAN DO: Create/review/publish/schedule/check/archive posts.
+
+UNDERLYING RESOURCE: GooglePostResource.
+DATA / SOURCE OF TRUTH: Post-type LocationSeoSuggestion rows + media +
+Bundle ids.
+REUSED ORIGINAL: Bundle client/destination mapping.
+REUSED STEP 1: Nullable image fix.
+NEW IMPLEMENTATION: shouldRegisterNavigation()=false; sub-navigation.
+HIDDEN FROM PRIMARY NAVIGATION: Yes (route kept).
+BACKWARD-COMPATIBLE ROUTES: /google-posts (+/create, /{record}/edit).
+PERMISSIONS: Tenant + location scoped; explicit confirmation for writes.
+TESTS: GoogleContentStep2Test + GoogleContentStudioPostTest.
+INSPECTION URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+================================================================
+BUSINESS FACTS + LEGACY EVENT POSTS (STEP 2)
+================================================================
+Business Facts (LocationGrowthPlan) remains hidden from the sidebar; it is
+reachable from Sources (header action + per-source edit) and from the Google
+Content landing card. Legacy /location-seo-event-posts remains routable for
+support, hidden from navigation, and unmodified.
+
+================================================================
+TESTS (STEP 2)
+================================================================
+GoogleContentStep2Test (12): landing boots, nav visibility, separate items
+hidden, QR/Review Requests visible, landing links, sub-navigation on all
+three pages, direct URLs, tenant isolation, location-limited scoping, no
+provider calls. GoogleContentStep1Test updated for Step 2 navigation.
+Critical related gate: 136 tests green.
+
+================================================================
+STEP 2 ARTIFACT
+================================================================
+https://dev.greplio.com/review/google-content-step2-latest.txt
+
+================================================================
+PREVIOUS SECTIONS (KEPT BELOW)
+================================================================
+
+The sections below document Step 1, the Google Content Studio epic, and the
+earlier Google Profile Growth workflow. They remain valid history; the Step 2
+section above is the current navigation/product state.
