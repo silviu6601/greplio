@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\LocationSeoSuggestions\Pages;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\LocationSeoSuggestionResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\Widgets\LocationSeoActionQueueSummary;
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Filament\Dashboard\Support\HasGoogleContentSubNavigation;
 use App\Services\Greplio\LocationSeoSuggestionAuditExportService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Log;
 class ListLocationSeoSuggestions extends ListRecords
 {
     use HasPageHelp;
+    use HasGoogleContentSubNavigation;
 
     protected string $pageHelpKey = 'location_seo_suggestions';
 
@@ -36,6 +38,7 @@ class ListLocationSeoSuggestions extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            ...$this->googleContentSubNavigation('suggestions'),
             Action::make('exportQualityAudit')
                 ->label(__('Export Quality Audit ZIP'))
                 ->icon('heroicon-o-arrow-down-tray')

@@ -279,17 +279,22 @@ class LocationSeoSuggestionResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Opportunities');
+        return __('Suggestions');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Opportunities');
+        return __('Suggestions');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Opportunity');
+        return __('Suggestion');
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
     }
 
     // ── Filters ──────────────────────────────────────────────

@@ -5,6 +5,7 @@ namespace App\Filament\Dashboard\Resources\LocationContentIdeas\Pages;
 use App\Filament\Dashboard\Resources\LocationContentIdeas\LocationContentIdeaResource;
 use App\Filament\Dashboard\Resources\LocationGrowthPlans\LocationGrowthPlanResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Filament\Dashboard\Support\HasGoogleContentSubNavigation;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -13,6 +14,7 @@ use Illuminate\Contracts\Support\Htmlable;
 class ListLocationContentIdeas extends ListRecords
 {
     use HasPageHelp;
+    use HasGoogleContentSubNavigation;
 
     protected string $pageHelpKey = 'location_content_ideas';
 
@@ -26,6 +28,7 @@ class ListLocationContentIdeas extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            ...$this->googleContentSubNavigation('sources'),
             CreateAction::make()
                 ->label(__('Add idea or source')),
             Action::make('businessFacts')

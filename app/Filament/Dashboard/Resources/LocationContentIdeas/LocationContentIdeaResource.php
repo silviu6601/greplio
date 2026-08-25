@@ -244,6 +244,11 @@ class LocationContentIdeaResource extends Resource
         return false;
     }
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function getNavigationGroup(): ?string
     {
         return __('Growth Assets');
