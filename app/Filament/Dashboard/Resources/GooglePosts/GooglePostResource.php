@@ -269,7 +269,7 @@ class GooglePostResource extends Resource
             ->columns([
                 TextColumn::make('image_thumb')
                     ->label(__('Image'))
-                    ->state(fn (LocationSeoSuggestion $record): string => self::postImageUrl($record))
+                    ->state(fn (LocationSeoSuggestion $record): ?string => self::postImageUrl($record))
                     ->formatStateUsing(fn (?string $state): HtmlString => $state
                         ? new HtmlString('<img src="'.e($state).'" alt="" class="h-12 w-12 rounded-lg object-cover border border-gray-200 dark:border-gray-800" />')
                         : new HtmlString('<span class="text-gray-400 dark:text-gray-600">—</span>')),

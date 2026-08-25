@@ -50,6 +50,7 @@ class LocationGrowthPlanResource extends Resource
                     Select::make('location_id')
                         ->label(__('Location'))
                         ->options(fn (): array => LocationScopedDashboardResource::locationOptions())
+                        ->default(fn (): ?int => request()->integer('location_id') ?: null)
                         ->required()
                         ->live(onBlur: true)
                         ->columnSpanFull(),
@@ -164,6 +165,11 @@ class LocationGrowthPlanResource extends Resource
             'create' => CreateLocationGrowthPlan::route('/create'),
             'edit' => EditLocationGrowthPlan::route('/{record}/edit'),
         ];
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
     }
 
     public static function canAccess(): bool

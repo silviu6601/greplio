@@ -4,8 +4,10 @@ namespace App\Filament\Dashboard\Resources\LocationContentIdeas;
 
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
+use App\Filament\Dashboard\Resources\LocationGrowthPlans\LocationGrowthPlanResource;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\LocationContentIdea;
+use App\Models\LocationGrowthPlan;
 use App\Services\TenantPermissionService;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -18,7 +20,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Actions\Action;
+use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -48,6 +50,21 @@ class LocationContentIdeaResource extends Resource
                 ->required()
                 ->rows(5)
                 ->maxLength(5000)
+                ->columnSpanFull(),
+            Select::make('source_type')
+                ->label(__('Type'))
+                ->options([
+                    'business_information' => __('Business information'),
+                    'service' => __('Service'),
+                    'product' => __('Product'),
+                    'offer' => __('Offer'),
+                    'event' => __('Event'),
+                    'update_news' => __('Update / News'),
+                    'content_idea' => __('Content idea'),
+                    'other' => __('Other'),
+                ])
+                ->default('content_idea')
+                ->helperText(__('Used to classify the source and as AI context. One flexible form works for every type.'))
                 ->columnSpanFull(),
             TextInput::make('source_url')
                 ->label(__('Source URL'))
@@ -102,6 +119,11 @@ class LocationContentIdeaResource extends Resource
                     ->label(__('Idea / Source'))
                     ->limit(90)
                     ->searchable(),
+                TextColumn::make('source_type')
+                    ->label(__('Type'))
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => __(str($state)->replace('_', ' ')->headline()->toString()))
+                    ->color('gray'),
                 TextColumn::make('photo_count')
                     ->label(__('Photos'))
                     ->state(fn (LocationContentIdea $record): int => $record->getMedia('idea_photos')->count())
@@ -152,6 +174,19 @@ class LocationContentIdeaResource extends Resource
                     ->icon('heroicon-o-paper-airplane')
                     ->color('success')
                     ->url(fn (LocationContentIdea $record): string => GooglePostResource::getUrl('create').'?idea_id='.$record->id),
+                Action::make('editBusinessFacts')
+                    ->label(__('Edit business facts'))
+                    ->icon('heroicon-o-clipboard-document-list')
+                    ->url(function (LocationContentIdea $record): string {
+                        $plan = LocationGrowthPlan::query()
+                            ->where('tenant_id', $record->tenant_id)
+                            ->where('location_id', $record->location_id)
+                            ->first();
+
+                        return $plan
+                            ? LocationGrowthPlanResource::getUrl('edit', ['record' => $plan])
+                            : LocationGrowthPlanResource::getUrl('create').'?location_id='.$record->location_id;
+                    }),
                 Action::make('edit')
                     ->label(__('Edit'))
                     ->icon('heroicon-o-pencil-square')
