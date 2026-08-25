@@ -45,14 +45,13 @@ class GoogleBusinessPostWorkflowTest extends FeatureTest
         $this->verifiedBinding($location);
         $post = $this->makePost($location, ['post_image_url' => 'https://example.test/post.jpg']);
 
-        Http::fake([
-            'api.bundle.social.test/api/v1/post' => Http::response(['id' => 'post_123', 'status' => 'DRAFT']),
-        ]);
+        $this->fakeBundle();
 
         app(BundleGooglePostPublisher::class)->publish($post);
 
         $this->assertSame('submitted', $post->refresh()->publish_status);
         $this->assertSame('post_123', $post->provider_post_id);
+        $this->assertSame('upload_abc', $post->bundle_upload_id);
 
         Http::assertSent(function ($request): bool {
             $payload = $request->data();
@@ -60,7 +59,8 @@ class GoogleBusinessPostWorkflowTest extends FeatureTest
             return str_contains($request->url(), '/api/v1/post')
                 && ($payload['teamId'] ?? '') !== ''
                 && ($payload['data']['GOOGLE_BUSINESS']['text'] ?? '') === 'Local event post text.'
-                && ($payload['data']['GOOGLE_BUSINESS']['media'][0]['url'] ?? '') === 'https://example.test/post.jpg';
+                && ($payload['data']['GOOGLE_BUSINESS']['uploadIds'] ?? []) === ['upload_abc']
+                && ($payload['data']['GOOGLE_BUSINESS']['topicType'] ?? null) === 'STANDARD';
         });
     }
 
@@ -70,10 +70,7 @@ class GoogleBusinessPostWorkflowTest extends FeatureTest
         $this->verifiedBinding($location);
         $post = $this->makePost($location, ['post_image_url' => 'https://example.test/post.jpg']);
 
-        Http::fake([
-            'api.bundle.social.test/api/v1/post' => Http::response(['id' => 'post_123', 'status' => 'DRAFT']),
-            'api.bundle.social.test/api/v1/post/post_123' => Http::response(['id' => 'post_123', 'status' => 'PUBLISHED']),
-        ]);
+        $this->fakeBundle(getStatus: 'POSTED');
 
         $publisher = app(BundleGooglePostPublisher::class);
         $publisher->publish($post);
@@ -90,16 +87,13 @@ class GoogleBusinessPostWorkflowTest extends FeatureTest
         $this->verifiedBinding($location);
         $post = $this->makePost($location, ['post_image_url' => 'https://example.test/post.jpg']);
 
-        Http::fake([
-            'api.bundle.social.test/api/v1/post' => Http::response(['id' => 'post_123', 'status' => 'DRAFT']),
-            'api.bundle.social.test/api/v1/post/post_123' => Http::response(['id' => 'post_123', 'status' => 'ERROR', 'message' => 'Google rejected the image.']),
-        ]);
+        $this->fakeBundle(getStatus: 'ERROR');
 
         $publisher = app(BundleGooglePostPublisher::class);
         $publisher->publish($post);
         $publisher->reconcile($post->refresh());
 
-        $this->assertSame('rejected', $post->refresh()->publish_status);
+        $this->assertSame('needs_attention', $post->refresh()->publish_status);
         $this->assertSame('Google rejected the image.', $post->provider_rejected_reason);
     }
 
@@ -109,9 +103,7 @@ class GoogleBusinessPostWorkflowTest extends FeatureTest
         $this->verifiedBinding($location);
         $post = $this->makePost($location, ['post_image_url' => 'https://example.test/post.jpg']);
 
-        Http::fake([
-            'api.bundle.social.test/api/v1/post' => Http::response(['id' => 'post_123', 'status' => 'DRAFT']),
-        ]);
+        $this->fakeBundle();
 
         app(BundleGooglePostPublisher::class)->publish($post);
 
@@ -158,6 +150,28 @@ class GoogleBusinessPostWorkflowTest extends FeatureTest
             'status' => 'suggested',
             'priority' => 'high',
         ], $attributes));
+    }
+
+    private function fakeBundle(string $uploadId = 'upload_abc', string $postId = 'post_123', string $postStatus = 'DRAFT', ?string $getStatus = null): void
+    {
+        Http::fake(function ($request) use ($uploadId, $postId, $postStatus, $getStatus) {
+            if (str_contains($request->url(), '/api/v1/upload')) {
+                return Http::response(['id' => $uploadId, 'type' => 'image']);
+            }
+
+            if (str_contains($request->url(), '/api/v1/post')) {
+                $status = $request->method() === 'GET' ? ($getStatus ?? $postStatus) : $postStatus;
+                $body = ['id' => $postId, 'status' => $status];
+
+                if ($status === 'ERROR') {
+                    $body['message'] = 'Google rejected the image.';
+                }
+
+                return Http::response($body);
+            }
+
+            return Http::response([], 404);
+        });
     }
 
     private function verifiedBinding(Location $location): void

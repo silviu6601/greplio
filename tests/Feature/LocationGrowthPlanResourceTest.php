@@ -66,8 +66,8 @@ class LocationGrowthPlanResourceTest extends FeatureTest
     {
         $source = file_get_contents((new ReflectionClass(LocationGrowthPlanResource::class))->getFileName());
 
-        $this->assertStringContainsString('Growth plan guardrails', $source);
-        $this->assertStringContainsString('Tell Greplio what this location is allowed to promote', $source);
+        $this->assertStringContainsString('Business facts / approved topics', $source);
+        $this->assertStringContainsString('Tell Greplio what this location is really allowed to promote', $source);
     }
 
     public function test_form_has_improved_labels_and_placeholders(): void
