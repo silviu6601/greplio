@@ -16,6 +16,7 @@ class LocationContentIdeaFactory extends Factory
         return [
             'location_id' => Location::factory(),
             'content' => fake()->paragraph(2),
+            'source_type' => 'content_idea',
             'source_url' => fake()->optional()->url(),
             'priority' => LocationContentIdea::PRIORITY_NORMAL,
             'status' => LocationContentIdea::STATUS_AVAILABLE,

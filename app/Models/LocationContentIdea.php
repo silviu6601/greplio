@@ -26,10 +26,22 @@ class LocationContentIdea extends Model implements HasMedia
 
     public const STATUS_ARCHIVED = 'archived';
 
+    public const SOURCE_TYPES = [
+        'business_information',
+        'service',
+        'product',
+        'offer',
+        'event',
+        'update_news',
+        'content_idea',
+        'other',
+    ];
+
     protected $fillable = [
         'tenant_id',
         'location_id',
         'content',
+        'source_type',
         'source_url',
         'priority',
         'status',
@@ -39,6 +51,7 @@ class LocationContentIdea extends Model implements HasMedia
     ];
 
     protected $attributes = [
+        'source_type' => 'content_idea',
         'priority' => self::PRIORITY_NORMAL,
         'status' => self::STATUS_AVAILABLE,
     ];
