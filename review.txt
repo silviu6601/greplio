@@ -1659,9 +1659,307 @@ STEP 2.5 ARTIFACT
 https://dev.greplio.com/review/google-content-step2-5-latest.txt
 
 ================================================================
-PREVIOUS SECTIONS (KEPT BELOW)
+GREPLIO GOOGLE POSTS — STEP 3
+FINISH THE COMPLETE CUSTOMER POST WORKFLOW
 ================================================================
 
-The sections below document Step 2, Step 1, the Google Content Studio epic,
-and the earlier Google Profile Growth workflow. They remain valid history;
-the Step 2.5 section above is the current navigation/product state.
+TASK
+----
+Finish the complete customer Google post workflow:
+CREATE -> AI TEXT -> IMAGE -> PREVIEW -> PUBLISH/SCHEDULE ->
+BUNDLE.SOCIAL -> GOOGLE CONFIRMATION. Sources and Suggestions were not
+redesigned; this step completes Google Posts.
+
+HEAD BEFORE
+-----------
+3c4da54a5b4b221755be75a56499772946eaae76
+
+HEAD AFTER
+----------
+a96fb456f61cc6dcc2636b1a59e0ba1c6495f3e0 (last code commit; docs/handoff commit follows)
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+BUNDLE.SOCIAL AUTHORITATIVE CONTRACT VERIFIED (STEP 3)
+================================================================
+Documentation/references used and recorded:
+- Google Business Profile API (platforms): 
+  https://info.bundle.social/api-reference/platforms/google-business
+- Platform parameters (data.GOOGLE_BUSINESS fields):
+  https://info.bundle.social/api-reference/platform-parameters
+- Building a Social Media Scheduler (status lifecycle, timezone semantics):
+  https://info.bundle.social/guides/building-scheduler
+- Create upload from URL:
+  https://info.bundle.social/api-reference/client/upload/create-upload-from-url
+- CLI reference (publish-now semantics):
+  https://info.bundle.social/api-reference/cli
+- OpenAPI spec (POST /api/v1/upload/, POST /api/v1/upload/from-url,
+  POST /api/v1/post/, post status enum, upload object):
+  https://api.bundle.social/swagger-json
+- Official bundlesocial-cli source: posts:create sends status SCHEDULED with
+  postDate = now (UTC ISO) for immediate publish; --draft sends DRAFT.
+
+Verified contracts:
+- Media: POST /api/v1/upload multipart (teamId + file) -> {id, type, ...};
+  or POST /api/v1/upload/from-url JSON {url, teamId} -> upload object.
+  Google Business allows 0-1 image, max 5 MB, min 250x250.
+- Post: POST /api/v1/post/ with teamId, title, postDate (UTC ISO), status
+  (DRAFT|SCHEDULED; immediate publish = SCHEDULED + now), socialAccountTypes
+  [GOOGLE_BUSINESS], data.GOOGLE_BUSINESS {text max 1500, uploadIds[],
+  topicType STANDARD|EVENT|OFFER|ALERT, languageCode, callToActionType
+  BOOK|ORDER|SHOP|LEARN_MORE|SIGN_UP|CALL, callToActionUrl, eventTitle max
+  58, eventStartDate/EndDate, offerCouponCode max 58, offerRedeemOnlineUrl,
+  offerTermsConditions max 1500}.
+- Status lifecycle: DRAFT, SCHEDULED, PROCESSING, RETRYING, REVIEW, POSTED,
+  ERROR, DELETED. postDate must be UTC.
+- CTA requires callToActionUrl for most types.
+- No Google Business fields were inferred from Instagram/Facebook examples.
+
+================================================================
+PAGE: Google Posts
+================================================================
+
+PAGE: Google Posts
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+CUSTOMER PURPOSE:
+One workspace to create, review, and publish Google Business Profile posts
+with AI text, AI or uploaded images, source photos, CTA, preview, and
+publish now / schedule through the exact verified Google destination.
+
+ORIGINAL 51135b:
+Location SEO Event Posts — customer view over raw
+LocationSeoEventOpportunity discovery rows with event_post_draft suggestion
+copy and fit statuses. No image, no publish state, no Google write path.
+
+BEFORE STEP 3:
+Composer existed (AI text, AI image, media upload, CTA/event/offer, publish
+now/schedule, Bundle media upload, reconciliation) but publish-now sent
+status DRAFT, no full preview, no location preselect/source retention in the
+composer UI, no source-photo choices, no profile-snapshot/business-type
+grounding, CTA URL not enforced, 10 MB upload limit, app-timezone
+scheduling, raw failure wording, and generic row action labels.
+
+AFTER STEP 3:
+Complete composer (Location -> Source -> Post text -> Image -> CTA ->
+Event/Offer -> Language -> Publishing -> Preview), source preselect and
+provenance from Ideas/Suggestions, verify-first warnings preserved, all
+idea photos offered as image options, BusinessProfileSnapshot/business type/
+review evidence grounding, location-timezone scheduling, CTA validation,
+5 MB upload limit, customer-safe failures, state-aware primary actions,
+authoritative publish-now (SCHEDULED + now UTC), and automatic
+reconciliation. Auto posting stays OFF.
+
+CREATE FROM SCRATCH:
++ Create Google post -> choose Location -> Start from "Manual" -> write or
+AI-generate copy -> choose image (upload / AI / URL for Greplio-hosted) ->
+optional CTA -> optional Event/Offer fields -> Language -> Publish now or
+Schedule -> review Preview -> confirm -> save (Draft or Ready).
+
+CREATE FROM SOURCE:
+Ideas & Sources "Create Google post" -> composer opens with the idea
+preselected: location prefilled, provenance retained (post_source
+idea_source), idea content grounds AI text, every idea photo is offered as
+an immediate image option. Local opportunity / Greplio recommendation paths
+work the same way from Suggestions.
+
+CREATE FROM SUGGESTION:
+Suggestions "Create Google post" (or "Verify & create post") -> composer
+opens with the suggestion preselected: location preserved, provenance
+retained, recommendation/supporting evidence carried into the draft and AI
+grounding, and the verify-first warning (with one reason) preserved when
+status is needs_verification.
+
+AI TEXT:
+GooglePostTextGenerator (existing OpenAI config, Responses API, grounded
+prompt). Generate with AI and Improve actions; every result stays editable.
+
+GROUNDING:
+Selected source/suggestion, Ideas & Sources, approved Business Facts
+(LocationGrowthPlan), BusinessProfileSnapshot (business name, primary
+category, description, hours, rating/review count), business type, Brand
+Voice, location/business details, verified event facts, anonymized review
+evidence. Never invents services, products, offers, prices, events, hours,
+claims, or testimonials; uncertain facts are omitted.
+
+LANGUAGE:
+Default from location/business configuration: RO -> ro, DE -> de, FR -> fr,
+IT -> it, ES -> es, else en; customer can override. Verified by test:
+Romanian locations never get English by default.
+
+UPLOAD IMAGE:
+Spatie Media Library single-file post_image collection on the public disk;
+JPEG/PNG/WebP only; max 5 MB; preview, replace, and remove supported; no URL
+required as the normal experience.
+
+AI IMAGE:
+GooglePostImageGenerator (existing OpenAI key, /images/generations, b64),
+grounded in post copy, business type, approved source, and location context;
+stored durably (google-posts/Y/m/d/<uuid>.png, public disk) before the
+customer sees it. Keep / Regenerate / Upload instead / Replace / Remove.
+Safety: no fake customer/patient identities, no invented testimonials, no
+medical before/after, no false depiction of real events, no baked-in text.
+
+SOURCE PHOTOS:
+"Choose source photo" lists every photo attached to the selected Idea &
+Source as a stable Greplio-hosted URL; genuine customer-approved photos are
+preferred over AI generation. No arbitrary externally discovered event
+images are copied.
+
+PREVIEW:
+Composer Preview section: business/location, selected image, exact final
+text, CTA + URL, event/offer fields when applicable, publish/schedule timing
+in the location timezone, plus an honest note that Google renders posts in
+its own format.
+
+POST TYPES:
+Update (STANDARD), Event (EVENT), Offer (OFFER) exposed — all verified in the
+authoritative Bundle/Google schema. ALERT (COVID_19) not exposed. Default
+remains Update.
+
+CTA:
+Only documented Bundle values exposed: BOOK, ORDER, SHOP, LEARN_MORE,
+SIGN_UP, CALL. URL required when a CTA is set and validated before publish.
+
+PUBLISH NOW:
+Explicit confirmation required. Validates permission/tenant/location/verified
+destination/text/image/CTA/duplicate-submit state, then Bundle media upload
+and POST /api/v1/post with status SCHEDULED and postDate = now UTC (official
+CLI publish-now contract). API acceptance -> Publishing, never Published.
+
+SCHEDULE:
+Date/time entered in the location timezone (helper text shows timezone);
+stored UTC; Bundle postDate UTC ISO; status SCHEDULED. Scheduled posts show
+"Scheduled <local date/time>" and are never Published until provider
+confirmation.
+
+BUNDLE MEDIA:
+Stored Greplio image -> POST /api/v1/upload (local file) or
+/api/v1/upload/from-url (Greplio-hosted URL) -> upload id stored in
+bundle_upload_id (never exposed) -> payload data.GOOGLE_BUSINESS.uploadIds.
+Changing the image invalidates the fingerprint and creates a new upload;
+old upload ids are never reused.
+
+BUNDLE POST:
+POST /api/v1/post/: teamId, title, postDate UTC, status SCHEDULED,
+socialAccountTypes [GOOGLE_BUSINESS], data.GOOGLE_BUSINESS {text, uploadIds,
+topicType, languageCode, callToActionType/Url, event/offer fields}. Response
+id stored as provider_post_id.
+
+DESTINATION SAFETY:
+Unchanged strict mapping: Location -> PRIMARY SocialWorkspace -> Bundle team
+-> connected Google account -> verified LocationSocialDestination. No first
+account, no fuzzy name match, no OAuth-only publish, cross-tenant blocked.
+Unverified -> customer sees "Google publishing needs connection/verification"
+and nothing is sent.
+
+AUTOMATIC RECONCILIATION:
+greplio:reconcile-google-posts every 5 minutes (withoutOverlapping, bounded
+backoff 5 min, max 48 attempts); manual Check status kept as secondary.
+POSTED -> Published (published_at + provider_confirmed_at); SCHEDULED with a
+real future date -> Scheduled; PROCESSING/RETRYING/REVIEW (or SCHEDULED
+without a future date) -> Publishing; ERROR/REJECTED/FAILED -> Needs
+attention.
+
+CUSTOMER STATES:
+Draft, Ready to publish, Scheduled, Publishing, Published, Needs attention,
+Archived. Provider enums mapped internally, never shown raw.
+
+FAILURES:
+Image upload failed -> Try again / replace image. Google connection
+unavailable -> Connect Google. Google rejected post -> Review post. Post
+still processing -> Publishing. Schedule invalid -> Fix schedule. Raw
+Bundle payloads/errors never shown to ordinary customers.
+
+SOURCE OF TRUTH:
+Post-type LocationSeoSuggestion rows (copy, image, CTA, event/offer, publish
+fields, Bundle ids) + post_image media collection + idea_photos for source
+images.
+
+REUSED ORIGINAL:
+Event discovery/draft service, suggestion queue, growth-plan guardrails,
+verified Bundle destination mapping, BundleSocialPostClient.
+
+REUSED CURRENT:
+GooglePostResource/pages, GooglePostTextGenerator, GooglePostImageGenerator,
+BundleGooglePostPublisher, GreplioReconcileGooglePostsCommand, Spatie media
+collections, reconciliation scheduler.
+
+NEW IMPLEMENTATION:
+Composer source section + provenance/verify-first retention, location
+preselect, source photo options, full Preview, BusinessProfileSnapshot +
+business type + review evidence grounding, CTA URL validation, 5 MB limit,
+location-timezone scheduling, customer-safe failures, state-aware primary
+actions, publish-now SCHEDULED contract, reconciliation edge fix
+(SCHEDULED-without-future-date -> Publishing).
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/GooglePosts/GooglePostResource.php
+app/Filament/Dashboard/Resources/GooglePosts/Pages/CreateGooglePost.php
+app/Filament/Dashboard/Resources/GooglePosts/Pages/EditGooglePost.php
+app/Services/Greplio/BundleGooglePostPublisher.php
+app/Services/Greplio/GooglePostTextGenerator.php
+app/Services/Greplio/GooglePostImageGenerator.php
+
+TESTS:
+GooglePostsStep3Test (40) + updated GoogleContentStudioPostTest; related
+gate 171 tests green (Step3, Content Studio, Step1, Step2, Opportunity, Idea,
+Bundle review replies, destination resolution, suggestions, event posts,
+growth plans, Bundle UX). All provider calls mocked; no real writes.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+================================================================
+SOURCES / IDEAS & SOURCES (POST HANDOFF, STEP 3)
+================================================================
+PAGE: Ideas & Sources
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-content-ideas
+ORIGINAL 51135b: Location Growth Plans (manual guardrails).
+BEFORE STEP 3: "Create Google post" opened the composer with the first idea
+photo defaulted as image URL; location not preselected in the composer.
+AFTER STEP 3: Handoff unchanged (same button/URL), but the composer now
+preselects the idea's location, retains idea provenance, uses the idea text
+as AI grounding, and offers EVERY idea photo as a "Choose source photo"
+option. Page itself not redesigned.
+
+================================================================
+SUGGESTIONS (POST HANDOFF, STEP 3)
+================================================================
+PAGE: Suggestions
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-seo-suggestions
+ORIGINAL 51135b: Location SEO Suggestions queue.
+BEFORE STEP 3: "Create Google post" opened the composer with suggestion
+provenance recorded at save time only.
+AFTER STEP 3: Handoff unchanged (same button/URL), but the composer now
+preselects the suggestion's location, retains provenance, carries the
+recommendation/supporting evidence into the draft and AI grounding, and
+preserves the verify-first warning with one reason when applicable. Page
+itself not redesigned; no new curation engine.
+
+================================================================
+STEP 3 ARTIFACT
+================================================================
+https://dev.greplio.com/review/google-posts-step3-latest.txt
+
+================================================================
+BUNDLE SAMPLE ARTIFACT
+================================================================
+https://dev.greplio.com/review/google-post-bundle-sample-latest.txt
+
+================================================================
+REAL EXTERNAL BLOCKERS (STEP 3)
+================================================================
+None in code. A legitimate DEV Google Business Profile is still required
+before any real publication round-trip; no real write was performed.
+
+================================================================
+NEXT (STEP 3)
+================================================================
+Inspect the finished composer, then decide whether Suggestions needs any
+additional customer-side curation beyond its current 14 best-next-action
+view. Separately authorize ONE legitimate DEV publication round-trip (with
+image) on a real Google Business Profile to confirm live reconciliation.
