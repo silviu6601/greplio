@@ -4,7 +4,6 @@ namespace App\Filament\Dashboard\Resources\GooglePosts\Pages;
 
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
-use App\Filament\Dashboard\Support\HasGoogleContentSubNavigation;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Contracts\Support\Htmlable;
@@ -12,7 +11,6 @@ use Illuminate\Contracts\Support\Htmlable;
 class ListGooglePosts extends ListRecords
 {
     use HasPageHelp;
-    use HasGoogleContentSubNavigation;
 
     protected string $pageHelpKey = 'google_posts';
 
@@ -26,7 +24,6 @@ class ListGooglePosts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            ...$this->googleContentSubNavigation('posts'),
             CreateAction::make()
                 ->label(__('Create Google post')),
         ];

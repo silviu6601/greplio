@@ -446,12 +446,12 @@ class GooglePostResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return false;
+        return true;
     }
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Growth Assets');
+        return __('Google Posts');
     }
 
     public static function getNavigationLabel(): string

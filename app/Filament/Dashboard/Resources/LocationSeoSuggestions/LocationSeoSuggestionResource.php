@@ -274,7 +274,7 @@ class LocationSeoSuggestionResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Growth Assets');
+        return __('Content');
     }
 
     public static function getNavigationLabel(): string
@@ -294,7 +294,7 @@ class LocationSeoSuggestionResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return false;
+        return true;
     }
 
     // ── Filters ──────────────────────────────────────────────

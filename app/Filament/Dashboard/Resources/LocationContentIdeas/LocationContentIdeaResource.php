@@ -246,12 +246,12 @@ class LocationContentIdeaResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return false;
+        return true;
     }
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Growth Assets');
+        return __('Content');
     }
 
     public static function getNavigationLabel(): string

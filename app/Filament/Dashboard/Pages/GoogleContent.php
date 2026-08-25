@@ -26,6 +26,8 @@ class GoogleContent extends Page
 
     protected static ?int $navigationSort = 19;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Growth Assets';
 
     protected static ?string $title = 'Google Content';
