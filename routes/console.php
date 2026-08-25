@@ -18,6 +18,10 @@ Schedule::command('app:generate-sitemap')->everyOddHour();
 
 Schedule::command('app:metrics-beat')->dailyAt('00:01');
 
+Schedule::command('greplio:reconcile-google-posts')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
+
 if (config('services.greplio.daily_review_sync_enabled', true) || config('services.greplio.daily_business_profile_sync_enabled', true)) {
     Schedule::command('greplio:monitor-daily')
         ->dailyAt((string) config('services.greplio.daily_sync_time', '02:00'))

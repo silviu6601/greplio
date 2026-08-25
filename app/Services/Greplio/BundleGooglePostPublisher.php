@@ -10,15 +10,30 @@ use App\Services\Greplio\BundleSocial\BundleSocialPostClient;
 use App\Services\Greplio\BundleSocial\LocationSocialDestinationResolver;
 use App\Services\Greplio\BundleSocial\ResolvedSocialDestination;
 use App\Services\Greplio\BundleSocial\SocialRoutingException;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
  * Production-ready Google Business Profile post publisher.
  *
+ * Authoritative Bundle.social API references used:
+ * - Media upload (simple upload -> upload id):
+ *   https://info.bundle.social/guides/building-scheduler
+ *   https://info.bundle.social/api-reference/client/upload/create-upload-from-url
+ * - Post create (status DRAFT|SCHEDULED, postDate UTC ISO, data.<PLATFORM>):
+ *   https://info.bundle.social/api-reference/platform-parameters
+ *   https://info.bundle.social/api-reference/sdk
+ *   https://api.bundle.social/swagger-json (POST /api/v1/post/)
+ *
+ * The authoritative GOOGLE_BUSINESS post payload uses uploadIds (media upload
+ * ids), topicType, languageCode, callToActionType/Url, and optional
+ * event/offer fields. No guessed media objects are sent.
+ *
  * PREPARE -> REVIEW -> PUBLISH -> CONFIRM is the supported flow. This class
  * never auto-publishes: the caller must explicitly invoke publish() after the
- * customer approves, and publication is only confirmed by reconciliation.
+ * customer approves. API acceptance becomes submitted/scheduled, never
+ * published; only reconciliation confirmation becomes published.
  */
 class BundleGooglePostPublisher
 {
@@ -30,6 +45,10 @@ class BundleGooglePostPublisher
 
     public const STATUS_WAITING_FOR_GOOGLE = 'waiting_for_google';
 
+    public const STATUS_SCHEDULED = 'scheduled';
+
+    public const STATUS_PUBLISHING = 'publishing';
+
     public const STATUS_PUBLISHED = 'published';
 
     public const STATUS_REJECTED = 'rejected';
@@ -37,6 +56,12 @@ class BundleGooglePostPublisher
     public const STATUS_NEEDS_ATTENTION = 'needs_attention';
 
     public const STATUS_FAILED_RETRYABLE = 'failed_retryable';
+
+    public const STATUS_ARCHIVED = 'archived';
+
+    private const RECONCILE_BACKOFF_MINUTES = 5;
+
+    private const RECONCILE_MAX_ATTEMPTS = 48;
 
     public function __construct(
         private readonly LocationSocialDestinationResolver $destinationResolver,
@@ -57,16 +82,25 @@ class BundleGooglePostPublisher
             return ['ok' => false, 'reason' => 'The post has no copy to publish.'];
         }
 
-        if (blank($post->post_image_url)) {
+        if (! $this->hasImage($post)) {
             return ['ok' => false, 'reason' => 'A Google Business Profile post requires an image.'];
         }
 
         if (in_array($post->publish_status, [
             self::STATUS_SUBMITTED,
-            self::STATUS_WAITING_FOR_GOOGLE,
+            self::STATUS_SCHEDULED,
+            self::STATUS_PUBLISHING,
             self::STATUS_PUBLISHED,
         ], true)) {
-            return ['ok' => false, 'reason' => 'This post is already submitted or published.'];
+            return ['ok' => false, 'reason' => 'This post is already submitted, scheduled, or published.'];
+        }
+
+        if ($post->post_type === 'event' && blank($post->event_title)) {
+            return ['ok' => false, 'reason' => 'An event post requires an event title.'];
+        }
+
+        if ($post->post_type === 'offer' && blank($post->offer_coupon_code) && blank($post->offer_redeem_online_url)) {
+            return ['ok' => false, 'reason' => 'An offer post requires a coupon code or redeem URL.'];
         }
 
         $connection = $this->connectionService->forLocation($post->location);
@@ -78,7 +112,10 @@ class BundleGooglePostPublisher
         return ['ok' => true, 'reason' => null];
     }
 
-    public function publish(LocationSeoSuggestion $post): LocationSeoSuggestion
+    /**
+     * @param  string  $mode  now|schedule
+     */
+    public function publish(LocationSeoSuggestion $post, string $mode = 'now'): LocationSeoSuggestion
     {
         $assertion = $this->assertPublishable($post);
 
@@ -95,7 +132,8 @@ class BundleGooglePostPublisher
             throw new InvalidArgumentException($exception->getMessage());
         }
 
-        $payload = $this->buildPayload($post, $target);
+        $post = $this->ensureMediaUploaded($post, $target);
+        $payload = $this->buildPayload($post, $target, $mode);
 
         try {
             $created = $this->postClient->createPost($payload);
@@ -121,11 +159,15 @@ class BundleGooglePostPublisher
             throw new InvalidArgumentException('Bundle.social returned a response without a post id.');
         }
 
+        $isScheduled = $mode === 'schedule' && $post->scheduled_for !== null && $post->scheduled_for->isFuture();
+
         $post->update([
-            'publish_status' => self::STATUS_SUBMITTED,
+            'publish_status' => $isScheduled ? self::STATUS_SCHEDULED : self::STATUS_SUBMITTED,
             'provider_post_id' => $providerPostId,
             'publish_attempted_at' => now(),
             'provider_rejected_reason' => null,
+            'reconcile_attempts' => 0,
+            'next_reconcile_at' => now()->addMinutes(self::RECONCILE_BACKOFF_MINUTES),
         ]);
 
         return $post->refresh();
@@ -137,10 +179,17 @@ class BundleGooglePostPublisher
             return $post;
         }
 
+        $post->increment('reconcile_attempts');
+
         try {
             $provider = $this->postClient->getPost((string) $post->provider_post_id);
         } catch (BundleSocialClientException) {
-            $post->update(['publish_status' => self::STATUS_NEEDS_ATTENTION]);
+            $post->update([
+                'publish_status' => self::STATUS_NEEDS_ATTENTION,
+                'next_reconcile_at' => $post->reconcile_attempts < self::RECONCILE_MAX_ATTEMPTS
+                    ? now()->addMinutes(self::RECONCILE_BACKOFF_MINUTES)
+                    : null,
+            ]);
 
             return $post->refresh();
         }
@@ -148,13 +197,64 @@ class BundleGooglePostPublisher
         $status = (string) ($provider['status'] ?? $provider['state'] ?? 'UNKNOWN');
         $mapped = $this->mapProviderStatus($status);
 
+        $terminal = in_array($mapped, [self::STATUS_PUBLISHED, self::STATUS_NEEDS_ATTENTION, self::STATUS_REJECTED], true);
+
         $post->update([
-            'publish_status' => $mapped,
+            'publish_status' => $mapped === self::STATUS_REJECTED ? self::STATUS_NEEDS_ATTENTION : $mapped,
             'published_at' => $mapped === self::STATUS_PUBLISHED ? now() : $post->published_at,
             'provider_confirmed_at' => $mapped === self::STATUS_PUBLISHED ? now() : $post->provider_confirmed_at,
-            'provider_rejected_reason' => $mapped === self::STATUS_REJECTED
-                ? (string) ($provider['message'] ?? $provider['error'] ?? 'Google rejected this post.')
+            'provider_rejected_reason' => in_array($mapped, [self::STATUS_NEEDS_ATTENTION, self::STATUS_REJECTED], true)
+                ? (string) ($provider['error'] ?? $provider['message'] ?? 'Google needs attention for this post.')
                 : $post->provider_rejected_reason,
+            'next_reconcile_at' => $terminal
+                ? null
+                : ($post->reconcile_attempts < self::RECONCILE_MAX_ATTEMPTS
+                    ? now()->addMinutes(self::RECONCILE_BACKOFF_MINUTES)
+                    : null),
+        ]);
+
+        return $post->refresh();
+    }
+
+    /**
+     * Upload the post image to Bundle before creating the post.
+     */
+    private function ensureMediaUploaded(LocationSeoSuggestion $post, ResolvedSocialDestination $target): LocationSeoSuggestion
+    {
+        if ($this->uploadMatchesCurrentImage($post)) {
+            return $post;
+        }
+
+        $teamId = (string) $target->workspace->external_team_id;
+        $localPath = $this->localMediaAbsolutePath($post);
+
+        try {
+            if ($localPath !== null) {
+                $upload = $this->postClient->uploadMedia($teamId, $localPath);
+            } elseif (filled($post->post_image_url)) {
+                $upload = $this->postClient->uploadFromUrl($teamId, (string) $post->post_image_url);
+            } else {
+                throw new InvalidArgumentException('The post image is not available for upload.');
+            }
+        } catch (BundleSocialClientException $exception) {
+            $post->update([
+                'publish_status' => self::STATUS_FAILED_RETRYABLE,
+                'provider_rejected_reason' => 'Image couldn\'t be uploaded. Replace the image or try again.',
+                'publish_attempted_at' => now(),
+            ]);
+
+            throw $exception;
+        }
+
+        $uploadId = (string) ($upload['id'] ?? '');
+
+        if (blank($uploadId)) {
+            throw new InvalidArgumentException('Bundle.social media upload returned no upload id.');
+        }
+
+        $post->update([
+            'bundle_upload_id' => $uploadId,
+            'bundle_media_url' => $this->currentImageFingerprint($post),
         ]);
 
         return $post->refresh();
@@ -163,32 +263,57 @@ class BundleGooglePostPublisher
     /**
      * @return array<string, mixed>
      */
-    public function buildPayload(LocationSeoSuggestion $post, ResolvedSocialDestination $target): array
+    public function buildPayload(LocationSeoSuggestion $post, ResolvedSocialDestination $target, string $mode = 'now'): array
     {
-        $copy = Str::limit(trim((string) $post->suggested_post_text), 1500);
-
         $googleData = [
-            'text' => $copy,
-            'topicType' => 'STANDARD',
-            'languageCode' => 'en',
+            'text' => Str::limit(trim((string) $post->suggested_post_text), 1500),
+            'uploadIds' => filled($post->bundle_upload_id) ? [(string) $post->bundle_upload_id] : [],
+            'topicType' => match ($post->post_type) {
+                'event' => 'EVENT',
+                'offer' => 'OFFER',
+                default => 'STANDARD',
+            },
+            'languageCode' => $post->language_code ?: $this->defaultLanguage($post),
         ];
 
-        if (filled($post->post_image_url)) {
-            // Media schema field name is provider-unverified in this repository.
-            // It is included as an explicit optional image contract; update here
-            // once the authoritative Bundle API schema is confirmed.
-            $googleData['media'] = [[
-                'url' => (string) $post->post_image_url,
-                'type' => 'IMAGE',
-                'altText' => (string) ($post->post_image_alt ?: $post->title),
-            ]];
+        if (filled($post->cta_type)) {
+            $googleData['callToActionType'] = $post->cta_type;
+            if (filled($post->cta_url)) {
+                $googleData['callToActionUrl'] = $post->cta_url;
+            }
         }
+
+        if ($post->post_type === 'event') {
+            $googleData['eventTitle'] = (string) ($post->event_title ?: $post->title);
+            if ($post->event_start_date !== null) {
+                $googleData['eventStartDate'] = $post->event_start_date->toIso8601String();
+            }
+            if ($post->event_end_date !== null) {
+                $googleData['eventEndDate'] = $post->event_end_date->toIso8601String();
+            }
+        }
+
+        if ($post->post_type === 'offer') {
+            if (filled($post->offer_coupon_code)) {
+                $googleData['offerCouponCode'] = $post->offer_coupon_code;
+            }
+            if (filled($post->offer_redeem_online_url)) {
+                $googleData['offerRedeemOnlineUrl'] = $post->offer_redeem_online_url;
+            }
+            if (filled($post->offer_terms_conditions)) {
+                $googleData['offerTermsConditions'] = $post->offer_terms_conditions;
+            }
+        }
+
+        $isScheduled = $mode === 'schedule' && $post->scheduled_for !== null && $post->scheduled_for->isFuture();
 
         return [
             'teamId' => (string) $target->workspace->external_team_id,
             'title' => Str::limit((string) ($post->title ?: $post->suggested_post_title ?: 'Greplio Google post'), 120),
-            'postDate' => now()->utc()->toIso8601String(),
-            'status' => 'DRAFT',
+            'postDate' => $isScheduled
+                ? $post->scheduled_for->utc()->toIso8601String()
+                : now()->utc()->toIso8601String(),
+            'status' => $isScheduled ? 'SCHEDULED' : 'DRAFT',
             'socialAccountTypes' => [SocialPlatform::GOOGLE_BUSINESS],
             'data' => [
                 SocialPlatform::GOOGLE_BUSINESS => $googleData,
@@ -199,10 +324,73 @@ class BundleGooglePostPublisher
     private function mapProviderStatus(string $status): string
     {
         return match (strtoupper($status)) {
-            'PUBLISHED', 'PUBLISH', 'ACTIVE', 'CONFIRMED' => self::STATUS_PUBLISHED,
+            'POSTED', 'PUBLISHED', 'ACTIVE', 'CONFIRMED' => self::STATUS_PUBLISHED,
+            'SCHEDULED' => self::STATUS_SCHEDULED,
+            'PROCESSING', 'RETRYING', 'REVIEW' => self::STATUS_PUBLISHING,
             'ERROR', 'REJECTED', 'FAILED' => self::STATUS_REJECTED,
-            'DRAFT', 'SCHEDULED', 'PROCESSING', 'PENDING', 'SUBMITTED', 'WAITING' => self::STATUS_WAITING_FOR_GOOGLE,
+            'DRAFT', 'PENDING', 'WAITING' => self::STATUS_WAITING_FOR_GOOGLE,
             default => self::STATUS_NEEDS_ATTENTION,
         };
     }
+
+    private function hasImage(LocationSeoSuggestion $post): bool
+    {
+        return filled($post->post_image_path)
+            || $post->getMedia('post_image')->isNotEmpty()
+            || filled($post->post_image_url)
+            || filled($post->generated_image_path);
+    }
+
+    private function localMediaAbsolutePath(LocationSeoSuggestion $post): ?string
+    {
+        $media = $post->getMedia('post_image')->first();
+        if ($media !== null) {
+            return $media->getPath();
+        }
+
+        $path = $post->generated_image_path ?: $post->post_image_path;
+        if (filled($path)) {
+            $absolute = Storage::disk('public')->path((string) $path);
+            if (is_file($absolute)) {
+                return $absolute;
+            }
+        }
+
+        return null;
+    }
+
+    private function currentImageFingerprint(LocationSeoSuggestion $post): string
+    {
+        $media = $post->getMedia('post_image')->first();
+
+        if ($media !== null) {
+            return 'media:'.$media->getPath();
+        }
+
+        $path = $post->generated_image_path ?: $post->post_image_path;
+
+        return filled($path) ? 'local:'.$path : 'url:'.$post->post_image_url;
+    }
+
+    private function uploadMatchesCurrentImage(LocationSeoSuggestion $post): bool
+    {
+        return filled($post->bundle_upload_id)
+            && filled($post->bundle_media_url)
+            && $post->bundle_media_url === $this->currentImageFingerprint($post);
+    }
+
+    private function defaultLanguage(LocationSeoSuggestion $post): string
+    {
+        $country = strtoupper((string) ($post->location?->country));
+
+        return match ($country) {
+            'RO' => 'ro',
+            'DE' => 'de',
+            'FR' => 'fr',
+            'IT' => 'it',
+            'ES' => 'es',
+            default => 'en',
+        };
+    }
+
 }
