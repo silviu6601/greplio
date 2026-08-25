@@ -1,0 +1,1138 @@
+# Greplio Original Product Review
+
+Baseline commit: 51135bfcbc08bee1217cbd8e4b2b9e5bee4480d9
+
+This file documents the ACTUAL original Greplio product as it existed at the
+pre-redesign baseline. It intentionally does not include redesign assumptions.
+
+---
+
+## ORIGINAL PAGE INVENTORY
+
+--------------------------------------------------
+PAGE: Dashboard
+--------------------------------------------------
+ROUTE: filament.dashboard.pages.dashboard
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace
+CUSTOMER PURPOSE: Landing page after login.
+WHAT THE PAGE SHOWS: Original metric dashboard with widgets (getting started,
+attention, review operations, location performance, referral, social coverage).
+WHAT THE CUSTOMER CAN DO: Open widgets and follow setup/attention links.
+PRIMARY ACTIONS: Start setup, open attention item, view locations/reviews.
+SECONDARY ACTIONS: Help, workspace menu.
+UNDERLYING IMPLEMENTATION:
+- resource/page: app/Filament/Dashboard/Pages/Dashboard.php
+- service: dashboard metrics widgets
+- main models: Review, Location, BusinessProfileSnapshot, GreplioAlert
+- important jobs/actions: none page-specific
+CONNECTED FEATURES: Overview, Locations, Reviews, Alerts.
+WHAT WORKS AUTOMATICALLY: Metrics/widgets render from live data.
+WHAT REQUIRES HUMAN ACTION: Setup decisions, review/location navigation.
+IMPORTANT ORIGINAL CAPABILITIES: Legacy metric dashboard.
+KNOWN ORIGINAL LIMITATIONS: Technical widget density; no command-center Today.
+
+--------------------------------------------------
+PAGE: Overview
+--------------------------------------------------
+ROUTE: filament.dashboard.pages.overview
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/overview
+CUSTOMER PURPOSE: Full reputation overview dashboard.
+WHAT THE PAGE SHOWS: Location ranking, rating/review totals, risk/task/attention data,
+profile sync status.
+WHAT THE CUSTOMER CAN DO: Inspect per-location performance, open related resources.
+PRIMARY ACTIONS: Open locations/reviews/alerts/tasks.
+SECONDARY ACTIONS: Period/scope filters where present.
+UNDERLYING IMPLEMENTATION:
+- resource/page: app/Filament/Dashboard/Pages/Overview.php
+- service: Overview metrics/location ranking
+- main models: Location, BusinessProfileSnapshot, Review
+CONNECTED FEATURES: Locations, Reviews, Alerts, Tasks, Weekly Reports.
+WHAT WORKS AUTOMATICALLY: Metrics computed from domain records.
+WHAT REQUIRES HUMAN ACTION: Interpretation and navigation.
+IMPORTANT ORIGINAL CAPABILITIES: Original dashboard ranking/health context.
+KNOWN ORIGINAL LIMITATIONS: Dense metrics; no customer-state simplification.
+
+--------------------------------------------------
+PAGE: Locations
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.locations.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/locations
+CUSTOMER PURPOSE: Manage monitored business locations.
+WHAT THE PAGE SHOWS: Location table with connection status, setup sync, scorecards,
+ratings, unanswered reviews, open alerts, SEO/QR/request metrics.
+WHAT THE CUSTOMER CAN DO: Add location (Google/manual), view/edit, connect Google,
+sync reviews/profile, manage growth/SEO links.
+PRIMARY ACTIONS: Add Location, View, Connect Google.
+SECONDARY ACTIONS: Edit, SEO Suggestions, Growth Plan, Sync Now, More actions.
+UNDERLYING IMPLEMENTATION:
+- resource/page: app/Filament/Dashboard/Resources/Locations/LocationResource.php
+- service: LocationOnboardingService, LocationConnectionHealthService,
+  DataForSeoLocationSyncDispatchService
+- main models: Location, ExternalLocationIdentity, SocialWorkspace,
+  BusinessProfileSnapshot, ReviewSyncRun
+- important jobs/actions: DataForSeoReviewSyncJob, DataForSeoBusinessProfileSyncJob
+CONNECTED FEATURES: Google connection, review/profile sync, growth plans, SEO.
+WHAT WORKS AUTOMATICALLY: Monitoring/sync after setup.
+WHAT REQUIRES HUMAN ACTION: Add/connect/edit/refresh actions.
+IMPORTANT ORIGINAL CAPABILITIES: Full provider-connected location operations.
+KNOWN ORIGINAL LIMITATIONS: Technical provider/sync columns visible.
+
+--------------------------------------------------
+PAGE: Add Location From Google
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.locations.add-from-google
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/locations/add-from-google
+CUSTOMER PURPOSE: Search Google and add a monitored location.
+WHAT THE PAGE SHOWS: Google search/selection form, location details preview.
+WHAT THE CUSTOMER CAN DO: Search, confirm, save location.
+PRIMARY ACTIONS: Add Location.
+SECONDARY ACTIONS: Manual create link.
+UNDERLYING IMPLEMENTATION:
+- resource/page: app/Filament/Dashboard/Resources/Locations/Pages/AddLocationFromGoogle.php
+- service: LocationOnboardingService
+- main models: Location, ExternalLocationIdentity
+CONNECTED FEATURES: Google profile data, monitoring bootstrap.
+WHAT WORKS AUTOMATICALLY: Details populate from Google result.
+WHAT REQUIRES HUMAN ACTION: Confirm/save.
+IMPORTANT ORIGINAL CAPABILITIES: Google-assisted onboarding.
+KNOWN ORIGINAL LIMITATIONS: Search failure states.
+
+--------------------------------------------------
+PAGE: Connect Google For Location
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.locations.connect-google
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/locations/{location}/connect-google
+CUSTOMER PURPOSE: Connect the Google Business Profile for one location.
+WHAT THE PAGE SHOWS: Bundle OAuth/connection UI, destination selection, readiness.
+WHAT THE CUSTOMER CAN DO: Connect Google, select Business Profile, verify, manage
+review reply mode.
+PRIMARY ACTIONS: Connect Google, Choose Business Profile.
+SECONDARY ACTIONS: Refresh connection, do later.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ConnectGoogleForLocation.php
+- service: BundleSocialPortalService, SocialConnectionService,
+  BundleGoogleBusinessConnectionService
+- main models: SocialWorkspace, SocialConnection, SocialDestination,
+  LocationSocialDestination
+CONNECTED FEATURES: Bundle write path, review replies, Google posts.
+WHAT WORKS AUTOMATICALLY: Reconciliation after return.
+WHAT REQUIRES HUMAN ACTION: OAuth, destination selection.
+IMPORTANT ORIGINAL CAPABILITIES: Deterministic Google destination routing.
+KNOWN ORIGINAL LIMITATIONS: Provider internals exposed.
+
+--------------------------------------------------
+PAGE: Reviews & A.I. Replies
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.reviews.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/reviews
+CUSTOMER PURPOSE: Review imported Google reviews and prepared AI replies.
+WHAT THE PAGE SHOWS: Reviews table with location, rating, text, suggested reply,
+status, dates, diagnostics.
+WHAT THE CUSTOMER CAN DO: View review, edit/copy reply, open original review,
+bulk analyze/generate.
+PRIMARY ACTIONS: Read and reply workflow.
+SECONDARY ACTIONS: Edit/copy suggested reply, open original review.
+UNDERLYING IMPLEMENTATION:
+- resource/page: app/Filament/Dashboard/Resources/Reviews/ReviewResource.php
+- service: ReviewReplyDraftService, ReviewIntelligenceService
+- main models: Review, ReviewReplyDraft, ReviewAnalysisResult
+CONNECTED FEATURES: AI replies, risk, reportability, drafts, approvals.
+WHAT WORKS AUTOMATICALLY: Import, analysis, draft generation.
+WHAT REQUIRES HUMAN ACTION: Review/edit/approve/publish.
+IMPORTANT ORIGINAL CAPABILITIES: Full review + AI reply workflow.
+KNOWN ORIGINAL LIMITATIONS: Technical columns and separate sub-resources.
+
+--------------------------------------------------
+PAGE: Review Detail
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.reviews.view
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/reviews/{review}
+CUSTOMER PURPOSE: View one review and its prepared reply.
+WHAT THE PAGE SHOWS: Review details, suggested reply, status fields.
+WHAT THE CUSTOMER CAN DO: Copy/edit reply, open original review.
+PRIMARY ACTIONS: Edit/Copy suggested reply.
+SECONDARY ACTIONS: Open original review.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ViewReview.php
+- service: ReviewReplyDraftService
+- main models: Review, ReviewReplyDraft
+CONNECTED FEATURES: Drafts, approvals, publishing.
+WHAT WORKS AUTOMATICALLY: Draft prepared.
+WHAT REQUIRES HUMAN ACTION: Review/publish.
+IMPORTANT ORIGINAL CAPABILITIES: Review detail workflow.
+KNOWN ORIGINAL LIMITATIONS: Fragmented from risk/reportability.
+
+--------------------------------------------------
+PAGE: Reply Drafts
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.review-reply-drafts.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/review-reply-drafts
+CUSTOMER PURPOSE: Manage AI-generated reply drafts.
+WHAT THE PAGE SHOWS: Draft table with review, draft text, status, source.
+WHAT THE CUSTOMER CAN DO: View draft, edit, approve, needs-approval, reject, reset.
+PRIMARY ACTIONS: Approve/Needs approval.
+SECONDARY ACTIONS: Edit/Reject/Reset.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ReviewReplyDraftResource.php
+- service: ReviewReplyDraftService, ReviewReplyApprovalService
+- main models: ReviewReplyDraft, ReviewReplyDraftEvent
+CONNECTED FEATURES: AI generation, approvals, publishing.
+WHAT WORKS AUTOMATICALLY: Draft creation from imports/analysis.
+WHAT REQUIRES HUMAN ACTION: Edit/approve/publish.
+IMPORTANT ORIGINAL CAPABILITIES: Draft lifecycle management.
+KNOWN ORIGINAL LIMITATIONS: Hidden from primary nav; direct route only.
+
+--------------------------------------------------
+PAGE: Review Reply Approvals
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.review-reply-approvals.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/review-reply-approvals
+CUSTOMER PURPOSE: Approve pending reply requests.
+WHAT THE PAGE SHOWS: Approval records with reply text/status.
+WHAT THE CUSTOMER CAN DO: Edit/create approvals.
+PRIMARY ACTIONS: Edit approval.
+SECONDARY ACTIONS: Create approval.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ReviewReplyApprovalResource.php
+- service: ReviewReplyApprovalService
+- main models: ReviewReplyApproval
+CONNECTED FEATURES: Drafts, publishing, magic link.
+WHAT WORKS AUTOMATICALLY: Approval records created by automation modes.
+WHAT REQUIRES HUMAN ACTION: Approve/reject.
+IMPORTANT ORIGINAL CAPABILITIES: Approval workflow.
+KNOWN ORIGINAL LIMITATIONS: Hidden from primary nav; direct route only.
+
+--------------------------------------------------
+PAGE: Risk Alerts
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.review-risk-alerts.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/review-risk-alerts
+CUSTOMER PURPOSE: Review risky/sensitive reviews.
+WHAT THE PAGE SHOWS: Risk alert table with review, category, severity, status,
+recommended action.
+WHAT THE CUSTOMER CAN DO: View alert, resolve/dismiss, open review, copy reply.
+PRIMARY ACTIONS: View triage details, Mark Resolved.
+SECONDARY ACTIONS: Dismiss, open review, copy suggested reply.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ReviewRiskAlertResource.php
+- service: ReviewRiskClassifier, ReviewRiskAlertService, ReviewRiskTriageService
+- main models: ReviewRiskAlert, ReviewAnalysisResult
+CONNECTED FEATURES: Risk analysis, tasks, alerts, drafts.
+WHAT WORKS AUTOMATICALLY: Risk detection/analysis.
+WHAT REQUIRES HUMAN ACTION: Review/resolve/dismiss.
+IMPORTANT ORIGINAL CAPABILITIES: Full risk alert workflow.
+KNOWN ORIGINAL LIMITATIONS: Separate product from Reviews.
+
+--------------------------------------------------
+PAGE: Reportable Reviews
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.review-reportability-analyses.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/review-reportability-analyses
+CUSTOMER PURPOSE: Review Google policy reportability guidance.
+WHAT THE PAGE SHOWS: Analysis table with recommendation, category, confidence,
+report status.
+WHAT THE CUSTOMER CAN DO: Inspect, report now, mark not reportable/resolved,
+copy report note, export.
+PRIMARY ACTIONS: Report now / Inspect.
+SECONDARY ACTIONS: Mark resolved, copy report note, export CSV.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ReviewReportabilityAnalysisResource.php
+- service: ReviewReportabilityService, analyzers, GoogleReviewCategoryGate
+- main models: ReviewReportabilityAnalysis, ReviewReportabilityEvent
+CONNECTED FEATURES: Risk analysis, suggested public response, exports.
+WHAT WORKS AUTOMATICALLY: Reportability analysis.
+WHAT REQUIRES HUMAN ACTION: Report/dismiss/resolve.
+IMPORTANT ORIGINAL CAPABILITIES: Full reportability guidance.
+KNOWN ORIGINAL LIMITATIONS: Separate product from Reviews.
+
+--------------------------------------------------
+PAGE: Review Request Campaigns
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.review-request-campaigns.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/review-request-campaigns
+CUSTOMER PURPOSE: Ask customers for reviews via campaigns.
+WHAT THE PAGE SHOWS: Campaign list with channel, status, send counts.
+WHAT THE CUSTOMER CAN DO: Create/edit campaign, import leads, send/schedule.
+PRIMARY ACTIONS: Create campaign, Send/Schedule.
+SECONDARY ACTIONS: Import CSV, edit, delete.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ReviewRequestCampaignResource.php
+- service: ReviewRequestCampaignService, ReviewRequestSendingReadinessService
+- main models: ReviewRequestCampaign, ReviewRequestCampaignRecipient,
+  ReviewRequestRecipient
+- important jobs/actions: SendReviewRequestCampaignJob
+CONNECTED FEATURES: Email/SMS, CSV, QR, templates, consent/opt-out.
+WHAT WORKS AUTOMATICALLY: Scheduled sends, delivery tracking.
+WHAT REQUIRES HUMAN ACTION: Create/import/send decisions.
+IMPORTANT ORIGINAL CAPABILITIES: Full campaign workflow.
+KNOWN ORIGINAL LIMITATIONS: Separate from QR/assets in nav.
+
+--------------------------------------------------
+PAGE: Campaign Leads Import
+--------------------------------------------------
+ROUTE: dashboard.review-request-campaigns.import-leads
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/review-request-campaigns/{campaign}/import-leads
+CUSTOMER PURPOSE: Upload customers for a campaign.
+WHAT THE PAGE SHOWS: CSV upload form and import summary.
+WHAT THE CUSTOMER CAN DO: Upload CSV, review import results.
+PRIMARY ACTIONS: Import.
+SECONDARY ACTIONS: Download sample CSV.
+UNDERLYING IMPLEMENTATION:
+- page: ImportReviewRequestCampaignLeads.php
+- service: ReviewRequestRecipientImportService
+- main models: ReviewRequestRecipient, ReviewRequestCampaignRecipient
+CONNECTED FEATURES: Campaigns, email/SMS.
+WHAT WORKS AUTOMATICALLY: Validation/dedup/import.
+WHAT REQUIRES HUMAN ACTION: Upload + confirm.
+IMPORTANT ORIGINAL CAPABILITIES: Bulk customer import.
+KNOWN ORIGINAL LIMITATIONS: Campaign-scoped.
+
+--------------------------------------------------
+PAGE: Review Request Recipients
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.review-request-recipients.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/review-request-recipients
+CUSTOMER PURPOSE: Manage consented customer contacts.
+WHAT THE PAGE SHOWS: Recipient table with name/email/phone/source/consent.
+WHAT THE CUSTOMER CAN DO: Create/edit recipients.
+PRIMARY ACTIONS: Create recipient.
+SECONDARY ACTIONS: Edit recipient.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ReviewRequestRecipientResource.php
+- main models: ReviewRequestRecipient
+CONNECTED FEATURES: Campaigns, CSV, email/SMS.
+WHAT WORKS AUTOMATICALLY: Dedup/consent snapshot.
+WHAT REQUIRES HUMAN ACTION: Add/edit contacts.
+IMPORTANT ORIGINAL CAPABILITIES: Customer list management.
+KNOWN ORIGINAL LIMITATIONS: Hidden from primary nav; direct route only.
+
+--------------------------------------------------
+PAGE: QR Review Assets
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.review-request-assets.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/review-request-assets
+CUSTOMER PURPOSE: Create printable QR review signs.
+WHAT THE PAGE SHOWS: Asset list with location, link, scan count, status.
+WHAT THE CUSTOMER CAN DO: Create/edit asset, print/PDF, archive.
+PRIMARY ACTIONS: Create QR Asset.
+SECONDARY ACTIONS: Edit, print, delete.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ReviewRequestAssetResource.php
+- service: ReviewRequestReviewLinkResolver
+- main models: ReviewRequestAsset, ReviewRequestAssetScanEvent
+CONNECTED FEATURES: QR redirect/scan tracking, campaigns, printable.
+WHAT WORKS AUTOMATICALLY: Scan recording + redirect.
+WHAT REQUIRES HUMAN ACTION: Create/print.
+IMPORTANT ORIGINAL CAPABILITIES: QR signs with tracked scans.
+KNOWN ORIGINAL LIMITATIONS: Separate from campaigns.
+
+--------------------------------------------------
+PAGE: Review Request Templates
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.review-request-templates.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/review-request-templates
+CUSTOMER PURPOSE: Manage request message templates.
+WHAT THE PAGE SHOWS: Template list with channel/body.
+WHAT THE CUSTOMER CAN DO: Create/edit templates.
+PRIMARY ACTIONS: Create template.
+SECONDARY ACTIONS: Edit template.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ReviewRequestTemplateResource.php
+- service: ReviewRequestTemplateRenderer
+- main models: ReviewRequestTemplate
+CONNECTED FEATURES: Campaigns, email/SMS.
+WHAT WORKS AUTOMATICALLY: Default template creation.
+WHAT REQUIRES HUMAN ACTION: Customize templates.
+IMPORTANT ORIGINAL CAPABILITIES: Reusable request copy.
+KNOWN ORIGINAL LIMITATIONS: Hidden from primary nav.
+
+--------------------------------------------------
+PAGE: Review Request Sending Settings
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.review-request-sending-settings.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/review-request-sending-settings
+CUSTOMER PURPOSE: Configure Email/SMS delivery.
+WHAT THE PAGE SHOWS: SMTP/Twilio/Slack/Teams configuration form.
+WHAT THE CUSTOMER CAN DO: Enable/configure channels.
+PRIMARY ACTIONS: Save settings.
+SECONDARY ACTIONS: Test connection.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ReviewRequestSendingSettingResource.php
+- main models: ReviewRequestSendingSetting
+CONNECTED FEATURES: Email, SMS, notifications.
+WHAT WORKS AUTOMATICALLY: Delivery after configuration.
+WHAT REQUIRES HUMAN ACTION: Provider config.
+IMPORTANT ORIGINAL CAPABILITIES: Email/SMS readiness.
+KNOWN ORIGINAL LIMITATIONS: Hidden from primary nav; technical.
+
+--------------------------------------------------
+PAGE: Location SEO Suggestions
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.location-seo-suggestions.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/location-seo-suggestions
+CUSTOMER PURPOSE: Improve Google presence with prepared suggestions.
+WHAT THE PAGE SHOWS: Suggestion queue with posts, profile/photo actions, status.
+WHAT THE CUSTOMER CAN DO: Review/copy/dismiss/complete suggestions.
+PRIMARY ACTIONS: Review post / Mark complete.
+SECONDARY ACTIONS: Copy, dismiss, regenerate.
+UNDERLYING IMPLEMENTATION:
+- resource/page: LocationSeoSuggestionResource.php
+- service: LocationSeoSuggestionService, LocationSeoSuggestionQueueService
+- main models: LocationSeoSuggestion, LocationSeoSnapshot
+CONNECTED FEATURES: Google posts, profile optimization, events, growth plans.
+WHAT WORKS AUTOMATICALLY: Suggestion generation.
+WHAT REQUIRES HUMAN ACTION: Review/copy/manual publish.
+IMPORTANT ORIGINAL CAPABILITIES: Full SEO/presence suggestion workflow.
+KNOWN ORIGINAL LIMITATIONS: Technical suggestion wording.
+
+--------------------------------------------------
+PAGE: Local Event Post Ideas
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.location-seo-event-post-ideas.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/location-seo-event-post-ideas
+CUSTOMER PURPOSE: Turn local events into Google post ideas.
+WHAT THE PAGE SHOWS: Aggregated post ideas with copy/reason.
+WHAT THE CUSTOMER CAN DO: Review/dismiss/prepare posts.
+PRIMARY ACTIONS: Review post idea.
+SECONDARY ACTIONS: Dismiss/complete.
+UNDERLYING IMPLEMENTATION:
+- resource/page: LocationSeoEventPostIdeaResource.php
+- service: LocationSeoEventPostIdeaService
+- main models: LocationSeoEventPostIdea
+CONNECTED FEATURES: Local events, Google posts.
+WHAT WORKS AUTOMATICALLY: Idea generation.
+WHAT REQUIRES HUMAN ACTION: Review/use.
+IMPORTANT ORIGINAL CAPABILITIES: Curated event content.
+KNOWN ORIGINAL LIMITATIONS: Hidden from primary nav.
+
+--------------------------------------------------
+PAGE: Location SEO Event Opportunities
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.location-seo-event-opportunities.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/location-seo-event-opportunities
+CUSTOMER PURPOSE: Inspect discovered local event opportunities.
+WHAT THE PAGE SHOWS: Event queue with dates/sources/actionability.
+WHAT THE CUSTOMER CAN DO: Review/inspect opportunities.
+PRIMARY ACTIONS: Review opportunity.
+SECONDARY ACTIONS: Export/summary widgets.
+UNDERLYING IMPLEMENTATION:
+- resource/page: LocationSeoEventOpportunityResource.php
+- service: LocationSeoEventOpportunityService
+- main models: LocationSeoEventOpportunity
+CONNECTED FEATURES: Event posts, SEO suggestions.
+WHAT WORKS AUTOMATICALLY: Event discovery.
+WHAT REQUIRES HUMAN ACTION: Review/use.
+IMPORTANT ORIGINAL CAPABILITIES: Local event intelligence.
+KNOWN ORIGINAL LIMITATIONS: Hidden from primary nav; technical.
+
+--------------------------------------------------
+PAGE: Location SEO Event Posts
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.location-seo-event-posts.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/location-seo-event-posts
+CUSTOMER PURPOSE: Manage prepared Google Business event posts.
+WHAT THE PAGE SHOWS: Post drafts/status with prepared copy.
+WHAT THE CUSTOMER CAN DO: Review/edit/copy posts, manual publish workflow.
+PRIMARY ACTIONS: Review post.
+SECONDARY ACTIONS: Copy/complete.
+UNDERLYING IMPLEMENTATION:
+- resource/page: LocationSeoEventPostResource.php
+- service: LocationSeoEventPostDraftService
+- main models: LocationSeoEventPost
+CONNECTED FEATURES: Events, suggestions, Google posts.
+WHAT WORKS AUTOMATICALLY: Draft preparation.
+WHAT REQUIRES HUMAN ACTION: Review/manual publish.
+IMPORTANT ORIGINAL CAPABILITIES: Event post workflow.
+KNOWN ORIGINAL LIMITATIONS: Auto-publish remains OFF.
+
+--------------------------------------------------
+PAGE: Location Growth Plans
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.location-growth-plans.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/location-growth-plans
+CUSTOMER PURPOSE: Track per-location growth plans.
+WHAT THE PAGE SHOWS: Growth plan list with status/actions.
+WHAT THE CUSTOMER CAN DO: Create/edit plans.
+PRIMARY ACTIONS: Create growth plan.
+SECONDARY ACTIONS: Edit plan.
+UNDERLYING IMPLEMENTATION:
+- resource/page: LocationGrowthPlanResource.php
+- main models: LocationGrowthPlan
+CONNECTED FEATURES: Locations, SEO, review acquisition.
+WHAT WORKS AUTOMATICALLY: Plan records.
+WHAT REQUIRES HUMAN ACTION: Plan creation/updates.
+IMPORTANT ORIGINAL CAPABILITIES: Growth planning.
+KNOWN ORIGINAL LIMITATIONS: Lightweight.
+
+--------------------------------------------------
+PAGE: Reputation Tasks (Staff Tasks)
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.reputation-tasks.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/reputation-tasks
+CUSTOMER PURPOSE: Assign/track reputation follow-up work.
+WHAT THE PAGE SHOWS: Task table with assignee, due, status, notes.
+WHAT THE CUSTOMER CAN DO: Create/edit/assign/complete/reopen tasks, reminders.
+PRIMARY ACTIONS: Assign to me, Mark Complete.
+SECONDARY ACTIONS: Reopen, Send reminder.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ReputationTaskResource.php
+- service: ReputationTaskService, ReputationTaskEscalationService
+- main models: ReputationTask
+CONNECTED FEATURES: Risk alerts, reviews, profiles, notifications.
+WHAT WORKS AUTOMATICALLY: Task creation/escalation.
+WHAT REQUIRES HUMAN ACTION: Assign/complete.
+IMPORTANT ORIGINAL CAPABILITIES: Team coordination.
+KNOWN ORIGINAL LIMITATIONS: Separate from Reviews.
+
+--------------------------------------------------
+PAGE: Alerts
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.greplio-alerts.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/greplio-alerts
+CUSTOMER PURPOSE: Inspect Greplio alert feed.
+WHAT THE PAGE SHOWS: Alert list with type/status/location.
+WHAT THE CUSTOMER CAN DO: View/dismiss alerts.
+PRIMARY ACTIONS: View alert.
+SECONDARY ACTIONS: Dismiss/acknowledge.
+UNDERLYING IMPLEMENTATION:
+- resource/page: GreplioAlertResource.php
+- service: GreplioAlertService, AlertNotificationDispatcherService
+- main models: GreplioAlert, AlertNotificationDelivery
+CONNECTED FEATURES: Notifications, watchdog, tasks.
+WHAT WORKS AUTOMATICALLY: Alert creation.
+WHAT REQUIRES HUMAN ACTION: View/dismiss.
+IMPORTANT ORIGINAL CAPABILITIES: Alert feed.
+KNOWN ORIGINAL LIMITATIONS: Technical types.
+
+--------------------------------------------------
+PAGE: Alert Notification Preferences
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.alert-notification-preferences.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/alert-notification-preferences
+CUSTOMER PURPOSE: Control notification channels/rules.
+WHAT THE PAGE SHOWS: Preference list with user/channel/type/enabled.
+WHAT THE CUSTOMER CAN DO: Create/edit/reset preferences.
+PRIMARY ACTIONS: Create preference.
+SECONDARY ACTIONS: Edit/reset.
+UNDERLYING IMPLEMENTATION:
+- resource/page: AlertNotificationPreferenceResource.php
+- service: AlertNotificationPreferenceService, GreplioNotificationRoutingService
+- main models: AlertNotificationPreference
+CONNECTED FEATURES: Email/SMS/Slack/Teams notifications.
+WHAT WORKS AUTOMATICALLY: Routing per preferences.
+WHAT REQUIRES HUMAN ACTION: Configure preferences.
+IMPORTANT ORIGINAL CAPABILITIES: Notification control.
+KNOWN ORIGINAL LIMITATIONS: Many event types visible.
+
+--------------------------------------------------
+PAGE: Alert Notification Deliveries
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.alert-notification-deliveries.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/alert-notification-deliveries
+CUSTOMER PURPOSE: Inspect delivery history.
+WHAT THE PAGE SHOWS: Delivery records with channel/status.
+WHAT THE CUSTOMER CAN DO: View delivery.
+PRIMARY ACTIONS: View.
+SECONDARY ACTIONS: None.
+UNDERLYING IMPLEMENTATION:
+- resource/page: AlertNotificationDeliveryResource.php
+- main models: AlertNotificationDelivery
+CONNECTED FEATURES: Notifications.
+WHAT WORKS AUTOMATICALLY: Delivery records.
+WHAT REQUIRES HUMAN ACTION: Inspection only.
+IMPORTANT ORIGINAL CAPABILITIES: Delivery audit.
+KNOWN ORIGINAL LIMITATIONS: Support-oriented.
+
+--------------------------------------------------
+PAGE: HQ Reports / Weekly Reports
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.weekly-reports.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/weekly-reports
+CUSTOMER PURPOSE: Generate/view owner reports.
+WHAT THE PAGE SHOWS: Weekly report list with status/delivery.
+WHAT THE CUSTOMER CAN DO: View/generate reports.
+PRIMARY ACTIONS: Generate HQ report.
+SECONDARY ACTIONS: View report.
+UNDERLYING IMPLEMENTATION:
+- resource/page: WeeklyReportResource.php
+- service: WeeklyReportService, ReputationReportService
+- main models: WeeklyReport, WeeklyReportDelivery
+- important jobs/actions: SendWeeklyReportsCommand
+CONNECTED FEATURES: Reviews, tasks, results.
+WHAT WORKS AUTOMATICALLY: Scheduled report generation/delivery.
+WHAT REQUIRES HUMAN ACTION: Generate/view manually if desired.
+IMPORTANT ORIGINAL CAPABILITIES: HQ reporting.
+KNOWN ORIGINAL LIMITATIONS: Report state not shared with redesign.
+
+--------------------------------------------------
+PAGE: Users
+--------------------------------------------------
+ROUTE: filament.dashboard.pages.users
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/users
+CUSTOMER PURPOSE: Manage team users/roles.
+WHAT THE PAGE SHOWS: User list with roles/status.
+WHAT THE CUSTOMER CAN DO: Invite/manage users/roles.
+PRIMARY ACTIONS: Add/invite user.
+SECONDARY ACTIONS: Edit role/status.
+UNDERLYING IMPLEMENTATION:
+- page: app/Filament/Dashboard/Pages/Users.php
+- service: TenantPermissionService
+- main models: User, TenantUser
+CONNECTED FEATURES: Teams, invitations, locations.
+WHAT WORKS AUTOMATICALLY: Permission enforcement.
+WHAT REQUIRES HUMAN ACTION: Role assignment.
+IMPORTANT ORIGINAL CAPABILITIES: Team management.
+KNOWN ORIGINAL LIMITATIONS: Separate from invitations.
+
+--------------------------------------------------
+PAGE: Teams
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.teams.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/teams
+CUSTOMER PURPOSE: Manage workspace teams.
+WHAT THE PAGE SHOWS: Team list with members.
+WHAT THE CUSTOMER CAN DO: Create/edit teams, assign users.
+PRIMARY ACTIONS: Create team.
+SECONDARY ACTIONS: Edit team.
+UNDERLYING IMPLEMENTATION:
+- resource/page: TeamResource.php
+- main models: Team, TeamTenantUser
+CONNECTED FEATURES: Users, invitations, locations.
+WHAT WORKS AUTOMATICALLY: Membership enforcement.
+WHAT REQUIRES HUMAN ACTION: Team setup.
+IMPORTANT ORIGINAL CAPABILITIES: Team organization.
+KNOWN ORIGINAL LIMITATIONS: Additional layer.
+
+--------------------------------------------------
+PAGE: Invitations
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.invitations.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/invitations
+CUSTOMER PURPOSE: Invite team members.
+WHAT THE PAGE SHOWS: Invitation list with status.
+WHAT THE CUSTOMER CAN DO: Create/resend/edit invitations.
+PRIMARY ACTIONS: Create invitation.
+SECONDARY ACTIONS: Resend/edit.
+UNDERLYING IMPLEMENTATION:
+- resource/page: InvitationResource.php
+- main models: Invitation
+CONNECTED FEATURES: Users, teams.
+WHAT WORKS AUTOMATICALLY: Invite email.
+WHAT REQUIRES HUMAN ACTION: Create/manage.
+IMPORTANT ORIGINAL CAPABILITIES: Team invitations.
+KNOWN ORIGINAL LIMITATIONS: Distinct from customer review requests.
+
+--------------------------------------------------
+PAGE: Roles
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.roles.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/roles
+CUSTOMER PURPOSE: Define tenant roles/permissions.
+WHAT THE PAGE SHOWS: Role list with permissions.
+WHAT THE CUSTOMER CAN DO: Create/edit roles.
+PRIMARY ACTIONS: Create role.
+SECONDARY ACTIONS: Edit role.
+UNDERLYING IMPLEMENTATION:
+- resource/page: RoleResource.php
+- service: TenantPermissionService
+- main models: Role
+CONNECTED FEATURES: Users, teams, access.
+WHAT WORKS AUTOMATICALLY: Permission checks.
+WHAT REQUIRES HUMAN ACTION: Role configuration.
+IMPORTANT ORIGINAL CAPABILITIES: RBAC.
+KNOWN ORIGINAL LIMITATIONS: Technical.
+
+--------------------------------------------------
+PAGE: Brand Voice
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.brand-voice-settings.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/brand-voice-settings
+CUSTOMER PURPOSE: Control reply/content tone.
+WHAT THE PAGE SHOWS: Brand voice settings form.
+WHAT THE CUSTOMER CAN DO: Create/edit brand voice.
+PRIMARY ACTIONS: Save.
+SECONDARY ACTIONS: Edit.
+UNDERLYING IMPLEMENTATION:
+- resource/page: BrandVoiceSettingResource.php
+- main models: BrandVoiceSetting
+CONNECTED FEATURES: AI replies, content generation.
+WHAT WORKS AUTOMATICALLY: Applied during generation.
+WHAT REQUIRES HUMAN ACTION: Configure.
+IMPORTANT ORIGINAL CAPABILITIES: Brand voice control.
+KNOWN ORIGINAL LIMITATIONS: Minimal guidance.
+
+--------------------------------------------------
+PAGE: AI Reply Settings
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.ai-reply-settings.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/ai-reply-settings
+CUSTOMER PURPOSE: Control AI reply generation.
+WHAT THE PAGE SHOWS: Settings for model/risk approval thresholds.
+WHAT THE CUSTOMER CAN DO: Create/edit settings.
+PRIMARY ACTIONS: Save.
+SECONDARY ACTIONS: Edit.
+UNDERLYING IMPLEMENTATION:
+- resource/page: AiReplySettingResource.php
+- service: AiReplySettingsResolver
+- main models: AiReplySetting
+CONNECTED FEATURES: AI reply generation.
+WHAT WORKS AUTOMATICALLY: Settings applied at generation.
+WHAT REQUIRES HUMAN ACTION: Configure.
+IMPORTANT ORIGINAL CAPABILITIES: AI controls.
+KNOWN ORIGINAL LIMITATIONS: Hidden from primary nav.
+
+--------------------------------------------------
+PAGE: Location Monitoring Settings
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.location-monitoring-settings.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/location-monitoring-settings
+CUSTOMER PURPOSE: Configure per-location monitoring/auto-reply.
+WHAT THE PAGE SHOWS: Monitoring flags, reply mode, auto-safe ratings.
+WHAT THE CUSTOMER CAN DO: Create/edit settings.
+PRIMARY ACTIONS: Save.
+SECONDARY ACTIONS: Edit.
+UNDERLYING IMPLEMENTATION:
+- resource/page: LocationMonitoringSettingResource.php
+- main models: LocationMonitoringSetting
+CONNECTED FEATURES: Automation, monitoring.
+WHAT WORKS AUTOMATICALLY: Monitoring defaults.
+WHAT REQUIRES HUMAN ACTION: Configure.
+IMPORTANT ORIGINAL CAPABILITIES: Location automation control.
+KNOWN ORIGINAL LIMITATIONS: Technical fields.
+
+--------------------------------------------------
+PAGE: Tenant Settings
+--------------------------------------------------
+ROUTE: filament.dashboard.pages.tenant-settings
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/tenant-settings
+CUSTOMER PURPOSE: Workspace-level settings.
+WHAT THE PAGE SHOWS: Tenant settings form.
+WHAT THE CUSTOMER CAN DO: Edit workspace settings.
+PRIMARY ACTIONS: Save.
+SECONDARY ACTIONS: None.
+UNDERLYING IMPLEMENTATION:
+- page: app/Filament/Dashboard/Pages/TenantSettings.php
+- main models: Tenant
+CONNECTED FEATURES: Team, billing.
+WHAT WORKS AUTOMATICALLY: None.
+WHAT REQUIRES HUMAN ACTION: Configuration.
+IMPORTANT ORIGINAL CAPABILITIES: Workspace settings.
+KNOWN ORIGINAL LIMITATIONS: Basic.
+
+--------------------------------------------------
+PAGE: Setup Greplio
+--------------------------------------------------
+ROUTE: filament.dashboard.pages.setup-greplio
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/setup-greplio
+CUSTOMER PURPOSE: Guided first-time setup.
+WHAT THE PAGE SHOWS: Checklist and required/optional setup steps.
+WHAT THE CUSTOMER CAN DO: Add location, connect Google, configure defaults.
+PRIMARY ACTIONS: Add Location.
+SECONDARY ACTIONS: Open related settings.
+UNDERLYING IMPLEMENTATION:
+- page: SetupGreplio.php
+- service: GreplioOnboardingChecklistService
+- main models: Tenant, Location
+CONNECTED FEATURES: Locations, Google connection.
+WHAT WORKS AUTOMATICALLY: Checklist state.
+WHAT REQUIRES HUMAN ACTION: Setup.
+IMPORTANT ORIGINAL CAPABILITIES: Guided onboarding.
+KNOWN ORIGINAL LIMITATIONS: Basic.
+
+--------------------------------------------------
+PAGE: Advanced Monitoring
+--------------------------------------------------
+ROUTE: filament.dashboard.pages.advanced-monitoring
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/advanced-monitoring
+CUSTOMER PURPOSE: Support/debug monitoring state.
+WHAT THE PAGE SHOWS: Provider/sync health details.
+WHAT THE CUSTOMER CAN DO: Inspect live checks/sync runs/policy cache.
+PRIMARY ACTIONS: View diagnostics.
+SECONDARY ACTIONS: Export/JSON details.
+UNDERLYING IMPLEMENTATION:
+- page: AdvancedMonitoring.php
+- service: DataForSeoDiagnosticsLogger, provider clients
+- main models: ProviderRawPayload, sync runs
+CONNECTED FEATURES: DataForSEO, monitoring.
+WHAT WORKS AUTOMATICALLY: Diagnostics collection.
+WHAT REQUIRES HUMAN ACTION: Inspection only.
+IMPORTANT ORIGINAL CAPABILITIES: Support diagnostics.
+KNOWN ORIGINAL LIMITATIONS: Technical.
+
+--------------------------------------------------
+PAGE: Social Destinations
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.social-destinations.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/social-destinations
+CUSTOMER PURPOSE: Manage Bundle/Google destinations.
+WHAT THE PAGE SHOWS: Destination table with provider/channel.
+WHAT THE CUSTOMER CAN DO: Create/edit destinations.
+PRIMARY ACTIONS: Create destination.
+SECONDARY ACTIONS: Edit destination.
+UNDERLYING IMPLEMENTATION:
+- resource/page: SocialDestinationResource.php
+- main models: SocialDestination
+CONNECTED FEATURES: Google connection, posts, replies.
+WHAT WORKS AUTOMATICALLY: Mapping after connection.
+WHAT REQUIRES HUMAN ACTION: Selection/verification.
+IMPORTANT ORIGINAL CAPABILITIES: Deterministic routing.
+KNOWN ORIGINAL LIMITATIONS: Technical; hidden from primary nav.
+
+--------------------------------------------------
+PAGE: Subscriptions / Billing
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.subscriptions.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/subscriptions
+CUSTOMER PURPOSE: Manage billing/subscription.
+WHAT THE PAGE SHOWS: Subscription list with plan/status.
+WHAT THE CUSTOMER CAN DO: View/change/cancel, add discount.
+PRIMARY ACTIONS: Change plan/Cancel.
+SECONDARY ACTIONS: View order/transactions.
+UNDERLYING IMPLEMENTATION:
+- resource/page: SubscriptionResource.php
+- service: SaaSykit subscription/order services
+- main models: Subscription, Order, Transaction
+CONNECTED FEATURES: Billing.
+WHAT WORKS AUTOMATICALLY: Webhooks/subscription state.
+WHAT REQUIRES HUMAN ACTION: Plan decisions.
+IMPORTANT ORIGINAL CAPABILITIES: Lemon Squeezy billing.
+KNOWN ORIGINAL LIMITATIONS: Frozen by policy.
+
+--------------------------------------------------
+PAGE: Orders
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.orders.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/orders
+CUSTOMER PURPOSE: View orders.
+WHAT THE PAGE SHOWS: Order list.
+WHAT THE CUSTOMER CAN DO: View order details.
+PRIMARY ACTIONS: View.
+SECONDARY ACTIONS: None.
+UNDERLYING IMPLEMENTATION:
+- resource/page: OrderResource.php
+- main models: Order
+CONNECTED FEATURES: Billing.
+WHAT WORKS AUTOMATICALLY: Order records.
+WHAT REQUIRES HUMAN ACTION: Inspection.
+IMPORTANT ORIGINAL CAPABILITIES: Billing history.
+KNOWN ORIGINAL LIMITATIONS: Frozen.
+
+--------------------------------------------------
+PAGE: Transactions
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.transactions.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/transactions
+CUSTOMER PURPOSE: View payment transactions.
+WHAT THE PAGE SHOWS: Transaction list.
+WHAT THE CUSTOMER CAN DO: View transactions.
+PRIMARY ACTIONS: View.
+SECONDARY ACTIONS: None.
+UNDERLYING IMPLEMENTATION:
+- resource/page: TransactionResource.php
+- main models: Transaction
+CONNECTED FEATURES: Billing.
+WHAT WORKS AUTOMATICALLY: Transaction records.
+WHAT REQUIRES HUMAN ACTION: Inspection.
+IMPORTANT ORIGINAL CAPABILITIES: Payment history.
+KNOWN ORIGINAL LIMITATIONS: Frozen.
+
+--------------------------------------------------
+PAGE: Referrals
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.referrals.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/referrals
+CUSTOMER PURPOSE: View referrals.
+WHAT THE PAGE SHOWS: Referral list/widgets.
+WHAT THE CUSTOMER CAN DO: View referral link/stats.
+PRIMARY ACTIONS: Copy referral link.
+SECONDARY ACTIONS: View rewards.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ReferralResource.php
+- main models: Referral
+CONNECTED FEATURES: Referral rewards.
+WHAT WORKS AUTOMATICALLY: Referral tracking.
+WHAT REQUIRES HUMAN ACTION: Share link.
+IMPORTANT ORIGINAL CAPABILITIES: Referrals.
+KNOWN ORIGINAL LIMITATIONS: SaaSykit feature.
+
+--------------------------------------------------
+PAGE: Google Live Checks
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.google-live-checks.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/google-live-checks
+CUSTOMER PURPOSE: Support/debug Google live checks.
+WHAT THE PAGE SHOWS: Live check records.
+WHAT THE CUSTOMER CAN DO: Inspect.
+PRIMARY ACTIONS: View.
+SECONDARY ACTIONS: None.
+UNDERLYING IMPLEMENTATION:
+- resource/page: GoogleLiveCheckResource.php
+- main models: GoogleLiveCheck
+CONNECTED FEATURES: Provider diagnostics.
+WHAT WORKS AUTOMATICALLY: Checks.
+WHAT REQUIRES HUMAN ACTION: Inspection.
+IMPORTANT ORIGINAL CAPABILITIES: Support.
+KNOWN ORIGINAL LIMITATIONS: Technical/hidden.
+
+--------------------------------------------------
+PAGE: Business Profile Snapshots
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.business-profile-snapshots.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/business-profile-snapshots
+CUSTOMER PURPOSE: Inspect official Google profile data.
+WHAT THE PAGE SHOWS: Snapshot table with rating/review count/details.
+WHAT THE CUSTOMER CAN DO: View snapshot.
+PRIMARY ACTIONS: View.
+SECONDARY ACTIONS: None.
+UNDERLYING IMPLEMENTATION:
+- resource/page: BusinessProfileSnapshotResource.php
+- service: BusinessProfileSyncService
+- main models: BusinessProfileSnapshot
+CONNECTED FEATURES: Ratings, results, alerts.
+WHAT WORKS AUTOMATICALLY: Snapshot sync.
+WHAT REQUIRES HUMAN ACTION: Inspection.
+IMPORTANT ORIGINAL CAPABILITIES: Official profile source.
+KNOWN ORIGINAL LIMITATIONS: Technical/hidden.
+
+--------------------------------------------------
+PAGE: Review Sync Runs
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.review-sync-runs.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/review-sync-runs
+CUSTOMER PURPOSE: Inspect review sync history.
+WHAT THE PAGE SHOWS: Sync run list with status/counts.
+WHAT THE CUSTOMER CAN DO: Inspect.
+PRIMARY ACTIONS: View.
+SECONDARY ACTIONS: None.
+UNDERLYING IMPLEMENTATION:
+- resource/page: ReviewSyncRunResource.php
+- service: ReviewSyncService
+- main models: ReviewSyncRun
+CONNECTED FEATURES: Review import.
+WHAT WORKS AUTOMATICALLY: Sync runs.
+WHAT REQUIRES HUMAN ACTION: Inspection.
+IMPORTANT ORIGINAL CAPABILITIES: Import audit.
+KNOWN ORIGINAL LIMITATIONS: Technical/hidden.
+
+--------------------------------------------------
+PAGE: Business Profile Sync Runs
+--------------------------------------------------
+ROUTE: filament.dashboard.resources.business-profile-sync-runs.index
+DEV URL: https://dev.greplio.com/dashboard/tom-toe-workspace/business-profile-sync-runs
+CUSTOMER PURPOSE: Inspect profile sync history.
+WHAT THE PAGE SHOWS: Sync run list.
+WHAT THE CUSTOMER CAN DO: Inspect.
+PRIMARY ACTIONS: View.
+SECONDARY ACTIONS: None.
+UNDERLYING IMPLEMENTATION:
+- resource/page: BusinessProfileSyncRunResource.php
+- main models: BusinessProfileSyncRun
+CONNECTED FEATURES: Profile data.
+WHAT WORKS AUTOMATICALLY: Sync runs.
+WHAT REQUIRES HUMAN ACTION: Inspection.
+IMPORTANT ORIGINAL CAPABILITIES: Sync audit.
+KNOWN ORIGINAL LIMITATIONS: Technical/hidden.
+
+---
+
+## ORIGINAL CAPABILITY INVENTORY
+
+CAPABILITY: QR
+WHERE CUSTOMER ACCESSES IT: QR Review Assets
+ROUTE: /dashboard/{tenant}/review-request-assets
+IMPLEMENTATION: ReviewRequestAssetResource + ReviewRequestAssetScanController
+WHAT IT DOES: Create/print QR signs; tracked scan redirect.
+AUTOMATIC OR HUMAN: Automatic scan recording; human creation.
+DEPENDENCIES: Review link resolver, Google review URL.
+VISIBLE / HIDDEN: Visible resource (Review Request Assets).
+NOTES: Scan flow records then redirects.
+
+CAPABILITY: SMS
+WHERE CUSTOMER ACCESSES IT: Review Request Sending Settings + Campaign channel
+ROUTE: /dashboard/{tenant}/review-request-sending-settings
+IMPLEMENTATION: ReviewRequestSmsSender, Twilio webhooks
+WHAT IT DOES: Send SMS review requests; STOP handling.
+AUTOMATIC OR HUMAN: Sends automatically when configured/scheduled.
+DEPENDENCIES: Twilio config, phone consent.
+VISIBLE / HIDDEN: Settings hidden; campaign channel visible.
+NOTES: No real sends in tests.
+
+CAPABILITY: Email
+WHERE CUSTOMER ACCESSES IT: Review Request Sending Settings + Campaign channel
+ROUTE: /dashboard/{tenant}/review-request-sending-settings
+IMPLEMENTATION: ReviewRequestEmailSender
+WHAT IT DOES: Send email review requests; unsubscribe.
+AUTOMATIC OR HUMAN: Automatic when configured/scheduled.
+DEPENDENCIES: SMTP config, consent.
+VISIBLE / HIDDEN: Settings hidden; campaign channel visible.
+NOTES: Compliance preserved.
+
+CAPABILITY: CSV
+WHERE CUSTOMER ACCESSES IT: Campaign import
+ROUTE: /dashboard/{tenant}/review-request-campaigns/{campaign}/import-leads
+IMPLEMENTATION: ReviewRequestRecipientImportService
+WHAT IT DOES: Bulk import consented customers.
+AUTOMATIC OR HUMAN: Human upload; automatic validation.
+DEPENDENCIES: Campaign, recipient model.
+VISIBLE / HIDDEN: Campaign-scoped.
+NOTES: Dedup/consent.
+
+CAPABILITY: Review Requests
+WHERE CUSTOMER ACCESSES IT: Review Requests
+ROUTE: /dashboard/{tenant}/review-request-campaigns
+IMPLEMENTATION: ReviewRequestCampaignResource/Service
+WHAT IT DOES: Campaign creation/send/schedule.
+AUTOMATIC OR HUMAN: Human build; automatic scheduled sends.
+DEPENDENCIES: Email/SMS config, templates, recipients.
+VISIBLE / HIDDEN: Visible.
+NOTES: Full workflow.
+
+CAPABILITY: Campaigns
+WHERE CUSTOMER ACCESSES IT: Review Requests
+ROUTE: /dashboard/{tenant}/review-request-campaigns
+IMPLEMENTATION: ReviewRequestCampaignResource
+WHAT IT DOES: Manage campaigns.
+AUTOMATIC OR HUMAN: Human.
+DEPENDENCIES: Recipients/templates/sending settings.
+VISIBLE / HIDDEN: Visible.
+NOTES: N/A.
+
+CAPABILITY: AI Replies
+WHERE CUSTOMER ACCESSES IT: Reviews & A.I. Replies
+ROUTE: /dashboard/{tenant}/reviews
+IMPLEMENTATION: ReviewReplyDraftService + OpenAI/fallback generators
+WHAT IT DOES: Generate/refine reply drafts.
+AUTOMATIC OR HUMAN: Automatic generation; human review.
+DEPENDENCIES: OpenAI/fallback, brand voice, settings.
+VISIBLE / HIDDEN: Visible in Reviews.
+NOTES: Never auto-published.
+
+CAPABILITY: Approvals
+WHERE CUSTOMER ACCESSES IT: Review Reply Approvals
+ROUTE: /dashboard/{tenant}/review-reply-approvals
+IMPLEMENTATION: ReviewReplyApprovalService
+WHAT IT DOES: Approval workflow.
+AUTOMATIC OR HUMAN: Records automatic; approval human.
+DEPENDENCIES: Drafts, publishing.
+VISIBLE / HIDDEN: Hidden resource (direct route).
+NOTES: Magic link exists.
+
+CAPABILITY: Risk Alerts
+WHERE CUSTOMER ACCESSES IT: Risk Alerts
+ROUTE: /dashboard/{tenant}/review-risk-alerts
+IMPLEMENTATION: ReviewRiskAlertService + classifier
+WHAT IT DOES: Detect/flag risky reviews.
+AUTOMATIC OR HUMAN: Detection automatic; action human.
+DEPENDENCIES: Review data, AI/deterministic analyzers.
+VISIBLE / HIDDEN: Visible.
+NOTES: N/A.
+
+CAPABILITY: Reportable Reviews
+WHERE CUSTOMER ACCESSES IT: Reportable Reviews
+ROUTE: /dashboard/{tenant}/review-reportability-analyses
+IMPLEMENTATION: ReviewReportabilityService + analyzers
+WHAT IT DOES: Google policy report guidance.
+AUTOMATIC OR HUMAN: Analysis automatic; reporting human.
+DEPENDENCIES: Review data, Google policy categories.
+VISIBLE / HIDDEN: Visible.
+NOTES: Suggested report note/public response.
+
+CAPABILITY: Google Posts
+WHERE CUSTOMER ACCESSES IT: Location SEO Event Posts
+ROUTE: /dashboard/{tenant}/location-seo-event-posts
+IMPLEMENTATION: LocationSeoEventPostResource + BundleSocialPostClient (gated)
+WHAT IT DOES: Prepare/review Google posts.
+AUTOMATIC OR HUMAN: Draft automatic; publish human/manual.
+DEPENDENCIES: Event ideas/suggestions, Bundle path.
+VISIBLE / HIDDEN: Visible.
+NOTES: AUTO GBP OFF.
+
+CAPABILITY: Profile Optimization
+WHERE CUSTOMER ACCESSES IT: Location SEO Suggestions
+ROUTE: /dashboard/{tenant}/location-seo-suggestions
+IMPLEMENTATION: LocationSeoSuggestionService + QueueService
+WHAT IT DOES: Missing fields/photos/completeness suggestions.
+AUTOMATIC OR HUMAN: Suggestions automatic; completion human.
+DEPENDENCIES: Business Profile snapshots.
+VISIBLE / HIDDEN: Visible.
+NOTES: N/A.
+
+CAPABILITY: SEO Suggestions
+WHERE CUSTOMER ACCESSES IT: Location SEO Suggestions
+ROUTE: /dashboard/{tenant}/location-seo-suggestions
+IMPLEMENTATION: LocationSeoSuggestionService
+WHAT IT DOES: Local SEO/post suggestions.
+AUTOMATIC OR HUMAN: Generation automatic.
+DEPENDENCIES: Profile/event data.
+VISIBLE / HIDDEN: Visible.
+NOTES: N/A.
+
+CAPABILITY: Local Events
+WHERE CUSTOMER ACCESSES IT: Event Opportunities / Event Post Ideas / Event Posts
+ROUTE: /dashboard/{tenant}/location-seo-event-opportunities
+IMPLEMENTATION: DataForSeoLocalEventDiscoveryProvider + idea service
+WHAT IT DOES: Discover/reuse local events.
+AUTOMATIC OR HUMAN: Discovery automatic; review human.
+DEPENDENCIES: Event provider.
+VISIBLE / HIDDEN: Opportunities hidden; ideas/posts visible.
+NOTES: N/A.
+
+CAPABILITY: Growth Plans
+WHERE CUSTOMER ACCESSES IT: Location Growth Plans
+ROUTE: /dashboard/{tenant}/location-growth-plans
+IMPLEMENTATION: LocationGrowthPlanResource
+WHAT IT DOES: Per-location growth plans.
+AUTOMATIC OR HUMAN: Human.
+DEPENDENCIES: Locations.
+VISIBLE / HIDDEN: Visible.
+NOTES: Lightweight.
+
+CAPABILITY: Tasks
+WHERE CUSTOMER ACCESSES IT: Staff Tasks
+ROUTE: /dashboard/{tenant}/reputation-tasks
+IMPLEMENTATION: ReputationTaskService + escalation
+WHAT IT DOES: Assign/complete follow-up.
+AUTOMATIC OR HUMAN: Creation automatic; completion human.
+DEPENDENCIES: Reviews/risk/profile.
+VISIBLE / HIDDEN: Visible.
+NOTES: N/A.
+
+CAPABILITY: Alerts
+WHERE CUSTOMER ACCESSES IT: Alerts
+ROUTE: /dashboard/{tenant}/greplio-alerts
+IMPLEMENTATION: GreplioAlertService
+WHAT IT DOES: Alert feed.
+AUTOMATIC OR HUMAN: Automatic creation.
+DEPENDENCIES: Domain events.
+VISIBLE / HIDDEN: Visible.
+NOTES: N/A.
+
+CAPABILITY: Notifications
+WHERE CUSTOMER ACCESSES IT: Alert Notification Preferences
+ROUTE: /dashboard/{tenant}/alert-notification-preferences
+IMPLEMENTATION: GreplioNotificationRoutingService + dispatcher
+WHAT IT DOES: Route notifications.
+AUTOMATIC OR HUMAN: Automatic routing; human config.
+DEPENDENCIES: Channels/preferences.
+VISIBLE / HIDDEN: Visible.
+NOTES: Email/SMS/Slack/Teams.
+
+CAPABILITY: Reports
+WHERE CUSTOMER ACCESSES IT: HQ Reports
+ROUTE: /dashboard/{tenant}/weekly-reports
+IMPLEMENTATION: WeeklyReportService + ReputationReportService
+WHAT IT DOES: Generate/view reports.
+AUTOMATIC OR HUMAN: Scheduled automatic; manual generate possible.
+DEPENDENCIES: Domain metrics.
+VISIBLE / HIDDEN: Visible.
+NOTES: N/A.
+
+CAPABILITY: Exports
+WHERE CUSTOMER ACCESSES IT: Reportable Reviews / other export actions
+ROUTE: Resource-specific export actions
+IMPLEMENTATION: CSV stream downloads
+WHAT IT DOES: Export selected data.
+AUTOMATIC OR HUMAN: Human.
+DEPENDENCIES: Resource data.
+VISIBLE / HIDDEN: Contextual.
+NOTES: N/A.
