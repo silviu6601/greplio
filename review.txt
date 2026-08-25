@@ -1083,3 +1083,184 @@ PREVIOUS TASK (GOOGLE PROFILE GROWTH WORKFLOW) — KEPT BELOW
 The section below documents the previous task (Event Posts + SEO Suggestions +
 Growth Plans publishing foundation). It remains valid history; the Google
 Content Studio epic above is the current product state.
+================================================================
+GREPLIO GOOGLE CONTENT — STEP 1
+STABILIZE CURRENT IMPLEMENTATION + UNIFY SOURCES / BUSINESS FACTS
+================================================================
+
+TASK
+----
+Make the new content pages boot correctly and make "Ideas & Sources" the ONE
+customer-facing place where the business tells Greplio what is true and what
+it may use for content. Business Facts stays underneath. Do not redesign
+Opportunities or Google Posts in this step.
+
+HEAD BEFORE
+-----------
+208f386d76178d7c16ceeb0ff60fee5bf28e7c8f
+
+HEAD AFTER
+----------
+29e6b435e849f51fe8dedc6156243f81cc1f090b (last code commit; docs/handoff commit follows)
+
+KNOWN RUNTIME ERRORS FIXED
+--------------------------
+1. Class "Filament\Tables\Actions\Action" not found in
+   LocationContentIdeaResource recordActions. Fixed by using
+   Filament\Actions\Action (the class verified against sibling resources and
+   installed Filament v5).
+2. GooglePostResource image thumbnail state callback declared `: string` while
+   postImageUrl() can return null. Fixed to `: ?string`; no-image rows render a
+   safe "—" placeholder.
+
+================================================================
+PAGE: Ideas & Sources
+================================================================
+
+PAGE: Ideas & Sources
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-content-ideas
+
+CUSTOMER PURPOSE: One place where the business gives Greplio accurate
+information, photos, and ideas it may use when preparing Google content.
+
+ORIGINAL 51135b IMPLEMENTATION: Location Growth Plans (manual guardrail
+records only; no free-form sources, no photos).
+
+BEFORE THIS STEP: New Ideas & Sources page existed but crashed on the table
+(wrong Action class). Business Facts appeared as a separate navigation item.
+
+AFTER THIS STEP: Page boots; subheading "Give Greplio accurate business
+information, photos and ideas it can use to prepare Google content."; generic
+source Type added; Business Facts integrated and hidden from navigation.
+
+WHAT CUSTOMER SEES: Table of Idea/Source, Type, Location, Photos, Available
+until, Priority, Status (Available/Use soon/Used/Expired/Archived), actions.
+Header actions: "+ Add idea or source" and "Business facts". Filters:
+Location, Status.
+
+WHAT CUSTOMER CAN DO: Add/edit/archive sources, mark used, upload multiple
+photos, set type/priority/active window, confirm marketing approval, create a
+Google post from a source, edit business facts for a source's location.
+
+BUSINESS FACTS RELATIONSHIP: Header action opens the growth-plan index;
+per-source "Edit business facts" opens the existing create/edit page for that
+location. Facts are never duplicated into ideas.
+
+SOURCE TYPES: business_information, service, product, offer, event,
+update_news, content_idea, other (one flexible form; type is classification,
+AI context, and display only).
+
+PHOTOS: Multiple photos per source (Spatie Media Library, JPEG/PNG/WebP,
+public disk), preserved.
+
+CREATE POST FLOW: "Create Google post" -> Google Posts create with
+?idea_id=<id>; composer preselects the source (label "Your idea", title from
+idea content, first idea photo as default image). Composer unchanged.
+
+REUSED ORIGINAL: LocationScopedDashboardResource scoping and permissions;
+LocationGrowthPlan backend untouched.
+
+NEW IMPLEMENTATION: source_type column/select/column; Filament\Actions\Action
+fix; Business facts header + per-row edit action.
+
+HIDDEN FROM NAVIGATION: Business Facts (still routable).
+
+MAIN FILES: app/Filament/Dashboard/Resources/LocationContentIdeas/*,
+app/Models/LocationContentIdea.php
+TESTS: GoogleContentStep1Test (13).
+INSPECTION URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-content-ideas
+
+================================================================
+PAGE: Business Facts / Location Growth Plans
+================================================================
+
+PAGE: Business Facts / Location Growth Plans
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-growth-plans
+
+CUSTOMER PURPOSE: Long-term approved services, products, offers, and recurring
+events per location that Greplio may safely reference when preparing content.
+
+ORIGINAL 51135b IMPLEMENTATION: Location Growth Plans manual guardrail
+records.
+
+BEFORE THIS STEP: Separate primary navigation item.
+
+AFTER THIS STEP: Hidden from ordinary navigation; still routable; reachable
+from Ideas & Sources ("Business facts" header action + per-source "Edit
+business facts"). Create form preselects location via ?location_id=.
+
+WHAT CUSTOMER SEES: Same table/forms as before (location, counts, status,
+active window, guardrail tags, starter ideas).
+
+WHAT CUSTOMER CAN DO: Add/edit/delete business facts per location.
+
+BUSINESS FACTS RELATIONSHIP: Single source of truth; no duplication into
+ideas.
+
+SOURCE TYPES: N/A.
+PHOTOS: N/A.
+CREATE POST FLOW: N/A.
+
+REUSED ORIGINAL: Entire LocationGrowthPlan resource/model/table.
+NEW IMPLEMENTATION: shouldRegisterNavigation() = false; location preselect
+default.
+HIDDEN FROM NAVIGATION: Yes (primary nav removed; route kept).
+MAIN FILES: app/Filament/Dashboard/Resources/LocationGrowthPlans/*
+TESTS: GoogleContentStep1Test + LocationGrowthPlanResourceTest.
+INSPECTION URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-growth-plans
+
+================================================================
+PAGE: Google Posts (crash fix only)
+================================================================
+
+PAGE: Google Posts
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+CUSTOMER PURPOSE: Draft, review, and publish Google Business Profile posts.
+
+ORIGINAL 51135b IMPLEMENTATION: Location SEO Event Posts (raw discovery view).
+
+BEFORE THIS STEP: Page crashed when rendering posts without an image because
+the image thumbnail state callback declared `: string` but postImageUrl()
+returns null.
+
+AFTER THIS STEP: Image thumbnail state callback returns `?string`; no-image
+rows render a safe "—" placeholder. Nothing else changed.
+
+WHAT CUSTOMER SEES: Same table/composer as the previous epic.
+WHAT CUSTOMER CAN DO: Unchanged.
+BUSINESS FACTS RELATIONSHIP: N/A.
+SOURCE TYPES: N/A.
+PHOTOS: N/A (image handling unchanged).
+CREATE POST FLOW: Unchanged.
+
+REUSED ORIGINAL: N/A (bug fix only).
+NEW IMPLEMENTATION: Nullable image state.
+HIDDEN FROM NAVIGATION: N/A.
+MAIN FILES: app/Filament/Dashboard/Resources/GooglePosts/GooglePostResource.php
+TESTS: GoogleContentStep1Test (boots with no-image records) +
+GoogleContentStudioPostTest.
+INSPECTION URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+================================================================
+TESTS (STEP 1)
+================================================================
+GoogleContentStep1Test (13): index boots, correct Filament action class,
+source creation with type, generic type (no dynamic schema), location
+required, multiple photos, active window + expired, use soon, tenant
+isolation, Create Google post handoff, business facts accessible without
+duplication, Business Facts hidden / Ideas visible, Google Posts boots with
+no-image records. Critical related gate: 124 tests green.
+
+================================================================
+STEP 1 ARTIFACT
+================================================================
+https://dev.greplio.com/review/google-content-step1-latest.txt
+
+================================================================
+PREVIOUS SECTIONS (KEPT BELOW)
+================================================================
+
+The sections below document the Google Content Studio epic and the earlier
+Google Profile Growth workflow. They remain valid history; the Step 1 section
+above is the current product state for Ideas & Sources / Business Facts.
