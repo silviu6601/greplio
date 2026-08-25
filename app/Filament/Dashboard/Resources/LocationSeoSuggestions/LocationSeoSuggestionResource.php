@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Resources\LocationSeoSuggestions;
 
 use App\Constants\TenancyPermissionConstants;
+use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Resources\LocationSeoSuggestions\Pages\ListLocationSeoSuggestions;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
@@ -59,25 +60,33 @@ class LocationSeoSuggestionResource extends Resource
                     ->label(__('Location'))
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('title')
+                    ->label(__('Opportunity'))
+                    ->limit(70)
+                    ->searchable(),
                 TextColumn::make('priority')
                     ->label(__('Priority'))
                     ->badge()
                     ->color(fn (string $state): string => self::priorityColor($state))
                     ->sortable(),
+                TextColumn::make('category')
+                    ->label(__('Type'))
+                    ->badge()
+                    ->state(fn (LocationSeoSuggestion $record): string => self::customerCategory($record->suggestion_type))
+                    ->color(fn (LocationSeoSuggestion $record): string => self::categoryColor($record->suggestion_type)),
                 TextColumn::make('recommended_action')
                     ->label(__('Recommended action'))
                     ->state(fn (LocationSeoSuggestion $record): string => self::recommendedAction($record))
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('title', 'like', "%{$search}%")),
-                TextColumn::make('provider_source')
-                    ->label(__('Provider'))
-                    ->state(fn (LocationSeoSuggestion $record): string => self::providerLabel($record))
-                    ->badge()
-                    ->color(fn (LocationSeoSuggestion $record): string => self::providerColor($record))
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('ai_provider', $direction)),
+                TextColumn::make('why_now')
+                    ->label(__('Why now'))
+                    ->state(fn (LocationSeoSuggestion $record): string => self::whyNow($record))
+                    ->limit(90),
                 TextColumn::make('next_step')
                     ->label(__('Next step'))
                     ->state(fn (LocationSeoSuggestion $record): string => self::nextStep($record))
-                    ->limit(80),
+                    ->limit(80)
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
@@ -100,7 +109,7 @@ class LocationSeoSuggestionResource extends Resource
                     ->limit(80)
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('suggestion_type')
-                    ->label(__('Type'))
+                    ->label(__('Internal type'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => __(str($state)->replace('_', ' ')->headline()->toString()))
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -117,6 +126,24 @@ class LocationSeoSuggestionResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                SelectFilter::make('view')
+                    ->label(__('View'))
+                    ->options([
+                        'best' => __('Best opportunities'),
+                        'all' => __('All'),
+                    ])
+                    ->default('best')
+                    ->query(function (Builder $query, array $data): void {
+                        $value = $data['value'] ?? 'best';
+
+                        if ($value !== 'best') {
+                            return;
+                        }
+
+                        self::applyLatestRunOnly($query);
+                        self::applyBestNextActions($query);
+                        $query->whereNotIn('status', ['dismissed', 'completed']);
+                    }),
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
                     ->options(fn (): array => LocationScopedDashboardResource::locationOptions()),
@@ -194,6 +221,7 @@ class LocationSeoSuggestionResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
+            ->where('suggestion_type', '!=', 'event_post_draft')
             ->where(function (Builder $q): void {
                 $q->whereNull('content_quality_flags')->orWhereJsonDoesntContain('content_quality_flags', 'not_suitable_for_bar_pub');
             })->with(['location', 'eventOpportunity'])
@@ -251,12 +279,17 @@ class LocationSeoSuggestionResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Location SEO Suggestions');
+        return __('Opportunities');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Location SEO Suggestions');
+        return __('Opportunities');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Opportunity');
     }
 
     // ── Filters ──────────────────────────────────────────────
@@ -377,6 +410,38 @@ class LocationSeoSuggestionResource extends Resource
         };
     }
 
+    private static function customerCategory(string $type): string
+    {
+        return match ($type) {
+            'profile_optimization' => __('Profile improvement'),
+            'photo' => __('Photo opportunity'),
+            'local_event_content', 'event' => __('Local opportunity'),
+            'seasonal_content' => __('Seasonal opportunity'),
+            'google_post', 'review_driven_content', 'offer', 'product_service', 'article' => __('Post idea'),
+            default => __('Post idea'),
+        };
+    }
+
+    private static function categoryColor(string $type): string
+    {
+        return match ($type) {
+            'profile_optimization' => 'info',
+            'photo' => 'warning',
+            'local_event_content', 'event' => 'success',
+            'seasonal_content' => 'primary',
+            default => 'gray',
+        };
+    }
+
+    private static function whyNow(LocationSeoSuggestion $record): string
+    {
+        if ($record->status === 'needs_verification') {
+            return __('Needs verification') . ': ' . (string) ($record->metadata['verify_before_publishing'] ?? $record->summary);
+        }
+
+        return self::whyItMatters($record);
+    }
+
     // ── Actions ──────────────────────────────────────────────
 
     /**
@@ -386,6 +451,14 @@ class LocationSeoSuggestionResource extends Resource
     {
         return [
             self::detailsAction(),
+            Action::make('createGooglePost')
+                ->label(fn (LocationSeoSuggestion $record): string => $record->status === 'needs_verification'
+                    ? __('Verify & create post')
+                    : __('Create Google post'))
+                ->icon('heroicon-o-paper-airplane')
+                ->color('success')
+                ->visible(fn (LocationSeoSuggestion $record): bool => self::isPostTypeSuggestion($record))
+                ->url(fn (LocationSeoSuggestion $record): string => GooglePostResource::getUrl('create').'?suggestion_id='.$record->id),
             Action::make('prepareGooglePost')
                 ->label(__('Prepare Google post'))
                 ->icon('heroicon-o-paper-airplane')
@@ -733,6 +806,7 @@ class LocationSeoSuggestionResource extends Resource
             'completed' => 'success',
             'planned' => 'info',
             'dismissed' => 'gray',
+            'needs_verification' => 'warning',
             default => 'warning',
         };
     }
@@ -778,6 +852,12 @@ class LocationSeoSuggestionResource extends Resource
 
     private static function statusOptions(): array
     {
-        return ['suggested' => 'Suggested', 'dismissed' => 'Dismissed', 'planned' => 'Planned', 'completed' => 'Completed'];
+        return [
+            'suggested' => 'Suggested',
+            'needs_verification' => 'Needs verification',
+            'dismissed' => 'Dismissed',
+            'planned' => 'Planned',
+            'completed' => 'Completed',
+        ];
     }
 }

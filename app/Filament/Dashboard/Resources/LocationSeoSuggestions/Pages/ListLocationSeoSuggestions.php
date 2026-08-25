@@ -23,7 +23,7 @@ class ListLocationSeoSuggestions extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Review suggested Google profile improvements. Confirm accuracy before publishing.'));
+        return $this->subheadingWithHelp(__('Useful content and profile improvements Greplio found for your locations.'));
     }
 
     protected function getHeaderWidgets(): array

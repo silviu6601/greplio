@@ -42,6 +42,11 @@ class LocationSeoEventPostResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Location SEO Event Posts';
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function table(Table $table): Table
     {
         return $table

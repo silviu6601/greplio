@@ -44,8 +44,8 @@ class LocationGrowthPlanResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make(__('Growth plan guardrails'))
-                ->description(__('Tell Greplio what this location is allowed to promote. Greplio uses this as guardrails so it does not invent services, products, offers, or events.'))
+            Section::make(__('Business facts / approved topics'))
+                ->description(__('Tell Greplio what this location is really allowed to promote. Greplio uses these approved facts so it does not invent services, products, offers, or events.'))
                 ->schema([
                     Select::make('location_id')
                         ->label(__('Location'))
@@ -197,7 +197,17 @@ class LocationGrowthPlanResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Location Growth Plans');
+        return __('Business Facts');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Business Facts');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Business Facts');
     }
 
     // ── Status helper ───────────────────────────────────────

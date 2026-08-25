@@ -24,14 +24,14 @@ class ListLocationGrowthPlans extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Turn review, profile, and SEO opportunities into a simple action plan.'));
+        return $this->subheadingWithHelp(__('Approved services, products, offers, and events Greplio may reference when preparing Google content.'));
     }
 
     protected function getHeaderActions(): array
     {
         return [
             CreateAction::make()
-                ->label(__('Create Growth Plan')),
+                ->label(__('Add business facts')),
             Action::make('createDefaultPlans')
                 ->label(__('Create default plan for all active locations'))
                 ->icon('heroicon-o-plus-circle')
