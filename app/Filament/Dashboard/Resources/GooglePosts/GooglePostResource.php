@@ -15,6 +15,7 @@ use App\Services\Greplio\GooglePostImageGenerator;
 use App\Services\Greplio\GooglePostTextGenerator;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Checkbox;
@@ -232,7 +233,35 @@ class GooglePostResource extends Resource
                         ->image()
                         ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                         ->maxSize(5120)
-                        ->helperText(__('JPEG, PNG, or WebP up to 5 MB. Replace or remove at any time before publishing.'))
+                        ->rules([
+                            static function (): Closure {
+                                return static function (string $attribute, mixed $value, Closure $fail): void {
+                                    $keys = is_array($value) ? $value : [];
+
+                                    foreach ($keys as $key) {
+                                        if (! is_string($key) || $key === '') {
+                                            continue;
+                                        }
+
+                                        $disk = (string) (config('livewire.temporary_file_upload.disk') ?: config('filesystems.default'));
+                                        $path = Storage::disk($disk)->path('livewire-tmp/'.$key);
+
+                                        if (! is_file($path)) {
+                                            continue;
+                                        }
+
+                                        $size = @getimagesize($path);
+
+                                        if (is_array($size) && ((int) $size[0] < 250 || (int) $size[1] < 250)) {
+                                            $fail('Google requires an image at least 250 × 250 pixels.');
+
+                                            return;
+                                        }
+                                    }
+                                };
+                            },
+                        ])
+                        ->helperText(__('JPEG, PNG, or WebP up to 5 MB, at least 250 × 250 pixels. Replace or remove at any time before publishing.'))
                         ->columnSpanFull(),
                     Select::make('source_photo_id')
                         ->label(__('Choose source photo'))

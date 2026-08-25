@@ -125,6 +125,11 @@ class BundleGooglePostPublisher
             return ['ok' => false, 'reason' => 'Google Business Profile images must be 5 MB or smaller.'];
         }
 
+        $imageDimensions = $this->imageDimensions($post);
+        if ($imageDimensions !== null && ($imageDimensions[0] < 250 || $imageDimensions[1] < 250)) {
+            return ['ok' => false, 'reason' => 'Google requires an image at least 250 × 250 pixels.'];
+        }
+
         $connection = $this->connectionService->forLocation($post->location);
 
         if (! $connection['connected']) {
@@ -193,7 +198,9 @@ class BundleGooglePostPublisher
             'publish_attempted_at' => now(),
             'provider_rejected_reason' => null,
             'reconcile_attempts' => 0,
-            'next_reconcile_at' => now()->addMinutes(self::RECONCILE_BACKOFF_MINUTES),
+            'next_reconcile_at' => $isScheduled
+                ? $post->scheduled_for->copy()->utc()
+                : now()->addMinutes(self::RECONCILE_BACKOFF_MINUTES),
         ]);
 
         return $post->refresh();
@@ -206,6 +213,10 @@ class BundleGooglePostPublisher
     public static function customerFacingReason(Throwable $exception): string
     {
         $message = $exception->getMessage();
+
+        if (str_contains($message, '250')) {
+            return 'Google requires an image at least 250 × 250 pixels.';
+        }
 
         if (str_contains($message, 'destination')) {
             return 'Google publishing needs connection or verification for this location.';
@@ -234,6 +245,14 @@ class BundleGooglePostPublisher
     {
         if (blank($post->provider_post_id)) {
             return $post;
+        }
+
+        if ($post->publish_status === self::STATUS_SCHEDULED
+            && $post->scheduled_for !== null
+            && $post->scheduled_for->isFuture()) {
+            $post->update(['next_reconcile_at' => $post->scheduled_for->copy()->utc()]);
+
+            return $post->refresh();
         }
 
         $post->increment('reconcile_attempts');
@@ -431,6 +450,52 @@ class BundleGooglePostPublisher
         $size = filesize($path);
 
         return $size === false ? null : $size;
+    }
+
+    /**
+     * Read the actual pixel dimensions of the selected image when it is
+     * locally available (upload, AI-generated, or a Greplio-hosted source
+     * photo). Remote-only URLs cannot be verified cheaply and are left to
+     * Bundle's authoritative validation.
+     *
+     * @return array{0: int, 1: int}|null
+     */
+    private function imageDimensions(LocationSeoSuggestion $post): ?array
+    {
+        $path = $this->localMediaAbsolutePath($post);
+
+        if ($path === null && filled($post->post_image_url)) {
+            $path = $this->localPathFromStorageUrl((string) $post->post_image_url);
+        }
+
+        if ($path === null) {
+            return null;
+        }
+
+        $size = @getimagesize($path);
+
+        return is_array($size) ? [(int) $size[0], (int) $size[1]] : null;
+    }
+
+    private function localPathFromStorageUrl(string $url): ?string
+    {
+        $marker = '/storage/';
+        $position = strpos($url, $marker);
+
+        if ($position === false) {
+            return null;
+        }
+
+        $relative = substr($url, $position + strlen($marker));
+        $relative = strtok($relative, '?#');
+
+        if (! is_string($relative) || $relative === '') {
+            return null;
+        }
+
+        $absolute = Storage::disk('public')->path($relative);
+
+        return is_file($absolute) ? $absolute : null;
     }
 
     private function currentImageFingerprint(LocationSeoSuggestion $post): string

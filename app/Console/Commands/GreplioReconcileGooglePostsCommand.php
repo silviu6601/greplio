@@ -33,6 +33,11 @@ class GreplioReconcileGooglePostsCommand extends Command
             ->where(function ($q): void {
                 $q->whereNull('next_reconcile_at')->orWhere('next_reconcile_at', '<=', now());
             })
+            ->whereNot(function ($q): void {
+                $q->where('publish_status', BundleGooglePostPublisher::STATUS_SCHEDULED)
+                    ->whereNotNull('scheduled_for')
+                    ->where('scheduled_for', '>', now());
+            })
             ->with(['location']);
 
         $tenantId = $this->option('tenant-id');
@@ -58,6 +63,7 @@ class GreplioReconcileGooglePostsCommand extends Command
                     'action' => 'skipped',
                     'reason' => 'Reconciliation retry limit reached.',
                 ];
+
                 continue;
             }
 
@@ -68,6 +74,7 @@ class GreplioReconcileGooglePostsCommand extends Command
                     'status' => $post->publish_status,
                     'action' => 'would_reconcile',
                 ];
+
                 continue;
             }
 

@@ -620,7 +620,7 @@ class GooglePostsStep3Test extends FeatureTest
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
         $this->verifiedBinding($location);
         $post = $this->makePost($location);
-        $post->addMedia(UploadedFile::fake()->image('post.jpg'))->toMediaCollection('post_image');
+        $post->addMedia(UploadedFile::fake()->image('post.jpg', 640, 480))->toMediaCollection('post_image');
 
         $this->fakeBundle();
 
@@ -650,7 +650,7 @@ class GooglePostsStep3Test extends FeatureTest
             'cta_url' => 'https://example.test/shop',
             'language_code' => 'en',
         ]);
-        $post->addMedia(UploadedFile::fake()->image('post.jpg'))->toMediaCollection('post_image');
+        $post->addMedia(UploadedFile::fake()->image('post.jpg', 640, 480))->toMediaCollection('post_image');
 
         $this->fakeBundle();
 
@@ -785,6 +785,207 @@ class GooglePostsStep3Test extends FeatureTest
         $this->assertSame('upload_new', $post->refresh()->bundle_upload_id);
     }
 
+    // ── IMAGE DIMENSIONS ──────────────────────────────────
+
+    public function test_249x249_image_is_rejected_before_publish(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location);
+        $this->attachImageBytes($post, $this->imageBytes(249, 249));
+
+        $assertion = app(BundleGooglePostPublisher::class)->assertPublishable($post);
+
+        $this->assertFalse($assertion['ok']);
+        $this->assertStringContainsString('250', (string) $assertion['reason']);
+    }
+
+    public function test_image_with_width_below_250_is_rejected(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location);
+        $this->attachImageBytes($post, $this->imageBytes(200, 400));
+
+        $assertion = app(BundleGooglePostPublisher::class)->assertPublishable($post);
+
+        $this->assertFalse($assertion['ok']);
+        $this->assertStringContainsString('250', (string) $assertion['reason']);
+    }
+
+    public function test_image_with_height_below_250_is_rejected(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location);
+        $this->attachImageBytes($post, $this->imageBytes(400, 200));
+
+        $assertion = app(BundleGooglePostPublisher::class)->assertPublishable($post);
+
+        $this->assertFalse($assertion['ok']);
+        $this->assertStringContainsString('250', (string) $assertion['reason']);
+    }
+
+    public function test_250x250_image_is_accepted(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->verifiedBinding($location);
+        $post = $this->makePost($location);
+        $this->attachImageBytes($post, $this->imageBytes(250, 250));
+
+        $assertion = app(BundleGooglePostPublisher::class)->assertPublishable($post);
+
+        $this->assertTrue($assertion['ok']);
+    }
+
+    public function test_normal_ai_generated_image_is_accepted(): void
+    {
+        Storage::fake('public');
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->verifiedBinding($location);
+        $post = $this->makePost($location);
+
+        $path = 'google-posts/2026/08/25/ai-1024.png';
+        Storage::disk('public')->put($path, $this->imageBytes(1024, 1024));
+        $post->update(['generated_image_path' => $path]);
+
+        $assertion = app(BundleGooglePostPublisher::class)->assertPublishable($post->fresh());
+
+        $this->assertTrue($assertion['ok']);
+    }
+
+    public function test_source_image_is_validated_before_publish(): void
+    {
+        Storage::fake('public');
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $idea = LocationContentIdea::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+        ]);
+        $idea->addMediaFromString($this->imageBytes(200, 200))
+            ->usingFileName('source.jpg')
+            ->toMediaCollection('idea_photos');
+
+        $post = $this->makePost($location, [
+            'post_image_url' => $idea->getFirstMediaUrl('idea_photos'),
+        ]);
+
+        $assertion = app(BundleGooglePostPublisher::class)->assertPublishable($post);
+
+        $this->assertFalse($assertion['ok']);
+        $this->assertStringContainsString('250', (string) $assertion['reason']);
+    }
+
+    // ── FUTURE SCHEDULE RECONCILIATION ────────────────────
+
+    public function test_future_scheduled_post_stays_scheduled_without_burning_attempts(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location, [
+            'publish_status' => 'scheduled',
+            'provider_post_id' => 'post_789',
+            'scheduled_for' => now()->addDay(),
+            'next_reconcile_at' => now()->addDay(),
+            'reconcile_attempts' => 0,
+        ]);
+
+        Http::fake();
+        $this->artisan('greplio:reconcile-google-posts', ['--tenant-id' => $tenant->id])->assertSuccessful();
+
+        $post->refresh();
+        $this->assertSame('scheduled', $post->publish_status);
+        $this->assertSame(0, $post->reconcile_attempts);
+        Http::assertNothingSent();
+
+        $post = app(BundleGooglePostPublisher::class)->reconcile($post);
+        $this->assertSame('scheduled', $post->publish_status);
+        $this->assertSame(0, $post->reconcile_attempts);
+        $this->assertTrue($post->next_reconcile_at->equalTo($post->scheduled_for));
+    }
+
+    public function test_due_scheduled_post_becomes_eligible_for_reconciliation(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location, [
+            'publish_status' => 'scheduled',
+            'provider_post_id' => 'post_789',
+            'scheduled_for' => now()->subMinute(),
+            'next_reconcile_at' => now()->subMinute(),
+            'reconcile_attempts' => 0,
+        ]);
+
+        Http::fake([
+            'api.bundle.social.test/*' => Http::response(['id' => 'post_789', 'status' => 'PROCESSING']),
+        ]);
+
+        $this->artisan('greplio:reconcile-google-posts', ['--tenant-id' => $tenant->id])->assertSuccessful();
+
+        $post->refresh();
+        $this->assertSame('publishing', $post->publish_status);
+        $this->assertSame(1, $post->reconcile_attempts);
+        $this->assertNotNull($post->next_reconcile_at);
+    }
+
+    public function test_due_pending_post_follows_bounded_backoff(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location, [
+            'publish_status' => 'scheduled',
+            'provider_post_id' => 'post_789',
+            'scheduled_for' => now()->subMinutes(5),
+            'next_reconcile_at' => now()->subMinute(),
+            'reconcile_attempts' => 47,
+        ]);
+
+        Http::fake([
+            'api.bundle.social.test/*' => Http::response(['id' => 'post_789', 'status' => 'PROCESSING']),
+        ]);
+
+        $this->artisan('greplio:reconcile-google-posts', ['--tenant-id' => $tenant->id])->assertSuccessful();
+
+        $post->refresh();
+        $this->assertSame('publishing', $post->publish_status);
+        $this->assertSame(48, $post->reconcile_attempts);
+        $this->assertNull($post->next_reconcile_at);
+
+        Http::fake();
+        $this->artisan('greplio:reconcile-google-posts', ['--tenant-id' => $tenant->id])->assertSuccessful();
+        Http::assertNothingSent();
+    }
+
+    public function test_future_scheduled_post_confirms_published_only_on_posted(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location, [
+            'publish_status' => 'scheduled',
+            'provider_post_id' => 'post_789',
+            'scheduled_for' => now()->addDay(),
+        ]);
+
+        Http::fake([
+            'api.bundle.social.test/*' => Http::response(['id' => 'post_789', 'status' => 'POSTED']),
+        ]);
+
+        $post = app(BundleGooglePostPublisher::class)->reconcile($post);
+
+        $this->assertSame('scheduled', $post->publish_status);
+        $this->assertNull($post->published_at);
+        Http::assertNothingSent();
+
+        $post->update(['scheduled_for' => now()->subMinute(), 'next_reconcile_at' => now()->subMinute()]);
+        $post = app(BundleGooglePostPublisher::class)->reconcile($post->fresh());
+
+        $this->assertSame('published', $post->publish_status);
+        $this->assertNotNull($post->published_at);
+    }
+
     // ── RECONCILIATION ─────────────────────────────────────
 
     public function test_api_acceptance_never_marks_published(): void
@@ -793,7 +994,7 @@ class GooglePostsStep3Test extends FeatureTest
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
         $this->verifiedBinding($location);
         $post = $this->makePost($location);
-        $post->addMedia(UploadedFile::fake()->image('post.jpg'))->toMediaCollection('post_image');
+        $post->addMedia(UploadedFile::fake()->image('post.jpg', 640, 480))->toMediaCollection('post_image');
 
         $this->fakeBundle();
 
@@ -1017,7 +1218,7 @@ class GooglePostsStep3Test extends FeatureTest
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
         $this->verifiedBinding($location);
         $post = $this->makePost($location);
-        $post->addMedia(UploadedFile::fake()->image('post.jpg'))->toMediaCollection('post_image');
+        $post->addMedia(UploadedFile::fake()->image('post.jpg', 640, 480))->toMediaCollection('post_image');
 
         $this->fakeBundle();
         app(BundleGooglePostPublisher::class)->publish($post, 'now');
@@ -1064,6 +1265,26 @@ class GooglePostsStep3Test extends FeatureTest
             'post_image_alt' => 'Venue photo',
             'language_code' => 'en',
         ], $attributes));
+    }
+
+    private function attachImageBytes(LocationSeoSuggestion $post, string $bytes): void
+    {
+        $post->addMediaFromString($bytes)
+            ->usingFileName('post-'.fake()->uuid().'.png')
+            ->toMediaCollection('post_image');
+    }
+
+    private function imageBytes(int $width, int $height): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        $color = imagecolorallocate($image, 190, 120, 60);
+        imagefill($image, 0, 0, $color);
+        ob_start();
+        imagepng($image);
+        $bytes = (string) ob_get_clean();
+        imagedestroy($image);
+
+        return $bytes;
     }
 
     private function fakeBundle(string $uploadId = 'upload_abc', string $postId = 'post_123', string $postStatus = 'SCHEDULED'): void

@@ -179,7 +179,7 @@ class GoogleContentStudioPostTest extends FeatureTest
         $this->verifiedBinding($location);
         $post = $this->makePost($location);
 
-        $post->addMedia(UploadedFile::fake()->image('post.jpg'))->toMediaCollection('post_image');
+        $post->addMedia(UploadedFile::fake()->image('post.jpg', 640, 480))->toMediaCollection('post_image');
 
         $this->fakeBundle();
 
