@@ -19,7 +19,7 @@ HEAD BEFORE
 
 HEAD AFTER
 ----------
-9d95e069582aa86309e318f31a44ee19d4d1ac4f (final docs commit follows)
+9d95e069582aa86309e318f31a44ee19d4d1ac4f (last code commit; docs/handoff commit follows)
 
 BRANCH
 ------
