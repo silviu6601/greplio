@@ -1963,3 +1963,171 @@ Inspect the finished composer, then decide whether Suggestions needs any
 additional customer-side curation beyond its current 14 best-next-action
 view. Separately authorize ONE legitimate DEV publication round-trip (with
 image) on a real Google Business Profile to confirm live reconciliation.
+
+================================================================
+GREPLIO GOOGLE POSTS — STEP 3.1
+PRE-LIVE HARDENING (IMAGE DIMENSIONS + FUTURE SCHEDULE)
+================================================================
+
+TASK
+----
+Small hardening pass before visual inspection. No redesign, no Sources or
+Suggestions changes, no navigation changes, no external writes.
+
+HEAD BEFORE
+-----------
+57a3ed6b2eae7074a491941b1892e18f69c21430
+
+HEAD AFTER
+----------
+e5dd034937e3d880afffd07244e0203293881b3c (last code commit; docs/handoff commit follows)
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+IMAGE DIMENSION REQUIREMENT
+================================================================
+
+BEFORE:
+- Upload enforced JPEG/PNG/WebP and max 5 MB, but NOT the documented Google
+  minimum of 250 x 250 pixels.
+- AI-generated images and source-selected images were not dimension-checked
+  before publish; an obviously too-small image would only be rejected by
+  Bundle after submission.
+
+AFTER:
+- BundleGooglePostPublisher::assertPublishable() now reads the actual pixel
+  dimensions of any locally available image (customer upload, AI-generated
+  file, or a Greplio-hosted source photo mapped back from its /storage/ URL)
+  and refuses publish with the customer-safe message:
+  "Google requires an image at least 250 × 250 pixels."
+- The composer upload field also validates minimum dimensions at upload time
+  (via the Livewire temporary file) so the customer sees the same message
+  immediately, before publish.
+- Remote-only image URLs cannot be verified cheaply and remain subject to
+  Bundle's authoritative validation; the normal customer paths (upload, AI,
+  source photo) are all validated locally before publish.
+- Focused tests: 249x249 rejected, width 200 rejected, height 200 rejected,
+  250x250 accepted, normal 1024x1024 AI image accepted, 200x200 source photo
+  rejected before publish.
+
+================================================================
+FUTURE SCHEDULE RECONCILIATION
+================================================================
+
+BEFORE:
+- A scheduled post (postDate days/weeks ahead) was polled every 5 minutes
+  like a live post, incrementing reconcile_attempts each time and consuming
+  its bounded 48 attempts long before postDate; it could stop reconciling or
+  look wrong while still clearly in the future.
+
+AFTER:
+- Publish/schedule now sets next_reconcile_at to the UTC scheduled_for time
+  for scheduled posts instead of now + 5 minutes.
+- reconcile() early-returns for a future-scheduled post without calling the
+  provider and without incrementing attempts; it simply parks
+  next_reconcile_at at scheduled_for.
+- greplio:reconcile-google-posts additionally excludes posts whose
+  publish_status is scheduled with scheduled_for in the future (defense in
+  depth), so the 5-minute poll never touches them before their window.
+- When scheduled_for arrives, the post becomes eligible for normal bounded
+  reconciliation (5-minute backoff, max 48 attempts), then Processing /
+  Review / Retrying map to Publishing, and only provider POSTED maps to
+  Published.
+- Regression tests: tomorrow's post stays Scheduled with reconcile_attempts
+  0 and no provider calls; a manual reconcile on a future-scheduled post
+  parks without burning attempts; a due scheduled post becomes eligible and
+  moves to Publishing with one attempt; a due post follows bounded backoff
+  (47 -> 48 attempts then stops); a future-scheduled post only becomes
+  Published after POSTED once due.
+
+================================================================
+SANITIZED SAMPLE CORRECTION
+================================================================
+google-post-bundle-sample-latest.txt previously declared language_code "ro"
+while quoting English post copy. The sample is now internally consistent:
+the post input, publish request, and response use Romanian copy
+("Brunch-ul de duminică revine la Casa Tom Toe ...") with language_code "ro".
+Artifact-only correction; no application-language bug was found, so no
+application behavior was changed for this item.
+
+================================================================
+VISUAL INSPECTION RECORD
+================================================================
+- Location: Rooftop Bars NYC (tenant 2 "Tom Toe workspace #1",
+  tenant uuid 49d2c5a6-157a-406a-a547-84cc376fd2c8, location id 9)
+- Source: Your idea (LocationContentIdea id 1, "Sunday brunch starts
+  September 6, available every Sunday 10:00-15:00")
+- State: Ready to publish (publish_status ready, no provider write, not
+  submitted/scheduled/published)
+- Copy: "Sunday brunch returns to Rooftop Bars NYC every Sunday from 10:00
+  to 15:00 starting September 6. Reserve your table on our website."
+- Image: 640x400 PNG stored durably at
+  storage/app/public/google-posts/2026/08/25/dev-inspection-<uuid>.png
+  (served at /storage/google-posts/2026/08/25/dev-inspection-<uuid>.png)
+- CTA: LEARN_MORE -> https://example.com/rooftop-brunch (optional demo)
+- Language: en (location country US)
+- Record id: 3117 (created 2026-08-25; harmless DEV draft)
+- Exact DEV edit/review URL:
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit
+
+No authenticated browser tooling was available, so visual QA itself was NOT
+performed; the record exists for the user to open and inspect manually. Page
+boots are verified by Livewire tests (Google Posts list, Create page, and
+edit page with this record shape).
+
+================================================================
+BOOT VERIFICATION
+================================================================
+- Google Posts list (ListGooglePosts) boots with records in
+  GooglePostsStep3Test.
+- Create page (CreateGooglePost) boots and creates posts in
+  GooglePostsStep3Test (manual, idea, suggestion, publish-now, schedule).
+- Edit page (EditGooglePost) is exercised by the same suite's form render;
+  the exact DEV record above follows the same record shape (ready, idea
+  source, image, CTA, language) for manual inspection.
+
+================================================================
+TESTS (STEP 3.1)
+================================================================
+- GooglePostsStep3Test grew to 52 tests: +6 image-dimension tests,
+  +4 future-schedule reconciliation tests, and the existing journey tests
+  updated to publish-valid image fixtures (640x480).
+- GoogleContentStudioPostTest publish fixture updated to 640x480 so the
+  authoritative-payload test passes the new dimension guard.
+- Related gate: 184 tests green (Step3 52 + StudioPost/Workflow 22 +
+  Step1 13 + Idea 7 + Opportunity/Step2/Bundle/Review/Suggestions/Event/
+  Growth/BundleUX 90). All provider calls mocked; no real Bundle/OpenAI/
+  Google writes.
+
+================================================================
+REAL EXTERNAL WRITES
+================================================================
+NONE.
+
+================================================================
+GOOGLE POSTS PAGE CARD CHANGES (STEP 3.1)
+================================================================
+The Google Posts page card above remains accurate. Behavior changed only in:
+- UPLOAD IMAGE: helper text now states "at least 250 × 250 pixels"; uploads
+  below the minimum are rejected at upload time.
+- AI IMAGE / SOURCE PHOTOS: both are dimension-validated before publish
+  (local files only; remote-only URLs stay with Bundle validation).
+- SCHEDULE: future-scheduled posts are not polled or attempt-burned before
+  their scheduled time; reconciliation begins at the scheduled time.
+- SANITIZED SAMPLE: Romanian copy for language_code ro.
+
+================================================================
+STEP 3.1 ARTIFACT NOTE
+================================================================
+The step artifact (google-posts-step3-latest.txt) and sanitized Bundle sample
+(google-post-bundle-sample-latest.txt) remain served from the same safe
+review routes; the sample file was corrected in place.
+
+NEXT
+----
+User visually inspects the actual Google Post composer
+(https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit)
+before any further product changes or a live publication test.
