@@ -7,10 +7,14 @@ use App\Models\Location;
 use App\Models\LocationContentIdea;
 use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\BundleGooglePostPublisher;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -24,9 +28,67 @@ class CreateGooglePost extends CreateRecord
         return __('Create Google post');
     }
 
+    public function getSubheading(): string|Htmlable|null
+    {
+        return __('Write or generate the post copy, choose a photo, and review the preview before publishing.');
+    }
+
+    protected function getCreateFormAction(): Action
+    {
+        return parent::getCreateFormAction()
+            ->label(__('Save draft'));
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('schedule')
+                ->label(__('Schedule'))
+                ->icon('heroicon-o-calendar-days')
+                ->color('gray')
+                ->schema([
+                    DateTimePicker::make('scheduled_for')
+                        ->label(__('Schedule for'))
+                        ->seconds(false)
+                        ->helperText(fn (): string => __('Times are in :timezone, the location local time.', ['timezone' => $this->formTimezone()]))
+                        ->required(),
+                ])
+                ->action(function (array $data): void {
+                    $timezone = $this->formTimezone();
+                    $scheduled = Carbon::parse((string) $data['scheduled_for'], $timezone);
+
+                    if (! $scheduled->isFuture()) {
+                        Notification::make()
+                            ->title(__('Could not schedule post.'))
+                            ->body(__('Choose a future date and time in :timezone.', ['timezone' => $timezone]))
+                            ->danger()
+                            ->send();
+
+                        return;
+                    }
+
+                    $this->data['publish_mode'] = 'schedule';
+                    $this->data['scheduled_for'] = (string) $data['scheduled_for'];
+                    $this->create();
+                }),
+            Action::make('publishToGoogle')
+                ->label(__('Publish to Google'))
+                ->icon('heroicon-o-paper-airplane')
+                ->color('success')
+                ->requiresConfirmation()
+                ->modalHeading(__('Publish to Google?'))
+                ->modalContent(fn (): HtmlString => new HtmlString(GooglePostResource::publishConfirmationHtml($this->data, null)))
+                ->modalSubmitActionLabel(__('Publish to Google'))
+                ->action(function (): void {
+                    $this->data['publish_mode'] = 'publish_now';
+                    $this->create();
+                }),
+        ];
+    }
+
     protected function afterCreate(): void
     {
-        $publishMode = (string) ($this->data['publish_mode'] ?? 'publish_now');
+        $publishMode = (string) ($this->data['publish_mode'] ?? 'draft');
 
         if (! in_array($publishMode, ['publish_now', 'schedule'], true)) {
             return;
@@ -112,9 +174,10 @@ class CreateGooglePost extends CreateRecord
             $data['post_source'] = 'manual';
         }
 
-        $data['language_code'] = $data['language_code'] ?? self::languageForLocation((int) $data['location_id']);
+        $data['language_code'] = $data['language_code'] ?? GooglePostResource::defaultLanguageCode((int) $data['location_id']);
+        $data['post_image_alt'] = $data['post_image_alt'] ?? GooglePostResource::autoAltText($data);
 
-        $publishMode = (string) ($this->data['publish_mode'] ?? 'publish_now');
+        $publishMode = (string) ($this->data['publish_mode'] ?? 'draft');
 
         if ($publishMode === 'schedule') {
             $data['scheduled_for'] = $this->normalizeSchedule($data);
@@ -159,6 +222,13 @@ class CreateGooglePost extends CreateRecord
         return is_string($timezone) && $timezone !== '' ? $timezone : (string) config('app.timezone');
     }
 
+    private function formTimezone(): string
+    {
+        $locationId = (int) ($this->data['location_id'] ?? 0);
+
+        return $locationId > 0 ? self::timezoneFor($locationId) : (string) config('app.timezone');
+    }
+
     /**
      * @param  array<string, mixed>  $data
      */
@@ -167,20 +237,6 @@ class CreateGooglePost extends CreateRecord
         return filled($data['post_image_url'] ?? null)
             || filled($data['generated_image_path'] ?? null)
             || filled($data['post_image_path'] ?? null);
-    }
-
-    private static function languageForLocation(int $locationId): string
-    {
-        $country = strtoupper((string) Location::query()->whereKey($locationId)->value('country'));
-
-        return match ($country) {
-            'RO' => 'ro',
-            'DE' => 'de',
-            'FR' => 'fr',
-            'IT' => 'it',
-            'ES' => 'es',
-            default => 'en',
-        };
     }
 
     private static function sourceTypeFor(string $suggestionType): string

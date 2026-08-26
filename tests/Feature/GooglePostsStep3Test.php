@@ -11,6 +11,7 @@ use App\Constants\SocialWorkspaceStatus;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\GooglePosts\Pages\CreateGooglePost;
+use App\Filament\Dashboard\Resources\GooglePosts\Pages\EditGooglePost;
 use App\Filament\Dashboard\Resources\GooglePosts\Pages\ListGooglePosts;
 use App\Filament\Dashboard\Resources\LocationContentIdeas\LocationContentIdeaResource;
 use App\Filament\Dashboard\Resources\LocationContentIdeas\Pages\ListLocationContentIdeas;
@@ -598,7 +599,8 @@ class GooglePostsStep3Test extends FeatureTest
             ->assertSee('https://example.test/preview.jpg')
             ->assertSee('Learn more')
             ->assertSee('https://example.test/menu')
-            ->assertSee('Publish now');
+            ->assertSee('Google post')
+            ->assertSee($location->name);
     }
 
     // ── BUNDLE ─────────────────────────────────────────────
@@ -1229,6 +1231,386 @@ class GooglePostsStep3Test extends FeatureTest
         Http::assertSentCount(2);
     }
 
+    // ── STEP 3.2: COMPOSER UX ─────────────────────────────
+
+    public function test_real_generated_image_preview_resolves_to_storage_url(): void
+    {
+        Storage::fake('public');
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $path = 'google-posts/test/sample.png';
+        Storage::disk('public')->put($path, $this->imageBytes(640, 400));
+
+        $post = $this->makePost($location, [
+            'generated_image_path' => $path,
+            'post_image_url' => null,
+            'publish_status' => BundleGooglePostPublisher::STATUS_READY,
+        ]);
+
+        $url = GooglePostResource::selectedImageUrlFromData($post->toArray(), $post);
+
+        $this->assertNotNull($url);
+        $this->assertStringContainsString('/storage/google-posts/test/sample.png', $url);
+
+        Livewire::test(EditGooglePost::class, ['record' => $post->id])
+            ->assertOk()
+            ->assertSee('/storage/google-posts/test/sample.png');
+    }
+
+    public function test_customer_form_has_no_image_url_field_or_provider_ids(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm(['location_id' => $location->id])
+            ->assertDontSee(__('Image URL'))
+            ->assertDontSee('bundle_upload_id')
+            ->assertDontSee('provider_post_id')
+            ->assertDontSee('upload id');
+    }
+
+    public function test_update_post_type_hides_event_and_offer_fields(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+            ])
+            ->assertSchemaComponentHidden('event_title')
+            ->assertSchemaComponentHidden('offer_coupon_code');
+    }
+
+    public function test_event_post_type_shows_event_fields_only(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'event',
+            ])
+            ->assertSchemaComponentVisible('event_title')
+            ->assertSchemaComponentVisible('event_start_date')
+            ->assertSchemaComponentHidden('offer_coupon_code');
+    }
+
+    public function test_offer_post_type_shows_offer_fields_only(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'offer',
+            ])
+            ->assertSchemaComponentVisible('offer_coupon_code')
+            ->assertSchemaComponentVisible('offer_redeem_online_url')
+            ->assertSchemaComponentHidden('event_title');
+    }
+
+    public function test_language_defaults_from_location_and_can_be_overridden(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'country' => 'RO',
+            'timezone' => 'Europe/Bucharest',
+        ]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->set('data.location_id', $location->id)
+            ->assertSet('data.language_code', 'ro')
+            ->set('data.language_code', 'de')
+            ->assertSet('data.language_code', 'de')
+            ->fillForm([
+                'post_type' => 'update',
+                'title' => 'Brunch',
+                'suggested_post_text' => 'Brunch copy.',
+                'post_image_url' => 'https://example.test/brunch.jpg',
+                'language_code' => 'de',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $post = LocationSeoSuggestion::query()->where('tenant_id', $tenant->id)->latest('id')->first();
+
+        $this->assertNotNull($post);
+        $this->assertSame('de', $post->language_code);
+    }
+
+    public function test_preview_shows_human_cta_label_rather_than_enum(): void
+    {
+        $this->assertSame('Learn more', GooglePostResource::ctaLabel('LEARN_MORE'));
+        $this->assertSame('Book', GooglePostResource::ctaLabel('BOOK'));
+        $this->assertNull(GooglePostResource::ctaLabel('UNKNOWN'));
+
+        $html = GooglePostResource::publishConfirmationHtml([
+            'location_id' => 1,
+            'post_type' => 'update',
+            'suggested_post_text' => 'Confirmation copy.',
+            'cta_type' => 'LEARN_MORE',
+            'cta_url' => 'https://example.test/menu',
+        ], null);
+
+        $this->assertStringContainsString('Learn more', $html);
+        $this->assertStringNotContainsString('LEARN_MORE', $html);
+    }
+
+    public function test_preview_updates_with_form_state_without_saving(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'suggested_post_text' => 'First draft copy.',
+                'post_image_url' => 'https://example.test/first.jpg',
+                'cta_type' => 'BOOK',
+                'cta_url' => 'https://example.test/book',
+                'language_code' => 'en',
+            ])
+            ->assertSee('First draft copy.')
+            ->assertSee('https://example.test/first.jpg')
+            ->assertSee('Book')
+            ->set('data.suggested_post_text', 'Updated live copy.')
+            ->assertSee('Updated live copy.');
+    }
+
+    public function test_photo_preview_is_compact_and_main_preview_is_single(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $html = Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'suggested_post_text' => 'Copy.',
+                'post_image_url' => 'https://example.test/photo.jpg',
+                'language_code' => 'en',
+            ])
+            ->html();
+
+        $this->assertSame(1, substr_count($html, 'max-h-44'));
+        $this->assertSame(1, substr_count($html, 'aspect-video'));
+    }
+
+    public function test_save_draft_performs_no_external_write(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $this->verifiedBinding($location);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'title' => 'Brunch',
+                'suggested_post_text' => 'Draft copy for later.',
+                'post_image_url' => 'https://example.test/draft.jpg',
+                'language_code' => 'en',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $post = LocationSeoSuggestion::query()->where('tenant_id', $tenant->id)->latest('id')->first();
+
+        $this->assertNotNull($post);
+        $this->assertSame(BundleGooglePostPublisher::STATUS_READY, $post->publish_status);
+        $this->assertNull($post->provider_post_id);
+        Http::assertNothingSent();
+    }
+
+    public function test_publish_action_requires_confirmation_before_external_write(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Rooftop Bars NYC']);
+        $this->verifiedBinding($location);
+        $this->fakeBundle();
+
+        $test = Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'title' => 'Brunch',
+                'suggested_post_text' => 'Exact copy to publish.',
+                'post_image_url' => 'https://example.test/publish.jpg',
+                'cta_type' => 'LEARN_MORE',
+                'cta_url' => 'https://example.test/menu',
+                'language_code' => 'en',
+            ])
+            ->assertActionExists('publishToGoogle', fn ($action): bool => $action->isConfirmationRequired());
+
+        $modalHtml = GooglePostResource::publishConfirmationHtml($test->instance()->data, null);
+        $this->assertStringContainsString('This will publish this post to the connected Google Business Profile', $modalHtml);
+        $this->assertStringContainsString('Rooftop Bars NYC', $modalHtml);
+        $this->assertStringContainsString('Exact copy to publish.', $modalHtml);
+        $this->assertStringContainsString('Learn more', $modalHtml);
+        $this->assertStringNotContainsString('LEARN_MORE', $modalHtml);
+
+        Http::assertNothingSent();
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'title' => 'Brunch',
+                'suggested_post_text' => 'Exact copy to publish.',
+                'post_image_url' => 'https://example.test/publish.jpg',
+                'cta_type' => 'LEARN_MORE',
+                'cta_url' => 'https://example.test/menu',
+                'language_code' => 'en',
+            ])
+            ->callAction('publishToGoogle')
+            ->assertHasNoFormErrors();
+
+        $post = LocationSeoSuggestion::query()->where('tenant_id', $tenant->id)->latest('id')->first();
+
+        $this->assertNotNull($post);
+        $this->assertSame('submitted', $post->publish_status);
+        $this->assertSame('post_123', $post->provider_post_id);
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), 'api.bundle.social.test/api/v1/post'));
+    }
+
+    public function test_schedule_action_requires_future_time_in_location_timezone(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'timezone' => 'Europe/Bucharest',
+        ]);
+        $this->verifiedBinding($location);
+        $this->fakeBundle(postId: 'post_456', postStatus: 'SCHEDULED');
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'title' => 'Brunch',
+                'suggested_post_text' => 'Scheduled copy.',
+                'post_image_url' => 'https://example.test/schedule.jpg',
+                'language_code' => 'en',
+            ])
+            ->callAction('schedule', ['scheduled_for' => '2020-01-01 10:00'])
+            ->assertNotified(__('Could not schedule post.'));
+
+        Http::assertNothingSent();
+        $this->assertSame(0, LocationSeoSuggestion::query()->where('tenant_id', $tenant->id)->count());
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'title' => 'Brunch',
+                'suggested_post_text' => 'Scheduled copy.',
+                'post_image_url' => 'https://example.test/schedule.jpg',
+                'language_code' => 'en',
+            ])
+            ->callAction('schedule', ['scheduled_for' => '2026-12-01 10:00'])
+            ->assertHasNoFormErrors();
+
+        $post = LocationSeoSuggestion::query()->where('tenant_id', $tenant->id)->latest('id')->first();
+
+        $this->assertNotNull($post);
+        $this->assertSame('scheduled', $post->publish_status);
+        $this->assertSame('2026-12-01 08:00:00', $post->scheduled_for->utc()->format('Y-m-d H:i:s'));
+    }
+
+    public function test_ready_row_has_no_direct_publish_action_and_primary_opens_editor(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location, [
+            'publish_status' => BundleGooglePostPublisher::STATUS_READY,
+        ]);
+
+        Livewire::test(ListGooglePosts::class)
+            ->assertSee('Local post text.')
+            ->assertSee('Review & publish')
+            ->assertDontSee(__('Publish to Google'))
+            ->assertTableActionExists('edit', function ($action) use ($post): bool {
+                return str_contains((string) $action->getUrl(), "/google-posts/{$post->id}/edit");
+            });
+    }
+
+    public function test_edit_page_boots_with_ready_dev_record_shape(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Rooftop Bars NYC']);
+        $idea = LocationContentIdea::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'content' => 'Sunday brunch starts September 6.',
+        ]);
+        $post = $this->makePost($location, [
+            'title' => 'Sunday brunch starts September 6',
+            'post_source' => 'idea_source',
+            'post_source_record_id' => $idea->id,
+            'generated_image_path' => 'google-posts/test/dev-sample.png',
+            'post_image_url' => null,
+            'cta_type' => 'LEARN_MORE',
+            'cta_url' => 'https://example.com/rooftop-brunch',
+            'language_code' => 'en',
+            'publish_status' => BundleGooglePostPublisher::STATUS_READY,
+        ]);
+
+        Livewire::test(EditGooglePost::class, ['record' => $post->id])
+            ->assertOk()
+            ->assertSee('Review & edit Google post')
+            ->assertSee('Review the text and image before publishing to Google.')
+            ->assertSee('Sunday brunch starts September 6')
+            ->assertSee('Local post text.')
+            ->assertSee('Rooftop Bars NYC')
+            ->assertSee('Learn more')
+            ->assertActionExists('publishToGoogle')
+            ->assertActionExists('schedule');
+    }
+
+    public function test_cross_tenant_post_is_not_queryable(): void
+    {
+        $tenantA = $this->createTenant();
+        $tenantB = $this->createTenant();
+        $location = Location::factory()->create(['tenant_id' => $tenantA->id]);
+        $post = $this->makePost($location);
+
+        $this->dashboardActorForTenant($tenantB);
+
+        $this->assertSame(0, GooglePostResource::getEloquentQuery()->whereKey($post->id)->count());
+    }
+
+    public function test_ai_image_action_updates_preview_state(): void
+    {
+        Storage::fake('public');
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Http::fake([
+            'openai.test/v1/images/*' => Http::response([
+                'data' => [['b64_json' => base64_encode(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='))]],
+            ]),
+        ]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'suggested_post_text' => 'Copy for image generation.',
+                'language_code' => 'en',
+            ])
+            ->callFormComponentAction('photo::data::section', 'generateImage')
+            ->assertHasNoFormErrors()
+            ->assertSet('data.generated_image_path', fn (?string $path): bool => filled($path))
+            ->assertSet('data.post_image_url', fn (?string $url): bool => filled($url));
+    }
+
     // ── HELPERS ────────────────────────────────────────────
 
     /**
@@ -1237,6 +1619,22 @@ class GooglePostsStep3Test extends FeatureTest
     private function dashboardActor(): array
     {
         $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+        ]);
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('dashboard'));
+        Filament::setTenant($tenant);
+
+        return [$tenant, $user];
+    }
+
+    /**
+     * @return array{0: Tenant, 1: User}
+     */
+    private function dashboardActorForTenant(Tenant $tenant): array
+    {
         $user = $this->createUser($tenant, [
             TenancyPermissionConstants::PERMISSION_VIEW_LOCATIONS,
             TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
