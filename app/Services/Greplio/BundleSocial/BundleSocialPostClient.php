@@ -4,6 +4,8 @@ namespace App\Services\Greplio\BundleSocial;
 
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 class BundleSocialPostClient
@@ -55,12 +57,17 @@ class BundleSocialPostClient
     public function uploadMedia(string $teamId, string $absolutePath, ?string $mime = null): array
     {
         $apiKey = (string) config('services.bundle_social.api_key');
+        $startedAt = microtime(true);
+        $resolvedMime = $mime ?: (is_file($absolutePath) ? (mime_content_type($absolutePath) ?: 'application/octet-stream') : 'application/octet-stream');
+        $size = is_file($absolutePath) ? (filesize($absolutePath) ?: null) : null;
 
         if ($apiKey === '') {
             throw new BundleSocialClientException('Bundle.social API key is not configured.');
         }
 
         if (! is_file($absolutePath)) {
+            $this->logUpload($startedAt, 'multipart', false, null, null, 'local image file is missing');
+
             throw new BundleSocialClientException('Bundle.social upload failed: local image file is missing.');
         }
 
@@ -73,14 +80,18 @@ class BundleSocialPostClient
                     'file',
                     file_get_contents($absolutePath),
                     basename($absolutePath),
-                    ['Content-Type' => $mime ?: mime_content_type($absolutePath) ?: 'application/octet-stream'],
+                    ['Content-Type' => $resolvedMime],
                 )
                 ->post($this->url('upload'), ['teamId' => $teamId]);
         } catch (Throwable $exception) {
+            $this->logUpload($startedAt, 'multipart', false, null, null, $exception->getMessage());
+
             throw new BundleSocialClientException($exception->getMessage(), 0, $exception);
         }
 
         if ($response->failed()) {
+            $this->logUpload($startedAt, 'multipart', false, $response, $resolvedMime, $size);
+
             throw new BundleSocialClientException(
                 'Bundle.social media upload failed with status '.$response->status().$this->safeErrorSuffix($response),
             );
@@ -88,8 +99,12 @@ class BundleSocialPostClient
 
         $upload = $response->json() ?? [];
         if (blank($upload['id'] ?? null)) {
+            $this->logUpload($startedAt, 'multipart', false, $response, $resolvedMime, $size);
+
             throw new BundleSocialClientException('Bundle.social media upload returned no upload id.');
         }
+
+        $this->logUpload($startedAt, 'multipart', true, $response, $resolvedMime, $size);
 
         return $upload;
     }
@@ -104,10 +119,33 @@ class BundleSocialPostClient
      */
     public function uploadFromUrl(string $teamId, string $url): array
     {
-        return $this->request('post', 'upload/from-url', [
-            'url' => $url,
-            'teamId' => $teamId,
+        $startedAt = microtime(true);
+
+        try {
+            $result = $this->request('post', 'upload/from-url', [
+                'url' => $url,
+                'teamId' => $teamId,
+            ]);
+        } catch (Throwable $exception) {
+            Log::warning('Bundle.social upload-from-url failed.', [
+                'operation' => 'google_post_media_upload',
+                'upload_mode' => 'from-url',
+                'latency_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                'success' => false,
+                'provider_error' => Str::limit($exception->getMessage(), 300),
+            ]);
+
+            throw $exception;
+        }
+
+        Log::info('Bundle.social upload-from-url succeeded.', [
+            'operation' => 'google_post_media_upload',
+            'upload_mode' => 'from-url',
+            'latency_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            'success' => true,
         ]);
+
+        return $result;
     }
 
     /**
@@ -125,6 +163,7 @@ class BundleSocialPostClient
     private function request(string $method, string $path, array $payload = []): array
     {
         $apiKey = (string) config('services.bundle_social.api_key');
+        $startedAt = microtime(true);
 
         if ($apiKey === '') {
             throw new BundleSocialClientException('Bundle.social API key is not configured.');
@@ -143,14 +182,20 @@ class BundleSocialPostClient
                 ? $request->get($this->url($path), $payload)
                 : $request->post($this->url($path), $payload);
         } catch (Throwable $exception) {
+            $this->logRequest($method, $path, $startedAt, false, null, $exception->getMessage());
+
             throw new BundleSocialClientException($exception->getMessage(), 0, $exception);
         }
 
         if ($response->failed()) {
+            $this->logRequest($method, $path, $startedAt, false, $response, null);
+
             throw new BundleSocialClientException(
                 'Bundle.social request failed with status '.$response->status().$this->safeErrorSuffix($response),
             );
         }
+
+        $this->logRequest($method, $path, $startedAt, true, $response, null);
 
         return $response->json() ?? [];
     }
@@ -175,5 +220,50 @@ class BundleSocialPostClient
             ?? data_get($payload, 'error');
 
         return is_string($message) ? ': '.$message : '';
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     */
+    private function logUpload(float $startedAt, string $mode, bool $success, ?Response $response, ?string $mime, ?int $size, ?string $error = null): void
+    {
+        $context = [
+            'operation' => 'google_post_media_upload',
+            'upload_mode' => $mode,
+            'latency_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            'success' => $success,
+            'mime' => $mime,
+            'size' => $size,
+            'http_status' => $response?->status(),
+            'provider_error' => $error ?? ($response !== null ? $this->safeErrorSuffix($response) : null),
+        ];
+
+        if ($success) {
+            Log::info('Bundle.social media upload succeeded.', $context);
+
+            return;
+        }
+
+        Log::warning('Bundle.social media upload failed.', $context);
+    }
+
+    private function logRequest(string $method, string $path, float $startedAt, bool $success, ?Response $response, ?string $error): void
+    {
+        $context = [
+            'operation' => 'bundle_social_request',
+            'endpoint' => strtoupper($method).' /api/v1/'.$path,
+            'latency_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            'success' => $success,
+            'http_status' => $response?->status(),
+            'provider_error' => $error ?? ($response !== null ? $this->safeErrorSuffix($response) : null),
+        ];
+
+        if ($success) {
+            Log::info('Bundle.social request succeeded.', $context);
+
+            return;
+        }
+
+        Log::warning('Bundle.social request failed.', $context);
     }
 }

@@ -2429,6 +2429,361 @@ INSPECTION URL:
 https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit
 
 ================================================================
+GREPLIO GOOGLE POSTS — STEP 3.6 — RUNTIME RELIABILITY
+================================================================
+
+TASK
+----
+Fix real runtime failures found by manual DEV testing:
+1) AI text generation failed with toast "Could not generate text." /
+   "openai_400".
+2) AI image generation had to be independently verified/fixed.
+3) Publishing failed during image upload with toast "Could not publish
+   post." / "The image could not be uploaded. Try again or replace the
+   image."
+Real functional fix, no UX redesign, no profile-binding redesign.
+
+HEAD BEFORE
+-----------
+ead8249b7cd916117041cac2c254c130f015b324
+
+HEAD AFTER
+----------
+<see commit below — docs/handoff commit for Step 3.6>
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+ACTUAL RUNTIME BUGS
+================================================================
+1. OpenAI text: HTTP 400 invalid_value — GooglePostTextGenerator sent
+   text.format as a BARE JSON schema ({type: "object", ...}) while the
+   Responses API requires the envelope {type: "json_schema", name, strict,
+   schema}. Reproduced live: 400 error.code invalid_value, message "Invalid
+   value: 'object'. Supported values are: 'json_object', 'text', and
+   'json_schema'."
+2. OpenAI image: HTTP 400 unknown_parameter — GooglePostImageGenerator sent
+   "response_format" which gpt-image-1 does not accept. Reproduced live:
+   400 error.code unknown_parameter, message "Unknown parameter:
+   'response_format'." gpt-image-1 uses "output_format" (and returns
+   b64_json by default).
+3. Bundle media upload: the exact failing request could not be recovered
+   from logs or the database (no application log entries, no failed post
+   record, no Telescope capture of outgoing HTTP) — an observability gap in
+   itself. The customer toast string proves the "image" failure mapping
+   fired. Code audit found the most likely real-world cause: source/idea
+   photos selected in the composer are Greplio-hosted /storage/ URLs, but
+   the publisher sent them to Bundle via upload/from-url (POST
+   /api/v1/upload/from-url) instead of uploading the local file — if Bundle
+   cannot reach the DEV host (auth/VPN/firewall), from-url fails and the
+   post cannot publish even though Greplio owns the file locally. Failure
+   mapping was also case-sensitive, so provider messages containing "Image"
+   (capital I) fell through to the generic error.
+
+================================================================
+OPENAI TEXT ROOT CAUSE
+================================================================
+GooglePostTextGenerator built text.format directly from the JSON schema
+(type "object") instead of wrapping it as Responses API structured output.
+The provider rejected the request before model invocation:
+OPENAI_TEXT_HTTP_STATUS: 400
+OPENAI_TEXT_PROVIDER_CODE: invalid_value
+OPENAI_TEXT_PROVIDER_MESSAGE: Invalid value: 'object'. Supported values are:
+'json_object', 'text', and 'json_schema'.
+OPENAI_TEXT_ROOT_CAUSE: invalid text.format envelope (missing
+type=json_schema/name/strict), plus the schema's required list omitted
+nullable properties (strict mode requires every property to be required).
+Secondary hardening: model default now follows the proven-working
+location_seo_model (gpt-5.6-terra in DEV) instead of falling back to
+gpt-4.1-mini when GREPLIO_GOOGLE_POST_TEXT_MODEL is unset.
+
+================================================================
+OPENAI TEXT FIX
+================================================================
+- text.format now uses the authoritative envelope: {type: json_schema, name:
+  google_post, strict: true, schema: {...}}.
+- responseSchema() marks all four properties required (nullable strings for
+  optional fields), satisfying strict-schema validation.
+- config/services.php google_post_text_model default chain now falls back to
+  location_seo_model then greplio_openai_model.
+- Response parsing, grounding, business facts, Ideas & Sources, Suggestions,
+  Brand Voice, language, transactional-claim guards, and CTA grounding are
+  unchanged.
+- Safe structured logging added (operation google_post_text, tenant/
+  location/post ids, model, HTTP status, provider error code, request id,
+  duration).
+- customerFacingReason() maps every failure to "Could not generate the post.
+  Please try again." — provider codes never reach the UI.
+
+================================================================
+AI IMAGE ROOT CAUSE
+================================================================
+GooglePostImageGenerator sent "response_format" (a dall-e parameter) to
+gpt-image-1:
+OPENAI_IMAGE_HTTP_STATUS: 400
+OPENAI_IMAGE_PROVIDER_CODE: unknown_parameter
+OPENAI_IMAGE_PROVIDER_MESSAGE: Unknown parameter: 'response_format'.
+OPENAI_IMAGE_ROOT_CAUSE: wrong parameter name for the gpt-image-1 Images
+API; the model accepts output_format (png/jpeg/webp) and returns b64_json.
+
+================================================================
+AI IMAGE FIX
+================================================================
+- Payload now sends output_format (config google_post_image_output_format,
+  default png) instead of response_format; n=1, size, and quality unchanged.
+- Added retry (2 attempts, server-error only) mirroring the text generator.
+- Durable storage path, MIME (.png), parsing of data.0.b64_json unchanged.
+- Safe structured logging added (operation google_post_image, tenant/
+  location/post ids, model, size, HTTP status, provider error code, request
+  id, duration).
+- customerFacingReason() maps every failure to "Could not generate the
+  image. Please try again."
+
+================================================================
+BUNDLE MEDIA ROOT CAUSE
+================================================================
+No failed record/log was recoverable, so the exact provider response for
+the user's attempt is unknown (logs were insufficient). Code-level findings:
+- Source/idea photos (Greplio-hosted /storage/ URLs) were sent to Bundle via
+  upload/from-url even though the file exists locally on the public disk.
+  If Bundle cannot fetch the DEV URL (common for non-public hosts), the
+  upload fails with the exact "image could not be uploaded" customer path.
+- customerFacingReason() matched "image" case-sensitively, so provider
+  messages with "Image"/"image" suffixes mapped inconsistently, and
+  "requires an image" incorrectly mapped to the upload message.
+BUNDLE_UPLOAD_HTTP_STATUS: unknown for the original attempt (no log/DB
+record); provider-safe logs are now in place for the next attempt.
+BUNDLE_UPLOAD_ROOT_CAUSE: most probable — from-url used for a locally-owned
+file (DEV URL not externally fetchable), with inadequate failure logging to
+confirm.
+
+================================================================
+BUNDLE MEDIA FIX
+================================================================
+- Canonical image resolution: localMediaAbsolutePath() now falls back to
+  resolving a /storage/ URL to its real local file, so customer uploads,
+  AI-generated images, and source/idea photos ALL use the reliable multipart
+  POST /api/v1/upload path (file field, correct Content-Type, filename,
+  teamId). from-url is used only for genuinely remote URLs (legacy external
+  image URLs).
+- Multipart upload remains per the authoritative contract: POST
+  /api/v1/upload, multipart field "file" + teamId; upload id parsed from
+  response "id" and stored in bundle_upload_id.
+- customerFacingReason() is now case-insensitive and maps "requires an
+  image" to its own copy before the generic image-upload copy.
+- Safe structured logging added for media upload (operation
+  google_post_media_upload, upload mode, image source, mime, size, HTTP
+  status, provider-safe error, duration) in BundleSocialPostClient and
+  BundleGooglePostPublisher.
+- Stale upload ids: unchanged behavior verified — replaced image produces a
+  new fingerprint, old bundle_upload_id never reused.
+
+================================================================
+CUSTOMER ERRORS
+================================================================
+- Text generation failure: "Could not generate text." / "Could not generate
+  the post. Please try again."
+- Image generation failure: "Could not generate image." / "Could not
+  generate the image. Please try again."
+- Media upload failure: "Could not publish post." / "The image could not be
+  uploaded. Try again or replace the image."
+- Missing image: "A Google Business Profile post requires an image."
+- openai_400 / provider codes are never shown to ordinary customers.
+
+================================================================
+INTERNAL DIAGNOSTICS
+================================================================
+Logged safely (no keys, headers, tokens, cookies, prompts, or image bytes):
+- TEXT GENERATION: operation google_post_text, tenant_id, location_id,
+  post_id, model, latency_ms, success, failure_reason, http_status,
+  provider_error_code, request_id.
+- IMAGE GENERATION: operation google_post_image, tenant_id, location_id,
+  post_id, model, size, latency_ms, success, failure_reason, http_status,
+  provider_error_code, request_id.
+- MEDIA UPLOAD: operation google_post_media_upload, tenant_id, location_id,
+  post_id, upload_mode (multipart/from-url), image_source (customer_upload /
+  ai_generated / stored_path / greplio_hosted_url / external_url), mime,
+  size, latency_ms, success, http_status, provider_error.
+- BUNDLE REQUEST: operation bundle_social_request, endpoint, latency_ms,
+  success, http_status, provider_error.
+
+================================================================
+PUBLISH FAILURE STATE
+================================================================
+When media upload fails the post stays customer-recoverable:
+- publish_status -> failed_retryable (never Published, never Publishing
+  permanently).
+- provider_post_id is NOT stored; no create-post request is made; no
+  duplicate provider post is created.
+- provider_rejected_reason = "Image couldn't be uploaded. Replace the image
+  or try again." and publish_attempted_at is stamped.
+- The customer can replace the image or retry publish; retry re-uploads the
+  current image and then creates exactly one post.
+
+================================================================
+REAL EXTERNAL VERIFICATION
+================================================================
+Controlled real DEV OpenAI checks (authorized for this debugging task;
+harmless non-personal business content, no Google write):
+- TEXT: suggestion 3205 (Dental Clinic Demo Postify, RO) -> generate ->
+  HTTP 200, Romanian output (language_code ro, 285 chars, grounded copy,
+  no unsupported transactional claims).
+- IMAGE: same record -> generate -> HTTP 200, 1024x1024 PNG stored at
+  google-posts/2026/08/26/<uuid>.png (image/png, 1.4 MB, preview resolves).
+- BUNDLE MEDIA: NO real Bundle upload performed — no legitimate authorized
+  destination/team exists (Step 3.5 blocker). Verification is by focused
+  tests (multipart shape, local file resolution, failure state). This is the
+  one remaining verification item for a later authorized live test.
+
+================================================================
+PROVIDER WRITE STATUS
+================================================================
+No real Google post, no Bundle create-post, no Bundle media upload, no
+review-reply write. No production change. No .env change. No secrets.
+
+================================================================
+PAGE: Google Posts (STEP 3.6 — AS CURRENTLY VISIBLE)
+================================================================
+
+PAGE:
+Google Posts
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+CUSTOMER PURPOSE:
+One workspace to draft, review, and publish Google Business Profile posts
+with AI text, AI or uploaded images, CTA, and scheduling. Greplio never
+publishes automatically; a human confirms every external write.
+
+ORIGINAL 51135b IMPLEMENTATION:
+Location SEO Event Posts — customer view over raw LocationSeoEventOpportunity
+discovery rows with event_post_draft suggestion copy and fit statuses. No
+image selection, no publish path, no Google write.
+
+BEFORE STEP 3.6:
+AI text generation always failed (HTTP 400 invalid_value — bare JSON schema
+sent as text.format; toast exposed "openai_400"). AI image generation used
+an invalid parameter (response_format) for gpt-image-1 and was unverified.
+Publishing could fail during image upload when source/idea photos were sent
+via upload/from-url to a DEV URL Bundle could not fetch, and the failure
+state/logging gave no diagnostics; failure copy was misleading for a missing
+image.
+
+AFTER STEP 3.6:
+AI text and AI image generation use the current OpenAI API contract and
+return Romanian/grounded output; failures show customer-safe copy with safe
+internal diagnostics. All locally-owned images (upload, AI, source/idea
+photo) resolve to the real file and upload via the reliable multipart
+POST /api/v1/upload path; from-url is reserved for remote URLs. Upload
+failure keeps the post failed_retryable with no provider_post_id, no
+Published state, and no duplicate create-post; retry works.
+
+ACTUAL RUNTIME BUGS:
+1) openai_400 text generation (invalid text.format envelope).
+2) gpt-image-1 rejected response_format (unknown_parameter).
+3) Bundle upload failed for locally-owned source photos routed to
+   upload/from-url; failure was undiagnosable (no logs) and copy was
+   case-sensitive/misleading.
+
+OPENAI TEXT ROOT CAUSE:
+text.format sent a bare schema (type "object") instead of the Responses API
+json_schema envelope; strict mode required all properties in "required".
+
+OPENAI TEXT FIX:
+json_schema envelope {type, name: google_post, strict, schema}, all four
+properties required (nullable strings), model default aligned to
+location_seo_model, retry/logging/customer-safe errors added.
+
+AI IMAGE ROOT CAUSE:
+"response_format" is not a gpt-image-1 parameter.
+
+AI IMAGE FIX:
+output_format (png) used instead; retry/logging/customer-safe errors added;
+verified live (HTTP 200, durable 1024x1024 PNG).
+
+BUNDLE MEDIA ROOT CAUSE:
+Locally-owned /storage/ source photos were sent via upload/from-url; if the
+DEV URL is not externally fetchable the upload fails. Original failure had
+no log/DB record to inspect.
+
+BUNDLE MEDIA FIX:
+Canonical local-file resolution falls back to multipart for /storage/ URLs;
+multipart shape matches the authoritative contract; failure mapping
+case-insensitive and specific; observability added at publisher and client
+layers.
+
+CUSTOMER ERRORS:
+"Could not generate the post. Please try again." (text),
+"Could not generate the image. Please try again." (image),
+"The image could not be uploaded. Try again or replace the image." (upload),
+"A Google Business Profile post requires an image." (missing image).
+
+INTERNAL DIAGNOSTICS:
+Safe logs for google_post_text, google_post_image, google_post_media_upload,
+and bundle_social_request with tenant/location/post ids, model, mime, size,
+HTTP status, provider error code/message, request id, duration. Never keys,
+headers, tokens, cookies, prompts, or image bytes.
+
+TEXT GENERATION:
+Working; current API payload; Romanian preserved; grounding and guards
+unchanged.
+
+IMAGE GENERATION:
+Working; current API payload; durable storage, correct MIME/extension/
+dimensions.
+
+MEDIA UPLOAD:
+Multipart for all locally-owned images; from-url only for remote URLs;
+correct field name, Content-Type, filename, teamId; upload id stored.
+
+PUBLISH FAILURE STATE:
+failed_retryable, no provider_post_id, no Published, no duplicate
+create-post; retry works.
+
+REAL EXTERNAL VERIFICATION:
+1 real text generation + 1 real image generation (DEV, mocked-free) both
+passed; no real Bundle media upload performed (no authorized destination).
+
+PROVIDER WRITE STATUS:
+No real Google write, no Bundle create-post, no Bundle media upload.
+
+MAIN FILES:
+app/Services/Greplio/GooglePostTextGenerator.php
+app/Services/Greplio/GooglePostImageGenerator.php
+app/Services/Greplio/BundleGooglePostPublisher.php
+app/Services/Greplio/BundleSocial/BundleSocialPostClient.php
+app/Filament/Dashboard/Resources/GooglePosts/GooglePostResource.php
+config/services.php
+tests/Feature/GooglePostRuntimeStep36Test.php (new)
+routes/web.php (step 3.6 artifact route)
+
+TESTS:
+New focused suite GooglePostRuntimeStep36Test (25 tests, 121 assertions)
+covering OpenAI text (suggestion/source/manual, Romanian, grounding,
+transactional guard, payload envelope, response parsing, 400 ->
+customer-safe, diagnostics internal, duplicate protection), AI image
+(generation, payload output_format, parsing, durable storage, MIME/
+extension/dimensions, preview, failure customer-safe, retry, duplicate
+protection), and Bundle media (customer upload/AI/source-photo/external URL
+resolution, multipart field/Content-Type/filename/teamId, upload id parse
+and store, replacement invalidation, failure state without provider_post_id
+or Published, retry without duplicate create-post, tenant isolation,
+synthetic destination guard, deterministic team id, failure copy mapping).
+Related gate: 181 tests green (order: GoogleContentStep1 first, then Step3
+suites). All provider calls mocked; no real Bundle/OpenAI/Google writes in
+tests.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit
+Create from suggestion 3205:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/create?suggestion_id=3205
+
+================================================================
+
+================================================================
 GREPLIO GOOGLE POSTS — STEP 3.5 — LIVE PUBLICATION PREFLIGHT
 ================================================================
 

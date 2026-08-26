@@ -11,8 +11,10 @@ use App\Models\LocationSeoSuggestion;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 
 /**
  * Grounded Google Business Profile post copy generator.
@@ -28,6 +30,7 @@ class GooglePostTextGenerator
      */
     public function generate(LocationSeoSuggestion $post): array
     {
+        $startedAt = microtime(true);
         $context = $this->buildContext($post);
 
         $payload = [
@@ -37,15 +40,23 @@ class GooglePostTextGenerator
                 ['role' => 'user', 'content' => json_encode($context, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
             ],
             'text' => [
-                'format' => $this->responseSchema(),
+                'format' => [
+                    'type' => 'json_schema',
+                    'name' => 'google_post',
+                    'strict' => true,
+                    'schema' => $this->responseSchema(),
+                ],
             ],
             'max_output_tokens' => $this->maxOutputTokens(),
             'reasoning' => ['effort' => 'low'],
         ];
 
         $response = $this->postWithRetry($payload);
+        $diagnostics = $this->diagnostics($response);
 
         if ($response->failed()) {
+            $this->logGeneration($post, $startedAt, false, $this->reasonForResponse($response), $diagnostics);
+
             throw new RuntimeException('openai_'.$response->status());
         }
 
@@ -59,6 +70,8 @@ class GooglePostTextGenerator
             $capabilities,
         );
         if (blank($postText)) {
+            $this->logGeneration($post, $startedAt, false, 'openai_empty_response', $diagnostics);
+
             throw new RuntimeException('openai_empty_response');
         }
 
@@ -68,12 +81,25 @@ class GooglePostTextGenerator
             $capabilities,
         );
 
-        return [
+        $result = [
             'post_text' => Str::limit($postText, 1500),
             'cta_type' => $ctaType,
             'cta_url' => $ctaUrl,
             'language_code' => filled($decoded['language_code'] ?? null) ? (string) $decoded['language_code'] : null,
         ];
+
+        $this->logGeneration($post, $startedAt, true, null, $diagnostics);
+
+        return $result;
+    }
+
+    /**
+     * Customer-safe failure copy. Provider codes/messages are logged internally
+     * but are never shown to ordinary customers.
+     */
+    public static function customerFacingReason(Throwable $exception): string
+    {
+        return 'Could not generate the post. Please try again.';
     }
 
     /**
@@ -412,7 +438,7 @@ PROMPT;
         return [
             'type' => 'object',
             'additionalProperties' => false,
-            'required' => ['post_text'],
+            'required' => ['post_text', 'cta_type', 'cta_url', 'language_code'],
             'properties' => [
                 'post_text' => ['type' => 'string'],
                 'cta_type' => ['type' => ['string', 'null']],
@@ -524,5 +550,62 @@ PROMPT;
     private function maxOutputTokens(): int
     {
         return (int) config('services.greplio.google_post_ai_max_output_tokens', 1200);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function diagnostics(Response $response): array
+    {
+        $json = $response->json();
+        $json = is_array($json) ? $json : [];
+
+        return [
+            'http_status' => $response->status(),
+            'provider_error_code' => data_get($json, 'error.code'),
+            'provider_error_message' => Str::limit((string) data_get($json, 'error.message'), 300),
+            'request_id' => $response->header('x-request-id') ?: null,
+        ];
+    }
+
+    private function reasonForResponse(Response $response): string
+    {
+        return match (true) {
+            $response->status() === 400 => 'openai_400_bad_request',
+            $response->status() === 401 => 'openai_401_auth',
+            $response->status() === 403 => 'openai_403_forbidden',
+            $response->status() === 404 => 'openai_404_model_not_found',
+            $response->status() === 429 => 'openai_429_rate_limit',
+            $response->status() >= 500 => 'openai_5xx',
+            default => 'openai_unknown_error',
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $diagnostics
+     */
+    private function logGeneration(LocationSeoSuggestion $post, float $startedAt, bool $success, ?string $failureReason, array $diagnostics): void
+    {
+        $context = [
+            'operation' => 'google_post_text',
+            'tenant_id' => $post->tenant_id,
+            'location_id' => $post->location_id,
+            'post_id' => $post->id,
+            'model' => $this->model(),
+            'latency_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            'success' => $success,
+            'failure_reason' => $failureReason,
+            'http_status' => $diagnostics['http_status'] ?? null,
+            'provider_error_code' => $diagnostics['provider_error_code'] ?? null,
+            'request_id' => $diagnostics['request_id'] ?? null,
+        ];
+
+        if ($success) {
+            Log::info('Google post AI text generated.', $context);
+
+            return;
+        }
+
+        Log::warning('Google post AI text generation failed.', $context);
     }
 }

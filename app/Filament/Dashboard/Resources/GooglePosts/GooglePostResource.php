@@ -37,6 +37,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -181,7 +182,7 @@ class GooglePostResource extends Resource
                         ->columnSpanFull(),
                     Actions::make([
                         Action::make('generateText')
-                            ->label(__('Generate with AI'))
+                            ->label(__('Generate text with AI'))
                             ->icon('heroicon-o-sparkles')
                             ->color('primary')
                             ->visible(fn (Get $get): bool => blank($get('suggested_post_text')))
@@ -292,7 +293,7 @@ class GooglePostResource extends Resource
                         ->columnSpanFull(),
                     Actions::make([
                         Action::make('generateImage')
-                            ->label(__('Generate with AI'))
+                            ->label(__('Generate image with AI'))
                             ->icon('heroicon-o-sparkles')
                             ->color('primary')
                             ->visible(fn (Get $get): bool => blank($get('generated_image_path')))
@@ -806,6 +807,17 @@ class GooglePostResource extends Resource
      */
     private static function runTextGeneration(Get $get, Set $set, ?LocationSeoSuggestion $record, bool $improve): void
     {
+        $lock = self::generationLock('google-post-text');
+        if (! $lock->get()) {
+            Notification::make()
+                ->title(__('Generation already in progress.'))
+                ->body(__('Please wait a moment and try again.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $post = self::workingPost($record, $get);
 
         if ($improve) {
@@ -815,9 +827,15 @@ class GooglePostResource extends Resource
         try {
             $result = app(GooglePostTextGenerator::class)->generate($post);
         } catch (\Throwable $exception) {
-            Notification::make()->title(__('Could not generate text.'))->body($exception->getMessage())->danger()->send();
+            Notification::make()
+                ->title(__('Could not generate text.'))
+                ->body(GooglePostTextGenerator::customerFacingReason($exception))
+                ->danger()
+                ->send();
 
             return;
+        } finally {
+            $lock->release();
         }
 
         $set('suggested_post_text', $result['post_text']);
@@ -846,6 +864,17 @@ class GooglePostResource extends Resource
      */
     private static function runImageGeneration(Get $get, Set $set, ?LocationSeoSuggestion $record): void
     {
+        $lock = self::generationLock('google-post-image');
+        if (! $lock->get()) {
+            Notification::make()
+                ->title(__('Generation already in progress.'))
+                ->body(__('Please wait a moment and try again.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $post = self::workingPost($record, $get);
         $post->suggested_post_text = $get('suggested_post_text');
         $post->post_image_url = $get('post_image_url');
@@ -853,9 +882,15 @@ class GooglePostResource extends Resource
         try {
             $image = app(GooglePostImageGenerator::class)->generate($post);
         } catch (\Throwable $exception) {
-            Notification::make()->title(__('Could not generate image.'))->body($exception->getMessage())->danger()->send();
+            Notification::make()
+                ->title(__('Could not generate image.'))
+                ->body(GooglePostImageGenerator::customerFacingReason($exception))
+                ->danger()
+                ->send();
 
             return;
+        } finally {
+            $lock->release();
         }
 
         $set('generated_image_path', $image['path']);
@@ -863,6 +898,22 @@ class GooglePostResource extends Resource
         $set('post_image_alt', Str::limit((string) ($get('post_image_alt') ?: $post->title ?: 'Google post image'), 255));
 
         Notification::make()->title(__('Image generated.'))->body(__('Review it before publishing. You can regenerate, upload instead, or remove it.'))->success()->send();
+    }
+
+    /**
+     * Prevent duplicate concurrent OpenAI generations from rapid double-clicks.
+     * The lock auto-expires after 2 minutes even if a request dies mid-flight,
+     * so a failed generation can always be retried.
+     */
+    private static function generationLock(string $operation): Lock
+    {
+        $tenantId = Filament::getTenant()?->getKey();
+        $userId = Filament::auth()->id();
+
+        return cache()->lock(
+            'google-post-generation:'.$operation.':'.($tenantId ?? 'none').':'.($userId ?? 'none'),
+            120,
+        );
     }
 
     /**

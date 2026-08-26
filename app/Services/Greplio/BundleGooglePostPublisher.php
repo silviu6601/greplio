@@ -10,6 +10,7 @@ use App\Services\Greplio\BundleSocial\BundleSocialPostClient;
 use App\Services\Greplio\BundleSocial\LocationSocialDestinationResolver;
 use App\Services\Greplio\BundleSocial\ResolvedSocialDestination;
 use App\Services\Greplio\BundleSocial\SocialRoutingException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -212,10 +213,14 @@ class BundleGooglePostPublisher
      */
     public static function customerFacingReason(Throwable $exception): string
     {
-        $message = $exception->getMessage();
+        $message = mb_strtolower((string) $exception->getMessage());
 
         if (str_contains($message, '250')) {
             return 'Google requires an image at least 250 × 250 pixels.';
+        }
+
+        if (str_contains($message, 'requires an image')) {
+            return 'A Google Business Profile post requires an image.';
         }
 
         if (str_contains($message, 'destination')) {
@@ -307,6 +312,8 @@ class BundleGooglePostPublisher
 
         $teamId = (string) $target->workspace->external_team_id;
         $localPath = $this->localMediaAbsolutePath($post);
+        $startedAt = microtime(true);
+        $mode = $localPath !== null ? 'multipart' : (filled($post->post_image_url) ? 'from-url' : 'none');
 
         try {
             if ($localPath !== null) {
@@ -317,6 +324,7 @@ class BundleGooglePostPublisher
                 throw new InvalidArgumentException('The post image is not available for upload.');
             }
         } catch (BundleSocialClientException $exception) {
+            $this->logUpload($post, $mode, $startedAt, false, $exception);
             $post->update([
                 'publish_status' => self::STATUS_FAILED_RETRYABLE,
                 'provider_rejected_reason' => 'Image couldn\'t be uploaded. Replace the image or try again.',
@@ -329,8 +337,12 @@ class BundleGooglePostPublisher
         $uploadId = (string) ($upload['id'] ?? '');
 
         if (blank($uploadId)) {
+            $this->logUpload($post, $mode, $startedAt, false, new InvalidArgumentException('Bundle.social media upload returned no upload id.'));
+
             throw new InvalidArgumentException('Bundle.social media upload returned no upload id.');
         }
+
+        $this->logUpload($post, $mode, $startedAt, true, null);
 
         $post->update([
             'bundle_upload_id' => $uploadId,
@@ -436,6 +448,13 @@ class BundleGooglePostPublisher
             }
         }
 
+        // Greplio-hosted source photos (e.g. /storage/... URLs) resolve to a
+        // local file and use the reliable multipart upload path instead of
+        // asking Bundle to fetch a DEV URL that may not be externally reachable.
+        if (filled($post->post_image_url)) {
+            return $this->localPathFromStorageUrl((string) $post->post_image_url);
+        }
+
         return null;
     }
 
@@ -516,6 +535,77 @@ class BundleGooglePostPublisher
         return filled($post->bundle_upload_id)
             && filled($post->bundle_media_url)
             && $post->bundle_media_url === $this->currentImageFingerprint($post);
+    }
+
+    private function logUpload(LocationSeoSuggestion $post, string $mode, float $startedAt, bool $success, ?Throwable $exception): void
+    {
+        $context = [
+            'operation' => 'google_post_media_upload',
+            'tenant_id' => $post->tenant_id,
+            'location_id' => $post->location_id,
+            'post_id' => $post->id,
+            'upload_mode' => $mode,
+            'image_source' => $this->imageSourceLabel($post),
+            'mime' => $this->localMediaMime($post),
+            'size' => $this->localMediaFileSize($post),
+            'latency_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            'success' => $success,
+            'http_status' => $exception instanceof BundleSocialClientException ? $this->statusFromMessage($exception->getMessage()) : null,
+            'provider_error' => $exception ? Str::limit($exception->getMessage(), 300) : null,
+        ];
+
+        if ($success) {
+            Log::info('Google post media uploaded to Bundle.', $context);
+
+            return;
+        }
+
+        Log::warning('Google post media upload failed.', $context);
+    }
+
+    private function imageSourceLabel(LocationSeoSuggestion $post): string
+    {
+        if ($post->getMedia('post_image')->isNotEmpty()) {
+            return 'customer_upload';
+        }
+
+        if (filled($post->generated_image_path)) {
+            return 'ai_generated';
+        }
+
+        if (filled($post->post_image_path)) {
+            return 'stored_path';
+        }
+
+        if (filled($post->post_image_url)) {
+            return str_starts_with((string) $post->post_image_url, '/storage/') || str_contains((string) $post->post_image_url, '/storage/')
+                ? 'greplio_hosted_url'
+                : 'external_url';
+        }
+
+        return 'none';
+    }
+
+    private function localMediaMime(LocationSeoSuggestion $post): ?string
+    {
+        $path = $this->localMediaAbsolutePath($post);
+
+        if ($path === null || ! is_file($path)) {
+            return null;
+        }
+
+        $mime = mime_content_type($path);
+
+        return is_string($mime) ? $mime : null;
+    }
+
+    private function statusFromMessage(string $message): ?int
+    {
+        if (preg_match('/status (\d{3})/', $message, $matches) === 1) {
+            return (int) $matches[1];
+        }
+
+        return null;
     }
 
     public function defaultLanguage(LocationSeoSuggestion $post): string
