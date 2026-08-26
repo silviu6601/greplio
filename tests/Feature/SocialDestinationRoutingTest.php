@@ -32,6 +32,7 @@ class SocialDestinationRoutingTest extends FeatureTest
     {
         $client = new ArrayBundleSocialClient;
         $this->app->instance(BundleSocialClientInterface::class, $client);
+        $channelId = 'channel_'.fake()->unique()->uuid();
 
         $location = Location::factory()->create();
         $workspace = app(SocialWorkspaceService::class)->ensurePrimaryWorkspace($location);
@@ -40,8 +41,8 @@ class SocialDestinationRoutingTest extends FeatureTest
             SocialPlatform::GOOGLE_BUSINESS,
             'google-user-1',
             'accounts/1',
-            [['id' => 'channel_1', 'name' => 'Correct Location']],
-            'channel_1',
+            [['id' => $channelId, 'name' => 'Correct Location']],
+            $channelId,
         );
 
         $connectionService = app(SocialConnectionService::class);
@@ -54,13 +55,15 @@ class SocialDestinationRoutingTest extends FeatureTest
             ->resolvePrimaryDestination($location, SocialPlatform::GOOGLE_BUSINESS);
 
         $this->assertSame($binding->id, $resolved->binding->id);
-        $this->assertSame('channel_1', $resolved->channelId());
+        $this->assertSame($channelId, $resolved->channelId());
     }
 
     public function test_wrong_selected_channel_blocks_routing(): void
     {
         $client = new ArrayBundleSocialClient;
         $this->app->instance(BundleSocialClientInterface::class, $client);
+        $mappedChannel = 'channel_'.fake()->unique()->uuid();
+        $selectedChannel = 'channel_'.fake()->unique()->uuid();
 
         $location = Location::factory()->create();
         $workspace = app(SocialWorkspaceService::class)->ensurePrimaryWorkspace($location);
@@ -69,14 +72,14 @@ class SocialDestinationRoutingTest extends FeatureTest
             SocialPlatform::GOOGLE_BUSINESS,
             'google-user-1',
             'accounts/1',
-            [['id' => 'channel_1', 'name' => 'Mapped Location']],
-            'channel_2',
+            [['id' => $mappedChannel, 'name' => 'Mapped Location']],
+            $selectedChannel,
         );
 
         $connectionService = app(SocialConnectionService::class);
         $connectionService->reconcileWorkspace($workspace);
         $connection = $workspace->connections()->first();
-        $connection->update(['selected_channel_id' => 'channel_2']);
+        $connection->update(['selected_channel_id' => $selectedChannel]);
         $destination = $connection->destinations()->firstOrFail();
 
         $binding = $connectionService->mapDestination($destination, $location);
@@ -112,6 +115,8 @@ class SocialDestinationRoutingTest extends FeatureTest
     {
         $client = new ArrayBundleSocialClient;
         $this->app->instance(BundleSocialClientInterface::class, $client);
+        $firstChannel = 'channel_'.fake()->unique()->uuid();
+        $secondChannel = 'channel_'.fake()->unique()->uuid();
 
         $location = Location::factory()->create();
         $workspace = app(SocialWorkspaceService::class)->ensurePrimaryWorkspace($location);
@@ -121,10 +126,10 @@ class SocialDestinationRoutingTest extends FeatureTest
             'google-user-1',
             'accounts/1',
             [
-                ['id' => 'channel_1', 'name' => 'First destination'],
-                ['id' => 'channel_2', 'name' => 'Second destination'],
+                ['id' => $firstChannel, 'name' => 'First destination'],
+                ['id' => $secondChannel, 'name' => 'Second destination'],
             ],
-            'channel_1',
+            $firstChannel,
         );
 
         $service = app(SocialConnectionService::class);
@@ -149,13 +154,15 @@ class SocialDestinationRoutingTest extends FeatureTest
         $connectionService = app(SocialConnectionService::class);
 
         foreach ([$workspaceA, $workspaceB] as $workspace) {
+            $channelId = 'channel_'.fake()->unique()->uuid();
+
             $client->addConnectedAccount(
                 $workspace->external_team_id,
                 SocialPlatform::GOOGLE_BUSINESS,
                 'google-user-1',
                 'accounts/1',
-                [['id' => 'channel_'.$workspace->id, 'name' => $workspace->location->name]],
-                'channel_'.$workspace->id,
+                [['id' => $channelId, 'name' => $workspace->location->name]],
+                $channelId,
             );
             $connectionService->reconcileWorkspace($workspace);
         }

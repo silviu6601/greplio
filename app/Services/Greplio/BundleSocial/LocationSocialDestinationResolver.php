@@ -4,6 +4,7 @@ namespace App\Services\Greplio\BundleSocial;
 
 use App\Constants\LocationSocialDestinationStatus;
 use App\Constants\SocialConnectionStatus;
+use App\Constants\SocialPlatform;
 use App\Constants\SocialWorkspaceRole;
 use App\Constants\SocialWorkspaceStatus;
 use App\Models\Location;
@@ -14,8 +15,16 @@ use App\Models\SocialWorkspace;
 
 class LocationSocialDestinationResolver
 {
+    public function __construct(
+        private readonly GoogleBusinessBindingIntegrityService $bindingIntegrity,
+    ) {}
+
     public function resolvePrimaryDestination(Location $location, string $platform): ResolvedSocialDestination
     {
+        if ($platform !== SocialPlatform::GOOGLE_BUSINESS) {
+            throw new SocialRoutingException('Only Google Business destinations are supported.');
+        }
+
         $binding = LocationSocialDestination::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
@@ -50,6 +59,14 @@ class LocationSocialDestinationResolver
             || $connection->external_social_account_id === null) {
             throw new SocialRoutingException('Provider connection is not healthy for the selected destination.');
         }
+
+        // Fail closed: the exact Google profile may only be actively verified
+        // for ONE Greplio location. Never pick an arbitrary winner.
+        $this->bindingIntegrity->assertChannelNotVerifiedElsewhere(
+            (string) $binding->provider_channel_id,
+            $location,
+            $binding->id,
+        );
 
         return new ResolvedSocialDestination(
             $location,

@@ -45,7 +45,7 @@ class BundleReviewReplyLocationScopingTest extends FeatureTest
         $location = Location::factory()->create([
             'name' => 'Berăria Veche',
         ]);
-        $this->createVerifiedBinding($location, 'team_0002', 'sa_0002', 'channel_10');
+        $this->createVerifiedBinding($location, 'team_0002', 'sa_0002', 'channel_'.fake()->unique()->numberBetween(100, 999999));
         Http::preventStrayRequests();
         Http::fake();
 
@@ -106,7 +106,7 @@ class BundleReviewReplyLocationScopingTest extends FeatureTest
             $connectedLocation,
             'team_'.fake()->unique()->uuid(),
             'sa_'.fake()->unique()->uuid(),
-            'accounts/113955601912219533478/locations/5052982974503891187',
+            'accounts/113955601912219533478/locations/'.(5000000 + $connectedLocation->id),
             $connected['review'],
             $connected['draft'],
         );
@@ -169,7 +169,7 @@ class BundleReviewReplyLocationScopingTest extends FeatureTest
             'name' => 'Berăria Veche',
         ]);
         $context = $this->createReviewWithDraft($location);
-        $this->createVerifiedBinding($location, 'team_0002', 'sa_0002', 'channel_10', $context['review'], $context['draft']);
+        $this->createVerifiedBinding($location, 'team_0002', 'sa_0002', 'channel_'.fake()->unique()->numberBetween(100, 999999), $context['review'], $context['draft']);
         Http::preventStrayRequests();
         Http::fake();
 
@@ -204,7 +204,7 @@ class BundleReviewReplyLocationScopingTest extends FeatureTest
             $location,
             'team_'.fake()->unique()->uuid(),
             'sa_'.fake()->unique()->uuid(),
-            'accounts/113955601912219533478/locations/5052982974503891187',
+            'accounts/113955601912219533478/locations/'.(5000000 + $location->id),
             $context['review'],
             $context['draft'],
         );
@@ -241,7 +241,7 @@ class BundleReviewReplyLocationScopingTest extends FeatureTest
         ]);
         $teamId = 'team_'.fake()->unique()->uuid();
         $accountId = 'sa_'.fake()->unique()->uuid();
-        $channelId = 'accounts/113955601912219533478/locations/5052982974503891187';
+        $channelId = 'accounts/113955601912219533478/locations/'.(5000000 + $location->id);
         $context = $this->createReviewWithDraft($location);
         $this->createVerifiedBinding($location, $teamId, $accountId, $channelId, $context['review'], $context['draft']);
         $bundleReviewId = 'bundle_review_'.fake()->uuid();
@@ -306,9 +306,9 @@ class BundleReviewReplyLocationScopingTest extends FeatureTest
             $connectedLocation,
             'team_'.fake()->unique()->uuid(),
             'sa_'.fake()->unique()->uuid(),
-            'accounts/113955601912219533478/locations/5052982974503891187',
+            'accounts/113955601912219533478/locations/'.(5000000 + $connectedLocation->id),
         );
-        $this->createVerifiedBinding($staleLocation, 'team_0002', 'sa_0002', 'channel_10');
+        $this->createVerifiedBinding($staleLocation, 'team_0002', 'sa_0002', 'channel_'.fake()->unique()->numberBetween(100, 999999));
 
         Http::preventStrayRequests();
         Http::fake();

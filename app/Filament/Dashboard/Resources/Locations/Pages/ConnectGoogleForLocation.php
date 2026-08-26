@@ -8,9 +8,11 @@ use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Models\Location;
 use App\Models\SocialDestination;
 use App\Models\SocialWorkspace;
+use App\Models\User;
 use App\Services\Greplio\BundleSocial\BundleGoogleBusinessConnectionService;
 use App\Services\Greplio\BundleSocial\BundleSocialClientException;
 use App\Services\Greplio\BundleSocial\BundleSocialPortalService;
+use App\Services\Greplio\BundleSocial\GoogleBusinessBindingIntegrityService;
 use App\Services\Greplio\BundleSocial\SocialConnectionService;
 use App\Services\Greplio\BundleSocial\SocialRoutingException;
 use App\Services\Greplio\LocationConnectionHealthService;
@@ -28,6 +30,8 @@ class ConnectGoogleForLocation extends ViewRecord
     protected string $view = 'filament.dashboard.resources.locations.pages.connect-google-for-location';
 
     public string $reviewReplyMode = ReviewReplyAutomationMode::MANUAL_ONLY;
+
+    public ?int $pendingDestinationId = null;
 
     public function mount(int|string $record): void
     {
@@ -151,6 +155,55 @@ class ConnectGoogleForLocation extends ViewRecord
 
     public function selectDestination(int $destinationId, SocialConnectionService $service): mixed
     {
+        return $this->bindDestination($destinationId, $service);
+    }
+
+    public function prepareDestination(int $destinationId): void
+    {
+        $this->authorizeAccess();
+
+        $destination = SocialDestination::query()
+            ->whereKey($destinationId)
+            ->where('tenant_id', Filament::getTenant()?->getKey())
+            ->where('provider', 'GOOGLE_BUSINESS')
+            ->first();
+
+        if ($destination === null) {
+            Notification::make()
+                ->title(__('Business Profile no longer available.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $this->pendingDestinationId = $destinationId;
+    }
+
+    public function cancelDestinationSelection(): void
+    {
+        $this->pendingDestinationId = null;
+    }
+
+    public function locationName(): string
+    {
+        return (string) $this->location()->name;
+    }
+
+    public function confirmDestination(SocialConnectionService $service): mixed
+    {
+        $destinationId = $this->pendingDestinationId;
+        $this->pendingDestinationId = null;
+
+        if ($destinationId === null) {
+            return null;
+        }
+
+        return $this->bindDestination($destinationId, $service);
+    }
+
+    private function bindDestination(int $destinationId, SocialConnectionService $service): mixed
+    {
         $this->authorizeAccess();
         $location = $this->location();
 
@@ -196,6 +249,28 @@ class ConnectGoogleForLocation extends ViewRecord
         return app(LocationConnectionHealthService::class)->forLocation($this->location());
     }
 
+    /**
+     * @return array{connected: bool, conflict: bool, reason: ?string, binding_name: ?string}
+     */
+    public function connection(): array
+    {
+        $location = $this->location();
+        $connection = app(BundleGoogleBusinessConnectionService::class)->forLocation($location);
+        $binding = app(GoogleBusinessBindingIntegrityService::class)->latestPrimaryBindingFor($location);
+        $bindingName = null;
+
+        if ($binding !== null && $binding->destination !== null) {
+            $bindingName = $binding->destination->name;
+        }
+
+        return [
+            'connected' => (bool) $connection['connected'],
+            'conflict' => (bool) ($connection['conflict'] ?? false),
+            'reason' => $connection['connected'] ? null : (string) ($connection['reason'] ?? ''),
+            'binding_name' => $bindingName,
+        ];
+    }
+
     public function providerSetup(): array
     {
         return app(LocationProviderActionService::class)->forLocation($this->location());
@@ -204,6 +279,7 @@ class ConnectGoogleForLocation extends ViewRecord
     public function destinations(): array
     {
         $location = $this->location();
+        $tenant = Filament::getTenant();
         $workspace = SocialWorkspace::query()
             ->where('tenant_id', Filament::getTenant()?->getKey())
             ->where('location_id', $location->id)
@@ -215,16 +291,35 @@ class ConnectGoogleForLocation extends ViewRecord
             return [];
         }
 
+        $connectionId = $workspace->connections()->where('provider', 'GOOGLE_BUSINESS')->value('id');
+        $integrity = app(GoogleBusinessBindingIntegrityService::class);
+        $currentBinding = $integrity->latestPrimaryBindingFor($location);
+        $user = auth()->user();
+
         return SocialDestination::query()
             ->where('tenant_id', Filament::getTenant()?->getKey())
-            ->where('social_connection_id', $workspace->connections()->where('provider', 'GOOGLE_BUSINESS')->value('id'))
+            ->where('social_connection_id', $connectionId)
             ->orderBy('name')
             ->get()
-            ->map(fn (SocialDestination $destination): array => [
-                'id' => $destination->id,
-                'name' => $destination->name,
-                'address' => $destination->address,
-            ])
+            ->map(function (SocialDestination $destination) use ($location, $tenant, $integrity, $currentBinding, $user): array {
+                $channel = (string) $destination->external_channel_id;
+                $boundHere = $currentBinding !== null
+                    && $currentBinding->provider_channel_id === $channel;
+                $otherBinding = $integrity->otherVerifiedBindingsForChannel($channel, $location->id)->first();
+
+                return [
+                    'id' => $destination->id,
+                    'name' => $destination->name,
+                    'address' => $destination->address,
+                    'category' => data_get($destination->metadata, 'channel.category')
+                        ?? data_get($destination->metadata, 'category'),
+                    'bound_here' => $boundHere,
+                    'bound_elsewhere_label' => $otherBinding !== null
+                        ? $integrity->safeBindingLabelFor($otherBinding, (int) $tenant?->getKey(), $user instanceof User ? $user : null)
+                        : null,
+                    'disabled' => $otherBinding !== null,
+                ];
+            })
             ->all();
     }
 

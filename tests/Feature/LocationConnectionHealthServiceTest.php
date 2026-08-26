@@ -183,9 +183,17 @@ class LocationConnectionHealthServiceTest extends FeatureTest
 
     private function verifiedBinding(
         Location $location,
-        string $selectedChannelId = 'channel-selected',
-        string $bindingChannelId = 'channel-selected',
+        ?string $selectedChannelId = null,
+        ?string $bindingChannelId = null,
     ): array {
+        if ($selectedChannelId === null) {
+            $selectedChannelId = 'channel-selected-'.fake()->unique()->uuid();
+        }
+
+        if ($bindingChannelId === null) {
+            $bindingChannelId = $selectedChannelId;
+        }
+
         $connection = $this->connection(
             $location,
             SocialConnectionStatus::CONNECTED,

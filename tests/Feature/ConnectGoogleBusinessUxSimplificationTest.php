@@ -90,7 +90,7 @@ class ConnectGoogleBusinessUxSimplificationTest extends FeatureTest
             $location,
             'team_'.fake()->unique()->uuid(),
             'sa_'.fake()->unique()->uuid(),
-            'accounts/113955601912219533478/locations/5052982974503891187',
+            'accounts/113955601912219533478/locations/'.(5000000 + $location->id),
         );
         $this->createReadIdentity($location);
         $this->actingAsDashboardUser($user, $tenant);
@@ -145,7 +145,7 @@ class ConnectGoogleBusinessUxSimplificationTest extends FeatureTest
             $location,
             'team_'.fake()->unique()->uuid(),
             'sa_'.fake()->unique()->uuid(),
-            'accounts/113955601912219533478/locations/5052982974503891187',
+            'accounts/113955601912219533478/locations/'.(5000000 + $location->id),
         );
         $this->createReadIdentity($location);
         $this->actingAsDashboardUser($user, $tenant);

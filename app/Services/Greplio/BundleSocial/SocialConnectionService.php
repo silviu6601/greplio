@@ -22,6 +22,7 @@ class SocialConnectionService
         private readonly BundleSocialClientInterface $client,
         private readonly SocialWorkspaceService $workspaceService,
         private readonly SocialAuditLogger $auditLogger,
+        private readonly GoogleBusinessBindingIntegrityService $bindingIntegrity,
     ) {}
 
     public function createPortalLink(SocialWorkspace $workspace, string $platform, string $returnUrl): string
@@ -183,8 +184,17 @@ class SocialConnectionService
                     ->where('location_id', $location->id)
                     ->where('provider', $destination->provider)
                     ->where('role', SocialWorkspaceRole::PRIMARY)
+                    ->where('status', '!=', LocationSocialDestinationStatus::ARCHIVED)
                     ->lockForUpdate()
                     ->first();
+
+                // The exact Google profile may not be actively mapped/verified
+                // for another Greplio location while we change this one.
+                $this->bindingIntegrity->assertChannelBindable(
+                    (string) $destination->external_channel_id,
+                    $location,
+                    $existing?->id,
+                );
 
                 if ($existing !== null && $existing->social_connection_id !== $connection->id) {
                     throw new SocialRoutingException('Alternate provider identity for this destination requires explicit verification before promotion.');
@@ -310,6 +320,14 @@ class SocialConnectionService
                 ->lockForUpdate()
                 ->first();
 
+            // One exact Google profile may not be actively mapped or verified
+            // for another Greplio location, in any tenant.
+            $this->bindingIntegrity->assertChannelBindable(
+                (string) $destination->external_channel_id,
+                $location,
+                $existing?->id,
+            );
+
             if ($existing !== null && $existing->provider_channel_id !== $destination->external_channel_id) {
                 throw new SocialRoutingException('Location already has a primary destination for this platform.');
             }
@@ -363,26 +381,75 @@ class SocialConnectionService
 
     public function verifyBinding(LocationSocialDestination $binding): LocationSocialDestination
     {
-        $connection = SocialConnection::query()->findOrFail($binding->social_connection_id);
-        if ($connection->selected_channel_id !== $binding->provider_channel_id) {
-            $binding->update([
-                'status' => LocationSocialDestinationStatus::NEEDS_REVIEW,
-                'verified_at' => null,
-            ]);
+        $channelId = (string) $binding->provider_channel_id;
+        $lock = Cache::lock('greplio:binding:channel:'.sha1($channelId), 60);
 
-            throw new SocialRoutingException('Selected provider channel does not match the stored destination.');
+        if (! $lock->get()) {
+            throw new SocialRoutingException(GoogleBusinessBindingIntegrityService::CONFLICT_BUSY_MESSAGE);
         }
 
-        $binding->update([
-            'status' => LocationSocialDestinationStatus::VERIFIED,
-            'verified_at' => now(),
-        ]);
+        try {
+            return DB::transaction(function () use ($binding, $channelId): LocationSocialDestination {
+                $connection = SocialConnection::query()->findOrFail($binding->social_connection_id);
 
-        $connection->update([
-            'status' => SocialConnectionStatus::CONNECTED,
-        ]);
+                if ($connection->selected_channel_id !== $channelId) {
+                    $binding->update([
+                        'status' => LocationSocialDestinationStatus::NEEDS_REVIEW,
+                        'verified_at' => null,
+                    ]);
 
-        return $binding->refresh();
+                    throw new SocialRoutingException('Selected provider channel does not match the stored destination.');
+                }
+
+                $location = $binding->location;
+                if ($location === null) {
+                    throw new SocialRoutingException('Destination binding has no location.');
+                }
+
+                // Enforce the invariant under lock: no OTHER active verified
+                // publishing binding may exist for this exact Google profile.
+                $otherVerified = LocationSocialDestination::query()
+                    ->where('provider', $binding->provider)
+                    ->where('provider_channel_id', $channelId)
+                    ->where('role', SocialWorkspaceRole::PRIMARY)
+                    ->where('status', LocationSocialDestinationStatus::VERIFIED)
+                    ->whereNotNull('verified_at')
+                    ->where('id', '!=', $binding->id)
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($otherVerified > 0) {
+                    $binding->update([
+                        'status' => LocationSocialDestinationStatus::NEEDS_REVIEW,
+                        'verified_at' => null,
+                        'metadata' => array_merge($binding->metadata ?? [], [
+                            'binding_conflict' => [
+                                'reason' => 'already_verified_elsewhere',
+                                'marked_at' => now()->toIso8601String(),
+                            ],
+                        ]),
+                    ]);
+
+                    throw new SocialRoutingException(GoogleBusinessBindingIntegrityService::CONFLICT_MESSAGE);
+                }
+
+                $binding->update([
+                    'status' => LocationSocialDestinationStatus::VERIFIED,
+                    'verified_at' => now(),
+                    'metadata' => array_merge($binding->metadata ?? [], [
+                        'binding_conflict' => null,
+                    ]),
+                ]);
+
+                $connection->update([
+                    'status' => SocialConnectionStatus::CONNECTED,
+                ]);
+
+                return $binding->refresh();
+            });
+        } finally {
+            $lock->release();
+        }
     }
 
     public function reconcileWorkspace(SocialWorkspace $workspace): void

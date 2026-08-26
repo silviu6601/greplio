@@ -176,7 +176,7 @@ class BundleGoogleBusinessConnectionReconciliationTest extends FeatureTest
         ]);
         $teamId = 'team_'.fake()->unique()->uuid();
         $accountId = 'sa_'.fake()->unique()->uuid();
-        $channelId = 'accounts/113955601912219533478/locations/5052982974503891187';
+        $channelId = 'accounts/113955601912219533478/locations/'.(5000000 + $location->id);
         $workspace = SocialWorkspace::query()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,

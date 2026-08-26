@@ -282,6 +282,22 @@ Route::get('/review/google-posts-runtime-step3-6-latest.txt', function () {
     ]);
 });
 
+Route::get('/review/google-profile-binding-step3-7-latest.txt', function () {
+    $path = storage_path('app/greplio/review/google-profile-binding-step3-7-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Google profile binding step 3.7 artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
 Route::get('/review/google-post-bundle-sample-latest.txt', function () {
     $path = storage_path('app/greplio/review/google-post-bundle-sample-latest.txt');
     if (! file_exists($path)) {

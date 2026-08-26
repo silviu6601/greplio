@@ -66,7 +66,7 @@ class BundleGbpConnectionUxTest extends FeatureTest
             $connected,
             'team_'.fake()->unique()->uuid(),
             'sa_'.fake()->unique()->uuid(),
-            'accounts/113955601912219533478/locations/5052982974503891187',
+            'accounts/113955601912219533478/locations/'.(5000000 + $connected->id),
         );
         $this->actingAsDashboardUser($user, $tenant);
 
@@ -82,7 +82,7 @@ class BundleGbpConnectionUxTest extends FeatureTest
             'tenant_id' => $tenant->id,
             'name' => 'Stale Beraria',
         ]);
-        $this->createVerifiedBinding($stale, 'team_0002', 'sa_0002', 'channel_10');
+        $this->createVerifiedBinding($stale, 'team_0002', 'sa_0002', 'channel_'.fake()->unique()->numberBetween(100, 999999));
         $this->actingAsDashboardUser($user, $tenant);
 
         Livewire::test(ListLocations::class)
@@ -105,7 +105,7 @@ class BundleGbpConnectionUxTest extends FeatureTest
             $connected,
             'team_'.fake()->unique()->uuid(),
             'sa_'.fake()->unique()->uuid(),
-            'accounts/113955601912219533478/locations/5052982974503891187',
+            'accounts/113955601912219533478/locations/'.(5000000 + $connected->id),
         );
         $this->actingAsDashboardUser($user, $tenant);
 
@@ -165,7 +165,7 @@ class BundleGbpConnectionUxTest extends FeatureTest
             $connected,
             'team_'.fake()->unique()->uuid(),
             'sa_'.fake()->unique()->uuid(),
-            'accounts/113955601912219533478/locations/5052982974503891187',
+            'accounts/113955601912219533478/locations/'.(5000000 + $connected->id),
         );
         $this->createReadIdentity($connected);
         $this->actingAsDashboardUser($user, $tenant);

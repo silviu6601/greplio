@@ -27,14 +27,15 @@ class BundleGoogleReviewImportServiceTest extends FeatureTest
         $location = Location::factory()->create();
         $client = new ArrayBundleSocialClient;
         $this->app->instance(BundleSocialClientInterface::class, $client);
+        $channelId = 'accounts/test/locations/dest-'.fake()->unique()->uuid();
         $workspace = app(SocialWorkspaceService::class)->ensurePrimaryWorkspace($location);
         $client->addConnectedAccount(
             $workspace->external_team_id,
             SocialPlatform::GOOGLE_BUSINESS,
             'google-user',
             'accounts/test',
-            [['id' => 'accounts/test/locations/dest-a', 'name' => 'Business A']],
-            'accounts/test/locations/dest-a',
+            [['id' => $channelId, 'name' => 'Business A']],
+            $channelId,
         );
         $service = app(SocialConnectionService::class);
         $service->reconcileWorkspace($workspace);
@@ -67,7 +68,7 @@ class BundleGoogleReviewImportServiceTest extends FeatureTest
                     'id' => 'bundle-review-1',
                     'teamId' => $workspace->external_team_id,
                     'socialAccountId' => $connection->external_social_account_id,
-                    'externalReviewId' => 'accounts/test/locations/dest-a/reviews/google-review-1',
+                    'externalReviewId' => $channelId.'/reviews/google-review-1',
                     'reviewerDisplayName' => 'Real Reviewer',
                     'starRating' => 'FIVE',
                     'comment' => 'Great experience',
@@ -86,7 +87,7 @@ class BundleGoogleReviewImportServiceTest extends FeatureTest
         $this->assertDatabaseHas('review_provider_mappings', [
             'location_id' => $location->id,
             'provider_review_id' => 'bundle-review-1',
-            'external_review_id' => 'accounts/test/locations/dest-a/reviews/google-review-1',
+            'external_review_id' => $channelId.'/reviews/google-review-1',
             'verification_method' => 'EXACT',
             'status' => 'eligible',
         ]);
@@ -97,14 +98,15 @@ class BundleGoogleReviewImportServiceTest extends FeatureTest
         $location = Location::factory()->create();
         $client = new ArrayBundleSocialClient;
         $this->app->instance(BundleSocialClientInterface::class, $client);
+        $channelId = 'accounts/test/locations/dest-'.fake()->unique()->uuid();
         $workspace = app(SocialWorkspaceService::class)->ensurePrimaryWorkspace($location);
         $client->addConnectedAccount(
             $workspace->external_team_id,
             SocialPlatform::GOOGLE_BUSINESS,
             'google-user',
             'accounts/test',
-            [['id' => 'accounts/test/locations/dest-a', 'name' => 'Business A']],
-            'accounts/test/locations/dest-a',
+            [['id' => $channelId, 'name' => 'Business A']],
+            $channelId,
         );
         $service = app(SocialConnectionService::class);
         $service->reconcileWorkspace($workspace);
@@ -124,7 +126,7 @@ class BundleGoogleReviewImportServiceTest extends FeatureTest
                     'id' => 'bundle-review-2',
                     'teamId' => $workspace->external_team_id,
                     'socialAccountId' => $connection->external_social_account_id,
-                    'externalReviewId' => 'accounts/test/locations/dest-a/reviews/google-review-2',
+                    'externalReviewId' => $channelId.'/reviews/google-review-2',
                 ]],
                 'total' => 1,
                 'limit' => 200,

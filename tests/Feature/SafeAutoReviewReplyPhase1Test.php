@@ -309,7 +309,7 @@ class SafeAutoReviewReplyPhase1Test extends FeatureTest
         ]);
         $teamId = 'team_'.fake()->unique()->uuid();
         $accountId = 'sa_'.fake()->unique()->uuid();
-        $channelId = 'accounts/113955601912219533478/locations/5052982974503891187';
+        $channelId = 'accounts/113955601912219533478/locations/'.(5000000 + $location->id);
         $this->createBinding($location, $teamId, $accountId, $channelId);
 
         $externalReviewId = 'accounts/113955601912219533478/locations/5052982974503891187/reviews/'.fake()->uuid();

@@ -18,13 +18,32 @@ class BundleGoogleBusinessConnectionService
 {
     public function __construct(
         private readonly SocialConnectionService $connectionService,
+        private readonly GoogleBusinessBindingIntegrityService $bindingIntegrity,
     ) {}
 
     /**
-     * @return array{connected: bool, team_id: ?string, account_id: ?string, channel_id: ?string, reason: ?string}
+     * @return array{connected: bool, conflict: bool, team_id: ?string, account_id: ?string, channel_id: ?string, reason: ?string}
      */
     public function forLocation(Location $location): array
     {
+        // A location whose latest non-archived binding row is a conflict-marked
+        // needs_review row, or whose latest binding channel is verified
+        // elsewhere, must surface as "needs attention" until resolved.
+        $latestBinding = $this->bindingIntegrity->latestPrimaryBindingFor($location);
+
+        if ($latestBinding !== null && filled($latestBinding->provider_channel_id)) {
+            $conflictMarked = $latestBinding->status === LocationSocialDestinationStatus::NEEDS_REVIEW
+                && filled($latestBinding->metadata['binding_conflict'] ?? null);
+
+            $verifiedElsewhere = $this->bindingIntegrity
+                ->otherVerifiedBindingsForChannel((string) $latestBinding->provider_channel_id, $location->id, $latestBinding->id)
+                ->isNotEmpty();
+
+            if ($conflictMarked || $verifiedElsewhere) {
+                return $this->notConnected(GoogleBusinessBindingIntegrityService::CONFLICT_MESSAGE, conflict: true);
+            }
+        }
+
         $binding = LocationSocialDestination::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
@@ -66,8 +85,19 @@ class BundleGoogleBusinessConnectionService
             return $this->notConnected('The connected Google Business account or channel is not healthy for this location.');
         }
 
+        // Fail closed: this exact profile must not be actively verified for
+        // another Greplio location (any tenant).
+        $conflict = $this->bindingIntegrity
+            ->otherVerifiedBindingsForChannel((string) $binding->provider_channel_id, $location->id, $binding->id)
+            ->isNotEmpty();
+
+        if ($conflict) {
+            return $this->notConnected(GoogleBusinessBindingIntegrityService::CONFLICT_MESSAGE, conflict: true);
+        }
+
         return [
             'connected' => true,
+            'conflict' => false,
             'team_id' => (string) $workspace->external_team_id,
             'account_id' => (string) $connection->external_social_account_id,
             'channel_id' => (string) $connection->selected_channel_id,
@@ -76,12 +106,13 @@ class BundleGoogleBusinessConnectionService
     }
 
     /**
-     * @return array{connected: bool, team_id: ?string, account_id: ?string, channel_id: ?string, reason: ?string}
+     * @return array{connected: bool, conflict: bool, team_id: ?string, account_id: ?string, channel_id: ?string, reason: ?string}
      */
-    private function notConnected(string $reason): array
+    private function notConnected(string $reason, bool $conflict = false): array
     {
         return [
             'connected' => false,
+            'conflict' => $conflict,
             'team_id' => null,
             'account_id' => null,
             'channel_id' => null,
@@ -90,7 +121,7 @@ class BundleGoogleBusinessConnectionService
     }
 
     /**
-     * @return array{connected: bool, team_id: ?string, account_id: ?string, channel_id: ?string, reason: ?string}
+     * @return array{connected: bool, conflict: bool, team_id: ?string, account_id: ?string, channel_id: ?string, reason: ?string}
      */
     public function reconcile(Location $location): array
     {
@@ -155,7 +186,9 @@ class BundleGoogleBusinessConnectionService
             $binding = $this->connectionService->mapDestination($destination, $location);
             $this->connectionService->verifyBinding($binding);
         } catch (SocialRoutingException $exception) {
-            return $this->notConnected($exception->getMessage());
+            $conflict = $exception->getMessage() === GoogleBusinessBindingIntegrityService::CONFLICT_MESSAGE;
+
+            return $this->notConnected($exception->getMessage(), conflict: $conflict);
         }
 
         return $this->forLocation($location);

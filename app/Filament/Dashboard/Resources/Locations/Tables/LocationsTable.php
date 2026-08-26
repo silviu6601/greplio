@@ -371,6 +371,10 @@ class LocationsTable
             return 'connected';
         }
 
+        if (($connection['conflict'] ?? false) === true) {
+            return 'needs_attention';
+        }
+
         $health = app(LocationConnectionHealthService::class)->forLocation($record);
 
         return match ($health['state']) {
@@ -386,6 +390,7 @@ class LocationsTable
         return match ($state) {
             'connected' => __('Connected'),
             'needs_verification' => __('Needs verification'),
+            'needs_attention' => __('Needs attention'),
             default => __('Setup required'),
         };
     }
@@ -395,6 +400,7 @@ class LocationsTable
         return match ($state) {
             'connected' => 'success',
             'needs_verification' => 'warning',
+            'needs_attention' => 'warning',
             default => 'danger',
         };
     }
@@ -404,6 +410,7 @@ class LocationsTable
         return match (self::googleBusinessConnectionState($record)) {
             'connected' => __('This location is connected to Google Business through Bundle.social. Greplio can post updates and publish approved review replies for this location.'),
             'needs_verification' => __('Greplio found a possible Bundle.social connection, but it could not verify this exact location. Refresh or reconnect Google Business.'),
+            'needs_attention' => __('This Google Business Profile is also connected elsewhere and cannot be used for publishing until the connection is corrected.'),
             default => __('Connect this location’s Google Business Profile through Bundle.social before Greplio can post updates or publish review replies.'),
         };
     }

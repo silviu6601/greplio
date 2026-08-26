@@ -402,6 +402,8 @@ class GoogleContentStudioPostTest extends FeatureTest
 
     private function verifiedBinding(Location $location): void
     {
+        $channelId = 'accounts/1/locations/'.$location->id;
+
         $workspace = SocialWorkspace::query()->create([
             'tenant_id' => $location->tenant_id,
             'location_id' => $location->id,
@@ -417,7 +419,7 @@ class GoogleContentStudioPostTest extends FeatureTest
             'social_workspace_id' => $workspace->id,
             'provider' => SocialPlatform::GOOGLE_BUSINESS,
             'external_social_account_id' => 'sa_'.fake()->uuid(),
-            'selected_channel_id' => 'accounts/1/locations/1',
+            'selected_channel_id' => $channelId,
             'status' => SocialConnectionStatus::CONNECTED,
             'last_reconciled_at' => now(),
         ]);
@@ -426,11 +428,11 @@ class GoogleContentStudioPostTest extends FeatureTest
             'tenant_id' => $location->tenant_id,
             'social_connection_id' => $connection->id,
             'provider' => SocialPlatform::GOOGLE_BUSINESS,
-            'external_channel_id' => 'accounts/1/locations/1',
-            'external_destination_id' => 'accounts/1/locations/1',
+            'external_channel_id' => $channelId,
+            'external_destination_id' => $channelId,
             'name' => $location->name,
             'address' => 'Test address',
-            'destination_identity_hash' => hash('sha256', 'accounts/1/locations/1'),
+            'destination_identity_hash' => hash('sha256', $channelId),
             'status' => 'discovered',
             'last_seen_at' => now(),
         ]);
@@ -442,7 +444,7 @@ class GoogleContentStudioPostTest extends FeatureTest
             'social_connection_id' => $connection->id,
             'social_destination_id' => $destination->id,
             'provider' => SocialPlatform::GOOGLE_BUSINESS,
-            'provider_channel_id' => 'accounts/1/locations/1',
+            'provider_channel_id' => $channelId,
             'role' => SocialWorkspaceRole::PRIMARY,
             'status' => LocationSocialDestinationStatus::VERIFIED,
             'verified_at' => now(),
