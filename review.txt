@@ -2131,3 +2131,299 @@ NEXT
 User visually inspects the actual Google Post composer
 (https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit)
 before any further product changes or a live publication test.
+
+================================================================
+GREPLIO GOOGLE POSTS — STEP 3.2 — COMPOSER UX
+================================================================
+
+TASK
+----
+Turn the long technical Google Post form into a simple, professional
+customer composer: compact location/source header, prominent post copy,
+photo controls without storage plumbing, optional CTA, compact language,
+explicit Save draft / Schedule / Publish to Google actions with a real
+confirmation moment, a live compact Google-style preview, and one primary
+list action. The backend publishing workflow was NOT rewritten.
+
+HEAD BEFORE
+-----------
+462551212bc1aff4072c181304c8ff9b4e4f01e0
+
+HEAD AFTER
+----------
+7d5972838358d505d04328b78cf2623bc0a73af6 (last code commit; docs/handoff commit follows)
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+VISUAL PROBLEMS FOUND
+================================================================
+The DEV visual inspection record
+(/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit)
+showed a large flat brown/tan rectangle in three places: the Image Preview,
+the final Google post Preview, and the Google Posts table thumbnail.
+
+================================================================
+IMAGE PREVIEW ROOT CAUSE
+================================================================
+The stored image itself is the flat placeholder. The DEV fixture
+(storage/app/public/google-posts/2026/08/25/dev-inspection-<uuid>.png) is a
+640x400 PNG whose pixels are a single solid color (RGB 196/158/104).
+ImageMagick reports Colors: 1 and standard deviation 0. The browser loaded
+the file correctly, and URL/path resolution is correct: record 3117 stores
+generated_image_path = google-posts/2026/08/25/dev-inspection-<uuid>.png,
+which resolves to /storage/google-posts/2026/08/25/dev-inspection-<uuid>.png
+and the file exists on disk. Neither the browser load, the preview
+rendering, nor the media URL resolution was broken — the fixture was
+intentionally visually useless.
+
+FIX: replaced ONLY the harmless DEV inspection fixture in place with a
+deterministic representative sample visual (640x400 PNG, sunset skyline /
+rooftop-bar composition, 473 colors, generated with ImageMagick; no
+external API, no provider write, no DB change). Record 3117 still points at
+the same path, remains Ready, and was never published.
+
+================================================================
+EDITOR BEFORE
+================================================================
+Long vertical stack: Location card -> Source card -> Post content ->
+Image -> CTA -> Event/Offer details -> full-width Language -> Publishing ->
+Preview. The form exposed an Image URL text field with helper text about
+Greplio-hosted images, Image alt text as a major field, a duplicate large
+image preview plus a separate full Preview block, a Publishing select
+(Publish now / Schedule) and an always-visible "I confirm this post is
+accurate..." checkbox.
+
+================================================================
+EDITOR AFTER
+================================================================
+Two-column Filament-native composer (approx. 60-65% editor / 35-40%
+preview) with responsive stacking and a sticky right-hand live Preview.
+Compact "Location & source" header; a prominent Post section; a Photo
+section with compact preview and AI/upload/source-photo controls; optional
+CTA; compact Language; Advanced (collapsed) holds Internal title and Image
+alt text; Image URL and other plumbing fields are hidden but preserved.
+Publishing happens only through explicit Save draft / Schedule / Publish to
+Google actions, never through a checkbox.
+
+================================================================
+LAYOUT
+================================================================
+Grid::make(['default' => 1, 'lg' => 3]). Left/main sections use
+columnSpan(['default' => 1, 'lg' => 2]); the Preview section uses
+columnSpan(['default' => 1, 'lg' => 1]) with lg:sticky lg:top-6.
+
+================================================================
+POST CONTENT
+================================================================
+Section heading "Post". Post type (Update/Event/Offer, Update default) and
+Language sit on one compact row. Post text textarea (8 rows, max 1500) is
+the visual focus with helper "Write or edit the post copy. Review it
+carefully before publishing." Actions are state-aware: "Generate with AI"
+when blank, "Regenerate" + "Improve" when text exists. Text stays editable
+after any AI action.
+
+================================================================
+PHOTO UX
+================================================================
+Photo section: Upload photo (JPEG, PNG or WebP; max 5 MB; min 250x250),
+Generate with AI (or Regenerate when a generated image exists), and Choose
+source photo when the source idea has photos. One compact "Selected photo"
+preview (max-h-44) shows generated/URL/saved/pending-upload images.
+Replace/Remove stay in the uploader. No storage URL, no Bundle upload id,
+no provider metadata.
+
+================================================================
+AI IMAGE UX
+================================================================
+AI image generation is integrated into the Photo controls (not a separate
+giant block). The generated image appears immediately in the same compact
+preview; the customer can Keep, Regenerate, Upload instead, or Remove.
+
+================================================================
+CTA UX
+================================================================
+Default placeholder "+ Add call to action"; when a type is chosen the URL
+field appears. Customer labels are human-friendly (Learn more, Book, Order,
+Shop, Sign up, Call); the backend enum mapping is unchanged.
+
+================================================================
+LANGUAGE UX
+================================================================
+Compact select beside Post type (not a full-width major step). It defaults
+automatically from location/business configuration (country: RO->ro,
+DE->de, FR->fr, IT->it, ES->es, else en) whenever a location is selected
+or a source preselects one, and the customer can still override it. The
+chosen value is saved untouched.
+
+================================================================
+PUBLISH UX
+================================================================
+Create page: "Save draft" (default form action) + header actions Schedule
+and Publish to Google. Edit page: "Save changes" (secondary) + header
+actions Schedule and Publish to Google (hidden once a post is submitted,
+scheduled, publishing, published, or archived). Saving a draft performs no
+external write.
+
+================================================================
+CONFIRMATION
+================================================================
+Publish to Google opens a confirmation modal containing the location,
+image thumbnail, exact post copy, CTA label (with subtle URL when present),
+and the explicit sentence: "This will publish this post to the connected
+Google Business Profile for <Location>." The modal submit button is
+"Publish to Google", with Cancel. This is the explicit authorization
+moment; nothing is sent to Bundle before it.
+
+================================================================
+SCHEDULE UX
+================================================================
+The Schedule action asks for date and time, shows the location timezone in
+the modal, rejects past dates, and only submits to Bundle after the
+customer confirms the modal. Backend scheduling semantics are unchanged
+(location-local input -> UTC postDate -> status SCHEDULED).
+
+================================================================
+PREVIEW UX
+================================================================
+Right-column compact Google-content-style card (not a pixel-perfect claim):
+business name, the actual selected image, the exact final post text,
+human CTA label (e.g. "Learn more", never LEARN_MORE), Event/Offer info
+when relevant, and a subtle "Approximate preview" note. The preview is live
+with form state (debounced textarea + live selects) and never triggers
+provider calls. The old duplicated full-size Image preview block is gone.
+
+================================================================
+LIST ACTIONS BEFORE/AFTER
+================================================================
+BEFORE (Ready rows): Review & publish + Publish to Google + Schedule post +
+Check status + Archive all shown simultaneously.
+
+AFTER: one primary action by state — Draft: Edit; Ready: Review & publish;
+Scheduled: View; Publishing: View status; Published: View; Needs attention:
+Review issue; Archived: View — plus a single "More" menu containing
+Schedule, Check status, and Archive. The direct list "Publish to Google"
+action was removed; actual publishing happens only from the review/composer
+page after confirmation.
+
+================================================================
+BACKEND UNCHANGED
+================================================================
+Bundle API contract, Bundle media upload, destination mapping,
+reconciliation, Google status semantics, AI grounding, AI image provider,
+scheduling backend, and database models are all unchanged. The only asset
+that changed outside the composer UI is the harmless DEV inspection image
+fixture (file replacement, no model/DB change).
+
+================================================================
+FILES CHANGED
+================================================================
+- app/Filament/Dashboard/Resources/GooglePosts/GooglePostResource.php
+- app/Filament/Dashboard/Resources/GooglePosts/Pages/CreateGooglePost.php
+- app/Filament/Dashboard/Resources/GooglePosts/Pages/EditGooglePost.php
+- routes/web.php (step 3.2 artifact route)
+- tests/Feature/GooglePostsStep3Test.php
+- storage/app/public/google-posts/2026/08/25/dev-inspection-<uuid>.png (DEV fixture replaced)
+- storage/app/greplio/review/google-posts-step3-2-latest.txt (new artifact)
+- review.txt (this file)
+
+================================================================
+TESTS
+================================================================
+GooglePostsStep3Test grew from 52 to 68 tests (+16). New coverage: real
+generated-image preview URL resolution; no customer Image URL field; no
+provider ids shown; Update hides Event/Offer fields; Event and Offer fields
+appear conditionally; language defaults from location and stays
+overridable; human CTA label instead of enum; preview updates with form
+state; compact/single previews (no duplicate full-size image); save draft
+performs no external write; publish requires confirmation (modal content +
+no HTTP before confirm); schedule requires a future time in the location
+timezone; Ready rows have no direct list publish and Review & publish opens
+the editor; edit page boots with the exact DEV-ready record shape;
+cross-tenant posts are not queryable; AI image action wires preview state.
+
+Related gate: 192 tests green (GoogleContentStep1, GooglePostsStep3,
+GoogleContentStudioPost, GoogleBusinessPostWorkflow,
+LocationSeoSuggestionResource, LocationGrowthPlanResource,
+LocationSeoEventPostSummary, BundleGbpConnectionUx,
+BundleSocialClientResolution, BundleReviewReplyLocationScoping,
+GreplioBundleTestGbpPostCommand, GoogleContentStudioIdea,
+GoogleContentStudioOpportunity). All provider calls mocked; no real
+Bundle/OpenAI/Google writes.
+
+Note: GoogleContentStep1Test "existing business facts stay untouched"
+asserts a global LocationGrowthPlan count of 1 and must run before
+GooglePostsStep3Test in the same process (pre-existing cross-file test
+isolation artifact; the earlier Step 3 suite already creates a growth-plan
+fixture). The gate above is ordered accordingly and is fully green.
+
+================================================================
+DEV URLS
+================================================================
+- List: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+- Review/edit: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit
+- Step artifact: https://dev.greplio.com/review/google-posts-step3-2-latest.txt
+- Full review: https://dev.greplio.com/review/latest.txt
+
+================================================================
+STEP 3.2 ARTIFACT NOTE
+================================================================
+google-posts-step3-2-latest.txt is served from the same safe review route
+mechanism; the DEV record 3117 remains Ready and unpublished.
+
+------------------------------------------------------------------
+PAGE: Google Posts (STEP 3.2 COMPOSER UX)
+------------------------------------------------------------------
+
+CURRENT URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+VISIBLE PAGE BEFORE STEP 3.2:
+Long vertical technical form: Location card, Source card (Start from /
+Idea / Suggestion + source detail), Post content, Image (upload, Image URL,
+alt text, giant preview, Generate image with AI), Call to action, Event /
+Offer details, full-width Language, Publishing select + permanent
+confirmation checkbox, then a second full Preview with repeated labels and
+a huge image area.
+
+VISIBLE PAGE AFTER STEP 3.2:
+Two-column composer. Left: compact "Location & source" (Location select +
+"Based on ..." context, source pickers only when creating, one visible
+verification warning when required); "Post" (Post type + Language, Post
+text textarea, Generate with AI / Regenerate / Improve); conditional Event
+or Offer details; "Photo" (Upload photo + Generate with AI / Regenerate +
+Choose source photo + compact Selected photo preview); "Call to action"
+(optional, human labels + URL); "Advanced" (collapsed: Internal title,
+Image alt text). Right: sticky live "Preview" card (business, image, exact
+text, human CTA label, Event/Offer info, approximate-preview note).
+Header actions: Schedule, Publish to Google (confirmation modal). Bottom
+actions: Save draft (create) / Save changes (edit).
+
+TABLE/LIST:
+Image thumbnail, Location, Post preview, Source, Status badge, Date,
+Created; filters View/Location. One primary action by state + "More" menu
+(Schedule / Check status / Archive); no direct list publish.
+
+VIEW/EDIT:
+Edit page is the review/composer page ("Review & edit Google post", subtitle
+"Review the text and image before publishing to Google."). Publish happens
+there after confirmation.
+
+CUSTOMER ACTIONS:
+Save draft / Save changes, Generate with AI / Regenerate / Improve, Upload
+photo / Generate with AI / Regenerate / Choose source photo, optional CTA,
+language override, Schedule (future date/time, location timezone),
+Publish to Google (explicit confirmation), list Check status / Archive.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/GooglePosts/GooglePostResource.php
+app/Filament/Dashboard/Resources/GooglePosts/Pages/CreateGooglePost.php
+app/Filament/Dashboard/Resources/GooglePosts/Pages/EditGooglePost.php
+
+TESTS:
+GooglePostsStep3Test (68) + related gate 192 green.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit
