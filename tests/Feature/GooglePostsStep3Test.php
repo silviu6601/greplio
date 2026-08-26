@@ -1757,6 +1757,279 @@ class GooglePostsStep3Test extends FeatureTest
             ->assertSee(__('Upload photo'));
     }
 
+    // ── STEP 3.4: FINAL VISUAL / GROUNDING QA ─────────────
+
+    public function test_preview_and_photo_sections_span_full_composer_width(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $html = Livewire::test(CreateGooglePost::class)
+            ->fillForm(['location_id' => $location->id])
+            ->html();
+
+        foreach (['form.post::data::section', 'form.photo::data::section', 'form.preview::data::section'] as $sectionKey) {
+            $pos = strrpos($html, $sectionKey);
+            $this->assertNotFalse($pos, "Missing section {$sectionKey}");
+            $this->assertStringContainsString(
+                '--col-span-default: 1 / -1',
+                substr($html, max(0, $pos - 700), 700),
+                "Section {$sectionKey} must span the full composer width",
+            );
+        }
+    }
+
+    public function test_preview_card_is_centered_and_width_constrained(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm(['location_id' => $location->id])
+            ->assertSeeHtml('mx-auto max-w-2xl')
+            ->assertSee(__('Approximate preview — Google renders posts in its own format.'));
+    }
+
+    public function test_source_with_only_hours_does_not_allow_invented_booking_copy(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'website_url' => 'https://rooftopbarsnyc.com/',
+        ]);
+        $idea = LocationContentIdea::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'content' => 'Sunday brunch starts September 6, available every Sunday 10:00-15:00.',
+        ]);
+        $post = $this->makePost($location, [
+            'post_source' => 'idea_source',
+            'post_source_record_id' => $idea->id,
+            'language_code' => 'en',
+        ]);
+
+        Http::fake([
+            'openai.test/v1/responses' => Http::response([
+                'output' => [[
+                    'content' => [[
+                        'type' => 'output_text',
+                        'text' => json_encode([
+                            'post_text' => 'Sunday brunch returns every Sunday from 10:00 to 15:00 starting September 6. Reserve your table on our website.',
+                            'cta_type' => 'LEARN_MORE',
+                            'cta_url' => 'https://rooftopbarsnyc.com/reserve',
+                            'language_code' => 'en',
+                        ]),
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        $result = app(GooglePostTextGenerator::class)->generate($post);
+
+        $this->assertStringContainsString('Sunday brunch returns', $result['post_text']);
+        $this->assertStringNotContainsString('Reserve your table', $result['post_text']);
+        $this->assertNull($result['cta_type']);
+        $this->assertNull($result['cta_url']);
+    }
+
+    public function test_approved_booking_capability_allows_booking_language_and_cta(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'website_url' => 'https://rooftopbarsnyc.com/',
+        ]);
+        $idea = LocationContentIdea::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'content' => 'Sunday brunch starts September 6, available every Sunday 10:00-15:00. Guests can reserve a table online.',
+        ]);
+        $post = $this->makePost($location, [
+            'post_source' => 'idea_source',
+            'post_source_record_id' => $idea->id,
+            'language_code' => 'en',
+        ]);
+
+        Http::fake([
+            'openai.test/v1/responses' => Http::response([
+                'output' => [[
+                    'content' => [[
+                        'type' => 'output_text',
+                        'text' => json_encode([
+                            'post_text' => 'Reserve your table on our website for Sunday brunch.',
+                            'cta_type' => 'BOOK',
+                            'cta_url' => 'https://rooftopbarsnyc.com/',
+                            'language_code' => 'en',
+                        ]),
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        $result = app(GooglePostTextGenerator::class)->generate($post);
+
+        $this->assertStringContainsString('Reserve your table', $result['post_text']);
+        $this->assertSame('BOOK', $result['cta_type']);
+        $this->assertSame('https://rooftopbarsnyc.com/', $result['cta_url']);
+    }
+
+    public function test_approved_url_grounds_learn_more_cta(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'website_url' => 'https://rooftopbarsnyc.com/',
+        ]);
+        $idea = LocationContentIdea::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'content' => 'Sunday brunch starts September 6, available every Sunday 10:00-15:00.',
+        ]);
+        $post = $this->makePost($location, [
+            'post_source' => 'idea_source',
+            'post_source_record_id' => $idea->id,
+            'language_code' => 'en',
+        ]);
+
+        Http::fake([
+            'openai.test/v1/responses' => Http::response([
+                'output' => [[
+                    'content' => [[
+                        'type' => 'output_text',
+                        'text' => json_encode([
+                            'post_text' => 'Sunday brunch is back every Sunday from 10:00 to 15:00.',
+                            'cta_type' => 'LEARN_MORE',
+                            'cta_url' => 'https://rooftopbarsnyc.com/',
+                            'language_code' => 'en',
+                        ]),
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        $result = app(GooglePostTextGenerator::class)->generate($post);
+
+        $this->assertSame('LEARN_MORE', $result['cta_type']);
+        $this->assertSame('https://rooftopbarsnyc.com/', $result['cta_url']);
+    }
+
+    public function test_ai_cta_never_invents_a_url(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'website_url' => 'https://rooftopbarsnyc.com/',
+        ]);
+        $idea = LocationContentIdea::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'content' => 'Sunday brunch starts September 6.',
+        ]);
+        $post = $this->makePost($location, [
+            'post_source' => 'idea_source',
+            'post_source_record_id' => $idea->id,
+            'language_code' => 'en',
+        ]);
+
+        Http::fake([
+            'openai.test/v1/responses' => Http::response([
+                'output' => [[
+                    'content' => [[
+                        'type' => 'output_text',
+                        'text' => json_encode([
+                            'post_text' => 'Sunday brunch is back.',
+                            'cta_type' => 'LEARN_MORE',
+                            'cta_url' => 'https://invented.example/special-offer',
+                            'language_code' => 'en',
+                        ]),
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        $result = app(GooglePostTextGenerator::class)->generate($post);
+
+        $this->assertNull($result['cta_type']);
+        $this->assertNull($result['cta_url']);
+    }
+
+    public function test_generated_transactional_cta_requires_approved_capability(): void
+    {
+        $tenant = $this->createTenant();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'website_url' => 'https://rooftopbarsnyc.com/',
+        ]);
+        $idea = LocationContentIdea::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'content' => 'Sunday brunch starts September 6, available every Sunday 10:00-15:00.',
+        ]);
+        $post = $this->makePost($location, [
+            'post_source' => 'idea_source',
+            'post_source_record_id' => $idea->id,
+            'language_code' => 'en',
+        ]);
+
+        Http::fake([
+            'openai.test/v1/responses' => Http::response([
+                'output' => [[
+                    'content' => [[
+                        'type' => 'output_text',
+                        'text' => json_encode([
+                            'post_text' => 'Sunday brunch is back.',
+                            'cta_type' => 'ORDER',
+                            'cta_url' => 'https://rooftopbarsnyc.com/',
+                            'language_code' => 'en',
+                        ]),
+                    ]],
+                ]],
+            ]),
+        ]);
+
+        $result = app(GooglePostTextGenerator::class)->generate($post);
+
+        $this->assertNull($result['cta_type']);
+        $this->assertNull($result['cta_url']);
+    }
+
+    public function test_manual_customer_cta_remains_allowed(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm([
+                'location_id' => $location->id,
+                'post_type' => 'update',
+                'title' => 'Brunch',
+                'suggested_post_text' => 'Sunday brunch every Sunday from 10:00.',
+                'post_image_url' => 'https://example.test/brunch.jpg',
+                'cta_type' => 'BOOK',
+                'cta_url' => 'https://example.test/book',
+                'language_code' => 'en',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $post = LocationSeoSuggestion::query()->where('tenant_id', $tenant->id)->latest('id')->first();
+
+        $this->assertNotNull($post);
+        $this->assertSame('BOOK', $post->cta_type);
+        $this->assertSame('https://example.test/book', $post->cta_url);
+    }
+
+    public function test_ai_prompt_distinguishes_facts_from_transactional_claims(): void
+    {
+        $source = file_get_contents((new \ReflectionClass(GooglePostTextGenerator::class))->getFileName());
+
+        $this->assertStringContainsString('Reserve your table', $source);
+        $this->assertStringContainsString('approved_capabilities', $source);
+        $this->assertStringContainsString('transactional', $source);
+        $this->assertStringContainsString('Visit us this Sunday', $source);
+        $this->assertStringContainsString('Never invent a CTA URL', $source);
+    }
+
     // ── HELPERS ────────────────────────────────────────────
 
     /**

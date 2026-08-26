@@ -52,15 +52,26 @@ class GooglePostTextGenerator
         $text = $this->extractText($response->json());
         $decoded = is_array(json_decode((string) $text, true)) ? json_decode((string) $text, true) : [];
 
-        $postText = trim((string) ($decoded['post_text'] ?? ''));
+        $capabilities = $context['approved_capabilities'] ?? [];
+
+        $postText = $this->sanitizeTransactionalClaims(
+            trim((string) ($decoded['post_text'] ?? '')),
+            $capabilities,
+        );
         if (blank($postText)) {
             throw new RuntimeException('openai_empty_response');
         }
 
+        [$ctaType, $ctaUrl] = $this->guardCta(
+            $decoded['cta_type'] ?? null,
+            $decoded['cta_url'] ?? null,
+            $capabilities,
+        );
+
         return [
             'post_text' => Str::limit($postText, 1500),
-            'cta_type' => filled($decoded['cta_type'] ?? null) ? (string) $decoded['cta_type'] : null,
-            'cta_url' => filled($decoded['cta_url'] ?? null) ? (string) $decoded['cta_url'] : null,
+            'cta_type' => $ctaType,
+            'cta_url' => $ctaUrl,
             'language_code' => filled($decoded['language_code'] ?? null) ? (string) $decoded['language_code'] : null,
         ];
     }
@@ -156,7 +167,205 @@ class GooglePostTextGenerator
                 'domain' => $post->source_domain,
             ],
             'brand_voice' => $brandVoice ? $brandVoice->summary() : null,
+            'approved_capabilities' => $this->capabilitiesFor([
+                'idea' => $idea,
+                'suggestion' => $sourceSuggestion,
+                'growth_plan' => $growthPlan,
+                'location' => $location,
+                'snapshot' => $snapshot,
+            ]),
         ];
+    }
+
+    /**
+     * Approved transactional capabilities derived ONLY from customer-supplied
+     * or profile context. Website presence alone is never booking/ordering
+     * capability; a phone field is required for CALL.
+     *
+     * @param  array<string, mixed>  $context
+     * @return array<string, mixed>
+     */
+    private function capabilitiesFor(array $context): array
+    {
+        $idea = $context['idea'] ?? null;
+        $suggestion = $context['suggestion'] ?? null;
+        $growthPlan = $context['growth_plan'] ?? null;
+        $location = $context['location'] ?? null;
+        $snapshot = $context['snapshot'] ?? null;
+
+        $approvedText = collect([
+            $idea?->content,
+            $idea?->source_url,
+            $suggestion?->title,
+            $suggestion?->summary,
+            $suggestion?->suggested_post_text,
+            $growthPlan?->planned_services,
+            $growthPlan?->planned_products,
+            $growthPlan?->planned_offers,
+            $growthPlan?->notes,
+            $snapshot?->description,
+        ])
+            ->flatten()
+            ->filter(fn ($value): bool => filled($value))
+            ->implode(' ');
+
+        $lower = mb_strtolower((string) $approvedText);
+
+        $verifiedUrls = array_values(array_filter([
+            $location?->website_url,
+            $idea?->source_url,
+            $snapshot?->website,
+        ], fn ($url): bool => $this->isUsableBusinessUrl($url)));
+
+        return [
+            'booking' => $this->mentions($lower, ['reserv', 'book a table', 'book your', 'book online', 'booking']),
+            'ordering' => $this->mentions($lower, ['order online', 'place an order', 'ordering', 'orders', 'delivery', 'takeaway', 'takeout']),
+            'signup' => $this->mentions($lower, ['sign up', 'sign-up', 'signup', 'register']),
+            'tickets' => $this->mentions($lower, ['ticket', 'buy tickets']),
+            'shop' => $this->mentions($lower, ['shop', 'store']) && $verifiedUrls !== [],
+            'call' => filled($location?->phone) || filled($snapshot?->phone),
+            'verified_urls' => $verifiedUrls,
+        ];
+    }
+
+    /**
+     * @param  array<string>  $needles
+     */
+    private function mentions(string $haystack, array $needles): bool
+    {
+        foreach ($needles as $needle) {
+            if (str_contains($haystack, $needle)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Demo/test URLs are never treated as verified business destinations.
+     */
+    private function isUsableBusinessUrl(mixed $url): bool
+    {
+        if (! is_string($url) || blank($url)) {
+            return false;
+        }
+
+        $lower = mb_strtolower($url);
+
+        return ! str_contains($lower, 'example.com')
+            && ! str_contains($lower, 'example.org')
+            && ! str_contains($lower, '.test')
+            && ! str_contains($lower, 'localhost');
+    }
+
+    /**
+     * Strip unsupported transactional sentences (e.g. "Reserve your table")
+     * when the corresponding capability is not present in approved context.
+     * Natural grounded calls such as "Visit us this Sunday" are preserved.
+     */
+    private function sanitizeTransactionalClaims(string $text, array $capabilities): string
+    {
+        if (blank($text)) {
+            return '';
+        }
+
+        $rules = [
+            'booking' => ['reserve', 'reservation', 'book now', 'book your', 'book a table'],
+            'ordering' => ['order now', 'order today', 'place an order'],
+            'tickets' => ['buy ticket', 'buy your ticket', 'buy tickets'],
+            'signup' => ['sign up', 'sign-up'],
+            'shop' => ['shop now'],
+        ];
+
+        $sentences = preg_split('/(?<=[.!?])\s+/', trim($text)) ?: [trim($text)];
+
+        $kept = array_filter($sentences, function (string $sentence) use ($rules, $capabilities): bool {
+            $lower = mb_strtolower($sentence);
+
+            foreach ($rules as $capability => $phrases) {
+                if ($capabilities[$capability] ?? false) {
+                    continue;
+                }
+
+                foreach ($phrases as $phrase) {
+                    if (str_contains($lower, $phrase)) {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        });
+
+        return trim(implode(' ', $kept));
+    }
+
+    /**
+     * AI-recommended CTA must be grounded. BOOK/ORDER/SHOP/SIGN_UP require the
+     * matching approved capability, CALL requires a confirmed phone, LEARN_MORE
+     * requires a verified business URL, and a URL is never invented.
+     *
+     * @param  array<string, mixed>  $capabilities
+     * @return array{0: string|null, 1: string|null}
+     */
+    private function guardCta(mixed $type, mixed $url, array $capabilities): array
+    {
+        $type = filled($type) ? strtoupper((string) $type) : null;
+        $url = filled($url) ? (string) $url : null;
+
+        if (! in_array($type, ['BOOK', 'ORDER', 'SHOP', 'LEARN_MORE', 'SIGN_UP', 'CALL'], true)) {
+            return [null, null];
+        }
+
+        $requiresCapability = match ($type) {
+            'BOOK' => 'booking',
+            'ORDER' => 'ordering',
+            'SHOP' => 'shop',
+            'SIGN_UP' => 'signup',
+            'CALL' => 'call',
+            default => null,
+        };
+
+        if ($requiresCapability !== null && ! ($capabilities[$requiresCapability] ?? false)) {
+            return [null, null];
+        }
+
+        $verifiedUrls = $capabilities['verified_urls'] ?? [];
+
+        if (filled($url) && ! $this->isKnownUrl($url, $verifiedUrls)) {
+            return [null, null];
+        }
+
+        if ($type === 'LEARN_MORE' && blank($url)) {
+            return [null, null];
+        }
+
+        if ($type === 'CALL') {
+            return [$type, null];
+        }
+
+        if ($type !== 'LEARN_MORE' && blank($url)) {
+            return [null, null];
+        }
+
+        return [$type, $url];
+    }
+
+    /**
+     * @param  array<string>  $verifiedUrls
+     */
+    private function isKnownUrl(string $url, array $verifiedUrls): bool
+    {
+        $normalized = rtrim($url, '/');
+
+        foreach ($verifiedUrls as $verifiedUrl) {
+            if (rtrim((string) $verifiedUrl, '/') === $normalized) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function systemPrompt(): string
@@ -176,10 +385,21 @@ Rules:
 - If a fact is uncertain, omit it or ask the reader to check.
 - Do NOT use generic filler like "Looking for something to do nearby?" when
   real context exists. Write something specific to this business.
+- Distinguish FACT from unsupported conversion language. Facts (e.g. "Sunday
+  brunch every Sunday 10:00-15:00") may be stated directly. Do NOT use
+  transactional action phrases such as "Reserve your table", "Book now",
+  "Order today", "Buy tickets", or "Sign up" unless the approved_capabilities
+  section explicitly lists that capability. A website existing is NOT evidence
+  of online booking or ordering. Natural grounded calls like "Visit us this
+  Sunday" are acceptable for a physical business location.
 - Keep the post under ~1500 characters, natural, and customer-safe.
 - Match the location language when supplied.
 - Suggest a CTA only from: BOOK, ORDER, SHOP, LEARN_MORE, SIGN_UP, CALL.
-  Only include a CTA URL when a real, relevant destination is known.
+  BOOK/ORDER/SHOP/SIGN_UP may only be suggested when approved_capabilities
+  lists the matching capability; CALL only when a phone is confirmed; LEARN_MORE
+  only with a real verified URL from the context. Never invent a CTA URL; use
+  only the business website/source URL present in the context, otherwise return
+  null for both cta_type and cta_url.
 - Google posts are never auto-published; a human always reviews.
 PROMPT;
     }

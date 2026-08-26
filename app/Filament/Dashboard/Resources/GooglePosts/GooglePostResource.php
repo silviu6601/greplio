@@ -232,6 +232,28 @@ class GooglePostResource extends Resource
                         ->label(__('Selected photo'))
                         ->content(fn (Get $get, ?LocationSeoSuggestion $record): HtmlString => self::photoPreview($get, $record))
                         ->columnSpanFull(),
+                    Actions::make([
+                        Action::make('regenerateImage')
+                            ->label(__('Regenerate'))
+                            ->icon('heroicon-o-arrow-path')
+                            ->color('gray')
+                            ->visible(fn (Get $get): bool => filled($get('generated_image_path')))
+                            ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
+                                self::runImageGeneration($get, $set, $record);
+                            }),
+                        Action::make('removeImage')
+                            ->label(__('Remove'))
+                            ->icon('heroicon-o-trash')
+                            ->color('gray')
+                            ->requiresConfirmation()
+                            ->visible(fn (Get $get): bool => filled($get('post_image_url')) || filled($get('generated_image_path')))
+                            ->action(function (Set $set): void {
+                                $set('post_image', []);
+                                $set('post_image_url', null);
+                                $set('generated_image_path', null);
+                            }),
+                    ])
+                        ->columnSpanFull(),
                     SpatieMediaLibraryFileUpload::make('post_image')
                         ->label(__('Upload photo'))
                         ->collection('post_image')
@@ -274,14 +296,6 @@ class GooglePostResource extends Resource
                             ->icon('heroicon-o-sparkles')
                             ->color('primary')
                             ->visible(fn (Get $get): bool => blank($get('generated_image_path')))
-                            ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
-                                self::runImageGeneration($get, $set, $record);
-                            }),
-                        Action::make('regenerateImage')
-                            ->label(__('Regenerate'))
-                            ->icon('heroicon-o-arrow-path')
-                            ->color('gray')
-                            ->visible(fn (Get $get): bool => filled($get('generated_image_path')))
                             ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
                                 self::runImageGeneration($get, $set, $record);
                             }),
@@ -364,7 +378,8 @@ class GooglePostResource extends Resource
                 ->schema([
                     Placeholder::make('preview')
                         ->content(fn (Get $get, ?LocationSeoSuggestion $record): HtmlString => self::previewCard($get, $record)),
-                ]),
+                ])
+                ->columnSpanFull(),
         ]);
     }
 

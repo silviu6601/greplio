@@ -83,7 +83,10 @@ class GoogleContentStudioPostTest extends FeatureTest
     public function test_ai_text_generation_is_grounded_in_idea(): void
     {
         $tenant = $this->createTenant();
-        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'website_url' => 'https://rooftopbarsnyc.com/',
+        ]);
         $idea = LocationContentIdea::factory()->create([
             'tenant_id' => $tenant->id,
             'location_id' => $location->id,
@@ -107,6 +110,7 @@ class GoogleContentStudioPostTest extends FeatureTest
                         'text' => json_encode([
                             'post_text' => 'Join us for Sunday brunch starting September 6, every Sunday 10:00-15:00.',
                             'cta_type' => 'LEARN_MORE',
+                            'cta_url' => 'https://rooftopbarsnyc.com/',
                             'language_code' => 'en',
                         ]),
                     ]],
