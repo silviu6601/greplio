@@ -2427,3 +2427,271 @@ GooglePostsStep3Test (68) + related gate 192 green.
 
 INSPECTION URL:
 https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit
+
+================================================================
+GREPLIO GOOGLE POSTS — STEP 3.3 — FULL-WIDTH ONE-COLUMN COMPOSER
+================================================================
+
+TASK
+----
+Replace the Step 3.2 two-column 60/40 composer with a permanent full-width
+one-column customer flow. UI correction only; the working Google/Bundle
+backend was not changed.
+
+HEAD BEFORE
+-----------
+805b846cddddb7cb23283ccf23528f878ff287bf
+
+HEAD AFTER
+----------
+66e028ab21928fa6e800108ef5691093af8bc151 (last code commit; docs/handoff commit follows)
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+WHY TWO-COLUMN FAILED VISUAL QA
+================================================================
+Manual visual inspection of the real DEV composer showed the Step 3.2
+60/40 editor/preview split is visually worse than the previous long form:
+the editor is unnecessarily narrow, the Location select is cramped, "Based
+on" wraps inside a tiny column, post copy uses only part of the page,
+photo controls are squeezed, the right Preview is too narrow to be useful,
+large amounts of horizontal space are wasted, and the page reads like a
+narrow admin form instead of a premium composer.
+
+================================================================
+SCREENSHOT OBSERVATIONS
+================================================================
+- Editor column felt narrow even on a wide desktop browser.
+- Location select appeared cramped with its options/search inside a 60%
+  column.
+- "Based on ..." text wrapped into several lines in the right half of the
+  Location & source card.
+- Post textarea occupied roughly two thirds of the available width.
+- Photo controls (upload vs AI vs source select) were side-by-side and
+  squeezed.
+- The right Preview column was too narrow to evaluate the final Google post
+  visually.
+- The page wasted the remaining horizontal page space.
+- An existing Dental Clinic post rendered "Select an option" for Post type
+  and Language while the record contained Romanian generated text.
+
+================================================================
+BEFORE
+================================================================
+Step 3.2 layout: Grid::make(['default' => 1, 'lg' => 3]); left sections
+columnSpan 2, sticky Preview columnSpan 1 (lg:sticky lg:top-6). Location
+select + "Based on" context sat side-by-side in a 2-column inner grid.
+Photo upload and AI/source controls shared a 2-column row.
+
+================================================================
+AFTER
+================================================================
+Single full-width vertical flow. No persistent right sidebar, no 60/40
+split, no sticky Preview column. Sections stack: Location & source, Post,
+(Event/Offer details when applicable), Photo, Call to action, Advanced,
+then Preview, then one final action row (Save draft / Save changes,
+Schedule, Publish to Google).
+
+================================================================
+FULL-WIDTH RULE
+================================================================
+The composer uses the full available content width with ONE primary
+vertical column. Small related fields may share a row inside a full-width
+section when it improves readability (Post type + Language; CTA type +
+URL; Event fields; Offer fields), and those rows stack automatically on
+small widths. The page itself is never split into editor/preview columns.
+
+================================================================
+LOCATION & SOURCE
+================================================================
+Full-width section. Location select is full width (comfortably wide).
+"Based on" is ordinary text beneath the selector (not a narrow second
+column), e.g. "Greplio recommendation — August local update idea" or
+"Your idea — Sunday brunch starts September 6...". Source pickers appear
+only when creating; one visible verification warning when required.
+
+================================================================
+POST
+================================================================
+Full-width section. Post type and Language share one comfortably sized row
+that stacks on small widths. Post text is a large full-width textarea
+(9 rows, max 1500) with state-aware actions: Generate with AI (blank),
+Regenerate + Improve (when text exists).
+
+================================================================
+POST TYPE / LANGUAGE HYDRATION FINDING
+================================================================
+INVESTIGATION: the real DEV Dental Clinic post (Location "Dental Clinic
+Demo Postify", id 30, country RO) shows Post type and Language as
+"Select an option" while the post contains Romanian generated text.
+
+ROOT CAUSE: option A — old DEV records genuinely have NULL values. Of the
+2,141 post-type LocationSeoSuggestion rows in DEV, 2,140 have both
+post_type and language_code NULL (including the Dental Clinic posts 2360
+and 2361 with Romanian copy). Only record 3117 (the Step 3.1 inspection
+record) has both values. Edit-form hydration was NOT broken; the rows
+simply predate the composer fields.
+
+FIX (display + safe persistence):
+- Edit page mutates form data before fill: null post_type displays the safe
+  "Update" default; null language_code is derived from the location/business
+  country (RO->ro, DE->de, FR->fr, IT->it, ES->es, else en).
+- Saving fills the derived values into legacy NULL columns; a legitimate
+  existing explicit value is never overwritten (?? fallback only).
+- Create page already defaults post_type to Update and derives language the
+  same way.
+- Regression tests: legacy null post_type/language display update+ro, persist
+  on save, stored offer/de values preserved, Romanian location resolves ro,
+  user override preserved.
+
+================================================================
+PHOTO
+================================================================
+Full-width section. Order: Selected photo preview, Upload photo (full
+width, not squeezed beside another button), Generate with AI / Regenerate,
+Choose source photo (when the idea has photos). The preview image is
+centered, keeps its aspect ratio, and is capped to a natural useful size
+(max height 384px, max display width ~860px). Replace/Remove stay in the
+uploader. No storage URL, no Bundle upload id, no provider metadata.
+
+================================================================
+CTA
+================================================================
+Full-width optional section. Unused: "+ Add call to action" placeholder.
+Used: human-friendly type (Learn more / Book / Order / Shop / Sign up /
+Call) + URL on one row (stacking on small widths). Backend enum mapping
+unchanged.
+
+================================================================
+ADVANCED
+================================================================
+Full width, collapsed by default. Keeps Internal title and Image alt text
+(auto-derived where possible). No technical provider fields.
+
+================================================================
+PREVIEW
+================================================================
+Full-width section BELOW the editor sections. Inside it, the simulated
+Google post renders as a centered card at a comfortable reading width
+(max-w-2xl) — never stretched to 100% browser width. Shows business/
+location, actual image, exact text, human CTA label, Event/Offer info when
+applicable, and the approximate-preview note. Preview stays live with form
+state (text, image, CTA, post type) with no provider calls. The photo
+section keeps only a small/medium editing preview — no duplicate giant
+image copies.
+
+================================================================
+ACTIONS
+================================================================
+One obvious final action row after Preview: Save draft (create) / Save
+changes (edit), Schedule, Publish to Google, Cancel. The Step 3.2 safety
+model is preserved: no Publishing dropdown, no permanent confirmation
+checkbox; Publish opens the explicit confirmation modal (location, image
+thumbnail, exact copy, CTA, "This will publish this post to the connected
+Google Business Profile for <Location>.") and nothing is sent before
+confirmation. Schedule keeps its date/time + location-timezone modal,
+future-only, and only calls Bundle after the customer confirms. Schedule
+and Publish are hidden on the edit page once a post is submitted,
+scheduled, publishing, published, or archived.
+
+================================================================
+BACKEND UNCHANGED
+================================================================
+Bundle API contract, Bundle media upload, Bundle payload, destination
+resolution, OpenAI text grounding, OpenAI image generation, reconciliation,
+publishing statuses, schedule semantics, Sources, Suggestions, Review
+Requests, QR, billing — all untouched. No real Google write.
+
+================================================================
+FILES CHANGED
+================================================================
+- app/Filament/Dashboard/Resources/GooglePosts/GooglePostResource.php
+- app/Filament/Dashboard/Resources/GooglePosts/Pages/CreateGooglePost.php
+- app/Filament/Dashboard/Resources/GooglePosts/Pages/EditGooglePost.php
+- routes/web.php (step 3.3 artifact route)
+- tests/Feature/GooglePostsStep3Test.php
+- storage/app/greplio/review/google-posts-step3-3-latest.txt (new artifact)
+- review.txt (this file)
+
+================================================================
+TESTS
+================================================================
+GooglePostsStep3Test grew from 68 to 75 tests (+7). New coverage: no
+top-level 3-column grid / no sticky Preview classes; Preview section
+renders after the editor sections; Location select is full width and not
+inside any Grid; legacy null post type/language resolve safely on edit and
+persist on save; stored post type/language preserved; photo section shows a
+clean empty state; publish/schedule flows still work through the final
+action row (Save draft / Save changes + Schedule + Publish to Google).
+Existing layout assertions updated (single centered photo preview, single
+final preview card).
+
+Related gate: 199 tests green (Step 3.3 75 + StudioPost/Workflow 22 +
+Step1 13 + Idea 7 + Opportunity + Bundle/Review/Suggestions/Event/Growth/
+BundleUX). All provider calls mocked; no real Bundle/OpenAI/Google writes.
+
+================================================================
+DEV URL
+================================================================
+- List: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+- Create: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/create
+- Review/edit (safe ready record): https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit
+- Dental Clinic record (legacy nulls, visual QA): location "Dental Clinic
+  Demo Postify" (id 30, RO); e.g. post 2360 at
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/2360/edit
+- Step artifact: https://dev.greplio.com/review/google-posts-step3-3-latest.txt
+- Full review: https://dev.greplio.com/review/latest.txt
+
+------------------------------------------------------------------
+PAGE: Google Posts (STEP 3.3 FULL-WIDTH COMPOSER)
+------------------------------------------------------------------
+
+CURRENT URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+VISIBLE PAGE BEFORE STEP 3.3:
+Two-column 60/40 composer (left editor, sticky right Preview); narrow
+editor column; Location select + "Based on" squeezed into two columns;
+photo controls side-by-side with the upload; Preview too narrow; "Select an
+option" shown for legacy null post type/language.
+
+VISIBLE PAGE AFTER STEP 3.3:
+Single full-width vertical flow: Location & source (full-width Location
+select, "Based on" text beneath), Post (Post type + Language row, large
+full-width textarea, Generate with AI / Regenerate / Improve), conditional
+Event/Offer details, Photo (centered capped preview, full-width Upload
+photo, Generate with AI / Regenerate, Choose source photo), Call to action
+(optional, human labels + URL), Advanced (collapsed: Internal title, Image
+alt text), Preview (full-width section, centered max-w-2xl post card), then
+one final action row: Save draft / Save changes, Schedule, Publish to
+Google, Cancel.
+
+TABLE/LIST:
+Unchanged from Step 3.2 (one primary state-aware action + "More" menu;
+no direct list publish).
+
+VIEW/EDIT:
+Edit page is the full-width review/composer page ("Review & edit Google
+post", subtitle "Review the text and image before publishing to Google.").
+Legacy null post type/language resolve to Update and the location/business
+language on display and persist safely on save.
+
+CUSTOMER ACTIONS:
+Save draft / Save changes, Generate with AI / Regenerate / Improve, Upload
+photo / Generate with AI / Regenerate / Choose source photo, optional CTA,
+language override, Schedule (future date/time, location timezone),
+Publish to Google (explicit confirmation), list Check status / Archive.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/GooglePosts/GooglePostResource.php
+app/Filament/Dashboard/Resources/GooglePosts/Pages/CreateGooglePost.php
+app/Filament/Dashboard/Resources/GooglePosts/Pages/EditGooglePost.php
+
+TESTS:
+GooglePostsStep3Test (75) + related gate 199 green.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit
