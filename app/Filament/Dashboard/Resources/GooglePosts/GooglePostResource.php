@@ -125,7 +125,7 @@ class GooglePostResource extends Resource
                         ->default(fn (): ?int => request()->integer('suggestion_id') ?: null)
                         ->visible(fn (Get $get, ?LocationSeoSuggestion $record): bool => $record === null && in_array($get('source_kind'), ['profile_opportunity', 'local_event'], true))
                         ->afterStateUpdated(function (Set $set, Get $get, ?int $state): void {
-                            $source = $state > 0 ? LocationSeoSuggestion::query()->find($state) : null;
+                            $source = $state > 0 ? LocationSeoSuggestion::query()->with('location')->find($state) : null;
                             if ($source === null) {
                                 return;
                             }
@@ -134,7 +134,7 @@ class GooglePostResource extends Resource
                                 $set('title', (string) $source->title);
                             }
                             if (blank($get('suggested_post_text')) && filled($source->suggested_post_text)) {
-                                $set('suggested_post_text', $source->suggested_post_text);
+                                $set('suggested_post_text', app(GooglePostTextGenerator::class)->sanitizeHandoffCopy($source));
                             }
                             self::applyLocationDefaults($set, $get, $source->location_id);
                         })

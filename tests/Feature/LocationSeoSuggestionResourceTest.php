@@ -164,12 +164,15 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
         $this->assertStringNotContainsString('Recommendation Summary', $details);
     }
 
-    public function test_summary_widget_has_best_next_actions_card(): void
+    public function test_summary_widget_shows_curated_customer_counts(): void
     {
         $widgetView = file_get_contents(resource_path('views/filament/dashboard/location-seo-suggestions/widgets/action-queue-summary.blade.php'));
 
-        $this->assertStringContainsString('Best next actions', $widgetView);
-        $this->assertStringContainsString('total active across all runs', $widgetView);
+        $this->assertStringContainsString('Best suggestions', $widgetView);
+        $this->assertStringContainsString('Ready for a post', $widgetView);
+        $this->assertStringContainsString('Verify first', $widgetView);
+        $this->assertStringContainsString('Profile improvements', $widgetView);
+        $this->assertStringNotContainsString('total active across all runs', $widgetView);
     }
 
     public function test_export_zip_includes_ui_queue_and_recommendation_files(): void

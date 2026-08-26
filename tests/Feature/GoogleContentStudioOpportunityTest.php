@@ -86,9 +86,9 @@ class GoogleContentStudioOpportunityTest extends FeatureTest
         $source = file_get_contents((new ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
 
         $this->assertStringNotContainsString("->label(__('Provider'))", $source);
-        $this->assertStringContainsString("'Best opportunities'", $source);
+        $this->assertStringContainsString("'Best suggestions'", $source);
         $this->assertStringContainsString("'Create Google post'", $source);
-        $this->assertStringContainsString('customerCategory', $source);
+        $this->assertStringContainsString('customerCategoryLabel', $source);
     }
 
     public function test_needs_verification_status_is_supported(): void

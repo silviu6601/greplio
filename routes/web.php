@@ -298,6 +298,38 @@ Route::get('/review/google-profile-binding-step3-7-latest.txt', function () {
     ]);
 });
 
+Route::get('/review/suggestions-step4-latest.txt', function () {
+    $path = storage_path('app/greplio/review/suggestions-step4-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Suggestions Step 4 artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
+Route::get('/review/suggestions-step4-samples-latest.txt', function () {
+    $path = storage_path('app/greplio/review/suggestions-step4-samples-latest.txt');
+    if (! file_exists($path)) {
+        return response('No Suggestions Step 4 samples artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
 Route::get('/review/google-post-bundle-sample-latest.txt', function () {
     $path = storage_path('app/greplio/review/google-post-bundle-sample-latest.txt');
     if (! file_exists($path)) {

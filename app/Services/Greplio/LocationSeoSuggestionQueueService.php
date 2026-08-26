@@ -2,14 +2,535 @@
 
 namespace App\Services\Greplio;
 
+use App\Models\Location;
+use App\Models\LocationContentIdea;
+use App\Models\LocationGrowthPlan;
 use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\Greplio\Access\LocationAccessService;
 use App\Services\Greplio\LocationSeoSuggestions\ProfileFieldNormalizer;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class LocationSeoSuggestionQueueService
 {
+    public const MAX_PER_LOCATION = 5;
+
+    public const CATEGORY_POST_IDEA = 'post_idea';
+
+    public const CATEGORY_LOCAL_OPPORTUNITY = 'local_opportunity';
+
+    public const CATEGORY_PROFILE_IMPROVEMENT = 'profile_improvement';
+
+    public const CATEGORY_PHOTO_OPPORTUNITY = 'photo_opportunity';
+
+    private const STOPWORDS = [
+        'the', 'a', 'an', 'of', 'for', 'and', 'at', 'in', 'on', 'to', 'with',
+        'international', 'annual', 'upcoming', '2023', '2024', '2025', '2026',
+        'content', 'post', 'idea', 'ideas', 'plan', 'plans', 'suggestion',
+        'suggestions', 'opportunity', 'opportunities', 'event', 'events',
+        'day', 'festival', 'fair',
+    ];
+
+    /**
+     * @var array<int, array<int, string>>
+     */
+    private array $growthPlanTokens = [];
+
+    /**
+     * @var array<int, array<int, string>>
+     */
+    private array $ideaTokens = [];
+
+    public function __construct(
+        private readonly LocationAccessService $locationAccess,
+    ) {}
+
+    /**
+     * ONE curated customer queue.
+     *
+     * 3-5 best current suggestions per location: ranked, aggressively
+     * deduplicated, fresh, permission-scoped. Raw discovery stays internal.
+     *
+     * @return Collection<int, LocationSeoSuggestion>
+     */
+    public function customerQueue(int $tenantId, ?int $locationId = null, ?User $user = null, ?Tenant $tenant = null): Collection
+    {
+        $candidates = $this->candidateRows($tenantId, $locationId, $user, $tenant);
+
+        $winners = [];
+
+        foreach ($candidates->groupBy('location_id') as $group) {
+            $winners = array_merge($winners, $this->pickBestForLocationGroup($group));
+        }
+
+        return collect($winners)
+            ->sortByDesc(fn (LocationSeoSuggestion $s): int => $this->rankScore($s))
+            ->values();
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function curatedIds(int $tenantId, ?int $locationId = null, ?User $user = null, ?Tenant $tenant = null): array
+    {
+        return $this->customerQueue($tenantId, $locationId, $user, $tenant)->pluck('id')->all();
+    }
+
+    /**
+     * Customer-visible counts over the CURATED queue only (never the raw
+     * suggestion inventory).
+     *
+     * @return array{best: int, post_ideas: int, verify_first: int, profile_improvements: int}
+     */
+    public function customerCounts(int $tenantId, ?User $user = null, ?Tenant $tenant = null): array
+    {
+        $queue = $this->customerQueue($tenantId, null, $user, $tenant);
+
+        return [
+            'best' => $queue->count(),
+            'post_ideas' => $queue->filter(fn (LocationSeoSuggestion $s): bool => $this->customerCategory($s) === self::CATEGORY_POST_IDEA)->count(),
+            'verify_first' => $queue->filter(fn (LocationSeoSuggestion $s): bool => $this->requiresVerification($s))->count(),
+            'profile_improvements' => $queue->filter(fn (LocationSeoSuggestion $s): bool => $this->customerCategory($s) === self::CATEGORY_PROFILE_IMPROVEMENT)->count(),
+        ];
+    }
+
+    public function customerCategory(LocationSeoSuggestion $suggestion): string
+    {
+        return match ($suggestion->suggestion_type) {
+            'profile_optimization' => self::CATEGORY_PROFILE_IMPROVEMENT,
+            'photo' => self::CATEGORY_PHOTO_OPPORTUNITY,
+            'local_event_content', 'event' => self::CATEGORY_LOCAL_OPPORTUNITY,
+            default => self::CATEGORY_POST_IDEA,
+        };
+    }
+
+    public function customerCategoryLabel(LocationSeoSuggestion $suggestion): string
+    {
+        return match ($this->customerCategory($suggestion)) {
+            self::CATEGORY_POST_IDEA => __('Post idea'),
+            self::CATEGORY_LOCAL_OPPORTUNITY => __('Local opportunity'),
+            self::CATEGORY_PROFILE_IMPROVEMENT => __('Profile improvement'),
+            self::CATEGORY_PHOTO_OPPORTUNITY => __('Photo opportunity'),
+        };
+    }
+
+    public function primaryActionLabel(LocationSeoSuggestion $suggestion): string
+    {
+        return match ($this->customerCategory($suggestion)) {
+            self::CATEGORY_POST_IDEA => __('Create Google post'),
+            self::CATEGORY_LOCAL_OPPORTUNITY => __('Review & create post'),
+            default => __('Review suggestion'),
+        };
+    }
+
+    /**
+     * Verify-first is preserved, never silently converted into established
+     * fact: uncertain local events stay "Verify first".
+     */
+    public function requiresVerification(LocationSeoSuggestion $suggestion): bool
+    {
+        if ($suggestion->status === 'needs_verification') {
+            return true;
+        }
+
+        if ($suggestion->suggestion_type === 'local_event_content' && blank($suggestion->source_event_date)) {
+            return true;
+        }
+
+        if (in_array($suggestion->suggestion_type, ['local_event_content', 'seasonal_content', 'offer', 'event', 'product_service'], true)) {
+            return true;
+        }
+
+        if (str_starts_with((string) $suggestion->suggested_post_text, 'If this is planned and approved')) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Deterministic customer-facing "Why now" for a curated suggestion.
+     */
+    public function whyNow(LocationSeoSuggestion $suggestion): string
+    {
+        if ($this->requiresVerification($suggestion)) {
+            if ($suggestion->suggestion_type === 'local_event_content' && blank($suggestion->source_event_date)) {
+                return __('Verify the event source before creating content.');
+            }
+
+            return __('Verify the details first, then publish.');
+        }
+
+        if (filled($suggestion->suggested_timing)) {
+            return (string) $suggestion->suggested_timing;
+        }
+
+        if (filled($suggestion->reason)) {
+            return str((string) $suggestion->reason)->limit(90, '')->toString();
+        }
+
+        return match ($suggestion->suggestion_type) {
+            'profile_optimization' => __('Incomplete profiles rank lower in local search.'),
+            'photo' => __('Photos increase customer engagement and trust.'),
+            'review_driven_content' => __('Customer themes make authentic, trustworthy content.'),
+            'local_event_content' => __('Local events drive nearby customer interest.'),
+            default => __('Timely content connects with local customers.'),
+        };
+    }
+
+    /**
+     * How many raw active candidates collapsed into this curated suggestion
+     * (same normalized topic, same location, any run/type). Used for the
+     * step artifact and support diagnostics.
+     */
+    public function deduplicatedFromCount(LocationSeoSuggestion $winner, ?User $user = null, ?Tenant $tenant = null): int
+    {
+        $candidates = $this->candidateRows((int) $winner->tenant_id, $winner->location_id, $user, $tenant);
+        $key = $this->topicKey($winner);
+
+        return $candidates->filter(fn (LocationSeoSuggestion $s): bool => $this->topicKey($s) === $key)->count();
+    }
+
+    /**
+     * @return Collection<int, LocationSeoSuggestion>
+     */
+    private function candidateRows(int $tenantId, ?int $locationId, ?User $user, ?Tenant $tenant): Collection
+    {
+        $query = LocationSeoSuggestion::query()
+            ->with(['location', 'eventOpportunity'])
+            ->where('tenant_id', $tenantId)
+            ->whereIn('status', ['suggested', 'planned', 'needs_verification'])
+            ->where('suggestion_type', '!=', 'event_post_draft')
+            ->where('generated_at', '>=', now()->subDays(60))
+            ->where(function ($q): void {
+                $q->whereNull('source_event_date')->orWhereDate('source_event_date', '>=', now()->startOfDay());
+            })
+            ->where(function ($q): void {
+                $q->whereNull('content_quality_flags')
+                    ->orWhereJsonDoesntContain('content_quality_flags', 'not_suitable_for_bar_pub');
+            });
+
+        if ($locationId !== null) {
+            $query->where('location_id', $locationId);
+        } elseif ($user !== null && $tenant !== null) {
+            $accessible = $this->locationAccess->accessibleLocationIds($user, $tenant);
+            $query->whereIn('location_id', $accessible->isEmpty() ? [0] : $accessible);
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * @param  Collection<int, LocationSeoSuggestion>  $group
+     * @return array<int, LocationSeoSuggestion>
+     */
+    private function pickBestForLocationGroup(Collection $group): array
+    {
+        /** @var Location|null $location */
+        $location = $group->first()?->location;
+
+        if ($location === null) {
+            return [];
+        }
+
+        $handledKeys = $this->recentlyHandledTopicKeys($location);
+        $bestByKey = [];
+
+        foreach ($group as $suggestion) {
+            $key = $this->topicKey($suggestion);
+
+            if ($key === '') {
+                continue;
+            }
+
+            if (in_array($key, $handledKeys, true) || in_array('source:'.$suggestion->id, $handledKeys, true)) {
+                continue;
+            }
+
+            if (! isset($bestByKey[$key]) || $this->isBetter($suggestion, $bestByKey[$key])) {
+                $bestByKey[$key] = $suggestion;
+            }
+        }
+
+        return collect($bestByKey)
+            ->sortByDesc(fn (LocationSeoSuggestion $s): int => $this->rankScore($s))
+            ->take(self::MAX_PER_LOCATION)
+            ->values()
+            ->all();
+    }
+
+    private function isBetter(LocationSeoSuggestion $candidate, LocationSeoSuggestion $current): bool
+    {
+        $candidateScore = $this->rankScore($candidate);
+        $currentScore = $this->rankScore($current);
+
+        if ($candidateScore !== $currentScore) {
+            return $candidateScore > $currentScore;
+        }
+
+        $candidateDate = $candidate->generated_at?->timestamp ?? 0;
+        $currentDate = $current->generated_at?->timestamp ?? 0;
+
+        if ($candidateDate !== $currentDate) {
+            return $candidateDate > $currentDate;
+        }
+
+        return $candidate->id < $current->id;
+    }
+
+    /**
+     * Deterministic ranking from real evidence only. No fake AI score.
+     */
+    private function rankScore(LocationSeoSuggestion $suggestion): int
+    {
+        $score = 0;
+        $priority = ['critical' => 60, 'high' => 40, 'medium' => 20, 'low' => 0];
+        $score += $priority[$suggestion->priority] ?? 10;
+
+        if ($suggestion->generated_at !== null) {
+            $days = (int) $suggestion->generated_at->diffInDays(now(), false);
+
+            if ($days <= 3) {
+                $score += 20;
+            } elseif ($days <= 7) {
+                $score += 15;
+            } elseif ($days <= 14) {
+                $score += 10;
+            } elseif ($days <= 30) {
+                $score += 5;
+            }
+        }
+
+        if (filled($suggestion->evidence)) {
+            $score += 5;
+        }
+
+        if (filled($suggestion->suggested_post_text)) {
+            $score += 8;
+        }
+
+        if (str_starts_with((string) $suggestion->ai_provider, 'openai')) {
+            $score += 5;
+        }
+
+        if ($suggestion->suggestion_type === 'review_driven_content') {
+            $score += 8;
+        }
+
+        if ($this->hasBusinessFactRelevance($suggestion)) {
+            $score += 25;
+        }
+
+        if ($this->hasIdeaRelevance($suggestion)) {
+            $score += 20;
+        }
+
+        if (in_array($suggestion->suggestion_type, ['local_event_content', 'event'], true)) {
+            $score += $this->eventTimingScore($suggestion);
+        }
+
+        if ($suggestion->suggestion_type === 'seasonal_content' && $suggestion->suggested_posting_date !== null) {
+            $daysTo = (int) now()->startOfDay()->diffInDays($suggestion->suggested_posting_date, false);
+
+            if ($daysTo >= 0 && $daysTo <= 14) {
+                $score += 10;
+            } elseif ($daysTo <= 30) {
+                $score += 5;
+            }
+        }
+
+        if ($this->requiresVerification($suggestion)) {
+            $score -= 8;
+        }
+
+        return $score;
+    }
+
+    private function eventTimingScore(LocationSeoSuggestion $suggestion): int
+    {
+        if ($suggestion->source_event_date === null) {
+            return 0;
+        }
+
+        $daysTo = (int) now()->startOfDay()->diffInDays($suggestion->source_event_date, false);
+
+        if ($daysTo >= 0 && $daysTo <= 7) {
+            return 15;
+        }
+
+        if ($daysTo <= 14) {
+            return 12;
+        }
+
+        if ($daysTo <= 30) {
+            return 8;
+        }
+
+        return 0;
+    }
+
+    private function hasBusinessFactRelevance(LocationSeoSuggestion $suggestion): bool
+    {
+        $locationId = (int) $suggestion->location_id;
+
+        if (! isset($this->growthPlanTokens[$locationId])) {
+            $plan = LocationGrowthPlan::query()->where('location_id', $locationId)->first();
+            $this->growthPlanTokens[$locationId] = $plan === null
+                ? []
+                : $this->normalizeTokens(implode(' ', array_merge(
+                    (array) ($plan->planned_services ?? []),
+                    (array) ($plan->planned_products ?? []),
+                    (array) ($plan->planned_offers ?? []),
+                    (array) ($plan->planned_events ?? []),
+                    [$plan->notes],
+                )));
+        }
+
+        return $this->tokensOverlap($this->growthPlanTokens[$locationId], $suggestion);
+    }
+
+    private function hasIdeaRelevance(LocationSeoSuggestion $suggestion): bool
+    {
+        $locationId = (int) $suggestion->location_id;
+
+        if (! isset($this->ideaTokens[$locationId])) {
+            $this->ideaTokens[$locationId] = LocationContentIdea::query()
+                ->where('location_id', $locationId)
+                ->where('status', '!=', 'archived')
+                ->get()
+                ->flatMap(fn (LocationContentIdea $idea): array => $this->normalizeTokens((string) $idea->content))
+                ->unique()
+                ->values()
+                ->all();
+        }
+
+        return $this->tokensOverlap($this->ideaTokens[$locationId], $suggestion);
+    }
+
+    /**
+     * @param  array<int, string>  $contextTokens
+     */
+    private function tokensOverlap(array $contextTokens, LocationSeoSuggestion $suggestion): bool
+    {
+        if ($contextTokens === []) {
+            return false;
+        }
+
+        $suggestionTokens = $this->normalizeTokens(
+            implode(' ', array_filter([
+                (string) $suggestion->title,
+                (string) $suggestion->summary,
+                (string) $suggestion->source_event_title,
+            ])),
+        );
+
+        foreach ($contextTokens as $token) {
+            if (in_array($token, $suggestionTokens, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A normalized identity key per location topic so duplicate events,
+     * seasonal ideas, review themes, profile fixes, and repeated runs all
+     * collapse to ONE customer suggestion.
+     */
+    private function topicKey(LocationSeoSuggestion $suggestion): string
+    {
+        return match ($suggestion->suggestion_type) {
+            'profile_optimization' => 'profile:'.implode(',', ProfileFieldNormalizer::canonicalProfileFields($suggestion)),
+            'photo' => 'photo:1',
+            'review_driven_content' => 'content:'.$this->normalizeText($this->reviewTheme($suggestion)),
+            'local_event_content', 'event' => $this->contentKey($suggestion, (string) $suggestion->source_event_title),
+            'seasonal_content' => filled($suggestion->source_event_title)
+                ? $this->contentKey($suggestion, (string) $suggestion->source_event_title)
+                : $this->contentKey($suggestion, (string) $suggestion->title),
+            default => $this->contentKey($suggestion, (string) $suggestion->title),
+        };
+    }
+
+    private function contentKey(LocationSeoSuggestion $suggestion, string $preferred): string
+    {
+        $normalized = $this->normalizeText($preferred);
+
+        if ($normalized === '') {
+            $normalized = $this->normalizeText((string) $suggestion->summary);
+        }
+
+        return $normalized === '' ? '' : 'content:'.$normalized;
+    }
+
+    private function reviewTheme(LocationSeoSuggestion $suggestion): string
+    {
+        foreach ((array) $suggestion->evidence as $row) {
+            if (($row['source'] ?? null) === 'review_topics' && filled($row['detail'] ?? null)) {
+                return (string) $row['detail'];
+            }
+        }
+
+        $theme = Str::after((string) $suggestion->title, 'Turn recurring review praise into content:');
+
+        return trim($theme === (string) $suggestion->title ? (string) $suggestion->title : $theme);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function recentlyHandledTopicKeys(Location $location): array
+    {
+        $posts = LocationSeoSuggestion::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('suggestion_type', 'google_post')
+            ->whereIn('publish_status', [
+                'ready', 'submitted', 'scheduled', 'publishing', 'published', 'waiting_for_google',
+            ])
+            ->get(['id', 'title', 'summary', 'source_event_title', 'post_source_record_id']);
+
+        $keys = [];
+
+        foreach ($posts as $post) {
+            if ($post->post_source_record_id !== null) {
+                $keys[] = 'source:'.$post->post_source_record_id;
+            }
+
+            $key = $this->topicKey($post);
+
+            if ($key !== '') {
+                $keys[] = $key;
+            }
+        }
+
+        return array_values(array_unique($keys));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function normalizeTokens(string $text): array
+    {
+        $normalized = $this->normalizeText($text);
+
+        return $normalized === '' ? [] : (preg_split('/\s+/', $normalized) ?: []);
+    }
+
+    private function normalizeText(string $text): string
+    {
+        $lower = mb_strtolower(Str::ascii(trim($text)));
+        $lower = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $lower) ?? $lower;
+        $words = preg_split('/\s+/', trim($lower)) ?: [];
+        $words = array_diff($words, self::STOPWORDS);
+
+        return implode(' ', $words);
+    }
+
     /**
      * Return curated default queue suggestion IDs for a tenant.
      *

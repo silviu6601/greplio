@@ -94,6 +94,28 @@ class GooglePostTextGenerator
     }
 
     /**
+     * Sanitize STORED suggestion copy through the CURRENT grounding path so
+     * old copy cannot bypass the transactional-claim rules added in Google
+     * Posts. No provider call; deterministic and testable.
+     */
+    public function sanitizeHandoffCopy(LocationSeoSuggestion $post): string
+    {
+        if (blank($post->suggested_post_text)) {
+            return '';
+        }
+
+        $context = $this->buildContext($post);
+        $capabilities = $context['approved_capabilities'] ?? [];
+
+        $sanitized = $this->sanitizeTransactionalClaims(
+            trim((string) $post->suggested_post_text),
+            $capabilities,
+        );
+
+        return Str::limit($sanitized, 1500);
+    }
+
+    /**
      * Customer-safe failure copy. Provider codes/messages are logged internally
      * but are never shown to ordinary customers.
      */

@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Models\LocationContentIdea;
 use App\Models\LocationSeoSuggestion;
 use App\Services\Greplio\BundleGooglePostPublisher;
+use App\Services\Greplio\GooglePostTextGenerator;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
@@ -22,6 +23,77 @@ use Throwable;
 class CreateGooglePost extends CreateRecord
 {
     protected static string $resource = GooglePostResource::class;
+
+    public function mount(): void
+    {
+        parent::mount();
+
+        $suggestionId = request()->integer('suggestion_id');
+
+        if ($suggestionId <= 0) {
+            return;
+        }
+
+        $source = LocationSeoSuggestion::query()->with('location')->find($suggestionId);
+
+        if ($source === null || $source->location_id === null) {
+            return;
+        }
+
+        $this->data['location_id'] = $source->location_id;
+        $this->data['source_suggestion_id'] = $source->id;
+        $this->data['source_kind'] = in_array($source->suggestion_type, ['local_event_content', 'event'], true)
+            ? 'local_event'
+            : 'profile_opportunity';
+
+        if (blank($this->data['title'] ?? null)) {
+            $this->data['title'] = (string) $source->title;
+        }
+
+        $copy = app(GooglePostTextGenerator::class)->sanitizeHandoffCopy($source);
+
+        if (filled($copy)) {
+            $this->data['suggested_post_text'] = $copy;
+        }
+
+        $this->data['post_type'] = $source->post_type ?? self::suggestionPostType($source);
+        $this->data['language_code'] = $source->language_code ?? GooglePostResource::defaultLanguageCode((int) $source->location_id);
+
+        if (filled($source->event_title) && $this->data['post_type'] === 'event') {
+            $this->data['event_title'] = $source->event_title;
+        }
+
+        if ($source->event_start_date !== null && $this->data['post_type'] === 'event') {
+            $this->data['event_start_date'] = $source->event_start_date->toDateString();
+        }
+
+        if ($source->event_end_date !== null && $this->data['post_type'] === 'event') {
+            $this->data['event_end_date'] = $source->event_end_date->toDateString();
+        }
+
+        if ($this->data['post_type'] === 'offer') {
+            $this->data['offer_coupon_code'] = $this->data['offer_coupon_code'] ?? $source->offer_coupon_code;
+            $this->data['offer_redeem_online_url'] = $this->data['offer_redeem_online_url'] ?? $source->offer_redeem_online_url;
+            $this->data['offer_terms_conditions'] = $this->data['offer_terms_conditions'] ?? $source->offer_terms_conditions;
+        }
+
+        if (filled($source->post_image_url)) {
+            $this->data['post_image_url'] = $source->post_image_url;
+        } elseif (filled($source->generated_image_path)) {
+            $this->data['generated_image_path'] = $source->generated_image_path;
+        } elseif (filled($source->post_image_path)) {
+            $this->data['post_image_path'] = $source->post_image_path;
+        }
+    }
+
+    private static function suggestionPostType(LocationSeoSuggestion $source): string
+    {
+        return match ($source->suggestion_type) {
+            'offer' => 'offer',
+            'event' => 'event',
+            default => 'update',
+        };
+    }
 
     public function getHeading(): string
     {
@@ -171,7 +243,7 @@ class CreateGooglePost extends CreateRecord
                 $data['title'] = Str::limit($idea->content, 100);
             }
         } elseif ($suggestionId > 0) {
-            $source = LocationSeoSuggestion::query()->find($suggestionId);
+            $source = LocationSeoSuggestion::query()->with('location')->find($suggestionId);
             if ($source) {
                 $data['post_source'] = $sourceKind === 'local_event'
                     ? 'local_event'
@@ -185,7 +257,7 @@ class CreateGooglePost extends CreateRecord
                     $data['title'] = $source->title;
                 }
                 if (blank($data['suggested_post_text'] ?? null)) {
-                    $data['suggested_post_text'] = $source->suggested_post_text;
+                    $data['suggested_post_text'] = app(GooglePostTextGenerator::class)->sanitizeHandoffCopy($source);
                 }
             }
         } else {
