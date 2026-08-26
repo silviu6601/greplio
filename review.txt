@@ -4122,3 +4122,255 @@ No Bundle media upload, no Bundle post creation, no Google publication, no
 review-reply publication. No production change. No .env change. No secrets.
 
 ================================================================
+
+================================================================
+GREPLIO SUGGESTIONS — STEP 4 — CURATED CUSTOMER QUEUE
+================================================================
+
+TASK
+----
+The customer normally sees approximately 3–5 BEST CURRENT SUGGESTIONS PER
+LOCATION, not hundreds/thousands. Raw discovery remains stored internally.
+Ideas & Sources = information the business gives Greplio; Suggestions = useful
+opportunities Greplio discovers; Google Posts = actual content to
+review/schedule/publish. That model is preserved.
+
+HEAD BEFORE
+-----------
+eb9dac686b2e914e469b0f46f4b8b01579f370f3
+
+HEAD AFTER
+----------
+a5bfdf165bb31a5eeb60eaa201df618d836e7a16 (Step 4 implementation)
+b300e5189f483f7bc3b8b367a0a0cb28ebad979c (Step 4 docs/handoff)
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+CURATION RULE
+================================================================
+ONE service owns the customer queue: LocationSeoSuggestionQueueService
+(customerQueue / curatedIds / customerCounts / categories / whyNow /
+requiresVerification / deduplicatedFromCount). Per location: rank, deduplicate,
+remove stale/completed/dismissed/expired/handled work, cap at 3–5, respect
+tenant/location permissions. Raw discovery rows are never deleted.
+
+RAW_ACTIVE_BEFORE (DEV tenant 2): 1,567
+CURATED_ACTIVE_AFTER: 25 (5 per location × 5 locations)
+Per location: Rooftop Bars NYC 5, Berăria Veche 5, La Umbreluțe 5, RoofTop at
+Exchange Place 5, Dental Clinic Demo Postify 5.
+
+================================================================
+CATEGORIES / DEDUPLICATION / FRESHNESS / RANKING
+================================================================
+Customer categories: Post idea / Local opportunity / Profile improvement /
+Photo opportunity (internal types unchanged). Dedup by normalized topic key
+per location: events + seasonal + content collapse (International Coffee Day +
+Coffee Day + Coffee Day content → ONE); recurring review themes collapse;
+identical missing-profile-field sets collapse; one photo per location;
+strongest/freshest run wins. Freshness: >60-day-old rows, past events,
+completed, dismissed, and topics already started in Google Posts leave the
+active queue. Ranking is deterministic and evidence-based (priority,
+recency, evidence, copy, provider, review themes, Business Facts +25, Ideas &
+Sources +20, event/seasonal timing, verify-first −8; ties by generated_at then
+id). No fake AI score.
+
+================================================================
+LOCAL EVENTS / REVIEW-BASED / PROFILE IMPROVEMENTS
+================================================================
+Local events reuse the existing discovery machinery but surface as one curated
+"Local opportunity" with topic, why relevant, evidence, what must be verified,
+date, and one primary action; uncertain events keep "Verify first" and are
+never treated as established fact. Review-based suggestions reuse review
+themes (evidence source review_topics), never surface reviewer identity, and
+never convert negative complaints into promotional claims. Profile
+improvements show WHAT / WHY / WHAT TO DO through the review modal, no
+technical snapshot/provider details.
+
+================================================================
+PAGE: Suggestions (STEP 4 — AS CURRENTLY VISIBLE)
+================================================================
+
+PAGE:
+Suggestions
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-seo-suggestions
+
+CUSTOMER PURPOSE:
+Show the 3–5 best current content and Google profile opportunities per
+location so the customer can act without wading through raw suggestion
+inventory.
+
+ORIGINAL 51135b IMPLEMENTATION:
+Location SEO Suggestions queue with many technical types, filters, raw copy
+actions, and no per-location customer curation.
+
+BEFORE STEP 4:
+The page defaulted to a large raw table ("Best opportunities" filter applied a
+4-row-per-location legacy picker), the top widget headlined raw counts
+("Best next actions", "total active across all runs"), the table exposed
+provider/internal/source columns, and many inline publish/copy actions.
+
+AFTER STEP 4:
+The page is a curated customer queue: Location | Suggestion | Type | Why now |
+Status | Action with one primary action and a "More" menu; top counts describe
+curated work only (Best suggestions / Ready for a post / Verify first /
+Profile improvements); positive empty state; "Refresh suggestions" header
+action reuses the existing pipeline; raw support data stays available behind
+the All view and the audit export.
+
+VISIBLE LAYOUT:
+Full-width page. Header: Suggestions + subheading "Useful content and Google
+profile opportunities Greplio found for your locations." + Refresh suggestions
++ Export Quality Audit ZIP. Widget: 4 curated count cards. Table: Location,
+Suggestion, Type (customer category badge), Why now, Status (Verify first when
+uncertain), one primary action, More menu.
+
+CURATED QUEUE:
+LocationSeoSuggestionQueueService::customerQueue() — max 5 per location,
+never padded, deterministic order, permission-scoped.
+
+CATEGORIES:
+Post idea / Local opportunity / Profile improvement / Photo opportunity.
+
+RANKING:
+Deterministic evidence score (priority, freshness, evidence, copy, provider,
+review themes, Business Facts, Ideas & Sources, event/seasonal timing,
+verify-first penalty). No fake AI score.
+
+DEDUPLICATION:
+Normalized topic keys collapse duplicate events, seasonal ideas, review themes,
+profile field sets, repeated runs, and photo suggestions into one customer
+suggestion; strongest/freshest evidence is retained; deduplicatedFromCount is
+exposed for support/artifacts.
+
+FRESHNESS:
+Older-than-60-day rows, past events, completed, dismissed, and topics already
+started in Google Posts are excluded from the active queue (never deleted).
+
+LOCAL EVENTS:
+Curated "Local opportunity" with topic, why relevant, evidence, what must be
+verified, date, one primary action; uncertain events keep "Verify first".
+
+REVIEW-BASED:
+Review themes grounded in evidence; no reviewer identity; no negative-to-
+promotional conversion.
+
+PROFILE IMPROVEMENTS:
+WHAT / WHY / WHAT TO DO via the Review suggestion modal; no provider plumbing.
+
+BUSINESS FACTS:
+LocationGrowthPlan items boost matching suggestion relevance (+25).
+
+IDEAS & SOURCES:
+LocationContentIdea content boosts matching suggestion relevance (+20);
+sources are never blindly duplicated into Suggestions.
+
+DETAIL:
+Existing action-plan modal simplified in use: Suggestion, Location, Why this
+matters, Why now, Evidence/Based on, What Greplio prepared, What needs
+verification, Primary action.
+
+PRIMARY ACTION:
+Post idea → Create Google post; Local opportunity → Review & create post;
+Profile improvement / Photo opportunity → Review suggestion.
+
+GOOGLE POST HANDOFF:
+Opens the existing Google Posts composer with Location, provenance, language,
+and post type preselected; safe stored copy prefilled; approved image
+defaulted; no extra OpenAI call required.
+
+EXISTING COPY PREFILL:
+YES — via GooglePostTextGenerator::sanitizeHandoffCopy() (current grounding
+path); unsafe old transactional claims are stripped.
+
+IMAGE HANDOFF:
+Suggestion post_image_url / generated_image_path / post_image_path defaulted;
+composer AI/upload/source-photo options unchanged; scraped event images never
+auto-used.
+
+EMPTY STATE:
+"You're up to date." / "Greplio doesn't see any important content or profile
+opportunities right now." + Add idea or source / Create Google post.
+
+RAW SUPPORT DATA:
+Raw resources/routes and the All view + audit export remain available for
+support; not restored to sidebar navigation.
+
+MAIN FILES:
+app/Services/Greplio/LocationSeoSuggestionQueueService.php
+app/Filament/Dashboard/Resources/LocationSeoSuggestions/LocationSeoSuggestionResource.php
+app/Filament/Dashboard/Resources/LocationSeoSuggestions/Pages/ListLocationSeoSuggestions.php
+app/Filament/Dashboard/Resources/LocationSeoSuggestions/Widgets/LocationSeoActionQueueSummary.php
+resources/views/filament/dashboard/location-seo-suggestions/widgets/action-queue-summary.blade.php
+app/Services/Greplio/GooglePostTextGenerator.php
+app/Filament/Dashboard/Resources/GooglePosts/Pages/CreateGooglePost.php
+app/Filament/Dashboard/Resources/GooglePosts/GooglePostResource.php
+tests/Feature/LocationSeoSuggestionCurationStep4Test.php
+
+TESTS:
+LocationSeoSuggestionCurationStep4Test (35 tests / 89 assertions); related
+Greplio gate 278 passed (GoogleContentStep1 first). One pre-existing unrelated
+failure (LocationSeoExpertSuggestionServiceTest OpenAI timeout cap 25 vs 45;
+untouched files).
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-seo-suggestions
+
+================================================================
+PAGE: Google Posts (STEP 4 — SUGGESTIONS HANDOFF CHANGES ONLY)
+================================================================
+
+PAGE:
+Google Posts
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+ORIGINAL 51135b IMPLEMENTATION:
+Location SEO Event Posts raw discovery view; no publishing.
+
+BEFORE STEP 4:
+The Suggestions → composer handoff opened the composer with location and
+provenance but landed on an empty textarea; stored suggestion copy was copied
+verbatim on save.
+
+AFTER STEP 4:
+The handoff (Create Google post / Review & create post from Suggestions)
+prefills the composer on mount: Location, provenance, language, post type,
+event/offer fields, approved image, and safe stored copy (sanitized through
+the current grounding path). No extra OpenAI call is required; Regenerate /
+Improve / Upload / Choose source photo remain available.
+
+EXISTING COPY PREFILL:
+YES — sanitized via GooglePostTextGenerator::sanitizeHandoffCopy().
+
+PUBLISH_GUARD:
+Unchanged (Step 3.x gates: connected + verified + conflict-free + non-synthetic
+destination; explicit confirmation; no provider call on integrity failure).
+
+TESTS:
+LocationSeoSuggestionCurationStep4Test handoff tests (prefill, provenance,
+grounding, Regenerate/Improve, edit page boot) + existing Google Posts suites.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/create?suggestion_id=3222
+
+================================================================
+STEP 4 ARTIFACTS
+================================================================
+- https://dev.greplio.com/review/suggestions-step4-latest.txt
+- https://dev.greplio.com/review/suggestions-step4-samples-latest.txt
+
+================================================================
+REAL PROVIDER WRITES:
+NONE
+================================================================
+No OpenAI call during rendering, no Bundle media upload, no Google
+publication, no review-reply publication. No production change. No .env
+change. No secrets.
+
+================================================================
