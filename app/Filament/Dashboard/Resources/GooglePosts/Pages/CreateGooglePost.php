@@ -39,51 +39,69 @@ class CreateGooglePost extends CreateRecord
             ->label(__('Save draft'));
     }
 
-    protected function getHeaderActions(): array
+    protected function getFormActions(): array
     {
         return [
-            Action::make('schedule')
-                ->label(__('Schedule'))
-                ->icon('heroicon-o-calendar-days')
-                ->color('gray')
-                ->schema([
-                    DateTimePicker::make('scheduled_for')
-                        ->label(__('Schedule for'))
-                        ->seconds(false)
-                        ->helperText(fn (): string => __('Times are in :timezone, the location local time.', ['timezone' => $this->formTimezone()]))
-                        ->required(),
-                ])
-                ->action(function (array $data): void {
-                    $timezone = $this->formTimezone();
-                    $scheduled = Carbon::parse((string) $data['scheduled_for'], $timezone);
-
-                    if (! $scheduled->isFuture()) {
-                        Notification::make()
-                            ->title(__('Could not schedule post.'))
-                            ->body(__('Choose a future date and time in :timezone.', ['timezone' => $timezone]))
-                            ->danger()
-                            ->send();
-
-                        return;
-                    }
-
-                    $this->data['publish_mode'] = 'schedule';
-                    $this->data['scheduled_for'] = (string) $data['scheduled_for'];
-                    $this->create();
-                }),
-            Action::make('publishToGoogle')
-                ->label(__('Publish to Google'))
-                ->icon('heroicon-o-paper-airplane')
-                ->color('success')
-                ->requiresConfirmation()
-                ->modalHeading(__('Publish to Google?'))
-                ->modalContent(fn (): HtmlString => new HtmlString(GooglePostResource::publishConfirmationHtml($this->data, null)))
-                ->modalSubmitActionLabel(__('Publish to Google'))
-                ->action(function (): void {
-                    $this->data['publish_mode'] = 'publish_now';
-                    $this->create();
-                }),
+            $this->getCreateFormAction(),
+            $this->getScheduleAction(),
+            $this->getPublishAction(),
+            $this->getCancelFormAction(),
         ];
+    }
+
+    protected function getScheduleAction(): Action
+    {
+        return Action::make('schedule')
+            ->label(__('Schedule'))
+            ->icon('heroicon-o-calendar-days')
+            ->color('gray')
+            ->schema([
+                DateTimePicker::make('scheduled_for')
+                    ->label(__('Schedule for'))
+                    ->seconds(false)
+                    ->helperText(fn (): string => __('Times are in :timezone, the location local time.', ['timezone' => $this->formTimezone()]))
+                    ->required(),
+            ])
+            ->action('schedule');
+    }
+
+    public function schedule(array $data): void
+    {
+        $timezone = $this->formTimezone();
+        $scheduled = Carbon::parse((string) $data['scheduled_for'], $timezone);
+
+        if (! $scheduled->isFuture()) {
+            Notification::make()
+                ->title(__('Could not schedule post.'))
+                ->body(__('Choose a future date and time in :timezone.', ['timezone' => $timezone]))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->data['publish_mode'] = 'schedule';
+        $this->data['scheduled_for'] = (string) $data['scheduled_for'];
+        $this->create();
+    }
+
+    protected function getPublishAction(): Action
+    {
+        return Action::make('publishToGoogle')
+            ->label(__('Publish to Google'))
+            ->icon('heroicon-o-paper-airplane')
+            ->color('success')
+            ->requiresConfirmation()
+            ->modalHeading(__('Publish to Google?'))
+            ->modalContent(fn (): HtmlString => new HtmlString(GooglePostResource::publishConfirmationHtml($this->data, null)))
+            ->modalSubmitActionLabel(__('Publish to Google'))
+            ->action('publishToGoogle');
+    }
+
+    public function publishToGoogle(): void
+    {
+        $this->data['publish_mode'] = 'publish_now';
+        $this->create();
     }
 
     protected function afterCreate(): void
@@ -174,6 +192,7 @@ class CreateGooglePost extends CreateRecord
             $data['post_source'] = 'manual';
         }
 
+        $data['post_type'] = $data['post_type'] ?? 'update';
         $data['language_code'] = $data['language_code'] ?? GooglePostResource::defaultLanguageCode((int) $data['location_id']);
         $data['post_image_alt'] = $data['post_image_alt'] ?? GooglePostResource::autoAltText($data);
 

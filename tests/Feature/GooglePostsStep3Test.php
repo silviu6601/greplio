@@ -34,6 +34,7 @@ use App\Services\Greplio\BundleGooglePostPublisher;
 use App\Services\Greplio\GooglePostImageGenerator;
 use App\Services\Greplio\GooglePostTextGenerator;
 use Filament\Facades\Filament;
+use Filament\Schemas\Components\Grid;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -1399,7 +1400,7 @@ class GooglePostsStep3Test extends FeatureTest
             ])
             ->html();
 
-        $this->assertSame(1, substr_count($html, 'max-h-44'));
+        $this->assertSame(1, substr_count($html, 'max-w-[860px]'));
         $this->assertSame(1, substr_count($html, 'aspect-video'));
     }
 
@@ -1447,7 +1448,11 @@ class GooglePostsStep3Test extends FeatureTest
                 'cta_url' => 'https://example.test/menu',
                 'language_code' => 'en',
             ])
-            ->assertActionExists('publishToGoogle', fn ($action): bool => $action->isConfirmationRequired());
+            ->assertSee(__('Publish to Google'));
+
+        $publishAction = (new \ReflectionMethod(CreateGooglePost::class, 'getPublishAction'));
+        $publishAction->setAccessible(true);
+        $this->assertTrue($publishAction->invoke($test->instance())->isConfirmationRequired());
 
         $modalHtml = GooglePostResource::publishConfirmationHtml($test->instance()->data, null);
         $this->assertStringContainsString('This will publish this post to the connected Google Business Profile', $modalHtml);
@@ -1469,7 +1474,7 @@ class GooglePostsStep3Test extends FeatureTest
                 'cta_url' => 'https://example.test/menu',
                 'language_code' => 'en',
             ])
-            ->callAction('publishToGoogle')
+            ->call('publishToGoogle')
             ->assertHasNoFormErrors();
 
         $post = LocationSeoSuggestion::query()->where('tenant_id', $tenant->id)->latest('id')->first();
@@ -1499,7 +1504,7 @@ class GooglePostsStep3Test extends FeatureTest
                 'post_image_url' => 'https://example.test/schedule.jpg',
                 'language_code' => 'en',
             ])
-            ->callAction('schedule', ['scheduled_for' => '2020-01-01 10:00'])
+            ->call('schedule', ['scheduled_for' => '2020-01-01 10:00'])
             ->assertNotified(__('Could not schedule post.'));
 
         Http::assertNothingSent();
@@ -1514,7 +1519,7 @@ class GooglePostsStep3Test extends FeatureTest
                 'post_image_url' => 'https://example.test/schedule.jpg',
                 'language_code' => 'en',
             ])
-            ->callAction('schedule', ['scheduled_for' => '2026-12-01 10:00'])
+            ->call('schedule', ['scheduled_for' => '2026-12-01 10:00'])
             ->assertHasNoFormErrors();
 
         $post = LocationSeoSuggestion::query()->where('tenant_id', $tenant->id)->latest('id')->first();
@@ -1570,8 +1575,8 @@ class GooglePostsStep3Test extends FeatureTest
             ->assertSee('Local post text.')
             ->assertSee('Rooftop Bars NYC')
             ->assertSee('Learn more')
-            ->assertActionExists('publishToGoogle')
-            ->assertActionExists('schedule');
+            ->assertSee(__('Publish to Google'))
+            ->assertSee(__('Schedule'));
     }
 
     public function test_cross_tenant_post_is_not_queryable(): void
@@ -1609,6 +1614,147 @@ class GooglePostsStep3Test extends FeatureTest
             ->assertHasNoFormErrors()
             ->assertSet('data.generated_image_path', fn (?string $path): bool => filled($path))
             ->assertSet('data.post_image_url', fn (?string $url): bool => filled($url));
+    }
+
+    // ── STEP 3.3: FULL-WIDTH ONE-COLUMN COMPOSER ─────────
+
+    public function test_composer_has_no_three_column_grid_or_sticky_preview(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $test = Livewire::test(CreateGooglePost::class)
+            ->fillForm(['location_id' => $location->id]);
+
+        $topLevelComponents = $test->instance()->form->getComponents();
+        $grids = array_filter(
+            $topLevelComponents,
+            fn ($component): bool => $component instanceof Grid,
+        );
+        $this->assertCount(0, $grids);
+
+        $html = $test->html();
+        $this->assertStringNotContainsString('lg:grid-cols-3', $html);
+        $this->assertStringNotContainsString('lg:sticky', $html);
+    }
+
+    public function test_preview_section_is_full_width_and_renders_after_editor_sections(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm(['location_id' => $location->id])
+            ->assertSeeInOrder([
+                'Location & source',
+                'Post',
+                'Photo',
+                'Call to action',
+                'Advanced',
+                'Preview',
+            ]);
+    }
+
+    public function test_location_select_is_full_width_and_not_inside_a_grid(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        $test = Livewire::test(CreateGooglePost::class)
+            ->fillForm(['location_id' => $location->id]);
+
+        $flat = $test->instance()->form->getFlatComponents(withHidden: true);
+        $this->assertArrayHasKey('location_id', $flat);
+
+        $parentIsGrid = false;
+        $container = $flat['location_id']->getContainer();
+        $parent = $container?->getParentComponent();
+
+        while ($parent !== null) {
+            if ($parent instanceof Grid) {
+                $parentIsGrid = true;
+                break;
+            }
+            $container = $parent->getContainer();
+            $parent = $container?->getParentComponent();
+        }
+
+        $this->assertFalse($parentIsGrid);
+        $this->assertStringContainsString('Based on', $test->html());
+        $this->assertStringContainsString('Created from scratch', $test->html());
+    }
+
+    public function test_legacy_null_post_type_and_language_resolve_safely_on_edit(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'country' => 'RO',
+            'timezone' => 'Europe/Bucharest',
+        ]);
+        $post = $this->makePost($location, [
+            'post_type' => null,
+            'language_code' => null,
+        ]);
+
+        Livewire::test(EditGooglePost::class, ['record' => $post->id])
+            ->assertSet('data.post_type', 'update')
+            ->assertSet('data.language_code', 'ro')
+            ->assertSeeHtml('value="update"')
+            ->assertSeeHtml('value="ro"');
+    }
+
+    public function test_legacy_null_post_type_and_language_persist_derived_values_on_save(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create([
+            'tenant_id' => $tenant->id,
+            'country' => 'RO',
+            'timezone' => 'Europe/Bucharest',
+        ]);
+        $post = $this->makePost($location, [
+            'post_type' => null,
+            'language_code' => null,
+        ]);
+
+        Livewire::test(EditGooglePost::class, ['record' => $post->id])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $post->refresh();
+        $this->assertSame('update', $post->post_type);
+        $this->assertSame('ro', $post->language_code);
+    }
+
+    public function test_stored_post_type_and_language_are_preserved_on_edit(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+        $post = $this->makePost($location, [
+            'post_type' => 'offer',
+            'language_code' => 'de',
+        ]);
+
+        Livewire::test(EditGooglePost::class, ['record' => $post->id])
+            ->assertSet('data.post_type', 'offer')
+            ->assertSet('data.language_code', 'de')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $post->refresh();
+        $this->assertSame('offer', $post->post_type);
+        $this->assertSame('de', $post->language_code);
+    }
+
+    public function test_photo_section_shows_clean_empty_state_without_image(): void
+    {
+        [$tenant, $user] = $this->dashboardActor();
+        $location = Location::factory()->create(['tenant_id' => $tenant->id]);
+
+        Livewire::test(CreateGooglePost::class)
+            ->fillForm(['location_id' => $location->id])
+            ->assertSee(__('No photo selected yet.'))
+            ->assertSee(__('Upload photo'));
     }
 
     // ── HELPERS ────────────────────────────────────────────

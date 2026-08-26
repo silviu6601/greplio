@@ -35,57 +35,86 @@ class EditGooglePost extends EditRecord
             ->label(__('Save changes'));
     }
 
-    protected function getHeaderActions(): array
+    protected function getFormActions(): array
     {
         return [
-            Action::make('schedule')
-                ->label(__('Schedule'))
-                ->icon('heroicon-o-calendar-days')
-                ->color('gray')
-                ->visible(fn (): bool => $this->canActOnPost())
-                ->schema([
-                    DateTimePicker::make('scheduled_for')
-                        ->label(__('Schedule for'))
-                        ->seconds(false)
-                        ->helperText(fn (): string => __('Times are in :timezone, the location local time.', ['timezone' => $this->formTimezone()]))
-                        ->required(),
-                ])
-                ->action(function (array $data): void {
-                    $timezone = $this->formTimezone();
-                    $scheduled = Carbon::parse((string) $data['scheduled_for'], $timezone);
-
-                    if (! $scheduled->isFuture()) {
-                        Notification::make()
-                            ->title(__('Could not schedule post.'))
-                            ->body(__('Choose a future date and time in :timezone.', ['timezone' => $timezone]))
-                            ->danger()
-                            ->send();
-
-                        return;
-                    }
-
-                    $this->data['publish_mode'] = 'schedule';
-                    $this->data['scheduled_for'] = (string) $data['scheduled_for'];
-                    $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
-                    $this->publishRecord('schedule', __('Post scheduled for Google.'));
-                    $this->redirect(GooglePostResource::getUrl('index'));
-                }),
-            Action::make('publishToGoogle')
-                ->label(__('Publish to Google'))
-                ->icon('heroicon-o-paper-airplane')
-                ->color('success')
-                ->visible(fn (): bool => $this->canActOnPost())
-                ->requiresConfirmation()
-                ->modalHeading(__('Publish to Google?'))
-                ->modalContent(fn (): HtmlString => new HtmlString(GooglePostResource::publishConfirmationHtml($this->data, $this->record)))
-                ->modalSubmitActionLabel(__('Publish to Google'))
-                ->action(function (): void {
-                    $this->data['publish_mode'] = 'publish_now';
-                    $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
-                    $this->publishRecord('now', __('Post submitted to Google publishing.'));
-                    $this->redirect(GooglePostResource::getUrl('index'));
-                }),
+            $this->getSaveFormAction(),
+            $this->getScheduleAction(),
+            $this->getPublishAction(),
+            $this->getCancelFormAction(),
         ];
+    }
+
+    protected function getScheduleAction(): Action
+    {
+        return Action::make('schedule')
+            ->label(__('Schedule'))
+            ->icon('heroicon-o-calendar-days')
+            ->color('gray')
+            ->visible(fn (): bool => $this->canActOnPost())
+            ->schema([
+                DateTimePicker::make('scheduled_for')
+                    ->label(__('Schedule for'))
+                    ->seconds(false)
+                    ->helperText(fn (): string => __('Times are in :timezone, the location local time.', ['timezone' => $this->formTimezone()]))
+                    ->required(),
+            ])
+            ->action('schedule');
+    }
+
+    public function schedule(array $data): void
+    {
+        $timezone = $this->formTimezone();
+        $scheduled = Carbon::parse((string) $data['scheduled_for'], $timezone);
+
+        if (! $scheduled->isFuture()) {
+            Notification::make()
+                ->title(__('Could not schedule post.'))
+                ->body(__('Choose a future date and time in :timezone.', ['timezone' => $timezone]))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->data['publish_mode'] = 'schedule';
+        $this->data['scheduled_for'] = (string) $data['scheduled_for'];
+        $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
+        $this->publishRecord('schedule', __('Post scheduled for Google.'));
+        $this->redirect(GooglePostResource::getUrl('index'));
+    }
+
+    protected function getPublishAction(): Action
+    {
+        return Action::make('publishToGoogle')
+            ->label(__('Publish to Google'))
+            ->icon('heroicon-o-paper-airplane')
+            ->color('success')
+            ->visible(fn (): bool => $this->canActOnPost())
+            ->requiresConfirmation()
+            ->modalHeading(__('Publish to Google?'))
+            ->modalContent(fn (): HtmlString => new HtmlString(GooglePostResource::publishConfirmationHtml($this->data, $this->record)))
+            ->modalSubmitActionLabel(__('Publish to Google'))
+            ->action('publishToGoogle');
+    }
+
+    public function publishToGoogle(): void
+    {
+        $this->data['publish_mode'] = 'publish_now';
+        $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
+        $this->publishRecord('now', __('Post submitted to Google publishing.'));
+        $this->redirect(GooglePostResource::getUrl('index'));
+    }
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['post_type'] = $data['post_type'] ?? 'update';
+
+        if (blank($data['language_code'] ?? null)) {
+            $data['language_code'] = GooglePostResource::defaultLanguageCode((int) ($data['location_id'] ?? $this->record->location_id ?? 0));
+        }
+
+        return $data;
     }
 
     protected function mutateFormDataBeforeSave(array $data): array
@@ -116,6 +145,8 @@ class EditGooglePost extends EditRecord
         }
 
         $data['post_image_alt'] = $data['post_image_alt'] ?? GooglePostResource::autoAltText($data);
+        $data['post_type'] = $data['post_type'] ?? 'update';
+        $data['language_code'] = $data['language_code'] ?? GooglePostResource::defaultLanguageCode((int) ($data['location_id'] ?? $this->record->location_id ?? 0));
 
         $data['publish_status'] = filled($data['suggested_post_text'] ?? null) && $this->hasImage($data)
             ? BundleGooglePostPublisher::STATUS_READY

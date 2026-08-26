@@ -29,7 +29,6 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -57,322 +56,314 @@ class GooglePostResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Grid::make(['default' => 1, 'lg' => 3])
+            Section::make(__('Location & source'))
+                ->compact()
                 ->schema([
-                    Section::make(__('Location & source'))
-                        ->compact()
-                        ->schema([
-                            Grid::make(['default' => 1, 'sm' => 2])
-                                ->schema([
-                                    Select::make('location_id')
-                                        ->label(__('Location'))
-                                        ->options(fn (): array => LocationScopedDashboardResource::locationOptions())
-                                        ->searchable()
-                                        ->required()
-                                        ->live()
-                                        ->default(fn (): ?int => self::requestedLocationId())
-                                        ->afterStateUpdated(function (Set $set, Get $get, ?int $state): void {
-                                            if ($state === null) {
-                                                return;
-                                            }
+                    Select::make('location_id')
+                        ->label(__('Location'))
+                        ->options(fn (): array => LocationScopedDashboardResource::locationOptions())
+                        ->searchable()
+                        ->required()
+                        ->live()
+                        ->default(fn (): ?int => self::requestedLocationId())
+                        ->afterStateUpdated(function (Set $set, Get $get, ?int $state): void {
+                            if ($state === null) {
+                                return;
+                            }
 
-                                            self::applyLocationDefaults($set, $get, $state);
-                                        }),
-                                    Placeholder::make('source_context')
-                                        ->label(__('Based on'))
-                                        ->content(fn (Get $get, ?LocationSeoSuggestion $record): string => self::sourceContext($get, $record)),
-                                ]),
-                            Select::make('source_kind')
-                                ->label(__('Start from'))
+                            self::applyLocationDefaults($set, $get, $state);
+                        })
+                        ->columnSpanFull(),
+                    Placeholder::make('source_context')
+                        ->label(__('Based on'))
+                        ->content(fn (Get $get, ?LocationSeoSuggestion $record): string => self::sourceContext($get, $record))
+                        ->columnSpanFull(),
+                    Select::make('source_kind')
+                        ->label(__('Start from'))
+                        ->options([
+                            'manual' => __('Manual'),
+                            'idea_source' => __('Your idea'),
+                            'profile_opportunity' => __('Greplio suggestion'),
+                            'local_event' => __('Local opportunity'),
+                        ])
+                        ->default(fn (): string => self::requestedSourceKind())
+                        ->live()
+                        ->dehydrated(false)
+                        ->visible(fn (?LocationSeoSuggestion $record): bool => $record === null)
+                        ->columnSpanFull(),
+                    Select::make('source_idea_id')
+                        ->label(__('Idea'))
+                        ->options(fn (): array => self::ideaOptions())
+                        ->searchable()
+                        ->live()
+                        ->dehydrated(false)
+                        ->default(fn (): ?int => request()->integer('idea_id') ?: null)
+                        ->visible(fn (Get $get, ?LocationSeoSuggestion $record): bool => $record === null && $get('source_kind') === 'idea_source')
+                        ->afterStateUpdated(function (Set $set, Get $get, ?int $state): void {
+                            $idea = $state > 0 ? LocationContentIdea::query()->find($state) : null;
+                            if ($idea === null) {
+                                return;
+                            }
+                            $set('location_id', $idea->location_id);
+                            if (blank($get('title'))) {
+                                $set('title', Str::limit((string) $idea->content, 100));
+                            }
+                            $photo = $idea->getFirstMediaUrl('idea_photos');
+                            if (filled($photo) && blank($get('post_image_url')) && blank($get('generated_image_path'))) {
+                                $set('post_image_url', $photo);
+                            }
+                            self::applyLocationDefaults($set, $get, $idea->location_id);
+                        })
+                        ->columnSpanFull(),
+                    Select::make('source_suggestion_id')
+                        ->label(__('Suggestion'))
+                        ->options(fn (Get $get): array => self::suggestionOptions((string) $get('source_kind')))
+                        ->searchable()
+                        ->live()
+                        ->dehydrated(false)
+                        ->default(fn (): ?int => request()->integer('suggestion_id') ?: null)
+                        ->visible(fn (Get $get, ?LocationSeoSuggestion $record): bool => $record === null && in_array($get('source_kind'), ['profile_opportunity', 'local_event'], true))
+                        ->afterStateUpdated(function (Set $set, Get $get, ?int $state): void {
+                            $source = $state > 0 ? LocationSeoSuggestion::query()->find($state) : null;
+                            if ($source === null) {
+                                return;
+                            }
+                            $set('location_id', $source->location_id);
+                            if (blank($get('title'))) {
+                                $set('title', (string) $source->title);
+                            }
+                            if (blank($get('suggested_post_text')) && filled($source->suggested_post_text)) {
+                                $set('suggested_post_text', $source->suggested_post_text);
+                            }
+                            self::applyLocationDefaults($set, $get, $source->location_id);
+                        })
+                        ->columnSpanFull(),
+                    Placeholder::make('verify_warning')
+                        ->label(__('Needs verification'))
+                        ->content(fn (Get $get): ?string => self::verifyWarning($get))
+                        ->columnSpanFull()
+                        ->visible(fn (Get $get): bool => filled(self::verifyWarning($get))),
+                ])
+                ->columnSpanFull(),
+            Section::make(__('Post'))
+                ->schema([
+                    Grid::make(['default' => 1, 'sm' => 2])
+                        ->schema([
+                            Select::make('post_type')
+                                ->label(__('Post type'))
                                 ->options([
-                                    'manual' => __('Manual'),
-                                    'idea_source' => __('Your idea'),
-                                    'profile_opportunity' => __('Greplio suggestion'),
-                                    'local_event' => __('Local opportunity'),
+                                    'update' => __('Update'),
+                                    'event' => __('Event'),
+                                    'offer' => __('Offer'),
                                 ])
-                                ->default(fn (): string => self::requestedSourceKind())
+                                ->default('update')
                                 ->live()
-                                ->dehydrated(false)
-                                ->visible(fn (?LocationSeoSuggestion $record): bool => $record === null),
-                            Select::make('source_idea_id')
-                                ->label(__('Idea'))
-                                ->options(fn (): array => self::ideaOptions())
-                                ->searchable()
-                                ->live()
-                                ->dehydrated(false)
-                                ->default(fn (): ?int => request()->integer('idea_id') ?: null)
-                                ->visible(fn (Get $get, ?LocationSeoSuggestion $record): bool => $record === null && $get('source_kind') === 'idea_source')
-                                ->afterStateUpdated(function (Set $set, Get $get, ?int $state): void {
-                                    $idea = $state > 0 ? LocationContentIdea::query()->find($state) : null;
-                                    if ($idea === null) {
-                                        return;
-                                    }
-                                    $set('location_id', $idea->location_id);
-                                    if (blank($get('title'))) {
-                                        $set('title', Str::limit((string) $idea->content, 100));
-                                    }
-                                    $photo = $idea->getFirstMediaUrl('idea_photos');
-                                    if (filled($photo) && blank($get('post_image_url')) && blank($get('generated_image_path'))) {
-                                        $set('post_image_url', $photo);
-                                    }
-                                    self::applyLocationDefaults($set, $get, $idea->location_id);
-                                }),
-                            Select::make('source_suggestion_id')
-                                ->label(__('Suggestion'))
-                                ->options(fn (Get $get): array => self::suggestionOptions((string) $get('source_kind')))
-                                ->searchable()
-                                ->live()
-                                ->dehydrated(false)
-                                ->default(fn (): ?int => request()->integer('suggestion_id') ?: null)
-                                ->visible(fn (Get $get, ?LocationSeoSuggestion $record): bool => $record === null && in_array($get('source_kind'), ['profile_opportunity', 'local_event'], true))
-                                ->afterStateUpdated(function (Set $set, Get $get, ?int $state): void {
-                                    $source = $state > 0 ? LocationSeoSuggestion::query()->find($state) : null;
-                                    if ($source === null) {
-                                        return;
-                                    }
-                                    $set('location_id', $source->location_id);
-                                    if (blank($get('title'))) {
-                                        $set('title', (string) $source->title);
-                                    }
-                                    if (blank($get('suggested_post_text')) && filled($source->suggested_post_text)) {
-                                        $set('suggested_post_text', $source->suggested_post_text);
-                                    }
-                                    self::applyLocationDefaults($set, $get, $source->location_id);
-                                }),
-                            Placeholder::make('verify_warning')
-                                ->label(__('Needs verification'))
-                                ->content(fn (Get $get): ?string => self::verifyWarning($get))
-                                ->columnSpanFull()
-                                ->visible(fn (Get $get): bool => filled(self::verifyWarning($get))),
-                        ])
-                        ->columns(['default' => 1, 'sm' => 2])
-                        ->columnSpan(['default' => 1, 'lg' => 2]),
-                    Section::make(__('Post'))
-                        ->schema([
-                            Grid::make(['default' => 1, 'sm' => 2])
-                                ->schema([
-                                    Select::make('post_type')
-                                        ->label(__('Post type'))
-                                        ->options([
-                                            'update' => __('Update'),
-                                            'event' => __('Event'),
-                                            'offer' => __('Offer'),
-                                        ])
-                                        ->default('update')
-                                        ->live()
-                                        ->required(),
-                                    Select::make('language_code')
-                                        ->label(__('Language'))
-                                        ->options([
-                                            'en' => 'English',
-                                            'ro' => 'Română',
-                                            'de' => 'Deutsch',
-                                            'fr' => 'Français',
-                                            'it' => 'Italiano',
-                                            'es' => 'Español',
-                                        ])
-                                        ->default(fn (): ?string => self::requestedLanguageCode())
-                                        ->live(),
-                                ]),
-                            Textarea::make('suggested_post_text')
-                                ->label(__('Post text'))
-                                ->rows(8)
-                                ->maxLength(1500)
-                                ->live(debounce: 500)
-                                ->helperText(__('Write or edit the post copy. Review it carefully before publishing.'))
-                                ->columnSpanFull(),
-                            Actions::make([
-                                Action::make('generateText')
-                                    ->label(__('Generate with AI'))
-                                    ->icon('heroicon-o-sparkles')
-                                    ->color('primary')
-                                    ->visible(fn (Get $get): bool => blank($get('suggested_post_text')))
-                                    ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
-                                        self::runTextGeneration($get, $set, $record, improve: false);
-                                    }),
-                                Action::make('regenerateText')
-                                    ->label(__('Regenerate'))
-                                    ->icon('heroicon-o-sparkles')
-                                    ->color('primary')
-                                    ->visible(fn (Get $get): bool => filled($get('suggested_post_text')))
-                                    ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
-                                        self::runTextGeneration($get, $set, $record, improve: false);
-                                    }),
-                                Action::make('improveText')
-                                    ->label(__('Improve'))
-                                    ->icon('heroicon-o-pencil-square')
-                                    ->color('gray')
-                                    ->visible(fn (Get $get): bool => filled($get('suggested_post_text')))
-                                    ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
-                                        self::runTextGeneration($get, $set, $record, improve: true);
-                                    }),
-                            ])
-                                ->columnSpanFull(),
-                        ])
-                        ->columnSpan(['default' => 1, 'lg' => 2]),
-                    Section::make(__('Photo'))
-                        ->schema([
-                            Grid::make(['default' => 1, 'sm' => 2])
-                                ->schema([
-                                    SpatieMediaLibraryFileUpload::make('post_image')
-                                        ->label(__('Upload photo'))
-                                        ->collection('post_image')
-                                        ->image()
-                                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
-                                        ->maxSize(5120)
-                                        ->rules([
-                                            static function (): Closure {
-                                                return static function (string $attribute, mixed $value, Closure $fail): void {
-                                                    $keys = is_array($value) ? $value : [];
-
-                                                    foreach ($keys as $key) {
-                                                        if (! is_string($key) || $key === '') {
-                                                            continue;
-                                                        }
-
-                                                        $disk = (string) (config('livewire.temporary_file_upload.disk') ?: config('filesystems.default'));
-                                                        $path = Storage::disk($disk)->path('livewire-tmp/'.$key);
-
-                                                        if (! is_file($path)) {
-                                                            continue;
-                                                        }
-
-                                                        $size = @getimagesize($path);
-
-                                                        if (is_array($size) && ((int) $size[0] < 250 || (int) $size[1] < 250)) {
-                                                            $fail('Google requires an image at least 250 × 250 pixels.');
-
-                                                            return;
-                                                        }
-                                                    }
-                                                };
-                                            },
-                                        ])
-                                        ->helperText(__('JPEG, PNG or WebP · max 5 MB · min 250 × 250'))
-                                        ->columnSpan(1),
-                                    Group::make([
-                                        Actions::make([
-                                            Action::make('generateImage')
-                                                ->label(__('Generate with AI'))
-                                                ->icon('heroicon-o-sparkles')
-                                                ->color('primary')
-                                                ->visible(fn (Get $get): bool => blank($get('generated_image_path')))
-                                                ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
-                                                    self::runImageGeneration($get, $set, $record);
-                                                }),
-                                            Action::make('regenerateImage')
-                                                ->label(__('Regenerate'))
-                                                ->icon('heroicon-o-arrow-path')
-                                                ->color('gray')
-                                                ->visible(fn (Get $get): bool => filled($get('generated_image_path')))
-                                                ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
-                                                    self::runImageGeneration($get, $set, $record);
-                                                }),
-                                        ]),
-                                        Select::make('source_photo_id')
-                                            ->label(__('Choose source photo'))
-                                            ->placeholder(__('Select a photo attached to your idea'))
-                                            ->options(fn (Get $get): array => self::sourcePhotoOptions((int) ($get('source_idea_id') ?? 0)))
-                                            ->live()
-                                            ->dehydrated(false)
-                                            ->visible(fn (Get $get): bool => $get('source_kind') === 'idea_source' && $get('source_idea_id') !== null)
-                                            ->afterStateUpdated(function (Set $set, Get $get, ?int $state): void {
-                                                $idea = (int) ($get('source_idea_id') ?? 0) > 0 ? LocationContentIdea::query()->find((int) $get('source_idea_id')) : null;
-                                                if ($idea === null || $state === null) {
-                                                    return;
-                                                }
-                                                $media = $idea->getMedia('idea_photos')->firstWhere('id', $state);
-                                                if ($media !== null) {
-                                                    $set('post_image_url', $media->getUrl());
-                                                    if (blank($get('post_image_alt'))) {
-                                                        $set('post_image_alt', $idea->content);
-                                                    }
-                                                }
-                                            }),
-                                    ])
-                                        ->columnSpan(1),
-                                ]),
-                            Placeholder::make('photo_preview')
-                                ->label(__('Selected photo'))
-                                ->content(fn (Get $get, ?LocationSeoSuggestion $record): HtmlString => self::photoPreview($get, $record))
-                                ->columnSpanFull(),
-                            TextInput::make('post_image_url')
-                                ->hidden()
-                                ->url()
-                                ->dehydratedWhenHidden()
-                                ->default(fn (): ?string => self::requestedIdeaPhotoUrl()),
-                            TextInput::make('generated_image_path')
-                                ->hidden()
-                                ->dehydratedWhenHidden(),
-                        ])
-                        ->columnSpan(['default' => 1, 'lg' => 2]),
-                    Section::make(__('Event details'))
-                        ->schema([
-                            TextInput::make('event_title')->label(__('Event title'))->maxLength(58)->live()->helperText(__('Google allows up to 58 characters.')),
-                            DateTimePicker::make('event_start_date')->label(__('Event start'))->live(),
-                            DateTimePicker::make('event_end_date')->label(__('Event end'))->live(),
-                        ])
-                        ->columns(['default' => 1, 'sm' => 3])
-                        ->visible(fn (Get $get): bool => $get('post_type') === 'event')
-                        ->columnSpan(['default' => 1, 'lg' => 2]),
-                    Section::make(__('Offer details'))
-                        ->schema([
-                            TextInput::make('offer_coupon_code')->label(__('Coupon code'))->maxLength(58)->live()->helperText(__('Google allows up to 58 characters.')),
-                            TextInput::make('offer_redeem_online_url')->label(__('Redeem online URL'))->url()->live(),
-                            Textarea::make('offer_terms_conditions')->label(__('Terms & conditions'))->rows(2)->maxLength(1500)->live(),
-                        ])
-                        ->columns(['default' => 1, 'sm' => 2])
-                        ->visible(fn (Get $get): bool => $get('post_type') === 'offer')
-                        ->columnSpan(['default' => 1, 'lg' => 2]),
-                    Section::make(__('Call to action'))
-                        ->schema([
-                            Select::make('cta_type')
-                                ->label(__('Call to action'))
+                                ->required(),
+                            Select::make('language_code')
+                                ->label(__('Language'))
                                 ->options([
-                                    'BOOK' => __('Book'),
-                                    'ORDER' => __('Order'),
-                                    'SHOP' => __('Shop'),
-                                    'LEARN_MORE' => __('Learn more'),
-                                    'SIGN_UP' => __('Sign up'),
-                                    'CALL' => __('Call'),
+                                    'en' => 'English',
+                                    'ro' => 'Română',
+                                    'de' => 'Deutsch',
+                                    'fr' => 'Français',
+                                    'it' => 'Italiano',
+                                    'es' => 'Español',
                                 ])
-                                ->placeholder(__('Add call to action'))
+                                ->default(fn (): ?string => self::requestedLanguageCode())
                                 ->live(),
-                            TextInput::make('cta_url')
-                                ->label(__('URL'))
-                                ->url()
-                                ->required(fn (Get $get): bool => filled($get('cta_type')))
-                                ->visible(fn (Get $get): bool => filled($get('cta_type')))
-                                ->helperText(__('Google shows this button only with a valid URL.')),
+                        ]),
+                    Textarea::make('suggested_post_text')
+                        ->label(__('Post text'))
+                        ->rows(9)
+                        ->maxLength(1500)
+                        ->live(debounce: 500)
+                        ->helperText(__('Write or edit the post copy. Review it carefully before publishing.'))
+                        ->columnSpanFull(),
+                    Actions::make([
+                        Action::make('generateText')
+                            ->label(__('Generate with AI'))
+                            ->icon('heroicon-o-sparkles')
+                            ->color('primary')
+                            ->visible(fn (Get $get): bool => blank($get('suggested_post_text')))
+                            ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
+                                self::runTextGeneration($get, $set, $record, improve: false);
+                            }),
+                        Action::make('regenerateText')
+                            ->label(__('Regenerate'))
+                            ->icon('heroicon-o-sparkles')
+                            ->color('primary')
+                            ->visible(fn (Get $get): bool => filled($get('suggested_post_text')))
+                            ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
+                                self::runTextGeneration($get, $set, $record, improve: false);
+                            }),
+                        Action::make('improveText')
+                            ->label(__('Improve'))
+                            ->icon('heroicon-o-pencil-square')
+                            ->color('gray')
+                            ->visible(fn (Get $get): bool => filled($get('suggested_post_text')))
+                            ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
+                                self::runTextGeneration($get, $set, $record, improve: true);
+                            }),
+                    ])
+                        ->columnSpanFull(),
+                ])
+                ->columnSpanFull(),
+            Section::make(__('Event details'))
+                ->schema([
+                    TextInput::make('event_title')->label(__('Event title'))->maxLength(58)->live()->helperText(__('Google allows up to 58 characters.')),
+                    DateTimePicker::make('event_start_date')->label(__('Event start'))->live(),
+                    DateTimePicker::make('event_end_date')->label(__('Event end'))->live(),
+                ])
+                ->columns(['default' => 1, 'sm' => 3])
+                ->visible(fn (Get $get): bool => $get('post_type') === 'event')
+                ->columnSpanFull(),
+            Section::make(__('Offer details'))
+                ->schema([
+                    TextInput::make('offer_coupon_code')->label(__('Coupon code'))->maxLength(58)->live()->helperText(__('Google allows up to 58 characters.')),
+                    TextInput::make('offer_redeem_online_url')->label(__('Redeem online URL'))->url()->live(),
+                    Textarea::make('offer_terms_conditions')->label(__('Terms & conditions'))->rows(2)->maxLength(1500)->live(),
+                ])
+                ->columns(['default' => 1, 'sm' => 2])
+                ->visible(fn (Get $get): bool => $get('post_type') === 'offer')
+                ->columnSpanFull(),
+            Section::make(__('Photo'))
+                ->schema([
+                    Placeholder::make('photo_preview')
+                        ->label(__('Selected photo'))
+                        ->content(fn (Get $get, ?LocationSeoSuggestion $record): HtmlString => self::photoPreview($get, $record))
+                        ->columnSpanFull(),
+                    SpatieMediaLibraryFileUpload::make('post_image')
+                        ->label(__('Upload photo'))
+                        ->collection('post_image')
+                        ->image()
+                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                        ->maxSize(5120)
+                        ->rules([
+                            static function (): Closure {
+                                return static function (string $attribute, mixed $value, Closure $fail): void {
+                                    $keys = is_array($value) ? $value : [];
+
+                                    foreach ($keys as $key) {
+                                        if (! is_string($key) || $key === '') {
+                                            continue;
+                                        }
+
+                                        $disk = (string) (config('livewire.temporary_file_upload.disk') ?: config('filesystems.default'));
+                                        $path = Storage::disk($disk)->path('livewire-tmp/'.$key);
+
+                                        if (! is_file($path)) {
+                                            continue;
+                                        }
+
+                                        $size = @getimagesize($path);
+
+                                        if (is_array($size) && ((int) $size[0] < 250 || (int) $size[1] < 250)) {
+                                            $fail('Google requires an image at least 250 × 250 pixels.');
+
+                                            return;
+                                        }
+                                    }
+                                };
+                            },
                         ])
-                        ->columns(['default' => 1, 'sm' => 2])
-                        ->columnSpan(['default' => 1, 'lg' => 2]),
-                    Section::make(__('Advanced'))
-                        ->collapsible()
-                        ->collapsed()
-                        ->schema([
-                            TextInput::make('title')
-                                ->label(__('Internal title'))
-                                ->maxLength(120)
-                                ->helperText(__('Used internally to identify the post. Google does not display it as post copy.'))
-                                ->default(fn (): ?string => self::requestedTitle()),
-                            TextInput::make('post_image_alt')
-                                ->label(__('Image description (alt text)'))
-                                ->maxLength(255)
-                                ->helperText(__('Used for accessibility; auto-filled from the post where possible.')),
+                        ->helperText(__('JPEG, PNG or WebP · max 5 MB · min 250 × 250'))
+                        ->columnSpanFull(),
+                    Actions::make([
+                        Action::make('generateImage')
+                            ->label(__('Generate with AI'))
+                            ->icon('heroicon-o-sparkles')
+                            ->color('primary')
+                            ->visible(fn (Get $get): bool => blank($get('generated_image_path')))
+                            ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
+                                self::runImageGeneration($get, $set, $record);
+                            }),
+                        Action::make('regenerateImage')
+                            ->label(__('Regenerate'))
+                            ->icon('heroicon-o-arrow-path')
+                            ->color('gray')
+                            ->visible(fn (Get $get): bool => filled($get('generated_image_path')))
+                            ->action(function (Get $get, Set $set, ?LocationSeoSuggestion $record): void {
+                                self::runImageGeneration($get, $set, $record);
+                            }),
+                    ])
+                        ->columnSpanFull(),
+                    Select::make('source_photo_id')
+                        ->label(__('Choose source photo'))
+                        ->placeholder(__('Select a photo attached to your idea'))
+                        ->options(fn (Get $get): array => self::sourcePhotoOptions((int) ($get('source_idea_id') ?? 0)))
+                        ->live()
+                        ->dehydrated(false)
+                        ->visible(fn (Get $get): bool => $get('source_kind') === 'idea_source' && $get('source_idea_id') !== null)
+                        ->afterStateUpdated(function (Set $set, Get $get, ?int $state): void {
+                            $idea = (int) ($get('source_idea_id') ?? 0) > 0 ? LocationContentIdea::query()->find((int) $get('source_idea_id')) : null;
+                            if ($idea === null || $state === null) {
+                                return;
+                            }
+                            $media = $idea->getMedia('idea_photos')->firstWhere('id', $state);
+                            if ($media !== null) {
+                                $set('post_image_url', $media->getUrl());
+                                if (blank($get('post_image_alt'))) {
+                                    $set('post_image_alt', $idea->content);
+                                }
+                            }
+                        })
+                        ->columnSpanFull(),
+                    TextInput::make('post_image_url')
+                        ->hidden()
+                        ->url()
+                        ->dehydratedWhenHidden()
+                        ->default(fn (): ?string => self::requestedIdeaPhotoUrl()),
+                    TextInput::make('generated_image_path')
+                        ->hidden()
+                        ->dehydratedWhenHidden(),
+                ])
+                ->columnSpanFull(),
+            Section::make(__('Call to action'))
+                ->schema([
+                    Select::make('cta_type')
+                        ->label(__('Call to action'))
+                        ->options([
+                            'BOOK' => __('Book'),
+                            'ORDER' => __('Order'),
+                            'SHOP' => __('Shop'),
+                            'LEARN_MORE' => __('Learn more'),
+                            'SIGN_UP' => __('Sign up'),
+                            'CALL' => __('Call'),
                         ])
-                        ->columns(['default' => 1, 'sm' => 2])
-                        ->columnSpan(['default' => 1, 'lg' => 2]),
-                    TextInput::make('post_image_path')->hidden()->dehydratedWhenHidden(),
-                    TextInput::make('publish_mode')->hidden()->default('draft')->dehydratedWhenHidden(),
-                    TextInput::make('scheduled_for')->hidden()->dehydratedWhenHidden(),
-                    Section::make(__('Preview'))
-                        ->extraAttributes(['class' => 'lg:sticky lg:top-6 lg:self-start'])
-                        ->schema([
-                            Placeholder::make('preview')
-                                ->content(fn (Get $get, ?LocationSeoSuggestion $record): HtmlString => self::previewCard($get, $record)),
-                        ])
-                        ->columnSpan(['default' => 1, 'lg' => 1]),
+                        ->placeholder(__('Add call to action'))
+                        ->live(),
+                    TextInput::make('cta_url')
+                        ->label(__('URL'))
+                        ->url()
+                        ->required(fn (Get $get): bool => filled($get('cta_type')))
+                        ->visible(fn (Get $get): bool => filled($get('cta_type')))
+                        ->helperText(__('Google shows this button only with a valid URL.')),
+                ])
+                ->columns(['default' => 1, 'sm' => 2])
+                ->columnSpanFull(),
+            Section::make(__('Advanced'))
+                ->collapsible()
+                ->collapsed()
+                ->schema([
+                    TextInput::make('title')
+                        ->label(__('Internal title'))
+                        ->maxLength(120)
+                        ->helperText(__('Used internally to identify the post. Google does not display it as post copy.'))
+                        ->default(fn (): ?string => self::requestedTitle()),
+                    TextInput::make('post_image_alt')
+                        ->label(__('Image description (alt text)'))
+                        ->maxLength(255)
+                        ->helperText(__('Used for accessibility; auto-filled from the post where possible.')),
+                ])
+                ->columns(['default' => 1, 'sm' => 2])
+                ->columnSpanFull(),
+            TextInput::make('post_image_path')->hidden()->dehydratedWhenHidden(),
+            TextInput::make('publish_mode')->hidden()->default('draft')->dehydratedWhenHidden(),
+            TextInput::make('scheduled_for')->hidden()->dehydratedWhenHidden(),
+            Section::make(__('Preview'))
+                ->schema([
+                    Placeholder::make('preview')
+                        ->content(fn (Get $get, ?LocationSeoSuggestion $record): HtmlString => self::previewCard($get, $record)),
                 ]),
         ]);
     }
@@ -870,7 +861,7 @@ class GooglePostResource extends Resource
             return new HtmlString('<p class="text-sm text-gray-500 dark:text-gray-400">'.__('No photo selected yet.').'</p>');
         }
 
-        return new HtmlString('<img src="'.e($url).'" alt="'.e((string) ($get('post_image_alt') ?? '')).'" class="max-h-44 w-full rounded-lg border border-gray-200 object-cover dark:border-gray-800" />');
+        return new HtmlString('<div class="flex justify-center"><img src="'.e($url).'" alt="'.e((string) ($get('post_image_alt') ?? '')).'" class="max-h-96 w-auto max-w-[860px] rounded-lg border border-gray-200 object-contain dark:border-gray-800" /></div>');
     }
 
     private static function requestedLocationId(): ?int
@@ -1109,7 +1100,8 @@ class GooglePostResource extends Resource
         $ctaLabel = self::ctaLabel((string) ($get('cta_type') ?? ''));
         $ctaUrl = (string) ($get('cta_url') ?? '');
 
-        $html = '<div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">';
+        $html = '<div class="mx-auto max-w-2xl">';
+        $html .= '<div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">';
         $html .= '<div class="flex items-baseline justify-between gap-2 border-b border-gray-100 px-4 py-3 dark:border-gray-800">';
         $html .= '<span class="truncate text-sm font-semibold text-gray-900 dark:text-white">'.e($business ?: __('Select a location')).'</span>';
         $html .= '<span class="shrink-0 text-xs text-gray-400">'.__('Google post').'</span>';
@@ -1148,7 +1140,7 @@ class GooglePostResource extends Resource
         }
 
         $html .= '<p class="border-t border-gray-100 pt-2 text-[11px] text-gray-400 dark:border-gray-800">'.__('Approximate preview — Google renders posts in its own format.').'</p>';
-        $html .= '</div></div>';
+        $html .= '</div></div></div>';
 
         return new HtmlString($html);
     }
