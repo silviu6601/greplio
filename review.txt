@@ -2429,6 +2429,208 @@ INSPECTION URL:
 https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit
 
 ================================================================
+GREPLIO GOOGLE POSTS — STEP 3.4 — FINAL VISUAL / GROUNDING QA
+================================================================
+
+TASK
+----
+Final visual and grounding corrections before any live test. No redesign, no
+Bundle changes, no real Google write. Keep the approved Step 3.3 full-width
+one-column composer.
+
+HEAD BEFORE
+-----------
+f46e1bb44f9f492e82fb30a03b0b0e48ab673b84
+
+HEAD AFTER
+----------
+f263b9a65c76a016dffa3a256d36896ed29ef361 (last code commit; docs/handoff commit follows)
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+VISUAL QA OBSERVATIONS
+================================================================
+Real visual QA of the Step 3.3 composer showed the Preview outer section
+occupying only about half of the available content width, with its card
+positioned toward the left, while Post / Photo / CTA / Advanced rendered full
+width. The Photo section also carried unnecessary whitespace between the
+preview, upload, and AI/source controls.
+
+================================================================
+PREVIEW WIDTH BEFORE/AFTER
+================================================================
+BEFORE: the Preview section was the ONLY form section missing
+->columnSpanFull(). Filament's form schema defaults to a 2-column grid, so
+the Preview section rendered as a single half-width grid cell
+(style="--col-span-default: span 1 / span 1;") aligned left, while every
+other section rendered full width (--col-span-default: 1 / -1).
+
+AFTER: Section::make('Preview')->columnSpanFull(). Verified in rendered HTML:
+the Preview section's grid cell now uses --col-span-default: 1 / -1, spanning
+the same full width as Post / Photo / CTA / Advanced. Inside it, the
+simulated Google post card remains centered (mx-auto) and capped at max-w-2xl
+(~672px) — never stretched across the browser.
+
+================================================================
+PHOTO SPACING BEFORE/AFTER
+================================================================
+BEFORE: photo_preview placeholder -> full-width Upload photo -> Actions
+(Generate with AI + Regenerate side by side) -> Choose source photo.
+
+AFTER: Selected photo preview (centered, aspect-preserving, capped
+max-h-96/max-w-[860px]) -> a compact action row directly under the image
+(Regenerate when a generated image exists, Remove with confirmation when an
+image is selected) -> full-width Upload photo (Replace/Remove remain in the
+uploader) -> Generate with AI (when no generated image) -> Choose source
+photo (when the idea has photos). Section stays full width; spacing is
+tighter and follows the preferred visual order.
+
+================================================================
+DEV RECORD 3117 GROUNDING AUDIT
+================================================================
+Record 3117 (Rooftop Bars NYC, idea_source, LocationContentIdea id 1):
+- Idea content: "Sunday brunch starts September 6, available every Sunday
+  10:00-15:00." (hours only; no reservations, no website mention).
+- Location: website_url https://rooftopbarsnyc.com/ (demo data), phone NULL.
+- BusinessProfileSnapshot: description "We help you plan your parties by
+  providing you with the best rooftop bar venues in New York City!", website
+  https://rooftopbarsnyc.com/ (demo), phone NULL, rating 4.5.
+- LocationGrowthPlan: empty (no services/products/offers/events/notes).
+- Brand voice: calm-warm-casual-professional; no capabilities.
+- Stored copy: "Sunday brunch returns to Rooftop Bars NYC every Sunday from
+  10:00 to 15:00 starting September 6. Reserve your table on our website."
+- Stored CTA: LEARN_MORE -> https://example.com/rooftop-brunch (explicitly a
+  DEMO URL).
+
+"RESERVE YOUR TABLE" SOURCE: UNSUPPORTED
+----------------------------------------
+The only related evidence is that a website URL exists (location/snapshot
+website). Website presence is NOT evidence of an online reservation
+capability. No booking/reservation capability exists anywhere in the approved
+context (idea, growth plan, snapshot, brand voice, phone fields). The phrase
+"Reserve your table on our website." invents a transactional capability and
+is UNSUPPORTED.
+
+FIX (logic first, not a fixture-only edit):
+- GooglePostTextGenerator now derives approved_capabilities from approved
+  context (booking/ordering/signup/tickets/shop/call/verified_urls) and
+  passes them to the model.
+- Server-side guard: unsupported transactional sentences ("Reserve your
+  table", "Book now", "Order today", "Buy tickets", "Sign up", "Shop now")
+  are stripped from generated copy when the matching capability is absent.
+- The DEV record 3117 stored copy was corrected to the grounded version
+  ("...starting September 6." without the reservation claim) so visual QA
+  shows truthful copy; the real correction is the generator guard.
+
+================================================================
+CTA GROUNDING RULE
+================================================================
+AI-generated/recommended CTA must be grounded:
+- BOOK/ORDER/SHOP/SIGN_UP only when approved_capabilities lists the matching
+  capability (derived from approved context text, not website presence alone).
+- CALL only when a confirmed phone exists (location/snapshot phone).
+- LEARN_MORE only with a real verified business/source URL from context.
+- A CTA URL is never invented; the model may only reuse a verified context
+  URL, otherwise both cta_type and cta_url are null.
+- Demo/test URLs (example.com/example.org/.test/localhost) are never treated
+  as verified.
+Manual customer-selected CTA remains fully allowed; the customer owns the URL
+they explicitly provide (validated before publish).
+
+================================================================
+AI TRANSACTIONAL CLAIM RULE
+================================================================
+Generated copy must distinguish FACT ("Sunday brunch every Sunday
+10:00-15:00") from unsupported conversion language ("Reserve your table",
+"Book now", "Order today", "Buy tickets", "Sign up") unless the relevant
+capability exists in approved context. Natural grounded calls such as
+"Visit us this Sunday" remain acceptable for a physical business location.
+Enforced in the prompt AND deterministically in the generator.
+
+================================================================
+DEMO URL SAFETY
+================================================================
+Record 3117's CTA URL (https://example.com/rooftop-brunch) is explicitly a
+harmless DEV demo URL: documented DEMO ONLY, never treated as a verified
+business URL, and the record is not used for a real external publish. The
+eventual live test must use a legitimate connected business with a real
+verified URL or no CTA.
+
+================================================================
+BACKEND PUBLISHING:
+UNCHANGED
+================================================================
+Bundle API contract, media upload, payload, destination resolution,
+reconciliation, publishing statuses, schedule semantics, Sources,
+Suggestions, Review Requests, QR, billing — all untouched.
+
+================================================================
+FILES
+================================================================
+- app/Services/Greplio/GooglePostTextGenerator.php (capabilities, prompt
+  rules, copy + CTA guards)
+- app/Filament/Dashboard/Resources/GooglePosts/GooglePostResource.php
+  (Preview columnSpanFull, Photo spacing, Remove action)
+- tests/Feature/GooglePostsStep3Test.php (+9 tests)
+- tests/Feature/GoogleContentStudioPostTest.php (grounded LEARN_MORE fixture)
+- routes/web.php (step 3.4 artifact route)
+- storage/app/greplio/review/google-posts-step3-4-latest.txt (new artifact)
+- review.txt (this file)
+- DEV record 3117 suggested_post_text corrected (grounded copy, no
+  reservation claim; status remains Ready, never published)
+
+================================================================
+TESTS
+================================================================
+GooglePostsStep3Test grew from 75 to 84 tests (+9): preview/photo sections
+span the full composer width (rendered --col-span-default: 1 / -1), preview
+card centered and max-w-2xl constrained, hours-only source cannot produce
+invented booking copy or invented CTA URLs, approved booking capability
+allows booking language and BOOK CTA, approved URL grounds LEARN_MORE,
+invented URLs are dropped, transactional CTAs require capability, manual
+customer CTA remains allowed, and the prompt contains the fact-vs-transaction
+guard.
+
+Related gate: 208 tests green (Step 3.4 84 + StudioPost/Workflow 22 + Step1
+13 + Idea 7 + Opportunity + Bundle/Review/Suggestions/Event/Growth/BundleUX).
+All provider calls mocked; no real Bundle/OpenAI/Google writes.
+
+================================================================
+LIVE WRITE:
+NONE
+================================================================
+
+================================================================
+PAGE: Google Posts (STEP 3.4 — AS CURRENTLY VISIBLE)
+================================================================
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+Full-width one-column composer:
+- Location & source: full-width Location select, "Based on ..." text beneath,
+  source pickers only when creating, one verification warning when required.
+- Post: Post type + Language row, large full-width textarea, Generate with AI
+  / Regenerate / Improve.
+- Event/Offer details appear only for their post type.
+- Photo: centered capped Selected photo preview, Regenerate/Remove row under
+  the image, full-width Upload photo, Generate with AI, Choose source photo.
+- Call to action: optional, human labels + URL.
+- Advanced: collapsed; Internal title + Image alt text.
+- Preview: full-width section below the editor with a centered max-w-2xl
+  Google post card (business, actual image, exact text, human CTA label,
+  Event/Offer info, approximate note); live with form state.
+- Actions: one final row — Save draft / Save changes, Schedule, Publish to
+  Google (explicit confirmation modal), Cancel.
+
+List unchanged: one primary state-aware action + "More" menu; no direct list
+publish.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit
+
+================================================================
 GREPLIO GOOGLE POSTS — STEP 3.3 — FULL-WIDTH ONE-COLUMN COMPOSER
 ================================================================
 
