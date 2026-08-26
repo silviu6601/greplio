@@ -3663,3 +3663,462 @@ https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-po
 
 ================================================================
 
+================================================================
+GREPLIO GOOGLE POSTS — STEP 3.7 — GOOGLE BUSINESS PROFILE BINDING INTEGRITY
+================================================================
+
+TASK
+----
+Remove the last safety blocker before any live Google post: ONE exact Google
+Business Profile / channel must have ONE unambiguous, explicitly verified
+Greplio Location publishing binding. No real Google post in this task.
+
+HEAD BEFORE
+-----------
+e321e9165ee137aecfdf4a39c61e5497d8263060
+
+HEAD AFTER
+----------
+663958461a4acbfb3bce2cf3a60766c43e88117e (Step 3.7 binding integrity)
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+PROBLEM
+================================================================
+The live-publication preflight (Step 3.5) found the same exact Google profile
+("Dental Clinic Demo Postify",
+accounts/113955601912219533478/locations/5052982974503891187) verified/bound
+to TWO Greplio Locations in TWO different tenants (loc 27 / tenant 19 and loc
+30 / tenant 2). "Harbor & Bean Coffee Co." was discovered but never explicitly
+bound. Root cause: LocationSocialDestination had uniqueness only per location
+(location_id, provider, role) and per connection+channel; nothing prevented the
+same provider channel from being VERIFIED for two locations across different
+connections/tenants, and verification (verifyBinding) had no exclusivity check.
+
+================================================================
+CURRENT DATA (BEFORE FIX)
+================================================================
+- loc 27 + loc 30 both had active VERIFIED bindings for the Dental Clinic
+  channel (cross-tenant duplicate).
+- Rooftop Bars NYC (channel_9) and Berăria Veche (channel_10) were VERIFIED
+  but carry synthetic team/account/channel identifiers and were already
+  refused by the publisher gate.
+- Harbor & Bean Coffee Co. existed only as discovered SocialDestination rows
+  (channel accounts/113955601912219533478/locations/9074792219385707227) with
+  no LocationSocialDestination binding.
+
+================================================================
+ROOT CAUSE
+================================================================
+1. No global uniqueness on (provider, provider_channel_id) for active VERIFIED
+   publishing bindings.
+2. SocialConnectionService::verifyBinding() promoted MAPPED -> VERIFIED without
+   checking whether the exact channel was already verified for another
+   location/tenant.
+3. mapDestination()/changeDestination() only guarded the same location, never
+   other locations.
+4. Resolver/connection-health read their own location's binding and never
+   detected that the same channel was verified elsewhere.
+
+================================================================
+BINDING INVARIANT
+================================================================
+For Google Business publishing: one exact provider Google Business Profile /
+channel may have ONE active verified Greplio Location publishing binding
+(status=verified, role=primary, verified_at not null). Historical, disconnected,
+replaced, or audit records may remain, but there is never a second
+simultaneously active VERIFIED publishing binding for the same exact profile —
+especially not across tenants.
+
+================================================================
+SERVER-SIDE GUARD
+================================================================
+New shared service App\Services\Greplio\BundleSocial\
+GoogleBusinessBindingIntegrityService enforces the invariant for every path:
+- assertChannelNotVerifiedElsewhere(): fails closed when the exact channel is
+  actively verified for another Greplio location (any tenant). Customer-safe
+  message: "This Google Business Profile is connected to another Greplio
+  location. Review the Google connection before publishing."
+- assertChannelBindable(): stronger pre-mapping guard — another location may
+  not hold an active MAPPED or VERIFIED row for the channel; conflict-marked
+  needs_review and archived rows never block the resolution flow.
+- safeBindingLabelFor(): same-tenant locations the user may access are named
+  ("Already connected to <Location>"); everything else gets the generic
+  "Already connected to another Greplio location." — no tenant names, ids, or
+  private data leak.
+- latestPrimaryBindingFor(): the location's current non-archived PRIMARY row
+  (used for "needs attention" and current-profile display).
+
+LocationSocialDestinationResolver::resolvePrimaryDestination() now fails
+closed on ambiguity (no first()/latest()/name/tenant preference). 
+BundleGoogleBusinessConnectionService::forLocation() returns
+connected=false + conflict=true + the conflict reason when the location's own
+verified channel is verified elsewhere, or when its latest binding row is a
+conflict-marked needs_review row, or when its latest binding channel is
+verified elsewhere. Google Posts (BundleGooglePostPublisher::assertPublishable
+and publish via the resolver) and review replies (BundleReviewReplyPublisher
+via forLocation) both use the shared rule — one integrity rule, one gate.
+
+================================================================
+CONNECT GOOGLE UX
+================================================================
+The existing customer page
+/dashboard/{tenant}/locations/{location}/connect-google is now the canonical
+place to resolve profile binding. Customer mental model: Greplio location ->
+exact Google Business Profile -> Connected / Needs attention / Not connected.
+No Bundle architecture is exposed.
+
+AVAILABLE PROFILES: discovered Google profiles are listed with name, address,
+category (when available), current "Connected" badge, and an explicit
+"Use this profile" action. Exact provider profile/channel id remains the
+authoritative identity internally.
+
+EXPLICIT SELECTION + CONFIRMATION: "Use this profile" -> confirmation panel
+"Connect this Google Business Profile?" showing Greplio location, profile
+name, address, and "This Google profile will be used for Google posts and
+review replies for this location." with "Connect profile" / "Cancel".
+OAuth account connection is NOT profile binding; nothing auto-connects when
+only one result exists.
+
+ALREADY CONNECTED ELSEWHERE: exact profiles actively verified for another
+location are disabled and labelled "Already connected to <Location>" when the
+viewer may access that location, otherwise "Already connected to another
+Greplio location." (cross-tenant / inaccessible — no identity leak).
+
+CURRENT CONNECTION / CHANGE: the current profile is marked Connected; choosing
+another profile uses the confirmation flow; replacement deactivates the prior
+active binding (status transition + metadata history) and verifies the new
+exact identity transaction-safely — never both active.
+
+DISCONNECT: existing SocialConnectionService::disconnect() preserved — stops
+publishing readiness, archives the location bindings, preserves historical
+provider/audit data, and only disconnects the provider account for the exact
+workspace being removed.
+
+CONFLICT STATE: locations with an ambiguous binding show "Google connection ->
+Needs attention" with "This Google Business Profile is also connected
+elsewhere and cannot be used for publishing until the connection is
+corrected." and a "Review Google connection" action.
+
+================================================================
+CONCURRENCY
+================================================================
+verifyBinding() acquires a channel-scoped cache lock
+(greplio:binding:channel:<sha1 of channel>) and, inside a DB transaction,
+re-queries active verified rows for the channel with lockForUpdate before
+promoting to VERIFIED; a second concurrent attempt receives the safe busy
+message "This Google Business Profile is being connected right now. Try
+again." or the conflict message. Exactly one active verified binding can win.
+
+================================================================
+DATABASE/SERVICE ENFORCEMENT
+================================================================
+New migration 2026_08_26_000000_enforce_single_active_verified_google_binding:
+1. Deterministic fail-closed data repair: every exact channel with >1 active
+   VERIFIED PRIMARY binding has ALL of those bindings demoted to needs_review
+   with metadata.binding_conflict (no arbitrary winner chosen; rows preserved
+   as history).
+2. Generated column verified_binding_key =
+   IF(status='verified' AND role='primary', CONCAT(provider, ':',
+   provider_channel_id), NULL) with a UNIQUE index — the database itself can
+   never hold two active verified publishing bindings for one profile.
+3. Index on (provider, provider_channel_id) for conflict lookups.
+Application checks + channel lock + transaction + DB unique index together
+make the race safe.
+
+================================================================
+CURRENT DEV CONFLICTS (AFTER IMPLEMENTATION)
+================================================================
+GOOGLE PROFILE: Dental Clinic Demo Postify
+(accounts/113955601912219533478/locations/5052982974503891187)
+NUMBER OF ACTIVE VERIFIED BINDINGS: 0 (both demoted to needs_review)
+CONFLICT: YES (2 conflict-marked needs_review rows preserved)
+PUBLISHABLE: NO
+AFFECTED LOCATION IDS: 27 (tenant 19), 30 (tenant 2) — safe internal ids
+
+GOOGLE PROFILE: Rooftop Bars NYC (channel_9)
+ACTIVE VERIFIED BINDINGS: 1
+CONFLICT: NO — but synthetic identifiers (team_0001/sa_0001/channel_9) keep
+the publisher gate closed.
+PUBLISHABLE: NO
+
+GOOGLE PROFILE: Berăria Veche (channel_10)
+ACTIVE VERIFIED BINDINGS: 1
+CONFLICT: NO — synthetic identifiers keep the publisher gate closed.
+PUBLISHABLE: NO
+
+GOOGLE PROFILE: Harbor & Bean Coffee Co.
+(accounts/113955601912219533478/locations/9074792219385707227)
+DISCOVERED: YES (SocialDestination rows, status discovered)
+BOUND: NO
+VERIFIED: NO
+PUBLISHABLE: NO
+NEXT CUSTOMER ACTION: connect a Greplio location's Bundle workspace and use
+the explicit "Use this profile" flow to bind it (no auto-bind).
+
+================================================================
+PAGE: Connect Google (STEP 3.7 — AS CURRENTLY VISIBLE)
+================================================================
+
+PAGE:
+Connect Google
+
+URL:
+/dashboard/{tenant}/locations/{location}/connect-google
+
+CUSTOMER PURPOSE:
+Explicitly bind the exact Google Business Profile that represents this Greplio
+location for Google posts and review replies — one profile per location.
+
+ORIGINAL 51135b IMPLEMENTATION:
+No Connect Google page existed; Google publishing was not implemented.
+
+BEFORE STEP 3.7:
+Page listed discovered profiles with a "Select" button that mapped + verified
+immediately; no confirmation, no already-connected-elsewhere guard, no
+conflict state; the same profile could be verified for multiple locations
+across tenants.
+
+AFTER STEP 3.7:
+Explicit "Use this profile" -> confirmation panel -> "Connect profile";
+already-connected profiles disabled with safe labels; current profile marked
+Connected; change profile deactivates the old binding; disconnect preserved;
+conflict locations show "Needs attention" with Review Google connection;
+shared binding-integrity guard rejects cross-location/cross-tenant duplicates.
+
+WHAT CUSTOMER SEES:
+Connect Google Business card, current status (Connected / Needs attention /
+Not connected), profile picker with name/address/category, "Use this profile",
+confirmation panel with the exact profile and location, safe
+already-connected labels, and review-reply automation settings (unchanged).
+
+AVAILABLE PROFILES:
+Discovered Google Business Profiles under the location's Bundle workspace
+connection, with name, address, category where available, and binding state.
+
+EXPLICIT SELECTION:
+Yes — "Use this profile" only stages the choice; nothing binds until
+"Connect profile" is confirmed.
+
+CONFIRMATION:
+"Connect this Google Business Profile?" with Greplio location, profile name,
+address, "This Google profile will be used for Google posts and review replies
+for this location.", "Connect profile", and Cancel.
+
+CURRENT CONNECTION:
+The active verified profile is marked "Connected" and the action becomes
+"Change Google profile".
+
+CONFLICT STATE:
+"Google connection — Needs attention — This Google Business Profile is also
+connected elsewhere and cannot be used for publishing until the connection is
+corrected." with "Review Google connection".
+
+CHANGE PROFILE:
+Choose another profile -> confirmation -> replacement deactivates the prior
+active binding and verifies the new exact identity (never both active).
+
+DISCONNECT:
+Preserved (existing service): stops publishing readiness, archives bindings,
+keeps history.
+
+PROVIDER DETAILS HIDDEN:
+No team ids, account ids, channel ids, tokens, or Bundle architecture shown.
+
+TENANT SAFETY:
+Cross-tenant conflicts never leak names/ids; same-tenant labels only for
+locations the user may access; permission MANAGE_LOCATION_IDENTITIES required.
+
+DATA SOURCE:
+SocialWorkspace -> SocialConnection -> SocialDestination (discovered) ->
+LocationSocialDestination (explicit binding).
+
+REUSED ORIGINAL:
+Existing connect page, SocialConnectionService map/verify/change/disconnect,
+Bundle portal flow, review-reply automation settings.
+
+NEW IMPLEMENTATION:
+GoogleBusinessBindingIntegrityService; fail-closed resolver + connection
+health; confirmation flow; enriched profile picker; conflict UX; DB unique
+generated key; migration data repair.
+
+MAIN FILES:
+app/Services/Greplio/BundleSocial/GoogleBusinessBindingIntegrityService.php (new)
+app/Services/Greplio/BundleSocial/SocialConnectionService.php
+app/Services/Greplio/BundleSocial/LocationSocialDestinationResolver.php
+app/Services/Greplio/BundleSocial/BundleGoogleBusinessConnectionService.php
+app/Filament/Dashboard/Resources/Locations/Pages/ConnectGoogleForLocation.php
+resources/views/filament/dashboard/resources/locations/pages/connect-google-for-location.blade.php
+app/Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php
+database/migrations/2026_08_26_000000_enforce_single_active_verified_google_binding.php
+tests/Feature/GoogleProfileBindingStep37Test.php (new)
+
+TESTS:
+GoogleProfileBindingStep37Test (29 tests / 68 assertions) — see TESTS section.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations/30/connect-google
+
+================================================================
+PAGE: Locations (STEP 3.7 — BINDING-RELATED CHANGES)
+================================================================
+
+PAGE:
+Locations
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations
+
+ORIGINAL 51135b IMPLEMENTATION:
+Locations existed as tenant-scoped records; no Google connection status.
+
+BEFORE STEP 3.7:
+Google Business column showed Connected / Needs verification / Setup required
+from forLocation() + health; a conflicted profile could still appear
+Connected on some surfaces.
+
+AFTER STEP 3.7:
+Google Business column now shows "Needs attention" (warning) when the shared
+binding-integrity check reports a conflict, with a tooltip explaining the
+profile is connected elsewhere. States remain customer-simple: Connected /
+Not connected / Needs attention. Provider ids never shown.
+
+CUSTOMER_STATE:
+connected / needs_attention / setup_required (Not connected).
+
+TESTS:
+GoogleProfileBindingStep37Test locations-table state tests.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations
+
+================================================================
+PAGE: Google Posts (STEP 3.7 — BINDING-RELATED CHANGES)
+================================================================
+
+PAGE:
+Google Posts
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+ORIGINAL 51135b IMPLEMENTATION:
+Location SEO Event Posts raw discovery view; no publishing.
+
+BEFORE STEP 3.7:
+assertPublishable checked connection but not binding uniqueness; an
+ambiguous/cross-tenant duplicate could pass destination resolution in some
+paths.
+
+AFTER STEP 3.7:
+assertPublishable() and resolvePrimaryDestination() refuse publication when
+the exact profile is verified for another location (any tenant), when the
+binding is unverified, or when identifiers are synthetic. No provider call
+occurs on integrity failure; the valid post payload is unchanged.
+
+PUBLISH_GUARD:
+connected required + conflict-free + verified + non-synthetic + exact
+destination; conflict yields the customer-safe "connected to another Greplio
+location" reason.
+
+TESTS:
+GoogleProfileBindingStep37Test Google Posts tests (23-28).
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+================================================================
+PAGE: Reviews / Review reply flow (STEP 3.7 — BINDING-RELATED CHANGES)
+================================================================
+
+PAGE:
+Reviews / Review reply publishing
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews
+
+ORIGINAL 51135b IMPLEMENTATION:
+Review reply publishing did not exist in 51135b.
+
+BEFORE STEP 3.7:
+BundleReviewReplyPublisher gated on forLocation() connected but ambiguity was
+not detected, so a reply could theoretically publish through a profile that
+Google Posts would reject as ambiguous.
+
+AFTER STEP 3.7:
+Review replies use the SAME shared binding-integrity rule: forLocation() now
+returns conflict (not connected) for ambiguous/cross-tenant duplicates, so
+BundleReviewReplyPublisher blocks before any provider call. Existing
+auto-safe/approval/manual gates are unchanged.
+
+TESTS:
+GoogleProfileBindingStep37Test review-reply tests (29-32).
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews
+
+================================================================
+FILES CHANGED
+================================================================
+- app/Services/Greplio/BundleSocial/GoogleBusinessBindingIntegrityService.php (new)
+- app/Services/Greplio/BundleSocial/SocialConnectionService.php
+- app/Services/Greplio/BundleSocial/LocationSocialDestinationResolver.php
+- app/Services/Greplio/BundleSocial/BundleGoogleBusinessConnectionService.php
+- app/Filament/Dashboard/Resources/Locations/Pages/ConnectGoogleForLocation.php
+- resources/views/filament/dashboard/resources/locations/pages/connect-google-for-location.blade.php
+- app/Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php
+- database/migrations/2026_08_26_000000_enforce_single_active_verified_google_binding.php (new)
+- tests/Feature/GoogleProfileBindingStep37Test.php (new)
+- tests/Feature/GooglePostsStep3Test.php (fixture channels unique per location)
+- tests/Feature/GooglePostRuntimeStep36Test.php (fixture channels unique per location)
+- tests/Feature/GoogleBusinessPostWorkflowTest.php (fixture channels unique per location)
+- tests/Feature/GoogleContentStudioPostTest.php (fixture channels unique per location)
+- tests/Feature/SocialDestinationRoutingTest.php (fixture channels unique)
+- tests/Feature/BundleGbpConnectionUxTest.php (fixture channels unique)
+- tests/Feature/BundleReviewReplyLocationScopingTest.php (fixture channels unique)
+- tests/Feature/BundleGoogleReviewImportServiceTest.php (fixture channels unique)
+- tests/Feature/LocationConnectionHealthServiceTest.php (fixture channels unique)
+- routes/web.php (step 3.7 artifact route)
+- review.txt (this file)
+
+================================================================
+TESTS
+================================================================
+GoogleProfileBindingStep37Test (29 tests / 68 assertions) covers:
+BINDING (1-6): bind A; same-tenant B blocked; cross-tenant B blocked; inactive
+historical row does not falsely block; explicit replacement deactivates prior
+binding; no arbitrary winner for existing conflict data.
+CONCURRENCY (7-10): channel lock serializes verification and the second
+attempt fails; database unique generated key prevents two active verified rows.
+CONNECT GOOGLE UI (11-22): page boots via HTTP; profile name/address/category
+shown; explicit Use this profile; confirmation required (blade wiring +
+service-only binding on confirm); cancel wiring; already-bound disabled with
+safe same-tenant label; cross-tenant generic label without identity leak;
+current profile marked Connected; change profile via service; disconnect
+preserves history; conflict banner shows Needs attention.
+GOOGLE POSTS (23-28): unique binding resolves; ambiguous fails publish with no
+provider call; unverified fails; synthetic ids fail; payload unchanged once
+valid.
+REVIEW REPLIES (29-32): unique binding passes; ambiguous and cross-tenant
+duplicates blocked with no provider call; shared gate reused.
+LOCATIONS (33-35): connected / not connected / needs attention states.
+TENANT (36-37): cross-tenant isolation + MANAGE_LOCATION_IDENTITIES permission
+enforced (403).
+
+Related gate: 292 tests green (GoogleContentStep1 first, then Google Posts /
+Connection / Review Reply / Routing / Health / Provisioning / Seamless
+onboarding / Location suites + the new Step 3.7 suite). GreplioOnboardingUxTest
+has 4 pre-existing unrelated failures (dashboard widget/provider copy and an
+undefined $component variable in that test file; untouched files) — not chased.
+
+================================================================
+REAL PROVIDER WRITES:
+NONE
+================================================================
+No Bundle media upload, no Bundle post creation, no Google publication, no
+review-reply publication. No production change. No .env change. No secrets.
+
+================================================================
