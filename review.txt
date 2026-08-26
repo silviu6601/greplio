@@ -2429,6 +2429,416 @@ INSPECTION URL:
 https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit
 
 ================================================================
+GREPLIO GOOGLE POSTS — STEP 3.5 — LIVE PUBLICATION PREFLIGHT
+================================================================
+
+TASK
+----
+Read-only / preparation phase for one controlled live publication. NO real
+Google post, NO Bundle create-post, NO media upload to Bundle, NO review-reply
+publish, NO production change. Goal: find a legitimate connected GBP, prove the
+exact destination, prepare one grounded post + image + optional CTA, validate
+the complete pipeline, then STOP for user authorization.
+
+CURRENT HEAD
+------------
+a7832c05299ed5032e54ed1b3e32a921ce11e296
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+CANDIDATES FOUND
+================================================================
+All verified Google Business destination bindings in DEV, evaluated with the
+EXACT deterministic mapping used by the real publisher
+(LocationSocialDestinationResolver -> PRIMARY SocialWorkspace -> Bundle team ->
+connected Google account -> verified LocationSocialDestination):
+
+1) Rooftop Bars NYC — tenant "Tom Toe workspace #1" (uuid 2), location id 9.
+   Workspace id 1 (PRIMARY/ACTIVE). Bundle team team_0001, channel channel_9 —
+   synthetic fake-id patterns rejected by BundleSocialIdentifiers.
+   DESTINATION VERIFIED: YES (binding) — PUBLISH GATE: FAIL (fake ids).
+
+2) Berăria Veche — same tenant, location id 10, workspace id 2, team team_0002,
+   channel channel_10 — synthetic. PUBLISH GATE: FAIL (fake ids).
+
+3) Greplio Architecture Location A — tenant "Greplio 100 Customer Architecture
+   Test" (uuid 19), location id 27, workspace id 3 (PRIMARY/ACTIVE), Bundle team
+   aeeefd0b-0c45-4fd2-a60c-1b22c1db39fc (UUID), account
+   1324e6d2-bcd7-4d96-96c8-afc2c7e3948a (UUID). Google profile: "Dental Clinic
+   Demo Postify" (accounts/113955601912219533478/locations/5052982974503891187).
+   DESTINATION VERIFIED: YES (verified_at 2026-08-16 20:48:49). PUBLISH GATE:
+   PASS technically — unsuitable profile (see STOP CONDITIONS).
+
+4) Dental Clinic Demo Postify — tenant "Tom Toe workspace #1" (uuid 2),
+   location id 30, workspace id 6 (PRIMARY/ACTIVE), Bundle team
+   284dbad3-996c-4aa0-9b78-af787de4ba19 (UUID), account
+   dda8f466-522b-4cc9-bf43-acaa48653dc5 (UUID). SAME Google profile as #3.
+   DESTINATION VERIFIED: YES (verified_at 2026-08-19 20:21:32). PUBLISH GATE:
+   PASS technically — unsuitable profile (see STOP CONDITIONS).
+
+Also present but NOT usable:
+- "Harbor & Bean Coffee Co." (123 W Lake St, Chicago, IL 60601, USA) exists as a
+  discovered Google Business Profile channel under the same connected Google
+  account, but has NO verified LocationSocialDestination binding and NO mapped
+  Greplio location. Not a deterministic candidate.
+
+No tokens, cookies, auth headers, API keys or raw sensitive payloads were
+printed anywhere.
+
+================================================================
+SELECTED CANDIDATE
+================================================================
+NONE.
+
+Both technically-verified candidates (locations 27 and 30) resolve to the SAME
+Google Business Profile "Dental Clinic Demo Postify" under the connected Google
+account of user mocanu.p.silviu@gmail.com. No candidate passes all suitability
+checks, so no post candidate is selected and no live publish should be
+performed.
+
+================================================================
+WHY SELECTED
+================================================================
+No candidate selected. Reasons:
+- "Dental Clinic Demo Postify" is explicitly a demo listing (name and domain
+  dentalpostify.com contain "Demo"), is healthcare (primary_category
+  dental_clinic), and is bound to TWO different Greplio locations in TWO
+  different tenants — ambiguous wrong-profile risk.
+- "Rooftop Bars NYC" and "Berăria Veche" are synthetic fixtures
+  (team_0001/sa_0001/channel_9 fake-id patterns) and are deterministically
+  blocked by the publisher gate.
+- "Harbor & Bean Coffee Co." is the only general-business (non-healthcare)
+  profile, but it is not verified and not bound to any Greplio location.
+
+================================================================
+AUTHORIZATION
+================================================================
+NOT ESTABLISHED FROM CURRENT STATE.
+The connected Google account belongs to user mocanu.p.silviu@gmail.com, but the
+repository/DEV state contains no evidence of explicit user authorization to
+publish to any profile for a live test. EXTERNAL USER CONFIRMATION REQUIRED
+before any live test can be considered — and the demo profile itself should not
+be used.
+
+================================================================
+DESTINATION TRACE
+================================================================
+(For the only technically verified candidates — loc 27 and loc 30 — the trace
+is identical because both point at the same profile.)
+
+GREPLIO TENANT: Tom Toe workspace #1 (uuid 2) [loc 30] or Greplio 100 Customer
+Architecture Test (uuid 19) [loc 27]
+GREPLIO LOCATION: Dental Clinic Demo Postify (id 30) / Greplio Architecture
+Location A (id 27)
+PRIMARY SOCIAL WORKSPACE: id 6 (loc 30) / id 3 (loc 27) — PRIMARY + ACTIVE
+BUNDLE TEAM: 284dbad3-996c-4aa0-9b78-af787de4ba19 (loc 30) /
+aeeefd0b-0c45-4fd2-a60c-1b22c1db39fc (loc 27)
+CONNECTED GOOGLE ACCOUNT: dda8f466-522b-4cc9-bf43-acaa48653dc5 /
+1324e6d2-bcd7-4d96-96c8-afc2c7e3948a (same user, same profile list)
+VERIFIED LOCATION SOCIAL DESTINATION: internal id 4 (loc 30) / id 3 (loc 27)
+FINAL GOOGLE PROFILE: Dental Clinic Demo Postify
+(accounts/113955601912219533478/locations/5052982974503891187)
+DESTINATION VERIFIED: YES (technically) — profile NOT suitable.
+
+WRONG-PROFILE RISK CHECK: FAIL — the same verified Google profile is bound to
+two different Greplio locations in two different tenants; publishing from
+either cannot be proven unambiguous from current state.
+
+================================================================
+PROPOSED CONTENT
+================================================================
+NONE.
+No grounded post is proposed because no legitimate/verified/suitable
+destination exists in DEV. No content was manufactured for the purpose of this
+preflight.
+
+================================================================
+CLAIM/SOURCE AUDIT
+================================================================
+N/A — no post proposed. When a legitimate candidate is configured, every claim
+must map to LocationContentIdea / LocationGrowthPlan / BusinessProfileSnapshot /
+Brand Voice / verified website or phone, with zero unsupported claims
+(services, products, hours, prices, offers, dates, events, booking, ordering,
+reservations, phone, URLs) before marking ready.
+
+================================================================
+IMAGE
+================================================================
+N/A — no post proposed. Eventual live image must be a customer-uploaded source
+photo, then an owned/approved Greplio business image, then (only if both are
+unavailable) a truthfully representative AI-generated image; never externally
+scraped event images. Must pass: file exists, preview resolves, min 250x250,
+max 5 MB, proper MIME. The DEV fixture image (dev-inspection PNG) is a
+synthetic visual sample and is NOT for live use.
+
+================================================================
+CTA
+================================================================
+NONE (no post proposed). Eventual live CTA only with a REAL verified URL (never
+example.com / example.org / .test / localhost / demo-only) and, for
+BOOK/ORDER/SIGN_UP, the matching approved capability. A perfectly valid first
+test is grounded text + owned image + NO CTA.
+
+================================================================
+PUBLISH VALIDATION
+================================================================
+Mechanism demonstrated (read-only, no publish() call):
+- assertPublishable(record 3117, synthetic Rooftop Bars fixture) => FAIL with
+  "The location social workspace is not active or does not have a Bundle team
+  id." — the deterministic gate correctly refuses synthetic identifiers.
+- forLocation() returns connected=true for loc 27 and loc 30 (real UUID ids).
+
+RESULT: code-side publish gate functions as designed. There is NO legitimate
+candidate, so a real publish must NOT proceed. No bypass created.
+
+================================================================
+BUNDLE MEDIA DRY RUN
+================================================================
+Exact sanitized request SHAPE from the actual implementation
+(BundleSocialPostClient::uploadMedia). NOT SENT.
+HTTP method: POST
+Endpoint: {services.bundle_social.base_url}/api/v1/upload
+Headers: Accept: application/json; x-api-key: <configured key, never printed>
+Form fields: file (multipart, local image bytes, filename, Content-Type from
+mime JPEG/PNG/WebP); teamId = Bundle team id (string)
+Expected response field: id (upload id, e.g. "upload_...")
+Stored in: location_seo_suggestions.bundle_upload_id (never exposed to the
+customer UI).
+Alternative for Greplio-hosted URLs only: POST /api/v1/upload/from-url
+{url, teamId}.
+Matches the currently documented Bundle contract and the tests: YES.
+
+================================================================
+BUNDLE POST DRY RUN
+================================================================
+Exact sanitized payload SHAPE from the actual implementation
+(BundleGooglePostPublisher::buildPayload). NOT SENT.
+HTTP method: POST
+Endpoint: {services.bundle_social.base_url}/api/v1/post
+Payload:
+  teamId: <bundle team id>
+  title: <internal post title> (top-level title)
+  postDate: UTC ISO-8601 (immediate publish = now UTC; schedule = future UTC)
+  status: SCHEDULED (immediate = SCHEDULED + now per official contract;
+          DRAFT only for explicit drafts)
+  socialAccountTypes: ["GOOGLE_BUSINESS"]
+  data:
+    GOOGLE_BUSINESS:
+      text: <post text, <=1500 chars>
+      uploadIds: [<uploadId from media dry run>]
+      topicType: STANDARD | EVENT | OFFER (ALERT not exposed)
+      languageCode: <e.g. en / ro>
+      callToActionType / callToActionUrl: only when grounded
+      eventTitle / eventStartDate / eventEndDate (EVENT)
+      offerCouponCode / offerRedeemOnlineUrl / offerTermsConditions (OFFER)
+Destination/account scoping: deterministic mapping Location -> PRIMARY
+SocialWorkspace -> Bundle team -> connected Google account -> verified
+LocationSocialDestination (selected channel). No fuzzy/name-only mapping.
+Matches the currently documented Bundle contract and the tests: YES.
+
+================================================================
+CONTRACT SOURCE
+================================================================
+CONTRACT SOURCE: FRESH EXTERNAL VERIFICATION + repository-captured
+authoritative documentation/tests.
+- Freshly accessed https://info.bundle.social/api-reference/platform-parameters
+  confirms data.GOOGLE_BUSINESS fields: text, uploadIds[], topicType
+  (STANDARD | EVENT | OFFER | ALERT), languageCode, callToActionType
+  (BOOK | ORDER | SHOP | LEARN_MORE | SIGN_UP | CALL), callToActionUrl,
+  eventTitle/eventStartDate/eventEndDate, offerCouponCode/
+  offerRedeemOnlineUrl/offerTermsConditions; media uploaded first then ids
+  placed in uploadIds; images JPG/PNG/WEBP/GIF; posts move PROCESSING -> POSTED
+  and are checked via posts:get.
+- Repository-captured references: Building a Social Media Scheduler (status
+  lifecycle, timezone semantics), Create upload from URL, CLI reference
+  (publish-now = status SCHEDULED + postDate now UTC), OpenAPI spec
+  (POST /api/v1/upload, /upload/from-url, /post, post status enum), existing
+  Bundle contract tests.
+RESULT: PASS — the current implementation matches the authoritative contract.
+No implementation change made.
+
+================================================================
+RECONCILIATION
+================================================================
+Actual current path (BundleGooglePostPublisher::reconcile):
+- Bundle accepted (createPost response id) -> Greplio submitted/scheduled;
+  provider_post_id persisted.
+- getPost POSTED / PUBLISHED / ACTIVE / CONFIRMED -> published (published_at +
+  provider_confirmed_at).
+- PROCESSING / RETRYING / REVIEW -> publishing.
+- SCHEDULED with future date -> scheduled; SCHEDULED without future date ->
+  publishing.
+- ERROR / REJECTED / FAILED -> rejected -> needs_attention (customer-safe).
+- DRAFT / PENDING / WAITING -> waiting_for_google; unknown -> needs_attention.
+- reconcile_attempts increment per attempt; max 48; next_reconcile_at backoff
+  5 minutes; future-scheduled posts parked (no attempts burned, no provider
+  call) until scheduled_for.
+RESULT: PASS (no external write performed).
+
+================================================================
+QUEUE/SCHEDULER
+================================================================
+QUEUE WORKER: RUNNING — Laravel Horizon supervisor with horizon:work processes
+for queues default, crawling, content-planning, content-generation, publishing.
+SCHEDULER: RUNNING — `php artisan schedule:work` processes active.
+RECONCILIATION COMMAND: php artisan greplio:reconcile-google-posts
+RECONCILIATION CADENCE: every 5 minutes (withoutOverlapping) in
+routes/console.php.
+No services were restarted; read-only observation.
+
+================================================================
+EXACT POST URL
+================================================================
+NO NEW DEV POST RECORD WAS CREATED (no legitimate candidate exists; creating
+one would imply a candidate).
+The existing safe synthetic visual record remains:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit
+(state Ready, synthetic Rooftop Bars fixture — explicitly NOT for live
+publishing; its publish gate fails deterministically).
+
+================================================================
+REAL WRITE:
+NONE
+USER APPROVAL:
+REQUIRED
+================================================================
+
+================================================================
+PAGE: Google Posts (STEP 3.5 — LIVE-TEST READINESS PREFLIGHT)
+================================================================
+
+PAGE:
+Google Posts
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+CUSTOMER PURPOSE:
+One workspace to draft, review, and publish Google Business Profile posts with
+AI text, AI or uploaded images, CTA, and scheduling. Greplio never publishes
+automatically; a human confirms every external write.
+
+ORIGINAL 51135b IMPLEMENTATION:
+Location SEO Event Posts — customer view over raw LocationSeoEventOpportunity
+discovery rows with event_post_draft suggestion copy and fit statuses. No
+image selection, no publish path, no Google write.
+
+CURRENT IMPLEMENTATION:
+GooglePostResource over all post-type LocationSeoSuggestion records with
+image thumbnails, source labels, customer statuses, filters/tabs, "+ Create
+Google post", and a full-width one-column composer (AI text, AI image, upload,
+preview, CTA, event/offer fields, save draft, schedule, publish with explicit
+confirmation). Backend: BundleGooglePostPublisher + LocationSocialDestination-
+Resolver + BundleSocialPostClient; deterministic verified-destination mapping;
+automatic reconciliation every 5 minutes.
+
+VISIBLE LAYOUT:
+Full-width one-column flow: Location & source (full-width Location select,
+"Based on ..." text beneath) -> Post (Post type + Language row, large
+full-width textarea, Generate with AI / Regenerate / Improve) -> conditional
+Event/Offer details -> Photo (centered capped preview, Upload photo, Generate
+with AI, Choose source photo, Replace/Remove) -> Call to action (optional,
+human labels + URL) -> Advanced (collapsed: Internal title, Image alt text) ->
+Preview (full-width section, centered max-w-2xl post card, live with form
+state) -> one final action row: Save draft / Save changes, Schedule, Publish
+to Google, Cancel. List: one primary state-aware action + "More" menu; no
+direct list publish.
+
+CREATE FLOW:
+"+ Create Google post" -> composer with source pickers (Your idea /
+Greplio suggestion / source photo when available); default post type Update;
+language derived from location/business; save as draft or publish/schedule
+after confirmation.
+
+SOURCE FLOW:
+LocationContentIdea / LocationSeoSuggestion post-type rows feed the composer;
+source context appears as "Based on ..." text; source photos can be selected;
+provenance ids are never exposed to the customer.
+
+SUGGESTION FLOW:
+Greplio suggestions produce reviewable drafts ("Based on Greplio suggestion —
+..."); ready posts move to Ready state; no auto publish.
+
+AI TEXT:
+GooglePostTextGenerator (grounded in approved context: ideas, growth plan/
+business facts, profile snapshot, brand voice, verified website/phone);
+fact vs transactional-claim guard; human CTA only when grounded (manual
+customer CTA allowed with customer-owned URL).
+
+AI IMAGE:
+GooglePostImageGenerator (durable storage, dimension-validated, reviewed
+before publish); regenerable; same preview as uploaded images.
+
+UPLOAD IMAGE:
+Spatie Media Library single-file post_image collection; JPEG/PNG/WebP,
+max 5 MB, min 250x250; replace/remove with confirmation; no storage URL or
+provider metadata shown.
+
+CTA:
+Optional; human labels (Learn more / Book / Order / Shop / Sign up / Call) +
+URL; backend enum mapping unchanged; AI CTA only with grounded capability/URL.
+
+SCHEDULE:
+Future date/time with location timezone in a confirmation modal; "Schedule for
+<local time>"; only calls Bundle after customer confirms; future-scheduled
+posts parked by reconciliation until scheduled_for.
+
+PUBLISH:
+"Publish to Google" opens an explicit confirmation modal (location, image
+thumbnail, exact copy, CTA, "This will publish this post to the connected
+Google Business Profile for <Location>."); nothing is sent before
+confirmation; post becomes Publishing; only provider POSTED becomes Published.
+
+DESTINATION MAPPING:
+Greplio Location -> PRIMARY SocialWorkspace -> Bundle team -> connected Google
+account -> verified LocationSocialDestination (exact channel). Synthetic/fake
+ids rejected; no fuzzy or name-only matching; wrong-profile ambiguity blocks
+publish.
+
+RECONCILIATION:
+greplio:reconcile-google-posts every 5 minutes (withoutOverlapping): POSTED ->
+published; PROCESSING/REVIEW -> publishing; ERROR -> needs_attention; max 48
+attempts, backoff, provider_post_id persisted; future schedules not burned.
+
+CURRENT LIVE-TEST READINESS:
+NOT READY — requires user confirmation and a legitimate connected profile.
+No suitable verified destination in DEV today: the only technically verified
+profile is the demo "Dental Clinic Demo Postify" (healthcare, demo name,
+bound to two locations/tenants — wrong-profile risk FAIL). Rooftop Bars NYC /
+Berăria Veche are synthetic fixtures blocked by the gate. Harbor & Bean Coffee
+Co. is the only general-business profile but is unverified/unbound. Record
+3117 is a synthetic visual fixture only (publish gate fails deterministically).
+
+REAL WRITE STATUS:
+NONE performed in this preflight. No real Google write, no Bundle create-post,
+no media upload, no review-reply publish.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/GooglePosts/* (Resource, CreateGooglePost,
+EditGooglePost), app/Services/Greplio/BundleGooglePostPublisher.php,
+app/Services/Greplio/BundleSocialPostClient.php,
+app/Services/Greplio/LocationSocialDestinationResolver.php,
+app/Services/Greplio/BundleGoogleBusinessConnectionService.php,
+app/Services/Greplio/GooglePostTextGenerator.php,
+app/Services/Greplio/GooglePostImageGenerator.php,
+app/Console/Commands/GreplioReconcileGooglePostsCommand.php,
+routes/console.php, routes/web.php.
+
+TESTS:
+No code behavior changed in this preflight, so no new tests were added. Prior
+related gate: 208 tests green covering destination resolution, publish
+validation, media/post payload shape, reconciliation, tenant isolation, and
+duplicate submission prevention (all provider calls mocked).
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3117/edit
+
+================================================================
+
+================================================================
 GREPLIO GOOGLE POSTS — STEP 3.4 — FINAL VISUAL / GROUNDING QA
 ================================================================
 
