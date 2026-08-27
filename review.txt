@@ -4659,3 +4659,240 @@ STOP CONDITIONS TRIGGERED
 Live publication must NOT proceed. No bypasses created.
 
 ================================================================
+
+================================================================
+GOOGLE POSTS STEP 3.9 — FIRST REAL LIVE PUBLICATION VERIFIED
+================================================================
+
+TASK
+----
+Verify the existing successful first real Google Business Profile post on
+Dental Clinic Demo Postify (visible under "From the owner" in Google,
+Romanian copy, generated clinic image, ~5 minutes to visibility). No new
+provider write: no create-post, no media upload, no review-reply publish.
+No redesign.
+
+HEAD BEFORE
+-----------
+9b81d3c3591d7b84df4a2ef777e493d69de39816
+
+HEAD AFTER
+----------
+adebec71 (Step 3.9 artifact route); docs/handoff commit follows
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+FIRST REAL PUBLICATION
+================================================================
+GOOGLE BUSINESS PROFILE: Dental Clinic Demo Postify
+GREPLIO POST ID: 3114 (LocationSeoSuggestion)
+TENANT: Tom Toe workspace #1 (id 2)
+LOCATION: Dental Clinic Demo Postify (id 30)
+SOURCE: Google Posts composer; suggestion 2571 (seasonal_content, "Create a
+practical August update for Iași") via the scheduled Location SEO Suggestions
+pipeline (opportunity id 942); text OpenAI (metadata ai_model gpt-5.6-terra,
+language ro), image OpenAI gpt-image-1 (log 10:00:30, 1024x1024, HTTP 200).
+POST TYPE: update
+LANGUAGE: ro
+FINAL TEXT:
+"În luna august, Dental Clinic Demo Postify rămâne o resursă locală pentru
+persoanele care caută informații despre îngrijirea dentară în Iași. Pentru
+întrebări despre consultații, servicii disponibile sau planificarea unei
+vizite, vă invităm să ne contactați direct."
+IMAGE SOURCE TYPE: AI-generated (gpt-image-1)
+CTA: NONE
+
+PUBLISH STATUS: published
+PUBLISH ATTEMPTED AT: 2026-08-27 10:00:51
+PROVIDER CONFIRMED AT: 2026-08-27 10:10:02
+PUBLISHED AT: 2026-08-27 10:10:02
+SCHEDULED FOR: none (immediate publish)
+
+================================================================
+PROVIDER ID / MEDIA / DUPLICATES
+================================================================
+PROVIDER_POST_ID: 2bf05481-fd85-43a3-b4c3-dad13579f4a4 (stored)
+BUNDLE_UPLOAD_ID: c11a19fa-a639-4b1d-9d22-6cfc629e4c3d (stored)
+IMAGE SOURCE: AI-generated | UPLOAD MODE: multipart
+MIME: image/png | DIMENSIONS: 1024 x 1024 | SIZE: 1,712,087 bytes
+BUNDLE MEDIA RESULT: SUCCESS (HTTP 200, 10:00:51)
+UPLOAD ID STORED: YES
+DUPLICATE_SUBMISSION: NO — exactly one POST /api/v1/post for this record
+(local context), exactly one provider_post_id, no retry created a second
+post, only one published record (3114). Record 2571 is the source suggestion
+(seasonal_content, suggested, no publish fields), not a publication record.
+
+================================================================
+DESTINATION TRACE
+================================================================
+Tenant Tom Toe workspace #1 (id 2)
+-> Location Dental Clinic Demo Postify (id 30)
+-> PRIMARY SocialWorkspace id 6 (primary/active)
+-> Bundle team 284dbad3-996c-4aa0-9b78-af787de4ba19
+-> connected Google account dda8f466-522b-4cc9-bf43-acaa48653dc5
+-> verified LocationSocialDestination id 4
+-> Google Business Profile Dental Clinic Demo Postify
+   (accounts/113955601912219533478/locations/5052982974503891187)
+DESTINATION_INTEGRITY: PASS
+WRONG_PROFILE: NO
+
+================================================================
+BINDING INTEGRITY
+================================================================
+ACTIVE VERIFIED BINDINGS FOR THIS EXACT GBP: 1
+- Binding id 4 (loc 30, tenant 2): verified, verified_at 2026-08-27 09:16:42,
+  verified_binding_key GOOGLE_BUSINESS:accounts/113955601912219533478/
+  locations/5052982974503891187.
+- Historical row id 3 (loc 27, tenant 19): needs_review (binding_conflict),
+  inactive, does not block.
+- forLocation(30): connected=YES conflict=NO; forLocation(27): connected=NO
+  conflict=YES (customer-safe message).
+Step 3.7 unique verified_binding_key invariant holds.
+
+================================================================
+RECONCILIATION TRACE (observed values)
+================================================================
+1. 10:00:28 scheduler reconcile run (no provider id yet).
+2. 10:00:30 OpenAI image generation success (gpt-image-1, HTTP 200).
+3. 10:00:51 Bundle media upload success (multipart, HTTP 200).
+4. 10:00:51 Bundle create-post success (POST /api/v1/post, HTTP 200) ->
+   provider_post_id stored; status submitted; next_reconcile_at 10:05:51.
+5. 10:10:02 first reconciliation GET /api/v1/post/2bf05481-... (HTTP 200)
+   -> provider status mapped to published; published_at =
+   provider_confirmed_at = 10:10:02.
+6. 10:10:35 scheduler reconcile run; terminal, no further work.
+CREATE-POST RESPONSE STATE: success (id returned)
+FIRST RECONCILIATION RESULT: provider confirmed -> published
+FINAL PROVIDER STATE: POSTED/PUBLISHED family (mapped to published)
+RECONCILIATION ATTEMPTS: 1
+TIME TO CONFIRMATION: ~9 minutes 11 seconds (10:00:51 -> 10:10:02)
+
+================================================================
+CUSTOMER-VISIBLE GOOGLE CONFIRMATION
+================================================================
+VISIBLE ON GOOGLE: YES
+SURFACE: Google Business Profile -> "From the owner"
+BUSINESS: Dental Clinic Demo Postify
+IMAGE: visible
+POST TEXT: visible
+APPROXIMATE TIME TO VISIBILITY: ~5 minutes per user screenshot
+Human external confirmation recorded separately from provider API
+confirmation (10:10:02).
+
+================================================================
+OTHER APPLICATION SHARING
+================================================================
+EXTERNAL APPLICATION MAY ALSO USE GBP: YES (user-reported — the same GBP is
+also connected through Bundle.social to another application/website)
+GREPLIO INTERNAL DUPLICATE BINDING: NO (exactly 1 active verified Greplio
+binding)
+RISK NOTE: two independent applications may both publish to the same GBP;
+customers should avoid overlapping automation schedules. Greplio does not
+inspect or modify the other application.
+
+================================================================
+NO NEW PROVIDER WRITE DURING STEP 3.9
+================================================================
+REAL GOOGLE WRITE ALREADY PERFORMED: YES — the existing first controlled
+live test (2026-08-27 10:00:51 create; confirmed published 10:10:02)
+ADDITIONAL GOOGLE WRITE THIS TASK: NO
+
+================================================================
+PAGE: Google Posts
+================================================================
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+ORIGINAL 51135b IMPLEMENTATION:
+Location SEO Event Posts raw discovery view; no publishing, no image
+selection, no provider write path.
+
+BEFORE FIRST LIVE TEST:
+Full composer + publish pipeline + binding integrity (Steps 3.1-3.7) and
+runtime fixes (Step 3.6); final preflight (Step 3.8) confirmed no legitimate
+candidate and stopped publication.
+
+NOW:
+The first real Google Business Profile post was created, submitted, and
+confirmed published end-to-end through the exact runtime path.
+
+FIRST REAL PUBLICATION:
+Post 3114, Dental Clinic Demo Postify (loc 30), type update, language ro,
+AI-generated 1024x1024 PNG, no CTA. Bundle create-post 2026-08-27 10:00:51;
+provider-confirmed published 10:10:02; visible in Google "From the owner"
+~5 minutes after publication per the user.
+
+CUSTOMER STATUS:
+Published (publish_status published; published_at + provider_confirmed_at
+2026-08-27 10:10:02).
+
+MEDIA:
+AI-generated image, multipart upload to Bundle (HTTP 200), upload id stored,
+1.7 MB PNG 1024x1024; Step 3.6 local multipart fix proven live.
+
+DESTINATION:
+Tenant 2 -> loc 30 -> PRIMARY SocialWorkspace 6 -> Bundle team
+284dbad3-996c-4aa0-9b78-af787de4ba19 -> Google account
+dda8f466-522b-4cc9-bf43-acaa48653dc5 -> verified LocationSocialDestination 4
+-> Dental Clinic Demo Postify profile. DESTINATION_INTEGRITY: PASS.
+
+RECONCILIATION:
+1 reconcile attempt; GET /api/v1/post 200 at 10:10:02 mapped provider state
+to published; ~9m11s submission-to-confirmation; scheduler every 5 minutes;
+no manual forcing.
+
+EXTERNAL GOOGLE VERIFICATION:
+YES — user-visible card under "From the owner" with image and Romanian copy,
+~5 minutes to visibility.
+
+WHAT ORIGINAL FUNCTIONALITY WAS REUSED:
+LocationSocialDestinationResolver, BundleGoogleBusinessConnectionService,
+BundleSocialPostClient, GoogleBusinessBindingIntegrityService,
+BundleGooglePostPublisher, Location SEO Suggestions pipeline, existing
+Filament Google Posts resource.
+
+MAIN FILES:
+app/Services/Greplio/BundleGooglePostPublisher.php,
+app/Services/Greplio/BundleSocial/BundleSocialPostClient.php,
+app/Services/Greplio/GooglePostTextGenerator.php,
+app/Services/Greplio/GooglePostImageGenerator.php,
+app/Services/Greplio/BundleSocial/GoogleBusinessBindingIntegrityService.php,
+app/Filament/Dashboard/Resources/GooglePosts/GooglePostResource.php,
+routes/console.php.
+
+TESTS:
+GoogleProfileBindingStep37Test + GooglePostRuntimeStep36Test +
+GoogleBusinessPostWorkflowTest = 61 tests / 203 assertions PASS. No new
+production code added.
+
+EXACT INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3114/edit
+
+================================================================
+FILES CHANGED (STEP 3.9)
+================================================================
+- routes/web.php (safe review artifact route for first-live-success)
+- storage/app/greplio/review/google-post-first-live-success-latest.txt (new)
+- review.txt (this file)
+
+================================================================
+TESTS (STEP 3.9)
+================================================================
+Focused suites: GoogleProfileBindingStep37Test + GooglePostRuntimeStep36Test
++ GoogleBusinessPostWorkflowTest = 61 tests / 203 assertions PASS. No code
+changes were necessary; the record reached Published through the real
+reconciliation path without manual forcing.
+
+================================================================
+REAL PROVIDER WRITES (STEP 3.9):
+NONE
+================================================================
+The only real Google write is the previously performed first controlled
+live test (2026-08-27 10:00:51 -> published 10:10:02). This task performed
+no provider writes and no live OpenAI calls.
+
+================================================================
