@@ -330,6 +330,22 @@ Route::get('/review/google-post-first-live-success-latest.txt', function () {
     ]);
 });
 
+Route::get('/review/content-vs-profile-health-latest.txt', function () {
+    $path = storage_path('app/greplio/review/content-vs-profile-health-latest.txt');
+    if (! file_exists($path)) {
+        return response('No content vs profile health artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
 Route::get('/review/suggestions-step4-latest.txt', function () {
     $path = storage_path('app/greplio/review/suggestions-step4-latest.txt');
     if (! file_exists($path)) {
