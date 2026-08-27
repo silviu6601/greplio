@@ -5661,3 +5661,135 @@ the two pages, close Content/Profile Health and move to Reviews & A.I.
 Replies.
 
 ================================================================
+
+================================================================
+REVIEWS & A.I. REPLIES — CUSTOMER WORKFLOW PHASE 1
+================================================================
+
+TASK
+----
+Make Reviews & A.I. Replies a clear operational page for a business owner or
+multi-location reputation manager: new review -> understand -> attention ->
+safe AI reply -> edit/approve -> publish -> know what remains unanswered.
+Develop from the original 51135b implementation; no radical redesign, no
+real review-reply write.
+
+HEAD BEFORE
+-----------
+01773d3f185c89f96ecf6e0f379a50972552877a
+
+HEAD AFTER
+----------
+6180518b (Phase 1 implementation) -> d5365d75 (artifact route); docs/handoff
+commit follows
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+PAGE: Reviews & A.I. Replies
+================================================================
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews
+CUSTOMER PURPOSE: Review imported Google reviews and act on them with safe
+AI-suggested replies; publish only after human review.
+ORIGINAL 51135b IMPLEMENTATION: Full review + AI reply workflow with risk,
+reportability, drafts, approvals, Bundle publishing, DataForSEO import.
+Known weaknesses: technical columns, separate sub-resources, no work-first
+default, risk signal buried, no single primary action.
+BEFORE THIS TASK: Rich resource with slide-over review/edit, publish +
+connect actions, bulk analyze/generate, hidden risk/reportable columns,
+tenant/location scoping, Step 3.7 publish guard. Default view showed all
+212 reviews.
+PROBLEMS FOUND: (1) default view showed already-replied and old reviews;
+(2) no obvious primary action per row (hidden row-click + 7-action More
+menu); (3) no per-row Generate reply; (4) risk/reportability signals only in
+hidden columns with no handoff; (5) ambiguous "Ready" label.
+IMPLEMENTED NOW: work-first default view ("Needs action" / "All reviews"),
+one primary action per state (Generate reply / Review reply / Review issue /
+View reply / View), per-row safe AI draft generation with customer-safe
+failure, risk + reportable handoff actions, "Ready to publish" label, eager
+loaded latestOpenRiskAlert.
+VISIBLE LAYOUT: full-width table; Location | Rating | Review | Suggested
+Reply | Reply Status | Received; one primary button per row + More menu;
+"View" filter defaulting to Needs action.
+DEFAULT VIEW: actionable only (needs reply + ready to publish + blocked);
+DEV count 212 -> 94. "All reviews" restores the full inbox.
+FILTERS: View (Needs action/All), Location, Rating, Answered, Risky,
+Sentiment, Reply Status, Low-rating reportability.
+COLUMNS: Location, Rating, Review, Suggested Reply, Reply Status, Received
+(risk/reportable diagnostics remain toggleable hidden).
+CUSTOMER STATES: Needs reply / Ready to publish / Blocked / Published /
+Not needed (mapped from internal draft/publish/provider fields via
+ReviewResource::customerState()).
+PRIMARY ACTIONS: Needs reply -> Generate reply; Ready -> Review reply;
+Blocked -> Review issue; Published -> View reply; Not needed -> View.
+AI REPLY FLOW: grounded draft (review + rating + brand voice + business
+facts), human review/edit in slide-over, explicit publish; never
+auto-published.
+RISK INTEGRATION: blocked reviews hand off to Risk Alerts; "Review risk
+alert" More action when an open alert exists.
+REPORTABLE REVIEW INTEGRATION: "Open reportability review" More action when
+reportability status is likely/possibly/needs human review; dedicated page
+preserved.
+PUBLISH FLOW: unchanged BundleReviewReplyPublisher; submitted != confirmed;
+verification before local "published" state.
+DESTINATION SAFETY: shared forLocation binding-integrity (Step 3.7) + exact
+ReviewProviderMapping; duplicate prevention + owner-reply detection.
+DATA SOURCE: Review + ReviewReplyDraft + ReviewAnalysisResult +
+ReviewRiskAlert + ReviewReportabilityAnalysis + ReviewProviderMapping.
+REUSED ORIGINAL FUNCTIONALITY: table/filters/actions, slide-over editing,
+publish gating, risk/reportability, import.
+NEW IMPLEMENTATION: view filter, primary-action actions (generateReply,
+reviewIssue), risk/reportable handoff actions, latestOpenRiskAlert
+relationship, customerState mapping, "Ready to publish" label.
+MAIN FILES: app/Filament/Dashboard/Resources/Reviews/ReviewResource.php,
+app/Models/Review.php.
+TESTS: ReviewsAiRepliesPhase1Test (15 tests / 57 assertions) + updated
+default-view/scoping tests.
+INSPECTION URL: same as URL.
+
+================================================================
+DEV DATA (tenant 2)
+================================================================
+TOTAL 212 | UNANSWERED 91 | WITH OWNER REPLY 121 | WITH DRAFT 188 |
+RISKY 64 | 1* 47 / 2* 12 / 3* 16 / 4* 23 / 5* 114 | 7d 15 / 30d 73 |
+DEFAULT ACTIONABLE ROW COUNT 94.
+
+================================================================
+FILES CHANGED (PHASE 1)
+================================================================
+- app/Filament/Dashboard/Resources/Reviews/ReviewResource.php
+- app/Models/Review.php
+- tests/Feature/ReviewsAiRepliesPhase1Test.php (new)
+- tests/Feature/FilamentReviewUiFoundationTest.php
+- tests/Feature/BundleReviewReplyLocationScopingTest.php
+- routes/web.php (artifact route)
+- storage/app/greplio/review/reviews-ai-replies-phase1-latest.txt (new)
+- review.txt (this file)
+
+================================================================
+TESTS (PHASE 1)
+================================================================
+ReviewsAiRepliesPhase1Test 15 tests / 57 assertions PASS. Related review
+gate 205 passed / 1110 assertions; remaining failures are pre-existing at
+HEAD (FilamentReviewUiFoundationTest source/namespace assertions and
+ManualReviewReplyWorkflowTest DataForSEO credentials env) — none caused by
+this task.
+
+================================================================
+REAL PROVIDER WRITES (PHASE 1):
+NONE
+================================================================
+No review reply published, no Bundle write, no Google write; tests use
+mocked providers only. One controlled live review-reply test is deferred
+until the customer UI is visually approved.
+
+================================================================
+NEXT
+================================================================
+Visually inspect the Reviews & A.I. Replies customer workflow. If it is
+clear and safe, prepare one controlled live review-reply test on a
+legitimate Google review with explicit user approval.
+
+================================================================
