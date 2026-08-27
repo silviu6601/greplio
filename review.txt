@@ -4374,3 +4374,288 @@ publication, no review-reply publication. No production change. No .env
 change. No secrets.
 
 ================================================================
+
+================================================================
+GOOGLE POSTS STEP 3.8 — FINAL LIVE PREFLIGHT
+================================================================
+
+TASK
+----
+Inspect the CURRENT exact Google profile bindings, verify whether the user
+has explicitly connected one legitimate profile through the Connect Google
+customer flow, prepare ONE real grounded post candidate if and only if a
+safe candidate exists, validate the complete runtime path, and STOP before
+publication. No real Google post and no Bundle create-post/media write in
+this task.
+
+HEAD BEFORE
+-----------
+d2b35296f1501400cc2f389c95a6755410418eac
+(Expected per task sheet: eb9dac686b2e914e469b0f46f4b8b01579f370f3 — the
+branch had already advanced with unrelated Step 4 curated-Suggestions work;
+no reset performed, HEAD_AHEAD noted.)
+
+HEAD AFTER
+----------
+1e42ebfc (Step 3.8 artifact route); docs/handoff commit follows
+
+BRANCH
+------
+greplio/original-product-evolution
+
+ORIGINAL PRODUCT BASELINE
+-------------------------
+51135bfcbc08bee1217cbd8e4b2b9e5bee4480d9 (immutable capability reference,
+confirmed ancestor of HEAD).
+
+================================================================
+CURRENT PROFILE STATE (re-read from DEV, 2026-08-27)
+================================================================
+Verified with the real runtime services (BundleGoogleBusinessConnectionService
+::forLocation, GoogleBusinessBindingIntegrityService, LocationSocialDestination
+Resolver, BundleSocialIdentifiers). No tokens/keys/cookies/auth headers.
+
+1. Rooftop Bars NYC — tenant 2, loc 9
+   CONNECTION STATE: Not connected (synthetic)
+   PROFILE: Rooftop Bars NYC — 1150 Broadway Entrance, New York, NY 10001, USA
+   BINDING: verified (2026-08-16) — VERIFIED YES — CONFLICT NO
+   PUBLISHABLE: NO — team_0001/sa_0001/channel_9 synthetic.
+2. Berăria Veche — tenant 2, loc 10
+   CONNECTION STATE: Not connected (synthetic)
+   PROFILE: Berăria Veche — Strada Sărărie 212, 700452 Iași, Romania
+   BINDING: verified (2026-08-16) — VERIFIED YES — CONFLICT NO
+   PUBLISHABLE: NO — team_0002/sa_0002/channel_10 synthetic.
+3. Greplio Architecture Location A — tenant 19, loc 27
+   CONNECTION STATE: Needs attention (conflict)
+   PROFILE: Dental Clinic Demo Postify — neculau nr 2, iasi 700522, RO
+   BINDING: needs_review + binding_conflict (duplicate_verified_bindings)
+   VERIFIED NO — CONFLICT YES — PUBLISHABLE NO.
+4. Dental Clinic Demo Postify — tenant 2, loc 30
+   CONNECTION STATE: Needs attention (conflict)
+   PROFILE: Dental Clinic Demo Postify — neculau nr 2, iasi 700522, RO
+   BINDING: needs_review + binding_conflict — VERIFIED NO — CONFLICT YES
+   PUBLISHABLE NO (same exact channel also conflict-marked for loc 27).
+5. Harbor & Bean Coffee Co.
+   DISCOVERED: YES (dest ids 3 and 5 under the two real connected Google
+   accounts) — BOUND: NO — VERIFIED: NO — CONNECTED GREPLIO LOCATION: none
+   — PUBLISHABLE: NO. Still unbound; that is correct.
+6. La Umbreluțe (11), RoofTop at Exchange Place (12), Greplio Architecture
+   Location B (28): Not connected — no Google provider state.
+
+LEGITIMATE_BOUND_PROFILE:
+NONE
+
+No legitimate profile was explicitly bound through the Connect Google
+customer flow since Step 3.7. The only real channel (Dental Clinic Demo
+Postify) has 0 active verified bindings; verified rows are synthetic
+fixtures; Harbor & Bean remains discovered-only.
+
+NEXT CUSTOMER ACTION:
+Open Connect Google for the correct Greplio Location and explicitly choose
+the correct owned Google Business Profile. Do not bind on behalf of the
+customer.
+
+================================================================
+DESTINATION TRACE
+================================================================
+FAIL — no legitimate candidate.
+loc 9/10 resolver technically resolves but synthetic team ids are rejected
+by the publish gate before any write; loc 27/30 fail resolution (conflict);
+Harbor & Bean unbound.
+
+DESTINATION_INTEGRITY: FAIL
+WRONG_PROFILE_RISK: FAIL
+
+================================================================
+BINDING VALIDATION
+================================================================
+PASS — GoogleBusinessBindingIntegrityService fail-closed behavior verified:
+loc 27/30 conflict detected (connected=false + conflict=true, no winner);
+loc 9/10 synthetic ids rejected by forLocation(); verified_binding_key
+unique guard holds (0 active verified rows for the Dental Clinic channel).
+
+BINDING_VALIDATION: PASS
+
+================================================================
+PROPOSED POST / CLAIMS / IMAGE / CTA
+================================================================
+PROPOSED POST: NONE (stop condition — no legitimate bound profile).
+CLAIM/SOURCE MAP: N/A (zero unsupported claims policy preserved).
+GROUNDING: PASS (mechanism verified; no candidate).
+IMAGE: N/A (canonical local multipart path verified read-only with stored
+fixture: PNG 640x400, 8,678 bytes, exists, resolves).
+CTA: NONE.
+
+================================================================
+PUBLISH VALIDATION
+================================================================
+PASS (mechanism; no candidate):
+- assertPublishable(post 3114) FAIL "requires an image" (also conflict).
+- assertPublishable(post 3117) FAIL "Bundle team id" (synthetic).
+- publish() asserts before resolver/provider; no bypass.
+
+PUBLISH_VALIDATION: PASS
+MEDIA_LOCAL_RESOLUTION: PASS
+
+================================================================
+BUNDLE MEDIA DRY RUN
+================================================================
+PASS (shape verified, NOT SENT):
+POST {services.bundle_social.base_url}/api/v1/upload — multipart field "file",
+filename/content-type/size from the local image, teamId of the candidate's
+PRIMARY workspace, expected response id stored in
+location_seo_suggestions.bundle_upload_id. Local multipart is the canonical
+path for customer uploads / AI images / stored paths / /storage/ URLs.
+
+BUNDLE_MEDIA_DRY_RUN: PASS
+
+================================================================
+BUNDLE POST DRY RUN
+================================================================
+PASS (shape verified, NOT SENT):
+POST {services.bundle_social.base_url}/api/v1/post — teamId, title, postDate
+(UTC ISO-8601), status SCHEDULED, socialAccountTypes ["GOOGLE_BUSINESS"],
+data.GOOGLE_BUSINESS {text <=1500, uploadIds placeholder, topicType
+STANDARD/EVENT/OFFER, languageCode, CTA only when verified}.
+
+BUNDLE_POST_DRY_RUN: PASS
+
+================================================================
+RECONCILIATION
+================================================================
+PASS — greplio:reconcile-google-posts scheduled everyFiveMinutes()
+withoutOverlapping (routes/console.php), scheduler running, Horizon running
+incl. publishing queue, provider id storage columns ready (provider_post_id,
+bundle_upload_id, bundle_media_url), mapping POSTED->Published,
+PROCESSING->Publishing, ERROR/REJECTED->Needs attention. No code change.
+
+RECONCILIATION_READY: YES
+
+================================================================
+STEP 3.6 RUNTIME HEALTH
+================================================================
+PASS — no regression detected; no live OpenAI call repeated. Text/image
+payload fixes unchanged since 148c795b; config chain present; customer-safe
+errors; local multipart resolution; stale bundle_upload_id invalidation
+covered by tests. New log entries since Step 3.6 are from test runs only.
+
+================================================================
+PAGE: Connect Google
+================================================================
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations/30/connect-google
+
+ORIGINAL 51135b:
+Bundle OAuth/connection UI with destination selection; no binding-integrity
+enforcement, no explicit confirmation flow, provider internals visible.
+
+BEFORE STEP 3.8:
+Step 3.7 binding-integrity model live: profile picker with name/address/
+category, explicit "Use this profile" + confirmation, change/disconnect,
+conflict UX ("Needs attention"), unique verified binding enforced.
+
+NOW:
+Unchanged and healthy. The customer-facing flow is ready to explicitly bind
+one legitimate profile. No new binding has been created through it since
+Step 3.7 (verified by DB audit above).
+
+CURRENT PROFILE:
+No verified legitimate binding. Dental Clinic Demo Postify channel remains
+conflict-marked (needs_review) for loc 27 and loc 30; Rooftop Bars NYC and
+Berăria Veche remain synthetic fixtures; Harbor & Bean Coffee Co. discovered
+only.
+
+BINDING STATUS:
+NONE publishable. Conflict: YES (Dental Clinic channel, 2 preserved
+needs_review rows). Active verified bindings for that channel: 0.
+
+CUSTOMER ACTION:
+Open Connect Google for the correct Greplio Location and explicitly choose
+the correct owned Google Business Profile.
+
+LIVE TEST READINESS:
+NOT READY — no legitimate bound profile; publication must not proceed.
+
+================================================================
+PAGE: Google Posts
+================================================================
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+ORIGINAL 51135b:
+Location SEO Event Posts raw discovery view; no publishing, no image
+selection, no provider write path.
+
+BEFORE STEP 3.8:
+Step 3.1-3.7 delivered composer, grounding, runtime fixes, and binding
+integrity: assertPublishable + resolver fail closed on unverified/synthetic/
+conflicted/duplicate destinations; Step 3.6 fixed OpenAI text/image payloads
+and local multipart media upload.
+
+NOW:
+Final live-readiness preflight performed. All validators work (binding
+validation, publish gate, media local resolution, dry-run shapes,
+reconciliation). No legitimate candidate exists, so NO post record was
+created and nothing is live-ready.
+
+what existed in original Greplio:
+Event-post discovery only; no publish capability.
+what existed before this task:
+Full composer + publish pipeline + binding integrity, waiting for one
+legitimate profile.
+what changed now:
+Verified current DEV state; confirmed no legitimate bound profile; ran
+pre-write validators read-only; built dry-run payload shapes; confirmed
+scheduler/Horizon/reconciliation health; documented stop condition.
+what original functionality was reused:
+LocationSocialDestinationResolver, BundleGoogleBusinessConnectionService,
+BundleSocialPostClient, GoogleBusinessBindingIntegrityService,
+BundleGooglePostPublisher, existing review artifact route pattern.
+
+EXACT URLs:
+- Google Posts list: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+- Create from suggestion (reference):
+  https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/create?suggestion_id=3205
+- Existing safe records (NOT live-eligible): .../google-posts/3114/edit,
+  .../google-posts/3117/edit
+- Step 3.8 artifact:
+  https://dev.greplio.com/review/google-post-live-preflight-step3-8-latest.txt
+
+================================================================
+FILES CHANGED
+================================================================
+- routes/web.php (safe review artifact route for step 3.8)
+- storage/app/greplio/review/google-post-live-preflight-step3-8-latest.txt (new)
+- review.txt (this file)
+
+================================================================
+TESTS
+================================================================
+Focused gate run: tests/Feature/GoogleProfileBindingStep37Test.php +
+tests/Feature/GooglePostRuntimeStep36Test.php = 54 tests / 189 assertions
+PASS (includes binding integrity, publish gates, OpenAI text/image payloads,
+Bundle multipart media resolution, upload id storage, failure states).
+
+================================================================
+REAL PROVIDER WRITES:
+NONE
+================================================================
+No Bundle media upload, no Bundle post creation, no Google publication, no
+review-reply publication. No live OpenAI call was repeated. No .env change.
+No secrets.
+
+================================================================
+STOP CONDITIONS TRIGGERED
+================================================================
+- No legitimate profile bound.
+- Binding conflict exists (Dental Clinic Demo Postify channel).
+- Synthetic identifiers exist (loc 9 / loc 10).
+- Ownership/authorization not established from current state.
+- Destination trace fails.
+- No content/image candidate.
+
+Live publication must NOT proceed. No bypasses created.
+
+================================================================
