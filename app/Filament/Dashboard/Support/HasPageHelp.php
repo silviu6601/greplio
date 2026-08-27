@@ -254,16 +254,27 @@ trait HasPageHelp
 <p><strong>'.__('Greplio does not:').'</strong> '.__('post to Google automatically. Every draft requires your review and manual publishing.').'</p>',
             ],
             'location_seo_suggestions' => [
-                'description' => __('Review, profile, and SEO signals turned into suggested manual actions.'),
-                'content' => '<p>'.__('Location SEO Suggestions turn your review data, profile completeness, and local signals into practical action ideas — post drafts, photo suggestions, profile fixes, and more.').'</p>
+                'description' => __('Content ideas for what you can publish next on Google.'),
+                'content' => '<p>'.__('Suggestions are content ideas Greplio found for what you can publish next — service updates, seasonal posts, local opportunities, and topics grounded in customer review themes.').'</p>
 <p><strong>'.__('How to use it:').'</strong></p>
 <ul>
-<li>'.__('Review each suggestion — priority tells you what matters most.').'</li>
-<li>'.__('Copy approved post text or photo briefs.').'</li>
-<li>'.__('Publish manually in Google Business Profile.').'</li>
-<li>'.__('Mark suggestions as planned or completed to track progress.').'</li>
+<li>'.__('Review each content idea and verify anything uncertain before posting.').'</li>
+<li>'.__('Use Create Google post to open the composer with the topic prefilled.').'</li>
+<li>'.__('Mark ideas as planned or completed to track progress.').'</li>
 </ul>
-<p><strong>'.__('Greplio does not:').'</strong> '.__('publish to Google or change your profile automatically.').'</p>',
+<p><strong>'.__('Profile health:').'</strong> '.__('missing hours, missing phone, photos, or posting-cadence signals live under Google Profile Health, not here.').'</p>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('publish to Google automatically.').'</p>',
+            ],
+            'google_profile_health' => [
+                'description' => __('Diagnostic Google Business Profile issues: missing, stale, or incomplete profile information.'),
+                'content' => '<p>'.__('Google Profile Health shows what is missing, stale, or incomplete on your Google Business Profiles — for example missing business hours, a missing phone number, few photos, or no recent Google post.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Each row is one health issue for one location, grounded in the latest synced Google profile data.').'</li>
+<li>'.__('Follow the recommended action: fix the profile in Google, add photos, or publish a current business update.').'</li>
+<li>'.__('A "Create Google post" action appears only for posting-cadence health issues.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('change your Google profile automatically or turn health issues into content by itself.').'</p>',
             ],
             'location_growth_plans' => [
                 'description' => __('Approved promotion guardrails for a location.'),

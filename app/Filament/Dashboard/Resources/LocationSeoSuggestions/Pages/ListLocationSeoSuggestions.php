@@ -26,7 +26,7 @@ class ListLocationSeoSuggestions extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
-        return $this->subheadingWithHelp(__('Useful content and Google profile opportunities Greplio found for your locations.'));
+        return $this->subheadingWithHelp(__('Useful content ideas Greplio found for what you can publish next.'));
     }
 
     protected function getHeaderWidgets(): array
@@ -44,7 +44,7 @@ class ListLocationSeoSuggestions extends ListRecords
                 ->icon('heroicon-o-arrow-path')
                 ->requiresConfirmation()
                 ->modalHeading(__('Refresh suggestions?'))
-                ->modalDescription(__('Greplio will look for fresh content and profile opportunities for your locations. This reuses the existing suggestion engine and never creates duplicate customer suggestions.'))
+                ->modalDescription(__('Greplio will look for fresh content ideas and profile health signals for your locations. This reuses the existing suggestion engine and never creates duplicate customer suggestions.'))
                 ->action(function (LocationSeoSuggestionService $service): void {
                     $tenant = Filament::getTenant();
                     $user = auth()->user();

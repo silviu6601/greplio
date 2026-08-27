@@ -172,7 +172,7 @@ class LocationSeoSuggestionResource extends Resource
                     ->orderByRaw("case when ai_provider like 'openai%' then 0 else 1 end");
             })
             ->emptyStateHeading(__("You're up to date."))
-            ->emptyStateDescription(__("Greplio doesn't see any important content or profile opportunities right now."))
+            ->emptyStateDescription(__("Greplio doesn't see any important content ideas right now."))
             ->emptyStateActions([
                 Action::make('addIdeaOrSource')
                     ->label(__('Add idea or source'))
@@ -187,6 +187,7 @@ class LocationSeoSuggestionResource extends Resource
     {
         return parent::getEloquentQuery()
             ->where('suggestion_type', '!=', 'event_post_draft')
+            ->customerContent()
             ->where(function (Builder $q): void {
                 $q->whereNull('content_quality_flags')->orWhereJsonDoesntContain('content_quality_flags', 'not_suitable_for_bar_pub');
             })->with(['location', 'eventOpportunity'])
@@ -286,7 +287,7 @@ class LocationSeoSuggestionResource extends Resource
             return $query;
         }
 
-        $ids = app(LocationSeoSuggestionQueueService::class)->curatedIds($tenantId);
+        $ids = app(LocationSeoSuggestionQueueService::class)->contentCuratedIds($tenantId);
 
         return $query->whereIn('id', $ids !== [] ? $ids : [0]);
     }
@@ -763,7 +764,7 @@ class LocationSeoSuggestionResource extends Resource
 
     private static function typeOptions(): array
     {
-        return collect(['google_post', 'photo', 'article', 'offer', 'event', 'product_service', 'profile_optimization', 'review_driven_content', 'seasonal_content', 'local_event_content'])
+        return collect(LocationSeoSuggestionQueueService::CONTENT_TYPES)
             ->mapWithKeys(fn (string $type): array => [$type => str($type)->replace('_', ' ')->headline()->toString()])
             ->all();
     }

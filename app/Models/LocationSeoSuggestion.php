@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\Greplio\LocationSeoSuggestionQueueService;
 use Database\Factories\LocationSeoSuggestionFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +17,7 @@ class LocationSeoSuggestion extends Model implements HasMedia
 {
     /** @use HasFactory<LocationSeoSuggestionFactory> */
     use HasFactory;
+
     use InteractsWithMedia;
 
     public const POST_TYPES = [
@@ -27,6 +30,32 @@ class LocationSeoSuggestion extends Model implements HasMedia
         'event',
         'product_service',
     ];
+
+    /**
+     * Customer-facing CONTENT suggestions only: actual publishable topics.
+     * Profile-health rows and cadence meta instructions are excluded so the
+     * Content Suggestions page never mixes health diagnostics with post ideas.
+     */
+    public function scopeCustomerContent(Builder $query): Builder
+    {
+        $patterns = array_map(
+            fn (string $pattern): string => '%'.strtolower(trim($pattern, '%')).'%',
+            LocationSeoSuggestionQueueService::CADENCE_META_PATTERNS,
+        );
+
+        return $query
+            ->whereIn('suggestion_type', LocationSeoSuggestionQueueService::CONTENT_TYPES)
+            ->where(function (Builder $q) use ($patterns): void {
+                $q->where('suggestion_type', '!=', 'google_post')
+                    ->orWhere(function (Builder $q) use ($patterns): void {
+                        $q->whereRaw('LOWER(COALESCE(title, \'\')) NOT LIKE ?', [$patterns[0]]);
+
+                        foreach (array_slice($patterns, 1) as $pattern) {
+                            $q->whereRaw('LOWER(COALESCE(title, \'\')) NOT LIKE ?', [$pattern]);
+                        }
+                    });
+            });
+    }
 
     protected $fillable = [
         'tenant_id',

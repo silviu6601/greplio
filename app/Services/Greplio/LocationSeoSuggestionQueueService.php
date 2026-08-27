@@ -27,6 +27,42 @@ class LocationSeoSuggestionQueueService
 
     public const CATEGORY_PHOTO_OPPORTUNITY = 'photo_opportunity';
 
+    /**
+     * Customer-facing CONTENT suggestion types: actual topics a customer can
+     * publish (Create Google post). Profile-health diagnostics live elsewhere.
+     */
+    public const CONTENT_TYPES = [
+        'google_post',
+        'review_driven_content',
+        'seasonal_content',
+        'local_event_content',
+        'event',
+        'offer',
+        'product_service',
+        'article',
+    ];
+
+    /**
+     * Profile-health suggestion types: missing fields, photo inventory, and
+     * other Google Business Profile hygiene signals. Not publishable topics.
+     */
+    public const HEALTH_TYPES = [
+        'profile_optimization',
+        'photo',
+    ];
+
+    /**
+     * Titles/summaries that describe establishing a posting cadence instead
+     * of an actual publishable topic. These are meta instructions produced
+     * from the post_cadence signal and must not surface as content ideas.
+     */
+    public const CADENCE_META_PATTERNS = [
+        '%cadence%',
+        '%posting rhythm%',
+        '%posting baseline%',
+        '%posting schedule%',
+    ];
+
     private const STOPWORDS = [
         'the', 'a', 'an', 'of', 'for', 'and', 'at', 'in', 'on', 'to', 'with',
         'international', 'annual', 'upcoming', '2023', '2024', '2025', '2026',
@@ -59,7 +95,53 @@ class LocationSeoSuggestionQueueService
      */
     public function customerQueue(int $tenantId, ?int $locationId = null, ?User $user = null, ?Tenant $tenant = null): Collection
     {
-        $candidates = $this->candidateRows($tenantId, $locationId, $user, $tenant);
+        return $this->queueForTypes(null, $tenantId, $locationId, $user, $tenant);
+    }
+
+    /**
+     * The customer-facing CONTENT queue: only actual publishable topics.
+     * Profile-health rows (missing fields, photo inventory) and cadence meta
+     * instructions are excluded. Same curation/dedup/ranking as the legacy
+     * queue, restricted to content types.
+     *
+     * @return Collection<int, LocationSeoSuggestion>
+     */
+    public function contentQueue(int $tenantId, ?int $locationId = null, ?User $user = null, ?Tenant $tenant = null): Collection
+    {
+        return $this->queueForTypes(self::CONTENT_TYPES, $tenantId, $locationId, $user, $tenant);
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function contentCuratedIds(int $tenantId, ?int $locationId = null, ?User $user = null, ?Tenant $tenant = null): array
+    {
+        return $this->contentQueue($tenantId, $locationId, $user, $tenant)->pluck('id')->all();
+    }
+
+    /**
+     * Customer-visible counts over the curated CONTENT queue only.
+     *
+     * @return array{best: int, post_ideas: int, verify_first: int}
+     */
+    public function contentCounts(int $tenantId, ?User $user = null, ?Tenant $tenant = null): array
+    {
+        $queue = $this->contentQueue($tenantId, null, $user, $tenant);
+
+        return [
+            'best' => $queue->count(),
+            'post_ideas' => $queue->filter(fn (LocationSeoSuggestion $s): bool => $this->customerCategory($s) === self::CATEGORY_POST_IDEA)->count(),
+            'verify_first' => $queue->filter(fn (LocationSeoSuggestion $s): bool => $this->requiresVerification($s))->count(),
+        ];
+    }
+
+    /**
+     * @param  array<int, string>|null  $types  null = all types (legacy queue)
+     * @return Collection<int, LocationSeoSuggestion>
+     */
+    private function queueForTypes(?array $types, int $tenantId, ?int $locationId, ?User $user, ?Tenant $tenant): Collection
+    {
+        $candidates = $this->candidateRows($tenantId, $locationId, $user, $tenant, $types);
 
         $winners = [];
 
@@ -189,16 +271,17 @@ class LocationSeoSuggestionQueueService
      */
     public function deduplicatedFromCount(LocationSeoSuggestion $winner, ?User $user = null, ?Tenant $tenant = null): int
     {
-        $candidates = $this->candidateRows((int) $winner->tenant_id, $winner->location_id, $user, $tenant);
+        $candidates = $this->candidateRows((int) $winner->tenant_id, $winner->location_id, $user, $tenant, null);
         $key = $this->topicKey($winner);
 
         return $candidates->filter(fn (LocationSeoSuggestion $s): bool => $this->topicKey($s) === $key)->count();
     }
 
     /**
+     * @param  array<int, string>|null  $types
      * @return Collection<int, LocationSeoSuggestion>
      */
-    private function candidateRows(int $tenantId, ?int $locationId, ?User $user, ?Tenant $tenant): Collection
+    private function candidateRows(int $tenantId, ?int $locationId, ?User $user, ?Tenant $tenant, ?array $types): Collection
     {
         $query = LocationSeoSuggestion::query()
             ->with(['location', 'eventOpportunity'])
@@ -221,7 +304,16 @@ class LocationSeoSuggestionQueueService
             $query->whereIn('location_id', $accessible->isEmpty() ? [0] : $accessible);
         }
 
-        return $query->get();
+        $rows = $query->get();
+
+        if ($types === null) {
+            return $rows;
+        }
+
+        return $rows
+            ->filter(fn (LocationSeoSuggestion $s): bool => in_array($s->suggestion_type, $types, true)
+                && ! $this->isCadenceMetaContent($s))
+            ->values();
     }
 
     /**
@@ -452,8 +544,36 @@ class LocationSeoSuggestionQueueService
             'seasonal_content' => filled($suggestion->source_event_title)
                 ? $this->contentKey($suggestion, (string) $suggestion->source_event_title)
                 : $this->contentKey($suggestion, (string) $suggestion->title),
+            'google_post' => $this->isCadenceMetaContent($suggestion)
+                ? 'cadence:1'
+                : $this->contentKey($suggestion, (string) $suggestion->title),
             default => $this->contentKey($suggestion, (string) $suggestion->title),
         };
+    }
+
+    /**
+     * Cadence meta instructions ("Establish a consistent posting cadence",
+     * "Start a consistent Google post cadence") are health signals, not
+     * publishable content topics. Different run titles collapse to one key.
+     */
+    public function isCadenceMetaContent(LocationSeoSuggestion $suggestion): bool
+    {
+        if ($suggestion->suggestion_type !== 'google_post') {
+            return false;
+        }
+
+        // Cadence META instructions name the cadence itself (e.g. "Establish a
+        // consistent posting cadence"). Real topics that merely reference a
+        // cadence signal in their summary remain content.
+        $text = mb_strtolower(trim((string) $suggestion->title));
+
+        foreach (self::CADENCE_META_PATTERNS as $pattern) {
+            if (str_contains($text, strtolower(trim($pattern, '%')))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function contentKey(LocationSeoSuggestion $suggestion, string $preferred): string

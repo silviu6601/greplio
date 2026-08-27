@@ -22,14 +22,13 @@ class LocationSeoActionQueueSummary extends Widget
         $tenantId = $tenant?->id;
 
         $counts = $tenantId !== null
-            ? app(LocationSeoSuggestionQueueService::class)->customerCounts($tenantId, $user, $tenant)
-            : ['best' => 0, 'post_ideas' => 0, 'verify_first' => 0, 'profile_improvements' => 0];
+            ? app(LocationSeoSuggestionQueueService::class)->contentCounts($tenantId, $user, $tenant)
+            : ['best' => 0, 'post_ideas' => 0, 'verify_first' => 0];
 
         return [
             'best' => $counts['best'],
             'postIdeas' => $counts['post_ideas'],
             'verifyFirst' => $counts['verify_first'],
-            'profileImprovements' => $counts['profile_improvements'],
         ];
     }
 

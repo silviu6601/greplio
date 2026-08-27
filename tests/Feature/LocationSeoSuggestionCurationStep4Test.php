@@ -743,11 +743,11 @@ class LocationSeoSuggestionCurationStep4Test extends FeatureTest
             ->assertSee('Suggestions');
 
         $html = $component->html();
-        $this->assertStringContainsString('Useful content and Google profile opportunities', $html);
+        $this->assertStringContainsString('Useful content ideas Greplio found for what you can publish next.', $html);
         $this->assertStringContainsString('google-posts/create?suggestion_id=', $html);
 
         $widget = Livewire::test(LocationSeoActionQueueSummary::class)->assertOk()->html();
-        $this->assertStringContainsString('Best suggestions', $widget);
+        $this->assertStringContainsString('Best content ideas', $widget);
         $this->assertStringNotContainsString('total active across all runs', $widget);
     }
 
@@ -770,7 +770,7 @@ class LocationSeoSuggestionCurationStep4Test extends FeatureTest
         $source = file_get_contents((new \ReflectionClass(LocationSeoSuggestionResource::class))->getFileName());
 
         $this->assertStringContainsString("You're up to date.", $source);
-        $this->assertStringContainsString("Greplio doesn't see any important content or profile opportunities right now.", $source);
+        $this->assertStringContainsString("Greplio doesn't see any important content ideas right now.", $source);
         $this->assertStringContainsString('Add idea or source', $source);
         $this->assertStringContainsString('Create Google post', $source);
     }
