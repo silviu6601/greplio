@@ -5528,3 +5528,136 @@ specific quality issues are gone, close Content/Profile Health work and move
 to Reviews & A.I. Replies.
 
 ================================================================
+
+================================================================
+GOOGLE PROFILE HEALTH STEP 5.2 — POST CADENCE DATE CORRECTNESS
+================================================================
+
+TASK
+----
+Step 5.1 documented a real logic bug: Dental Clinic Demo Postify showed
+synced_at 2026-08-27 03:00:32, latest_post_at 2026-08-19 11:00:12 and
+days_since_latest_post -8. A post from August 19 observed on August 27 is
+approximately 8 days old, NOT -8. Fix the canonical snapshot calculation and
+make Profile Health resilient to historical negative rows. No redesign, no
+new recommendation engine, no provider writes.
+
+HEAD BEFORE
+-----------
+b194f9c0c6985efcf1d3433445249327768b2c6d
+
+HEAD AFTER
+----------
+4f9e265d (Step 5.2 implementation) -> ba514799 (artifact route); docs/handoff
+commit follows
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+ROOT CAUSE
+================================================================
+LocationSeoSnapshotService stored:
+  days_since_latest_post = now()->diffInDays($latestPostAt)
+Carbon diffInDays(other) is SIGNED ($this - other): a post in the PAST yields
+a negative value (-8 for an 8-day-old post). The Profile Health rule
+(posts_count == 0 OR days >= 45) then treats stale posts (e.g. -60) as
+healthy — the reversed sign can suppress stale-post warnings entirely.
+
+OLD SEMANTICS:
+now()->diffInDays($latestPostAt) — negative for past posts; logically
+backwards for "days since".
+
+CORRECT SEMANTICS:
+days_since_latest_post = elapsed calendar days between latest_post_at and the
+observation (snapshot) time; never negative.
+- today -> 0; 8 days ago -> 8; 45 days ago -> 45; 60 days ago -> 60;
+  future provider timestamp -> 0 (clamped; never negative, never stale).
+Chosen behavior: round fractional elapsed time (7d16h -> 8) and clamp future
+timestamps to 0 (customer-safe "0 days old").
+
+================================================================
+DEV DATA AUDIT
+================================================================
+TOTAL SNAPSHOTS: 1418
+WITH latest_post_at: 144
+NEGATIVE days_since_latest_post: 142 (systematic reversed sign)
+ZERO COUNT: 2
+POSITIVE COUNT: 0
+INCONSISTENT (|stored - effective| >= 2): 142
+EXAMPLES: loc 12 stored -474 effective 474; Dental Clinic loc 30 stored -8
+effective 8.
+HISTORICAL REPAIR: no mass UPDATE. Runtime consumers derive/normalize from
+timestamps (single canonical helper on LocationSeoSnapshot); new snapshots
+store the corrected positive value going forward. Raw negatives remain as
+audit evidence only.
+
+================================================================
+DENTAL CLINIC BEFORE/AFTER
+================================================================
+BEFORE: -8 (reversed sign).
+AFTER: effective 8 (~8 days old).
+CADENCE HEALTH: HEALTHY (8 < 45; posts_count 39) — the fix does NOT
+reintroduce a cadence warning.
+
+================================================================
+STALE PROFILE VERIFICATION
+================================================================
+Snapshot 2026-08-27 with latest post 2026-06-28 -> effective 60 -> Profile
+Health "No Google post in 60 days" + "Publish a current business update"
+(verified by test).
+
+================================================================
+FUTURE TIMESTAMP HANDLING
+================================================================
+Snapshot 2026-08-27 with latest_post_at 2026-08-28 -> effective 0; never -1,
+never stale; no negative age displayed.
+
+================================================================
+GENERATOR IMPACT
+================================================================
+LocationSeoSuggestionService::safeInput feeds post_cadence with
+effectiveDaysSinceLatestPost() for BOTH generators (rule-based and OpenAI),
+so content-generation cadence logic no longer sees a reversed negative value.
+
+================================================================
+FILES CHANGED (STEP 5.2)
+================================================================
+- app/Models/LocationSeoSnapshot.php (canonical + effective helpers)
+- app/Services/Greplio/LocationSeoSnapshotService.php
+- app/Services/Greplio/GoogleProfileHealthService.php
+- app/Services/Greplio/LocationSeoSuggestionService.php
+- app/Services/Greplio/GreplioDashboardMetricsService.php
+- app/Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php
+- tests/Feature/ProfileHealthCadenceStep52Test.php (new)
+- test fixture consistency updates (Step 5/5.1, DailySchedule,
+  ExpertSuggestion, SuggestionService, DataForSeoLiveCheck)
+- routes/web.php (Step 5.2 artifact route)
+- storage/app/greplio/review/profile-health-cadence-step5-2-latest.txt (new)
+- review.txt (this file)
+
+================================================================
+TESTS (STEP 5.2)
+================================================================
+ProfileHealthCadenceStep52Test: 13 tests / 31 assertions PASS.
+Related Step 5 / 5.1 gate: 335 passed / 1153 assertions; the only failure is
+the known pre-existing unrelated LocationSeoExpertSuggestionServiceTest
+OpenAI timeout cap (25 vs 45) flagged in AGENTS.md and prior handoffs.
+
+================================================================
+REAL PROVIDER WRITES (STEP 5.2):
+NONE
+================================================================
+No Bundle media upload, no Bundle post create, no Google write, no OpenAI
+call, no review-reply publish, no migration, no .env change, no secrets.
+Google Posts, binding integrity, reconciliation: untouched.
+
+================================================================
+NEXT
+================================================================
+After confirming correct positive post-age semantics and visually checking
+the two pages, close Content/Profile Health and move to Reviews & A.I.
+Replies.
+
+================================================================
