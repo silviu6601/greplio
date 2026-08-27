@@ -5832,3 +5832,85 @@ TESTS: default-view suite passes with the new assertions (47 assertions).
 REAL PROVIDER WRITES: NONE.
 
 ================================================================
+
+================================================================
+COMPLETE CURRENT GREPLIO DOCUMENTATION — PRE SPECIALIZED AI MANAGERS
+================================================================
+
+HEAD_BEFORE:
+04b91b85fa9a29cf311d8e0c3a03de878358b9e8
+
+HEAD_AFTER:
+4e608154c0a20051343085679d71aa707159f4ee (documentation + artifact route
+commit; review.txt handoff commit follows)
+
+BACKUP_BRANCH:
+greplio/backup-pre-specialized-ai-managers-2026-08-27
+
+BACKUP_COMMIT:
+04b91b85fa9a29cf311d8e0c3a03de878358b9e8
+
+DOCUMENT:
+/root/project/greplio/docs/greplio-current-system.md
+
+DOCUMENT_URL:
+https://dev.greplio.com/review/greplio-current-system-latest.txt
+
+PRODUCT_CODE_CHANGED:
+NO
+
+DATABASE_CHANGED:
+NO
+
+PROVIDER_WRITES:
+NONE
+
+WHAT WAS DOCUMENTED
+-------------------
+The complete current Greplio system as of 04b91b85 (branch
+greplio/original-product-evolution, original baseline 51135bfcbc08bee1217cbd8e
+4b2b9e5bee4480d9). One authoritative document (docs/greplio-current-system.md)
+covers: executive product model; baseline/branch/evolution; complete customer
+navigation map; 38 page-by-page cards; Review Lifecycle; Google Posts
+Lifecycle (incl. first real live publication 2026-08-27); Google Profile
+Health (Step 5/5.1/5.2 separation); Content Intelligence; Review Growth;
+Operations; HQ/multi-location; External Providers (DataForSEO, Bundle.social,
+OpenAI, email, Twilio SMS, Lemon Squeezy, Google); full AI inventory;
+background jobs/scheduler table; domain/database map; customer states;
+safety/compliance; done-for-you capability; future small manager
+opportunities (NOT implemented); competitor/SEO current state; revenue/outcome
+measurability; known issues; test coverage; real-world verified capabilities;
+source-file index; exact DEV URLs (tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8).
+
+CURRENT PRODUCT SUMMARY
+-----------------------
+Greplio is a multi-location Google review/reputation SaaS on the SaaSykit
+TALL-stack base (Laravel 13, Filament 5, Livewire 4). It monitors connected
+Google Business Profiles via DataForSEO, prepares safe AI review replies and
+Google post copy/images (OpenAI) that a human reviews and explicitly approves,
+publishes through the exact verified Google destination via Bundle.social
+(never automatically by default), and runs the operational back office: risk
+alerts, reportability analysis, staff tasks/schedules, alerts/notifications,
+weekly HQ reports, QR review signs, and email/SMS review-request campaigns.
+The social platform scope is Google Business Profile only. One real Google
+post has been published and provider-confirmed live (post 3114, Dental Clinic
+Demo Postify, 2026-08-27); review-reply live publishing is implemented but not
+yet performed.
+
+CURRENT AUTOMATION SUMMARY
+--------------------------
+Scheduled daily: review + business-profile sync (DataForSEO), Location SEO
+snapshots/event discovery/suggestion generation; every 5 minutes: DataForSEO
+task polling and Google post reconciliation; every minute: scheduled
+review-request campaigns; hourly: overdue task reminders, monitoring
+watchdog; weekly Monday 08:00: HQ report generation/delivery; plus alert
+generation, notification routing, recommended staff tasks, risk/reportability
+analysis on import, and reply-draft generation (when enabled). Everything that
+writes to Google requires an explicit human publish action; no auto-posting.
+
+FUTURE DIRECTION:
+small specialized managers added on top of existing pages — NOT implemented.
+The document's "Future Small Manager Opportunities" section is design input
+only; no specialized AI manager exists in this commit.
+
+================================================================
