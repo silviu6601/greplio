@@ -123,7 +123,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSee('Review')
             ->assertSee('Suggested Reply')
             ->assertSee('Reply Status')
-            ->assertDontSee('Report')
+            ->assertDontSee('>Report<')
             ->assertSee('Received')
             ->assertDontSee('Source')
             ->assertDontSee('Reviewed At')
@@ -132,17 +132,17 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertSee('Downtown Office')
             ->assertSee('Austin 78701')
             ->assertSeeHtml('truncate text-xs text-gray-500 dark:text-gray-400')
-            ->assertSeeHtml('min-h-[3.5rem] items-center justify-center')
             ->assertSeeHtml('tabindex="0"')
             ->assertSee($reviewPreview)
             ->assertSee($suggestedReplyPreview)
-            ->assertSee('Rating only')
             ->assertDontSee('No written review')
             ->assertSee($newerReviewedAt->format(config('app.datetime_format')))
-            ->assertSee('Ready')
-            ->assertSee('Published')
+            ->assertSee('Ready to publish')
+            ->assertDontSee('2/5')
+            ->assertSee('Review reply')
+            ->assertSee('All reviews')
             ->assertSeeInOrder(['Location', 'Rating', 'Review', 'Suggested Reply', 'Reply Status', 'Received', 'Actions'])
-            ->assertSeeInOrder([$reviewPreview, 'Rating only', '-'])
+            ->assertSeeInOrder([$reviewPreview, $suggestedReplyPreview])
             ->assertDontSee('Private Reviewer')
             ->assertDontSee('Hidden Customer')
             ->assertDontSee('dataforseo')
@@ -152,6 +152,49 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertDontSee('Reportability: possible');
 
         Http::assertNothingSent();
+    }
+
+    public function test_reviews_default_view_shows_actionable_work_and_all_view_restores_everything(): void
+    {
+        Http::fake();
+
+        $tenant = $this->createTenant();
+        $user = $this->createUser($tenant, [
+            TenancyPermissionConstants::PERMISSION_VIEW_REVIEWS,
+            TenancyPermissionConstants::PERMISSION_VIEW_ALL_LOCATIONS,
+            TenancyPermissionConstants::PERMISSION_MANAGE_REVIEWS,
+        ]);
+        $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Inbox Test']);
+        $answered = Review::factory()->create([
+            'location_id' => $location->id,
+            'review_text' => 'Already answered review.',
+            'rating' => 2,
+            'reviewed_at' => now()->subDay(),
+            'is_answered' => true,
+            'has_owner_answer' => true,
+            'owner_answer' => 'Thanks for your feedback.',
+        ]);
+        $unanswered = Review::factory()->create([
+            'location_id' => $location->id,
+            'review_text' => 'Needs a reply review.',
+            'rating' => 4,
+            'reviewed_at' => now()->subHours(2),
+        ]);
+        ReviewAnalysisResult::factory()->create([
+            'review_id' => $unanswered->id,
+            'risk_level' => 'low',
+            'reply_needed' => true,
+            'analyzed_at' => now(),
+        ]);
+
+        $this->actingAs($user);
+        $this->setDashboardTenant($tenant);
+
+        Livewire::test(ListReviews::class)
+            ->assertCanSeeTableRecords([$unanswered])
+            ->assertCanNotSeeTableRecords([$answered])
+            ->filterTable('view', 'all')
+            ->assertCanSeeTableRecords([$unanswered, $answered]);
     }
 
     public function test_reviews_table_columns_badges_and_actions_are_configured_for_default_inbox(): void

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Constants\ReviewRiskAlertStatus;
 use Database\Factories\ReviewFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -144,5 +145,11 @@ class Review extends Model
     public function latestReportabilityAnalysis(): HasOne
     {
         return $this->hasOne(ReviewReportabilityAnalysis::class)->latestOfMany('updated_at');
+    }
+
+    public function latestOpenRiskAlert(): HasOne
+    {
+        return $this->hasOne(ReviewRiskAlert::class)
+            ->ofMany(['id' => 'MAX'], fn ($query) => $query->where('status', ReviewRiskAlertStatus::OPEN));
     }
 }

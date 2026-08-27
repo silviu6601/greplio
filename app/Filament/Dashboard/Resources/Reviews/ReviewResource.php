@@ -9,6 +9,8 @@ use App\Constants\ReviewRiskAlertStatus;
 use App\Constants\ReviewSentiment;
 use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
+use App\Filament\Dashboard\Resources\ReviewReportabilityAnalyses\ReviewReportabilityAnalysisResource;
+use App\Filament\Dashboard\Resources\ReviewRiskAlerts\ReviewRiskAlertResource;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ListReviews;
 use App\Filament\Dashboard\Resources\Reviews\Pages\ViewReview;
 use App\Filament\Dashboard\Resources\Reviews\Schemas\ReviewInfolist;
@@ -189,6 +191,16 @@ class ReviewResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                SelectFilter::make('view')
+                    ->label(__('View'))
+                    ->options([
+                        'actionable' => __('Needs action'),
+                        'all' => __('All reviews'),
+                    ])
+                    ->default('actionable')
+                    ->query(fn (Builder $query, array $data): Builder => ($data['value'] ?? 'actionable') === 'actionable'
+                        ? self::scopeActionableView($query)
+                        : $query),
                 SelectFilter::make('location_id')
                     ->label(__('Location'))
                     ->options(fn () => LocationScopedDashboardResource::locationOptions()),
@@ -223,7 +235,7 @@ class ReviewResource extends Resource
                 SelectFilter::make('reply_status')
                     ->label(__('Reply Status'))
                     ->options([
-                        'ready' => __('Ready'),
+                        'ready' => __('Ready to publish'),
                         'needs_reply' => __('Needs reply'),
                         'blocked' => __('Blocked'),
                         'published' => __('Published'),
@@ -238,8 +250,12 @@ class ReviewResource extends Resource
             ])
             ->recordAction('readAndReply')
             ->recordActions([
-                self::readAndReplyAction()->extraAttributes(['class' => 'hidden']),
+                self::generateReplyAction(),
+                self::reviewIssueAction(),
+                self::readAndReplyAction(),
                 ActionGroup::make([
+                    self::openRiskAlertAction(),
+                    self::openReportabilityAction(),
                     self::postReplyToGoogleAction(),
                     self::connectGoogleBusinessAction(),
                     self::viewAction(),
@@ -331,10 +347,118 @@ class ReviewResource extends Resource
             ->defaultSort('reviewed_at', 'desc');
     }
 
+    /**
+     * ONE obvious primary action for reviews that still need a reply:
+     * creates a safe AI draft, never publishes anything.
+     */
+    public static function generateReplyAction(): Action
+    {
+        return Action::make('generateReply')
+            ->label(__('Generate reply'))
+            ->icon('heroicon-o-sparkles')
+            ->color('primary')
+            ->visible(fn (Review $record): bool => self::customerState($record) === 'needs_reply')
+            ->tooltip(__('Create a safe AI draft for this review. Drafts are never published automatically.'))
+            ->requiresConfirmation()
+            ->modalHeading(__('Generate suggested reply?'))
+            ->modalDescription(__('Greplio will create a draft reply for this review. You will review and edit it before publishing.'))
+            ->action(function (Review $record, ReviewReplyDraftService $service): void {
+                try {
+                    $draft = $service->createDraftForReview($record, ['force' => true]);
+                } catch (Throwable) {
+                    Notification::make()
+                        ->title(__('Could not generate reply.'))
+                        ->body(__('Try again in a moment.'))
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
+                if ($draft === null) {
+                    Notification::make()
+                        ->title(__('No suggested reply was generated for this review.'))
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
+
+                Notification::make()
+                    ->title(__('Suggested reply ready for review.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    /**
+     * ONE obvious primary action for blocked reviews: hand off to the
+     * dedicated risk/reportability workflow instead of publishing.
+     */
+    public static function reviewIssueAction(): Action
+    {
+        return Action::make('reviewIssue')
+            ->label(__('Review issue'))
+            ->icon('heroicon-o-shield-exclamation')
+            ->color('warning')
+            ->visible(fn (Review $record): bool => self::customerState($record) === 'blocked')
+            ->tooltip(__('This review is blocked from publishing and needs human review.'))
+            ->url(fn (Review $record): string => self::issueHandoffUrl($record));
+    }
+
+    public static function openRiskAlertAction(): Action
+    {
+        return Action::make('openRiskAlert')
+            ->label(__('Review risk alert'))
+            ->icon('heroicon-o-shield-exclamation')
+            ->color('warning')
+            ->visible(fn (Review $record): bool => self::openRiskAlert($record) !== null)
+            ->url(fn (Review $record): string => ReviewRiskAlertResource::getUrl('view', ['record' => self::openRiskAlert($record)]));
+    }
+
+    public static function openReportabilityAction(): Action
+    {
+        return Action::make('openReportability')
+            ->label(__('Open reportability review'))
+            ->icon('heroicon-o-flag')
+            ->color('info')
+            ->visible(fn (Review $record): bool => in_array(
+                $record->latestReportabilityAnalysis?->status,
+                [
+                    ReviewReportabilityStatus::LIKELY_REPORTABLE,
+                    ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+                    ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+                ],
+                true,
+            ))
+            ->url(fn (): string => ReviewReportabilityAnalysisResource::getUrl('index'));
+    }
+
+    private static function openRiskAlert(Review $record): ?ReviewRiskAlert
+    {
+        return $record->latestOpenRiskAlert;
+    }
+
+    private static function issueHandoffUrl(Review $record): string
+    {
+        $alert = self::openRiskAlert($record);
+
+        if ($alert !== null) {
+            return ReviewRiskAlertResource::getUrl('view', ['record' => $alert]);
+        }
+
+        return ReviewReportabilityAnalysisResource::getUrl('index');
+    }
+
     public static function readAndReplyAction(): Action
     {
         return Action::make('readAndReply')
-            ->label(fn (Review $record): string => self::hasSuggestedReply($record) ? __('Read & reply') : __('View'))
+            ->label(fn (Review $record): string => match (self::customerState($record)) {
+                'ready' => __('Review reply'),
+                'published' => __('View reply'),
+                'blocked' => __('View details'),
+                default => __('View'),
+            })
             ->icon('heroicon-o-eye')
             ->tooltip(__('Open the full review details.'))
             ->slideOver()
@@ -742,39 +866,89 @@ class ReviewResource extends Resource
 
     public static function replyStatusLabel(Review $review): string
     {
-        $draft = self::latestReplyDraft($review);
-
-        if ($review->is_answered || $review->has_owner_answer || filled($review->owner_answer) || filled($review->owner_reply_text)) {
-            return __('Published');
-        }
-
-        if ($draft?->publish_status === ReviewReplyPublishStatus::PUBLISHED) {
-            return __('Published');
-        }
-
-        if ($draft?->publish_status === ReviewReplyPublishStatus::PUBLISH_BLOCKED
-            || in_array($draft?->status, [ReviewReplyDraftStatus::REJECTED, ReviewReplyDraftStatus::ARCHIVED], true)) {
-            return __('Blocked');
-        }
-
-        if ($draft !== null) {
-            return __('Ready');
-        }
-
-        if ($review->latestAnalysisResult !== null && ! $review->latestAnalysisResult->reply_needed) {
-            return __('Not needed');
-        }
-
-        return __('Needs reply');
+        return match (self::customerState($review)) {
+            'published' => __('Published'),
+            'blocked' => __('Blocked'),
+            'ready' => __('Ready to publish'),
+            'not_needed' => __('Not needed'),
+            default => __('Needs reply'),
+        };
     }
 
     public static function replyStatusColor(Review $review): string
     {
-        return match (self::replyStatusLabel($review)) {
-            __('Ready') => 'primary',
-            __('Published'), __('Not needed') => 'gray',
-            __('Blocked') => 'danger',
+        return match (self::customerState($review)) {
+            'ready' => 'primary',
+            'published', 'not_needed' => 'gray',
+            'blocked' => 'danger',
             default => 'warning',
+        };
+    }
+
+    /**
+     * Simple customer state for a review, derived from provider/owner reply
+     * fields and the latest reply draft. Internal statuses are never shown.
+     */
+    public static function customerState(Review $review): string
+    {
+        if ($review->is_answered
+            || $review->has_owner_answer
+            || filled($review->owner_answer)
+            || filled($review->owner_reply_text)) {
+            return 'published';
+        }
+
+        $draft = self::latestReplyDraft($review);
+
+        if ($draft?->publish_status === ReviewReplyPublishStatus::PUBLISHED) {
+            return 'published';
+        }
+
+        if ($draft?->publish_status === ReviewReplyPublishStatus::PUBLISH_BLOCKED
+            || in_array($draft?->status, [ReviewReplyDraftStatus::REJECTED, ReviewReplyDraftStatus::ARCHIVED], true)) {
+            return 'blocked';
+        }
+
+        if ($draft === null && self::hasOpenRiskOrReportableFlag($review)) {
+            return 'blocked';
+        }
+
+        if ($draft !== null) {
+            return 'ready';
+        }
+
+        if ($review->latestAnalysisResult !== null && ! $review->latestAnalysisResult->reply_needed) {
+            return 'not_needed';
+        }
+
+        return 'needs_reply';
+    }
+
+    private static function hasOpenRiskOrReportableFlag(Review $review): bool
+    {
+        if ($review->latestOpenRiskAlert !== null) {
+            return true;
+        }
+
+        return in_array(
+            $review->latestReportabilityAnalysis?->status,
+            [
+                ReviewReportabilityStatus::LIKELY_REPORTABLE,
+                ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
+                ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
+            ],
+            true,
+        );
+    }
+
+    public static function primaryActionLabel(Review $review): ?string
+    {
+        return match (self::customerState($review)) {
+            'needs_reply' => __('Generate reply'),
+            'ready' => __('Review reply'),
+            'blocked' => __('Review issue'),
+            'published' => __('View reply'),
+            default => __('View'),
         };
     }
 
@@ -816,6 +990,19 @@ class ReviewResource extends Resource
                 }),
             default => $query,
         };
+    }
+
+    /**
+     * Default customer view: work that actually needs attention (needs reply,
+     * ready to publish, blocked/attention). Already-replied and not-needed
+     * reviews are excluded but remain reachable via "All reviews".
+     */
+    private static function scopeActionableView(Builder $query): Builder
+    {
+        return $query
+            ->where(fn (Builder $query): Builder => self::scopeReplyStatusFilter($query, 'needs_reply'))
+            ->orWhere(fn (Builder $query): Builder => self::scopeReplyStatusFilter($query, 'ready'))
+            ->orWhere(fn (Builder $query): Builder => self::scopeReplyStatusFilter($query, 'blocked'));
     }
 
     private static function scopeReadySuggestedReplies(Builder $query): Builder
@@ -1194,7 +1381,7 @@ class ReviewResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['latestAnalysisResult', 'latestReportabilityAnalysis', 'location', 'replyDrafts'])
+            ->with(['latestAnalysisResult', 'latestReportabilityAnalysis', 'latestOpenRiskAlert', 'location', 'replyDrafts'])
             ->tap(fn (Builder $query): Builder => LocationScopedDashboardResource::scope($query));
     }
 
