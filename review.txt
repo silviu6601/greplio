@@ -5296,3 +5296,235 @@ separate customer workflows (dev URLs above) before changing any
 recommendation-generation logic further.
 
 ================================================================
+
+================================================================
+CONTENT SUGGESTION QUALITY + PROFILE HEALTH REDUNDANCY — STEP 5.1
+================================================================
+
+TASK
+----
+Step 5 separation approved. Fix ONLY the real quality issues visible in
+customer screenshots: cadence/meta instructions still leaking into Content
+Suggestions, near-duplicate content ideas occupying multiple slots, confusing
+count cards, redundant generic health rows, and non-concrete health action
+wording. No page redesign, no Google Posts change, no provider write.
+
+HEAD BEFORE
+-----------
+dee833d84dc64bdb63d438b50cd45b5a4c8d0a36
+
+HEAD AFTER
+----------
+ff6ee7b4 (Step 5.1 implementation) -> 7d272e20 (artifact route); docs/handoff
+commit follows
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+VISUAL PROBLEM FOUND
+================================================================
+- Cadence/meta instructions still visible: "Start a consistent Google
+  Business Profile posting routine", "Lansează o serie constantă de postări
+  Google", "Primul post Google pentru vizibilitate locală", "Primul Google
+  Business Profile post: experiența la Berăria Veche", "Primul Google
+  Business Profile pentru relansarea activității".
+- Near-duplicates at RoofTop at Exchange Place: "Service and atmosphere-
+  focused Google post", "Focus on food, service, and atmosphere", "Service
+  and atmosphere feedback post".
+- Counts confusing: 25 Best content ideas / 25 Ready for a post /
+  1 Verify first (Ready counted verify-first rows too).
+- Profile Health redundancy: generic "Profile information incomplete" row for
+  La Umbreluțe duplicated the specific missing-field/photos/logo rows.
+- Logo action said "Add photos" instead of "Add logo".
+
+================================================================
+CADENCE META ROOT CAUSE
+================================================================
+1. CADENCE_META_PATTERNS covered only 4 English phrases; Romanian variants
+   ("serie constantă de postări", "primul post", "reia publicarea
+   constantă", "relansarea activității") and other English wordings
+   ("posting routine", "first Google Business Profile update",
+   "replace test posts") were not recognized.
+2. REAL BUG: isPostingActTitle() used "(bool) preg_match(...) === 1" which
+   parses as "((bool) preg_match) === 1" — always false (true === 1), so the
+   structural rule NEVER fired; only the narrow phrase guard worked.
+3. Review-theme dedup used raw evidence detail strings, so near-equivalent
+   themes ("service, food_quality, wait_time, atmosphere, price" vs "service,
+   price, food quality, atmosphere, location") produced different keys.
+
+CADENCE META FIX
+----------------
+- Fixed operator precedence ("preg_match(...) === 1").
+- Expanded multilingual phrase guard (English + Romanian, ASCII and raw
+  diacritics) as a safety net.
+- Structural/evidence rule: google_post with post_cadence evidence, no
+  concrete content source (seasonal/local/growth-plan), and a posting-act
+  title => meta instruction excluded from Content Suggestions.
+- Real cadence-generated topics remain content.
+
+================================================================
+DEDUP RULE (near-duplicates)
+================================================================
+Canonical review-theme key: normalized, sorted, noise-free theme tokens
+("food quality" == "food_quality" == "food"; context words removed).
+RoofTop at Exchange Place: 4 service/food/atmosphere rows -> ONE theme row;
+genuinely different topics (photo, service, price, wait_time) keep their own
+slots. Different locations stay independent.
+
+================================================================
+COUNTS
+================================================================
+Semantics: best = total curated visible ideas; ready_now = ideas that do NOT
+require verification; verify_first = ideas that do; ready_now + verify_first
+= best (never double-counted).
+DEV (tenant 2): best 25 / ready_now 22 / verify_first 3.
+
+================================================================
+HEALTH REDUNDANCY RULE
+================================================================
+Generic "Profile information incomplete" is emitted ONLY when no specific
+grounded issue exists. Specific issues always win. Action wording: logo ->
+"Add logo"; photos/main image -> "Add photos"; missing field -> "Fix in
+Google"; cadence -> "Publish a current business update".
+
+================================================================
+DENTAL CLINIC POST-CADENCE CHECK
+================================================================
+Dental Clinic cadence health: HEALTHY.
+LATEST POST EVIDENCE: location_seo_snapshots loc 30 (synced 2026-08-27
+03:00:32) posts_count 39, days_since_latest_post -8, latest_post_at
+2026-08-19 11:00:12. Rule posts_count == 0 OR days >= 45 does not fire, so
+no cadence issue row. No external write.
+
+================================================================
+PAGE: Suggestions
+================================================================
+PAGE: Suggestions
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-seo-suggestions
+ORIGINAL 51135b IMPLEMENTATION: Mixed Location SEO Suggestions queue (all
+types, raw columns, mixed widget counts).
+BEFORE STEP 5: Step 4 curated queue with 4 cards including "Profile
+improvements", mixing health and content rows.
+AFTER STEP 5: Content-only queue with 3 cards (Best content ideas / Ready
+for a post / Verify first); profile/photo rows excluded; cadence-meta
+instructions excluded; Google Profile Health page added.
+BEFORE STEP 5.1: Cadence/meta rows still leaked (broken structural
+classifier + narrow English patterns), near-duplicate review themes occupied
+multiple slots, and Ready for a post double-counted verify-first rows.
+VISUAL PROBLEM FOUND: rows above (cadence/meta + near-duplicates).
+STEP 5.1 FIX: multilingual structural classifier (precedence bug fixed),
+expanded phrase guard, canonical review-theme dedup, Ready now count.
+CURRENT CUSTOMER VIEW: Location | Suggestion (real topic) | Type | Why now |
+Status | primary action (Create Google post / Review & create post) + More.
+COUNTS: 25 Best content ideas / 22 Ready now / 3 Verify first.
+DEDUP RULE: canonical theme tokens per location; 4 theme rows -> 1 at
+RoofTop at Exchange Place.
+CADENCE RULE: cadence health signal -> Profile Health; meta instructions ->
+excluded; real cadence-generated topics -> Content.
+HEALTH REDUNDANCY RULE: n/a (health rows live on Google Profile Health).
+ACTIONS: Create Google post (handoff), Review suggestion (verify-first),
+copy, status, regenerate, location, archive.
+REUSED ORIGINAL FUNCTIONALITY: Step 4 curation/dedup/ranking/handoff.
+FILES: LocationSeoSuggestionQueueService.php, LocationSeoSuggestion.php,
+LocationSeoSuggestionResource.php, ListLocationSeoSuggestions.php,
+LocationSeoActionQueueSummary.php + blade.
+TESTS: ContentSuggestionQualityStep51Test + Step 5 + Step 4 suites.
+INSPECTION URL: same as URL.
+
+================================================================
+PAGE: Google Profile Health
+================================================================
+PAGE: Google Profile Health
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-profile-health
+ORIGINAL 51135b IMPLEMENTATION: No customer page (data inside mixed
+Suggestions + hidden Business Profile Snapshots).
+BEFORE STEP 5: Health rows inside Suggestions as "Profile improvement" /
+"Photo opportunity".
+AFTER STEP 5: Dedicated diagnostic page grounded in latest
+LocationSeoSnapshot; columns Location | Health issue | Why it matters |
+Recommended action | Status; Create Google post only for cadence issues.
+BEFORE STEP 5.1: Generic "Profile information incomplete" duplicated
+specific issues (La Umbreluțe); logo action said "Add photos".
+VISUAL PROBLEM FOUND: redundant generic row; non-concrete logo wording.
+STEP 5.1 FIX: generic completeness suppressed when specific issues exist;
+logo action "Add logo"; photos "Add photos"; missing field "Fix in Google";
+cadence "Publish a current business update".
+CURRENT CUSTOMER VIEW: 11 grounded issues (tenant 2) with concrete language
+("Website missing", "Phone number missing", "Missing business hours",
+"Add current photos", "Add a logo", "No Google posts yet").
+COUNTS: 11 (was 12; generic completeness suppressed for La Umbreluțe).
+DEDUP RULE: n/a.
+CADENCE RULE: posts_count == 0 or days >= 45 -> "Publish a current business
+update" + Create Google post.
+HEALTH REDUNDANCY RULE: specific issues suppress the generic completeness
+row.
+ACTIONS: Fix in Google / Add photos / Add logo / Publish a current business
+update (Create Google post only for cadence).
+REUSED ORIGINAL FUNCTIONALITY: LocationSeoSnapshot pipeline, location access
+scoping.
+FILES: GoogleProfileHealthService.php, GoogleProfileHealth.php,
+google-profile-health.blade.php.
+TESTS: ContentSuggestionQualityStep51Test (profile health section).
+INSPECTION URL: same as URL.
+
+================================================================
+DEV DATA AFTER CLEANUP (tenant 2)
+================================================================
+CONTENT CURATED COUNT: 25
+READY NOW COUNT: 22
+VERIFY FIRST COUNT: 3
+CADENCE META ROWS EXCLUDED: 153
+NEAR-DUPLICATES COLLAPSED: RoofTop at Exchange Place theme family 4 -> 1
+PROFILE HEALTH ISSUE COUNT: 11
+GENERIC COMPLETENESS ROWS SUPPRESSED: 1 (La Umbreluțe)
+
+BEFORE/AFTER EXAMPLES:
+- RoofTop at Exchange Place: before 4 theme rows (3216/324/3231/2693) +
+  photo row (75); after 1 theme row (3231) + distinct photo/service/price/
+  wait_time rows.
+- Berăria Veche: before 5 first-post/cadence variants; after 0 meta rows
+  (queue shows real review topics); Profile Health keeps "No Google posts
+  yet".
+- La Umbreluțe: before 7 health rows incl. generic completeness; after 6
+  specific rows, generic suppressed.
+
+================================================================
+FILES CHANGED (STEP 5.1)
+================================================================
+- app/Services/Greplio/LocationSeoSuggestionQueueService.php
+- app/Services/Greplio/GoogleProfileHealthService.php
+- app/Filament/Dashboard/Resources/LocationSeoSuggestions/Widgets/LocationSeoActionQueueSummary.php
+- resources/views/filament/dashboard/location-seo-suggestions/widgets/action-queue-summary.blade.php
+- tests/Feature/ContentSuggestionQualityStep51Test.php (new)
+- tests/Feature/ContentSuggestionsProfileHealthStep5Test.php
+- tests/Feature/LocationSeoSuggestionResourceTest.php
+- routes/web.php (Step 5.1 artifact route)
+- storage/app/greplio/review/content-quality-step5-1-latest.txt (new)
+- review.txt (this file)
+
+================================================================
+TESTS (STEP 5.1)
+================================================================
+ContentSuggestionQualityStep51Test: 25 tests / 45 assertions PASS (content
+meta 5, dedup 3, counts 4, profile health 7, regression 6).
+Related Greplio gate: 287 tests / 940 assertions PASS.
+
+================================================================
+REAL PROVIDER WRITES (STEP 5.1):
+NONE
+================================================================
+No Bundle media upload, no Bundle post create, no Google write, no OpenAI
+call, no review-reply publish, no migration, no .env change, no secrets.
+Ideas & Sources, Google Posts, OpenAI, Bundle, binding, reconciliation,
+review replies: untouched.
+
+================================================================
+NEXT
+================================================================
+Visually inspect Suggestions and Google Profile Health once more. If these
+specific quality issues are gone, close Content/Profile Health work and move
+to Reviews & A.I. Replies.
+
+================================================================
