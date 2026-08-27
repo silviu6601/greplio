@@ -645,7 +645,7 @@ class LocationSeoSuggestionService
             'post_cadence' => [
                 'posts_count' => $snapshot?->posts_count ?? 0,
                 'latest_post_at' => $snapshot?->latest_post_at?->toDateString(),
-                'days_since_latest_post' => $snapshot?->days_since_latest_post,
+                'days_since_latest_post' => $snapshot?->effectiveDaysSinceLatestPost(),
             ],
             'latest_posts' => LocationBusinessPost::query()
                 ->where('tenant_id', $location->tenant_id)

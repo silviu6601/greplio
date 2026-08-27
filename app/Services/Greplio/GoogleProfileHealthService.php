@@ -133,14 +133,18 @@ class GoogleProfileHealthService
                 'action' => __('Publish a current business update'),
                 'action_type' => self::ACTION_CREATE_GOOGLE_POST,
             ]);
-        } elseif ($snapshot->days_since_latest_post !== null && (int) $snapshot->days_since_latest_post >= self::CADENCE_DAYS_THRESHOLD) {
-            $issues[] = $this->issue($location, [
-                'code' => 'no_recent_google_post',
-                'title' => __('No Google post in :days days', ['days' => (int) $snapshot->days_since_latest_post]),
-                'why' => __('A current post keeps your profile active and useful.'),
-                'action' => __('Publish a current business update'),
-                'action_type' => self::ACTION_CREATE_GOOGLE_POST,
-            ]);
+        } else {
+            $daysSinceLatestPost = $snapshot->effectiveDaysSinceLatestPost();
+
+            if ($daysSinceLatestPost !== null && $daysSinceLatestPost >= self::CADENCE_DAYS_THRESHOLD) {
+                $issues[] = $this->issue($location, [
+                    'code' => 'no_recent_google_post',
+                    'title' => __('No Google post in :days days', ['days' => $daysSinceLatestPost]),
+                    'why' => __('A current post keeps your profile active and useful.'),
+                    'action' => __('Publish a current business update'),
+                    'action_type' => self::ACTION_CREATE_GOOGLE_POST,
+                ]);
+            }
         }
 
         // Generic "Profile information incomplete" is redundant when specific

@@ -150,7 +150,7 @@ class LocationsTable
                 TextColumn::make('seo_days_since_last_post')
                     ->label(__('Days Since Post'))
                     ->tooltip(__('Days since the latest Google profile post.'))
-                    ->state(fn (Location $record): string => (string) (LocationSeoSnapshot::query()->where('tenant_id', $record->tenant_id)->where('location_id', $record->id)->latest('synced_at')->value('days_since_latest_post') ?? '-'))
+                    ->state(fn (Location $record): string => (string) (LocationSeoSnapshot::query()->where('tenant_id', $record->tenant_id)->where('location_id', $record->id)->latest('synced_at')->first()?->effectiveDaysSinceLatestPost() ?? '-'))
                     ->badge()
                     ->sortable(false)
                     ->toggleable(isToggledHiddenByDefault: true),

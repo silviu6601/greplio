@@ -170,7 +170,7 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
-        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45]);
+        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45, 'latest_post_at' => now()->subDays(45), 'synced_at' => now()]);
         config()->set('services.greplio.location_seo_ai_enabled', true);
         config()->set('services.greplio.location_seo_provider', 'openai');
         config()->set('services.greplio.location_seo_model', 'gpt-test');
@@ -198,7 +198,7 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
-        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45]);
+        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45, 'latest_post_at' => now()->subDays(45), 'synced_at' => now()]);
         config()->set('services.greplio.location_seo_model', 'gpt-test');
         config()->set('services.greplio.openai_api_key', 'sk-test-safe');
         config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
@@ -228,7 +228,7 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
         ] as $shape => $payload) {
             $tenant = $this->createTenant();
             $location = Location::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Shape '.$shape]);
-            LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45]);
+            LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45, 'latest_post_at' => now()->subDays(45), 'synced_at' => now()]);
             config()->set('services.greplio.location_seo_model', 'gpt-test');
             config()->set('services.greplio.openai_api_key', 'sk-test-safe');
             config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
@@ -264,7 +264,7 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
-        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45]);
+        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45, 'latest_post_at' => now()->subDays(45), 'synced_at' => now()]);
         config()->set('services.greplio.location_seo_model', 'gpt-test');
         config()->set('services.greplio.openai_api_key', 'sk-test-safe');
         config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');
@@ -299,7 +299,7 @@ class LocationSeoExpertSuggestionServiceTest extends FeatureTest
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
-        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45]);
+        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45, 'latest_post_at' => now()->subDays(45), 'synced_at' => now()]);
         config()->set('services.greplio.location_seo_model', 'gpt-test');
         config()->set('services.greplio.openai_api_key', 'sk-test-safe');
         config()->set('services.greplio.openai_base_url', 'https://api.openai.test/v1');

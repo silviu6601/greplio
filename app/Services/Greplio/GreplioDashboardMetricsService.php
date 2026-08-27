@@ -102,7 +102,10 @@ class GreplioDashboardMetricsService
                 'locations_with_no_recent_posts' => LocationSeoSnapshot::query()
                     ->where('tenant_id', $tenant->id)
                     ->whereIn('location_id', $locationIds)
-                    ->where(fn (Builder $query): Builder => $query->whereNull('latest_post_at')->orWhere('days_since_latest_post', '>=', 30))
+                    // Timestamp-derived so historical rows with a reversed
+                    // (negative) days_since_latest_post cannot bypass the
+                    // stale-posts signal.
+                    ->where(fn (Builder $query): Builder => $query->whereNull('latest_post_at')->orWhereDate('latest_post_at', '<=', now()->subDays(30)))
                     ->distinct('location_id')
                     ->count('location_id'),
                 'locations_needing_photos' => LocationSeoSnapshot::query()

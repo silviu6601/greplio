@@ -148,6 +148,8 @@ class LocationSeoSuggestionServiceTest extends FeatureTest
             'location_id' => $location->id,
             'categories' => ['Hair salon'],
             'days_since_latest_post' => 45,
+            'latest_post_at' => now()->subDays(45),
+            'synced_at' => now(),
         ]);
 
         $this->artisan('greplio:generate-location-seo-suggestions --tenant-id='.$tenant->id.' --provider=rule_based')
@@ -185,6 +187,8 @@ class LocationSeoSuggestionServiceTest extends FeatureTest
             'location_id' => $location->id,
             'categories' => ['Hair salon'],
             'days_since_latest_post' => 45,
+            'latest_post_at' => now()->subDays(45),
+            'synced_at' => now(),
         ]);
         $existing = LocationSeoSuggestion::factory()->create([
             'tenant_id' => $tenant->id,
@@ -230,7 +234,7 @@ class LocationSeoSuggestionServiceTest extends FeatureTest
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id, 'city' => 'Austin']);
-        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45]);
+        LocationSeoSnapshot::factory()->create(['location_id' => $location->id, 'days_since_latest_post' => 45, 'latest_post_at' => now()->subDays(45), 'synced_at' => now()]);
 
         $result = app(LocationSeoSuggestionService::class)->generateForLocation($location, ['provider' => 'rule_based']);
 

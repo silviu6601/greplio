@@ -381,6 +381,8 @@ class ContentSuggestionsProfileHealthStep5Test extends FeatureTest
             'location_id' => $location->id,
             'posts_count' => 3,
             'days_since_latest_post' => 60,
+            'latest_post_at' => now()->subDays(60),
+            'synced_at' => now(),
         ]);
 
         $issue = $this->health->issuesForTenant($tenant->id)->firstWhere('code', 'no_recent_google_post');
@@ -403,6 +405,8 @@ class ContentSuggestionsProfileHealthStep5Test extends FeatureTest
             'location_id' => $location->id,
             'posts_count' => 5,
             'days_since_latest_post' => 3,
+            'latest_post_at' => now()->subDays(3),
+            'synced_at' => now(),
             'total_photos' => 20,
             'main_image_present' => true,
             'logo_present' => true,

@@ -173,6 +173,8 @@ class GreplioDataForSeoLiveCheckCommandTest extends FeatureTest
             'location_id' => $location->id,
             'categories' => ['Dental clinic'],
             'days_since_latest_post' => 45,
+            'latest_post_at' => now()->subDays(45),
+            'synced_at' => now(),
         ]);
 
         for ($i = 0; $i < 2; $i++) {

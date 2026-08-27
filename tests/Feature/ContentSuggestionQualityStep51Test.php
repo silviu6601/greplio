@@ -371,6 +371,8 @@ class ContentSuggestionQualityStep51Test extends FeatureTest
             'logo_present' => true,
             'posts_count' => 5,
             'days_since_latest_post' => 3,
+            'latest_post_at' => now()->subDays(3),
+            'synced_at' => now(),
             'profile_completeness_score' => 40,
         ]);
 

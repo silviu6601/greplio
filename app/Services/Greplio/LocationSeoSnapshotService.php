@@ -141,7 +141,7 @@ class LocationSeoSnapshotService
             'source' => 'dataforseo',
             'posts_count' => LocationBusinessPost::query()->where('tenant_id', $location->tenant_id)->where('location_id', $location->id)->count(),
             'latest_post_at' => $latestPostAt,
-            'days_since_latest_post' => $latestPostAt === null ? null : now()->diffInDays($latestPostAt),
+            'days_since_latest_post' => LocationSeoSnapshot::daysSinceLatestPost($latestPostAt, now()),
             'main_image_present' => $profile === null ? null : filled($profile->main_image_url),
             'logo_present' => (bool) data_get($profile?->raw_payload, 'logo'),
             'total_photos' => $profile?->total_photos,
