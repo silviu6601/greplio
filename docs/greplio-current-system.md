@@ -1,0 +1,4002 @@
+# Greplio Current Product
+
+> Complete current Greplio system documentation — pre-specialized-AI-managers.
+> This document describes exactly what Greplio is TODAY, what runs automatically,
+> what requires a customer, what AI already does, and where a future small AI
+> manager layer could sit WITHOUT rewriting the product.
+>
+> Generated: 2026-08-27.
+> Original product baseline: `51135bfcbc08bee1217cbd8e4b2b9e5bee4480d9`.
+> Current branch: `greplio/original-product-evolution`.
+> Current HEAD: `04b91b85fa9a29cf311d8e0c3a03de878358b9e8`.
+
+---
+
+# 1. Executive Product Model
+
+## What Greplio currently is
+
+Greplio is a multi-location Google review and reputation SaaS. A business owner,
+regional manager, or multi-location HQ team connects one or more Google Business
+Profiles (GBPs) to a Greplio workspace, and Greplio:
+
+1. Monitors every connected location automatically (reviews, business profile
+   data, posting cadence, local events, SEO/profile health).
+2. Prepares safe AI content (suggested review replies and Google Business post
+   copy/images) that a human reviews and explicitly approves before anything is
+   published.
+3. Publishes through the exact verified Google destination via Bundle.social —
+   and never by default without an explicit human action.
+4. Runs the operational back office: risk alerts, reportability analysis,
+   staff tasks and schedules, alerts/notifications, weekly HQ reports, QR
+   review signs, and review-request campaigns (email/SMS).
+
+Greplio is a tenant-isolated, TALL-stack (Tailwind + Alpine + Laravel + Livewire)
+Laravel application built on the SaaSykit starter kit. Filament 5 powers both the
+admin panel and the customer dashboard. The current social platform scope is
+Google Business Profile only. Facebook is not implemented and not part of any
+customer-facing behavior, tests, or readiness requirements.
+
+## Target customer
+
+- Small and multi-location local businesses (cafes, bars, restaurants, dental
+  clinics, salons, home services, retail) and the agencies/HQ teams that manage
+  them.
+- Workspaces can contain multiple locations (the DEV reference workspace has 5
+  locations; the architecture supports many more, subject to the location
+  entitlement on the subscription).
+- Roles range from read-only executives to compliance reviewers, regional
+  managers, location managers, and staff users, each with location-scoped
+  permissions.
+
+## Multi-location model
+
+- A **Tenant** is a workspace (e.g. "Tom Toe workspace #1", id 2, UUID
+  `49d2c5a6-157a-406a-a547-84cc376fd2c8`).
+- A **Location** is a monitored business (name, city, Google place data, status
+  active/inactive/archived, optional Google identity).
+- Each location can have an **ExternalLocationIdentity** (the Google place
+  identity used by DataForSEO reads), one **primary SocialWorkspace** (the
+  Bundle.social workspace/team), connected **SocialConnections**, and an exact
+  verified **LocationSocialDestination** that binds the Greplio location to one
+  Google Business Profile for writes.
+- Users are assigned to locations directly (LocationUserAssignment) or through
+  teams (LocationTeamAssignment); every customer resource is location-scoped and
+  permission-checked.
+
+## Customer problems it solves
+
+1. **No missed reviews / slow replies** — reviews are imported automatically,
+   AI drafts are prepared, and the work-first Reviews page tells the owner what
+   still needs a reply.
+2. **Safe AI content** — AI writes grounded review replies and Google post copy
+   + images, but nothing is auto-published; a human reviews and confirms.
+3. **Profile hygiene** — Google Profile Health shows exactly what is missing or
+   stale (hours, phone, website, photos, logo, posting cadence).
+4. **Content ideas** — Ideas & Sources (customer-provided) and Suggestions
+   (Greplio-discovered) feed a Google Posts composer with provenance.
+5. **Risk and policy guidance** — risk alerts for sensitive reviews and
+   reportability analysis against Google review policy, with recommended
+   actions and export.
+6. **Getting more reviews** — QR review assets with scan tracking and
+   review-request campaigns (email/SMS) with consent, opt-out, and neutral
+   solicitation compliance.
+7. **Operations** — staff tasks, schedules, alerts, notifications
+   (in-app/email/SMS/Slack/Teams), and weekly HQ reports.
+
+## What is already automated
+
+- Daily review + business-profile sync from DataForSEO (scheduled), with
+  5-minute task polling and pingbacks.
+- Review risk classification, review analysis, reply draft generation, and
+  reportability analysis on import (rule-based by default; optional AI flags).
+- Daily location SEO snapshot, local event discovery, and content suggestion
+  generation (rule-based + optional OpenAI).
+- Google post publication reconciliation every 5 minutes.
+- Alerts generated from domain events; notifications routed by preference.
+- Weekly report generation + delivery on Mondays.
+- Scheduled review-request campaigns and overdue task reminders.
+- Staff-task recommendations on the daily monitoring pass.
+
+## What is still manually initiated
+
+- Adding/connecting a location and choosing the exact Google Business Profile.
+- Generating an AI reply or post text/image (per-row / per-post click).
+- Reviewing/editing any AI output.
+- Explicitly publishing a reply or a Google post (with confirmation).
+- Creating QR assets, campaigns, tasks, invitations, brand voice, schedules.
+- Resolving/dismissing alerts, risk alerts, and reportability findings.
+- Reporting a review to Google (never automated).
+
+## What has been proven live
+
+- Real OpenAI text generation and real OpenAI image generation (DEV).
+- Real Bundle.social media upload (multipart) and real Bundle post creation.
+- **One real Google Business post published end-to-end** and confirmed
+  `published` by provider reconciliation on 2026-08-27 (Dental Clinic Demo
+  Postify, tenant 2, post 3114), visible in Google "From the owner".
+- Real Google Business Profile connections through Bundle OAuth and verified
+  location-to-profile binding (a second real profile was discovered but left
+  unbound by design).
+- Real DataForSEO review/profile collection in DEV.
+- Review-request email/SMS delivery paths exist but are verified by tests with
+  mocked providers; no production review-request sends are claimed.
+
+## Important distinction
+
+**CURRENT PRODUCT** is the set of pages, services, jobs, and provider
+integrations described in this document.
+
+**FUTURE POSSIBLE AI-MANAGER LAYER** is a planned, NOT-implemented addition:
+small specialized AI managers / agent summaries at the top of existing pages.
+None of those managers exist yet. Nothing in this document that is marked as a
+"possible future manager" should be treated as implemented.
+
+---
+
+# 2. Baseline, Branch, and Evolution
+
+| Item | Value |
+| --- | --- |
+| ORIGINAL BASELINE | `51135bfcbc08bee1217cbd8e4b2b9e5bee4480d9` |
+| CURRENT BRANCH | `greplio/original-product-evolution` |
+| CURRENT HEAD | `04b91b85fa9a29cf311d8e0c3a03de878358b9e8` |
+| Commits since baseline | 57 |
+| Files changed since baseline | 86 (43 added, 43 modified) |
+| Diff size | +22,991 / −258 |
+| Merge-base with baseline | the baseline itself (it is a direct ancestor) |
+
+The baseline `51135b` is the immutable pre-redesign capability reference. The
+current branch evolves that product; it does not restore the redesign archive
+(`greplio/archive-v2-redesign-2026-08-25`).
+
+## Major product evolution between original and current
+
+1. **Google Profile Growth workflow (original epic).** Completed the
+   Location SEO Event Posts / SEO Suggestions / Growth Plans workflow so a
+   Google Business post can be prepared with copy + image, reviewed/edited,
+   explicitly approved, submitted to the exact verified Google destination via
+   Bundle.social, and reconciled to `Published`. Auto Google posting remains
+   OFF.
+2. **Google Content Studio epic + Steps 1–2.5.** Built "Ideas & Sources" as the
+   customer-owned source of truth (free-form sources + photos + source types),
+   kept "Business Facts" (Location Growth Plans) underneath, built the Google
+   Posts composer, then corrected the information architecture: Ideas &
+   Sources and Suggestions live under **Content**; Google Posts is its own
+   top-level group; the Google Content landing page was demoted to a hidden
+   compatibility route.
+3. **Google Posts Steps 3–3.9.** Completed the full customer post workflow:
+   create → AI text → image (AI/upload/source photo) → preview → publish now /
+   schedule → Bundle media upload → Bundle post creation → provider
+   reconciliation. Verified the authoritative Bundle API contract, fixed real
+   OpenAI text/image contract bugs, fixed local media upload, added
+   location-timezone scheduling, CTA validation, customer-safe failures, and
+   strict verified destination binding. **First real live Google post
+   published and confirmed 2026-08-27.**
+4. **Step 4 — curated Suggestions.** Replaced the raw suggestion queue with a
+   curated customer queue (3–5 best per location), customer categories,
+   freshness/dedup/ranking, verify-first, and handoff to the Google Posts
+   composer with provenance.
+5. **Steps 5 / 5.1 / 5.2 — content vs profile health.** Split Google Profile
+   Health (diagnostics: missing hours/phone/website/photos/logo/cadence) from
+   Content Suggestions (publishable topics). Fixed cadence-meta leaks,
+   near-duplicate dedup, health redundancy, and the reversed
+   `days_since_latest_post` sign bug.
+6. **Reviews & A.I. Replies Phase 1.** Made the Reviews page a work-first
+   operational page: "Needs action" default view, one primary action per state
+   (Generate reply / Review reply / Review issue / View), risk + reportable
+   handoffs, "Ready to publish" label, and hidden-by-default technical columns
+   (Review Origin, Reply Status).
+
+Nothing was redesigned at the customer-facing level beyond these targeted
+workflow/navigation improvements; every original capability was preserved.
+
+---
+
+# 3. Complete Navigation Map (current customer sidebar)
+
+Base URL for the reference workspace:
+`https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8`
+
+Filament sidebar groups, in order, with the pages each contains (route is
+relative to the base URL unless noted):
+
+| NAV GROUP | PAGE NAME | ROUTE | PURPOSE | MAIN RESOURCE/PAGE | MAIN SERVICES | CUSTOMER ACTIONS |
+| --- | --- | --- | --- | --- | --- | --- |
+| (none) | Dashboard | `/` | Landing page with widgets | `App\Filament\Dashboard\Pages\Dashboard` | `GreplioDashboardMetricsService`, widget services | Open setup/attention/locations/reviews; see today's priorities |
+| (none) | Locations | `/locations` | Manage monitored locations | `LocationResource` | `LocationOnboardingService`, `LocationConnectionHealthService`, `DataForSeoLocationSyncDispatchService` | Add/view/edit/connect/sync locations, open SEO/QR/request data |
+| Reputation Overview | Overview | `/overview` | Cross-location reputation summary | `Pages\Overview` | `GreplioDashboardMetricsService`, `LocationScorecardService` | Inspect ranking/scorecards; open reviews/alerts/tasks |
+| Reputation Overview | HQ Reports | `/weekly-reports` | Weekly/custom HQ reports | `WeeklyReportResource` | `WeeklyReportService`, `ReputationReportService`, `WeeklyReportDeliveryService` | Generate/view/export reports |
+| Reputation Overview | Alerts | `/greplio-alerts` | Alert feed | `GreplioAlertResource` | `GreplioAlertService`, `AlertNotificationDispatcherService` | View/acknowledge/resolve/dismiss alerts |
+| Reputation Overview | Google Profile Health | `/google-profile-health` | Profile diagnostics (hours/phone/photos/logo/cadence) | `Pages\GoogleProfileHealth` | `GoogleProfileHealthService` | Fix in Google / Add photos / Add logo / Create Google post (cadence only) |
+| Review Management | Reviews & A.I. Replies | `/reviews` | Imported reviews + AI reply workflow | `ReviewResource` | `ReviewReplyDraftService`, `ReviewIntelligenceService`, `ReviewSyncService` | Generate/edit/approve/publish replies, triage risk/reportability |
+| Review Management | Risk Alerts | `/review-risk-alerts` | Risky review triage | `ReviewRiskAlertResource` | `ReviewRiskClassifier`, `ReviewRiskAlertService`, `ReviewRiskTriageService` | Triage, resolve/dismiss, open review, copy reply |
+| Review Management | Reportable Reviews | `/review-reportability-analyses` | Google policy report guidance | `ReviewReportabilityAnalysisResource` | `ReviewReportabilityService` + analyzers, `GoogleReviewCategoryGate` | Inspect, report now, mark resolved, export |
+| Growth Assets | QR Review Assets | `/review-request-assets` | Printable QR review signs | `ReviewRequestAssetResource` | `ReviewRequestAssetService`, `ReviewRequestReviewLinkResolver`, `QrScanMetricsService` | Create/edit/print QR assets, view scan counts |
+| Growth Assets | Review Requests | `/review-request-campaigns` | Review-request campaigns | `ReviewRequestCampaignResource` | `ReviewRequestCampaignService`, `ReviewRequestSendingReadinessService`, `SendReviewRequestCampaignJob` | Create/edit campaigns, import CSV, send/schedule |
+| Content | Ideas & Sources | `/location-content-ideas` | Customer-provided ideas/sources/photos | `LocationContentIdeaResource` | `LocationContentIdea` model + Spatie media | Add/edit/archive sources, upload photos, create Google post, edit Business Facts |
+| Content | Suggestions | `/location-seo-suggestions` | Curated content ideas (publishable topics) | `LocationSeoSuggestionResource` | `LocationSeoSuggestionQueueService`, `LocationSeoSuggestionService` | Create Google post, review verify-first, copy/status/regenerate/archive |
+| Google Posts | Google Posts | `/google-posts` | Google post drafts/ready/scheduled/published | `GooglePostResource` | `BundleGooglePostPublisher`, `GooglePostTextGenerator`, `GooglePostImageGenerator` | Create, AI text/image, review/edit, publish/schedule, check status |
+| Operations | Staff Tasks | `/reputation-tasks` | Assigned operational tasks | `ReputationTaskResource` | `ReputationTaskService`, `ReputationTaskEscalationService` | Create/assign/complete/reopen/skip tasks |
+| Operations | Staff Schedules | `/staff-working-schedules` | Per-user working hours | `StaffWorkingScheduleResource` | `StaffWorkingSchedule` model | Configure days/hours/timezone per user |
+| Operations | Notifications | `/alert-notification-deliveries` | Notification inbox + delivery log | `AlertNotificationDeliveryResource` | `InAppNotificationService`, `GreplioNotificationDeliveryService` | View/mark read/dismiss notifications, retry failed |
+| Settings | Brand Voice | `/brand-voice-settings` | Reply/content tone control | `BrandVoiceSettingResource` | `BrandVoiceSettingsService` | Create/edit tone + response length + business context |
+| Settings | Notification Preferences | `/alert-notification-preferences` | Channel/event preferences | `AlertNotificationPreferenceResource` | `AlertNotificationPreferenceService`, `GreplioNotificationRoutingService` | Configure in-app/email/SMS/Slack/Teams per event |
+| Settings | Advanced Monitoring | `/advanced-monitoring` | Provider/sync diagnostics | `Pages\AdvancedMonitoring` | `DataForSeoDiagnosticsLogger`, provider clients | Inspect health, live checks, policy cache, JSON details |
+| Team Management | Users | `/users` | Workspace users + roles | `Pages\Users` | `TenantPermissionService`, `UserService` | Manage users, roles, location assignment |
+| Team Management | Invitations | `/invitations` | Invite teammates | `InvitationResource` | `PendingInvitationLocationAssignmentService` | Create/resend/edit invitations |
+| Team Management | Teams | `/teams` | Teams for location assignment | `TeamResource` | `TeamService` | Create/edit teams, assign members |
+| Team Management | Roles | `/roles` | Role/permission management | `RoleResource` | `TenantPermissionService` | Create/edit roles and permissions |
+| Billing | Subscriptions | `/subscriptions` | Plan/status management | `SubscriptionResource` | SaaSykit `SubscriptionService` + Lemon Squeezy | View/change/cancel/add discount |
+| Billing | Orders | `/orders` | Order history | `OrderResource` | SaaSykit `OrderService` | View orders |
+| Billing | Transactions | `/transactions` | Payment transactions | `TransactionResource` | SaaSykit `TransactionService` | View transactions |
+| Documentation | Setup Greplio | `/setup-greplio` | Guided first-time setup | `Pages\SetupGreplio` | `GreplioOnboardingChecklistService` | Complete checklist, add location, connect Google |
+| Documentation | How Greplio Works | `/greplio-documentation` | Plain-language product guide | `Pages\GreplioDocumentation` | — | Read guidance |
+| Referrals | Referrals | `/referrals` | Referral program | `ReferralResource` | SaaSykit `ReferralService` | Copy referral link, view stats |
+| Referrals | Referral Rewards | `/referral-rewards` | Referral rewards | `ReferralRewardResource` | SaaSykit referral services | View rewards |
+
+## Hidden / support / admin routes (still routable)
+
+| Resource | Route | Why hidden |
+| --- | --- | --- |
+| Business Facts (Location Growth Plans) | `/location-growth-plans` | Reached from Ideas & Sources; guardrail records |
+| Business Profile Snapshots | `/business-profile-snapshots` | Support/audit (official Google profile data) |
+| Business Profile Sync Runs | `/business-profile-sync-runs` | Support/audit |
+| Review Sync Runs | `/review-sync-runs` | Support/audit |
+| Google Live Checks | `/google-live-checks` | Support/audit |
+| Location Monitoring Settings | `/location-monitoring-settings` | Support; automation defaults |
+| AI Reply Settings | `/ai-reply-settings` | Support; model/approval configuration |
+| Industry Onboarding Settings | `/industry-onboarding-settings` | Support; industry packs |
+| Review Reply Drafts | `/review-reply-drafts` | Workflow lives in Reviews |
+| Review Reply Approvals | `/review-reply-approvals` | Magic-link workflow; approval records |
+| Review Request Templates | `/review-request-templates` | Campaigns manage templates inline |
+| Review Request Recipients | `/review-request-recipients` | Campaign-scoped recipient management |
+| Review Request Sending Settings | `/review-request-sending-settings` | Email/SMS/Slack/Teams config |
+| Social Destinations | `/social-destinations` | Support; deterministic routing internals |
+| Location SEO Event Opportunities | `/location-seo-event-opportunities` | Raw event discovery (support) |
+| Location SEO Event Post Ideas | `/location-seo-event-post-ideas` | Support |
+| Location SEO Event Posts | `/location-seo-event-posts` | Legacy route, kept for support |
+| Google Content (compatibility) | `/google-content` | Landing page replaced by direct sidebar navigation |
+| Tenant Settings | `/tenant-settings` | SaaSykit tenant settings |
+| Create Workspace | `/create-workspace` | Onboarding flow |
+| Admin panel | `/admin` (separate panel) | SaaSykit admin: products, plans, discounts, providers, blog, users, transactions, etc. |
+
+## Non-dashboard public/support routes
+
+- `/review/latest.txt`, `/review/doc.txt`, and ~22 `/review/*-latest.txt` safe
+  review artifact routes (public plain-text, no-store).
+- `/review-requests/opt-out/{token}` — recipient opt-out.
+- `/r/{publicKey}` — QR asset scan redirect (records scan, then redirects to
+  Google review URL).
+- `/review-reply-approvals/{approval}` (+ `/approve`, `/reject`, `/result`) —
+  magic-link reply approval.
+- `/webhooks/twilio/review-requests/stop` — SMS STOP compliance webhook.
+- `/api/greplio/dataforseo/reviews/pingback` and
+  `/api/greplio/dataforseo/business-profiles/pingback` — DataForSEO task
+  pingbacks.
+- `/api/greplio/bundle-social/webhook` — Bundle webhook intake (not required
+  for Google connection/publishing/reconciliation).
+- Payment webhooks: `/api/payments-providers/{stripe|paddle|lemon-squeezy|
+  creem|polar}/webhook`.
+- Checkout/auth/registration/blog/roadmap routes (SaaSykit public shell).
+
+---
+
+# 4. Page-by-Page Documentation
+
+Format per page: customer name, exact DEV URL, purpose, what the customer sees,
+current workflow, automatic work, customer actions, AI used, provider data,
+provider writes, background jobs, database, canonical services, safety,
+original 51135b state, evolution, strengths, manual/static parts, possible
+future AI manager box (NOT implemented), main files, tests, inspection URL.
+
+--------------------------------------------------
+PAGE: Dashboard
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+CUSTOMER PURPOSE:
+Landing page after login; day-start view of attention items, review operations,
+location performance, and getting-started progress.
+
+WHAT CUSTOMER SEES:
+Filament dashboard widgets: Getting started (onboarding checklist), Attention
+(alerts/tasks needing action), Review operations summary, Location performance
+table, Today's priorities, Referrals, Social coverage. Each card links into the
+underlying resource.
+
+CURRENT WORKFLOW:
+1. Land on Dashboard.
+2. Read widgets; open the most important attention item.
+3. Navigate to Locations / Reviews / Alerts / Tasks / Overview.
+
+AUTOMATIC WORK:
+Widget data computes live from domain records; onboarding progress derived from
+workspace state.
+
+CUSTOMER ACTIONS:
+Open setup, navigate, act on attention items.
+
+AI USED:
+NO (widgets are metric aggregation; no generation).
+
+PROVIDER DATA:
+Aggregated counts from synced reviews, profile snapshots, alerts, tasks.
+
+PROVIDER WRITES:
+NONE.
+
+BACKGROUND JOBS:
+None page-specific (metrics render on request).
+
+DATABASE:
+Review, Location, BusinessProfileSnapshot, LocationSeoSnapshot, GreplioAlert,
+ReputationTask, ReviewRiskAlert, AlertNotificationDelivery.
+
+CANONICAL SERVICES:
+GreplioDashboardMetricsService, LocationScorecardService,
+ReviewOperationsMetricsService, GreplioOnboardingChecklistService,
+LocationPerformanceTableService.
+
+SAFETY:
+Tenant-scoped; widget queries respect location access.
+
+ORIGINAL 51135B:
+Same widget-based dashboard (Getting started, Attention, Review operations,
+Location performance, Referral, Social coverage).
+
+EVOLUTION SINCE ORIGINAL:
+Added Today's priorities widget; metrics derived from new SEO/QR/request data;
+onboarding links updated; dashboard full-width layout.
+
+CURRENT STRENGTHS:
+Live aggregated view; no stale caches; entry points for every workflow.
+
+CURRENT MANUAL / STATIC PARTS:
+Static cards only; no narrative summary, no natural-language status.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Summarize workspace state ("3 reviews need replies, 1 post is ready, 1 location
+needs attention") from the same metrics; prepare a short daily briefing;
+ask the human to approve any drafted action. Reuses GreplioDashboardMetricsService.
+
+MAIN FILES:
+app/Filament/Dashboard/Pages/Dashboard.php,
+app/Filament/Dashboard/Widgets/*,
+app/Services/Greplio/GreplioDashboardMetricsService.php.
+
+TESTS:
+GreplioDashboardMetricsTest, DashboardLocationPerformanceTableTest,
+TodaysPrioritiesTest, GreplioOnboardingDashboardTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Locations
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations
+
+CUSTOMER PURPOSE:
+Manage every monitored business location and its Google connection, sync
+status, scorecard, and SEO/QR/request metrics.
+
+WHAT CUSTOMER SEES:
+Table: Location, City, Region, Status, Google Business connection, Setup sync
+status, Scorecard score/risk level/average rating/unanswered reviews/open risk
+alerts, latest SEO post date + days since post, total photos, open suggestion
+count, profile completeness, upcoming event count, QR scans/assets, review
+requests sent. Header actions: Add location (from Google / manually), Connect
+Google, More.
+
+CURRENT WORKFLOW:
+1. Add a location from Google (search/confirm) or manually.
+2. Connect Google Business Profile for the location.
+3. Monitoring sync bootstraps automatically.
+4. Open row actions for SEO Suggestions / Growth Plan / sync history / manual
+   syncs.
+
+AUTOMATIC WORK:
+Review + profile sync after bootstrap; scorecards and SEO metrics computed from
+live domain data; initial setup sync run.
+
+CUSTOMER ACTIONS:
+Add/edit/delete location, connect Google, choose profile, manual sync buttons,
+open SEO/growth links.
+
+AI USED:
+NO (page). (Connected workflows use AI elsewhere.)
+
+PROVIDER DATA:
+Google Places (add-from-Google), DataForSEO profile/review state, Bundle
+connection state.
+
+PROVIDER WRITES:
+No writes from this page itself; Connect Google opens OAuth (authorization).
+
+BACKGROUND JOBS:
+BootstrapLocationMonitoringJob, DataForSeoReviewSyncJob,
+DataForSeoBusinessProfileSyncJob, LocationInitialSetupSyncCommand.
+
+DATABASE:
+Location, ExternalLocationIdentity, SocialWorkspace, SocialConnection,
+LocationSocialDestination, BusinessProfileSnapshot, LocationSeoSnapshot,
+ReviewSyncRun, BusinessProfileSyncRun, ReviewRequestAsset, ReputationTask.
+
+CANONICAL SERVICES:
+LocationOnboardingService, LocationConnectionHealthService,
+LocationScorecardService, DataForSeoLocationSyncDispatchService,
+LocationBootstrapService, LocationEntitlementService.
+
+SAFETY:
+Tenant + location scoping; location-add entitlement (plan limits); Google
+identity verification.
+
+ORIGINAL 51135B:
+Same resource; technical provider/sync columns visible; same add/connect/sync
+actions.
+
+EVOLUTION SINCE ORIGINAL:
+Scorecard/SEO/QR/request columns added; connection states simplified to
+customer-facing labels; hidden technical columns; Google binding integrity
+guardrails.
+
+CURRENT STRENGTHS:
+One place for all location operations; clear connection status; actionable
+metrics.
+
+CURRENT MANUAL / STATIC PARTS:
+No per-location narrative; no proactive "what to do next" for a location.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+"Location health briefing": summarize connection state, stale data, open
+alerts, and overdue tasks per location; propose next action; ask approval to
+sync or create tasks. Reuses LocationScorecardService + connection health.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/Locations/LocationResource.php,
+app/Filament/Dashboard/Resources/Locations/Tables/LocationsTable.php,
+Pages/{ListLocations,ViewLocation,EditLocation,CreateLocation,AddLocationFromGoogle,
+ConnectGoogleForLocation}.php.
+
+TESTS:
+GreplioLocationResourceTest, LocationFoundationTest, LocationViewPageTest,
+LocationOnboardingServiceTest, LocationConnectionHealthServiceTest,
+LocationScorecardServiceTest, SeamlessAddLocationGoogleConnectionTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Location detail
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations/{location}
+
+CUSTOMER PURPOSE:
+Full view of one location: profile facts, connection, scorecard, social
+accounts, team/user assignments, external identities.
+
+WHAT CUSTOMER SEES:
+Infolist (name, status, address, Google data), scorecard, connection state,
+relation managers (External Location Identities, Social Accounts, Team
+Assignments, User Assignments).
+
+CURRENT WORKFLOW:
+1. Open a location row.
+2. Inspect profile/connection/scorecard.
+3. Open Connect Google / edit / SEO / tasks from actions.
+
+AUTOMATIC WORK:
+Scorecard and connection state computed live.
+
+CUSTOMER ACTIONS:
+View, edit, connect, assign teams/users.
+
+AI USED:
+NO.
+
+PROVIDER DATA / WRITES:
+Reads: Google Places/DataForSEO state. Writes: none directly.
+
+BACKGROUND JOBS:
+Location-level sync jobs as above.
+
+DATABASE:
+Location + related models above.
+
+CANONICAL SERVICES:
+LocationScorecardService, LocationConnectionHealthService,
+LocationOnboardingProgressService.
+
+SAFETY:
+Tenant + permission checks; MANAGE_LOCATION_IDENTITIES for identity work.
+
+ORIGINAL 51135B:
+View page existed with same relation managers.
+
+EVOLUTION SINCE ORIGINAL:
+Added scorecard, onboarding progress, connection state simplification.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/Locations/Pages/ViewLocation.php,
+Schemas/LocationInfolist.php.
+
+TESTS:
+LocationViewPageTest, LocationInfolistTest, LocationScorecardLocationPageTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations/9
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Connect Google
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations/{location}/connect-google
+
+CUSTOMER PURPOSE:
+Connect the location to its Google Business Profile through Bundle.social OAuth
+and explicitly verify the exact profile used for writes.
+
+WHAT CUSTOMER SEES:
+Connection status, "Connect Google" (OAuth), profile selection ("Use this
+profile"), confirmation requirement, connected-profile label, change/disconnect
+actions, conflict banner when multiple bindings exist.
+
+CURRENT WORKFLOW:
+1. Open Connect Google for a location.
+2. Authorize the Bundle/Google workspace (OAuth through Bundle portal).
+3. Choose the correct Google Business Profile from returned accounts.
+4. Confirm the exact profile; a verified LocationSocialDestination is created.
+5. Conflict/unverified states show safe messages and block publishing.
+
+AUTOMATIC WORK:
+OAuth reconciliation after return; binding verification and integrity checks;
+workspace provisioning (EnsureTenantSocialWorkspacesJob).
+
+CUSTOMER ACTIONS:
+Authorize, choose profile, confirm, change/disconnect.
+
+AI USED:
+NO.
+
+PROVIDER DATA:
+Bundle workspaces/teams, connected Google accounts, GBP profiles.
+
+PROVIDER WRITES:
+OAuth authorization + destination verification state (no content writes).
+
+BACKGROUND JOBS:
+EnsureTenantSocialWorkspacesJob, ReconcileSocialWorkspaceJob,
+ProcessSocialWebhookEventJob (webhook intake).
+
+DATABASE:
+SocialWorkspace, SocialConnection, SocialDestination, LocationSocialDestination,
+SocialAuditEvent, SocialWebhookEvent.
+
+CANONICAL SERVICES:
+BundleSocialPortalService, SocialConnectionService,
+BundleGoogleBusinessConnectionService, LocationSocialDestinationResolver,
+GoogleBusinessBindingIntegrityService, SocialWorkspaceService.
+
+SAFETY:
+Exact verified binding (LocationSocialDestination status verified), unique
+verified_binding_key constraint (one active verified binding per GBP), no
+fuzzy/first-available fallback, cross-tenant isolation, conflict fail-closed.
+
+ORIGINAL 51135B:
+Same Bundle OAuth/connection flow; provider internals exposed; no
+single-active-verified-binding invariant.
+
+EVOLUTION SINCE ORIGINAL:
+Step 3.7 binding integrity: explicit "Use this profile" confirmation,
+unique verified binding per GBP, conflict handling, shared publish gate for
+posts and review replies, synthetic destination guard.
+
+CURRENT STRENGTHS:
+Deterministic destination routing; wrong-profile risk effectively eliminated
+at the gate.
+
+CURRENT MANUAL / STATIC PARTS:
+Customer must choose and confirm; no automation of profile selection (by
+design).
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Connection assistant: explain why a location is not publishable, detect
+conflicts and safe next steps, prepare "choose this profile" suggestions with
+evidence (matching name/address), always require human confirmation.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/Locations/Pages/ConnectGoogleForLocation.php,
+app/Services/Greplio/BundleSocial/*.
+
+TESTS:
+BundleGbpConnectionUxTest, GoogleProfileBindingStep37Test,
+BundleGoogleBusinessConnectionReconciliationTest, ConnectGoogleBusinessUxSimplificationTest,
+SocialWorkspaceFoundationTest, SocialWorkspaceResetTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/locations/30/connect-google
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Overview
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/overview
+
+CUSTOMER PURPOSE:
+Full reputation overview across all locations: ranking, ratings, review
+totals, risks, tasks, profile data, location comparison.
+
+WHAT CUSTOMER SEES:
+Location ranking/scorecards; rating/review totals from official profile data;
+risk/task summaries; onboarding state messaging; period/scope filters.
+
+CURRENT WORKFLOW:
+1. Open Overview.
+2. Select period/location scope.
+3. Inspect per-location performance and open the relevant resource.
+
+AUTOMATIC WORK:
+Metrics computed live from Review, Location, BusinessProfileSnapshot,
+LocationSeoSnapshot, ReviewRiskAlert, ReputationTask.
+
+CUSTOMER ACTIONS:
+Interpret, filter, navigate.
+
+AI USED:
+NO.
+
+PROVIDER DATA:
+Latest official profile snapshots + synced review rows.
+
+PROVIDER WRITES:
+NONE.
+
+BACKGROUND JOBS:
+None page-specific.
+
+DATABASE:
+Location, BusinessProfileSnapshot, LocationSeoSnapshot, Review,
+ReviewRiskAlert, ReputationTask.
+
+CANONICAL SERVICES:
+GreplioDashboardMetricsService, LocationScorecardService.
+
+SAFETY:
+Location-scoped; tenant isolation.
+
+ORIGINAL 51135B:
+Original Overview page with location ranking/health context.
+
+EVOLUTION SINCE ORIGINAL:
+Scorecards, SEO data, setup messaging, period filters improved.
+
+CURRENT STRENGTHS:
+Single cross-location reputation view.
+
+CURRENT MANUAL / STATIC PARTS:
+Numbers only; no natural-language summary; no automated explanation of
+changes.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+HQ summary: "Overall rating held, 3 locations gained stars, 2 lost; top issue
+is unanswered reviews at X." Reuses overview metrics.
+
+MAIN FILES:
+app/Filament/Dashboard/Pages/Overview.php,
+resources/views/filament/dashboard/pages/overview.blade.php.
+
+TESTS:
+OverviewPageTest, GreplioReputationOverviewTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/overview
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: HQ Reports
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/weekly-reports
+
+CUSTOMER PURPOSE:
+Generate and view owner/HQ reputation reports (daily/weekly/monthly/custom,
+all/single/selected locations).
+
+WHAT CUSTOMER SEES:
+Report list with period type, location scope, status, delivery state;
+generate action; report detail with summary text, metrics, recommended
+actions; delivery log.
+
+CURRENT WORKFLOW:
+1. Generate HQ report (period + location scope) or wait for Monday 08:00.
+2. View report details.
+3. Deliver via email/Slack/Teams or view in-app.
+
+AUTOMATIC WORK:
+Weekly report generation + delivery scheduled Mondays 08:00; delivery
+channels per tenant settings.
+
+CUSTOMER ACTIONS:
+Generate custom reports, view/export, configure delivery.
+
+AI USED:
+NO (metrics-based summary text; deterministic recommended actions).
+
+PROVIDER DATA:
+Domain metrics only.
+
+PROVIDER WRITES:
+NONE.
+
+BACKGROUND JOBS:
+SendWeeklyReportsCommand (weeklyOn(1, 08:00)).
+
+DATABASE:
+WeeklyReport, WeeklyReportDelivery.
+
+CANONICAL SERVICES:
+WeeklyReportService, ReputationReportService, WeeklyReportDeliveryService,
+HqReportLocationScopeService.
+
+SAFETY:
+Location scope permission check; tenant isolation.
+
+ORIGINAL 51135B:
+Same resource/service.
+
+EVOLUTION SINCE ORIGINAL:
+Delivery channels, location scope, HqReportLocationScopeService tests.
+
+CURRENT STRENGTHS:
+Deterministic, explainable reports; export.
+
+CURRENT MANUAL / STATIC PARTS:
+Template-like summary text; no narrative AI commentary.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+HQ Manager: draft a weekly narrative (wins, risks, actions) from existing
+metrics and recommended actions; human approves before delivery.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/WeeklyReports/*,
+app/Services/Greplio/WeeklyReportService.php,
+app/Services/Greplio/ReputationReportService.php.
+
+TESTS:
+WeeklyReportServiceTest, WeeklyReportScheduledCommandTest,
+WeeklyReportDeliveryChannelsTest, HqReportExportTest, HqReportLocationScopeTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/weekly-reports
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Alerts
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/greplio-alerts
+
+CUSTOMER PURPOSE:
+See the Greplio alert feed (new/low/risky reviews, unanswered thresholds,
+sync failures, profile issues, task overdue, no-new-reviews).
+
+WHAT CUSTOMER SEES:
+Alert table (type, severity, status, location, title), details page, dismiss/
+acknowledge/resolve actions, navigation badge for open alerts.
+
+CURRENT WORKFLOW:
+1. Alerts created automatically from domain events.
+2. Customer opens alert, reviews linked record, resolves/dismisses.
+
+AUTOMATIC WORK:
+GreplioAlertService.generateAlertsFromReview / risk alert / reply draft /
+sync runs / snapshots / tasks / scorecards / no-new-reviews.
+
+CUSTOMER ACTIONS:
+Acknowledge, resolve, dismiss, open linked record.
+
+AI USED:
+NO (alert generation is deterministic).
+
+PROVIDER DATA:
+Synced reviews/profile snapshots (alerts react to them).
+
+PROVIDER WRITES:
+NONE.
+
+BACKGROUND JOBS:
+Alerts generated within sync/analysis flows and daily monitoring.
+
+DATABASE:
+GreplioAlert, AlertNotificationDelivery.
+
+CANONICAL SERVICES:
+GreplioAlertService, AlertNotificationDispatcherService.
+
+SAFETY:
+Tenant/location scoping; dedup by alert_key.
+
+ORIGINAL 51135B:
+Same alert resource/service.
+
+EVOLUTION SINCE ORIGINAL:
+More alert types; notification routing; location guards.
+
+CURRENT STRENGTHS:
+Deterministic feed; notification routing.
+
+CURRENT MANUAL / STATIC PARTS:
+No prioritization narrative; no grouping by impact.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Alert triage summary ("2 critical, 3 warnings — all from review sync") with
+grouped actions; prepare replies/tasks, require approval to create.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/GreplioAlerts/*,
+app/Services/Greplio/GreplioAlertService.php.
+
+TESTS:
+GreplioAlertResourceTest, GreplioAlertServiceTest,
+AlertNotificationLocationGuardTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/greplio-alerts
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Google Profile Health
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-profile-health
+
+CUSTOMER PURPOSE:
+"What is missing, stale, or incomplete on my Google Business Profile?" —
+diagnostic profile hygiene, separate from content.
+
+WHAT CUSTOMER SEES:
+Table: Location | Health issue | Why it matters | Recommended action | Status
+(Needs attention). Concrete wording: "Website missing", "Phone number missing",
+"Missing business hours", "Add current photos", "Add a logo", "No Google posts
+yet". "Create Google post" only for posting-cadence issues; "Fix in Google" /
+"Add photos" / "Add logo" text actions for the rest.
+
+CURRENT WORKFLOW:
+1. Health issues derived from the latest LocationSeoSnapshot per accessible
+   location (grounded-only; no snapshot => no issue).
+2. Customer fixes profile fields in Google or creates a cadence post.
+
+AUTOMATIC WORK:
+Snapshot pipeline (daily), issue derivation, cadence calculation with
+effectiveDaysSinceLatestPost (never negative).
+
+CUSTOMER ACTIONS:
+Fix in Google, add photos/logo, publish a current business update.
+
+AI USED:
+NO (deterministic diagnostics).
+
+PROVIDER DATA:
+LocationSeoSnapshot (DataForSEO-derived): missing_profile_fields, total_photos,
+main_image_present, logo_present, posts_count, days_since_latest_post,
+profile_completeness_score, synced_at.
+
+PROVIDER WRITES:
+NONE from this page.
+
+BACKGROUND JOBS:
+SyncLocationSeoDataJob (daily), GenerateLocationSeoSuggestionsJob,
+DiscoverLocationSeoEventsJob (feeding snapshots/suggestions).
+
+DATABASE:
+LocationSeoSnapshot, LocationSeoSuggestion (legacy health rows),
+Location, LocationBusinessPost.
+
+CANONICAL SERVICES:
+GoogleProfileHealthService, LocationSeoSnapshotService.
+
+SAFETY:
+Location access scoping; grounded-only claims; generic completeness row
+suppressed when specific issues exist; cadence uses corrected positive age.
+
+ORIGINAL 51135B:
+No customer page; data lived inside mixed Location SEO Suggestions and hidden
+Business Profile Snapshots.
+
+EVOLUTION SINCE ORIGINAL:
+Step 5 created the dedicated page; 5.1 fixed redundancy/wording; 5.2 fixed
+reversed cadence sign and made consumers normalize.
+
+CURRENT STRENGTHS:
+Clear separation of diagnostics from content; concrete actions; no invented
+issues.
+
+CURRENT MANUAL / STATIC PARTS:
+Static diagnosis; no repair tracking; no "what happens next".
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Profile Manager: summarize the biggest profile gaps, estimate impact
+(e.g. missing hours affect searches), prepare checklist + post for cadence,
+ask approval before creating anything.
+
+MAIN FILES:
+app/Services/Greplio/GoogleProfileHealthService.php,
+app/Filament/Dashboard/Pages/GoogleProfileHealth.php,
+resources/views/filament/dashboard/pages/google-profile-health.blade.php.
+
+TESTS:
+ContentSuggestionsProfileHealthStep5Test, ContentSuggestionQualityStep51Test,
+ProfileHealthCadenceStep52Test.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-profile-health
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Ideas & Sources
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-content-ideas
+
+CUSTOMER PURPOSE:
+One place where the business gives Greplio accurate information, photos, and
+ideas it may use when preparing Google content ("what Greplio knows about the
+business").
+
+WHAT CUSTOMER SEES:
+Table: Idea/Source | Type | Location | Photos | Available until | Priority |
+Status (Available / Use soon / Used / Expired / Archived). Header: "+ Add idea
+or source" and "Business facts". Filters: Location, Status.
+
+CURRENT WORKFLOW:
+1. Add a source (type: business_information, service, product, offer, event,
+   update_news, content_idea, other) with photos (JPEG/PNG/WebP, multiple).
+2. Mark availability window and priority; confirm marketing approval.
+3. "Create Google post" hands off to the composer with provenance
+   (?idea_id=<id>), location preselected, every idea photo offered.
+4. "Business facts" opens Location Growth Plans for that location.
+
+AUTOMATIC WORK:
+Photos stored via Spatie Media Library; source status derived; no generation.
+
+CUSTOMER ACTIONS:
+Add/edit/archive sources, upload photos, mark used, create Google post, edit
+business facts.
+
+AI USED:
+NO (page); source content is AI grounding input elsewhere.
+
+PROVIDER DATA:
+None external (customer-owned data).
+
+PROVIDER WRITES:
+NONE.
+
+BACKGROUND JOBS:
+None.
+
+DATABASE:
+LocationContentIdea (+ media collection `idea_photos`).
+
+CANONICAL SERVICES:
+LocationContentIdeaResource; LocationGrowthPlan (Business Facts) underneath.
+
+SAFETY:
+Tenant/location scoping; marketing-approval flag; photos public disk only for
+Greplio-hosted URLs.
+
+ORIGINAL 51135B:
+No free-form sources page; only Location Growth Plans (manual guardrails).
+
+EVOLUTION SINCE ORIGINAL:
+Step 1 built the resource; Step 2/2.5 navigation changes; Step 3 provenance +
+photo options in composer; Step 5 confirmed it stays separate from health.
+
+CURRENT STRENGTHS:
+Customer controls the source of truth; photos available for posts; explicit
+approval flags.
+
+CURRENT MANUAL / STATIC PARTS:
+No auto-suggestions from sources; no enrichment.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Source intake assistant: validate/classify new sources, flag contradictions
+with Business Facts, prepare post drafts from approved sources; approval
+required before any post is created.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/LocationContentIdeas/*,
+app/Models/LocationContentIdea.php.
+
+TESTS:
+GoogleContentStep1Test, GoogleContentStep2Test, GoogleContentStudioIdeaTest,
+ContentSuggestionsProfileHealthStep5Test (unchanged page).
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-content-ideas
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Business Facts (Location Growth Plans; hidden route)
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-growth-plans
+
+CUSTOMER PURPOSE:
+Long-term approved services, products, offers, and recurring events per
+location that Greplio may safely reference when preparing content (guardrails).
+
+WHAT CUSTOMER SEES:
+Table/forms: location, counts, status (Empty / Needs details / Ready / Expired),
+active window, guardrail tags, starter ideas from existing Greplio data.
+
+CURRENT WORKFLOW:
+Reached from Ideas & Sources ("Business facts" / per-source "Edit business
+facts"); customer maintains guardrails manually; generator consumes them as
+approved-facts context.
+
+AUTOMATIC WORK:
+None (manual guardrail records; status derived).
+
+CUSTOMER ACTIONS:
+Add/edit/delete business facts per location.
+
+AI USED:
+NO (page); facts are grounding input for generators.
+
+PROVIDER DATA / WRITES:
+None.
+
+BACKGROUND JOBS:
+None.
+
+DATABASE:
+LocationGrowthPlan.
+
+CANONICAL SERVICES:
+LocationGrowthPlanResource (hidden from nav).
+
+SAFETY:
+Location scoping; used only as approved-facts grounding; never auto-invents.
+
+ORIGINAL 51135B:
+Same manual growth-plan guardrail records.
+
+EVOLUTION SINCE ORIGINAL:
+Hidden from primary navigation; location preselect via ?location_id=;
+starter-ideas section.
+
+CURRENT STRENGTHS:
+Explicit approval boundary for facts used in AI content.
+
+CURRENT MANUAL / STATIC PARTS:
+Entirely manual.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Facts keeper: propose additions from verified profile data/ideas, flag
+conflicts/expiry, require human confirmation.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/LocationGrowthPlans/*.
+
+TESTS:
+LocationGrowthPlanResourceTest, GoogleContentStep1Test.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-growth-plans
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Suggestions (Content Suggestions)
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-seo-suggestions
+
+CUSTOMER PURPOSE:
+"Useful content ideas Greplio found for what you can publish next." Publishable
+topics only; profile health lives elsewhere.
+
+WHAT CUSTOMER SEES:
+Curated queue (3–5 best per location): Location | Suggestion (topic) | Type |
+Why now | Status | primary action (Create Google post / Review & create post) +
+More. Count cards: Best content ideas / Ready for a post / Verify first.
+
+CURRENT WORKFLOW:
+1. Daily generation produces suggestions (rule-based + optional OpenAI).
+2. Curation service picks the best 3–5 per location (dedup, freshness, ranking,
+   permissions).
+3. Customer creates a Google post (provenance + verify-first warning) or
+   reviews/copies/regenerates.
+
+AUTOMATIC WORK:
+Generation (scheduled), curation/dedup/ranking, cadence-meta exclusion,
+verify-first classification.
+
+CUSTOMER ACTIONS:
+Create Google post, review verify-first, copy, status change, regenerate,
+location filter, archive.
+
+AI USED:
+YES for generation (see AI inventory): OpenAiLocationSeoGenerator + fallback
+RuleBasedLocationSeoGenerator; configured via `location_seo_ai_enabled`,
+`location_seo_model`.
+
+PROVIDER DATA:
+LocationSeoSnapshot, event opportunities, seasonal calendar, growth plans,
+content ideas, review themes, posting cadence.
+
+PROVIDER WRITES:
+NONE.
+
+BACKGROUND JOBS:
+SyncLocationSeoDataJob, DiscoverLocationSeoEventsJob,
+GenerateLocationSeoSuggestionsJob (daily chain).
+
+DATABASE:
+LocationSeoSuggestion (+ events), LocationSeoSnapshot, LocationSeoEventOpportunity,
+LocationContentIdea, LocationGrowthPlan.
+
+CANONICAL SERVICES:
+LocationSeoSuggestionService, LocationSeoSuggestionQueueService,
+RuleBasedLocationSeoGenerator, OpenAiLocationSeoGenerator,
+LocationSeoEventPostDraftService.
+
+SAFETY:
+Content-only types; cadence-meta instructions excluded; near-duplicate dedup;
+verify-first never treated as fact; tenant/location scoping.
+
+ORIGINAL 51135B:
+Mixed Location SEO Suggestions queue (all types incl. health).
+
+EVOLUTION SINCE ORIGINAL:
+Step 4 curation; Step 5 content-only; Step 5.1 quality (multilingual meta
+classifier, theme dedup, counts); Step 5.2 cadence semantics.
+
+CURRENT STRENGTHS:
+Small useful queue; provenance; verify-first discipline.
+
+CURRENT MANUAL / STATIC PARTS:
+No auto-drafting from suggestions (customer clicks); no scheduling.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Content Manager: rank today's best ideas with reasons, prepare 1–2 drafts
+grounded in sources/facts, ask approval before creating posts.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/LocationSeoSuggestions/*,
+app/Services/Greplio/LocationSeoSuggestionQueueService.php.
+
+TESTS:
+LocationSeoSuggestionCurationStep4Test, LocationSeoSuggestionResourceTest,
+ContentSuggestionsProfileHealthStep5Test, ContentSuggestionQualityStep51Test.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-seo-suggestions
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Google Posts (list)
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+CUSTOMER PURPOSE:
+Operational workspace for Google Business Profile posts: drafts, ready,
+scheduled, publishing, published, needs attention.
+
+WHAT CUSTOMER SEES:
+Table: Location | Title | Type | Language | Image | Status badge (Draft /
+Ready to publish / Scheduled / Publishing / Published / Needs attention /
+Archived) | Scheduled time (local tz) | actions. Filters by status
+(Active/Drafts/Ready/Scheduled/Published/Needs attention/All) + location.
+Header: "+ Create Google post".
+
+CURRENT WORKFLOW:
+1. Create post (from scratch, from Idea, or from Suggestion).
+2. Compose text (manual or AI), choose image (upload/AI/source photo), optional
+   CTA/event/offer, language, publish now or schedule.
+3. Preview, confirm, publish (explicit confirmation).
+4. Track status; reconciliation confirms published.
+
+AUTOMATIC WORK:
+Status reconciliation every 5 minutes (greplio:reconcile-google-posts);
+provider status mapping; scheduled post handoff.
+
+CUSTOMER ACTIONS:
+Create, edit, generate text/image, publish, schedule, check status, archive.
+
+AI USED:
+YES: GooglePostTextGenerator (Responses API), GooglePostImageGenerator
+(gpt-image-1). See AI inventory.
+
+PROVIDER DATA:
+BusinessProfileSnapshot grounding, business type, sources/suggestions, review
+evidence, brand voice.
+
+PROVIDER WRITES:
+Bundle media upload + Bundle create-post only after explicit publish
+confirmation; no auto-posting.
+
+BACKGROUND JOBS:
+GreplioReconcileGooglePostsCommand (every 5 minutes, withoutOverlapping);
+GreplioGooglePostPublishCommand (CLI).
+
+DATABASE:
+LocationSeoSuggestion (post-type rows with publish fields), media collection
+`post_image`, Bundle ids (provider_post_id, bundle_upload_id,
+bundle_media_url).
+
+CANONICAL SERVICES:
+BundleGooglePostPublisher, BundleSocialPostClient, GooglePostTextGenerator,
+GooglePostImageGenerator, GoogleBusinessBindingIntegrityService,
+LocationSocialDestinationResolver.
+
+SAFETY:
+Verified exact destination required; synthetic ids rejected; text <= 1500;
+image required, <= 5 MB, min 250x250; CTA URL validation; no duplicate
+submissions; customer-safe failures; no raw Bundle payloads shown.
+
+ORIGINAL 51135B:
+Location SEO Event Posts raw discovery view; no publishing.
+
+EVOLUTION SINCE ORIGINAL:
+Full composer (Steps 3–3.6), binding integrity (3.7), preflight (3.8),
+first live publication + verification (3.9), then Steps 4–5.2 kept it stable.
+
+CURRENT STRENGTHS:
+Complete human-in-the-loop publish pipeline; proven live end-to-end.
+
+CURRENT MANUAL / STATIC PARTS:
+Every publish is human-initiated; no auto-scheduling of suggestions.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Content Manager: summarize pipeline state (drafts ready, scheduled, needs
+attention), propose next best post from Suggestions, prepare draft + image,
+ask approval before publishing/scheduling.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/GooglePosts/GooglePostResource.php,
+Pages/{CreateGooglePost,EditGooglePost,ListGooglePosts}.php,
+app/Services/Greplio/BundleGooglePostPublisher.php.
+
+TESTS:
+GooglePostsStep3Test, GooglePostRuntimeStep36Test, GoogleProfileBindingStep37Test,
+GoogleBusinessPostWorkflowTest, GoogleContentStudioPostTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Create Google Post
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/create
+(from Idea: `?idea_id=<id>`; from Suggestion: `?suggestion_id=<id>`)
+
+CUSTOMER PURPOSE:
+Compose a complete, reviewable Google Business post before any publish.
+
+WHAT CUSTOMER SEES:
+Composer steps: Location → Source (Manual / Idea / Suggestion with provenance
+and verify-first warning) → Post text (manual or Generate with AI / Improve) →
+Image (Upload / Generate with AI / Choose source photo / URL for Greplio-hosted)
+→ CTA (BOOK/ORDER/SHOP/LEARN_MORE/SIGN_UP/CALL + URL) → Event/Offer fields →
+Language (default from location) → Publishing (Publish now / Schedule in
+location timezone) → Preview.
+
+CURRENT WORKFLOW:
+1. Choose/create source or start Manual.
+2. Write or AI-generate text; select/generate image; optional CTA/event/offer.
+3. Preview exact text + image + timing.
+4. Save as Draft/Ready or publish now/schedule with confirmation.
+
+AUTOMATIC WORK:
+AI text/image generation on click; language default; timezone conversion;
+image storage; grounding context assembly.
+
+CUSTOMER ACTIONS:
+All composition choices; explicit publish/schedule confirmation.
+
+AI USED:
+YES (text + image generators).
+
+PROVIDER DATA / WRITES:
+Reads grounding data; writes only on publish (Bundle upload + create).
+
+BACKGROUND JOBS:
+Reconciliation (after submission).
+
+DATABASE:
+LocationSeoSuggestion create with post fields.
+
+CANONICAL SERVICES:
+GooglePostTextGenerator, GooglePostImageGenerator, BundleGooglePostPublisher.
+
+SAFETY:
+Grounding rules (no invented claims); image safety (no fake people, no
+before/after, no baked-in text); 5 MB/250x250 image; CTA validation; verify-first
+preserved.
+
+ORIGINAL 51135B:
+No composer.
+
+EVOLUTION SINCE ORIGINAL:
+Steps 3–3.6 full composer; Step 3.6 runtime fixes.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/GooglePosts/Pages/CreateGooglePost.php.
+
+TESTS:
+GooglePostsStep3Test, GooglePostRuntimeStep36Test, GoogleContentStudioPostTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/create?suggestion_id=3205
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Review / Edit Google Post
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/{record}/edit
+
+CUSTOMER PURPOSE:
+Review and edit an existing post before/after scheduling or publishing.
+
+WHAT CUSTOMER SEES:
+Same composer fields as create, plus status, provider ids (hidden from ordinary
+customers), publish state, reconciliation history, primary action per state
+(Review & publish / Schedule / Check status / View status).
+
+CURRENT WORKFLOW:
+1. Open post; edit text/image/CTA/schedule.
+2. Publish now (confirmation) or schedule.
+3. Check status (manual) or wait for automatic reconciliation.
+
+AUTOMATIC WORK:
+Reconciliation; image upload invalidation on change; failure state handling.
+
+CUSTOMER ACTIONS:
+Edit, publish, schedule, check, archive.
+
+AI USED:
+YES (on-demand text/image generation).
+
+PROVIDER DATA / WRITES:
+Bundle state read on check/reconcile; writes only on explicit publish.
+
+BACKGROUND JOBS:
+GreplioReconcileGooglePostsCommand.
+
+DATABASE:
+LocationSeoSuggestion publish fields.
+
+CANONICAL SERVICES:
+BundleGooglePostPublisher.
+
+SAFETY:
+State-aware actions; no duplicate submissions; failed_retryable without
+provider_post_id; image replacement invalidates upload.
+
+ORIGINAL 51135B:
+No edit/publish path.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/GooglePosts/Pages/EditGooglePost.php.
+
+TESTS:
+GooglePostRuntimeStep36Test, GoogleBusinessPostWorkflowTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts/3114/edit
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Reviews & A.I. Suggested Replies
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews
+
+CUSTOMER PURPOSE:
+Review imported Google reviews and act on them with safe AI-suggested replies;
+publish only after human review.
+
+WHAT CUSTOMER SEES:
+Full-width table: Location | Rating | Review | Suggested Reply | Reply Status
+(hidden by default) | Received. "View" filter defaulting to "Needs action";
+"All reviews" restores full inbox. One primary button per row: Generate reply /
+Review reply / Review issue / View reply / View, plus a More menu
+(risk handoff, reportability handoff, copy, open original review, bulk
+analyze/generate). Columns risk/reportable remain toggleable hidden.
+
+CURRENT WORKFLOW:
+1. Review imported automatically; analysis + draft generation runs on import.
+2. Needs-reply rows: click Generate reply (per-row safe AI draft).
+3. Ready rows: open slide-over, review/edit draft, mark ready, publish with
+   confirmation.
+4. Blocked rows: Review issue → Risk Alerts handoff.
+5. Published rows show View reply; owner reply detection prevents duplicates.
+
+AUTOMATIC WORK:
+DataForSEO import; risk classification; analysis; reportability analysis;
+draft generation (when enabled); alerts; reply-status derivation.
+
+CUSTOMER ACTIONS:
+Generate, edit, approve, publish, triage risk/reportability, bulk actions.
+
+AI USED:
+YES (reply drafts): OpenAiReviewReplyGenerator with rule-based fallback
+(see AI inventory).
+
+PROVIDER DATA:
+DataForSEO review rows; Bundle review identity for publish routing.
+
+PROVIDER WRITES:
+Review-reply publishing only on explicit customer publish (Bundle reply API +
+verification); never auto-published.
+
+BACKGROUND JOBS:
+DataForSeoReviewSyncJob + pingbacks; draft/analysis chained in sync.
+
+DATABASE:
+Review, ReviewReplyDraft (+ events), ReviewAnalysisResult, ReviewAnalysisSource,
+ReviewRiskAlert, ReviewReportabilityAnalysis, ReviewProviderMapping.
+
+CANONICAL SERVICES:
+ReviewSyncService, ReviewReplyDraftService, ReviewIntelligenceService,
+ReviewRiskClassifier, ReviewReportabilityService, BundleReviewReplyPublisher,
+ReviewReplyPublishPreparationService.
+
+SAFETY:
+Tenant/location scoping; customer states; never auto-publish; duplicate
+prevention + owner-reply detection; exact verified destination; risk/reportable
+handoffs.
+
+ORIGINAL 51135B:
+Full review + AI reply workflow with technical columns and separate
+sub-resources; no work-first default.
+
+EVOLUTION SINCE ORIGINAL:
+Phase 1: work-first default, primary actions, per-row generate, risk/reportable
+handoffs, "Ready to publish" label, hidden technical columns.
+
+CURRENT STRENGTHS:
+Clear operational page; safe AI; human-in-the-loop publish.
+
+CURRENT MANUAL / STATIC PARTS:
+Per-row generate (not bulk-scheduled); publish is always manual; no reply SLA
+tracking.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Review Manager: summarize inbox (needs reply, ready, blocked), prepare reply
+drafts with risk notes, surface suggested priority, ask approval before
+publishing or drafting.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/Reviews/ReviewResource.php,
+app/Models/Review.php.
+
+TESTS:
+ReviewsAiRepliesPhase1Test, FilamentReviewUiFoundationTest,
+BundleReviewReplyLocationScopingTest, ReviewReplyDraftServiceTest,
+ReviewRiskClassifierTest, ReviewReportabilityServiceTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Review detail / slide-over workflow
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews/{record}
+(plus the inline slide-over from the list)
+
+CUSTOMER PURPOSE:
+Read one review, understand its risk/reportability context, review/edit the
+suggested reply, and publish safely.
+
+WHAT CUSTOMER SEES:
+Review infolist (text, rating, dates, language, reviewer metadata), suggested
+reply, reply status, risk/reportability summary, actions (edit draft, generate,
+publish, copy, open original review, mark manually published).
+
+CURRENT WORKFLOW:
+1. Open review or slide-over.
+2. Read; check risk/reportability signals.
+3. Edit/generate reply; approve; publish (confirmation).
+
+AUTOMATIC WORK:
+Analysis/draft state; risk/reportability eager-loaded.
+
+CUSTOMER ACTIONS:
+Edit, generate, approve, publish, copy, open original.
+
+AI USED:
+YES (draft generation).
+
+PROVIDER DATA / WRITES:
+Review identity via ReviewProviderMapping; writes on publish.
+
+DATABASE:
+Review + related.
+
+CANONICAL SERVICES:
+ReviewReplyDraftService, ReviewReplyPublishPreparationService,
+BundleReviewReplyPublisher.
+
+SAFETY:
+Manual publish gate; exact binding; owner-reply guard; risk block.
+
+ORIGINAL 51135B:
+Review detail + separate Reply Drafts/Approvals pages.
+
+EVOLUTION SINCE ORIGINAL:
+Slide-over workflow, Reply Status hidden by default, risk/reportable handoffs.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/Reviews/Pages/ViewReview.php,
+Schemas/ReviewInfolist.php.
+
+TESTS:
+ReviewsAiRepliesPhase1Test, GreplioRecordDetailPagesTest,
+ManualReviewReplyWorkflowTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews/{id}
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Reportable Reviews
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses
+
+CUSTOMER PURPOSE:
+Review Google policy reportability guidance for problematic reviews before any
+report action.
+
+WHAT CUSTOMER SEES:
+Analysis table: Location | Review | Recommendation (Likely/Possibly/Unlikely/
+Not reportable / Needs human review) | Category | Confidence | Report status.
+Actions: Inspect, Report now, Mark resolved/not reportable, Copy report note,
+copy suggested public response, Export CSV. Tabs: Actionable / All.
+
+CURRENT WORKFLOW:
+1. Analysis runs automatically on import (deterministic by default; optional
+   OpenAI analyzer when enabled).
+2. Customer inspects guidance, decides, reports to Google outside Greplio,
+   records outcome (mark reported/resolved).
+
+AUTOMATIC WORK:
+ReviewReportabilityService.analyzeReview on sync (low-rating and strong-policy
+signals); success-chance scoring; report status tracking; events.
+
+CUSTOMER ACTIONS:
+Report now (manual), mark resolved/not reportable, copy note/response, export.
+
+AI USED:
+YES (optional): OpenAiReviewReportabilityAnalyzer when
+`review_reportability_ai_enabled` + provider `openai`; otherwise deterministic.
+
+PROVIDER DATA:
+Review text + Google policy category gate (GoogleReviewCategoryGate).
+
+PROVIDER WRITES:
+NONE (reporting happens on Google by the customer; Greplio records outcome).
+
+BACKGROUND JOBS:
+GreplioAnalyzeReportableReviewsCommand / GreplioAnalyzeReviewReportabilityCommand
+(CLI); analysis chained in ReviewSyncService.
+
+DATABASE:
+ReviewReportabilityAnalysis, ReviewReportabilityEvent.
+
+CANONICAL SERVICES:
+ReviewReportabilityService, DeterministicReviewReportabilityAnalyzer,
+OpenAiReviewReportabilityAnalyzer, GoogleReviewCategoryGate,
+ReviewReportabilityStatus/Confidence/Category constants.
+
+SAFETY:
+Never auto-reports; report note is copy-only; category gating; tenant/location
+scoping.
+
+ORIGINAL 51135B:
+Same resource/service.
+
+EVOLUTION SINCE ORIGINAL:
+Reportability tabs, handoff from Reviews page, export command, success-chance
+labels.
+
+CURRENT STRENGTHS:
+Policy-grounded guidance without auto-actions.
+
+CURRENT MANUAL / STATIC PARTS:
+No submission integration (by design); no tracking of Google's final decision
+except manual status.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Compliance Manager: summarize reportable candidates, prepare the report note
+and response, ask human to submit; track outcomes.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/ReviewReportabilityAnalyses/*,
+app/Services/Greplio/ReviewReportability/*.
+
+TESTS:
+ReviewReportabilityServiceTest, ReviewReportabilityAnalysisTest,
+ReportableReviewResourceTest, ReviewReportabilityResourceTest,
+ReviewReportabilityTabsTest, GreplioReportableReviewsTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-reportability-analyses
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Risk Alerts
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts
+
+CUSTOMER PURPOSE:
+Review risky/sensitive reviews flagged by the risk classifier and triage them
+with recommended actions.
+
+WHAT CUSTOMER SEES:
+Alert table: Location | Review | Category (low_rating, risky_keyword,
+unanswered_negative, industry_keyword, review_intelligence) | Severity |
+Status (open/acknowledged/resolved/dismissed) | recommended action. Detail
+page with analysis, triage guidance, actions.
+
+CURRENT WORKFLOW:
+1. Risk alerts created from ReviewAnalysisResult on import.
+2. Customer reviews triage guidance, resolves/dismisses, opens review, copies
+   suggested reply.
+
+AUTOMATIC WORK:
+ReviewRiskClassifier.classify (deterministic keywords + industry packs +
+review intelligence); ReviewRiskAlertService.process; triage guidance
+(deterministic; optional AI triage when enabled).
+
+CUSTOMER ACTIONS:
+Triage, resolve, dismiss, open review, copy reply.
+
+AI USED:
+YES (optional): risk triage AI (`risk_triage_ai_enabled`) for recommended
+actions; core classification is deterministic.
+
+PROVIDER DATA:
+Review text/rating/industry keywords.
+
+PROVIDER WRITES:
+NONE.
+
+BACKGROUND JOBS:
+GreplioProcessReviewRiskAlertsCommand, GreplioRegenerateRiskAlertTriageCommand
+(CLI).
+
+DATABASE:
+ReviewRiskAlert, ReviewAnalysisResult.
+
+CANONICAL SERVICES:
+ReviewRiskClassifier, ReviewRiskAlertService, ReviewRiskTriageService,
+ReviewIntelligenceService.
+
+SAFETY:
+Never auto-replies; blocked reviews cannot publish; tenant/location scoping.
+
+ORIGINAL 51135B:
+Same resource/service.
+
+EVOLUTION SINCE ORIGINAL:
+Review Intelligence category, triage guidance, handoff from Reviews page.
+
+CURRENT STRENGTHS:
+Deterministic risk detection; clear triage path.
+
+CURRENT MANUAL / STATIC PARTS:
+Manual resolution; no SLA/escalation by default (escalation exists for tasks).
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Risk coach: group open alerts by theme, suggest reply framing, flag legal/
+defamation cases for compliance approval.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/ReviewRiskAlerts/*,
+app/Services/Greplio/ReviewRisk*.
+
+TESTS:
+ReviewRiskClassifierTest, ReviewRiskAlertServiceTest,
+ReviewRiskAlertResourceTest, GreplioRiskAlertTriageTest,
+RiskAlertNotificationRoutingTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-risk-alerts
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: QR Review Assets
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-request-assets
+
+CUSTOMER PURPOSE:
+Create printable QR review signs (front-desk, table tent, receipt insert,
+email signature) that direct customers to the location's Google review page.
+
+WHAT CUSTOMER SEES:
+Asset list: Location | Type | Status | Review link | Scans | Last scanned.
+Create/edit forms with asset type, template style (premium/minimal/Google
+review), print size (A6–A4, US letter, 4x6, table tent), custom message,
+QR format, default flag; print/PDF; scan tracking.
+
+CURRENT WORKFLOW:
+1. Create asset for a location; review link resolved from Google identity.
+2. Print/export the QR sign.
+3. Customer scans `https://dev.greplio.com/r/{publicKey}` → scan recorded →
+   redirected to the Google review URL.
+
+AUTOMATIC WORK:
+Scan recording (ReviewRequestAssetScanEvent), scan_count update, redirect.
+
+CUSTOMER ACTIONS:
+Create/edit/print/archive assets.
+
+AI USED:
+NO.
+
+PROVIDER DATA:
+Google review URL resolved for the location identity.
+
+PROVIDER WRITES:
+NONE.
+
+BACKGROUND JOBS:
+GreplioBackfillQrScanEventsCommand (support), GenerateQrReviewAssetMatrixCommand
+(support).
+
+DATABASE:
+ReviewRequestAsset, ReviewRequestAssetScanEvent.
+
+CANONICAL SERVICES:
+ReviewRequestAssetService, ReviewRequestReviewLinkResolver,
+QrScanMetricsService.
+
+SAFETY:
+Public-key scan URLs; no PII in QR; compliance-safe default message
+("Share your experience with us.").
+
+ORIGINAL 51135B:
+Same resource/service with scan redirect.
+
+EVOLUTION SINCE ORIGINAL:
+Scan events table, print sizes, template styles, final visual QA fixes.
+
+CURRENT STRENGTHS:
+Tracked QR funnel into Google reviews; printable assets.
+
+CURRENT MANUAL / STATIC PARTS:
+No campaign wiring from QR scans; no conversion tracking.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Review Growth Manager: suggest which locations need QR signs (low review
+velocity), prepare message copy, propose campaign from scan data.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/ReviewRequestAssets/*,
+app/Http/Controllers/Greplio/ReviewRequestAssetScanController.php.
+
+TESTS:
+ReviewRequestAssetFoundationTest, ReviewRequestAssetScanEventTest,
+ReviewRequestReviewLinkResolverTest, QrScanMetricsServiceTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-request-assets
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Review Requests (campaigns)
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-request-campaigns
+
+CUSTOMER PURPOSE:
+Ask customers for reviews via email/SMS campaigns with neutral solicitation
+and compliance.
+
+WHAT CUSTOMER SEES:
+Campaign list: Name | Location | Channel (email/SMS) | Status (draft/ready/
+scheduled/sending/completed/failed/cancelled) | counts (recipients, sent,
+skipped, failed) | last sent. Create/Edit forms: location, template, channel,
+subject/body, review link, schedule + timezone; recipients relation manager;
+import CSV leads; send/schedule.
+
+CURRENT WORKFLOW:
+1. Create campaign; choose template/channel; add or import recipients.
+2. Validate readiness (email/SMS config, compliance, review link).
+3. Send now (confirmation) or schedule; SendReviewRequestCampaignJob delivers.
+4. Track recipient statuses (pending/sent/skipped/failed/opted_out).
+
+AUTOMATIC WORK:
+Scheduled sends (every minute command), template rendering with tokens,
+delivery snapshots, opt-out handling, SMS STOP webhook.
+
+CUSTOMER ACTIONS:
+Create/edit/import/send/schedule/cancel.
+
+AI USED:
+NO.
+
+PROVIDER DATA:
+Google review link; recipient contacts (customer-provided).
+
+PROVIDER WRITES:
+Email (tenant SMTP or app mailer) and SMS (Twilio) only when a human sends or
+schedules.
+
+BACKGROUND JOBS:
+SendScheduledReviewRequestCampaignsCommand (every minute),
+SendReviewRequestCampaignJob (queued).
+
+DATABASE:
+ReviewRequestCampaign, ReviewRequestCampaignRecipient, ReviewRequestRecipient,
+ReviewRequestTemplate, ReviewRequestSendingSetting.
+
+CANONICAL SERVICES:
+ReviewRequestCampaignService, ReviewRequestRecipientImportService,
+ReviewRequestTemplateRenderer, ReviewRequestEmailSender,
+ReviewRequestSmsSender, ReviewRequestSendingReadinessService,
+ReviewRequestComplianceValidator, ReviewRequestOptOutService.
+
+SAFETY:
+Consent/opt-out; neutral solicitation validator (no gating, no incentives);
+token requirements; sending readiness checks; tenant isolation.
+
+ORIGINAL 51135B:
+Same campaign resource/service.
+
+EVOLUTION SINCE ORIGINAL:
+Professional flow (lead selection, scheduling, channel preference), CSV
+import, GDPR opt-out, Twilio webhook, sending settings.
+
+CURRENT STRENGTHS:
+Compliance-aware solicitation; scheduled sending; tracking.
+
+CURRENT MANUAL / STATIC PARTS:
+Recipient acquisition is manual; no follow-up automation; no conversion
+tracking.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Review Growth Manager: propose campaign timing/segments from review velocity,
+draft neutral copy from templates, ask approval before send; report open/click
+if provider data exists (not currently collected).
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/ReviewRequestCampaigns/*,
+app/Jobs/Greplio/SendReviewRequestCampaignJob.php,
+app/Services/Greplio/ReviewRequest*.
+
+TESTS:
+ReviewRequestCampaignTest, ReviewRequestCampaignProfessionalFlowTest,
+ReviewRequestSchedulingTest, ReviewRequestCsvUploadTest,
+ReviewRequestRecipientImportTest, ReviewRequestComplianceTest,
+ReviewRequestGdprOptOutTest, ReviewRequestSendingTest,
+ReviewRequestSendingSettingsTest, ReviewRequestBulkSendingTest,
+ReviewRequestDuplicateLeadTest, ReviewRequestReadinessTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-request-campaigns
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Campaign creation / detail
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-request-campaigns/create
+and /{record}/edit
+
+CUSTOMER PURPOSE:
+Configure one campaign end-to-end (recipients, copy, channel, timing).
+
+WHAT CUSTOMER SEES:
+Form: name, location, channel, template, subject, message body (with tokens),
+review link source, schedule + timezone; recipients table with statuses and
+quick actions.
+
+CURRENT WORKFLOW:
+1. Fill campaign details.
+2. Import/add recipients.
+3. Validate readiness; save as draft/ready; send or schedule.
+
+AUTOMATIC WORK:
+Readiness checks; template token rendering; recipient dedup; counts refresh.
+
+CUSTOMER ACTIONS:
+Configure, import, send/schedule, cancel.
+
+AI USED:
+NO.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/ReviewRequestCampaigns/Pages/*,
+RelationManagers/CampaignRecipientsRelationManager.php.
+
+TESTS:
+ReviewRequestFilamentResourceTest, ReviewRequestLeadSelectionTest.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: CSV review-request import
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-request-campaigns/{campaign}/import-leads
+
+CUSTOMER PURPOSE:
+Upload consented customers for a campaign.
+
+WHAT CUSTOMER SEES:
+CSV upload form + import summary; sample CSV download.
+
+CURRENT WORKFLOW:
+1. Download sample CSV.
+2. Upload file; service validates headers, dedups, stores recipients with
+   consent snapshot.
+
+AUTOMATIC WORK:
+Validation, dedup (email/phone), consent recording, import summary.
+
+CUSTOMER ACTIONS:
+Upload + confirm.
+
+MAIN FILES:
+ImportReviewRequestCampaignLeads.php,
+app/Http/Controllers/Greplio/ReviewRequestCampaignLeadImportController.php,
+ReviewRequestRecipientImportService, ReviewRequestSampleCsvService,
+ReviewRequestLeadExportService.
+
+TESTS:
+ReviewRequestCsvUploadTest, ReviewRequestRecipientImportTest,
+ReviewRequestMultipartImportTest, ReviewRequestDuplicateLeadTest,
+ReviewRequestLeadExportTest.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Email sending (within campaigns)
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-request-campaigns
+
+CUSTOMER PURPOSE:
+Send email review requests to consented recipients.
+
+WHAT CUSTOMER SEES:
+Email readiness status; campaign channel email; send/schedule actions; test
+send.
+
+CURRENT WORKFLOW:
+Customer sends/schedules → SendReviewRequestCampaignJob → per-recipient
+ReviewRequestMail with unsubscribe/opt-out link.
+
+AUTOMATIC WORK:
+Mailer configuration per tenant setting; delivery status recording.
+
+CUSTOMER ACTIONS:
+Send/schedule.
+
+MAIN FILES:
+app/Services/Greplio/ReviewRequestEmailSender.php,
+app/Mail/Greplio/ReviewRequestMail.php.
+
+TESTS:
+ReviewRequestSendingTest, ReviewRequestTestSenderSettingsTest.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: SMS sending (within campaigns)
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-request-campaigns
+
+CUSTOMER PURPOSE:
+Send SMS review requests with STOP compliance.
+
+WHAT CUSTOMER SEES:
+SMS readiness (Twilio config); campaign channel SMS; send/schedule actions.
+
+CURRENT WORKFLOW:
+Customer sends/schedules → ReviewRequestSmsSender (Twilio) → STOP webhook
+records opt-out.
+
+AUTOMATIC WORK:
+Twilio message send; STOP keyword handling (webhook signature verified).
+
+CUSTOMER ACTIONS:
+Send/schedule.
+
+MAIN FILES:
+app/Services/Greplio/ReviewRequestSmsSender.php,
+ReviewRequestTwilioWebhookSignatureVerifier,
+app/Http/Controllers/Greplio/ReviewRequestTwilioStopWebhookController.php.
+
+TESTS:
+ReviewRequestSendingTest (mocked; no real SMS).
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Review-request templates / sending settings (hidden)
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-request-templates
+and /review-request-sending-settings
+
+CUSTOMER PURPOSE:
+Maintain reusable request copy and Email/SMS/Slack/Teams delivery config.
+
+WHAT CUSTOMER SEES:
+Template list (channel, body, subject, status); sending settings form (SMTP,
+Twilio, Slack/Teams webhooks, from/reply-to, channels enabled) with test
+buttons.
+
+CURRENT WORKFLOW:
+Configure once; campaigns reference templates; readiness checks surface config
+state.
+
+AUTOMATIC WORK:
+Default template creation; encrypted secret storage.
+
+CUSTOMER ACTIONS:
+Create/edit templates and settings.
+
+MAIN FILES:
+ReviewRequestTemplateResource, ReviewRequestSendingSettingResource,
+ReviewRequestDefaultTemplateService, ReviewRequestTemplateRenderer.
+
+TESTS:
+ReviewRequestDefaultTemplateTest, ReviewRequestSendingSettingsTest,
+ReviewRequestTestSenderSettingsTest.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Staff Tasks
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reputation-tasks
+
+CUSTOMER PURPOSE:
+Assign and complete operational follow-up (reply to reviews, approve drafts,
+print QR signs, upload photos, confirm hours, publish posts, send requests,
+review risk alerts).
+
+WHAT CUSTOMER SEES:
+Task table: Task | Type | Location | Assigned to | Status (open/in_progress/
+completed/overdue/skipped) | Due date | priority + filters; create/edit forms;
+completion with proof upload/note; overdue detection; escalation.
+
+CURRENT WORKFLOW:
+1. Tasks created manually or recommended automatically on daily monitoring.
+2. Assign to users; user completes with optional proof.
+3. Overdue detection + hourly reminders; escalation to managers after cooldown.
+
+AUTOMATIC WORK:
+createRecommendedTasksForLocation (daily), detectOverdueTasks, reminders,
+escalation; alert/task-assigned notifications.
+
+CUSTOMER ACTIONS:
+Create/assign/complete/reopen/skip tasks.
+
+AI USED:
+NO.
+
+PROVIDER DATA / WRITES:
+None directly.
+
+BACKGROUND JOBS:
+GreplioDailyMonitoringCommand (task recommendations),
+SendOverdueTaskRemindersCommand (hourly), ReputationTaskEscalationService.
+
+DATABASE:
+ReputationTask.
+
+CANONICAL SERVICES:
+ReputationTaskService, ReputationTaskEscalationService,
+GreplioNotificationRoutingService.
+
+SAFETY:
+Location assignment scoping; notification routing to assignee/managers.
+
+ORIGINAL 51135B:
+Same task resource/service.
+
+EVOLUTION SINCE ORIGINAL:
+Completion audit fields, escalation, dashboard UX, notification routing.
+
+CURRENT STRENGTHS:
+Lightweight ops tracking with reminders/escalation.
+
+CURRENT MANUAL / STATIC PARTS:
+Task creation from signals is limited to recommended templates; no
+auto-creation from risk/reportability directly.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Staff/Operations Coach: suggest task assignments from workloads, group
+overdue items, draft completion notes; ask approval before creating tasks.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/ReputationTasks/*,
+app/Services/Greplio/ReputationTaskService.php,
+app/Services/Greplio/Tasks/ReputationTaskEscalationService.php.
+
+TESTS:
+ReputationTaskFoundationTest, ReputationTaskDashboardUxTest,
+ReputationTaskEscalationServiceTest, OverdueTaskReminderCommandTest,
+ReputationTaskNotificationRoutingTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reputation-tasks
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Staff Schedules
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/staff-working-schedules
+
+CUSTOMER PURPOSE:
+Configure per-user working hours so notifications/tasks respect staff
+availability.
+
+WHAT CUSTOMER SEES:
+Schedule list per user: timezone, per-day enabled + start/end, enabled flag,
+notes.
+
+CURRENT WORKFLOW:
+1. Create/edit a schedule for a user.
+2. Notifications/task reminders enforce working hours
+   (StaffScheduleNotificationEnforcement).
+
+AUTOMATIC WORK:
+Working-hours validation; enforcement in notification routing.
+
+CUSTOMER ACTIONS:
+Configure schedules.
+
+AI USED:
+NO.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/StaffWorkingSchedules/*,
+app/Models/StaffWorkingSchedule.php.
+
+TESTS:
+StaffWorkingScheduleTest, StaffScheduleNotificationEnforcementTest.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Greplio Notifications (inbox)
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-deliveries
+
+CUSTOMER PURPOSE:
+In-app notification inbox + delivery audit for alerts routed to the user.
+
+WHAT CUSTOMER SEES:
+Delivery list: alert | channel (in_app/email/SMS/Slack/Teams) | status
+(pending/skipped/sent/failed) | user | read state. Detail page with payload and
+related record; retry failed; mark read/unread/dismiss.
+
+CURRENT WORKFLOW:
+1. Alerts generated → GreplioNotificationRoutingService finds recipients by
+   location/event/preference → deliveries created.
+2. User reads in inbox, opens related record, marks read.
+
+AUTOMATIC WORK:
+Routing, delivery attempts (email/SMS/Slack/Teams), failure recording,
+working-hours enforcement.
+
+CUSTOMER ACTIONS:
+Read, mark read/unread, dismiss, retry failed.
+
+AI USED:
+NO.
+
+PROVIDER DATA / WRITES:
+Email/SMS/Slack/Teams sends based on preferences.
+
+BACKGROUND JOBS:
+AlertNotificationDispatcherService (sync/queued), GreplioNotificationDeliveryService.
+
+DATABASE:
+AlertNotificationDelivery, AlertNotificationPreference.
+
+CANONICAL SERVICES:
+GreplioNotificationRoutingService, GreplioNotificationDeliveryService,
+InAppNotificationService, AlertNotificationDispatcherService.
+
+SAFETY:
+Location guards; preference checks; no cross-tenant leakage.
+
+ORIGINAL 51135B:
+Same delivery/preference infrastructure.
+
+EVOLUTION SINCE ORIGINAL:
+Inbox UX, read state, retry, related-record resolver, working-hours
+enforcement.
+
+CURRENT STRENGTHS:
+Unified inbox + audit trail.
+
+CURRENT MANUAL / STATIC PARTS:
+No smart digest/grouping.
+
+POSSIBLE FUTURE AI MANAGER BOX:
+Operations Manager: summarize unread notifications into themes, propose
+priority, draft replies where applicable; approval before actions.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/AlertNotificationDeliveries/*,
+app/Services/Greplio/Notifications/*.
+
+TESTS:
+GreplioNotificationInboxTest, GreplioNotificationDeliveryServiceTest,
+GreplioNotificationRoutingServiceTest, GreplioNotificationEmailDeliveryTest,
+GreplioNotificationSmsDeliveryTest, GreplioNotificationSlackDeliveryTest,
+GreplioNotificationTeamsDeliveryTest, GreplioNotificationDeliveryAuditTest.
+
+INSPECTION URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-deliveries
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Users
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/users
+
+CUSTOMER PURPOSE:
+Manage people with workspace access and their workspace roles.
+
+WHAT CUSTOMER SEES:
+User list with role/status; role assignment; location access management
+(UsersLocationAccessTest).
+
+CURRENT WORKFLOW:
+1. Open Users.
+2. Assign/revoke workspace roles and location access.
+
+AUTOMATIC WORK:
+Permission checks.
+
+CUSTOMER ACTIONS:
+Manage users/roles/location access.
+
+AI USED:
+NO.
+
+MAIN FILES:
+app/Filament/Dashboard/Pages/Users.php,
+app/Livewire/Filament/Dashboard/Users.php.
+
+TESTS:
+UsersLocationAccessTest, GreplioPermissionVisibilityTest,
+LocationScopedResourceAccessTest, TenantPermissionServiceTest.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Invitations
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/invitations
+
+CUSTOMER PURPOSE:
+Invite teammates to the workspace with roles and location assignments.
+
+WHAT CUSTOMER SEES:
+Invitation list (email, role, status), create/edit forms, resend action.
+
+CURRENT WORKFLOW:
+1. Create invitation with role.
+2. Optionally assign pending location access (PendingInvitationLocationAssignment).
+3. Invitee accepts via email flow; access applied.
+
+AUTOMATIC WORK:
+Email sending, redirect after accept, location assignment application.
+
+CUSTOMER ACTIONS:
+Create/resend/edit invitations.
+
+AI USED:
+NO.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/Invitations/*,
+PendingInvitationLocationAssignmentService.
+
+TESTS:
+InvitationResource tests, InvitationEmailTest, InvitationLocationAssignmentTest,
+InvitationRedirectTest.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Brand Voice
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/brand-voice-settings
+
+CUSTOMER PURPOSE:
+Control tone, response length, and business context used by AI reply and
+content generation.
+
+WHAT CUSTOMER SEES:
+Form: tone (professional, warm, friendly, calm, premium, casual, legal-safe,
+healthcare-safe, hospitality-style, ...), response length (short/medium/long),
+business context notes.
+
+CURRENT WORKFLOW:
+1. Configure brand voice per tenant.
+2. Generators resolve it (AiReplySettingsResolver/BrandVoiceSettingsService).
+
+AUTOMATIC WORK:
+Applied during generation; no generation itself.
+
+CUSTOMER ACTIONS:
+Configure.
+
+AI USED:
+NO (page); config consumed by AI.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/BrandVoiceSettings/*,
+app/Services/Greplio/BrandVoiceSettingsService.php.
+
+TESTS:
+BrandVoiceSettingsTest.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Notification Preferences
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/alert-notification-preferences
+
+CUSTOMER PURPOSE:
+Choose which channels (in-app, email, SMS, Slack, Teams) receive which event
+types, per user.
+
+WHAT CUSTOMER SEES:
+Preference rows per event type/channel with enable flags.
+
+CURRENT WORKFLOW:
+Configure once; routing service respects preferences + working hours.
+
+AUTOMATIC WORK:
+Channel routing.
+
+CUSTOMER ACTIONS:
+Configure.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/AlertNotificationPreferences/*,
+AlertNotificationPreferenceService.
+
+TESTS:
+AlertNotificationPreferenceServiceTest, GreplioNotificationPreferencesUxTest.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Advanced Monitoring
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/advanced-monitoring
+
+CUSTOMER PURPOSE:
+Support/debug view of provider/sync health: review health, profile health,
+live checks, policy cache, sync runs.
+
+WHAT CUSTOMER SEES:
+Sections with statuses, counts, JSON details (AdvancedMonitoringJsonController),
+links to Review Sync Runs / Business Profile Sync Runs / Google Live Checks.
+
+CURRENT WORKFLOW:
+Inspect only; used for diagnostics.
+
+AUTOMATIC WORK:
+Diagnostics collection (DataForSeoDiagnosticsLogger), watchdogs.
+
+CUSTOMER ACTIONS:
+Inspect.
+
+AI USED:
+NO.
+
+MAIN FILES:
+app/Filament/Dashboard/Pages/AdvancedMonitoring.php,
+Support/AdvancedMonitoringJson.php,
+DataForSeoDiagnosticsLogger, GreplioAdvancedMonitoringHealthCommand,
+GreplioAdvancedMonitoringWatchdogCommand.
+
+TESTS:
+GreplioAdvancedMonitoringHealthTest, GreplioAdvancedMonitoringWatchdogTest,
+AdvancedMonitoringHistoryTablesTest.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Subscriptions
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/subscriptions
+
+CUSTOMER PURPOSE:
+Manage plan/status, change plan, cancel, add discount, update payment details.
+
+WHAT CUSTOMER SEES:
+Subscription list/detail with plan, status, usage; actions (Change plan,
+Cancel, Add discount); Paddle update-payment-details page.
+
+CURRENT WORKFLOW:
+SaaSykit flow (unchanged): change/cancel/add discount → provider webhooks
+update state.
+
+AUTOMATIC WORK:
+Webhook subscription state updates; seat sync; local trial/expiry cleanup.
+
+CUSTOMER ACTIONS:
+Plan decisions.
+
+PROVIDER DATA / WRITES:
+Lemon Squeezy (and Stripe/Paddle/Creem/Polar backends configured in admin).
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/Subscriptions/*,
+SaaSykit SubscriptionService.
+
+TESTS:
+Filename tests under Filament/Dashboard/Resources/SubscriptionResourceTest,
+Livewire checkout tests.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Orders
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/orders
+
+CUSTOMER PURPOSE:
+View order history.
+
+WHAT CUSTOMER SEES:
+Order list/detail.
+
+CURRENT WORKFLOW:
+View only.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/Orders/*.
+
+TESTS:
+Filename OrderResourceTest.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Payments (Transactions)
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/transactions
+
+CUSTOMER PURPOSE:
+View payment transactions.
+
+WHAT CUSTOMER SEES:
+Transaction list.
+
+CURRENT WORKFLOW:
+View only.
+
+MAIN FILES:
+app/Filament/Dashboard/Resources/Transactions/*.
+
+TESTS:
+Filename TransactionResourceTest.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: Setup Greplio
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/setup-greplio
+
+CUSTOMER PURPOSE:
+Guided first-time setup checklist (add location, connect Google, configure
+monitoring).
+
+WHAT CUSTOMER SEES:
+Checklist of required/optional steps with state, links to each step, dual
+provider setup info.
+
+CURRENT WORKFLOW:
+1. Add location.
+2. Connect Google.
+3. Configure defaults; monitoring starts.
+
+AUTOMATIC WORK:
+Checklist state derived from workspace/locations.
+
+CUSTOMER ACTIONS:
+Complete steps.
+
+MAIN FILES:
+app/Filament/Dashboard/Pages/SetupGreplio.php,
+GreplioOnboardingChecklistService.
+
+TESTS:
+GreplioOnboardingChecklistServiceTest, GreplioOnboardingUxTest,
+GreplioOnboardingDashboardTest.
+--------------------------------------------------
+
+--------------------------------------------------
+PAGE: How Greplio Works
+
+URL:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/greplio-documentation
+
+CUSTOMER PURPOSE:
+Plain-language product guidance for day-to-day use.
+
+WHAT CUSTOMER SEES:
+Static documentation page (blade), help entries.
+
+CURRENT WORKFLOW:
+Read only.
+
+MAIN FILES:
+app/Filament/Dashboard/Pages/GreplioDocumentation.php,
+resources/views/filament/dashboard/pages/greplio-documentation.blade.php,
+Support/HasPageHelp.php.
+
+TESTS:
+GreplioDocumentationPageTest, PageHelpTest.
+--------------------------------------------------
+
+## Other hidden/support resources (summary)
+
+- **Review Reply Drafts** (`/review-reply-drafts`): full draft lifecycle
+  (view/edit/approve/reject/regenerate) behind the Reviews workflow.
+- **Review Reply Approvals** (`/review-reply-approvals`): magic-link approval
+  records (approve/reject/result routes).
+- **Review Sync Runs / Business Profile Sync Runs / Google Live Checks /
+  Business Profile Snapshots**: support/audit tables.
+- **Location Monitoring Settings**: per-location monitoring/reply-mode
+  configuration (auto-safe-only ratings, reply mode manual_only / auto_safe_only /
+  approval_required).
+- **AI Reply Settings**: model/approval thresholds.
+- **Industry Onboarding Settings**: industry packs (business types, keywords,
+  compliance packs).
+- **Social Destinations**: deterministic Bundle destination records.
+- **Location SEO Event Opportunities / Event Post Ideas / Event Posts**:
+  legacy raw-discovery surfaces kept routable.
+- **Admin panel** (`/admin`): SaaSykit product/plan/payment/email/blog/user
+  administration.
+
+---
+
+# 5. Review Lifecycle
+
+Exact current flow from a Google review to a published owner reply.
+
+## Flow
+
+```
+Google review
+  → DataForSEO collection (task_post → tasks_ready polling / pingback)
+  → DataForSeoReviewProvider.fetchReviews
+  → ReviewSyncService.upsertReviews (dedup by external_review_id per location)
+  → Review model (+ ReviewAnalysisSource / ProviderRawPayload / ReviewSyncRun)
+  → ReviewIntelligenceService.analyze → ReviewAnalysisResult
+      ├─ ReviewRiskClassifier → ReviewRiskAlert (open/acknowledged/resolved/dismissed)
+      ├─ ReviewReportabilityService → ReviewReportabilityAnalysis
+      └─ ReviewReplyDraftService → ReviewReplyDraft (draft/pending_review/…)
+  → customer UI (Reviews & A.I. Replies)
+  → human edits / approves (publish_status ready_to_publish)
+  → BundleReviewReplyPublisher
+      ├─ exact verified LocationSocialDestination (BundleGoogleBusinessConnectionService)
+      ├─ ReviewProviderMapping (exactly-writable review identity)
+      ├─ owner-reply detection (bundleReview.reviewReplyComment)
+      └─ BundleGoogleReviewClient.reply → verify (reviewReplyComment returned)
+  → local published state + published_at
+  → future sync detects owner reply (owner_reply_text / is_answered) → no duplicate
+```
+
+## Automatic vs manual
+
+- AUTOMATIC: DataForSEO task submission and result polling/pingback, review
+  upsert, risk classification, analysis, reportability analysis, draft
+  generation (when enabled), alerts, reply-state derivation.
+- MANUAL: generating a draft per row (Phase 1), reviewing/editing, approving,
+  and explicitly publishing. Auto-publish modes exist as configuration
+  (`auto_safe_only`, `approval_required`) but the live customer default is
+  human-in-the-loop; nothing auto-publishes without configuration.
+
+## Services
+
+- Collection: `DataForSeoReviewProvider`, `DataForSeoClient`,
+  `DataForSeoReviewPingbackUrlService`, `ReviewSyncService`.
+- Analysis: `ReviewIntelligenceService`, `ReviewAspectExtractor`,
+  `ReviewAnalysisSourceService`, `ReviewRiskClassifier`, `ReviewRiskAlertService`,
+  `ReviewRiskTriageService`, `ReviewReportabilityService` (+ analyzers),
+  `GoogleReviewCategoryGate`.
+- Replies: `ReviewReplyDraftService`, `ReviewReplyGenerators` (OpenAI + local),
+  `ReviewReplyGeneratorResolver`, `ReviewReplyQualityEvaluator`,
+  `ReviewReplyPublishPreparationService`, `BundleReviewReplyPublisher`,
+  `ReviewReplyManualPublishService`.
+
+## Jobs
+
+- `DataForSeoReviewSyncJob` (queue `dataforseo`, tries 3, backoff 60/300/900).
+- `GreplioCheckDataForSeoReviewTasksCommand` (every 5 minutes) dispatches sync
+  jobs for ready tasks.
+- Pingback controller `/api/greplio/dataforseo/reviews/pingback` marks runs
+  ready.
+- `GreplioAnalyzeReviewsCommand`, `GreplioDraftReviewRepliesCommand`,
+  `GreplioRegenerateReviewRepliesCommand`, `GreplioProcessReviewRiskAlertsCommand`,
+  `GreplioAnalyzeReportableReviewsCommand` (CLI).
+
+## Models / states
+
+- `Review`: provider_slug, external_review_id, rating, review_text, sentiment,
+  is_risky, risk_score, owner_reply_text/is_answered/has_owner_answer,
+  reviewed_at, synced_at.
+- `ReviewSyncRun`: pending/running/completed/failed (+ raw_task_id).
+- `ReviewAnalysisResult`, `ReviewAnalysisSource` (evidence provenance).
+- `ReviewReplyDraft`: draft/pending_review/needs_approval/approved/rejected/
+  needs_changes/archived; publish_status not_ready/ready_to_publish/
+  publish_blocked/published/failed; events in `ReviewReplyDraftEvent`.
+- `ReviewRiskAlert`: open/acknowledged/resolved/dismissed; severity; category.
+- `ReviewReportabilityAnalysis`: not_checked/likely/possibly/insufficient/
+  unlikely/not_reportable/needs_human_review; report_status
+  not_reported/reported_manually/rejected_by_google/appealed/removed/no_action.
+- `ReviewProviderMapping`: eligible/needs_review/archived; binds the Greplio
+  review to the exact Bundle review id for writes.
+- `BundleReviewImportRun`: pending/running/completed/failed/rate_limited.
+
+## Failure handling
+
+- Sync: sync run failed with safe error message; job retries with backoff;
+  task polling re-dispatches; pingback not ready keeps run `running`.
+- Draft generation: customer-safe error; fallback rule-based generator when
+  OpenAI fails or is not configured.
+- Publish: blocked unless exactly writable mapping + verified destination +
+  no existing owner reply; Bundle exceptions surface as customer-safe
+  notifications; submitted ≠ confirmed; verification before local published.
+
+## Duplicate prevention / binding integrity
+
+- Review upsert dedupes by `external_review_id` + location (no duplicate review
+  rows).
+- Owner-reply detection prevents replying to an already-answered review.
+- One active verified Google binding per GBP (`verified_binding_key` unique);
+  cross-tenant destinations impossible; `ReviewProviderMapping.isExactlyWritable`
+  gates review identity.
+
+## Tenant / location isolation
+
+Every query and write in the chain is tenant-scoped and location-scoped
+(`LocationAccessService`, policies, resource scoping).
+
+---
+
+# 6. Google Posts Lifecycle
+
+## Flow
+
+```
+Ideas & Sources (customer idea)  OR  Suggestion (Greplio-discovered)  OR  Manual
+  → Google Posts composer (?idea_id / ?suggestion_id provenance)
+  → grounded post context (source/suggestion + BusinessProfileSnapshot +
+      business type + approved Business Facts + brand voice + review evidence)
+  → AI text (GooglePostTextGenerator, Responses API) or manual copy
+  → image selection: upload (Spatie, <=5MB, JPEG/PNG/WebP) / AI generation
+      (GooglePostImageGenerator, gpt-image-1) / source photo / Greplio-hosted URL
+  → optional CTA (BOOK/ORDER/SHOP/LEARN_MORE/SIGN_UP/CALL + URL), Event/Offer
+  → language default from location; schedule in location timezone
+  → Preview (exact text + image + timing)
+  → explicit Publish now (confirmation) or Schedule
+  → Bundle media upload (multipart POST /api/v1/upload, upload id stored)
+  → Bundle post creation (POST /api/v1/post, status SCHEDULED + now UTC for
+      immediate, provider_post_id stored)
+  → status submitted/scheduled/publishing
+  → reconciliation (greplio:reconcile-google-posts every 5 minutes, GET
+      /api/v1/post/{id}) → Published / Scheduled / Publishing / Needs attention
+```
+
+## Proven live
+
+On 2026-08-27 the **first real Google Business post** was published
+end-to-end through this exact runtime path:
+
+- Post 3114 (LocationSeoSuggestion), tenant 2, Dental Clinic Demo Postify
+  (loc 30), type update, language `ro`.
+- Source: suggestion 2571 (seasonal_content from scheduled pipeline).
+- Text: OpenAI (`gpt-5.6-terra` metadata model, language ro).
+- Image: OpenAI gpt-image-1, 1024x1024 PNG, 1.7 MB, multipart upload to Bundle
+  (HTTP 200, upload id stored).
+- Bundle create-post 2026-08-27 10:00:51 (HTTP 200, provider_post_id
+  `2bf05481-...`).
+- Reconciliation confirmed published 10:10:02 (~9m11s); visible in Google
+  "From the owner" ~5 minutes after publication per the user.
+- Destination trace: tenant 2 → loc 30 → primary SocialWorkspace 6 → Bundle
+  team → connected Google account → verified LocationSocialDestination 4 →
+  GBP accounts/113955601912219533478/locations/5052982974503891187.
+
+## Mocked / tested only
+
+- Event/Offer/CTA post types: schema verified against authoritative Bundle
+  docs; not live-published yet.
+- Scheduled (future-date) posts: tested with mocks; the live proof was an
+  immediate publish.
+- Failed/rejected post flows: tested with mocks only.
+
+## Auto/manual boundary
+
+- Automatic: grounding assembly, AI on click, media upload and post creation
+  once the human confirms, reconciliation.
+- Manual: choosing source, generating/editing text/image, choosing CTA/type/
+  language/timing, and the final publish/schedule confirmation. **Auto Google
+  posting is OFF.**
+
+---
+
+# 7. Google Profile Health
+
+## Data source and latest-snapshot semantics
+
+- `LocationSeoSnapshot` rows are created daily by the Location SEO pipeline
+  (DataForSEO business profile + business updates providers).
+- Health uses only the **latest snapshot per location** (highest synced_at);
+  older snapshots are historical.
+- No snapshot → no issue (grounded-only; never invented).
+
+## What is checked
+
+- Missing profile fields: hours, phone, website, address, description,
+  category (from `missing_profile_fields`).
+- Logo present (`logo_present`), main image present (`main_image_present`),
+  photo inventory (`total_photos` < 5 → "Add current photos").
+- Posting cadence: `posts_count == 0` or `days_since_latest_post >= 45` →
+  "No Google posts yet" / "Publish a current business update".
+- Profile completeness score (low completeness shown only when no specific
+  issues exist — generic row suppressed when specifics exist).
+
+## days_since_latest_post semantics (Step 5.2)
+
+- Canonical helper `LocationSeoSnapshot::effectiveDaysSinceLatestPost()`:
+  elapsed calendar days between `latest_post_at` and the snapshot time,
+  rounded, **never negative**; future timestamps clamp to 0.
+- Historical negative rows remain as audit evidence; consumers normalize at
+  runtime.
+
+## Health issue generation
+
+`GoogleProfileHealthService` derives issues deterministically. Actions:
+missing field → "Fix in Google"; photos/main image → "Add photos"; logo →
+"Add logo"; cadence → "Publish a current business update" + real "Create
+Google post" button (opens the composer).
+
+## Diagnostic vs content (Step 5 / 5.1 separation)
+
+- Profile Health = diagnostics (missing/stale/incomplete profile hygiene).
+- Content Suggestions = publishable topics.
+- Cadence-meta instructions (e.g. "start a consistent posting routine") are
+  excluded from Content Suggestions entirely; real cadence-generated topics
+  remain content.
+
+---
+
+# 8. Content Intelligence
+
+## The four surfaces
+
+| Surface | Data | Who creates it | Purpose |
+| --- | --- | --- | --- |
+| Ideas & Sources | `location_content_ideas` + photos | Customer | Approved truths, photos, ideas Greplio may use |
+| Business Facts | `location_growth_plans` | Customer | Long-term approved services/products/offers/events (guardrails) |
+| Suggestions | `location_seo_suggestions` (content types) | Greplio (rule + optional AI) | Curated publishable topics with why-now |
+| Google Posts | post-type suggestions + media + Bundle ids | Customer (composer) | Actual content reviewed/scheduled/published |
+
+## Generation
+
+- `LocationSeoSuggestionService::generateForLocation` orchestrates
+  `RuleBasedLocationSeoGenerator` and `OpenAiLocationSeoGenerator`
+  (`location_seo_ai_enabled`, `location_seo_model`).
+- Inputs (`safeInput`): profile snapshot fields, review themes (anonymized),
+  local events, seasonal calendar, growth-plan facts, content ideas, posting
+  cadence (effective days).
+- Suggestion types: google_post, review_driven_content, seasonal_content,
+  local_event_content, offer, event, product_service, article,
+  profile_optimization, photo, event_post_draft.
+
+## Curation (Step 4 + 5.1)
+
+- `LocationSeoSuggestionQueueService.contentQueue()`: per-location ranking,
+  dedup (normalized topic key; canonical review-theme token key), freshness
+  (drop stale/past/completed/dismissed/handled), cap 3–5, permissions.
+- Cadence-meta exclusion (multilingual phrase + structural classifier).
+- Verify-first: uncertain events/offers marked `needs_verification` and
+  surfaced with a warning; never treated as established fact.
+
+## Source provenance and deduplication
+
+- Provenance retained through composer (`post_source` idea/suggestion,
+  `source_id`, `suggestion_id`).
+- Dedup keys: events + seasonal + content collapse; recurring review themes
+  collapse; identical missing-field sets collapse; one photo per location.
+- Customer-provided data (Ideas & Sources, Business Facts) boosts relevance
+  (+20/+25) in ranking.
+
+## How a suggestion becomes a post
+
+Suggestions "Create Google post" → composer with location preselected,
+provenance, evidence grounding, verify-first warning → AI text/image →
+review → publish/schedule (human) → Bundle → reconciliation → Published.
+
+---
+
+# 9. Review Growth
+
+## Existing implementation
+
+- **QR**: ReviewRequestAsset + public-key scan route (`/r/{publicKey}`) that
+  records `ReviewRequestAssetScanEvent` and redirects to the resolved Google
+  review URL; printable sizes/templates; scan metrics.
+- **Review request campaigns**: ReviewRequestCampaign (channel email/SMS,
+  status draft/ready/scheduled/sending/completed/failed/cancelled, schedule +
+  timezone, counts), recipients (ReviewRequestRecipient +
+  ReviewRequestCampaignRecipient with pending/sent/skipped/failed/opted_out).
+- **Recipients**: manual add or CSV import (validation, dedup, consent
+  snapshot, GDPR fields); sample CSV + export.
+- **Email**: tenant SMTP (or app mailer) via ReviewRequestEmailSender +
+  ReviewRequestMail; unsubscribe/opt-out link.
+- **SMS**: Twilio via ReviewRequestSmsSender; STOP webhook with signature
+  verification.
+- **Templates**: ReviewRequestTemplate + renderer with tokens; default
+  templates; compliance validator (neutral solicitation: no gating, no
+  incentives, review-link token required, opt-out required).
+- **Sending settings**: SMTP/Twilio/Slack/Teams config, readiness checks, test
+  sends.
+- **Delivery/tracking**: per-recipient status snapshots, sent/skipped/failed
+  counts, last_sent_at. No open/click tracking.
+
+## Automatic vs customer-started
+
+- AUTOMATIC: scheduled sends (every-minute command), template rendering,
+  opt-out handling, counts refresh.
+- CUSTOMER MUST START: creating the campaign, importing/adding recipients,
+  configuring sending, and explicitly sending/scheduling.
+
+## Compliance rules
+
+- No review gating (all experiences asked), no incentives, no "only if happy",
+  neutral default message, consent + opt-out, GDPR fields, SMS STOP.
+
+---
+
+# 10. Operations
+
+## Staff Tasks
+
+- Types: reply_to_reviews, approve_reply_drafts, print_review_qr_sign,
+  upload_google_photos, confirm_business_hours, publish_google_post,
+  send_review_requests, review_risk_alerts.
+- Statuses: open / in_progress / completed / overdue / skipped.
+- Automatic creation: `ReputationTaskService::createRecommendedTasksForLocation`
+  on the daily monitoring pass; overdue detection; hourly reminders; escalation
+  with cooldown.
+- Manual: create/assign/complete (with proof/note)/reopen/skip.
+
+## Staff Schedules
+
+- Per-user weekly availability (timezone, per-day windows); notification and
+  reminder routing respects working hours.
+
+## Alerts / Notifications
+
+- `GreplioAlertService` creates alerts from reviews, risk alerts, reply
+  drafts, sync runs, snapshots, tasks, scorecards, no-new-reviews.
+- Alert types: new_review_detected, new_low_rating_review, risky_review,
+  negative_review_detected, unanswered_review (+threshold), reply_draft_
+  needs_approval, review_sync_failed, business_profile_sync_failed,
+  business_profile_changed, rating_drop_detected, low_average_rating,
+  profile_missing_website/phone/hours, profile_low_photo_count,
+  stale_business_profile, location_score_high_risk, task_overdue/assigned/
+  escalated, weekly_report, profile_issue, no_new_reviews_detected,
+  low_score_drop, custom.
+- Routing: `GreplioNotificationRoutingService` → recipients by location/event/
+  preferences → `GreplioNotificationDeliveryService` (email/SMS/Slack/Teams)
+  → `AlertNotificationDelivery` records (in-app inbox, sent/failed/skipped,
+  retry).
+
+## How review/risk/profile signals feed operations
+
+- New/low/risky review → alert + notification + (optionally) task.
+- Risk alert → blocked review state + risk alert record + alert feed.
+- Sync failure → alert.
+- Profile changes/missing fields → profile alerts.
+- Scorecard high risk → alert.
+
+---
+
+# 11. HQ and Multi-location
+
+## Model
+
+- Tenant (workspace) owns users, roles, locations, subscriptions.
+- Users assigned to locations directly or via teams; roles (admin, user,
+  regional manager, location manager, staff user, read-only executive,
+  compliance reviewer) gate permissions.
+- Every customer resource is location-scoped via `LocationAccessService` +
+  policies (`VIEW_LOCATIONS`, `VIEW_REVIEWS`, `MANAGE_REVIEWS`, etc.).
+
+## Cross-location surfaces
+
+- Overview: ranking + scorecards + totals across accessible locations.
+- HQ Reports: daily/weekly/monthly/custom, all/single/selected locations,
+  delivery via email/Slack/Teams.
+- Dashboard widgets: location performance table, attention, review ops.
+- Locations table: per-location scorecard columns for all locations.
+- Alerts: cross-location feed with location filter.
+
+## What a 3/5/10/25-location customer can do today
+
+- Monitor all locations (reviews/profile/SEO) automatically.
+- See per-location scorecards, health, suggestions (3–5 each), posts, QR,
+  campaigns, tasks, alerts.
+- Filter every list by location; generate HQ reports scoped to all/selected.
+- Assign users/teams to subsets of locations with permission checks.
+- Publish posts/replies per location through exact verified destinations.
+
+## Weekly reports
+
+Generated Mondays 08:00 (or manually), scoped by
+`HqReportLocationScopeService`, delivered per configured channels; metrics and
+recommended actions are deterministic.
+
+---
+
+# 12. External Providers
+
+Config lives in `config/services.php` (keys below; secret values are never
+shown in this document).
+
+## DataForSEO
+
+- PURPOSE: Read source for Google reviews (business_data/google/reviews),
+  business profile info (my_business_info), business updates/posts
+  (my_business_updates), local event discovery, and diagnostics/SERP debug.
+- READS: review task_post/task_get/tasks_ready; my_business_info;
+  my_business_updates; local event search; organic SERP (debug).
+- WRITES: none to Google. Creates tasks and expects pingbacks.
+- CLIENT/SERVICE: `DataForSeoClient`, `DataForSeoReviewProvider`,
+  `DataForSeoBusinessProfileProvider`, `DataForSeoBusinessUpdatesProvider`,
+  `DataForSeoLocalEventDiscoveryProvider`.
+- AUTH CONFIG NAMES: `services.dataforseo.login`, `.password`,
+  `.base_url`, `.pingback_base_url`, `.debug`, `.log_channel`.
+- BACKGROUND JOBS: `DataForSeoReviewSyncJob`, `DataForSeoBusinessProfileSyncJob`,
+  `SyncLocationSeoDataJob`, `DiscoverLocationSeoEventsJob`,
+  `GreplioCheckDataForSeoReviewTasksCommand` (5 min),
+  `GreplioCheckDataForSeoBusinessProfileTasksCommand` (5 min).
+- RETRIES: jobs tries 3 with backoff [60,300,900]; task polling re-dispatches.
+- FAILURE BEHAVIOR: sync run marked failed with safe message; alerts on sync
+  failure; diagnostics logged.
+- CUSTOMER-VISIBLE EFFECT: reviews/profile/SEO data freshness; Advanced
+  Monitoring health; profile health and suggestions derive from it.
+- TEST/MOCK COVERAGE: broad (DataForSeoReviewSyncTest, DataForSeoBusinessProfileSyncTest,
+  DataForSeoReviewPingbackTest, DataForSeoLiveSyncReadinessTest,
+  DataForSeoReviewProviderTest, DataForSeoTaskIdempotencyTest).
+- LIVE-VERIFIED CAPABILITIES: real review/profile collection in DEV
+  (logs exist in storage/logs/greplio-dataforseo-*.log); no production claims.
+
+## Bundle.social
+
+- PURPOSE: Google Business Profile connection/OAuth, exact verified
+  destination routing, review import/identity, review-reply publishing, Google
+  post media upload + creation + status reconciliation.
+- READS: workspaces/teams, connected accounts, GBP profiles, reviews, review
+  identity, post status.
+- WRITES: review replies, post media upload, post creation.
+- CLIENT/SERVICE: `HttpBundleSocialClient` / `ArrayBundleSocialClient` /
+  `BundleSocialClientSelector`, `BundleSocialPortalService`,
+  `SocialConnectionService`, `BundleGoogleBusinessConnectionService`,
+  `LocationSocialDestinationResolver`, `BundleGoogleReviewClient`,
+  `BundleGoogleReviewImportService`, `BundleReviewReplyPublisher`,
+  `BundleSocialPostClient`, `BundleGooglePostPublisher`,
+  `GoogleBusinessBindingIntegrityService`, `SocialAuditLogger`,
+  `SocialWebhookService`.
+- AUTH CONFIG NAMES: `services.bundle_social.base_url`, `.api_key`,
+  `.webhook_signing_secret`, `.enabled`, `.redirect_url`, `.client_mode`.
+- BACKGROUND JOBS: `EnsureTenantSocialWorkspacesJob`, `ReconcileSocialWorkspaceJob`,
+  `ProcessSocialWebhookEventJob`, `GreplioReconcileGooglePostsCommand` (5 min).
+- RETRIES: post reconciliation bounded backoff 5 min, max 48 attempts;
+  webhook processing retries.
+- FAILURE BEHAVIOR: publish gates fail-closed (no fuzzy fallback); posts map to
+  failed_retryable/needs_attention/rejected with stored reason; customer-safe
+  copy; audit events.
+- CUSTOMER-VISIBLE EFFECT: connection state, publish state, replies, posts.
+- TEST/MOCK COVERAGE: extensive (BundleGbpConnectionUxTest,
+  GoogleProfileBindingStep37Test, BundleReviewReplyLocationScopingTest,
+  BundleGoogleReviewImportServiceTest, SocialWebhookFoundationTest,
+  GooglePostRuntimeStep36Test, GoogleBusinessPostWorkflowTest).
+- LIVE-VERIFIED CAPABILITIES: real OAuth profile discovery; real media upload;
+  real post creation + confirmation; real review-reply path implemented but
+  not live-published (deferred for customer approval).
+
+## OpenAI
+
+- PURPOSE: AI text (review replies, Google post copy, SEO suggestions) and AI
+  image generation (Google post images).
+- READS: none external; sends grounded prompts.
+- WRITES: none to Google; generates content stored locally.
+- CLIENT/SERVICE: `OpenAiReviewReplyGenerator`, `OpenAiLocationSeoGenerator`,
+  `GooglePostTextGenerator`, `GooglePostImageGenerator`,
+  `OpenAiReviewReportabilityAnalyzer` (optional), risk triage (optional).
+- AUTH CONFIG NAMES: `services.openai.api_key`,
+  `services.greplio.openai_api_key`, `.greplio_openai_model`,
+  `.openai_reply_model`, `.location_seo_model`, `.google_post_text_model`,
+  `.google_post_image_model`, `.google_post_image_output_format`,
+  `.google_post_image_size`, timeouts/retries/reasoning effort flags.
+- BACKGROUND JOBS: generation is triggered by scheduled suggestion generation
+  (OpenAI SEO) or by user clicks; no batch reply AI job by default.
+- RETRIES: configurable attempts (reply 3, post text 2, image 2, location SEO
+  retries 1), exponential delays.
+- FAILURE BEHAVIOR: rule-based fallback generators; customer-safe errors;
+  diagnostics logged internally.
+- CUSTOMER-VISIBLE EFFECT: drafts, suggestions, post text/images.
+- TEST/MOCK COVERAGE: extensive mocked suites (AiReplyGeneratorBoundaryTest,
+  GooglePostRuntimeStep36Test, LocationSeoSuggestionServiceTest,
+  GoogleContentStep2Test).
+- LIVE-VERIFIED: real text generation and real image generation in DEV
+  (Step 3.6); the live post used real OpenAI text + image.
+
+## Email provider
+
+- PURPOSE: transactional + review-request + notification email.
+- READS/WRITES: sends via configured provider (SMTP, Mailgun, Postmark, SES,
+  Resend) or tenant SMTP settings for campaigns.
+- CLIENT/SERVICE: Laravel mail, `ReviewRequestEmailSender`,
+  `GreplioNotificationDeliveryService.deliverEmail`, SaaSykit EmailProvider
+  admin resources.
+- AUTH CONFIG NAMES: `services.mailgun.*`, `services.postmark.token`,
+  `services.ses.*`, `services.resend.key`, tenant `ReviewRequestSendingSetting`
+  SMTP fields (encrypted password).
+- BACKGROUND JOBS: queued mailables; notification delivery.
+- FAILURE BEHAVIOR: delivery records failed; retry action.
+- TEST/MOCK COVERAGE: Mail::fake-based tests.
+
+## SMS provider (Twilio)
+
+- PURPOSE: review-request SMS + SMS notifications + phone verification.
+- READS/WRITES: sends messages; STOP webhook.
+- CLIENT/SERVICE: `ReviewRequestSmsSender`, `TwilioProvider`,
+  `ReviewRequestTwilioWebhookSignatureVerifier`.
+- AUTH CONFIG NAMES: `services.twilio.sid/.token/.from`,
+  `TWILIO_VALIDATE_REVIEW_REQUEST_WEBHOOK_SIGNATURE`.
+- FAILURE BEHAVIOR: delivery status failed; safe errors.
+- TEST/MOCK COVERAGE: mocked (GreplioNotificationSmsDeliveryTest,
+  ReviewRequestSendingTest); no real SMS claimed.
+
+## Lemon Squeezy (billing)
+
+- PURPOSE: subscription billing/payments for the SaaS.
+- READS/WRITES: checkout, subscription lifecycle via webhooks.
+- CLIENT/SERVICE: `LemonSqueezyProvider`, `LemonSqueezyWebhookHandler`,
+  `LemonSqueezyConstants`, SaaSykit Subscription/Order/Transaction services.
+- AUTH CONFIG NAMES: `services.lemon-squeezy.api_key/.store_id/
+  .signing_secret/.is_test_mode`.
+- BACKGROUND JOBS: webhook handling; local subscription status cleanup;
+  seat sync.
+- LIVE STATE: billing flows are SaaSykit-frozen; Stripe/Paddle/Creem/Polar are
+  also available as admin-configured providers.
+
+## Google (Places / Maps / Business Profile)
+
+- PURPOSE: add-location search, Google place details, optional direct GBP API
+  config (disabled by default; Bundle is the actual GBP write path).
+- CLIENT/SERVICE: `LocationOnboardingService`,
+  `GoogleMapsCidService`, `GooglePlaceIndustryInferenceService`,
+  `DataForSeoLocationParameterBuilder` (CID-based reads).
+- AUTH CONFIG NAMES: `services.google.maps_browser_key/.places_api_key`,
+  `services.google_business_profile.*` (GBP API disabled by default).
+
+## Other important integrations
+
+- Slack / Teams notification webhooks (tenant-saved, encrypted URLs).
+- SaaSykit auth providers: Google/Facebook/Twitter/GitHub/LinkedIn/Bitbucket/
+  GitLab OAuth (admin-configured; login only).
+- Spatie Media Library (public disk) for idea/post images.
+- Laravel Horizon (Redis queue) for jobs.
+
+---
+
+# 13. Current AI Inventory
+
+Every meaningful AI use in the repository (verified against code/config):
+
+| AI FEATURE | SERVICE | MODEL/CONFIG | TRIGGER | INPUTS | OUTPUT | STRUCTURED | GROUNDING | SAFETY | FAILURE FALLBACK | COST/FREQUENCY |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Review reply drafts | `OpenAiReviewReplyGenerator` (+ local fallback) | `GREPLIO_AI_REPLY_PROVIDER`/`openai_reply_model`; Responses API | on import (when enabled) and per-row Generate | review text, rating, brand voice, business facts, reply settings | reply draft text + metadata | JSON via Responses structured output | brand voice, facts, language | never auto-publish; risk blocks | rule-based fallback; customer-safe error | per draft generation |
+| Google post text | `GooglePostTextGenerator` | `google_post_text_model` (default location_seo/openai model) | user click Generate/Improve | post context, source/suggestion, profile snapshot, business facts, review evidence | post text <=1500 | JSON schema envelope (strict) | sources/facts/verified events | no invented claims | retry then customer-safe error | per generation |
+| Google post image | `GooglePostImageGenerator` | `google_post_image_model` = gpt-image-1, output_format png, size 1024x1024 | user click Generate | post copy, business type, source context | durable PNG image | n/a | copy/business type | no fake people, no before/after, no baked-in text | retry then customer-safe error | per generation |
+| Location SEO suggestions | `OpenAiLocationSeoGenerator` (+ `RuleBasedLocationSeoGenerator`) | `location_seo_model`, `location_seo_ai_enabled` | scheduled daily chain + CLI | snapshot, review themes, events, seasonal, growth plan, ideas, cadence | suggestions with title/type/reason/evidence/verify-first | JSON | safeInput grounded fields | no fabrication; verify-first | rule-based fallback | daily per location |
+| Reportability analysis (optional) | `OpenAiReviewReportabilityAnalyzer` | `review_reportability_ai_enabled`, `review_reportability_model` | on import when enabled | review text, policy categories | analysis + category + confidence | JSON | Google policy gate | never auto-reports | deterministic analyzer | per analyzed review (optional) |
+| Risk triage (optional) | review risk triage service | `risk_triage_ai_enabled`, `risk_triage_model` | CLI / processing | risk alert data | triage guidance | JSON | review/risk data | never auto-resolves | deterministic guidance | optional |
+| Event/source enrichment | `OpenAiLocationSeoGenerator` sources (business_profile, local_event, seasonal, growth_plan, post_cadence) | same as suggestions | scheduled | provider + customer data | content suggestions | JSON | source provenance | verify-first for events | rule-based | daily |
+
+No other AI uses exist. There is no autonomous agent, no auto-publishing AI,
+and no AI that writes to Google without a human publish action.
+
+---
+
+# 14. Background Jobs and Automation
+
+## Jobs (app/Jobs/Greplio)
+
+| JOB | PURPOSE | TRIGGER | INPUT | OUTPUT / TABLE CHANGED | AI CALL | PROVIDER CALL | IDEMPOTENCY / DUPLICATE GUARD | FAILURE / RETRY | CUSTOMER RESULT |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| DataForSeoReviewSyncJob | Fetch + upsert reviews | daily monitoring / task-ready polling / manual | location, identity, depth | ReviewSyncRun + Review + analysis + drafts + alerts | YES (draft gen when enabled) | YES (DataForSEO) | cache lock; dedup by external_review_id; terminal-run skip | tries 3, backoff 60/300/900 | fresh reviews + replies |
+| DataForSeoBusinessProfileSyncJob | Fetch profile snapshot | daily monitoring / manual | location, identity | BusinessProfileSyncRun + BusinessProfileSnapshot | NO | YES | cache lock | tries/backoff | official profile data |
+| BootstrapLocationMonitoringJob | Initial setup sync | location bootstrap | location | sync runs + alerts | NO | YES | location state checks | retry | onboarding data |
+| SyncLocationSeoDataJob | Snapshot + provider tasks | daily chain (03:00) | locations | LocationSeoSnapshot, provider tasks | NO | YES (DataForSEO) | per-location guards | retry | SEO/health data |
+| DiscoverLocationSeoEventsJob | Event discovery | daily chain (+20 min) | locations | LocationSeoEventOpportunity | NO | YES (DataForSEO/local) | provider task guards | retry | event ideas |
+| GenerateLocationSeoSuggestionsJob | Suggestion generation | daily chain (+40 min) | locations | LocationSeoSuggestion | YES | NO (reads provider data) | duplicate/dedup on write | retry | curated suggestions |
+| EnsureTenantSocialWorkspacesJob | Provision Bundle workspaces | tenant/location setup | tenant | SocialWorkspace | NO | YES (Bundle read) | primary uniqueness | retry | connection readiness |
+| ReconcileSocialWorkspaceJob | OAuth/state reconciliation | post-OAuth + scheduled | workspace | connection/destination state | NO | YES | idempotent by design | retry | verified destinations |
+| ProcessSocialWebhookEventJob | Webhook intake | webhook | event | SocialWebhookEvent | NO | NO (verifies) | dedup by event id | retry | state updates |
+| SendReviewRequestCampaignJob | Deliver campaign | campaign send/schedule | campaign | recipient statuses | NO | YES (email/Twilio) | per-recipient status guard | retry per recipient | review requests |
+
+## Scheduled commands (routes/console.php)
+
+| COMMAND | SCHEDULE | PURPOSE | AI | PROVIDER |
+| --- | --- | --- | --- | --- |
+| `app:generate-sitemap` | everyOddHour | public sitemap | NO | NO |
+| `app:metrics-beat` | daily 00:01 | SaaS metrics | NO | NO |
+| `greplio:reconcile-google-posts` | every 5 min | post status reconciliation | NO | YES (Bundle GET) |
+| `greplio:monitor-daily` | daily 02:00 | dispatch review/profile/SEO jobs + recommended tasks | partial | YES |
+| `greplio:sync-location-seo-data --all-tenants` | daily 03:00 | Location SEO snapshots | NO | YES |
+| `greplio:discover-location-seo-events --all-tenants` | daily 03:20 | event discovery | NO | YES |
+| `greplio:generate-location-seo-suggestions --all-tenants` | daily 03:40 | suggestion generation | YES | NO |
+| `greplio:check-dataforseo-review-tasks` | every 5 min | dispatch ready review tasks | NO | YES |
+| `greplio:check-dataforseo-business-profile-tasks` | every 5 min | dispatch ready profile tasks | NO | YES |
+| `greplio:send-scheduled-review-request-campaigns` | every minute | fire due campaigns | NO | YES |
+| `greplio:send-overdue-task-reminders` | hourly | overdue task reminders | NO | NO (email/notifications) |
+| `greplio:advanced-monitoring-watchdog ...` | hourly | monitoring health watchdog | NO | NO |
+| `greplio:send-weekly-reports` | weekly Monday 08:00 | HQ report delivery | NO | NO |
+| `app:local-subscription-expiring-soon-reminder` | daily 00:01 | billing reminders | NO | NO |
+| `app:cleanup-local-subscription-statuses` | hourly | billing cleanup | NO | NO |
+| `app:sync-seat-based-subscription-quantities` | hourly | seats | NO | NO |
+
+## Events / listeners / observers
+
+- Events: Order/Subscription/Tenant/User/Referral/Team (SaaSykit) +
+  SitemapChanged.
+- Listeners: GenerateSitemap, subscription/order/user listeners.
+- Eloquent observers: SocialWorkspace primary uniqueness, LocationSeoSuggestion
+  tenant/location binding, ReviewRequestCampaign tenant derivation, asset
+  public keys, reportability event recording.
+
+## Queue / Horizon
+
+- Redis queue via Horizon; jobs on `dataforseo` queue and default queue;
+  publishing queue used for post publish/reconcile; Horizon dashboard `/horizon`
+  gated.
+
+---
+
+# 15. Domain Model / Database Map
+
+Grouped by domain (key models; not every column):
+
+## Tenant / users / permissions
+
+- `Tenant` (workspace), `User`, `TenantUser`, `Team`, `TeamTenantUser`,
+  `Role`, `Permission` (Spatie), `Invitation`, `PendingInvitationLocationAssignment`,
+  `LocationUserAssignment`, `LocationTeamAssignment`.
+
+## Locations
+
+- `Location` (name, city, status, Google place fields, scorecard inputs),
+  `ExternalLocationIdentity` (Google place identity for reads).
+
+## Google connections / destinations
+
+- `SocialWorkspace` (primary/secondary per location), `SocialConnection`,
+  `SocialDestination`, `LocationSocialDestination` (status candidate/mapped/
+  verified/needs_review/archived), `SocialProviderIdentity`, `SocialAuditEvent`,
+  `SocialWebhookEvent`.
+
+## Reviews
+
+- `Review` (provider_slug, external_review_id, rating, text, sentiment,
+  owner-reply fields, language fields), `ReviewSyncRun`, `ReviewAnalysisSource`,
+  `ReviewAnalysisResult`, `ReviewProviderMapping` (eligible/needs_review/
+  archived), `BundleReviewImportRun`.
+
+## Review replies
+
+- `ReviewReplyDraft` (+ status/publish_status/provider fields/events),
+  `ReviewReplyDraftEvent`, `ReviewReplyApproval` (magic-link),
+  `AiReplySetting`, `BrandVoiceSetting`, `LocationMonitoringSetting` (reply
+  mode, auto-safe-only ratings).
+
+## Risk
+
+- `ReviewRiskAlert` (open/acknowledged/resolved/dismissed, severity, category,
+  triage fields), `ReviewAnalysisResult` backing.
+
+## Reportability
+
+- `ReviewReportabilityAnalysis` (status, category, confidence, success chance,
+  report status, suggested note/response), `ReviewReportabilityEvent`.
+
+## Google profile snapshots / health
+
+- `BusinessProfileSnapshot` (official profile: rating, review_count, categories,
+  phone, website, hours, photos, is_claimed), `BusinessProfileSyncRun`,
+  `LocationSeoSnapshot` (SEO fields incl. missing_profile_fields, photos,
+  posts_count, days_since_latest_post, completeness), `LocationBusinessPost`
+  (DataForSEO post read model), `LocationSeoProviderTask`.
+
+## Content sources
+
+- `LocationContentIdea` (+ `idea_photos` media), `LocationGrowthPlan`
+  (Business Facts guardrails), `LocationSeoEventOpportunity` (raw discovery),
+  `LocationSeoEventPostIdea`.
+
+## Suggestions
+
+- `LocationSeoSuggestion` (type, status, queue/cadence/evidence fields,
+  publish fields, Bundle ids, media `post_image`), `LocationSeoSuggestionEvent`.
+
+## Google Posts
+
+- Post rows are `LocationSeoSuggestion` with `post_source`, `post_text`,
+  `post_image_*`, CTA/event/offer fields, `publish_status`,
+  `provider_post_id`, `bundle_upload_id`, `bundle_media_url`,
+  `published_at`, `provider_confirmed_at`, `provider_rejected_reason`,
+  `next_reconcile_at`.
+
+## Review requests / QR / campaigns
+
+- `ReviewRequestCampaign`, `ReviewRequestCampaignRecipient`,
+  `ReviewRequestRecipient`, `ReviewRequestTemplate`,
+  `ReviewRequestSendingSetting`, `ReviewRequestAsset` (+ public_key,
+  scan_count), `ReviewRequestAssetScanEvent`.
+
+## Tasks
+
+- `ReputationTask` (type, status, assignee, due, completion audit,
+  escalation fields).
+
+## Alerts / notifications
+
+- `GreplioAlert` (type, status, severity, alert_key, linked records),
+  `AlertNotificationDelivery` (channel, status, read state, payload),
+  `AlertNotificationPreference`.
+
+## Reports
+
+- `WeeklyReport` (period, scope, metrics, summary, recommended_actions),
+  `WeeklyReportDelivery`.
+
+## Billing (SaaSykit)
+
+- `Product`, `Plan`, `PlanPrice`, `PlanMeter`, `Subscription`, `Order`,
+  `OrderItem`, `Transaction`, `Invoice`, `Discount`, `DiscountCode`,
+  `PaymentProvider`, `EmailProvider`, `SubscriptionUsage`, versions tables.
+
+## Staff
+
+- `StaffWorkingSchedule` (per-user weekly availability).
+
+---
+
+# 16. Customer States
+
+Customer-facing and important internal statuses, and where pages interpret
+them:
+
+| Domain | States | Where surfaced |
+| --- | --- | --- |
+| Reviews | Needs reply / Ready to publish / Blocked / Published / Not needed (customer states derived from draft + publish + provider fields) | Reviews table primary action; Review detail |
+| Reply drafts | draft / pending_review / needs_approval / approved / rejected / needs_changes / archived; publish_status not_ready / ready_to_publish / publish_blocked / published / failed | Reviews page (hidden Reply Status column), Review Reply Drafts (hidden) |
+| Risk | open / acknowledged / resolved / dismissed; severity low/medium/high/critical | Risk Alerts; Reviews blocked handoff |
+| Reportability | not_checked / likely / possibly / insufficient / unlikely / not_reportable / needs_human_review; report_status not_reported / reported_manually / rejected_by_google / appealed / removed / no_action | Reportable Reviews; Reviews More menu |
+| Profile health | Needs attention (derived issue rows); no separate status column | Google Profile Health |
+| Suggestions | suggested / planned / needs_verification / completed / dismissed / archived | Suggestions queue |
+| Google posts | draft / ready / submitted / scheduled / publishing / published / rejected / needs_attention / failed_retryable / archived | Google Posts badge + filters |
+| Campaigns | draft / ready / scheduled / sending / completed / failed / cancelled | Review Requests list |
+| Recipients | pending / sent / skipped / failed / opted_out | Campaign recipients |
+| QR assets | active / inactive | QR Review Assets |
+| Tasks | open / in_progress / completed / overdue / skipped | Staff Tasks |
+| Alerts | pending / acknowledged / resolved / dismissed | Alerts |
+| Notifications | pending / skipped / sent / failed (+ read state) | Notifications inbox |
+| Locations | active / inactive / archived; connection connected / needs_google_connection / needs_location_mapping / needs_reconnect / read_only / needs_attention | Locations table |
+
+## Known same-state-different-meaning points (documented, NOT fixed)
+
+- `scheduled` on a Google post (provider SCHEDULED with future date) vs
+  `scheduled` on a campaign (human-chosen send time) are different domains but
+  share the word.
+- `needs_attention` on Google posts (reconcile failure) vs location connection
+  `needs_attention` (binding conflict) are different semantics surfaced with
+  the same label.
+- `published` on a review reply (Bundle-verified) vs `published` on a Google
+  post (Bundle post status) are verified differently (reply re-fetch vs post
+  status mapping) but share the label.
+- `ready` campaign status (validated, waiting to send) vs `ready` Google post
+  status (validated, waiting to publish) share the label.
+- Profile Health "No Google posts yet" derives from LocationSeoSnapshot while
+  Google Posts list shows Greplio-created posts; a location can show "No
+  Google posts yet" even after Greplio publishes (different data sources) —
+  documented, not fixed.
+
+---
+
+# 17. Safety and Compliance
+
+Existing safeguards (all verified against current code):
+
+## Review solicitation
+
+- `ReviewRequestComplianceValidator`: neutral solicitation — no review gating
+  (asking only happy customers), no incentives/guarantees, review-link token
+  required, opt-out required, SMS STOP requirement.
+- Recipient consent snapshot + GDPR fields; opt-out route + Twilio STOP
+  webhook with signature verification.
+
+## AI reply / content safety
+
+- AI replies are drafts only; never auto-published without configuration
+  (`auto_safe_only` restricts to safe ratings; approval modes exist; live
+  default is human-in-the-loop).
+- Reply grounding: review text, rating, brand voice, business facts; quality
+  evaluator; risk blocks.
+- Google post text grounding: sources/facts/profile; no invented services,
+  prices, events, claims, testimonials; uncertain facts omitted.
+- Google post image safety: no fake customer/patient identities, no invented
+  testimonials, no medical before/after, no false depiction of events, no
+  baked-in text.
+- No financial promises, no guarantees, no steering language in generated
+  content.
+
+## No automatic Google writes
+
+- Google posts: explicit publish confirmation; auto posting OFF by default.
+- Review replies: explicit publish; verification before local published.
+- Reportability: reporting is always manual on Google; Greplio records outcome.
+
+## Exact GBP destination
+
+- `LocationSocialDestinationResolver::resolvePrimaryDestination` — primary
+  workspace → connected account → verified destination; no fuzzy name match,
+  no first-available fallback.
+- `GoogleBusinessBindingIntegrityService` + unique `verified_binding_key`:
+  one active verified binding per GBP; conflicts fail closed; cross-tenant
+  destinations impossible; synthetic team/account ids rejected.
+
+## Cross-tenant isolation
+
+- Every resource tenant-scoped; location access via `LocationAccessService` and
+  policies; permission names like `tenancy: view reviews`; tenant owner access
+  repair/audit commands.
+
+## Duplicate writes
+
+- Review upsert dedup; owner-reply detection; post duplicate-submit guards;
+  per-recipient send guards; job cache locks.
+
+## Provider mapping
+
+- `ReviewProviderMapping.isExactlyWritable` gates review identity before reply
+  publish; `SocialAuditLogger` records provider actions.
+
+## Synthetic/demo protection
+
+- Synthetic team ids rejected by the publish gate; demo profiles are never
+  treated as publishable.
+
+## Secret handling
+
+- Secrets only in `.env`/encrypted config; never logged; diagnostics omit keys,
+  tokens, headers, prompts, image bytes; customer UI never shows provider
+  credentials or raw payloads (`show_raw_provider_payloads` default false).
+
+## Customer confirmation
+
+- Publish now (posts) and reply publish require confirmation; Connect Google
+  requires explicit "Use this profile"; campaign send requires readiness +
+  send action.
+
+---
+
+# 18. Current Done-for-you Capability
+
+For every major domain: what happens automatically, what is prepared for the
+customer, what the customer must initiate, approve, or do outside Greplio.
+
+| Domain | AUTOMATIC TODAY | PREPARED FOR CUSTOMER | CUSTOMER MUST INITIATE | CUSTOMER MUST APPROVE | CUSTOMER MUST DO OUTSIDE |
+| --- | --- | --- | --- | --- | --- |
+| Reviews | import, risk, analysis, reportability, draft generation (when enabled), alerts | drafts, customer states | generate per-row draft, publish reply | publish reply | reply if not using Greplio |
+| Risk | classification + alerts | triage guidance | triage/resolve | resolution | legal review if needed |
+| Reportability | analysis (deterministic/AI-optional) | report note + response copy | report now / resolve | report decision | submit report to Google |
+| Profile Health | snapshots + issue derivation | issue list + actions | fix in Google / create cadence post | content creation | fix fields in Google |
+| Content Suggestions | generation + curation | curated topics + why-now | create post | content + publish | — |
+| Google Posts | AI text/image on click, upload, reconcile | draft posts | create/generate | publish/schedule | — |
+| Review Growth | scheduled sends, opt-out | campaigns/templates/QR | create + send campaigns | send/schedule | printing QR signs, recipient acquisition |
+| Tasks | recommended tasks, overdue detection, reminders, escalation | task list | create/assign/complete | completion | physical tasks |
+| Notifications | alert generation + routing + delivery | inbox | read/act | actions | — |
+| HQ Reports | weekly generation + delivery | reports | generate custom | share | — |
+| Competition | none (only competitor-comparison signals in reportability) | none | n/a | n/a | n/a |
+
+---
+
+# 19. Future Small Manager Opportunities
+
+DO NOT IMPLEMENT. Each candidate is small and domain-focused, sits at the top
+of an existing page, and reuses existing services/data.
+
+## Dashboard → HQ / Operations Manager
+
+- STATIC/REACTIVE TODAY: metric widgets only.
+- BACKGROUND: summarize workspace state, detect anomalies, prepare daily
+  briefing.
+- DATA: dashboard metrics, alerts, tasks, reviews, posts.
+- REUSE: GreplioDashboardMetricsService, GreplioAlertService.
+- NEW DATA: none required.
+- PREPARE WITHOUT APPROVAL: summary text, anomaly detection, briefing.
+- REQUIRES APPROVAL: creating tasks/posts/replies.
+- NEVER AUTOMATE BY DEFAULT: publishing, sending, external writes.
+- BOX WOULD SAY: "3 reviews need replies, 1 post ready, 2 locations need
+  attention — here is today's priority."
+
+## Reviews → Review Manager
+
+- STATIC/REACTIVE: work-first list, per-row actions.
+- BACKGROUND: prioritize needs-reply queue, group themes, draft replies with
+  risk notes.
+- DATA: Review + drafts + risk + reportability + brand voice.
+- REUSE: ReviewReplyDraftService, ReviewRiskClassifier, ReviewIntelligenceService.
+- PREPARE WITHOUT APPROVAL: queue summary, draft texts, priority suggestions.
+- REQUIRES APPROVAL: creating drafts at scale, publishing.
+- NEVER AUTOMATE: auto-publishing replies.
+- BOX: "14 reviews need replies; 3 are risky; I prepared drafts for the 5 most
+  recent — review before publish."
+
+## Google Profile Health → Profile Manager
+
+- STATIC/REACTIVE: deterministic issue list.
+- BACKGROUND: rank gaps by impact, track fixes over snapshots, prepare cadence
+  post.
+- DATA: LocationSeoSnapshot, health service output.
+- REUSE: GoogleProfileHealthService, LocationSeoSuggestionService.
+- PREPARE WITHOUT APPROVAL: issue summary, impact notes, fix checklist.
+- REQUIRES APPROVAL: creating posts, reminders to fix fields.
+- NEVER AUTOMATE: editing Google profile fields.
+- BOX: "Phone missing at 2 locations — this blocks calls; add it in Google.
+  Dental Clinic has no post in 45 days; I drafted a cadence post for approval."
+
+## Suggestions / Google Posts → Content Manager
+
+- STATIC/REACTIVE: curated queue + composer.
+- BACKGROUND: rank best next topics, prepare 1–2 grounded drafts with images,
+  track pipeline state.
+- DATA: suggestions, sources, facts, profile snapshot, posts.
+- REUSE: LocationSeoSuggestionQueueService, GooglePostTextGenerator,
+  GooglePostImageGenerator, BundleGooglePostPublisher.
+- PREPARE WITHOUT APPROVAL: drafts (copy+image) and pipeline summary.
+- REQUIRES APPROVAL: creating/publishing posts.
+- NEVER AUTOMATE: publishing without human confirmation.
+- BOX: "Best next post: seasonal August update (grounded). Draft ready for
+  review. Scheduled: 2, needs attention: 1."
+
+## Review Requests → Review Growth Manager
+
+- STATIC/REACTIVE: manual campaigns.
+- BACKGROUND: propose campaign timing/segments from review velocity, draft
+  neutral copy, report results.
+- DATA: campaigns, recipients, QR scans, review counts.
+- REUSE: ReviewRequestCampaignService, ReviewRequestTemplateRenderer,
+  QrScanMetricsService, ReviewRequestMetricsService.
+- NEW DATA (if wanted): open/click tracking.
+- PREPARE WITHOUT APPROVAL: campaign draft, timing suggestion.
+- REQUIRES APPROVAL: sending/scheduling.
+- NEVER AUTOMATE: sending review requests without approval.
+- BOX: "Review velocity low at Location X; QR sign has 12 scans but no
+  campaign. I drafted a neutral email campaign — approve to schedule."
+
+## Staff Tasks → Staff Coach / Operations Manager
+
+- STATIC/REACTIVE: task list with reminders.
+- BACKGROUND: suggest assignments from workloads, group overdue, draft
+  completion notes.
+- DATA: tasks, schedules, alerts, notifications.
+- REUSE: ReputationTaskService, ReputationTaskEscalationService.
+- PREPARE WITHOUT APPROVAL: workload summary, assignment suggestions.
+- REQUIRES APPROVAL: creating/assigning tasks.
+- NEVER AUTOMATE: pretending work is done.
+- BOX: "5 tasks overdue; Maria is free Tuesday; suggested assignments ready —
+  approve to assign."
+
+## HQ Reports → HQ Manager
+
+- STATIC/REACTIVE: metric reports.
+- BACKGROUND: narrative weekly summary from metrics/recommended actions.
+- DATA: WeeklyReport metrics.
+- REUSE: WeeklyReportService, ReputationReportService.
+- PREPARE WITHOUT APPROVAL: draft narrative.
+- REQUIRES APPROVAL: sending to stakeholders.
+- NEVER AUTOMATE: sending external reports without approval.
+- BOX: "Weekly: rating held at 4.5, 12 new reviews, 2 locations improved —
+  draft report ready to send."
+
+## Competitor / Visibility Manager (future, data-limited today)
+
+- Today there is no rank/competitor tracking; the manager would need new
+  provider data (see Section 22) before it can summarize competition.
+
+---
+
+# 20. Competitor / SEO Current State
+
+Repository search results for competitor/competition/local ranking/SERP/maps
+ranking/keyword/SEO/search visibility/nearby businesses/rank tracking:
+
+## WHAT EXISTS
+
+- "Competitor" appears only in review reportability analysis: competitor or
+  comparison reviews (`competitor_or_comparison`) are classified as potential
+  spam/off-topic and gated through `GoogleReviewCategoryGate` ("Low quality
+  information" suggestion). No competitive intelligence feature.
+- Local SEO content: `LocationSeoSnapshot` (profile fields, photos, posts,
+  cadence, completeness), event discovery, suggestions, growth plans — these
+  improve presence but are not ranking measurements.
+- SERP debug: `DataForSeoClient::getGoogleOrganicSerpTask` exists for debug
+  commands (not a customer product feature).
+- SEO keywords: no stored keyword/ranking table; no rank tracking UI.
+
+## WHAT DATA WE ALREADY STORE
+
+- BusinessProfileSnapshot (rating, review_count, categories, address, phone,
+  website, hours, photos).
+- LocationSeoSnapshot (photos, posts_count, days_since_latest_post,
+  missing_profile_fields, completeness).
+- Reviews (themes/aspects via analysis) — used for content suggestions, not
+  SERP.
+- LocationBusinessPost (DataForSEO post read model).
+
+## WHAT PROVIDER SUPPORT EXISTS
+
+- DataForSEO offers SERP/organic endpoints (client method exists) and local
+  search/event endpoints; **not wired to a customer-facing rank or competitor
+  feature**.
+
+## WHAT IS NOT IMPLEMENTED
+
+- No maps/SERP rank tracking, no keyword positions, no competitor list/comparison,
+  no nearby-business discovery, no share-of-voice, no visibility score, no
+  rank history table, no competitive alerts.
+
+---
+
+# 21. Revenue / Business Outcome Current State
+
+Measurability of business outcomes:
+
+| Outcome | CURRENTLY MEASURED | POSSIBLE FROM EXISTING PROVIDER BUT NOT IMPLEMENTED | NOT AVAILABLE |
+| --- | --- | --- | --- |
+| Website clicks | NO | DataForSEO profile data could expose some signals; not stored | — |
+| Calls | NO | Phone presence only (missing-phone health); no call tracking | — |
+| Directions | NO | Not collected | — |
+| Bookings | NO | Not collected | — |
+| Leads | NO (only review-request recipients/sends) | — | — |
+| CRM / POS | NO | — | Not integrated |
+| Revenue attribution | NO | — | Not integrated |
+| Review request conversion | PARTIAL: recipients sent/skipped/failed counts; QR scans; NO link from request → resulting review | Could correlate review creation after send timestamps | — |
+| Rating change | YES: rating delta visible in profile snapshots/alerts (rating_drop_detected) | — | — |
+| Review velocity | YES: new_review counts, no-new-reviews alerts, report periods | — | — |
+| Response rate/time | PARTIAL: answered/unanswered counts; NO SLA/time-to-respond metric | — | — |
+| Google visibility/ranking | NO | DataForSEO SERP endpoints exist (debug) | Not implemented |
+
+No ROI is fabricated anywhere in the product or this document.
+
+---
+
+# 22. Known Current Issues
+
+Evidence-based only.
+
+## Known test failures / gaps
+
+- `MetricServiceTest` ARPU may fail (expected 6.67 vs actual 10.0) — known
+  unrelated baseline (AGENTS.md).
+- `LocationSeoExpertSuggestionServiceTest` OpenAI timeout cap (25 vs 45) —
+  known pre-existing unrelated failure (review.txt Step 5.2 gate).
+- `ManualReviewReplyWorkflowTest` requires DataForSEO credentials env —
+  pre-existing at HEAD.
+- `FilamentReviewUiFoundationTest` source/namespace assertions had
+  pre-existing failures at Phase 1 gate; later restored/fixed.
+
+## Support-only clutter / technical pages
+
+- Hidden technical resources remain routable (sync runs, live checks,
+  snapshots, sending settings, drafts, approvals, event opportunities).
+- Legacy `Location SEO Event Posts` route remains for support.
+
+## Duplicate logic
+
+- Two reply-generator families coexist (`ReviewReplies/` and
+  `ReviewReplyGenerators/`) with a resolver for each — historical duplication.
+- Suggestion generation has rule-based + OpenAI paths sharing `safeInput`
+  (intentional fallback, but dual code paths).
+- Health signals exist both as `LocationSeoSnapshot` fields and legacy
+  suggestion rows (profile_optimization/photo) still stored.
+
+## Old routes still available
+
+- `/google-content` compatibility page, `/location-seo-event-posts`,
+  hidden resources above — intentional, but adds support surface.
+
+## Provider limitations
+
+- Bundle media schema was initially provider-unverified; now verified against
+  the authoritative contract and proven live (multipart upload + create-post).
+- Event/offer/CTA post types schema-verified but not live-published.
+- Review-reply live publish deferred (no real write yet).
+- No email open/click tracking; no SMS delivery receipts.
+- Two independent apps may publish to the same GBP (user-reported); Greplio
+  does not coordinate with the other app.
+
+## Parts verified only with mocks
+
+- Scheduled (future-date) posts, rejected/failed provider paths, reportability
+  AI analyzer, risk triage AI, SMS sending, email campaign delivery,
+  review-reply publishing, webhook processing — all mocked in tests.
+
+## Known customer UX issues from review.txt / history
+
+- Technical provider columns previously visible (Review Origin, Reply Status)
+  were hidden by default after customer feedback.
+- Suggestions previously mixed profile health with content (fixed in Steps
+  5/5.1); cadence-meta leak and near-duplicates fixed in 5.1.
+- `days_since_latest_post` negative-sign bug fixed in 5.2; historical negative
+  rows remain as audit evidence.
+- Dashboard/onboarding widget copy issues in GreplioOnboardingUxTest were
+  pre-existing and not chased.
+
+## Intentionally deferred
+
+- Facebook/social platforms beyond Google Business.
+- Bundle webhooks for Google connection/publishing (explicit reconciliation
+  only).
+- Auto-posting of Google posts (OFF by design).
+- Live review-reply publication (waits for customer approval).
+- Local media-library upload inside Ideas/Sources was wired via Spatie; the
+  composer image selection uses upload/AI/source photo/URL.
+
+---
+
+# 23. Test Coverage
+
+Summarized from the repository (tests/Feature + tests/Unit). No claim is made
+that tests were re-run in this documentation task beyond what is cited from
+existing gate reports.
+
+| Group | Representative tests |
+| --- | --- |
+| Review import/sync | DataForSeoReviewSyncTest, DataForSeoReviewSyncJobTest, DataForSeoReviewPingbackTest, ReviewSyncFoundationTest, ReviewIntelligenceServiceTest, DataForSeoTaskIdempotencyTest |
+| Reply drafts/quality | ReviewReplyDraftServiceTest, AiReplyGeneratorBoundaryTest, ReviewReplyDraftApprovalWorkflowTest, AiReviewReplyDraftsTest, AiReplySettingsTest, BrandVoiceSettingsTest |
+| Risk | ReviewRiskClassifierTest, ReviewRiskAlertServiceTest, ReviewRiskAlertResourceTest, GreplioRiskAlertTriageTest, RiskAlertNotificationRoutingTest |
+| Reportability | ReviewReportabilityServiceTest, ReviewReportabilityAnalysisTest, ReviewReportabilityResourceTest, ReviewReportabilityTabsTest, GreplioReportableReviewsTest |
+| Google Posts | GooglePostsStep3Test, GooglePostRuntimeStep36Test, GoogleProfileBindingStep37Test, GoogleBusinessPostWorkflowTest, GoogleContentStudioPostTest, GreplioBundleTestGbpPostCommandTest |
+| Suggestions/Content | LocationSeoSuggestionCurationStep4Test, ContentSuggestionsProfileHealthStep5Test, ContentSuggestionQualityStep51Test, LocationSeoSuggestionResourceTest, LocationSeoSuggestionServiceTest, LocationSeoExpertSuggestionServiceTest |
+| Profile health | ProfileHealthCadenceStep52Test, ContentSuggestionsProfileHealthStep5Test, LocationSeoSnapshotServiceTest |
+| Review requests | ReviewRequestCampaignTest, ReviewRequestCampaignProfessionalFlowTest, ReviewRequestSchedulingTest, ReviewRequestCsvUploadTest, ReviewRequestRecipientImportTest, ReviewRequestComplianceTest, ReviewRequestGdprOptOutTest, ReviewRequestSendingTest, ReviewRequestSendingSettingsTest, ReviewRequestBulkSendingTest, ReviewRequestReadinessTest |
+| QR | ReviewRequestAssetFoundationTest, ReviewRequestAssetScanEventTest, QrScanMetricsServiceTest |
+| Tasks | ReputationTaskFoundationTest, ReputationTaskDashboardUxTest, ReputationTaskEscalationServiceTest, OverdueTaskReminderCommandTest |
+| Notifications | GreplioNotificationInboxTest, GreplioNotificationDeliveryServiceTest, GreplioNotificationRoutingServiceTest, email/SMS/Slack/Teams delivery tests |
+| HQ reports | WeeklyReportServiceTest, WeeklyReportScheduledCommandTest, WeeklyReportDeliveryChannelsTest, HqReportExportTest, HqReportLocationScopeTest |
+| Tenant/location access | LocationAccessServiceTest, LocationScopedResourceAccessTest, UsersLocationAccessTest, GreplioPermissionVisibilityTest, TenantPermissionServiceTest |
+| Provider/connection | BundleGbpConnectionUxTest, BundleGoogleBusinessConnectionReconciliationTest, BundleGoogleReviewImportServiceTest, BundleReviewReplyLocationScopingTest, SocialWorkspaceFoundationTest, SocialWebhookFoundationTest |
+| Monitoring/health | GreplioDailyMonitoringServiceTest, GreplioMonitoringHealthTest, GreplioMonitoringWatchdogTest, GreplioAdvancedMonitoringHealthTest, GreplioAdvancedMonitoringWatchdogTest |
+| SaaSykit/billing | Services/* (Subscription, Order, Checkout, PaymentProviders), Filament Admin resource tests, Livewire checkout tests |
+
+## Known latest gate results (from review.txt)
+
+- Google Profile Growth epic: 83 related tests pass.
+- Step 3.6 runtime: 25 tests / 121 assertions; related gate 181 tests green.
+- Step 3.7 binding: 29 tests / 68 assertions; related gate 292 tests green.
+- Step 3.9 live verification: 61 tests / 203 assertions pass.
+- Step 4 curation: focused suite passes (details in review.txt).
+- Step 5: 26 tests / 55 assertions; related gate 262 tests / 895 assertions.
+- Step 5.1: 25 tests / 45 assertions; related gate 287 tests / 940 assertions.
+- Step 5.2: 13 tests / 31 assertions; related gate 335 passed / 1153 assertions
+  with only the known unrelated LocationSeoExpertSuggestionServiceTest failure.
+- Reviews Phase 1: 15 tests / 57 assertions; related gate 205 passed / 1110
+  assertions with pre-existing unrelated failures.
+
+---
+
+# 24. Real-world Verified Capabilities
+
+Everything actually proven against real external services (from review.txt +
+logs). Nothing else is claimed as live.
+
+| Capability | Date / context | PROVEN | NOT PROVEN |
+| --- | --- | --- | --- |
+| Real OpenAI text generation | Step 3.6 DEV | HTTP 200; Romanian grounded Google post text | production load |
+| Real OpenAI image generation | Step 3.6 DEV | gpt-image-1 1024x1024 PNG durable, HTTP 200 | — |
+| Real Bundle media upload | 2026-08-27 10:00:51 | multipart POST /api/v1/upload HTTP 200, upload id stored | other media modes (from-url) |
+| Real Bundle post creation | 2026-08-27 10:00:51 | POST /api/v1/post HTTP 200, provider_post_id stored | Event/Offer/CTA variants |
+| Real Google visible post | 2026-08-27 | post 3114 published + confirmed 10:10:02; visible in Google "From the owner" ~5 min | scheduling/future-dated publish |
+| Google profile connection | 2026-08-16 onward | real Google accounts discovered through Bundle OAuth; verified binding for Dental Clinic (2026-08-27 09:16:42) | — |
+| Review collection | DEV | real DataForSEO review/profile collection in DEV logs | production |
+| Review reply publishing | not yet | publish path + verification implemented and tested with mocks | NO live review-reply write |
+| Email/SMS campaign delivery | not yet | services + tests with mocks | NO live campaign sends |
+
+---
+
+# 25. Important Source Files (Appendix)
+
+Primary files another engineer should inspect per domain (not exhaustive).
+
+## Dashboard / Overview
+
+- app/Filament/Dashboard/Pages/Dashboard.php, Overview.php
+- app/Filament/Dashboard/Widgets/*
+- app/Services/Greplio/GreplioDashboardMetricsService.php
+- app/Services/Greplio/LocationScorecardService.php
+- app/Services/Greplio/Reporting/LocationScorecardService.php
+
+## Locations / connections
+
+- app/Filament/Dashboard/Resources/Locations/*
+- app/Services/Greplio/LocationOnboardingService.php
+- app/Services/Greplio/LocationBootstrapService.php
+- app/Services/Greplio/LocationConnectionHealthService.php
+- app/Services/Greplio/LocationDeletionCleanupService.php
+- app/Services/Greplio/GoogleBusinessProfileReadinessService.php
+- app/Services/Greplio/Billing/LocationEntitlementService.php
+
+## Reviews / AI replies
+
+- app/Filament/Dashboard/Resources/Reviews/*
+- app/Services/Greplio/ReviewSyncService.php
+- app/Services/Greplio/ReviewProviders/DataForSeo/*
+- app/Services/Greplio/ReviewIntelligenceService.php
+- app/Services/Greplio/ReviewReplyDraftService.php
+- app/Services/Greplio/ReviewReplyGenerators/*
+- app/Services/Greplio/ReviewReplies/*
+- app/Services/Greplio/ReviewReplyPublishPreparationService.php
+- app/Services/Greplio/ReviewReplyManualPublishService.php
+- app/Services/Greplio/ReviewReplyQualityEvaluator.php
+- app/Services/Greplio/ReviewReplySeoContextService.php
+- app/Services/Greplio/ReviewReplyLanguageResolver.php
+
+## Risk / reportability
+
+- app/Services/Greplio/ReviewRiskClassifier.php
+- app/Services/Greplio/ReviewRiskAlertService.php
+- app/Services/Greplio/ReviewRiskTriageService.php
+- app/Services/Greplio/ReviewReportability/*
+- app/Services/Greplio/ReviewReportabilityService.php
+- app/Services/Greplio/GoogleReviewPolicySourceService.php
+- app/Services/Greplio/GooglePolicyValidationService.php
+- app/Filament/Dashboard/Resources/ReviewRiskAlerts/*
+- app/Filament/Dashboard/Resources/ReviewReportabilityAnalyses/*
+
+## Google posts
+
+- app/Filament/Dashboard/Resources/GooglePosts/*
+- app/Services/Greplio/BundleGooglePostPublisher.php
+- app/Services/Greplio/GooglePostTextGenerator.php
+- app/Services/Greplio/GooglePostImageGenerator.php
+- app/Services/Greplio/BundleSocial/BundleSocialPostClient.php
+- app/Console/Commands/GreplioReconcileGooglePostsCommand.php
+- app/Console/Commands/GreplioGooglePostPublishCommand.php
+
+## Content / suggestions / profile health
+
+- app/Filament/Dashboard/Resources/LocationContentIdeas/*
+- app/Filament/Dashboard/Resources/LocationSeoSuggestions/*
+- app/Filament/Dashboard/Pages/GoogleProfileHealth.php
+- app/Services/Greplio/LocationSeoSuggestionService.php
+- app/Services/Greplio/LocationSeoSuggestionQueueService.php
+- app/Services/Greplio/LocationSeoSuggestions/*
+- app/Services/Greplio/GoogleProfileHealthService.php
+- app/Services/Greplio/LocationSeoSnapshotService.php
+- app/Services/Greplio/LocationSeoEvent* (opportunity/draft/idea services)
+- app/Services/Greplio/LocationSeoEvents/*
+- app/Services/Greplio/GoogleContentSummaryService.php
+
+## Bundle / social
+
+- app/Services/Greplio/BundleSocial/* (all)
+- app/Services/Greplio/BundleGooglePostPublisher.php
+
+## Review requests / QR
+
+- app/Filament/Dashboard/Resources/ReviewRequestCampaigns/*
+- app/Filament/Dashboard/Resources/ReviewRequestAssets/*
+- app/Services/Greplio/ReviewRequest* (all)
+- app/Jobs/Greplio/SendReviewRequestCampaignJob.php
+- app/Http/Controllers/Greplio/ReviewRequestAssetScanController.php
+- app/Http/Controllers/Greplio/ReviewRequestOptOutController.php
+- app/Http/Controllers/Greplio/ReviewRequestTwilioStopWebhookController.php
+
+## Operations / notifications
+
+- app/Filament/Dashboard/Resources/ReputationTasks/*
+- app/Filament/Dashboard/Resources/StaffWorkingSchedules/*
+- app/Filament/Dashboard/Resources/GreplioAlerts/*
+- app/Filament/Dashboard/Resources/AlertNotificationDeliveries/*
+- app/Filament/Dashboard/Resources/AlertNotificationPreferences/*
+- app/Services/Greplio/ReputationTaskService.php
+- app/Services/Greplio/Tasks/ReputationTaskEscalationService.php
+- app/Services/Greplio/GreplioAlertService.php
+- app/Services/Greplio/AlertNotificationDispatcherService.php
+- app/Services/Greplio/Notifications/*
+- app/Services/Greplio/InAppNotificationService.php
+
+## Reports
+
+- app/Filament/Dashboard/Resources/WeeklyReports/*
+- app/Services/Greplio/WeeklyReportService.php
+- app/Services/Greplio/ReputationReportService.php
+- app/Services/Greplio/WeeklyReportDeliveryService.php
+- app/Services/Greplio/HqReportLocationScopeService.php
+
+## Monitoring / health / commands
+
+- app/Filament/Dashboard/Pages/AdvancedMonitoring.php
+- app/Services/Greplio/GreplioDailyMonitoringService.php
+- app/Services/Greplio/DataForSeoDiagnosticsLogger.php
+- app/Services/Greplio/DataForSeoConnectionCheckService.php
+- app/Console/Commands/Greplio* (monitoring, doctor, audit, export)
+- routes/console.php (scheduler)
+- bootstrap/app.php (queue/schedule wiring)
+
+## Billing / SaaSykit
+
+- app/Filament/Dashboard/Resources/Subscriptions/*, Orders/*, Transactions/*
+- app/Services/PaymentProviders/*
+- app/Services/SubscriptionService.php, OrderService.php, CheckoutService.php
+- app/Services/Greplio/Billing/LocationEntitlementService.php
+
+## Support / hidden resources
+
+- app/Filament/Dashboard/Resources/ReviewReplyDrafts/*
+- app/Filament/Dashboard/Resources/ReviewReplyApprovals/*
+- app/Filament/Dashboard/Resources/BusinessProfileSnapshots/*
+- app/Filament/Dashboard/Resources/ReviewSyncRuns/*
+- app/Filament/Dashboard/Resources/BusinessProfileSyncRuns/*
+- app/Filament/Dashboard/Resources/GoogleLiveChecks/*
+- app/Filament/Dashboard/Resources/LocationSeoEventOpportunities/*
+- app/Filament/Dashboard/Resources/LocationSeoEventPosts/*
+- app/Filament/Dashboard/Resources/SocialDestinations/*
+- app/Filament/Dashboard/Resources/LocationGrowthPlans/*
+
+## Key models
+
+- app/Models/Review.php, ReviewReplyDraft.php, ReviewRiskAlert.php,
+  ReviewReportabilityAnalysis.php, ReviewProviderMapping.php
+- app/Models/Location.php, BusinessProfileSnapshot.php, LocationSeoSnapshot.php,
+  LocationSeoSuggestion.php, LocationContentIdea.php, LocationGrowthPlan.php
+- app/Models/SocialWorkspace.php, SocialConnection.php, SocialDestination.php,
+  LocationSocialDestination.php
+- app/Models/ReviewRequest*.php (Campaign, Recipient, Asset, Template,
+  SendingSetting, ScanEvent)
+- app/Models/ReputationTask.php, GreplioAlert.php,
+  AlertNotificationDelivery.php, AlertNotificationPreference.php,
+  StaffWorkingSchedule.php, WeeklyReport.php
+
+---
+
+# 26. Current DEV URLs (Appendix)
+
+Reference tenant UUID: `49d2c5a6-157a-406a-a547-84cc376fd2c8`.
+Base: `https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8`
+
+## Customer pages
+
+- Dashboard: `/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8`
+- Locations: `.../locations`
+- Add location (Google): `.../locations/add-from-google`
+- Add location (manual): `.../locations/create`
+- Location detail: `.../locations/{location}`
+- Connect Google: `.../locations/{location}/connect-google`
+- Overview: `.../overview`
+- HQ Reports: `.../weekly-reports`
+- Alerts: `.../greplio-alerts`
+- Google Profile Health: `.../google-profile-health`
+- Ideas & Sources: `.../location-content-ideas`
+- Suggestions: `.../location-seo-suggestions`
+- Google Posts: `.../google-posts` (+ `/create`, `/{record}/edit`)
+- Reviews & A.I. Replies: `.../reviews` (+ `/{record}`)
+- Risk Alerts: `.../review-risk-alerts`
+- Reportable Reviews: `.../review-reportability-analyses`
+- QR Review Assets: `.../review-request-assets`
+- Review Requests: `.../review-request-campaigns` (+ `/create`,
+  `/{record}/edit`, `/{record}/import-leads`)
+- Staff Tasks: `.../reputation-tasks`
+- Staff Schedules: `.../staff-working-schedules`
+- Notifications: `.../alert-notification-deliveries`
+- Users: `.../users`
+- Invitations: `.../invitations`
+- Teams: `.../teams`
+- Roles: `.../roles`
+- Brand Voice: `.../brand-voice-settings`
+- Notification Preferences: `.../alert-notification-preferences`
+- Advanced Monitoring: `.../advanced-monitoring`
+- Subscriptions: `.../subscriptions`
+- Orders: `.../orders`
+- Transactions: `.../transactions`
+- Setup Greplio: `.../setup-greplio`
+- How Greplio Works: `.../greplio-documentation`
+- Referrals: `.../referrals`
+- Referral Rewards: `.../referral-rewards`
+
+## Hidden / support URLs
+
+- Business Facts: `.../location-growth-plans`
+- Business Profile Snapshots: `.../business-profile-snapshots`
+- Business Profile Sync Runs: `.../business-profile-sync-runs`
+- Review Sync Runs: `.../review-sync-runs`
+- Google Live Checks: `.../google-live-checks`
+- Location Monitoring Settings: `.../location-monitoring-settings`
+- AI Reply Settings: `.../ai-reply-settings`
+- Review Reply Drafts: `.../review-reply-drafts`
+- Review Reply Approvals: `.../review-reply-approvals`
+- Review Request Templates: `.../review-request-templates`
+- Review Request Recipients: `.../review-request-recipients`
+- Review Request Sending Settings: `.../review-request-sending-settings`
+- Social Destinations: `.../social-destinations`
+- Location SEO Event Opportunities: `.../location-seo-event-opportunities`
+- Location SEO Event Post Ideas: `.../location-seo-event-post-ideas`
+- Location SEO Event Posts: `.../location-seo-event-posts`
+- Google Content (compat): `.../google-content`
+- Tenant Settings: `.../tenant-settings`
+- Create Workspace: `.../create-workspace`
+- Admin panel: `https://dev.greplio.com/admin`
+- Horizon: `https://dev.greplio.com/horizon`
+
+## Public / support routes
+
+- Safe review artifacts: `https://dev.greplio.com/review/latest.txt`,
+  `.../review/doc.txt`, `.../review/greplio-current-system-latest.txt` (this
+  document), plus the ~22 step artifacts listed in routes/web.php.
+- QR scan: `https://dev.greplio.com/r/{publicKey}`
+- Opt-out: `https://dev.greplio.com/review-requests/opt-out/{token}`
+- Approval magic link: `https://dev.greplio.com/review-reply-approvals/{approval}`
+- Twilio STOP webhook: `https://dev.greplio.com/webhooks/twilio/review-requests/stop`
+- DataForSEO pingbacks: `https://dev.greplio.com/api/greplio/dataforseo/reviews/pingback`,
+  `https://dev.greplio.com/api/greplio/dataforseo/business-profiles/pingback`
+- Bundle webhook: `https://dev.greplio.com/api/greplio/bundle-social/webhook`
+- Payment webhooks: `https://dev.greplio.com/api/payments-providers/{provider}/webhook`
+
+---
+
+# 27. Verification Notes
+
+- This document was produced by reading AGENTS.md, review.txt,
+  original-review.txt, docs/, routes, Filament resources, services, jobs,
+  commands, scheduler, config, models, constants, and tests.
+- Claims about live verification are sourced from review.txt Step 3.6/3.9
+  entries and stored logs; no new external writes were performed.
+- No code, migration, provider, or customer behavior was changed to produce
+  this document.
+
