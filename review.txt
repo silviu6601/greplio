@@ -4896,3 +4896,403 @@ live test (2026-08-27 10:00:51 -> published 10:10:02). This task performed
 no provider writes and no live OpenAI calls.
 
 ================================================================
+
+================================================================
+CONTENT SUGGESTIONS VS GOOGLE PROFILE HEALTH — STEP 5 — SEPARATION
+================================================================
+
+TASK
+----
+The customer observed that the Suggestions page mixes Google Profile
+health/hygiene signals (missing hours, missing phone, missing photos, no
+recent post) with content/post ideas ("Service and atmosphere-focused Google
+post", "Primul post Google pentru vizibilitate locală"). This task proves
+exactly how the merge happened and implements a conservative separation
+without redesigning the recommendation engine, the Google Posts pipeline, or
+the storage model.
+
+HEAD BEFORE
+-----------
+5c3cba9c5f47741f180326677c1978650216d807
+
+HEAD AFTER
+----------
+b8eca242 (Step 5 implementation) -> f727baa4 (artifact route); docs/handoff
+commit follows
+
+BRANCH
+------
+greplio/original-product-evolution
+
+================================================================
+USER THEORY
+================================================================
+USER THEORY:
+"Suggestions to Google posts were merged with Google Profile SEO/health
+suggestions such as missing hours, missing phone, missing photos, and no
+recent post, but these are two separate things."
+
+ANSWER: CORRECT
+
+The customer-visible Suggestions page mixes the two concepts today. The
+important nuance: the merge did NOT start in Step 4. Original Greplio
+51135b already stored every suggestion type (profile_optimization, photo,
+google_post, seasonal_content, local_event_content, offer, event,
+product_service, review_driven_content) in ONE table (location_seo_suggestions)
+and already displayed them in ONE "Location SEO Suggestions" queue with a
+mixed "best next actions" widget. Step 4 (curated Suggestions) preserved that
+single queue, made it customer-friendly, and added explicit customer
+categories (Post idea / Local opportunity / Profile improvement /
+Photo opportunity) plus a "Profile improvements" count card — which made the
+conflation more visible to customers. This task separates the customer-facing
+surfaces while keeping the shared storage model.
+
+================================================================
+HISTORY ANSWERS (Section 1)
+================================================================
+1. What did ORIGINAL 51135b call "Location SEO Suggestions"?
+   A Filament resource over LocationSeoSuggestion (all types) named "Location
+   SEO Suggestions" under the Growth Assets navigation group. Subheading:
+   "Review suggested Google profile improvements. Confirm accuracy before
+   publishing."
+2. What kinds of rows existed there?
+   profile_optimization, photo, google_post, review_driven_content,
+   seasonal_content, local_event_content, offer, event, product_service,
+   article, event_post_draft.
+3. Were profile-health and content opportunities stored in the same table?
+   YES — one LocationSeoSuggestion table with a suggestion_type discriminator.
+4. Were they presented separately or mixed in the original UI?
+   ALREADY MIXED. The original table showed Priority / Recommended action /
+   Provider / Next step / Status / Type (badge of suggestion_type), and the
+   original LocationSeoActionQueueSummary widget counted mixed buckets
+   ("Best next actions", "Critical fixes", "Ready to publish",
+   "Needs verification"). The original LocationSeoSuggestionQueueService
+   getDefaultQueueIds() picked per location: 1 profile_optimization + 1
+   content post + 1 photo + 1 verification item + events — one mixed queue.
+5. What did Step 4 change?
+   Replaced the raw table with a curated customer queue (max 5/location),
+   added customer categories and "Why now", primary actions, handoff to the
+   Google Posts composer, freshness/dedup/ranking, and the 4 count cards
+   (Best suggestions / Ready for a post / Verify first / Profile
+   improvements). It did NOT separate health from content.
+6. Did Step 4 intentionally curate different suggestion types into one queue?
+   YES — customerQueue()/curatedIds() intentionally mixed all types into one
+   "Best suggestions" queue, with profile_optimization and photo mapped to
+   the "Profile improvement" / "Photo opportunity" categories.
+7. Which models/tables hold what today?
+   - profile improvements: location_seo_suggestions (profile_optimization),
+     grounded in location_seo_snapshots (missing_profile_fields,
+     total_photos, main_image_present, logo_present,
+     profile_completeness_score).
+   - post ideas: location_seo_suggestions (google_post,
+     review_driven_content, seasonal_content, local_event_content, offer,
+     event, product_service, article).
+   - event opportunities: location_seo_event_opportunities (raw discovery)
+     + location_seo_suggestions (local_event_content / event_post_draft).
+   - posting cadence: location_seo_snapshots (posts_count,
+     days_since_latest_post, latest_post_at) consumed as post_cadence input;
+     cadence-evidenced suggestions live in location_seo_suggestions.
+   - other profile signals: business_profile_snapshots +
+     location_seo_snapshots (DataForSEO-derived), social_workspaces /
+     social_destinations for connection state.
+8. Which services generate each kind?
+   - LocationSeoSuggestionService::generateForLocation() orchestrates both
+     generators per location.
+   - RuleBasedLocationSeoGenerator: google_post (post_cadence), photo,
+     profile_optimization (missing fields), review_driven_content,
+     local_event_content/seasonal_content, offer/event/product_service
+     (growth plan).
+   - OpenAiLocationSeoGenerator: same family with sources business_profile /
+     review_topics / local_event / seasonal_calendar / growth_plan /
+     post_cadence / profile_completeness.
+   - LocationSeoEventOpportunityService: raw event opportunities.
+   - LocationSeoEventPostDraftService: event_post_draft suggestions (Google
+     Posts pipeline).
+
+================================================================
+CURRENT TYPES -> CLASSIFICATION (Section 4)
+================================================================
+CURRENT TYPE           CURRENT SOURCE                      CUSTOMER MEANING TODAY        SHOULD LIVE IN            WHY
+profile_optimization   snapshot missing fields / AI        "Profile improvement"          Google Profile Health     Missing field = diagnostic, not a topic
+photo                  snapshot photo count / AI           "Photo opportunity"            Google Profile Health     Photo inventory = profile hygiene
+google_post            post_cadence / rules / AI           "Post idea"                    Content Suggestions       Real publishable topic (cadence-meta excluded)
+review_driven_content  review_topics                       "Post idea"                    Content Suggestions       Actual content topic from review themes
+seasonal_content       seasonal_calendar                   "Post idea" (verify first)     Content Suggestions       Timely content topic
+local_event_content    local_event                         "Local opportunity"            Content Suggestions       Local content topic (verify first)
+event                  growth_plan.planned_events          "Post idea" (verify first)     Content Suggestions       Approved event content
+offer                  growth_plan.planned_offers          "Post idea" (verify first)     Content Suggestions       Approved offer content
+product_service        growth_plan.planned_services/products "Post idea" (verify first)   Content Suggestions       Approved service/product content
+article                growth_plan / AI                    "Post idea"                    Content Suggestions       Article content topic
+event_post_draft       event opportunity drafts            Google Posts drafts            Google Posts              Already handled by the posts pipeline
+posting cadence signal snapshot posts_count / days_since_latest_post "No recent post"      Google Profile Health     Signal, not content (see special case)
+
+SPECIAL CASE — POSTING CADENCE:
+The signal "No Google post in 45 days" lives on Google Profile Health with
+recommended action "Publish a current business update" + a real
+"Create Google post" button. A SEPARATE content object is only created when
+the generator produces an actual topic (e.g. "Publish a current update about
+your whitening service"). Cadence META instructions ("Establish a consistent
+Google Business Profile posting cadence", "Start a consistent Google post
+cadence") are excluded from Content Suggestions entirely — they are not
+publishable topics. They are also deduplicated (topicKey 'cadence:1') in the
+legacy queue so repeated runs no longer create duplicate rows per location.
+
+================================================================
+IMPLEMENTATION (Section 5)
+================================================================
+Reused the existing architecture — no new recommendation engine, no storage
+migration, no Google Posts changes:
+- LocationSeoSuggestionQueueService: added CONTENT_TYPES / HEALTH_TYPES,
+  contentQueue() / contentCounts() / contentCuratedIds() (same curation,
+  dedup, ranking, freshness, permission scoping, content-only), and
+  isCadenceMetaContent() with CADENCE_META_PATTERNS; cadence-meta google_post
+  rows collapse to topicKey 'cadence:1'. Legacy customerQueue()/customerCounts()
+  /getDefaultQueueIds() preserved for support/audit.
+- LocationSeoSuggestion::scopeCustomerContent(): content-only + cadence-meta
+  exclusion for the resource query (same patterns as the service).
+- LocationSeoSuggestionResource: base query is content-only; "Best" view uses
+  contentCuratedIds(); Type filter lists content types only; empty state
+  wording is content-specific.
+- ListLocationSeoSuggestions: subheading now "Useful content ideas Greplio
+  found for what you can publish next."
+- LocationSeoActionQueueSummary + blade: 3 cards — Best content ideas /
+  Ready for a post / Verify first (Profile improvements card removed).
+- GoogleProfileHealthService (new): derives DIAGNOSTIC issues from the latest
+  LocationSeoSnapshot per accessible location — missing fields (hours, phone,
+  website, address, description, category, logo, photos), low photo count /
+  missing main image / missing logo, posting cadence (posts_count == 0 or
+  days_since_latest_post >= 45), and low profile completeness. No snapshot =
+  no issue (never invented).
+- GoogleProfileHealth page (new): /dashboard/{tenant}/google-profile-health,
+  navigation group "Reputation Overview" (next to Alerts/HQ Reports),
+  columns Location | Health issue | Why it matters | Recommended action |
+  Status. "Create Google post" button ONLY for posting-cadence issues.
+- HasPageHelp: updated Suggestions help + new Google Profile Health help.
+
+NAVIGATION (Section 18):
+- Reputation Overview: Overview, HQ Reports, Alerts, Google Profile Health
+  (new — diagnostics/attention semantics, next to Alerts).
+- Content: Ideas & Sources, Suggestions (now content-only).
+- Google Posts: Google Posts (unchanged).
+Chosen over the "Locations" group because profile health is an attention/
+diagnostic surface (like Alerts), not a location-management surface; the
+"Growth Assets" label was rejected because these are not growth assets and
+the label "SEO" was avoided per the task.
+
+================================================================
+DEV DATA COUNTS (tenant 2, current) + EXAMPLES (Section 16)
+================================================================
+TOTAL CURRENT ACTIVE ROWS (location_seo_suggestions, status suggested /
+planned / needs_verification):
+- PROFILE HEALTH (suggestion rows profile_optimization + photo): 318
+- CONTENT SUGGESTIONS (content-type rows): 1,256
+- OTHER:
+  - event_post_draft (Google Posts pipeline drafts): 132
+  - cadence-meta google_post rows excluded from Content: 17
+CURATED CUSTOMER SURFACES (tenant 2):
+- Content queue: 25 (Best content ideas 25 / Ready for a post 25 /
+  Verify first 1)
+- Profile Health diagnostic issues derived from snapshots: 12
+
+EXAMPLES — CONTENT SUGGESTIONS (actual DEV rows):
+- id 1825 "Create a service and atmosphere-focused update" (loc 9,
+  review_driven_content, evidence review_topics)
+- id 3231 "Service and atmosphere-focused Google post" (loc 12)
+- id 3119 "Primul post Google Business Profile pentru relansarea activității"
+  (loc 10, post_cadence-evidenced topic)
+- id 3025 "August local profile update" (loc 25)
+- id 3173 "Publish a first factual profile update" (loc 24)
+
+EXAMPLES — PROFILE HEALTH (actual DEV issues/suggestions):
+- Rooftop Bars NYC: Phone number missing; No Google posts yet
+- La Umbreluțe: Website missing; Phone number missing; Missing business
+  hours; Add current photos; Add a logo; No Google posts yet; Profile
+  information incomplete
+- Berăria Veche: Add a logo; No Google posts yet
+- Dental Clinic Demo Postify: Add current photos (missing-photos field)
+- id 3207 "Adaugă fotografii autentice în profil" (loc 30,
+  profile_optimization row)
+- id 3142 "Extinde galeria cu fotografii autentice" (loc 11, photo row)
+
+DUPLICATION (Section 17):
+Raw inventory contains many cadence variants per location (e.g. loc 9 ids
+1810/1860/2129; loc 21 ids 1998/2119/2414). Step 4's topicKey did not collapse
+them because the titles differ. Step 5 adds topicKey 'cadence:1' for
+cadence-meta google_post rows, and those rows never enter Content Suggestions
+(17 excluded in tenant 2). Existing Step 4 dedup/curation is otherwise
+unchanged.
+
+================================================================
+PAGE: Ideas & Sources
+================================================================
+PAGE: Ideas & Sources
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-content-ideas
+CUSTOMER PURPOSE: "Things the customer tells Greplio" — their own approved
+ideas and source material.
+ORIGINAL 51135b IMPLEMENTATION: LocationContentIdea resource existed with
+content, type, status, priority fields.
+BEFORE THIS TASK: Unchanged (Step 4 kept it as-is; Suggestions relevance
+boost +20 from idea tokens).
+PROBLEM: None — the customer understood the page.
+AFTER THIS TASK: Unchanged. Ideas & Sources remains separate from both
+Content Suggestions and Google Profile Health.
+WHAT CUSTOMER SEES: Location | Idea/Source | Type | Photos | Available until
+| Priority | Status + Create Google post.
+DATA SOURCE: location_content_ideas.
+CLASSIFICATION RULE: Customer-owned input; never auto-generated health.
+ACTIONS: Create Google post, edit, archive.
+REUSED ORIGINAL FUNCTIONALITY: Entire resource.
+NEW IMPLEMENTATION: NONE.
+MAIN FILES: app/Filament/Dashboard/Resources/LocationContentIdeas/.
+TESTS: ContentSuggestionsProfileHealthStep5Test::test_ideas_and_sources_page_unchanged
+INSPECTION URL: same as URL.
+
+================================================================
+PAGE: Content Suggestions
+================================================================
+PAGE: Content Suggestions (customer label remains "Suggestions"; URL unchanged)
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-seo-suggestions
+CUSTOMER PURPOSE: "Useful ideas Greplio found for what you can publish next."
+ORIGINAL 51135b IMPLEMENTATION: Mixed Location SEO Suggestions queue (all
+types, raw columns, mixed widget counts).
+BEFORE THIS TASK: Step 4 curated queue with 4 cards including "Profile
+improvements", mixing health and content rows.
+PROBLEM: Profile-health tasks (missing hours/phone/photos, no-recent-post)
+were displayed as if they were content the customer should publish.
+AFTER THIS TASK: Content-only. profile_optimization and photo rows are
+excluded; cadence-meta instructions excluded; widget shows 3 content cards.
+WHAT CUSTOMER SEES: Location | Suggestion (topic) | Type | Why now | Status |
+primary action (Create Google post / Review & create post) + More.
+DATA SOURCE: location_seo_suggestions (content types) via
+LocationSeoSuggestionQueueService::contentQueue().
+CLASSIFICATION RULE: suggestion_type in CONTENT_TYPES AND NOT
+isCadenceMetaContent().
+ACTIONS: Create Google post (handoff to composer with provenance), Review
+suggestion (verify-first), copy, status, regenerate, location, archive.
+REUSED ORIGINAL FUNCTIONALITY: Full Step 4 curation/dedup/ranking/handoff.
+NEW IMPLEMENTATION: contentQueue()/contentCounts()/contentCuratedIds(),
+customerContent() scope, cadence-meta exclusion + 'cadence:1' dedup, 3-card
+widget, content wording.
+MAIN FILES: LocationSeoSuggestionQueueService.php, LocationSeoSuggestion.php,
+LocationSeoSuggestionResource.php, ListLocationSeoSuggestions.php,
+LocationSeoActionQueueSummary.php + blade.
+TESTS: ContentSuggestionsProfileHealthStep5Test (content page section).
+INSPECTION URL: same as URL.
+
+================================================================
+PAGE: Google Profile Health
+================================================================
+PAGE: Google Profile Health
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-profile-health
+CUSTOMER PURPOSE: "What is missing, stale, or incomplete on my Google
+Business Profile?" — diagnostic hygiene, not content.
+ORIGINAL 51135b IMPLEMENTATION: No customer page; the data lived inside the
+mixed Location SEO Suggestions table and Business Profile Snapshots (hidden).
+BEFORE THIS TASK: Health rows appeared inside Suggestions as "Profile
+improvement" / "Photo opportunity".
+PROBLEM: Health diagnostics were presented as suggestions/posts.
+AFTER THIS TASK: Dedicated diagnostic page grounded in the latest synced
+LocationSeoSnapshot per accessible location.
+WHAT CUSTOMER SEES: Location | Health issue | Why it matters | Recommended
+action | Status (Needs attention). Concrete language ("Missing business
+hours", "Phone number missing", "Add current photos", "No Google posts yet").
+DATA SOURCE: location_seo_snapshots (missing_profile_fields, total_photos,
+main_image_present, logo_present, posts_count, days_since_latest_post,
+profile_completeness_score, synced_at) via GoogleProfileHealthService.
+CLASSIFICATION RULE: Grounded-only. No snapshot => no issue; unknown values
+produce no claim; photos < 5 / main image / logo -> Add photos; posts_count
+== 0 or days_since_latest_post >= 45 -> cadence action.
+ACTIONS: "Create Google post" ONLY for cadence issues; "Fix in Google" /
+"Add photos" text actions for the rest.
+REUSED ORIGINAL FUNCTIONALITY: LocationSeoSnapshot data pipeline, Location
+access scoping (LocationAccessService), Growth Assets terminology avoided.
+NEW IMPLEMENTATION: GoogleProfileHealthService, GoogleProfileHealth page +
+blade, help entry.
+MAIN FILES: app/Services/Greplio/GoogleProfileHealthService.php,
+app/Filament/Dashboard/Pages/GoogleProfileHealth.php,
+resources/views/filament/dashboard/pages/google-profile-health.blade.php.
+TESTS: ContentSuggestionsProfileHealthStep5Test (profile health section).
+INSPECTION URL: same as URL.
+
+================================================================
+PAGE: Google Posts
+================================================================
+PAGE: Google Posts
+URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+ORIGINAL 51135b IMPLEMENTATION: Location SEO Event Posts raw discovery view;
+no publishing.
+BEFORE THIS TASK: Full composer + publish pipeline + binding integrity +
+first live publication verified (Steps 3.1-3.9).
+PROBLEM: NONE — unchanged by this task.
+AFTER THIS TASK: Unchanged. Content Suggestions still hand off to the same
+composer with provenance (suggestion_id). GoogleProfileHealth's cadence
+"Create Google post" opens the same composer.
+WHAT CUSTOMER SEES: Unchanged.
+DATA SOURCE: location_seo_suggestions publish fields + Bundle/Google path.
+CLASSIFICATION RULE: n/a.
+ACTIONS: n/a (unchanged).
+REUSED ORIGINAL FUNCTIONALITY: Entire Google Posts pipeline (Step 3.x).
+NEW IMPLEMENTATION: NONE.
+MAIN FILES: app/Filament/Dashboard/Resources/GooglePosts/,
+app/Services/Greplio/BundleGooglePostPublisher.php.
+TESTS: GooglePostRuntimeStep36Test + GoogleBusinessPostWorkflowTest +
+GoogleProfileBindingStep37Test (all re-run in the Step 5 gate).
+INSPECTION URL: same as URL.
+
+================================================================
+URL COMPATIBILITY (Section 19)
+================================================================
+- /location-seo-suggestions now means CONTENT Suggestions (unchanged URL).
+- /google-profile-health is the new stable Profile Health URL.
+- /location-content-ideas and /google-posts unchanged.
+No bookmarked URL was broken.
+
+================================================================
+FILES CHANGED (STEP 5)
+================================================================
+- app/Services/Greplio/LocationSeoSuggestionQueueService.php
+- app/Models/LocationSeoSuggestion.php
+- app/Services/Greplio/GoogleProfileHealthService.php (new)
+- app/Filament/Dashboard/Pages/GoogleProfileHealth.php (new)
+- resources/views/filament/dashboard/pages/google-profile-health.blade.php (new)
+- app/Filament/Dashboard/Resources/LocationSeoSuggestions/LocationSeoSuggestionResource.php
+- app/Filament/Dashboard/Resources/LocationSeoSuggestions/Pages/ListLocationSeoSuggestions.php
+- app/Filament/Dashboard/Resources/LocationSeoSuggestions/Widgets/LocationSeoActionQueueSummary.php
+- resources/views/filament/dashboard/location-seo-suggestions/widgets/action-queue-summary.blade.php
+- app/Filament/Dashboard/Support/HasPageHelp.php
+- tests/Feature/ContentSuggestionsProfileHealthStep5Test.php (new)
+- tests/Feature/LocationSeoSuggestionCurationStep4Test.php (wording assertions)
+- tests/Feature/LocationSeoSuggestionResourceTest.php (widget assertions)
+- routes/web.php (Step 5 artifact route)
+- storage/app/greplio/review/content-vs-profile-health-latest.txt (new)
+- review.txt (this file)
+
+================================================================
+TESTS (STEP 5)
+================================================================
+New focused suite tests/Feature/ContentSuggestionsProfileHealthStep5Test.php:
+26 tests / 55 assertions covering classification (7), Content page (5),
+Profile Health page (8), tenant (2), regression (5: Ideas & Sources page,
+Google Posts handoff, first-live plumbing, Step 4 dedup, no provider write).
+Updated Step 4/Resource wording assertions to the separated semantics.
+Related Greplio gate (Step 4 curation + Resource + Suggestions + Step 3.x
+Google Posts + binding + content studio + event post summary + suggestion
+service + location scoped access): 262 tests / 895 assertions PASS.
+Known unrelated baseline (MetricServiceTest ARPU) unchanged and not run.
+
+================================================================
+REAL PROVIDER WRITES (STEP 5):
+NONE
+================================================================
+No Bundle media upload, no Bundle post create, no Google write, no OpenAI
+call, no review-reply publish. No production migration. No .env change. No
+secrets.
+
+================================================================
+NEXT
+================================================================
+Visually inspect Content Suggestions and Google Profile Health as two
+separate customer workflows (dev URLs above) before changing any
+recommendation-generation logic further.
+
+================================================================
