@@ -126,6 +126,7 @@ class FilamentReviewUiFoundationTest extends FeatureTest
             ->assertDontSee('>Report<')
             ->assertSee('Received')
             ->assertDontSee('Source')
+            ->assertDontSee('Review Origin')
             ->assertDontSee('Reviewed At')
             ->assertSee('Actions')
             ->assertSee('1 suggested replies ready — review and post manually.')

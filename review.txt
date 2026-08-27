@@ -5793,3 +5793,22 @@ clear and safe, prepare one controlled live review-reply test on a
 legitimate Google review with explicit user approval.
 
 ================================================================
+
+================================================================
+REVIEWS & A.I. REPLIES — RESTORE + REVIEW ORIGIN HIDDEN (FOLLOW-UP)
+================================================================
+Repository restored to 4d4cdf9e (Phase 1 baseline; Phase 1.1 commits were
+explicitly discarded per user request). The "Review Origin" (provider_slug)
+column on Reviews & A.I. Suggested Replies is hidden by default
+(toggleable isToggledHiddenByDefault: true; data/filter preserved
+internally). A regression-lock assertion (assertDontSee('Review Origin')) was
+added to FilamentReviewUiFoundationTest default-view test.
+
+CACHE CLEARED:
+php artisan optimize:clear, php artisan config:clear, php artisan view:clear
+
+FILES CHANGED: tests/Feature/FilamentReviewUiFoundationTest.php, review.txt.
+TESTS: default-view suite passes with the new assertion (47 assertions).
+REAL PROVIDER WRITES: NONE.
+
+================================================================
