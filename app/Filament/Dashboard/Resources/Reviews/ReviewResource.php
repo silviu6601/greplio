@@ -140,7 +140,8 @@ class ReviewResource extends Resource
                     ->state(fn (Review $record): string => self::replyStatusLabel($record))
                     ->badge()
                     ->width('8rem')
-                    ->color(fn (Review $record): string => self::replyStatusColor($record)),
+                    ->color(fn (Review $record): string => self::replyStatusColor($record))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_answered')
                     ->label(__('Answered'))
                     ->boolean()

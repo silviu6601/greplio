@@ -5812,3 +5812,23 @@ TESTS: default-view suite passes with the new assertion (47 assertions).
 REAL PROVIDER WRITES: NONE.
 
 ================================================================
+
+================================================================
+REVIEWS & A.I. REPLIES — REPLY STATUS COLUMN HIDDEN BY DEFAULT (FOLLOW-UP)
+================================================================
+The "Reply Status" column on Reviews & A.I. Suggested Replies is now hidden
+by default (toggleable isToggledHiddenByDefault: true; data and the
+reply_status filter preserved; the status remains visible on the review
+detail page and via each row's primary action). The default-view regression
+lock asserts the column header is not rendered (assertDontSee
+('>Reply Status<')).
+
+CACHE CLEARED:
+php artisan optimize:clear, php artisan config:clear, php artisan view:clear
+
+FILES CHANGED: app/Filament/Dashboard/Resources/Reviews/ReviewResource.php,
+tests/Feature/FilamentReviewUiFoundationTest.php, review.txt.
+TESTS: default-view suite passes with the new assertions (47 assertions).
+REAL PROVIDER WRITES: NONE.
+
+================================================================
