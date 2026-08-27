@@ -231,7 +231,7 @@ class ContentSuggestionsProfileHealthStep5Test extends FeatureTest
         $counts = $this->queue->contentCounts($tenant->id);
 
         $this->assertSame(1, $counts['best']);
-        $this->assertSame(1, $counts['post_ideas']);
+        $this->assertSame(1, $counts['ready_now']);
     }
 
     public function test_create_google_post_shown_for_post_ideas(): void
@@ -431,7 +431,8 @@ class ContentSuggestionsProfileHealthStep5Test extends FeatureTest
         $this->assertSame(GoogleProfileHealthService::ACTION_FIX_IN_GOOGLE, $issues->firstWhere('code', 'missing-website')['action_type']);
         $this->assertSame(GoogleProfileHealthService::ACTION_ADD_PHOTOS, $issues->firstWhere('code', 'photos_low')['action_type']);
         $this->assertSame(GoogleProfileHealthService::ACTION_CREATE_GOOGLE_POST, $issues->firstWhere('code', 'no_google_posts')['action_type']);
-        $this->assertSame(GoogleProfileHealthService::ACTION_FIX_IN_GOOGLE, $issues->firstWhere('code', 'profile_completeness')['action_type']);
+        // Generic completeness row is suppressed when specific issues exist.
+        $this->assertNull($issues->firstWhere('code', 'profile_completeness'));
     }
 
     // ── Tenant / permissions ─────────────────────────────────

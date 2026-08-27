@@ -169,7 +169,7 @@ class LocationSeoSuggestionResourceTest extends FeatureTest
         $widgetView = file_get_contents(resource_path('views/filament/dashboard/location-seo-suggestions/widgets/action-queue-summary.blade.php'));
 
         $this->assertStringContainsString('Best content ideas', $widgetView);
-        $this->assertStringContainsString('Ready for a post', $widgetView);
+        $this->assertStringContainsString('Ready now', $widgetView);
         $this->assertStringContainsString('Verify first', $widgetView);
         $this->assertStringNotContainsString('Profile improvements', $widgetView);
         $this->assertStringNotContainsString('total active across all runs', $widgetView);

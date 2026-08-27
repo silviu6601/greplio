@@ -52,15 +52,65 @@ class LocationSeoSuggestionQueueService
     ];
 
     /**
-     * Titles/summaries that describe establishing a posting cadence instead
-     * of an actual publishable topic. These are meta instructions produced
-     * from the post_cadence signal and must not surface as content ideas.
+     * Multilingual phrase guard for posting-cadence META instructions
+     * ("Start a consistent posting routine", "Lansează o serie constantă de
+     * postări", "Primul post Google", "Replace test posts"). These describe
+     * the ACT of posting, not a publishable topic. Both ASCII and raw
+     * diacritic forms are listed because the SQL scope matches raw bytes
+     * while the PHP classifier matches ASCII-normalized text.
      */
     public const CADENCE_META_PATTERNS = [
         '%cadence%',
         '%posting rhythm%',
         '%posting baseline%',
         '%posting schedule%',
+        '%posting routine%',
+        '%posting activity%',
+        '%posting consistency%',
+        '%routine%',
+        '%rutina%',
+        '%rutină%',
+        '%serie constanta%',
+        '%serie constantă%',
+        '%serie de postari%',
+        '%serie de postări%',
+        '%prezenta constanta%',
+        '%prezență constantă%',
+        '%posteaza regulat%',
+        '%postează regulat%',
+        '%primul post%',
+        '%primul mesaj%',
+        '%prima postare%',
+        '%first post%',
+        '%first google business profile post%',
+        '%first google business profile update%',
+        '%introductory post%',
+        '%welcome post%',
+        '%de bun venit%',
+        '%post de prezentare%',
+        '%post de reactivare%',
+        '%postari google%',
+        '%postări google%',
+        '%postarile demonstrative%',
+        '%postările demonstrative%',
+        '%publicarea constanta%',
+        '%publicarea constantă%',
+        '%publicarea regulata%',
+        '%publicarea regulată%',
+        '%publicare regulata%',
+        '%publicare regulată%',
+        '%relansarea activitatii%',
+        '%relansarea activității%',
+        '%activarea profilului%',
+        '%reactivarea profilului%',
+        '%vizibilitate locala%',
+        '%vizibilitate locală%',
+        '%replace test%',
+        '%replace demo%',
+        '%postari de test%',
+        '%postări de test%',
+        '%postarile de test%',
+        '%posturile de test%',
     ];
 
     private const STOPWORDS = [
@@ -122,7 +172,11 @@ class LocationSeoSuggestionQueueService
     /**
      * Customer-visible counts over the curated CONTENT queue only.
      *
-     * @return array{best: int, post_ideas: int, verify_first: int}
+     * Semantics: best = total curated visible ideas; ready_now = ideas that
+     * do NOT require verification; verify_first = ideas that do. Ready now
+     * and Verify first always sum to best (never double-counted).
+     *
+     * @return array{best: int, ready_now: int, verify_first: int}
      */
     public function contentCounts(int $tenantId, ?User $user = null, ?Tenant $tenant = null): array
     {
@@ -130,7 +184,7 @@ class LocationSeoSuggestionQueueService
 
         return [
             'best' => $queue->count(),
-            'post_ideas' => $queue->filter(fn (LocationSeoSuggestion $s): bool => $this->customerCategory($s) === self::CATEGORY_POST_IDEA)->count(),
+            'ready_now' => $queue->filter(fn (LocationSeoSuggestion $s): bool => ! $this->requiresVerification($s))->count(),
             'verify_first' => $queue->filter(fn (LocationSeoSuggestion $s): bool => $this->requiresVerification($s))->count(),
         ];
     }
@@ -539,7 +593,7 @@ class LocationSeoSuggestionQueueService
         return match ($suggestion->suggestion_type) {
             'profile_optimization' => 'profile:'.implode(',', ProfileFieldNormalizer::canonicalProfileFields($suggestion)),
             'photo' => 'photo:1',
-            'review_driven_content' => 'content:'.$this->normalizeText($this->reviewTheme($suggestion)),
+            'review_driven_content' => 'content:'.$this->reviewThemeKey($suggestion),
             'local_event_content', 'event' => $this->contentKey($suggestion, (string) $suggestion->source_event_title),
             'seasonal_content' => filled($suggestion->source_event_title)
                 ? $this->contentKey($suggestion, (string) $suggestion->source_event_title)
@@ -552,9 +606,18 @@ class LocationSeoSuggestionQueueService
     }
 
     /**
-     * Cadence meta instructions ("Establish a consistent posting cadence",
-     * "Start a consistent Google post cadence") are health signals, not
-     * publishable content topics. Different run titles collapse to one key.
+     * Cadence META instructions ("Start a consistent posting routine",
+     * "Lansează o serie constantă de postări", "Primul post Google",
+     * "Replace test posts") are health signals, not publishable content
+     * topics. A REAL topic generated because cadence is stale ("Share an
+     * August dental-care update", "Highlight Sunday brunch") remains content.
+     *
+     * Classification is primarily structural/evidence-based with a small
+     * multilingual phrase guard as a safety net:
+     * 1) phrase guard on the title (and only the title, so real topics whose
+     *    summary mentions cadence are never excluded);
+     * 2) post_cadence evidence + posting-act title + no concrete content
+     *    source (seasonal/local/growth-plan) => meta instruction.
      */
     public function isCadenceMetaContent(LocationSeoSuggestion $suggestion): bool
     {
@@ -562,18 +625,115 @@ class LocationSeoSuggestionQueueService
             return false;
         }
 
-        // Cadence META instructions name the cadence itself (e.g. "Establish a
-        // consistent posting cadence"). Real topics that merely reference a
-        // cadence signal in their summary remain content.
-        $text = mb_strtolower(trim((string) $suggestion->title));
+        $title = mb_strtolower(Str::ascii(trim((string) $suggestion->title)));
 
+        // 1) Multilingual phrase guard (safety net).
         foreach (self::CADENCE_META_PATTERNS as $pattern) {
-            if (str_contains($text, strtolower(trim($pattern, '%')))) {
+            if (str_contains($title, mb_strtolower(Str::ascii(trim($pattern, '%'))))) {
+                return true;
+            }
+        }
+
+        // 2) Structural rule: post_cadence-evidenced rows whose topic is the
+        //    act of posting itself, with no concrete content source.
+        if (! $this->hasEvidenceSource($suggestion, 'post_cadence')) {
+            return false;
+        }
+
+        if ($this->hasEvidenceSource($suggestion, ['seasonal_calendar', 'local_event', 'growth_plan'])) {
+            return false;
+        }
+
+        return $this->isPostingActTitle($title);
+    }
+
+    private function isPostingActTitle(string $title): bool
+    {
+        if ($title === '') {
+            return false;
+        }
+
+        return preg_match(
+            '/\b(first|initial|introductory|welcome|launch|start|begin|establish|maintain|create|publish|replace|inlocuieste|inlocuiti|lansati|lanseaza|lansa|reincepe|reia|reluati|relua|reluarea)\b.{0,60}\b(post|posting|postare|postari|postarile|mesaj|publicare|publicarea|routine|rutina|cadence|serie|activity|posts)\b'
+            .'|'.'\b(first|initial|introductory)\b.{0,60}\b(update|post|posting)\b'
+            .'|'.'\b(primul|prima)\b.{0,60}\b(post|postare|postari|mesaj)\b'
+            .'|'.'\b(post de prezentare|post de reactivare|relansarea activitatii|activarea profilului|reactivarea profilului|vizibilitate locala|serie constanta|serie de postari|postari de test|postari google|postarile demonstrative)\b/i',
+            $title,
+        ) === 1;
+    }
+
+    /**
+     * @param  array<int, string>|string  $source
+     */
+    private function hasEvidenceSource(LocationSeoSuggestion $suggestion, array|string $source): bool
+    {
+        $sources = collect($suggestion->evidence ?? [])
+            ->pluck('source')
+            ->filter()
+            ->map(fn (mixed $value): string => (string) $value)
+            ->all();
+
+        foreach ((array) $source as $needle) {
+            if (in_array($needle, $sources, true)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Canonical review-theme key: normalized, sorted, noise-free theme tokens.
+     * Near-equivalent themes ("service, food, atmosphere", "atmosphere,
+     * service and food quality") collapse to ONE key per location while
+     * genuinely different themes stay separate.
+     */
+    private function reviewThemeKey(LocationSeoSuggestion $suggestion): string
+    {
+        $tokens = $this->normalizeTokens($this->reviewTheme($suggestion));
+        $canonical = [];
+
+        foreach ($tokens as $token) {
+            $mapped = $this->canonicalReviewToken($token);
+
+            if ($mapped !== null) {
+                $canonical[] = $mapped;
+            }
+        }
+
+        $canonical = array_values(array_unique($canonical));
+        sort($canonical);
+
+        if ($canonical === []) {
+            return $this->normalizeText($this->reviewTheme($suggestion));
+        }
+
+        return implode('-', $canonical);
+    }
+
+    /**
+     * Collapse equivalent theme spellings ("food quality" vs "food_quality")
+     * and drop context-only tokens so near-equivalent review themes share one
+     * key. Returns null for tokens that describe context, not the topic.
+     */
+    private function canonicalReviewToken(string $token): ?string
+    {
+        return match ($token) {
+            'food', 'food_quality', 'foodquality' => 'food',
+            'service', 'service_quality' => 'service',
+            'atmosphere', 'ambience' => 'atmosphere',
+            'price', 'pricing' => 'price',
+            'staff', 'staff_friendliness', 'personnel' => 'staff',
+            'wait', 'wait_time', 'waiting', 'cleanliness', 'avoidance',
+            'location', 'low', 'rating', 'low_rating', 'punctuality',
+            'quality', 'value', 'and', 'the', 'positive', 'review', 'topics',
+            'include', 'issues', 'time', 'also', 'among', 'mention',
+            'mentioned', 'with', 'are', 'available', 'recent', 'latest',
+            'post', 'posts', 'previews', 'described', 'live', 'demo', 'test',
+            'dev', 'three', 'account', 'used', 'testing', 'ignored', 'state',
+            'stated', 'updates', 'appear' => null,
+            default => $token,
+        };
     }
 
     private function contentKey(LocationSeoSuggestion $suggestion, string $preferred): string

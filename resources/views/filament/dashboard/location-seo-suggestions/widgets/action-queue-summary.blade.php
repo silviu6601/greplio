@@ -13,8 +13,8 @@
             <x-heroicon-o-pencil-square class="h-4 w-4" />
         </span>
         <div>
-            <p class="text-lg font-semibold tabular-nums leading-tight text-gray-950 dark:text-white">{{ $postIdeas }}</p>
-            <p class="text-xs leading-tight text-gray-500 dark:text-gray-400">{{ __('Ready for a post') }}</p>
+            <p class="text-lg font-semibold tabular-nums leading-tight text-gray-950 dark:text-white">{{ $readyNow }}</p>
+            <p class="text-xs leading-tight text-gray-500 dark:text-gray-400">{{ __('Ready now') }}</p>
         </div>
     </div>
     <div class="flex items-center gap-3 rounded-lg border border-gray-950/10 bg-white px-4 py-3 dark:border-white/10 dark:bg-white/5">

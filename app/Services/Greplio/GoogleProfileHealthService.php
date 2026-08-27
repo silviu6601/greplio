@@ -76,17 +76,20 @@ class GoogleProfileHealthService
     private function issuesForSnapshot(Location $location, LocationSeoSnapshot $snapshot): array
     {
         $issues = [];
+        $hasSpecificIssue = false;
 
         foreach (($snapshot->missing_profile_fields ?? []) as $field) {
             $isVisualField = in_array($field, ['photos', 'photo', 'logo', 'main_image', 'main image'], true);
+            $isLogo = in_array($field, ['logo'], true);
 
             $issues[] = $this->issue($location, [
                 'code' => str('missing_'.$field)->replace('_', '-')->toString(),
                 'title' => $this->missingFieldTitle((string) $field),
                 'why' => __('Missing profile data can reduce customer confidence and local search quality.'),
-                'action' => $isVisualField ? __('Add photos') : __('Fix in Google'),
+                'action' => $isLogo ? __('Add logo') : ($isVisualField ? __('Add photos') : __('Fix in Google')),
                 'action_type' => $isVisualField ? self::ACTION_ADD_PHOTOS : self::ACTION_FIX_IN_GOOGLE,
             ]);
+            $hasSpecificIssue = true;
         }
 
         if ($snapshot->total_photos !== null && (int) $snapshot->total_photos < self::PHOTO_MINIMUM) {
@@ -97,6 +100,7 @@ class GoogleProfileHealthService
                 'action' => __('Add photos'),
                 'action_type' => self::ACTION_ADD_PHOTOS,
             ]);
+            $hasSpecificIssue = true;
         }
 
         if ($snapshot->main_image_present === false) {
@@ -107,6 +111,7 @@ class GoogleProfileHealthService
                 'action' => __('Add photos'),
                 'action_type' => self::ACTION_ADD_PHOTOS,
             ]);
+            $hasSpecificIssue = true;
         }
 
         if ($snapshot->logo_present === false) {
@@ -114,9 +119,10 @@ class GoogleProfileHealthService
                 'code' => 'logo_missing',
                 'title' => __('Add a logo'),
                 'why' => __('A logo makes your profile easy to identify.'),
-                'action' => __('Add photos'),
+                'action' => __('Add logo'),
                 'action_type' => self::ACTION_ADD_PHOTOS,
             ]);
+            $hasSpecificIssue = true;
         }
 
         if (($snapshot->posts_count ?? null) === 0) {
@@ -137,7 +143,12 @@ class GoogleProfileHealthService
             ]);
         }
 
-        if ($snapshot->profile_completeness_score !== null && (int) $snapshot->profile_completeness_score < self::COMPLETENESS_THRESHOLD) {
+        // Generic "Profile information incomplete" is redundant when specific
+        // grounded issues (missing fields, photos, logo) already explain the
+        // incompleteness. It is emitted only when it is the sole signal.
+        if (! $hasSpecificIssue
+            && $snapshot->profile_completeness_score !== null
+            && (int) $snapshot->profile_completeness_score < self::COMPLETENESS_THRESHOLD) {
             $issues[] = $this->issue($location, [
                 'code' => 'profile_completeness',
                 'title' => __('Profile information incomplete'),
