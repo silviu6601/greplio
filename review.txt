@@ -5935,7 +5935,7 @@ c98d43d7c61e9d198ff08fce66feb4bf8b144ac4
 
 HEAD_AFTER
 ----------
-Filled at commit time (implementation commit; docs/handoff commit follows)
+12b3991506bd004be73c1c5249395b181c4c8549 (implementation + docs/handoff commits)
 
 BRANCH
 ------
