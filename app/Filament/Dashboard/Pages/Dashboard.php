@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Pages;
 
 use App\Filament\Dashboard\Support\HasPageHelp;
 use App\Filament\Dashboard\Widgets\GreplioGettingStartedWidget;
+use App\Filament\Dashboard\Widgets\GreplioManagerWidget;
 use App\Filament\Dashboard\Widgets\LocationPerformanceTableWidget;
 use App\Services\Greplio\Onboarding\GreplioOnboardingChecklistService;
 use Filament\Facades\Filament;
@@ -22,7 +23,7 @@ class Dashboard extends \Filament\Pages\Dashboard
      */
     public function getWidgets(): array
     {
-        $widgets = [LocationPerformanceTableWidget::class];
+        $widgets = [GreplioManagerWidget::class, LocationPerformanceTableWidget::class];
 
         if (! $this->isSetupComplete()) {
             array_unshift($widgets, GreplioGettingStartedWidget::class);

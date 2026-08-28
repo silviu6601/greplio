@@ -394,6 +394,22 @@ Route::get('/review/reviews-ai-replies-phase1-latest.txt', function () {
     ]);
 });
 
+Route::get('/review/ai-reputation-growth-manager-step1-latest.txt', function () {
+    $path = storage_path('app/greplio/review/ai-reputation-growth-manager-step1-latest.txt');
+    if (! file_exists($path)) {
+        return response('No AI Reputation & Growth Manager Step 1 artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
 Route::get('/review/greplio-current-system-latest.txt', function () {
     $path = storage_path('app/greplio/review/greplio-current-system-latest.txt');
     if (! file_exists($path)) {
