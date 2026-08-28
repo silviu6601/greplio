@@ -5914,3 +5914,224 @@ The document's "Future Small Manager Opportunities" section is design input
 only; no specialized AI manager exists in this commit.
 
 ================================================================
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER — STEP 1
+DASHBOARD GREPLIO MANAGER (WORKSPACE BRIEFING)
+================================================================
+
+TASK
+----
+Lock the Greplio product concept ("AI Google Reputation & Growth Manager"),
+then implement the first small manager layer on the main Dashboard: a
+deterministic, real-data operational briefing (WHAT I FOUND / WHAT GREPLIO
+HANDLED / NEEDS YOU / NEXT OPPORTUNITY) above the existing Dashboard widgets.
+No redesign, no page removal, no sidebar reorganization, no giant autonomous
+agent, no chatbot, no LLM call on page load, no provider writes.
+
+HEAD_BEFORE
+-----------
+c98d43d7c61e9d198ff08fce66feb4bf8b144ac4
+
+HEAD_AFTER
+----------
+Filled at commit time (implementation commit; docs/handoff commit follows)
+
+BRANCH
+------
+greplio/original-product-evolution
+
+BACKUP_BRANCH (untouched)
+-------------------------
+greplio/backup-pre-specialized-ai-managers-2026-08-27
+
+PRODUCT_CONCEPT
+---------------
+POSITIONING: Greplio — Your AI Google Reputation & Growth Manager.
+PRIMARY PROMISE: Grow and protect your business on Google.
+SUPPORTING PROMISE: Get more genuine reviews, build a stronger reputation,
+improve local visibility, and catch customer problems before they hurt your
+business.
+FOUR CUSTOMER OUTCOMES: 1) More Reviews 2) Better Reputation 3) More
+Visibility 4) Better Business.
+OPERATING LOOP: Monitor -> Understand -> Prioritize -> Prepare -> Ask Human
+When Needed -> Act -> Verify -> Improve.
+SPECIALIZED MANAGER PRINCIPLE: small managers layered on top of existing
+pages; existing detailed workflows stay underneath. Not a chatbot. No
+"Ask Greplio anything" input.
+VALUE LANGUAGE: "Reviews need your attention", "Google profile needs
+attention", "Posts ready to review", "Review activity slowed", "Greplio
+prepared", "Greplio is monitoring". No provider/debug wording in the UI.
+NOT CLAIMED: no competitor tracking, no Maps rank tracking, no keyword
+rankings, no share-of-voice, no visibility history, no revenue/ROI.
+
+WHY THIS CHANGE EXISTS
+----------------------
+Greplio has deep operational pages (reviews, posts, health, risk, tasks,
+reports) but no workspace-level interpretation. The owner/HQ landing page was
+metrics-only. Step 1 adds one small deterministic manager briefing on the
+Dashboard that explains what Greplio found, what it prepared/did, what needs
+the human, and the best next opportunity — the "morning briefing" layer.
+
+WHAT EXISTED BEFORE
+-------------------
+- Dashboard = LocationPerformanceTableWidget (+ GettingStarted when setup
+  incomplete) with period matrices; no workspace briefing.
+- No manager/orchestration service existed.
+- Docs marked all specialized AI managers as FUTURE / NOT implemented.
+
+WHAT WAS ADDED
+--------------
+- App\Services\Greplio\GreplioManagerBriefService (orchestration only; no
+  new domain truth).
+- App\Filament\Dashboard\Widgets\GreplioManagerWidget (top of Dashboard).
+- resources/views/filament/dashboard/widgets/greplio-manager-widget.blade.php.
+- Dashboard.php wires the manager first, keeps all existing widgets.
+- Safe review artifact route /review/ai-reputation-growth-manager-step1-latest.txt.
+- Focused tests: tests/Feature/GreplioManagerStep1Test.php (14 tests /
+  66 assertions PASS).
+- docs/greplio-current-system.md Product Direction section (FUTURE /
+  EVOLVING PRODUCT DIRECTION).
+- review.txt + storage/app/greplio/review/ai-reputation-growth-manager-step1-latest.txt.
+
+WHAT WAS REUSED
+---------------
+- LocationAccessService (tenant + user location scoping).
+- GoogleProfileHealthService (profile health issues; significant codes only
+  drive "needs attention" state).
+- LocationSeoSuggestionQueueService::contentCounts (curated content queue,
+  never the raw 1438-row inventory).
+- GreplioDashboardMetricsService review/draft/risk/task/reportable query
+  semantics (mirrored in the manager so counts match existing pages).
+- ReviewResource "Needs action" default-view semantics (manager's
+  REVIEWS_NEED_ACTION = exactly the Reviews page actionable count).
+- BundleGooglePostPublisher publish-status constants (ready/published;
+  published only when provider-confirmed).
+- Existing Filament widget visual language (sections, gray/teal palette,
+  data attributes).
+
+WHAT WAS NOT CHANGED
+--------------------
+- Reviews UX, Google Posts UX, Google Profile Health UX, Suggestions UX,
+  Review Requests UX, Staff Tasks UX, HQ Reports UX, Alerts UX, sidebar,
+  Locations, notifications, setup pages.
+- Billing, plans, Lemon Squeezy, pricing (no $99/$999 anywhere).
+- No migrations, no new database columns, no .env changes.
+- No other page-specific managers were added (Review Manager, Content
+  Manager, Profile Manager, Review Growth Manager, Staff Coach, HQ Manager,
+  Competitor Manager all remain future / not implemented).
+
+REAL DEV MANAGER BRIEF (tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8)
+--------------------------------------------------------------------
+LOCATIONS_ACCESSIBLE: 5
+LOCATIONS_HEALTHY: 1 (Dental Clinic Demo Postify)
+LOCATIONS_NEED_ATTENTION: 4
+REVIEWS_LAST_7D: 18
+REVIEWS_NEED_ACTION: 92 (matches Reviews page "Needs action" default view)
+RISKY_REVIEWS_OPEN: 176 open risk alerts (100 high/critical)
+REPORTABILITY_NEEDS_REVIEW: 5
+REPLIES_PREPARED: 54 (last 30 days)
+REPLIES_READY_FOR_REVIEW: 93
+GOOGLE_POSTS_DRAFT_READY: 1
+GOOGLE_POSTS_PUBLISHED_30D: 1 (provider-confirmed, 2026-08-27)
+PROFILE_HEALTH_ISSUES: 12 issues across 5 locations (3 locations with
+significant issues: missing phone/website/hours, stale 536-day post cadence)
+CONTENT_SUGGESTIONS_READY: 25 curated best / 24 ready now
+REVIEW_REQUESTS_SENT_30D: 1
+OPEN_HIGH_PRIORITY_TASKS: 48
+CRITICAL_ALERTS: 99 open critical alerts
+QR_SCANS_30D: 1
+WEEKLY_REPORTS_30D: 4
+REVIEWS_ANALYZED: 215 (all synced reviews)
+RISKY_REVIEWS_DETECTED_30D: 61
+
+RENDERED BRIEFING (real, no fabricated numbers):
+- STATUS: Action required
+- SUMMARY: 1 of 5 locations are healthy
+- WHAT I FOUND: RoofTop at Exchange Place has 77 risky reviews needing
+  attention; RoofTop at Exchange Place has no recent Google post;
+  La Umbreluțe needs Google profile attention.
+- WHAT GREPLIO HANDLED: 18 reviews monitored (last 7 days); 54 replies
+  prepared (last 30 days); 61 risky reviews detected (last 30 days);
+  25 content ideas ready; 1 Google post published (confirmed by Google);
+  1 review request sent (last 30 days).
+- NEEDS YOU: 100 risky reviews need your attention (Risk Alerts); 5 reviews
+  may need a Google policy review (Reportable Reviews); 93 replies are ready
+  for your review (Reviews); 1 Google post ready to review (Google Posts);
+  Google profile needs attention at 3 locations (Profile Health).
+- NEXT OPPORTUNITY: Publish a fresh Google update — RoofTop at Exchange Place
+  has no recent Google post; a content idea is available (Suggestions).
+
+NOT RELIABLY AVAILABLE / NOT CLAIMED: competitor comparison, Maps ranking,
+keyword ranking, share-of-voice, visibility history, ROI/revenue generated,
+auto-published replies.
+
+VALUE MEASUREMENT FOUNDATION (measurable TODAY with existing records)
+--------------------------------------------------------------------
+- reviews monitored: YES (Review rows, total + 7d/30d)
+- replies prepared: YES (ReviewReplyDraft rows, 30d)
+- replies actually published: YES (draft publish_status published; review
+  owner-reply fields) — DEV: 2
+- risky reviews found: YES (ReviewRiskAlert open counts) — DEV: 176
+- review requests sent: YES (ReviewRequestCampaignRecipient sent_at) — DEV: 1
+- QR scans: YES (ReviewRequestAssetScanEvent + legacy scan_count) — DEV: 1
+- content suggestions prepared: YES (curated content queue) — DEV: 25
+- Google posts drafted: YES (publish_status draft/ready) — DEV: 1 ready
+- Google posts published: YES (publish_status published + provider
+  confirmation) — DEV: 1
+- profile issues: YES (GoogleProfileHealthService) — DEV: 12
+- staff tasks recommended: YES (ReputationTask source=recommended) — 30d: 0
+- tasks completed: YES (ReputationTask status completed)
+- alerts resolved: YES (GreplioAlert status resolved)
+
+FILES
+-----
+- app/Services/Greplio/GreplioManagerBriefService.php (new)
+- app/Filament/Dashboard/Widgets/GreplioManagerWidget.php (new)
+- resources/views/filament/dashboard/widgets/greplio-manager-widget.blade.php (new)
+- app/Filament/Dashboard/Pages/Dashboard.php (widget order)
+- routes/web.php (safe artifact route)
+- tests/Feature/GreplioManagerStep1Test.php (new)
+- docs/greplio-current-system.md (Product Direction section)
+- review.txt (this file)
+- storage/app/greplio/review/ai-reputation-growth-manager-step1-latest.txt (new)
+
+TESTS
+-----
+Focused: tests/Feature/GreplioManagerStep1Test.php — 14 tests / 66
+assertions PASS (manager renders on Dashboard; tenant scoping; user location
+scoping; real metric aggregation; no inaccessible location leaks; no fake
+competitor/ranking data; highest-priority issue selected first; max 5
+needs-you items; links to existing Greplio workflows; no provider calls
+during render; no OpenAI call during render; healthy state; needs-attention
+state; handled/prepared terminology; empty-data onboarding message).
+Dashboard gate: DashboardSmokeTest, DashboardLocationPerformanceTableTest,
+DashboardPanelFullWidthTest, GreplioOnboardingDashboardTest,
+GreplioTenantOwnerDashboardAccessTest, LocationScopedDashboardTest,
+ReviewOperationsDashboardWidgetTest, GreplioDashboardMetricsTest —
+121 tests / 533 assertions PASS.
+Known unrelated baseline failures are not chased (per AGENTS.md).
+
+NO PROVIDER WRITES
+------------------
+NONE. No Google post publication, no review reply publication, no review
+request sends, no Google profile changes, no emails/SMS. Tests use factories
+and Http::fake only; the dashboard render asserts Http::assertNothingSent.
+
+EXACT DEV URL
+-------------
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+OPENAI_ON_PAGE_RENDER: NO
+PROVIDER_CALLS_ON_PAGE_RENDER: NO
+
+NEXT VISUAL INSPECTION
+----------------------
+Stop here. Visually inspect the Greplio Manager at the top of the Dashboard
+for the reference workspace (owner Tom Toe). Confirm it reads as a calm
+morning briefing: status badge, three findings, six handled facts, five
+needs-you links, one next opportunity, existing widgets still underneath.
+Do NOT implement Review Manager, Content Manager, Profile Manager, Review
+Growth Manager, Staff Coach, HQ Manager, or Competitor Manager until this
+first manager pattern is approved visually.
+================================================================

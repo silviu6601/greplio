@@ -12,6 +12,96 @@
 
 ---
 
+# Product Direction — AI Google Reputation & Growth Manager
+
+> **FUTURE / EVOLVING PRODUCT DIRECTION**
+>
+> This section records the product direction agreed after the pre-manager
+> documentation above was written. The historical sections above describe the
+> product as it existed before this direction; this section is the direction
+> Greplio now follows. Only what is explicitly marked as implemented is
+> implemented.
+
+## POSITIONING
+
+Greplio — **Your AI Google Reputation & Growth Manager**.
+
+## PROMISE
+
+**Grow and protect your business on Google.**
+
+Supporting promise: get more genuine reviews, build a stronger reputation,
+improve local visibility, and catch customer problems before they hurt the
+business. Greplio is not primarily review software, an AI reply generator, a
+QR generator, a Google Posts tool, an SEO suggestion tool, an alerts
+dashboard, a task manager, or reporting software — those are mechanisms. The
+customer buys outcomes.
+
+## FOUR OUTCOMES
+
+1. **More Reviews** — continuously help each location generate more
+   legitimate, neutral, policy-compliant customer reviews (never "more 5-star
+   reviews"; use "more genuine reviews" and "build a stronger rating over
+   time").
+2. **Better Reputation** — respond quickly, catch risky reviews, detect
+   potential policy/reportability issues, and protect the brand.
+3. **More Visibility** — keep Google profiles healthy, active, fresh, and
+   increasingly competitive in local search.
+4. **Better Business** — identify recurring customer complaints, operational
+   problems, and opportunities management/staff should act on.
+
+## OPERATING LOOP
+
+Monitor → Understand → Prioritize → Prepare → Ask Human When Needed → Act →
+Verify → Improve.
+
+The customer should increasingly feel "Greplio is managing this for me", not
+"Greplio gives me more things to manage".
+
+## SPECIALIZED MANAGER PRINCIPLE
+
+Small specialized manager layers are added ABOVE existing pages and workflows
+(Reviews, Google Posts, Suggestions, Google Profile Health, Review Requests,
+QR Assets, Risk Alerts, Reportability, Staff Tasks, HQ Reports, Locations,
+Alerts, Notifications). Existing pages and detailed workflows are kept.
+Each manager explains: WHAT I FOUND / WHAT I ALREADY DID / PREPARED / WHAT
+NEEDS YOU / WHAT HAPPENS NEXT, with existing detailed data underneath.
+
+The manager is NOT a chatbot and NOT an LLM call on page load. It is
+deterministic, derives real conclusions from existing tenant-scoped records,
+links to real actions, and never fabricates observations.
+
+## STEP 1 (implemented on this branch)
+
+Dashboard Greplio Manager — a workspace-level **Greplio Reputation & Growth
+Manager** briefing at the top of the Dashboard for the owner/HQ.
+
+- Heading: **Greplio Manager**; supporting label: **AI Google Reputation &
+  Growth Manager**; header copy: "Grow and protect your business on Google."
+- Up to four concise sections: WHAT I FOUND, WHAT GREPLIO HANDLED, NEEDS YOU
+  (max 5 human decisions, each linking to the existing relevant page), NEXT
+  OPPORTUNITY (one meaningful, data-backed improvement).
+- Deterministic only: no OpenAI call, no provider call, no real provider
+  write during rendering or briefing.
+- Location-aware and permission-safe: conclusions only cover the user's
+  accessible locations (LocationAccessService), including which location
+  needs attention.
+- Terminology is precise: Greplio "prepared" drafts, "found" issues,
+  "published" only provider-confirmed Google posts, "ready for your review"
+  for approvals.
+- Reuses existing services: GreplioDashboardMetricsService patterns,
+  LocationScorecardService, GoogleProfileHealthService,
+  LocationSeoSuggestionQueueService, ReviewRequestMetricsService,
+  LocationAccessService; orchestration only in
+  `App\Services\Greplio\GreplioManagerBriefService`.
+- Other pages, workflows, sidebar, billing, and pricing were not changed.
+
+No competitor tracking, Maps rank tracking, keyword rankings, share-of-voice,
+or visibility history is claimed anywhere in Step 1; those remain future
+product goals that require new data.
+
+---
+
 # 1. Executive Product Model
 
 ## What Greplio currently is
@@ -3999,4 +4089,3 @@ Base: `https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8`
   entries and stored logs; no new external writes were performed.
 - No code, migration, provider, or customer behavior was changed to produce
   this document.
-
