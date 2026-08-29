@@ -6155,8 +6155,8 @@ HEAD_BEFORE
 
 HEAD_AFTER
 ----------
-9f1f83831c899d43f2d6fd4dc3e83221ce73f063
-(implementation commit; docs/handoff commit follows)
+9f1f83831c899d43f2d6fd4dc3e83221ce73f063 (implementation)
+3147a739632217920c9a2cfaa11bcc039589e288 (docs/handoff)
 
 BRANCH
 ------
