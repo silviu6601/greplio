@@ -100,6 +100,154 @@ No competitor tracking, Maps rank tracking, keyword rankings, share-of-voice,
 or visibility history is claimed anywhere in Step 1; those remain future
 product goals that require new data.
 
+## STEP 2 (implemented on this branch)
+
+Review Manager — a compact **Greplio Review Manager** briefing rendered ABOVE
+the existing Reviews & A.I. Suggested Replies table on the Reviews page.
+
+- Heading: **Greplio Review Manager**; supporting label: **AI Google
+  Reputation & Growth Manager**; header copy: "Protect your reputation and
+  keep every customer heard."
+- Sections: WHAT I FOUND (max 4 prioritized findings), WHAT GREPLIO PREPARED
+  (concrete stored work, never vague "AI processed your reputation"), NEEDS
+  YOU (max 5 items, each naming a location when applicable and linking to an
+  existing workflow), WHAT HAPPENS NEXT (wording that matches real scheduled
+  background behavior).
+- Deterministic only: no OpenAI call, no provider call, no provider write
+  during rendering or briefing. All numbers derive from stored review,
+  analysis, draft, risk-alert, and reportability records.
+- Recurring business-issue signal: a simple deterministic detector compares
+  complaint categories in the current 30 days vs the previous 30 days and
+  only surfaces a theme when at least 3 real reviews share the category.
+  "Increased" is only claimed when the current count exceeds the comparison
+  period. For the DEV reference workspace the current recurring theme is
+  "service" (7 reviews this month vs 5 last month, most at RoofTop at
+  Exchange Place); wait-time complaints remain the largest category (27 this
+  month vs 28 last month, flat, so not claimed as an increase).
+- Auto-draft audit: drafts are already generated automatically during review
+  import (ReviewSyncService → ReviewReplyDraftService::createDraftForImportedReview),
+  gated by `services.greplio.ai_reply_drafts_enabled` and per-tenant
+  AiReplySetting. The Review Manager therefore does NOT add a second
+  generation pipeline; it verifies and surfaces the existing one. No
+  background backfill job was needed: the DEV reference tenant has 0
+  unanswered reviews without a usable draft.
+- Reuses existing services: ReviewReplyDraftService, ReviewIntelligenceService
+  data, ReviewRiskAlertService data, reportability analyses,
+  AiReplySettingsResolver, LocationAccessService; orchestration only in
+  `App\Services\Greplio\ReviewManagerBriefService`.
+- The existing Reviews table, filters, columns, row actions, More menu,
+  slide-over detail workflow, Risk Alerts handoff, and Reportable Reviews
+  handoff are unchanged. Reply Status remains hidden by default.
+- Other pages, workflows, sidebar, billing, and pricing were not changed.
+
+---
+
+# Specialized Manager Evolution
+
+## Step 2 — Review Manager
+
+### PURPOSE
+
+Make the Reviews page feel like Greplio is continuously managing the review
+workload and bringing the customer only the exceptions, instead of a manual
+inbox. The Review Manager supports Better Reputation and Better Business and
+contributes indirectly to More Reviews.
+
+### CUSTOMER VALUE
+
+The customer opens Reviews and immediately understands:
+
+1. Is my review reputation okay? (status badge + summary line)
+2. What did Greplio already do? (WHAT GREPLIO PREPARED)
+3. Which reviews actually need me? (NEEDS YOU, max 5, with location names)
+4. Is there a recurring customer problem? (one real recurring theme when
+   supported by at least 3 reviews)
+5. What will Greplio keep doing automatically? (WHAT HAPPENS NEXT)
+
+### WHAT I FOUND
+
+Maximum 4 findings, prioritized:
+
+- CRITICAL: high/critical open risk alerts, reportability needing a human
+  decision.
+- HIGH: location with reviews still waiting for replies, old unanswered
+  review.
+- OPERATIONAL: recurring negative theme with real evidence, location
+  concentration.
+- POSITIVE: review momentum in the last 7 days (only when higher-priority
+  findings do not fill the slots).
+
+### WHAT GREPLIO PREPARES
+
+Concrete stored work only: reviews analyzed (last 30 days), suggested replies
+prepared (last 30 days), risky reviews identified (last 30 days), reviews
+checked for policy issues (last 30 days).
+
+### WHAT NEEDS HUMAN
+
+Max 5 items, each linking to an existing workflow (Reviews, Risk Alerts,
+Reportable Reviews). Items name the location when it matters (e.g.
+"Berăria Veche has 53 reviews still waiting for a reply").
+
+### WHAT HAPPENS NEXT
+
+Matches real background behavior: Greplio keeps monitoring incoming reviews
+(daily monitor + 5-minute DataForSeo task checks), new routine reviews receive
+suggested replies automatically when auto-draft is enabled for the tenant,
+and sensitive reviews are escalated instead of treated as routine.
+
+### AUTO-DRAFT CURRENT BEHAVIOR
+
+Enabled in DEV: `services.greplio.ai_reply_drafts_enabled = true`, tenant 2
+has one tenant-wide AiReplySetting with enabled=1, provider=openai,
+model=gpt-5.6-terra. Drafts are generated during review import; generation is
+idempotent (existing draft reused), skips owner-answered reviews, applies
+risk/reportability gates, and records failure diagnostics with a rule-based
+fallback draft (never a publish).
+
+### CHANGES MADE
+
+- Added `App\Services\Greplio\ReviewManagerBriefService` (orchestration only).
+- Added `App\Filament\Dashboard\Widgets\ReviewManagerWidget`.
+- Added `resources/views/filament/dashboard/widgets/review-manager-widget.blade.php`.
+- Rendered the widget above the Reviews table via
+  `ListReviews::getHeaderWidgets()`.
+- Added `tests/Feature/ReviewManagerStep2Test.php`.
+
+### REUSED SERVICES
+
+ReviewReplyDraftService (auto-draft pipeline), ReviewIntelligenceService data
+(analysis results, complaint categories), ReviewRiskAlertService data,
+reportability analyses, AiReplySettingsResolver, LocationAccessService,
+existing Review/Risk/Reportability resources for handoffs.
+
+### AI BOUNDARY
+
+No OpenAI call on page render. AI generation only happens in the import
+pipeline, background jobs, and explicit Generate/Regenerate actions.
+
+### PROVIDER WRITE BOUNDARY
+
+No Bundle/Google review reply writes, no Google report actions, no Google
+post writes, no SMS/email sends in this step. Automatic AI draft generation is
+local preparation only; publishing remains human-controlled.
+
+### RECURRING BUSINESS ISSUE SIGNAL
+
+Deterministic, stored-data-only detector: complaint categories from
+`ReviewAnalysisResult` in the current 30 days vs previous 30 days; at least 3
+matching negative-theme reviews required; "increased" only when current >
+previous + 1. DEV: service (7 vs 5, most at RoofTop at Exchange Place);
+wait_time is the largest category but flat (27 vs 28) so not claimed as an
+increase.
+
+### CURRENT LIMITATIONS
+
+- The theme detector covers complaint categories already produced by the
+  existing analysis pipeline; it does not invent new themes.
+- No rating-mix breakdown in the manager (not needed for current decisions).
+- No auto-publish, no auto-report, no external communications.
+
 ---
 
 # 1. Executive Product Model

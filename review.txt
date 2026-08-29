@@ -6135,3 +6135,225 @@ Do NOT implement Review Manager, Content Manager, Profile Manager, Review
 Growth Manager, Staff Coach, HQ Manager, or Competitor Manager until this
 first manager pattern is approved visually.
 ================================================================
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER — STEP 2 — REVIEW MANAGER
+================================================================
+
+TASK
+----
+Add a compact Greplio Review Manager ABOVE the existing Reviews &
+A.I. Suggested Replies table on the Reviews page. The manager watches
+incoming reviews, prepares replies automatically (reusing the existing import
+pipeline), identifies exceptions, and tells the customer only what needs
+attention. No review UI redesign, no second reply-generation pipeline, no
+auto-publish, no provider writes, no LLM on page render.
+
+HEAD_BEFORE
+-----------
+074241dfdedb8c6ca29c757b2f543aadb32ecad
+
+HEAD_AFTER
+----------
+9f1f83831c899d43f2d6fd4dc3e83221ce73f063
+(implementation commit; docs/handoff commit follows)
+
+BRANCH
+------
+greplio/original-product-evolution
+
+WHAT EXISTED BEFORE
+-------------------
+- Reviews page (Reviews & A.I. Suggested Replies) with full-width table,
+  current columns, View filter (Needs action / All reviews), primary row
+  actions, More menu, right-side slide-over detail workflow, Risk Alerts and
+  Reportable Reviews handoffs. Reply Status column hidden by default.
+- Auto-draft on review import already existed: ReviewSyncService calls
+  ReviewReplyDraftService::createDraftForImportedReview for dataforseo
+  imports (and createDraftForReview for other providers), gated by
+  services.greplio.ai_reply_drafts_enabled and per-tenant AiReplySetting.
+- Dashboard Greplio Manager (Step 1) established the visual/product language
+  (WHAT I FOUND / HANDLED / NEEDS YOU / NEXT OPPORTUNITY, deterministic,
+  no LLM on render).
+
+WHAT WAS IMPLEMENTED
+--------------------
+- App\Services\Greplio\ReviewManagerBriefService: orchestration-only
+  briefing derived from stored review/analysis/draft/risk/reportability
+  records. Sections: WHAT I FOUND (max 4), WHAT GREPLIO PREPARED (concrete
+  stored work), NEEDS YOU (max 5, location-aware, links to existing
+  workflows), WHAT HAPPENS NEXT (matches real scheduled behavior).
+- App\Filament\Dashboard\Widgets\ReviewManagerWidget +
+  resources/views/filament/dashboard/widgets/review-manager-widget.blade.php
+  (same visual language as Step 1; compact; no chatbot; no robot graphics).
+- ListReviews::getHeaderWidgets() renders the Review Manager ABOVE the
+  existing table. Table, filters, columns, actions, slide-over, risk and
+  reportability handoffs unchanged.
+- Deterministic recurring-theme detector (current 30d vs previous 30d,
+  min 3 matching reviews, "increased" only when current > previous + 1).
+- No migration, no new manager-state table, no second generation pipeline.
+
+WHAT WAS REUSED
+---------------
+ReviewReplyDraftService (auto-draft pipeline, idempotent, owner-answer skip,
+risk/reportability gates, brand voice, rule-based fallback on AI failure),
+ReviewIntelligenceService data (analysis results, complaint categories),
+ReviewRiskAlertService data, ReviewReportabilityAnalysis data,
+AiReplySettingsResolver, LocationAccessService, existing Review / Risk
+Alerts / Reportable Reviews resources for handoffs.
+
+REAL DEV AUDIT (tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8)
+------------------------------------------------------------
+REVIEWS_TOTAL: 216
+REVIEWS_LAST_7D: 14
+REVIEWS_LAST_30D: 69
+UNANSWERED_TOTAL: 92
+UNANSWERED_LAST_7D: 7
+REPLIES_PREPARED_TOTAL: 191
+REPLIES_PREPARED_LAST_7D: 11
+REPLIES_PREPARED_LAST_30D: 48
+REVIEWS_WITHOUT_DRAFT: 25 (all answered/not-needed; no unanswered gaps)
+ELIGIBLE_WITHOUT_DRAFT: 0
+OPEN_RISK_REVIEWS: 72 (distinct reviews with open risk alerts)
+CRITICAL_RISK_REVIEWS: 27 (distinct)
+HIGH_RISK_REVIEWS: 48 (distinct; 57 distinct high+critical combined)
+REPORTABILITY_NEEDS_HUMAN: 4
+PUBLISHED_OWNER_REPLIES: 124
+OLDEST_UNANSWERED_REVIEW_AGE: 1688 days (La Umbreluțe, 2022-01-14)
+LOCATION_WITH_MOST_NEEDS_ATTENTION: RoofTop at Exchange Place
+  (55 open risk reviews + 4 unanswered; Berăria Veche follows with 53
+  unanswered + 6 open risk)
+TOP_RECURRING_NEGATIVE_THEME:
+  service — 7 reviews this month vs 5 last month (increase claimed), most at
+  RoofTop at Exchange Place (6 of 7). wait_time is the largest category
+  (27 this month vs 28 last month, flat — not claimed as an increase).
+AUTO_DRAFT_CURRENTLY_ENABLED: YES
+  (services.greplio.ai_reply_drafts_enabled = true; tenant-wide
+  AiReplySetting enabled=1, provider=openai, model=gpt-5.6-terra;
+  config reply_draft_provider=openai)
+AUTO_DRAFT_GAP: NONE — every unanswered review already has at least one
+  draft; 0 eligible unanswered reviews are missing a draft. Background
+  backfill was therefore NOT added (no job, no command, no migration).
+
+AUTO-DRAFT AUDIT (answers to the prompt questions)
+--------------------------------------------------
+A) Drafts generated automatically on every review import: YES — for
+   dataforseo imports ReviewSyncService calls createDraftForImportedReview;
+   for other providers createDraftForReview.
+B) Config that enables/disables: services.greplio.ai_reply_drafts_enabled
+   (global) AND per-tenant/per-location AiReplySetting.enabled; provider
+   from services.greplio.reply_draft_provider / AiReplySetting.provider.
+C) Unanswered reviews with no usable draft: 0 in the reference tenant.
+D) Why: not applicable — no eligible gap. The 25 reviews without any draft
+   are already answered or not-needing replies.
+E) Per-row "Generate reply" button: fallback/retry/manual recovery (force
+   regeneration, failed generation, customer-triggered retry). It is kept.
+F) Background preparation for existing unanswered reviews: NOT NEEDED —
+   import pipeline already covers it; would be idempotent via existing
+   createDraftForReview idempotency (existing draft reused) if ever needed.
+
+MANAGER REAL DEV BRIEFING (tenant 2, user Tom Toe, 2026-08-29)
+--------------------------------------------------------------
+- STATUS: Action required
+- SUMMARY: RoofTop at Exchange Place has risky reviews that need your decision.
+- WHAT I FOUND:
+  - RoofTop at Exchange Place has 57 risky reviews needing attention.
+  - 4 reviews may violate Google policy and need your decision.
+  - Berăria Veche has 53 reviews still waiting for replies.
+  - Customers are mentioning service more — 7 reviews this month vs 5 last
+    month. Most at RoofTop at Exchange Place.
+- WHAT GREPLIO PREPARED:
+  - 109 reviews analyzed (last 30 days)
+  - 48 suggested replies prepared (last 30 days)
+  - 23 risky reviews identified (last 30 days)
+  - 24 reviews checked for policy issues (last 30 days)
+- NEEDS YOU:
+  - RoofTop at Exchange Place — 57 risky reviews needing your decision
+    (Risk Alerts)
+  - 4 reviews may need a Google policy review (Reportable Reviews)
+  - 92 suggested replies ready for your review (Reviews)
+  - Berăria Veche — 53 reviews still waiting for a reply (Reviews)
+  - Oldest unanswered review is 1688 days old — found at La Umbreluțe
+    (Reviews)
+- WHAT HAPPENS NEXT:
+  - I'll continue monitoring incoming reviews.
+  - New routine reviews will receive suggested replies automatically.
+  - I'll escalate sensitive reviews instead of treating them as routine.
+
+FILES
+-----
+- app/Services/Greplio/ReviewManagerBriefService.php (new)
+- app/Filament/Dashboard/Widgets/ReviewManagerWidget.php (new)
+- resources/views/filament/dashboard/widgets/review-manager-widget.blade.php (new)
+- app/Filament/Dashboard/Resources/Reviews/Pages/ListReviews.php
+  (getHeaderWidgets renders the manager above the table)
+- tests/Feature/ReviewManagerStep2Test.php (new)
+- docs/greplio-current-system.md (Product Direction STEP 2 +
+  Specialized Manager Evolution section)
+- review.txt (this file)
+- storage/app/greplio/review/ai-review-manager-step2-latest.txt (new artifact)
+
+TESTS
+-----
+tests/Feature/ReviewManagerStep2Test.php — 23 tests / 98 assertions PASS:
+manager above table; existing table intact; Reply Status hidden by default;
+slide-over detail workflow intact; tenant scoping; user location scoping;
+highest-priority risk first; max 5 needs-you items; risk handoff link;
+reportability handoff link; manager uses stored data; no OpenAI/provider
+call on render; prepared count reflects actual drafts; answered reviews
+excluded; owner-replied review not drafted again; auto-draft idempotent (no
+duplicates); risk gates preserved (needs_approval); reportability gates
+preserved (Review issue handoff); brand voice reused; failed AI generation
+does not corrupt review state (fallback draft, never published); recurring
+theme requires real evidence (>= 3 reviews); location identity shown;
+no inaccessible location leakage; empty tenant onboarding message.
+Review gate: ReviewManagerStep2Test, GreplioManagerStep1Test,
+ReviewsPageHeaderRegressionTest, ReviewOperationsDashboardWidgetTest,
+ManualReviewReplyWorkflowTest pass (33/34; the 1 failure is a pre-existing
+"DataForSEO credentials are not configured" env issue). Known pre-existing
+baseline failures in FilamentReviewUiFoundationTest (Filament Tab namespace /
+source assertions) were not chased per AGENTS.md.
+
+NO PROVIDER WRITES
+------------------
+NONE. No Bundle/Google review reply write, no Google report, no Google post
+write, no SMS/email sends. Automatic AI draft generation is local preparation
+only; tests use Http::fake and assert Http::assertNothingSent on page render.
+
+EXACT DEV URL
+-------------
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews
+
+REVIEW_FILE
+-----------
+/root/project/greplio/review.txt
+
+REVIEW_URL
+----------
+https://dev.greplio.com/review/latest.txt
+
+STEP_ARTIFACT
+-------------
+https://dev.greplio.com/review/ai-review-manager-step2-latest.txt
+(served by the existing safe review artifact mechanism; storage file:
+storage/app/greplio/review/ai-review-manager-step2-latest.txt)
+
+OPENAI_ON_PAGE_RENDER: NO
+PROVIDER_CALLS_ON_PAGE_RENDER: NO
+REAL_REVIEW_REPLY_WRITE_PERFORMED: NO
+REVIEWS_UI_REDESIGNED: NO
+EXISTING_TABLE_PRESERVED: YES
+EXISTING_SLIDE_OVER_PRESERVED: YES
+OTHER_PRODUCT_AREAS_CHANGED: NO
+
+NEXT VISUAL INSPECTION
+----------------------
+Stop here. Visually inspect the Greplio Review Manager at the top of the
+Reviews page (https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews)
+for the reference workspace (owner Tom Toe). Confirm it reads as a compact
+manager briefing: status badge, up to four findings, concrete prepared facts,
+five needs-you links with location names, one "what happens next" box, and
+the existing full-width Reviews table immediately useful underneath. Do NOT
+implement the Google Content Manager until this Review Manager pattern is
+approved visually.
+================================================================
