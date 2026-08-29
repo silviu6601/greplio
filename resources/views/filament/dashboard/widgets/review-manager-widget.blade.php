@@ -1,0 +1,132 @@
+@php
+    $briefing = $this->briefing();
+    $status = $briefing['status'] ?? null;
+    $statusLabel = match ($status) {
+        \App\Services\Greplio\ReviewManagerBriefService::STATUS_HEALTHY => __('Healthy'),
+        \App\Services\Greplio\ReviewManagerBriefService::STATUS_NEEDS_ATTENTION => __('Needs attention'),
+        \App\Services\Greplio\ReviewManagerBriefService::STATUS_ACTION_REQUIRED => __('Action required'),
+        default => __('Getting started'),
+    };
+    $statusTone = match ($status) {
+        \App\Services\Greplio\ReviewManagerBriefService::STATUS_HEALTHY => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30',
+        \App\Services\Greplio\ReviewManagerBriefService::STATUS_NEEDS_ATTENTION => 'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/10 dark:text-orange-400 dark:ring-orange-500/30',
+        \App\Services\Greplio\ReviewManagerBriefService::STATUS_ACTION_REQUIRED => 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/10 dark:text-red-400 dark:ring-red-500/30',
+        default => 'bg-gray-50 text-gray-700 ring-gray-200 dark:bg-gray-500/10 dark:text-gray-300 dark:ring-gray-500/30',
+    };
+@endphp
+
+<x-filament-widgets::widget>
+    <x-filament::section data-review-manager>
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h2 class="text-lg font-semibold text-gray-950 dark:text-white">
+                    {{ __('Greplio Review Manager') }}
+                </h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                    {{ __('AI Google Reputation & Growth Manager') }}
+                </p>
+                <p class="mt-1 text-sm font-medium text-teal-700 dark:text-teal-400">
+                    {{ __('Protect your reputation and keep every customer heard.') }}
+                </p>
+            </div>
+            @if ($status !== null)
+                <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 {{ $statusTone }}" data-review-manager-status="{{ $status }}">
+                    {{ $statusLabel }}
+                </span>
+            @endif
+        </div>
+
+        @if (($briefing['empty'] ?? false) === true)
+            <div class="rounded-lg bg-gray-50 px-4 py-6 dark:bg-gray-950">
+                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $briefing['summary_line'] ?? '' }}</p>
+                @foreach (($briefing['found'] ?? []) as $item)
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $item['text'] }}</p>
+                @endforeach
+                @foreach (($briefing['next'] ?? []) as $sentence)
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $sentence }}</p>
+                @endforeach
+            </div>
+        @else
+            <div class="space-y-5">
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                        {{ __('What I found') }}
+                    </h3>
+                    <p class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
+                        {{ $briefing['summary_line'] ?? '' }}
+                    </p>
+                    @if (count($briefing['found'] ?? []) > 0)
+                        <ul class="mt-2 space-y-1">
+                            @foreach ($briefing['found'] as $item)
+                                <li class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                                    <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full {{ $item['tone'] === 'danger' ? 'bg-red-500' : ($item['tone'] === 'positive' ? 'bg-teal-500' : 'bg-amber-500') }}"></span>
+                                    {{ $item['text'] }}
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+
+                @if (count($briefing['prepared'] ?? []) > 0)
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            {{ __('What Greplio prepared') }}
+                        </h3>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            @foreach ($briefing['prepared'] as $item)
+                                <span class="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 px-3 py-1.5 text-sm text-gray-700 ring-1 ring-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800">
+                                    <span class="font-semibold text-teal-700 dark:text-teal-400">{{ $item['value'] }}</span>
+                                    {{ $item['label'] }}
+                                    <span class="text-xs text-gray-400 dark:text-gray-500">({{ $item['period'] }})</span>
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                @if (count($briefing['needs_you'] ?? []) > 0)
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            {{ __('Needs you') }}
+                        </h3>
+                        <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                            @foreach ($briefing['needs_you'] as $item)
+                                @php $url = $this->linkUrl($item['link']); @endphp
+                                <a
+                                    href="{{ $url }}"
+                                    class="group flex items-start justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2.5 ring-1 ring-gray-200 hover:bg-gray-100 dark:bg-gray-950 dark:ring-gray-800 dark:hover:bg-gray-900"
+                                    data-review-manager-needs-you="{{ $item['key'] }}"
+                                >
+                                    <span>
+                                        <span class="block text-sm font-medium text-gray-900 dark:text-white">
+                                            {{ $item['title'] }}
+                                        </span>
+                                        @if (filled($item['detail'] ?? ''))
+                                            <span class="block text-xs text-gray-500 dark:text-gray-400">{{ $item['detail'] }}</span>
+                                        @endif
+                                    </span>
+                                    <span class="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-bold {{ $item['tone'] === 'danger' ? 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400' : 'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-400' }}">
+                                        {{ $item['count'] }}
+                                    </span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                @if (count($briefing['next'] ?? []) > 0)
+                    <div class="rounded-lg bg-teal-50 px-4 py-3 ring-1 ring-teal-100 dark:bg-teal-500/10 dark:ring-teal-500/20" data-review-manager-next>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                            {{ __('What happens next') }}
+                        </h3>
+                        <ul class="mt-1 space-y-0.5">
+                            @foreach ($briefing['next'] as $sentence)
+                                <li class="text-sm text-gray-600 dark:text-gray-300">{{ $sentence }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </div>
+        @endif
+    </x-filament::section>
+</x-filament-widgets::widget>

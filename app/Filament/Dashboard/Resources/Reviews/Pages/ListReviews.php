@@ -5,10 +5,12 @@ namespace App\Filament\Dashboard\Resources\Reviews\Pages;
 use App\Filament\Dashboard\Resources\ReviewReplyApprovals\ReviewReplyApprovalResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
 use App\Filament\Dashboard\Support\HasPageHelp;
+use App\Filament\Dashboard\Widgets\ReviewManagerWidget;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Enums\Width;
+use Filament\Widgets\Widget;
 use Illuminate\Contracts\Support\Htmlable;
 
 class ListReviews extends ListRecords
@@ -20,6 +22,16 @@ class ListReviews extends ListRecords
     protected static string $resource = ReviewResource::class;
 
     protected Width|string|null $maxContentWidth = Width::Full;
+
+    /**
+     * @return array<class-string<Widget>>
+     */
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            ReviewManagerWidget::class,
+        ];
+    }
 
     public function getTitle(): string
     {
