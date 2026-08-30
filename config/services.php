@@ -228,6 +228,47 @@ return [
         'location_seo_local_event_refresh_days' => env('GREPLIO_LOCATION_SEO_LOCAL_EVENT_REFRESH_DAYS', 7),
         'location_seo_event_raw_retention_days' => env('GREPLIO_LOCATION_SEO_EVENT_RAW_RETENTION_DAYS', 90),
         'location_billing_default_max_locations' => env('GREPLIO_LOCATION_BILLING_DEFAULT_MAX_LOCATIONS', 0),
+
+        /*
+         * Shared Greplio AI manager routing.
+         *
+         * Managers request business tasks (see App\Constants\GreplioAiTask)
+         * through GreplioAiRouter and never touch a provider directly.
+         *
+         * DEV default: DeepSeek Flash (deepseek-v4-flash) via the configured
+         * DeepSeek OpenAI-compatible endpoint/protocol. Production sets
+         * GREPLIO_AI_MANAGER_PROVIDER=openai to route text tasks to OpenAI.
+         * There is intentionally NO automatic fallback chain: a configured
+         * provider failure fails safely and visibly instead of silently
+         * spending on another provider.
+         *
+         * Per-task overrides are reserved for the future (provider and/or
+         * model per task). Example:
+         * 'tasks' => [
+         *     'google_post_copy' => ['provider' => 'deepseek', 'model' => 'deepseek-v4-flash'],
+         * ],
+         */
+        'ai_manager' => [
+            'provider' => env('GREPLIO_AI_MANAGER_PROVIDER', 'deepseek'),
+            'tasks' => [],
+            'providers' => [
+                'deepseek' => [
+                    'api_key' => env('DEEPSEEK_API_KEY'),
+                    'base_url' => env('DEEPSEEK_BASE_URL', 'https://api.deepseek.com'),
+                    'protocol' => env('DEEPSEEK_PROTOCOL', 'responses'),
+                    'model' => env('DEEPSEEK_MODEL', 'deepseek-v4-flash'),
+                ],
+                'openai' => [
+                    'api_key' => env('GREPLIO_OPENAI_API_KEY', env('OPENAI_API_KEY')),
+                    'base_url' => env('GREPLIO_OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+                    'protocol' => 'responses',
+                    'model' => env(
+                        'GREPLIO_AI_MANAGER_OPENAI_MODEL',
+                        env('GREPLIO_GOOGLE_POST_TEXT_MODEL', env('GREPLIO_OPENAI_MODEL', 'gpt-4.1-mini')),
+                    ),
+                ],
+            ],
+        ],
     ],
 
 ];

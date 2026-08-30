@@ -1,0 +1,445 @@
+<?php
+
+namespace App\Services\Greplio\Ai\Providers;
+
+use App\Services\Greplio\Ai\Contracts\GreplioAiTextProvider;
+use App\Services\Greplio\Ai\GreplioAiException;
+use App\Services\Greplio\Ai\GreplioAiResult;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * Shared OpenAI-compatible transport for Greplio AI text providers.
+ *
+ * Concrete providers (DeepSeek, OpenAI) supply their own configuration:
+ * endpoint, key, model, and protocol. This class owns request building,
+ * retries, response normalization, usage, and error categorization so domain
+ * services never see provider payloads.
+ */
+abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProvider
+{
+    protected const PROTOCOL_RESPONSES = 'responses';
+
+    protected const PROTOCOL_CHAT_COMPLETIONS = 'chat_completions';
+
+    abstract protected function baseUrl(): string;
+
+    abstract protected function apiKey(): string;
+
+    abstract protected function model(): string;
+
+    abstract protected function protocol(): string;
+
+    protected function timeout(): int
+    {
+        return 60;
+    }
+
+    protected function connectTimeout(): int
+    {
+        return 5;
+    }
+
+    protected function maxAttempts(): int
+    {
+        return 2;
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $options
+     */
+    public function run(string $task, array $input, array $options = []): GreplioAiResult
+    {
+        if (blank($this->apiKey())) {
+            throw GreplioAiException::notConfigured($this->providerSlug());
+        }
+
+        $startedAt = microtime(true);
+        $protocol = $this->protocol();
+        $model = (string) ($options['model'] ?? $this->model());
+        $messages = $this->normalizeMessages($input);
+        $structured = ($options['structured'] ?? false) === true;
+
+        try {
+            $response = $this->postWithRetry(
+                $this->buildPayload($model, $protocol, $messages, $options, $structured),
+            );
+        } catch (ConnectionException $exception) {
+            throw $this->normalizedNetworkFailure($task, $model, $protocol, $startedAt, $exception);
+        } catch (Throwable $exception) {
+            if ($exception instanceof GreplioAiException) {
+                $this->logFailure($task, $model, $protocol, $startedAt, $exception);
+
+                throw $exception;
+            }
+
+            throw $this->normalizedUnknownFailure($task, $model, $protocol, $startedAt, $exception);
+        }
+
+        if ($response->failed()) {
+            throw $this->normalizedHttpFailure($task, $model, $protocol, $startedAt, $response);
+        }
+
+        $json = $response->json();
+        $json = is_array($json) ? $json : [];
+        $content = $this->extractContent($json);
+
+        if (blank($content)) {
+            $exception = new GreplioAiException(
+                GreplioAiException::CATEGORY_EMPTY_RESPONSE,
+                'AI provider returned an empty response.',
+            );
+            $this->logFailure($task, $model, $protocol, $startedAt, $exception, $json, $response);
+
+            throw $exception;
+        }
+
+        $result = new GreplioAiResult(
+            task: $task,
+            provider: $this->providerSlug(),
+            model: $model,
+            protocol: $protocol,
+            content: $content,
+            structured: $structured ? $this->decodeStructured($content) : null,
+            requestId: $response->header('x-request-id') ?: data_get($json, 'id'),
+            inputTokens: $this->inputTokens($json),
+            outputTokens: $this->outputTokens($json),
+            latencyMs: (microtime(true) - $startedAt) * 1000,
+            finishReason: $this->finishReason($json),
+        );
+
+        $this->logSuccess($result);
+
+        return $result;
+    }
+
+    /**
+     * Normalize a business input into a message list for the provider.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<int, array{role: string, content: string}>
+     */
+    private function normalizeMessages(array $input): array
+    {
+        $messages = [];
+
+        if (filled($input['system'] ?? null)) {
+            $messages[] = ['role' => 'system', 'content' => (string) $input['system']];
+        }
+
+        if (is_array($input['messages'] ?? null)) {
+            foreach ($input['messages'] as $message) {
+                if (! is_array($message) || blank($message['content'] ?? null)) {
+                    continue;
+                }
+
+                $messages[] = [
+                    'role' => in_array($message['role'] ?? null, ['system', 'user', 'assistant', 'developer'], true)
+                        ? $message['role']
+                        : 'user',
+                    'content' => (string) $message['content'],
+                ];
+            }
+        } elseif (filled($input['prompt'] ?? null)) {
+            $messages[] = ['role' => 'user', 'content' => (string) $input['prompt']];
+        }
+
+        return $messages;
+    }
+
+    /**
+     * @param  array<int, array{role: string, content: string}>  $messages
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    private function buildPayload(string $model, string $protocol, array $messages, array $options, bool $structured): array
+    {
+        if ($protocol === self::PROTOCOL_CHAT_COMPLETIONS) {
+            $payload = [
+                'model' => $model,
+                'messages' => $messages,
+            ];
+
+            if ($structured && filled($options['schema'] ?? null)) {
+                $payload['response_format'] = [
+                    'type' => 'json_schema',
+                    'json_schema' => [
+                        'name' => (string) ($options['schema_name'] ?? 'structured_output'),
+                        'strict' => true,
+                        'schema' => $options['schema'],
+                    ],
+                ];
+            }
+
+            if (filled($options['max_output_tokens'] ?? null)) {
+                $payload['max_tokens'] = (int) $options['max_output_tokens'];
+            }
+
+            if (filled($options['reasoning_effort'] ?? null)) {
+                $payload['reasoning_effort'] = (string) $options['reasoning_effort'];
+            }
+
+            return $payload;
+        }
+
+        if ($protocol !== self::PROTOCOL_RESPONSES) {
+            throw GreplioAiException::unsupportedProtocol($protocol);
+        }
+
+        $payload = [
+            'model' => $model,
+            'input' => $messages,
+        ];
+
+        if ($structured && filled($options['schema'] ?? null)) {
+            $payload['text'] = [
+                'format' => [
+                    'type' => 'json_schema',
+                    'name' => (string) ($options['schema_name'] ?? 'structured_output'),
+                    'strict' => true,
+                    'schema' => $options['schema'],
+                ],
+            ];
+        }
+
+        if (filled($options['max_output_tokens'] ?? null)) {
+            $payload['max_output_tokens'] = (int) $options['max_output_tokens'];
+        }
+
+        if (filled($options['reasoning_effort'] ?? null)) {
+            $payload['reasoning'] = ['effort' => (string) $options['reasoning_effort']];
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function postWithRetry(array $payload): Response
+    {
+        $attempts = max(1, $this->maxAttempts());
+        $lastResponse = null;
+
+        for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+            try {
+                $response = Http::baseUrl($this->baseUrl())
+                    ->withToken($this->apiKey())
+                    ->acceptJson()
+                    ->asJson()
+                    ->timeout($this->timeout())
+                    ->connectTimeout($this->connectTimeout())
+                    ->post($this->endpoint(), $payload);
+            } catch (ConnectionException) {
+                if ($attempt >= $attempts) {
+                    throw new ConnectionException('greplio_ai_network_error');
+                }
+
+                continue;
+            }
+
+            if (! $response->serverError() || $attempt >= $attempts) {
+                return $response;
+            }
+
+            $lastResponse = $response;
+        }
+
+        return $lastResponse ?? throw new GreplioAiException(
+            GreplioAiException::CATEGORY_NETWORK_ERROR,
+            'AI provider network error.',
+        );
+    }
+
+    private function endpoint(): string
+    {
+        return $this->protocol() === self::PROTOCOL_CHAT_COMPLETIONS
+            ? '/chat/completions'
+            : '/responses';
+    }
+
+    /**
+     * @param  array<string, mixed>  $json
+     */
+    private function extractContent(array $json): string
+    {
+        if ($this->protocol() === self::PROTOCOL_CHAT_COMPLETIONS) {
+            $content = data_get($json, 'choices.0.message.content');
+
+            return is_string($content) ? $content : '';
+        }
+
+        foreach (['output', 'choices'] as $key) {
+            $items = $json[$key] ?? [];
+            if (! is_array($items)) {
+                continue;
+            }
+
+            foreach ($items as $item) {
+                $content = is_array($item) ? ($item['content'] ?? null) : null;
+                if (! is_array($content)) {
+                    continue;
+                }
+
+                foreach ($content as $part) {
+                    if (is_array($part) && ($part['type'] ?? null) === 'output_text') {
+                        return (string) ($part['text'] ?? '');
+                    }
+                }
+            }
+        }
+
+        $outputText = data_get($json, 'output_text');
+
+        return is_string($outputText) ? $outputText : (string) data_get($json, 'text', '');
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function decodeStructured(string $content): ?array
+    {
+        $decoded = json_decode($content, true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $json
+     */
+    private function inputTokens(array $json): ?int
+    {
+        if ($this->protocol() === self::PROTOCOL_CHAT_COMPLETIONS) {
+            $tokens = data_get($json, 'usage.prompt_tokens');
+
+            return is_numeric($tokens) ? (int) $tokens : null;
+        }
+
+        $tokens = data_get($json, 'usage.input_tokens');
+
+        return is_numeric($tokens) ? (int) $tokens : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $json
+     */
+    private function outputTokens(array $json): ?int
+    {
+        if ($this->protocol() === self::PROTOCOL_CHAT_COMPLETIONS) {
+            $tokens = data_get($json, 'usage.completion_tokens');
+
+            return is_numeric($tokens) ? (int) $tokens : null;
+        }
+
+        $tokens = data_get($json, 'usage.output_tokens');
+
+        return is_numeric($tokens) ? (int) $tokens : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $json
+     */
+    private function finishReason(array $json): ?string
+    {
+        if ($this->protocol() === self::PROTOCOL_CHAT_COMPLETIONS) {
+            $reason = data_get($json, 'choices.0.finish_reason');
+
+            return is_string($reason) ? $reason : null;
+        }
+
+        $status = data_get($json, 'status');
+
+        return is_string($status) ? $status : null;
+    }
+
+    private function normalizedNetworkFailure(string $task, string $model, string $protocol, float $startedAt, Throwable $exception): GreplioAiException
+    {
+        $normalized = new GreplioAiException(
+            GreplioAiException::CATEGORY_NETWORK_ERROR,
+            'AI provider network error.',
+            $exception,
+        );
+        $this->logFailure($task, $model, $protocol, $startedAt, $normalized);
+
+        return $normalized;
+    }
+
+    private function normalizedUnknownFailure(string $task, string $model, string $protocol, float $startedAt, Throwable $exception): GreplioAiException
+    {
+        $normalized = new GreplioAiException(
+            GreplioAiException::CATEGORY_UNKNOWN,
+            'AI provider request failed.',
+            $exception,
+        );
+        $this->logFailure($task, $model, $protocol, $startedAt, $normalized);
+
+        return $normalized;
+    }
+
+    private function normalizedHttpFailure(string $task, string $model, string $protocol, float $startedAt, Response $response): GreplioAiException
+    {
+        $category = match (true) {
+            $response->status() === 401, $response->status() === 403 => GreplioAiException::CATEGORY_AUTH_ERROR,
+            $response->status() === 429 => GreplioAiException::CATEGORY_RATE_LIMIT,
+            $response->status() === 404 => GreplioAiException::CATEGORY_MODEL_NOT_FOUND,
+            $response->status() === 400 => GreplioAiException::CATEGORY_BAD_REQUEST,
+            $response->status() >= 500 => GreplioAiException::CATEGORY_SERVER_ERROR,
+            default => GreplioAiException::CATEGORY_UNKNOWN,
+        };
+
+        $json = $response->json();
+        $json = is_array($json) ? $json : [];
+        $exception = new GreplioAiException(
+            $category,
+            'AI provider request failed.',
+        );
+        $this->logFailure($task, $model, $protocol, $startedAt, $exception, $json, $response);
+
+        return $exception;
+    }
+
+    private function logSuccess(GreplioAiResult $result): void
+    {
+        Log::info('greplio.ai_router.run', [
+            'task' => $result->task,
+            'provider' => $result->provider,
+            'model' => $result->model,
+            'protocol' => $result->protocol,
+            'success' => true,
+            'failure_category' => null,
+            'latency_ms' => (int) round($result->latencyMs ?? 0),
+            'input_tokens' => $result->inputTokens,
+            'output_tokens' => $result->outputTokens,
+            'request_id' => $result->requestId,
+            'estimated_cost_usd' => null,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $responseJson
+     */
+    private function logFailure(string $task, string $model, string $protocol, float $startedAt, GreplioAiException $exception, array $responseJson = [], ?Response $response = null): void
+    {
+        Log::warning('greplio.ai_router.run', [
+            'task' => $task,
+            'provider' => $this->providerSlug(),
+            'model' => $model,
+            'protocol' => $protocol,
+            'success' => false,
+            'failure_category' => $exception->errorCategory,
+            'latency_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            'input_tokens' => null,
+            'output_tokens' => null,
+            'request_id' => $response?->header('x-request-id'),
+            'estimated_cost_usd' => null,
+            'http_status' => $response?->status(),
+            'provider_error_code' => data_get($responseJson, 'error.code'),
+            'provider_error_message' => Str::limit((string) data_get($responseJson, 'error.message'), 300),
+        ]);
+    }
+}

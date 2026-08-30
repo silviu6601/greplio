@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Constants;
+
+/**
+ * Business AI tasks managers may request through GreplioAiRouter.
+ *
+ * Managers name a business task, never a provider. Provider/model selection
+ * stays in configuration (services.greplio.ai_manager), so each task can be
+ * routed independently later without touching domain code.
+ */
+class GreplioAiTask
+{
+    public const GOOGLE_POST_COPY = 'google_post_copy';
+
+    public const REVIEW_REPLY = 'review_reply';
+
+    public const MANAGER_REASONING = 'manager_reasoning';
+
+    public const BUSINESS_ISSUE_ANALYSIS = 'business_issue_analysis';
+
+    /**
+     * @return array<int, string>
+     */
+    public static function supported(): array
+    {
+        return [
+            self::GOOGLE_POST_COPY,
+            self::REVIEW_REPLY,
+            self::MANAGER_REASONING,
+            self::BUSINESS_ISSUE_ANALYSIS,
+        ];
+    }
+}
