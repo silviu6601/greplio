@@ -55,6 +55,7 @@ class GreplioManagerWidget extends Widget
             'google_posts' => GooglePostResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'suggestions' => LocationSeoSuggestionResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'profile_health' => GoogleProfileHealth::getUrl([], true, 'dashboard', tenant: $tenant),
+            'locations' => LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'staff_tasks' => ReputationTaskResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'add_location' => LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant),
             default => null,

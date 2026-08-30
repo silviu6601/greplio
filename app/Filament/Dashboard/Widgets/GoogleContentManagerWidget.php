@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Widgets;
 
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Tenant;
 use App\Services\Greplio\Access\LocationAccessService;
@@ -100,6 +101,27 @@ class GoogleContentManagerWidget extends Widget
         }
 
         return GooglePostResource::getUrl('index', [], true, 'dashboard', tenant: $tenant);
+    }
+
+    /**
+     * Needs-you destination: connection items link to Locations, everything
+     * else stays in the Google Posts workspace.
+     *
+     * @param  array<string, mixed>  $item
+     */
+    public function needsYouUrl(array $item, ?Tenant $tenant = null): ?string
+    {
+        $tenant ??= Filament::getTenant();
+
+        if ($tenant === null) {
+            return null;
+        }
+
+        if (($item['key'] ?? null) === 'connection_required') {
+            return LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant);
+        }
+
+        return $this->googlePostsUrl($tenant);
     }
 
     public static function canView(): bool

@@ -136,6 +136,7 @@ class GreplioManagerBriefService
         $contentGapCandidate = $contentGapLocation !== null
             ? $this->contentDecision->bestCandidate($contentGapLocation)
             : null;
+        $contentConnectionRequired = $this->contentConnectionRequired($locations);
 
         $status = $this->overallStatus($metrics);
 
@@ -155,8 +156,10 @@ class GreplioManagerBriefService
                 $metrics,
                 $topDecisionLocation,
                 $topSignificantIssueLocation,
+                $contentGapLocation,
+                $contentConnectionRequired,
             ),
-            'next_opportunity' => $this->nextOpportunity($metrics, $contentGapLocation, $contentGapCandidate, $topUnansweredLocation),
+            'next_opportunity' => $this->nextOpportunity($metrics, $contentGapLocation, $contentGapCandidate, $topUnansweredLocation, $contentConnectionRequired),
             'locations' => $locations
                 ->map(fn (Location $location): array => [
                     'id' => $location->id,
@@ -664,8 +667,13 @@ class GreplioManagerBriefService
      * @param  array<string, int>  $metrics
      * @return array<int, array{key: string, title: string, count: int, detail: string, link: string, tone: string}>
      */
-    private function needsYouItems(array $metrics, ?Location $topDecisionLocation, ?Location $topSignificantIssueLocation): array
-    {
+    private function needsYouItems(
+        array $metrics,
+        ?Location $topDecisionLocation,
+        ?Location $topSignificantIssueLocation,
+        ?Location $contentGapLocation,
+        bool $contentConnectionRequired,
+    ): array {
         $items = [];
 
         if (($metrics['reviews_needing_human_decision'] ?? 0) > 0) {
@@ -708,6 +716,17 @@ class GreplioManagerBriefService
             ];
         }
 
+        if ($contentConnectionRequired && $contentGapLocation !== null) {
+            $items[] = [
+                'key' => 'google_connection',
+                'title' => __('Google connection required before publication'),
+                'count' => 1,
+                'detail' => __(':name can be prepared locally, but Google must be connected to publish.', ['name' => $contentGapLocation->name]),
+                'link' => 'locations',
+                'tone' => 'info',
+            ];
+        }
+
         return array_slice($items, 0, self::MAX_NEEDS_YOU_ITEMS);
     }
 
@@ -715,12 +734,21 @@ class GreplioManagerBriefService
      * @param  array<string, int>  $metrics
      * @return array{title: string, text: string, link: string, tone: string}|null
      */
-    private function nextOpportunity(array $metrics, ?Location $contentGapLocation, ?LocationSeoSuggestion $contentGapCandidate, ?Location $topUnansweredLocation): ?array
-    {
+    private function nextOpportunity(
+        array $metrics,
+        ?Location $contentGapLocation,
+        ?LocationSeoSuggestion $contentGapCandidate,
+        ?Location $topUnansweredLocation,
+        bool $contentConnectionRequired,
+    ): ?array {
         if ($contentGapLocation !== null && $contentGapCandidate !== null) {
+            $text = $contentConnectionRequired
+                ? __(':name needs fresh Google content. A content idea is available — connect Google before publishing.', ['name' => $contentGapLocation->name])
+                : __(':name needs fresh Google content. A content idea is available.', ['name' => $contentGapLocation->name]);
+
             return [
                 'title' => __('Publish a fresh Google update'),
-                'text' => __(':name needs fresh Google content. A content idea is available.', ['name' => $contentGapLocation->name]),
+                'text' => $text,
                 'link' => 'suggestions',
                 'tone' => 'info',
             ];
@@ -813,8 +841,38 @@ class GreplioManagerBriefService
             $locations->pluck('id')->map(fn (mixed $id): int => (int) $id)->all(),
         );
 
-        $first = $rows->first(fn (array $row): bool => $row['decision']['state'] === GoogleContentManagerDecisionService::STATE_NEEDS_CONTENT);
+        $first = $rows->first(fn (array $row): bool => $row['decision']['content_needed'] === GoogleContentManagerDecisionService::CONTENT_NEEDED_YES);
 
         return $first === null ? null : ($first['location'] ?? null);
+    }
+
+    /**
+     * Whether the first content gap location can be prepared locally but
+     * cannot be published yet because Google is not connected.
+     *
+     * @param  Collection<int, Location>  $locations
+     */
+    private function contentConnectionRequired(Collection $locations): bool
+    {
+        if ($locations->isEmpty()) {
+            return false;
+        }
+
+        $tenant = Tenant::query()->find($locations->first()->tenant_id);
+
+        if ($tenant === null) {
+            return false;
+        }
+
+        $rows = $this->contentDecision->decisionsForLocations(
+            $tenant,
+            $locations->pluck('id')->map(fn (mixed $id): int => (int) $id)->all(),
+        );
+
+        return $rows->contains(
+            fn (array $row): bool => $row['decision']['content_needed'] === GoogleContentManagerDecisionService::CONTENT_NEEDED_YES
+                && $row['decision']['can_prepare_post'] === true
+                && $row['decision']['can_publish_now'] === false,
+        );
     }
 }

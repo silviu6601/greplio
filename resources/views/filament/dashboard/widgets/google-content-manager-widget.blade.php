@@ -70,7 +70,7 @@
                         <div class="mt-2 grid gap-2 sm:grid-cols-2">
                             @foreach ($briefing['needs_you'] as $item)
                                 <a
-                                    href="{{ $this->googlePostsUrl() }}"
+                                    href="{{ $this->needsYouUrl($item) }}"
                                     class="group flex items-start justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2.5 ring-1 ring-gray-200 hover:bg-gray-100 dark:bg-gray-950 dark:ring-gray-800 dark:hover:bg-gray-900"
                                     data-content-manager-needs-you="{{ $item['key'] }}"
                                 >

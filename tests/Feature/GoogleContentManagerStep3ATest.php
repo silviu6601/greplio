@@ -145,7 +145,7 @@ class GoogleContentManagerStep3ATest extends FeatureTest
         $decision = $this->decisionService()->needsContent($location);
 
         $this->assertSame(GoogleContentManagerDecisionService::STATE_CURRENT, $decision['state']);
-        $this->assertFalse($decision['content_needed']);
+        $this->assertSame(GoogleContentManagerDecisionService::CONTENT_NEEDED_NO, $decision['content_needed']);
     }
 
     public function test_stale_location_needs_content_when_valid_candidate_exists(): void
@@ -157,7 +157,9 @@ class GoogleContentManagerStep3ATest extends FeatureTest
         $decision = $this->decisionService()->needsContent($location);
 
         $this->assertSame(GoogleContentManagerDecisionService::STATE_NEEDS_CONTENT, $decision['state']);
-        $this->assertTrue($decision['content_needed']);
+        $this->assertSame(GoogleContentManagerDecisionService::CONTENT_NEEDED_YES, $decision['content_needed']);
+        $this->assertTrue($decision['can_prepare_post']);
+        $this->assertTrue($decision['can_publish_now']);
         $this->assertSame('cadence_stale', $decision['reason']);
         $this->assertNotNull($decision['best_candidate']);
     }
@@ -180,7 +182,9 @@ class GoogleContentManagerStep3ATest extends FeatureTest
         $decision = $this->decisionService()->needsContent($location);
 
         $this->assertSame(GoogleContentManagerDecisionService::STATE_BLOCKED, $decision['state']);
-        $this->assertSame('no_safe_content_candidate', $decision['reason']);
+        $this->assertSame(GoogleContentManagerDecisionService::CONTENT_NEEDED_YES, $decision['content_needed']);
+        $this->assertFalse($decision['can_prepare_post']);
+        $this->assertSame(GoogleContentManagerDecisionService::PREPARATION_BLOCKER_NO_SAFE_CANDIDATE, $decision['preparation_blocker']);
         $this->assertNull($decision['best_candidate']);
     }
 
@@ -199,6 +203,7 @@ class GoogleContentManagerStep3ATest extends FeatureTest
         $decision = $this->decisionService()->needsContent($location);
 
         $this->assertSame(GoogleContentManagerDecisionService::STATE_CURRENT, $decision['state']);
+        $this->assertSame(GoogleContentManagerDecisionService::CONTENT_NEEDED_NO, $decision['content_needed']);
         $this->assertSame('ready_draft_exists', $decision['reason']);
     }
 
@@ -217,6 +222,7 @@ class GoogleContentManagerStep3ATest extends FeatureTest
         $decision = $this->decisionService()->needsContent($location);
 
         $this->assertSame(GoogleContentManagerDecisionService::STATE_CURRENT, $decision['state']);
+        $this->assertSame(GoogleContentManagerDecisionService::CONTENT_NEEDED_NO, $decision['content_needed']);
         $this->assertSame('scheduled_post_exists', $decision['reason']);
     }
 
@@ -281,7 +287,7 @@ class GoogleContentManagerStep3ATest extends FeatureTest
         $decision = $this->decisionService()->needsContent($location);
 
         $this->assertSame(GoogleContentManagerDecisionService::STATE_BLOCKED, $decision['state']);
-        $this->assertSame('no_safe_content_candidate', $decision['reason']);
+        $this->assertSame(GoogleContentManagerDecisionService::PREPARATION_BLOCKER_NO_SAFE_CANDIDATE, $decision['preparation_blocker']);
     }
 
     public function test_expired_candidate_skipped(): void
@@ -392,11 +398,16 @@ class GoogleContentManagerStep3ATest extends FeatureTest
         $dashboard = app(GreplioManagerBriefService::class)->briefFor($tenant, $this->adminFor($tenant));
         $foundText = json_encode(array_column($dashboard['found'], 'text'), JSON_UNESCAPED_UNICODE);
         $opportunity = $dashboard['next_opportunity'];
+        $needsYouKeys = array_column($dashboard['needs_you'], 'key');
 
-        $this->assertStringContainsString('Needy Location needs fresh Google content', $foundText);
-        $this->assertStringNotContainsString('Blocked Location needs fresh Google content', $foundText);
+        // The Dashboard surfaces the top content-gap location (deterministic
+        // ordering); both locations share the corrected content-needed
+        // semantics and the connection blocker is exposed in NEEDS YOU.
+        $this->assertStringContainsString('Blocked Location needs fresh Google content', $foundText);
         $this->assertNotNull($opportunity);
         $this->assertStringContainsString('content idea is available', $opportunity['text']);
+        $this->assertStringContainsString('connect Google', $opportunity['text']);
+        $this->assertContains('google_connection', $needsYouKeys);
     }
 
     public function test_manager_does_not_expose_raw_suggestion_backlog(): void
@@ -461,7 +472,7 @@ class GoogleContentManagerStep3ATest extends FeatureTest
         $this->assertSame(0, $brief['metrics']['locations_total']);
     }
 
-    public function test_disconnected_location_is_blocked_safely(): void
+    public function test_disconnected_location_can_be_prepared_but_not_published(): void
     {
         $tenant = $this->createTenant();
         $location = $this->locationWithStaleCadence($tenant, 'Disconnected', withDestination: false);
@@ -469,8 +480,11 @@ class GoogleContentManagerStep3ATest extends FeatureTest
 
         $decision = $this->decisionService()->needsContent($location);
 
-        $this->assertSame(GoogleContentManagerDecisionService::STATE_BLOCKED, $decision['state']);
-        $this->assertSame('no_verified_destination', $decision['reason']);
+        $this->assertSame(GoogleContentManagerDecisionService::STATE_NEEDS_CONNECTION, $decision['state']);
+        $this->assertSame(GoogleContentManagerDecisionService::CONTENT_NEEDED_YES, $decision['content_needed']);
+        $this->assertTrue($decision['can_prepare_post']);
+        $this->assertFalse($decision['can_publish_now']);
+        $this->assertSame(GoogleContentManagerDecisionService::PUBLISH_BLOCKER_GOOGLE_CONNECTION_REQUIRED, $decision['publish_blocker']);
     }
 
     public function test_no_cadence_data_is_blocked_safely(): void
@@ -482,8 +496,10 @@ class GoogleContentManagerStep3ATest extends FeatureTest
 
         $decision = $this->decisionService()->needsContent($location);
 
-        $this->assertSame(GoogleContentManagerDecisionService::STATE_BLOCKED, $decision['state']);
-        $this->assertSame('no_cadence_data', $decision['reason']);
+        $this->assertSame(GoogleContentManagerDecisionService::STATE_UNKNOWN, $decision['state']);
+        $this->assertSame(GoogleContentManagerDecisionService::CONTENT_NEEDED_UNKNOWN, $decision['content_needed']);
+        $this->assertFalse($decision['can_prepare_post']);
+        $this->assertSame(GoogleContentManagerDecisionService::PREPARATION_BLOCKER_NO_CADENCE_DATA, $decision['preparation_blocker']);
     }
 
     public function test_stale_cadence_does_not_mark_profile_broken(): void
