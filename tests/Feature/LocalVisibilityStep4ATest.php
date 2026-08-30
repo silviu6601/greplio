@@ -205,7 +205,9 @@ class LocalVisibilityStep4ATest extends FeatureTest
         $snapshot = LocationVisibilitySnapshot::query()->where('location_id', $location->id)->first();
         $this->assertSame('40.7157003', (string) $snapshot->search_origin_latitude);
         $this->assertSame('-74.0337627', (string) $snapshot->search_origin_longitude);
-        $this->assertSame('location_coordinate', $snapshot->search_origin_label);
+        $this->assertStringStartsWith('near_premises:location_coordinate:40.7157003,-74.0337627', (string) $snapshot->search_origin_label);
+        $this->assertSame('near_premises', $snapshot->metadata['origin_role'] ?? null);
+        $this->assertSame('location_coordinate', $snapshot->metadata['origin_type'] ?? null);
     }
 
     public function test_exact_place_id_match_preferred(): void

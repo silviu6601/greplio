@@ -272,6 +272,18 @@ return [
             'search_this_area' => env('GREPLIO_LOCAL_VISIBILITY_SEARCH_THIS_AREA', true),
             'search_places' => env('GREPLIO_LOCAL_VISIBILITY_SEARCH_PLACES', false),
             'language_name' => env('GREPLIO_LOCAL_VISIBILITY_LANGUAGE', 'English'),
+            /*
+             * Step 4A.1 — deterministic MARKET_REFERENCE origins.
+             *
+             * One validated provider location_name per pilot city (not an
+             * arbitrary street corner). location_code is supported as an
+             * alternative. Empty/unlisted cities have NO market reference;
+             * the scan refuses rather than inventing one.
+             */
+            'market_references' => [
+                'jersey city' => 'Jersey City,New Jersey,United States',
+            ],
+            'market_location_codes' => [],
         ],
 
         /*

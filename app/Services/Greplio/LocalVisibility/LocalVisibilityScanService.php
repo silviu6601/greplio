@@ -3,6 +3,7 @@
 namespace App\Services\Greplio\LocalVisibility;
 
 use App\Constants\LocationStatus;
+use App\Dto\LocalVisibilityOrigin;
 use App\Dto\LocalVisibilityResultData;
 use App\Dto\LocalVisibilitySearchData;
 use App\Models\Location;
@@ -37,9 +38,38 @@ class LocalVisibilityScanService
      * @param  array<int, string>  $termOverrides
      * @return array<string, mixed>
      */
-    public function scan(Tenant $tenant, Location $location, array $termOverrides = [], int $limit = 3, bool $dryRun = false): array
-    {
+    public function scan(
+        Tenant $tenant,
+        Location $location,
+        array $termOverrides = [],
+        int $limit = 3,
+        bool $dryRun = false,
+        ?LocalVisibilityOrigin $origin = null,
+    ): array {
         $startedAt = microtime(true);
+        $origin = $origin ?? LocalVisibilityOrigin::nearPremises(
+            (float) $location->latitude,
+            (float) $location->longitude,
+            (string) config('services.greplio.local_visibility.maps_live_zoom', '14z'),
+        );
+
+        if (! in_array($origin->role, [
+            LocalVisibilityOrigin::ROLE_NEAR_PREMISES,
+            LocalVisibilityOrigin::ROLE_MARKET_REFERENCE,
+        ], true)) {
+            return $this->outcome($startedAt, [
+                'status' => 'blocked',
+                'reason' => 'unsupported_origin_role',
+                'terms_checked' => 0,
+                'provider_requests' => 0,
+                'target_found_count' => 0,
+                'target_not_found_count' => 0,
+                'results_stored' => 0,
+                'failed' => 0,
+                'skipped' => 1,
+                'provider_cost_total' => 0.0,
+            ]);
+        }
 
         if ((int) $location->tenant_id !== (int) $tenant->id) {
             return $this->outcome($startedAt, [
@@ -104,13 +134,13 @@ class LocalVisibilityScanService
             $counts['terms_checked']++;
 
             if ($dryRun) {
-                $perTerm[] = $this->preflightRow($term);
+                $perTerm[] = $this->preflightRow($term, $origin);
                 $counts['skipped']++;
 
                 continue;
             }
 
-            $row = $this->scanTerm($location, $term, $counts);
+            $row = $this->scanTerm($location, $term, $origin, $counts);
             $perTerm[] = $row;
         }
 
@@ -121,6 +151,8 @@ class LocalVisibilityScanService
             'reason' => null,
             'location_id' => (int) $location->id,
             'location_name' => (string) $location->name,
+            'origin_role' => $origin->role,
+            'origin_label' => $origin->label(),
             'terms' => $perTerm,
         ]);
     }
@@ -129,13 +161,13 @@ class LocalVisibilityScanService
      * @param  array<string, int|float>  $counts
      * @return array<string, mixed>
      */
-    private function scanTerm(Location $location, LocationVisibilityTerm $term, array &$counts): array
+    private function scanTerm(Location $location, LocationVisibilityTerm $term, LocalVisibilityOrigin $origin, array &$counts): array
     {
         $latitude = (float) $location->latitude;
         $longitude = (float) $location->longitude;
 
         try {
-            $search = $this->provider->search((string) $term->term, $latitude, $longitude);
+            $search = $this->provider->search((string) $term->term, $latitude, $longitude, $this->originOptions($origin));
             $counts['provider_requests']++;
 
             $match = $this->targetMatcher->match($location, $search);
@@ -157,12 +189,15 @@ class LocalVisibilityScanService
                 'target_position' => $match['target_position'],
                 'match_method' => $match['match_method'],
                 'result_count' => count($results),
+                'origin_role' => $search->originRole,
+                'origin_type' => $search->originType,
+                'origin_label' => $search->originLabel,
                 'provider_task_id' => $search->taskId,
                 'provider_cost' => $search->cost,
                 'snapshot_id' => (int) $snapshot->id,
             ];
         } catch (LocalVisibilityProviderException $exception) {
-            $this->persistFailure($location, $term, $exception->errorClass, $exception->getMessage(), $latitude, $longitude);
+            $this->persistFailure($location, $term, $exception->errorClass, $exception->getMessage(), $origin);
             $counts['failed']++;
             $counts['target_not_found_count']++;
 
@@ -177,7 +212,7 @@ class LocalVisibilityScanService
                 'result_count' => 0,
             ];
         } catch (ConnectionException $exception) {
-            $this->persistFailure($location, $term, LocationVisibilitySnapshot::STATUS_TIMEOUT, 'The visibility provider did not respond in time.', $latitude, $longitude);
+            $this->persistFailure($location, $term, LocationVisibilitySnapshot::STATUS_TIMEOUT, 'The visibility provider did not respond in time.', $origin);
             $counts['failed']++;
             $counts['target_not_found_count']++;
 
@@ -192,7 +227,7 @@ class LocalVisibilityScanService
                 'result_count' => 0,
             ];
         } catch (Throwable $exception) {
-            $this->persistFailure($location, $term, LocationVisibilitySnapshot::STATUS_MALFORMED, $exception->getMessage(), $latitude, $longitude);
+            $this->persistFailure($location, $term, LocationVisibilitySnapshot::STATUS_MALFORMED, $exception->getMessage(), $origin);
             $counts['failed']++;
             $counts['target_not_found_count']++;
 
@@ -221,7 +256,7 @@ class LocalVisibilityScanService
             'searched_at' => $search->searchedAt !== null ? Carbon::parse($search->searchedAt) : now(),
             'search_origin_latitude' => $search->originLatitude,
             'search_origin_longitude' => $search->originLongitude,
-            'search_origin_label' => 'location_coordinate',
+            'search_origin_label' => $search->originLabel ?? $search->originRole.':'.$search->originType,
             'provider' => $search->provider,
             'target_found' => $match['target_found'],
             'target_position' => $match['target_position'],
@@ -236,9 +271,16 @@ class LocalVisibilityScanService
                 'term_provenance' => $term->metadata['provenance'] ?? null,
                 'term_source_type' => $term->source_type,
                 'term_source_id' => $term->source_id,
+                'term_intent_class' => $term->metadata['intent_class'] ?? null,
+                'origin_role' => $search->originRole,
+                'origin_type' => $search->originType,
+                'origin_label' => $search->originLabel,
+                'origin_location_name' => $search->originLocationName,
+                'origin_location_code' => $search->originLocationCode,
                 'match_method' => $match['match_method'],
                 'rank_semantics' => 'provider_result_position_in_selected_google_maps_result_set',
                 'not_found_semantics' => 'target_absent_from_measured_result_window',
+                'near_premises_vs_market_reference_note' => 'positions are only comparable for the same term and same origin role/method',
             ],
         ]);
     }
@@ -270,7 +312,7 @@ class LocalVisibilityScanService
         }
     }
 
-    private function persistFailure(Location $location, LocationVisibilityTerm $term, string $errorClass, string $message, float $latitude, float $longitude): void
+    private function persistFailure(Location $location, LocationVisibilityTerm $term, string $errorClass, string $message, LocalVisibilityOrigin $origin): void
     {
         try {
             LocationVisibilitySnapshot::create([
@@ -278,9 +320,9 @@ class LocalVisibilityScanService
                 'location_id' => $location->id,
                 'tracked_term_id' => $term->id,
                 'searched_at' => now(),
-                'search_origin_latitude' => $latitude,
-                'search_origin_longitude' => $longitude,
-                'search_origin_label' => 'location_coordinate',
+                'search_origin_latitude' => $origin->latitude,
+                'search_origin_longitude' => $origin->longitude,
+                'search_origin_label' => $origin->label(),
                 'provider' => $this->provider->providerSlug(),
                 'target_found' => false,
                 'target_position' => null,
@@ -289,6 +331,11 @@ class LocalVisibilityScanService
                 'error_class' => $errorClass,
                 'error_summary' => $this->safeSummary($message),
                 'metadata' => [
+                    'origin_role' => $origin->role,
+                    'origin_type' => $origin->type,
+                    'origin_label' => $origin->label(),
+                    'origin_location_name' => $origin->locationName,
+                    'origin_location_code' => $origin->locationCode,
                     'rank_semantics' => 'provider_result_position_in_selected_google_maps_result_set',
                 ],
             ]);
@@ -316,18 +363,42 @@ class LocalVisibilityScanService
     /**
      * @return array<string, mixed>
      */
-    private function preflightRow(LocationVisibilityTerm $term): array
+    private function preflightRow(LocationVisibilityTerm $term, LocalVisibilityOrigin $origin): array
     {
         return [
             'term' => (string) $term->term,
             'tracked_term_id' => (int) $term->id,
             'status' => 'preflight',
+            'origin_role' => $origin->role,
+            'origin_label' => $origin->label(),
             'target_found' => null,
             'target_position' => null,
             'match_method' => null,
             'result_count' => 0,
             'provider_requests_expected' => 1,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function originOptions(LocalVisibilityOrigin $origin): array
+    {
+        $options = [
+            'origin_role' => $origin->role,
+            'origin_type' => $origin->type,
+            'origin_label' => $origin->label(),
+        ];
+
+        if ($origin->locationName !== null) {
+            $options['location_name'] = $origin->locationName;
+        } elseif ($origin->locationCode !== null) {
+            $options['location_code'] = $origin->locationCode;
+        } else {
+            $options['zoom'] = $origin->zoom ?? config('services.greplio.local_visibility.maps_live_zoom', '14z');
+        }
+
+        return $options;
     }
 
     /**

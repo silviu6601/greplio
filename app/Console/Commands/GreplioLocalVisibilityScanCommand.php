@@ -3,8 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Constants\LocationStatus;
+use App\Dto\LocalVisibilityOrigin;
 use App\Models\Location;
 use App\Models\Tenant;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityMarketReferenceService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityScanService;
 use Illuminate\Console\Command;
 
@@ -24,11 +26,12 @@ class GreplioLocalVisibilityScanCommand extends Command
         {--location-id= : Single location id to scan (required)}
         {--term=* : Explicit grounded tracked term(s) for this scan (optional)}
         {--dry-run : Print preflight without any provider call or write}
-        {--limit=3 : Maximum tracked terms to scan this run}';
+        {--limit=3 : Maximum tracked terms to scan this run}
+        {--origin=near-premises : Search origin role: near-premises|market-reference}';
 
     protected $description = 'Scan local Google Maps visibility for ONE tenant+location (Step 4A, read-only, no AI)';
 
-    public function handle(LocalVisibilityScanService $scanService): int
+    public function handle(LocalVisibilityScanService $scanService, LocalVisibilityMarketReferenceService $marketReferenceService): int
     {
         $tenant = $this->resolveTenant();
         if ($tenant === null) {
@@ -68,6 +71,22 @@ class GreplioLocalVisibilityScanCommand extends Command
             return self::FAILURE;
         }
 
+        $origin = match ((string) $this->option('origin')) {
+            'market-reference' => $marketReferenceService->resolveFor($location),
+            'near-premises', 'near_premises', 'near-premise' => LocalVisibilityOrigin::nearPremises(
+                (float) $location->latitude,
+                (float) $location->longitude,
+                (string) config('services.greplio.local_visibility.maps_live_zoom', '14z'),
+            ),
+            default => null,
+        };
+
+        if ($origin === null) {
+            $this->error('No deterministic market reference is configured for this location; refusing an arbitrary origin.');
+
+            return self::FAILURE;
+        }
+
         $overrides = array_values(array_filter(array_map(
             fn (mixed $term): string => is_string($term) ? trim($term) : '',
             (array) $this->option('term'),
@@ -75,15 +94,15 @@ class GreplioLocalVisibilityScanCommand extends Command
         $dryRun = (bool) $this->option('dry-run');
         $limit = max(1, (int) $this->option('limit'));
 
-        $result = $scanService->scan($tenant, $location, $overrides, $limit, $dryRun);
+        $result = $scanService->scan($tenant, $location, $overrides, $limit, $dryRun, $origin);
 
         $this->line($dryRun ? 'PRE-FLIGHT (dry run, no provider call):' : 'LOCAL VISIBILITY SCAN:');
         $this->line(sprintf(
-            'LOCATION: %s (id %d) · ORIGIN: %s,%s · TERMS_CHECKED: %d',
+            'LOCATION: %s (id %d) · ORIGIN_ROLE: %s · ORIGIN: %s · TERMS_CHECKED: %d',
             $location->name,
             $location->id,
-            $location->latitude,
-            $location->longitude,
+            $result['origin_role'],
+            $result['origin_label'],
             $result['terms_checked'],
         ));
 

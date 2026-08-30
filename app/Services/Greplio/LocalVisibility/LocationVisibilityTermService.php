@@ -21,6 +21,12 @@ class LocationVisibilityTermService
 {
     private const MAX_TERMS_PER_LOCATION = 3;
 
+    public const INTENT_GENERIC_MARKET = 'generic_market';
+
+    public const INTENT_CATEGORY_SPECIFIC = 'category_specific';
+
+    public const INTENT_DISTINCTIVE_NAME_OVERLAP = 'distinctive_name_overlap';
+
     private const GENERIC_TERM_WORDS = [
         'near', 'me', 'nearby', 'best', 'top', 'good', 'great', 'cheap',
         'open', 'now', 'the', 'a', 'an', 'of', 'and', 'at', 'in', 'for',
@@ -87,7 +93,7 @@ class LocationVisibilityTermService
     {
         $derived = collect($this->deriveTerms($location))
             ->take(max(1, $limit))
-            ->map(function (array $row): LocationVisibilityTerm {
+            ->map(function (array $row) use ($location): LocationVisibilityTerm {
                 return LocationVisibilityTerm::firstOrCreate(
                     [
                         'tenant_id' => (int) $row['tenant_id'],
@@ -98,7 +104,7 @@ class LocationVisibilityTermService
                         'source_type' => $row['source_type'],
                         'source_id' => $row['source_id'],
                         'is_active' => true,
-                        'metadata' => ['provenance' => $row['provenance']],
+                        'metadata' => $this->termMetadata($location, $row['term'], $row['provenance']),
                     ],
                 );
             })
@@ -203,18 +209,92 @@ class LocationVisibilityTermService
 
     private function upsertExplicitTerm(Location $location, string $term): LocationVisibilityTerm
     {
-        return LocationVisibilityTerm::firstOrCreate(
+        $normalized = $this->normalizeTerm($term);
+        $termRow = LocationVisibilityTerm::firstOrCreate(
             [
                 'tenant_id' => $location->tenant_id,
                 'location_id' => $location->id,
-                'term' => $this->normalizeTerm($term),
+                'term' => $normalized,
             ],
             [
                 'source_type' => LocationVisibilityTerm::SOURCE_EXPLICIT,
                 'is_active' => true,
-                'metadata' => ['provenance' => 'Explicit operator-supplied tracked term for the Step 4A pilot.'],
+                'metadata' => $this->termMetadata($location, $normalized, 'Explicit operator-supplied tracked term for the Step 4A/4A.1 pilot.'),
             ],
         );
+
+        // Annotate intent deterministically (additive metadata; never
+        // reclassifies historical snapshots).
+        $metadata = is_array($termRow->metadata) ? $termRow->metadata : [];
+        $metadata['intent_class'] = $this->classifyIntent($normalized, $location);
+        $termRow->update(['metadata' => $metadata]);
+
+        return $termRow;
+    }
+
+    /**
+     * Deterministic intent classification (Step 4A.1).
+     *
+     * A term is distinctive_name_overlap when it contains a distinctive
+     * normalized token from the verified business name; generic_market when
+     * it is category/service + market words only; category_specific when it
+     * is a category phrase without a market word. The classifier never uses
+     * AI and never invents provenance.
+     */
+    public function classifyIntent(string $term, Location $location): string
+    {
+        $termWords = preg_split('/\s+/', $this->normalizeTerm($term)) ?: [];
+        $nameTokens = $this->distinctiveNameTokens((string) $location->name);
+
+        foreach ($termWords as $word) {
+            if ($word !== '' && in_array($word, $nameTokens, true)) {
+                return self::INTENT_DISTINCTIVE_NAME_OVERLAP;
+            }
+        }
+
+        $city = $this->normalizeTerm((string) $location->city);
+        if ($city !== '' && str_contains($this->normalizeTerm($term), $city)) {
+            return self::INTENT_GENERIC_MARKET;
+        }
+
+        return self::INTENT_CATEGORY_SPECIFIC;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function distinctiveNameTokens(string $name): array
+    {
+        $generic = [
+            'the', 'a', 'an', 'of', 'and', 'at', 'for', 'by', 'on', 'in', '&',
+            'place', 'plaza', 'square', 'center', 'centre', 'house', 'club',
+            'group', 'company', 'co', 'inc', 'llc', 'ltd', 'cafe', 'bar',
+            'lounge', 'restaurant', 'hotel', 'shop', 'store', 'studio',
+        ];
+
+        $tokens = preg_split('/[^a-zA-Z0-9]+/', $name) ?: [];
+        $distinctive = [];
+
+        foreach ($tokens as $token) {
+            $normalized = $this->normalizeToken($token);
+            if ($normalized !== '' && ! in_array($normalized, $generic, true)) {
+                $distinctive[] = $normalized;
+            }
+        }
+
+        return array_values(array_unique($distinctive));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function termMetadata(Location $location, string $term, string $provenance): array
+    {
+        return [
+            'provenance' => $provenance,
+            'intent_class' => $this->classifyIntent($term, $location),
+            'intent_rule' => 'deterministic: distinctive business-name token match > market words > category phrase',
+        ];
     }
 
     private function nameToken(string $name): string
@@ -236,7 +316,9 @@ class LocationVisibilityTermService
     {
         return Str::of($term)
             ->lower()
-            ->replaceMatches('/[^a-z0-9 ]/', ' ')
+            // Preserve Unicode letters (diacritics) so non-ASCII markets
+            // like "iași" never get mangled into "ia i".
+            ->replaceMatches('/[^\p{L}\p{N} ]/u', ' ')
             ->squish()
             ->trim()
             ->toString();

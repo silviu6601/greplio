@@ -2,6 +2,7 @@
 
 namespace App\Services\Greplio\LocalVisibility;
 
+use App\Dto\LocalVisibilityOrigin;
 use App\Dto\LocalVisibilityResultData;
 use App\Dto\LocalVisibilitySearchData;
 use App\Services\Greplio\LocalVisibility\Contracts\LocalVisibilityProvider;
@@ -39,16 +40,34 @@ class DataForSeoLocalVisibilityProvider implements LocalVisibilityProvider
     }
 
     /**
+     * Origin selection (Step 4A.1): a search is measured from exactly one
+     * deterministic origin. Default = near-premises location coordinate.
+     * Market-reference scans use the provider's documented location_name /
+     * location_code mechanism instead of a coordinate.
+     *
      * @param  array<string, mixed>  $options
      */
     public function search(string $term, float $latitude, float $longitude, array $options = []): LocalVisibilitySearchData
     {
         $zoom = (string) ($options['zoom'] ?? config('services.greplio.local_visibility.maps_live_zoom', '17z'));
         $depth = max(1, (int) ($options['depth'] ?? config('services.greplio.local_visibility.maps_live_depth', 100)));
+        $originRole = (string) ($options['origin_role'] ?? 'near_premises');
+        $originType = (string) ($options['origin_type'] ?? 'location_coordinate');
+        $originLabel = isset($options['origin_label']) && is_string($options['origin_label'])
+            ? $options['origin_label']
+            : null;
+        $locationName = isset($options['location_name']) && is_string($options['location_name'])
+            ? $options['location_name']
+            : null;
+        $locationCode = isset($options['location_code']) && is_numeric($options['location_code'])
+            ? (int) $options['location_code']
+            : null;
+        $isCoordinateOrigin = $locationName === null && $locationCode === null;
+        $originLatitude = $isCoordinateOrigin ? $latitude : null;
+        $originLongitude = $isCoordinateOrigin ? $longitude : null;
 
         $payload = [
             'keyword' => $term,
-            'location_coordinate' => $this->coordinate($latitude, $longitude, $zoom),
             'search_this_area' => (bool) ($options['search_this_area'] ?? config('services.greplio.local_visibility.search_this_area', true)),
             // Google Maps "search places" mode turns local-intent queries into
             // a single-place lookup; DataForSEO docs recommend disabling it
@@ -57,6 +76,17 @@ class DataForSeoLocalVisibilityProvider implements LocalVisibilityProvider
             'depth' => $depth,
             'language_name' => (string) ($options['language_name'] ?? config('services.greplio.local_visibility.language_name', 'English')),
         ];
+
+        if ($locationName !== null) {
+            $payload['location_name'] = $locationName;
+            $originType = LocalVisibilityOrigin::TYPE_LOCATION_NAME;
+        } elseif ($locationCode !== null) {
+            $payload['location_code'] = $locationCode;
+            $originType = LocalVisibilityOrigin::TYPE_LOCATION_CODE;
+        } else {
+            $payload['location_coordinate'] = $this->coordinate($latitude, $longitude, $zoom);
+            $originType = LocalVisibilityOrigin::TYPE_COORDINATE;
+        }
 
         if (filled($options['tag'] ?? null)) {
             $payload['tag'] = Str::limit((string) $options['tag'], 255);
@@ -68,15 +98,25 @@ class DataForSeoLocalVisibilityProvider implements LocalVisibilityProvider
             throw LocalVisibilityProviderException::provider($exception->getMessage());
         }
 
-        return $this->normalize($response, $term, $latitude, $longitude, $payload);
+        return $this->normalize($response, $term, $originLatitude, $originLongitude, $payload, $originRole, $originType, $originLabel, $locationName, $locationCode);
     }
 
     /**
      * @param  array<string, mixed>  $response
      * @param  array<string, mixed>  $payload
      */
-    private function normalize(array $response, string $term, float $latitude, float $longitude, array $payload): LocalVisibilitySearchData
-    {
+    private function normalize(
+        array $response,
+        string $term,
+        ?float $latitude,
+        ?float $longitude,
+        array $payload,
+        string $originRole,
+        string $originType,
+        ?string $originLabel,
+        ?string $locationName,
+        ?int $locationCode,
+    ): LocalVisibilitySearchData {
         $task = $this->task($response);
         $result = $this->result($task);
         $items = $this->items($result);
@@ -102,6 +142,11 @@ class DataForSeoLocalVisibilityProvider implements LocalVisibilityProvider
             originLongitude: $longitude,
             provider: $this->providerSlug(),
             results: $results,
+            originRole: $originRole,
+            originType: $originType,
+            originLabel: $originLabel,
+            originLocationName: $locationName,
+            originLocationCode: $locationCode,
             taskId: is_string($taskId) && filled($taskId) ? $taskId : null,
             checkUrl: is_string($checkUrl) && filled($checkUrl) ? $checkUrl : null,
             cost: $cost,

@@ -17,10 +17,15 @@ class LocalVisibilitySearchData
      */
     public function __construct(
         public readonly string $term,
-        public readonly float $originLatitude,
-        public readonly float $originLongitude,
+        public readonly ?float $originLatitude,
+        public readonly ?float $originLongitude,
         public readonly string $provider,
         public readonly array $results,
+        public readonly string $originRole = 'near_premises',
+        public readonly string $originType = 'location_coordinate',
+        public readonly ?string $originLabel = null,
+        public readonly ?string $originLocationName = null,
+        public readonly ?int $originLocationCode = null,
         public readonly ?string $taskId = null,
         public readonly ?string $checkUrl = null,
         public readonly ?float $cost = null,
