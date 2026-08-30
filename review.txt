@@ -5935,8 +5935,8 @@ HEAD_BEFORE
 
 HEAD_AFTER
 ----------
-<pending refresh commit> (handoff refresh; implementation unchanged since
-d9a7ad4f)
+8ec617da0d1fbf7c4923e5c5decf17f3869b54fa (handoff refresh; implementation
+unchanged since d9a7ad4f)
 
 BRANCH
 ------
