@@ -7851,3 +7851,182 @@ NEXT
 STOP. Do NOT implement images or recurring scheduling. Wait for independent
 review of the actual DeepSeek-generated Google post copy.
 ================================================================
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 3B.2 — COPY RELIABILITY, COST & REVIEW-STATE HARDENING
+================================================================
+
+HEAD_BEFORE
+-----------
+3ef85646c3b81c43a8754479aae4e2afcc8ecaee
+
+HEAD_AFTER
+----------
+efad75f5 (Step 3B.2 hardening; docs/review handoff commit follows)
+
+WHY
+---
+Step 3B.1 proved the core workflow but used 9 real DeepSeek calls for 2
+drafts while integrating. That must not become normal background behavior.
+Hardening before images or recurring automation.
+
+STEP 3B.1 CALL AUDIT
+--------------------
+9 real DeepSeek Flash calls: 2 draft-producing pilot calls, 4 empty-response
+retry attempts, 3 bounded parse-debug probes. 0 OpenAI text, 0 image, 0
+provider writes, 0 duplicates.
+
+ROOT CAUSE OF EMPTY RESPONSES
+-----------------------------
+DeepSeek Flash can spend the entire output budget on REASONING and return no
+visible message. PROVIDER_RESPONSE_VALID YES (HTTP 200) · VISIBLE_OUTPUT_EMPTY
+YES · TOKEN_LIMIT_EXHAUSTED YES · REASONING_TOKENS 700/700 (700 budget),
+786 reasoning + 58 visible (1200 budget, captured debug) · OUTPUT_TOKENS
+includes reasoning · status=completed in captured responses; the adapter now
+logs status + incomplete_details on failures.
+
+FINAL RETRY POLICY
+------------------
+1 initial request + at most 1 bounded TRANSPORT retry (connection, retryable
+5xx). Permanent 4xx, reasoning-only/empty semantic responses, and validation
+failures NEVER retry. No loops, no runtime response-shape probes.
+
+NORMAL CALL COUNT
+-----------------
+1 work item => 1 provider request => normalized response => deterministic
+validation => persistence. No probes, no hidden second generation, no
+regeneration because validation dislikes the writing.
+
+TOKEN USAGE SEMANTICS
+---------------------
+DeepSeek output_tokens INCLUDES reasoning tokens; reasoning available in
+usage.output_tokens_details.reasoning_tokens; visible = output - reasoning.
+GreplioAiResult now normalizes reasoning_tokens; manager metadata stores
+input/output/reasoning tokens, latency, request id, provider, model, protocol
+(no secrets). Pilot posts 3493/3494 retroactively store combined output only.
+
+PROMPT COMPACTNESS
+------------------
+Manager path removes null/empty blocks and duplicated/empty location fields
+from the grounded context before sending; factual grounding preserved.
+Observed input tokens 989-1053 remain the baseline.
+
+PILOT POST 3493 DEEP AUDIT (La Umbreluțe, ro)
+---------------------------------------------
+serviciu / atmosferă / personal / prețuri / mâncare / timpul de așteptare:
+all DIRECTLY_SUPPORTED by candidate #558 review_topics evidence (aggregated
+themes; no fabricated quotes). GROUNDING PASS · UNSUPPORTED_CLAIMS NONE ·
+CUSTOMER_READY YES.
+
+PILOT POST 3494 DEEP AUDIT (RoofTop at Exchange Place, en)
+----------------------------------------------------------
+retractable glass roof / skyline views / American fare / cocktails / lounge
+bar / restaurant / Jersey City / open daily from 4 PM: DIRECTLY_SUPPORTED
+(snapshot description/categories/hours/location). "guests often mention":
+DERIVED_FROM_AGGREGATED_REVIEW_THEME (candidate evidence review_topics
+"Atmosphere is a positive review topic") — PASS, not an individual quote.
+GROUNDING PASS · GUESTS_OFTEN_MENTION_SUPPORT PASS · UNSUPPORTED_CLAIMS NONE
+· CUSTOMER_READY YES.
+
+REVIEW STATE SEMANTICS
+----------------------
+POST_STATUS = draft (existing reviewable editable draft; ready would wrongly
+imply image + publishability). MANAGER_REVIEW_STATE = ready_for_review. The
+Content Manager "ready for review" wording is one truthful semantic for a
+normal editable draft; no status change; manual flow untouched.
+
+PROVENANCE
+----------
+Posts 3493/3494: prepared_by=greplio_content_manager, manager_step, prompt
+version, decision_reason, candidate_type/id, language, prepared_at, protocol
++ row-level ai_provider/ai_model/prompt_version + source_snapshot. New drafts
+also store task, input/output/reasoning tokens, latency, request id. Trust
+Record (prepared/approved/edited/rejected/published) computable later; no UI.
+
+IDEMPOTENCY RECHECK
+-------------------
+Real posts: La Umbreluțe => skipped/already_prepared; RoofTop at Exchange
+Place => skipped/already_prepared. MANAGER_POSTS 2 (unchanged). NEW_AI_CALLS
+0 · NEW_POSTS 0 (proven by unchanged router log count).
+
+FAILURE BEHAVIOR
+----------------
+Distinguished: blocked/content_not_needed, blocked/no_safe_content_candidate,
+blocked/insufficient_grounding, skipped/already_prepared,
+failed/validation_*, failed/provider_*. Future scheduler must persist
+failed-item state to avoid re-hammering (documented; no migration now).
+
+SCALE TOKEN ESTIMATE
+--------------------
+AVERAGE_INPUT_TOKENS_PER_POST ~1021 · AVERAGE_TOTAL_OUTPUT_TOKENS ~1048
+(includes reasoning) · VISIBLE OUTPUT not separately recorded for pilot posts
+(captured going forward) · NORMAL_AI_CALLS_PER_POST 1 ·
+WORST_ALLOWED_TRANSPORT_ATTEMPTS 2. 100 locations x 4 posts/month = 400
+posts => ~400 calls, ~408k input tokens, ~419k total output tokens. Dollar
+cost not fabricated (no reliable pricing configured).
+
+WHAT CHANGED
+------------
+- GreplioAiResult.reasoningTokens; adapter extracts
+  usage.output_tokens_details.reasoning_tokens; logs provider_status +
+  incomplete_details on failures
+- Adapter deterministic parsing of actual DeepSeek Responses shapes; echoed
+  text config {format, verbosity} never treated as content / never cast to
+  string; retry policy documented (1 + 1 transport only)
+- google_post_copy task-specific output budget (config default 2000);
+  compact manager context; provenance now includes task + usage
+- Decision ordering tiebreaker (name) removes MySQL row-order nondeterminism
+- Test fixtures: distinct synced_at for latest-snapshot determinism
+
+WHAT DID NOT CHANGE
+-------------------
+Legacy GooglePostTextGenerator behavior (still OpenAI), Google Posts
+workflow, Step 3A/3A.1 decision semantics, Reviews, Profile Health, billing,
+post statuses (draft), no images, no scheduler, no provider writes.
+
+FILES
+-----
+- app/Services/Greplio/Ai/GreplioAiResult.php
+- app/Services/Greplio/Ai/Providers/AbstractOpenAiCompatibleTextProvider.php
+- app/Services/Greplio/GoogleContentManagerPreparationService.php
+- app/Services/Greplio/GoogleContentManagerDecisionService.php
+- config/services.php (+ .env.example budget placeholder)
+- tests/Feature/GreplioAiResponsesShapeTest.php (new, 12 tests)
+- tests/Feature/GoogleContentManagerStep3B2Test.php (new, 14 tests)
+- tests/Feature/GoogleContentManagerStep3B1Test.php (fixture)
+- tests/Feature/GoogleContentManagerStep3ATest.php / Step3A1Test.php (fixture
+  determinism)
+- docs/greplio-current-system.md (STEP 3B.2 section)
+- routes/web.php (step 3B.2 artifact route)
+- review.txt (this section)
+- storage/app/greplio/review/content-manager-step3b2-latest.txt (new artifact)
+
+TESTS
+-----
+Focused: GreplioAiResponsesShapeTest (12) + GoogleContentManagerStep3B2Test
+(14) — 26 tests / 85 assertions PASS (mocked DeepSeek only; no real credits).
+Gate: Google Posts / Content Manager 3A/3A.1/3B.1 / AI router / Dashboard
+managers / Suggestions / Profile Health — 371 tests / 1297 assertions PASS.
+Pint PASS · PHPStan clean.
+
+NO IMAGE / NO SCHEDULER / NO PROVIDER WRITES
+--------------------------------------------
+IMAGE_AI_CALLS: 0 · RECURRING_SCHEDULER_ADDED: NO · PROVIDER_WRITES: 0 ·
+AUTO_PUBLISH: NO · REAL_DEEPSEEK_CALLS_THIS_STEP: 0.
+
+EXACT DEV URL
+-------------
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/content-manager-step3b2-latest.txt
+served:  https://dev.greplio.com/review/content-manager-step3b2-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do NOT implement image generation or recurring scheduler until Step
+3B.2 is reviewed.
+================================================================

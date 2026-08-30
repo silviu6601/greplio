@@ -573,6 +573,113 @@ small token budget). No images, no scheduler, no provider writes.
 
 ---
 
+## STEP 3B.2 (implemented on this branch) — Copy Reliability / Cost / Review-State Hardening
+
+### NORMAL CALL COUNT
+
+One eligible work item normally results in exactly ONE provider call:
+`1 request → normalized response → deterministic validation → persistence`.
+No speculative probes, no format-discovery calls, no hidden second
+generation. If validation dislikes the writing, the item fails visibly — it
+is never automatically regenerated.
+
+### RETRY POLICY (FINAL)
+
+TRANSPORT RETRY (allowed, bounded): 1 initial request + at most 1 retry, only
+for genuinely transient failures (connection errors, retryable 5xx).
+Permanent 4xx, valid-but-empty semantic responses (reasoning-only output),
+and business/validation failures are NEVER retried. No loops, no runtime
+response-shape probing.
+
+### EMPTY RESPONSE ROOT CAUSE
+
+During Step 3B.1, DeepSeek Flash with a small output budget could consume the
+entire budget on reasoning and return NO visible message:
+
+- PROVIDER_RESPONSE_VALID: YES (HTTP 200)
+- VISIBLE_OUTPUT_EMPTY: YES
+- TOKEN_LIMIT_EXHAUSTED: YES (reasoning reached the cap)
+- REASONING_TOKENS_REPORTED: 700/700 at a 700-token budget; 786 reasoning +
+  58 visible at a 1200-token budget (captured debug responses)
+- OUTPUT_TOKENS_REPORTED: DeepSeek `output_tokens` INCLUDES reasoning tokens
+- FINISH/STATUS: responses returned `status=completed`; the adapter now logs
+  `status` + `incomplete_details` on failures for future diagnosis
+
+### DEEPSEEK RESPONSES PARSING
+
+The adapter deterministically supports the actual observed Responses shapes:
+`output[].content[].output_text` and `text` parts, top-level `output_text`,
+flat `text` arrays, and the echoed `text` config object `{format, verbosity}`
+which is never treated as content or cast to a string. Usage is normalized:
+`input_tokens`, `output_tokens`, and (where reported)
+`reasoning_tokens` (`usage.output_tokens_details.reasoning_tokens`); visible
+text tokens = output_tokens − reasoning_tokens. No runtime probes.
+
+### TASK-SPECIFIC GENERATION BUDGET
+
+`google_post_copy` has its own output budget:
+`services.greplio.ai_manager.tasks.google_post_copy.max_output_tokens`
+(default 2000 — the proven reliable bound for DeepSeek Flash; smaller budgets
+produced reasoning-only responses). This is task-specific and does not change
+other future manager tasks.
+
+### USAGE ACCOUNTING
+
+The manager task records input/output/reasoning tokens, latency, request id,
+provider, model, and protocol in the prepared post's manager metadata (no
+secrets). Retroactively, the two pilot posts store combined `output_tokens`
+only; DeepSeek's reasoning breakdown is now captured for future runs.
+
+### PROMPT COMPACTNESS
+
+The manager path compacts the grounded context before sending: null/empty
+blocks (customer idea, suggestion, review evidence, verified source, brand
+voice, business type, empty business profile, empty facts) and null location
+fields are removed; all factual grounding is preserved.
+
+### REVIEW-STATE SEMANTICS
+
+Manager-prepared posts persist with `publish_status = draft` (the existing
+product's reviewable, editable draft state; `ready` would wrongly imply an
+image and publishability). The Content Manager's "ready for review" wording
+is the MANAGER REVIEW STATE for a normal editable draft — one truthful
+semantic, no status change, no impact on the manual flow.
+
+### PROVENANCE
+
+Prepared posts identify: prepared_by (`greplio_content_manager`), manager
+step, prompt version, decision reason, candidate type/id, language, task,
+provider/model, protocol, timestamps, and usage — enough for future Trust
+Record (prepared/approved/edited/rejected/published) without a UI today.
+
+### FAILURE BEHAVIOR
+
+Return/result and logs distinguish: not eligible (`blocked/content_not_needed`,
+`blocked/no_safe_content_candidate`, `blocked/insufficient_grounding`),
+already prepared (`skipped/already_prepared`), validation blocked
+(`failed/validation_*`), and provider transient failure
+(`failed/provider_*`). A future scheduler must persist failed-item state to
+avoid re-hammering the same item — documented requirement, no migration now.
+
+### IDEMPOTENCY
+
+Re-verified on the real pilot posts: repeated preparation returns
+`skipped/already_prepared` with ZERO AI calls and ZERO new posts.
+
+### SCALE TOKEN ESTIMATE (observed usage only, no fabricated cost)
+
+- AVERAGE_INPUT_TOKENS_PER_POST: ~1021 (989 + 1053 / 2)
+- AVERAGE_TOTAL_OUTPUT_TOKENS: ~1048 (379 + 1716 / 2; includes reasoning)
+- VISIBLE OUTPUT: not separately recorded for the two pilot posts (DeepSeek
+  reports reasoning separately; the adapter now captures it)
+- NORMAL_AI_CALLS_PER_POST: 1
+- WORST_ALLOWED_TRANSPORT_ATTEMPTS: 2
+- 100 locations × 4 posts/month = 400 posts → ~400 normal AI calls, ~408k
+  input tokens, ~419k total output tokens (incl. reasoning). Dollar cost not
+  fabricated (no reliable pricing configured).
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager
