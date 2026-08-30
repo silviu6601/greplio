@@ -142,6 +142,76 @@ the existing Reviews & A.I. Suggested Replies table on the Reviews page.
 
 ---
 
+## STEP 2.1 (implemented on this branch) — Manager Signal Calibration
+
+Calibrated both managers (Dashboard Greplio Manager + Reviews Review Manager)
+so they surface HUMAN DECISIONS, not raw database backlog. No new manager was
+added; no page, table, sidebar, or workflow was redesigned.
+
+### Raw operational records vs customer-facing manager decisions
+
+The managers now distinguish four categories:
+
+1. **ROUTINE WORK** — Greplio monitors/analyzes/prepares this without
+   immediate human judgment (e.g., routine suggested replies). Surfaced in
+   WHAT GREPLIO HANDLED / WHAT GREPLIO PREPARED, never as a per-item executive
+   to-do.
+2. **HUMAN DECISION REQUIRED** — the customer genuinely must judge or decide
+   (sensitive unanswered review, policy/reportability decision, review where
+   Greplio cannot safely prepare a reply, blocked draft). This is the only
+   category that populates NEEDS YOU by default.
+3. **HISTORICAL / STALE BACKLOG** — useful in the detailed pages, not an
+   executive-manager alert (e.g., the 1,688-day-old unanswered review, old
+   alert rows whose review already has an owner response).
+4. **INFORMATIONAL** — useful context (review volume, routine counts, theme).
+
+### Deduplication
+
+- Alert-row counts are never called "reviews". Review-level counts are
+  distinct reviews (one review can carry several open risk alerts; a review
+  can also have a risk alert + reportability analysis + reply draft).
+- The shared `ManagerSignalResolver` defines `needs_human_attention_now`
+  deterministically: unanswered + open high/critical risk signal, latest
+  reportability analysis needing a human decision, unanswered escalated
+  draft, or blocked draft. The union is one review-level decision set.
+- Same underlying issue is not triple-counted as risk alert + critical
+  GreplioAlert + high-priority task; raw internal task/alert accumulation no
+  longer drives the Dashboard manager.
+
+### Time relevance
+
+- Age is context, not the sole rule. Current issues outrank historical
+  backlog; an old genuinely critical unresolved review can still surface.
+- Review Manager age buckets (0–7d, 8–30d, 31–90d, 91–365d, >365d) are
+  computed for audit; the manager uses recent (7d/30d) unanswered context
+  instead of the full historical queue.
+
+### Status calibration
+
+- ACTION REQUIRED means a genuinely significant current human decision
+  exists (the decision union is non-empty).
+- NEEDS ATTENTION means current manageable attention (recent unanswered
+  reviews, significant profile issues, prepared Google post approval).
+- Raw rows (open alert rows, critical alert rows, open task rows) no longer
+  force ACTION REQUIRED by themselves.
+
+### Truthful terminology
+
+- "alerts" for alert rows, "reviews" for distinct reviews, "prepared" for
+  drafts, "ready for your review" for approvals, "needs your decision" for
+  exceptional human judgment.
+
+### Reused services
+
+GoogleProfileHealthService (significant codes only; stale posting cadence is
+a growth opportunity), LocationAccessService, LocationSeoSuggestionQueueService,
+existing reportability/risk records; orchestration only in
+`App\Services\Greplio\ManagerSignalResolver` + the two existing manager
+services. No domain truth was changed, no alerts/tasks/reviews were mass
+closed or rewritten.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager

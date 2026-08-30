@@ -7,8 +7,6 @@ use App\Constants\GreplioAlertStatus;
 use App\Constants\ReputationTaskStatus;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
-use App\Constants\ReviewReportabilityStatus;
-use App\Constants\ReviewRiskAlertStatus;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\GreplioAlert;
 use App\Models\Location;
@@ -18,7 +16,6 @@ use App\Models\ReputationTask;
 use App\Models\Review;
 use App\Models\ReviewAnalysisResult;
 use App\Models\ReviewReplyDraft;
-use App\Models\ReviewReportabilityAnalysis;
 use App\Models\ReviewRequestAssetScanEvent;
 use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRiskAlert;
@@ -51,8 +48,9 @@ class GreplioManagerBriefService
 
     /**
      * Profile-health diagnostics that materially affect a Google profile
-     * (missing core fields, stale posting cadence, low completeness).
-     * Photo/logo/count signals are treated as growth opportunities, not as
+     * (missing core fields, low completeness). Stale posting cadence is a
+     * growth opportunity surfaced separately (NEXT OPPORTUNITY), and
+     * photo/logo/count signals are treated as growth opportunities, not as
      * a "location needs attention" state.
      */
     private const SIGNIFICANT_PROFILE_CODES = [
@@ -60,20 +58,14 @@ class GreplioManagerBriefService
         'missing-phone',
         'missing-hours',
         'missing-address',
-        'no_recent_google_post',
         'profile_completeness',
-    ];
-
-    private const REPORTABLE_STATUSES = [
-        ReviewReportabilityStatus::LIKELY_REPORTABLE,
-        ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
-        ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
     ];
 
     public function __construct(
         private readonly LocationAccessService $locationAccess,
         private readonly GoogleProfileHealthService $profileHealth,
         private readonly LocationSeoSuggestionQueueService $suggestionQueue,
+        private readonly ManagerSignalResolver $signals,
     ) {}
 
     /**
@@ -115,13 +107,14 @@ class GreplioManagerBriefService
             ->values();
         $significantIssuesByLocation = $significantIssues->groupBy('location_id');
 
-        $openRiskAlerts = $this->openRiskAlerts($tenant, $locationIds);
-        $criticalAlerts = $this->openCriticalAlerts($tenant, $locationIds);
+        $openRiskAlerts = $this->signals->openRiskAlertRows($tenant, $locationIds);
+        $decisionReviewIds = $this->signals->needsHumanDecisionReviewIds($tenant, $locationIds);
+        $decisionsByLocation = $this->signals->countByLocation($decisionReviewIds, $tenant, $locationIds);
         $unanswered = $this->unansweredReviews($tenant, $locationIds);
         $pendingDrafts = $this->pendingReplyDrafts($tenant, $locationIds);
         $readyPosts = $this->readyGooglePosts($tenant, $locationIds);
 
-        $metrics = $this->metrics($tenant, $user, $locationIds);
+        $metrics = $this->metrics($tenant, $user, $locationIds, $openRiskAlerts, $decisionReviewIds);
         $metrics['locations_total'] = $locations->count();
         $metrics['profile_health_issues'] = $healthIssues->count();
         $metrics['profile_health_locations'] = $issuesByLocation->count();
@@ -130,21 +123,16 @@ class GreplioManagerBriefService
         $healthyLocationIds = $this->healthyLocationIds(
             $locations,
             $snapshots,
-            $openRiskAlerts,
-            $criticalAlerts,
+            $decisionsByLocation,
             $significantIssuesByLocation,
         );
         $metrics['locations_healthy'] = count($healthyLocationIds);
         $metrics['locations_needing_attention'] = $locations->count() - count($healthyLocationIds);
 
-        $topRiskLocation = $this->locationWithMost($locations, $openRiskAlerts->filter(fn (array $alert): bool => in_array($alert['severity'], ['high', 'critical'], true)));
+        $topDecisionLocation = $this->locationWithMostIds($locations, $decisionReviewIds);
         $topUnansweredLocation = $this->locationWithMost($locations, $unanswered);
         $topSignificantIssueLocation = $this->locationWithMost($locations, $significantIssues);
         $stalePostLocation = $this->stalePostLocation($locations);
-        $topRiskHighCriticalCount = $openRiskAlerts
-            ->filter(fn (array $alert): bool => in_array($alert['severity'], ['high', 'critical'], true))
-            ->where('location_id', $topRiskLocation?->id)
-            ->count();
 
         $status = $this->overallStatus($metrics);
 
@@ -153,8 +141,8 @@ class GreplioManagerBriefService
             'summary_line' => $this->summaryLine($locations->count(), count($healthyLocationIds), $status),
             'found' => $this->foundItems(
                 $metrics,
-                $topRiskLocation,
-                $topRiskHighCriticalCount,
+                $topDecisionLocation,
+                $decisionsByLocation,
                 $stalePostLocation,
                 $topUnansweredLocation,
                 $topSignificantIssueLocation,
@@ -162,7 +150,7 @@ class GreplioManagerBriefService
             'handled' => $this->handledItems($metrics),
             'needs_you' => $this->needsYouItems(
                 $metrics,
-                $topRiskLocation,
+                $topDecisionLocation,
                 $topSignificantIssueLocation,
             ),
             'next_opportunity' => $this->nextOpportunity($metrics, $stalePostLocation, $topUnansweredLocation),
@@ -219,16 +207,19 @@ class GreplioManagerBriefService
      * @param  array<int, int>  $locationIds
      * @return array<string, int>
      */
-    private function metrics(Tenant $tenant, User $user, array $locationIds): array
+    /**
+     * @param  array<int, int>  $locationIds
+     * @param  Collection<int, array{id: int, review_id: int, location_id: int, severity: string}>  $openRiskAlerts
+     * @param  Collection<int, int>  $decisionReviewIds
+     * @return array<string, mixed>
+     */
+    private function metrics(Tenant $tenant, User $user, array $locationIds, Collection $openRiskAlerts, Collection $decisionReviewIds): array
     {
         $reviews = Review::query()
             ->where('tenant_id', $tenant->id)
             ->whereIn('location_id', $locationIds);
 
-        $openRiskAlerts = $this->openRiskAlerts($tenant, $locationIds);
-        $openRiskHighCritical = $openRiskAlerts
-            ->filter(fn (array $alert): bool => in_array($alert['severity'], ['high', 'critical'], true))
-            ->count();
+        $riskSeverityByReview = $this->signals->effectiveSeverityByReview($openRiskAlerts);
 
         return [
             'reviews_monitored_7d' => (clone $reviews)->where('created_at', '>=', now()->subDays(7))->count(),
@@ -239,17 +230,26 @@ class GreplioManagerBriefService
                 ->count('review_id'),
             'reviews_last_7d' => (clone $reviews)->where('created_at', '>=', now()->subDays(7))->count(),
             'reviews_need_action' => $this->reviewsNeedActionCount($tenant, $locationIds),
-            'risky_reviews_open' => $openRiskAlerts->count(),
-            'risky_reviews_open_high_critical' => $openRiskHighCritical,
+            'risky_alert_rows_open' => $openRiskAlerts->count(),
+            'risky_reviews_open' => $riskSeverityByReview->count(),
+            'risky_reviews_open_high_critical' => $riskSeverityByReview
+                ->filter(fn (string $severity): bool => in_array($severity, ['high', 'critical'], true))
+                ->count(),
+            'risky_reviews_needing_decision' => $this->signals->highCriticalUnansweredReviewIds($tenant, $locationIds)->count(),
+            'reviews_needing_human_decision' => $decisionReviewIds->count(),
             'risky_reviews_detected_30d' => ReviewRiskAlert::query()
                 ->where('tenant_id', $tenant->id)
                 ->whereIn('location_id', $locationIds)
                 ->where('created_at', '>=', now()->subDays(30))
-                ->count(),
-            'reportability_needs_review' => ReviewReportabilityAnalysis::query()
-                ->where('tenant_id', $tenant->id)
-                ->whereIn('location_id', $locationIds)
-                ->whereIn('status', self::REPORTABLE_STATUSES)
+                ->distinct('review_id')
+                ->count('review_id'),
+            'reportability_needs_review' => $this->signals->reportableReviewIds($tenant, $locationIds)->count(),
+            'reviews_unanswered_30d' => (clone $reviews)
+                ->where('is_answered', false)
+                ->where('has_owner_answer', false)
+                ->whereNull('owner_answer')
+                ->whereNull('owner_reply_text')
+                ->where('reviewed_at', '>=', now()->subDays(30))
                 ->count(),
             'replies_prepared_30d' => ReviewReplyDraft::query()
                 ->where('tenant_id', $tenant->id)
@@ -312,10 +312,14 @@ class GreplioManagerBriefService
             'reviews_analyzed' => 0,
             'reviews_last_7d' => 0,
             'reviews_need_action' => 0,
+            'risky_alert_rows_open' => 0,
             'risky_reviews_open' => 0,
             'risky_reviews_open_high_critical' => 0,
+            'risky_reviews_needing_decision' => 0,
+            'reviews_needing_human_decision' => 0,
             'risky_reviews_detected_30d' => 0,
             'reportability_needs_review' => 0,
+            'reviews_unanswered_30d' => 0,
             'replies_prepared_30d' => 0,
             'replies_ready_for_review' => 0,
             'google_posts_draft_ready' => 0,
@@ -400,23 +404,6 @@ class GreplioManagerBriefService
 
     /**
      * @param  array<int, int>  $locationIds
-     * @return Collection<int, array{location_id: int, severity: string}>
-     */
-    private function openRiskAlerts(Tenant $tenant, array $locationIds): Collection
-    {
-        return ReviewRiskAlert::query()
-            ->where('tenant_id', $tenant->id)
-            ->whereIn('location_id', $locationIds)
-            ->where('status', ReviewRiskAlertStatus::OPEN)
-            ->get(['id', 'location_id', 'severity'])
-            ->map(fn (ReviewRiskAlert $alert): array => [
-                'location_id' => (int) $alert->location_id,
-                'severity' => (string) $alert->severity,
-            ]);
-    }
-
-    /**
-     * @param  array<int, int>  $locationIds
      * @return Collection<int, array{location_id: int}>
      */
     private function openCriticalAlerts(Tenant $tenant, array $locationIds): Collection
@@ -496,24 +483,18 @@ class GreplioManagerBriefService
     /**
      * @param  Collection<int, Location>  $locations
      * @param  Collection<int, BusinessProfileSnapshot>  $snapshots
-     * @param  Collection<int, array{location_id: int, severity: string}>  $openRiskAlerts
-     * @param  Collection<int, array{location_id: int}>  $criticalAlerts
+     * @param  array<int, int>  $decisionsByLocation
      * @param  Collection<int, Collection<int, array{code: string}>>  $significantIssues
      * @return array<int, int>
      */
     private function healthyLocationIds(
         Collection $locations,
         Collection $snapshots,
-        Collection $openRiskAlerts,
-        Collection $criticalAlerts,
+        array $decisionsByLocation,
         Collection $significantIssues,
     ): array {
-        $openRiskByLocation = $openRiskAlerts
-            ->filter(fn (array $alert): bool => in_array($alert['severity'], ['high', 'critical'], true))
-            ->groupBy('location_id');
-
         return $locations
-            ->filter(function (Location $location) use ($snapshots, $openRiskByLocation, $criticalAlerts, $significantIssues): bool {
+            ->filter(function (Location $location) use ($snapshots, $decisionsByLocation, $significantIssues): bool {
                 $snapshot = $snapshots->get($location->id);
 
                 if ($snapshot === null) {
@@ -524,11 +505,7 @@ class GreplioManagerBriefService
                     return false;
                 }
 
-                if (($openRiskByLocation[$location->id] ?? collect())->isNotEmpty()) {
-                    return false;
-                }
-
-                if ($criticalAlerts->where('location_id', $location->id)->isNotEmpty()) {
+                if (($decisionsByLocation[$location->id] ?? 0) > 0) {
                     return false;
                 }
 
@@ -544,15 +521,13 @@ class GreplioManagerBriefService
      */
     private function overallStatus(array $metrics): string
     {
-        if ($metrics['risky_reviews_open_high_critical'] > 0 || $metrics['critical_alerts'] > 0) {
+        if (($metrics['reviews_needing_human_decision'] ?? 0) > 0) {
             return self::STATUS_ACTION_REQUIRED;
         }
 
-        if ($metrics['reviews_need_action'] > 0
-            || $metrics['reportability_needs_review'] > 0
-            || $metrics['replies_ready_for_review'] > 0
-            || $metrics['profile_health_significant_locations'] > 0
-            || $metrics['open_high_priority_tasks'] > 0) {
+        if (($metrics['profile_health_significant_locations'] ?? 0) > 0
+            || ($metrics['google_posts_draft_ready'] ?? 0) > 0
+            || ($metrics['reviews_unanswered_30d'] ?? 0) > 0) {
             return self::STATUS_NEEDS_ATTENTION;
         }
 
@@ -577,20 +552,20 @@ class GreplioManagerBriefService
      */
     private function foundItems(
         array $metrics,
-        ?Location $topRiskLocation,
-        int $topRiskHighCriticalCount,
+        ?Location $topDecisionLocation,
+        array $decisionsByLocation,
         ?Location $stalePostLocation,
         ?Location $topUnansweredLocation,
         ?Location $topSignificantIssueLocation,
     ): array {
         $items = [];
 
-        if ($topRiskHighCriticalCount > 0 && $topRiskLocation !== null) {
+        if ($topDecisionLocation !== null && ($metrics['reviews_needing_human_decision'] ?? 0) > 0) {
             $items[] = [
-                'key' => 'risky_reviews',
-                'text' => __(':name has :count risky reviews needing attention.', [
-                    'name' => $topRiskLocation->name,
-                    'count' => $topRiskHighCriticalCount,
+                'key' => 'reviews_decision',
+                'text' => __(':name has :count reviews needing your decision.', [
+                    'name' => $topDecisionLocation->name,
+                    'count' => $decisionsByLocation[$topDecisionLocation->id] ?? 0,
                 ]),
                 'tone' => 'danger',
             ];
@@ -612,10 +587,10 @@ class GreplioManagerBriefService
             ];
         }
 
-        if (count($items) < 3 && $topUnansweredLocation !== null && $metrics['reviews_need_action'] > 0) {
+        if (count($items) < 3 && $topUnansweredLocation !== null && ($metrics['reviews_unanswered_30d'] ?? 0) > 0) {
             $items[] = [
-                'key' => 'unanswered_reviews',
-                'text' => __(':name has reviews that still need replies.', ['name' => $topUnansweredLocation->name]),
+                'key' => 'recent_unanswered',
+                'text' => __(':name has recent reviews that still need replies.', ['name' => $topUnansweredLocation->name]),
                 'tone' => 'warning',
             ];
         }
@@ -686,46 +661,27 @@ class GreplioManagerBriefService
      * @param  array<string, int>  $metrics
      * @return array<int, array{key: string, title: string, count: int, detail: string, link: string, tone: string}>
      */
-    private function needsYouItems(array $metrics, ?Location $topRiskLocation, ?Location $topSignificantIssueLocation): array
+    private function needsYouItems(array $metrics, ?Location $topDecisionLocation, ?Location $topSignificantIssueLocation): array
     {
         $items = [];
 
-        if ($metrics['risky_reviews_open_high_critical'] > 0) {
+        if (($metrics['reviews_needing_human_decision'] ?? 0) > 0) {
             $items[] = [
-                'key' => 'risky_reviews',
-                'title' => __('Risky reviews need your attention'),
-                'count' => $metrics['risky_reviews_open_high_critical'],
-                'detail' => $topRiskLocation !== null
-                    ? __('Most affected: :name', ['name' => $topRiskLocation->name])
+                'key' => 'reviews_decision',
+                'title' => trans_choice('{1} :count review needs your decision|[2,*] :count reviews need your decision',
+                    $metrics['reviews_needing_human_decision'],
+                    ['count' => $metrics['reviews_needing_human_decision']],
+                ),
+                'count' => $metrics['reviews_needing_human_decision'],
+                'detail' => $topDecisionLocation !== null
+                    ? __('Sensitive reviews and policy checks; most at :name', ['name' => $topDecisionLocation->name])
                     : '',
-                'link' => 'risk_alerts',
+                'link' => 'reviews',
                 'tone' => 'danger',
             ];
         }
 
-        if ($metrics['reportability_needs_review'] > 0) {
-            $items[] = [
-                'key' => 'reportability',
-                'title' => __('Reviews may need a Google policy review'),
-                'count' => $metrics['reportability_needs_review'],
-                'detail' => __('Greplio found potential policy issues.'),
-                'link' => 'reportable',
-                'tone' => 'warning',
-            ];
-        }
-
-        if ($metrics['replies_ready_for_review'] > 0) {
-            $items[] = [
-                'key' => 'replies_ready',
-                'title' => __('Replies are ready for your review'),
-                'count' => $metrics['replies_ready_for_review'],
-                'detail' => __('Prepared replies that have not been published yet.'),
-                'link' => 'reviews',
-                'tone' => 'warning',
-            ];
-        }
-
-        if ($metrics['google_posts_draft_ready'] > 0) {
+        if (($metrics['google_posts_draft_ready'] ?? 0) > 0) {
             $items[] = [
                 'key' => 'posts_ready',
                 'title' => __('Google posts ready to review'),
@@ -736,7 +692,7 @@ class GreplioManagerBriefService
             ];
         }
 
-        if ($metrics['profile_health_significant_locations'] > 0) {
+        if (($metrics['profile_health_significant_locations'] ?? 0) > 0) {
             $items[] = [
                 'key' => 'profile_health',
                 'title' => __('Google profile needs attention'),
@@ -745,17 +701,6 @@ class GreplioManagerBriefService
                     ? __('Most affected: :name', ['name' => $topSignificantIssueLocation->name])
                     : '',
                 'link' => 'profile_health',
-                'tone' => 'warning',
-            ];
-        }
-
-        if (count($items) < self::MAX_NEEDS_YOU_ITEMS && $metrics['open_high_priority_tasks'] > 0) {
-            $items[] = [
-                'key' => 'staff_tasks',
-                'title' => __('High-priority staff tasks are open'),
-                'count' => $metrics['open_high_priority_tasks'],
-                'detail' => __('Operational follow-ups assigned to your team.'),
-                'link' => 'staff_tasks',
                 'tone' => 'warning',
             ];
         }
@@ -812,6 +757,36 @@ class GreplioManagerBriefService
         }
 
         $counts = $rows->groupBy('location_id')->map->count();
+        $topId = (int) $counts->sortDesc()->keys()->first();
+
+        return $locations->firstWhere('id', $topId);
+    }
+
+    /**
+     * Location holding the most distinct reviews from a set of review ids.
+     *
+     * @param  Collection<int, Location>  $locations
+     * @param  Collection<int, int>  $reviewIds
+     */
+    private function locationWithMostIds(Collection $locations, Collection $reviewIds): ?Location
+    {
+        if ($reviewIds->isEmpty() || $locations->isEmpty()) {
+            return null;
+        }
+
+        $counts = Review::query()
+            ->where('tenant_id', $locations->first()->tenant_id)
+            ->whereIn('location_id', $locations->pluck('id'))
+            ->whereIn('id', $reviewIds)
+            ->selectRaw('location_id, count(*) as total')
+            ->groupBy('location_id')
+            ->pluck('total', 'location_id')
+            ->map(fn (mixed $count): int => (int) $count);
+
+        if ($counts->isEmpty()) {
+            return null;
+        }
+
         $topId = (int) $counts->sortDesc()->keys()->first();
 
         return $locations->firstWhere('id', $topId);

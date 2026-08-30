@@ -39,6 +39,11 @@ class ReviewManagerStep2Test extends FeatureTest
         $this->actingAsDashboardUser($user, $tenant);
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
         $review = Review::factory()->create(['location_id' => $location->id]);
+        ReviewRiskAlert::factory()->create([
+            'review_id' => $review->id,
+            'severity' => 'critical',
+            'status' => ReviewRiskAlertStatus::OPEN,
+        ]);
         ReviewReplyDraft::factory()->create(['review_id' => $review->id]);
 
         $this->get(ReviewResource::getUrl('index', [], true, 'dashboard', tenant: $tenant))

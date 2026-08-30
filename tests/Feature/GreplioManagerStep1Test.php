@@ -148,7 +148,7 @@ class GreplioManagerStep1Test extends FeatureTest
 
         $needsYou = $this->briefingFor($tenant, $user)['needs_you'];
 
-        $this->assertSame('risky_reviews', $needsYou[0]['key']);
+        $this->assertSame('reviews_decision', $needsYou[0]['key']);
         $this->assertSame('danger', $needsYou[0]['tone']);
     }
 
@@ -264,19 +264,22 @@ class GreplioManagerStep1Test extends FeatureTest
         $this->assertSame(1, $brief['metrics']['locations_healthy']);
     }
 
-    public function test_needs_attention_state_when_replies_are_ready(): void
+    public function test_routine_prepared_replies_do_not_flood_dashboard_needs_you(): void
     {
         $tenant = $this->createTenant();
         $location = Location::factory()->create(['tenant_id' => $tenant->id]);
         $user = $this->adminFor($tenant);
-        $review = Review::factory()->create(['location_id' => $location->id]);
+        $review = Review::factory()->create([
+            'location_id' => $location->id,
+            'reviewed_at' => now()->subDays(2),
+        ]);
         ReviewReplyDraft::factory()->create(['review_id' => $review->id]);
 
         $brief = $this->briefingFor($tenant, $user);
 
-        $this->assertSame(GreplioManagerBriefService::STATUS_NEEDS_ATTENTION, $brief['status']);
-        $this->assertSame('replies_ready', $brief['needs_you'][0]['key']);
-        $this->assertStringContainsString('ready for your review', $brief['needs_you'][0]['title']);
+        $this->assertNotSame(GreplioManagerBriefService::STATUS_ACTION_REQUIRED, $brief['status']);
+        $this->assertNotContains('replies_ready', array_column($brief['needs_you'], 'key'));
+        $this->assertNotContains('reviews_decision', array_column($brief['needs_you'], 'key'));
     }
 
     public function test_handled_terminology_reflects_actual_state(): void

@@ -6365,3 +6365,205 @@ the existing full-width Reviews table immediately useful underneath. Do NOT
 implement the Google Content Manager until this Review Manager pattern is
 approved visually.
 ================================================================
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 2.1 — MANAGER SIGNAL CALIBRATION
+================================================================
+
+TASK
+----
+Calibrate the existing Dashboard Greplio Manager and Reviews Review Manager
+so they surface HUMAN DECISIONS, not raw database backlog. No new manager,
+no Dashboard/Reviews redesign, no domain-truth changes. Deterministic only.
+
+HEAD_BEFORE
+-----------
+c584eb0118500f419ae855b032fc994c34e7798d
+
+HEAD_AFTER
+----------
+<pending refresh commit> (implementation + docs/handoff)
+
+BRANCH
+------
+greplio/original-product-evolution
+
+BACKUP_BRANCH (untouched)
+-------------------------
+greplio/backup-pre-specialized-ai-managers-2026-08-27
+
+WHY
+---
+The rendered managers said "101 risky reviews need your attention" and "94
+replies are ready for your review" for a workspace with ~219 synced reviews.
+Those numbers were internal alert/draft backlog, not executive decisions.
+The manager experience must reduce workload: WHAT MATTERS NOW, not every
+historical or routine record.
+
+RAW DEV AUDIT (tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8, 2026-08-30)
+----------------------------------------------------------------------
+RAW_OPEN_RISK_ALERT_ROWS: 178 (all status=open; critical 27, high 74,
+  medium 71, low 6; age 0-7d 14, 8-30d 47, 31-90d 117)
+DISTINCT_RISK_REVIEWS: 73 (2.4 alert rows per review)
+DISTINCT_EFFECTIVE_HIGH_CRITICAL_REVIEWS: 54 (triage-repaired severity;
+  rating-only/monitor rows corrected)
+RISK_REVIEWS_7D: 4 distinct (11 rows)
+RISK_REVIEWS_30D: 24 distinct (61 rows)
+OPEN_ALERT_REVIEWS_ALREADY_ANSWERED: 54 of 73 (42 of 54 effective
+  high/critical)
+REPORTABILITY_DECISIONS_NOW: 4 distinct reviews (all needs_human_review;
+  1 answered, 3 overlap with risk reviews)
+PENDING_DRAFTS: 193 rows / 193 distinct reviews (128 pending_review +
+  65 needs_approval; 191 not_ready + 2 published; all requires_approval;
+  only 4 requires_human_escalation, 3 of which are on answered reviews)
+UNANSWERED_REVIEWS: 94 total — 0-7d 9, 8-30d 19, 31-90d 49, 91-365d 8,
+  >365d 9 (incl. the 1,688-day-old review)
+CRITICAL_GREPLIO_ALERT_ROWS: 100 (100% risky_review_detected — duplicates
+  the ReviewRiskAlert signal)
+OPEN_HIGH_PRIORITY_TASK_ROWS: 48 (100% "Review and approve high-risk reply
+  draft" — duplicates the same signal)
+SIGNIFICANT_PROFILE_ISSUES_NOW: 2 locations (La Umbreluțe missing
+  website/phone/hours; Rooftop Bars NYC missing phone). The rest
+  (logo/photos/no-posts/cadence) are growth signals, not unhealthy state.
+DISTINCT_CURRENT_CUSTOMER_ISSUES: 13 reviews needing a human decision now
+  (12 unanswered high/critical + 4 reportable, 3 overlap; escalated-only 0)
+
+ROOT CAUSES
+-----------
+1. Alert rows called "reviews": 101 high/critical rows were rendered as 101
+   "risky reviews" when only 58 distinct reviews exist (54 effective).
+2. Triple representation of one issue: a risky review creates a
+   ReviewRiskAlert row + a critical GreplioAlert row (100 rows) + a
+   high-priority task (48 rows). The Dashboard counted all three.
+3. Answered reviews still treated as open decisions: 42 of 54 effective
+   high/critical reviews already have an owner response.
+4. Routine reply queue flooded NEEDS YOU (94 prepared replies).
+5. Historical backlog outranked current issues (oldest-unanswered item,
+   1,688 days) and raw backlog forced ACTION REQUIRED.
+6. Over-sensitive stored severity: rating-only / monitor-only rows stored
+   as high/critical; triage metadata repairs them on read.
+
+WHAT CHANGED
+------------
+- New App\Services\Greplio\ManagerSignalResolver: the single deterministic
+  definition of needs_human_attention_now (unanswered + high/critical risk,
+  reportability human decision, unanswered escalated draft, blocked draft;
+  distinct reviews, never alert rows; triage-repaired severity).
+- Dashboard manager: NEEDS YOU now shows the deduplicated review-decision
+  union + prepared Google post approval + significant profile attention.
+  Routine replies, open task rows, and critical alert rows no longer appear
+  as to-do items. Handled shows routine work (reviews monitored, replies
+  prepared, risky reviews identified as distinct reviews, content ideas,
+  confirmed posts, requests sent).
+- Review manager: routine prepared replies moved to WHAT GREPLIO PREPARED;
+  NEEDS YOU contains only sensitive reviews, policy decisions, and
+  escalated-reply reviews (deduplicated). Historical/oldest-unanswered item
+  removed from needs-you; recent (7d/30d) unanswered used as context.
+- Status: ACTION REQUIRED only when the decision union is non-empty;
+  NEEDS ATTENTION for current manageable attention; raw rows alone no
+  longer force action.
+- Profile health: significant codes exclude no_recent_google_post (that is
+  the NEXT OPPORTUNITY growth signal); 2 significant locations in DEV.
+- Risky-reviews-detected 30d is distinct reviews (24), not alert rows (61).
+- Wording truthfulness: alert rows are "alerts", distinct reviews are
+  "reviews", prepared drafts are "prepared", approval items are "ready for
+  your review", exceptional items "need your decision".
+
+WHAT DID NOT CHANGE
+-------------------
+- No new manager, no Dashboard layout change, no Reviews table/columns/
+  filters/slide-over change, no sidebar change.
+- Risk classifier, reportability results, provider mappings, review scores,
+  alerts, tasks: NOT rewritten, mass-closed, or deleted (audit only).
+- No migrations, no .env changes, no billing/pricing changes.
+
+BEFORE/AFTER DASHBOARD BRIEF (DEV)
+----------------------------------
+BEFORE:
+- STATUS: Action required (driven by 101 high/critical alert rows + 100
+  critical alert rows)
+- WHAT I FOUND: RoofTop at Exchange Place has 77 risky reviews needing
+  attention; no recent Google post; La Umbreluțe needs profile attention
+- WHAT GREPLIO HANDLED: 17 reviews monitored; 47 replies prepared;
+  61 risky reviews detected (rows); 25 content ideas; 1 post published;
+  1 request sent
+- NEEDS YOU: 101 risky reviews (Risk Alerts); 5 policy reviews;
+  94 replies ready (Reviews); 1 post; 3 profiles
+
+AFTER:
+- STATUS: Action required (genuine decision union = 13 reviews)
+- WHAT I FOUND: Berăria Veche has 4 reviews needing your decision;
+  RoofTop at Exchange Place has no recent Google post;
+  La Umbreluțe needs Google profile attention
+- WHAT GREPLIO HANDLED: 17 reviews monitored; 47 replies prepared;
+  24 risky reviews identified (distinct); 25 content ideas; 1 post
+  published (confirmed); 1 request sent
+- NEEDS YOU: 13 reviews need your decision (Reviews); 1 Google post ready
+  to review (Google Posts); Google profile needs attention at 2 locations
+  (Profile Health)
+
+BEFORE/AFTER REVIEW MANAGER BRIEF (DEV)
+---------------------------------------
+BEFORE:
+- NEEDS YOU: RoofTop 57 risky reviews; 4 policy; 92 replies ready; 53
+  unanswered at Berăria Veche; oldest unanswered 1,688 days
+
+AFTER:
+- WHAT I FOUND: Berăria Veche has 4 risky reviews needing your decision;
+  4 reviews may violate Google policy; Berăria Veche has 8 reviews from
+  this week still needing replies; recurring wait-time theme (26 this month)
+- WHAT GREPLIO PREPARED: 110 reviews analyzed; 47 suggested replies
+  prepared; 24 risky reviews identified; 24 reviews checked for policy
+- NEEDS YOU: 12 risky reviews need your decision (Risk Alerts);
+  4 reviews may need a Google policy review (Reportable Reviews)
+- WHAT HAPPENS NEXT: unchanged (monitoring, auto-drafts, escalation)
+
+FILES
+-----
+- app/Services/Greplio/ManagerSignalResolver.php (new)
+- app/Services/Greplio/GreplioManagerBriefService.php (calibrated inputs)
+- app/Services/Greplio/ReviewManagerBriefService.php (calibrated inputs)
+- tests/Feature/ManagerSignalCalibrationStep21Test.php (new, 12 tests)
+- tests/Feature/GreplioManagerStep1Test.php (updated semantics)
+- tests/Feature/ReviewManagerStep2Test.php (updated semantics)
+- routes/web.php (step 2.1 artifact route)
+- docs/greplio-current-system.md (Step 2.1 section)
+- review.txt (this file)
+- storage/app/greplio/review/manager-signal-calibration-step2-1-latest.txt (new)
+
+TESTS
+-----
+Focused: GreplioManagerStep1Test + ReviewManagerStep2Test +
+ManagerSignalCalibrationStep21Test — 49 tests / 208 assertions PASS
+(distinct review vs alert-row count; duplicate alert rows do not multiply
+review count; routine replies do not flood Dashboard NEEDS YOU; sensitive
+review appears; reportability decision appears; historical unanswered does
+not outrank current critical; old critical unresolved still surfaces;
+user-location scoping; tenant scoping; no duplicate underlying issue across
+sections; terminology matches entity counted; status Action required only
+for genuine decisions; no OpenAI/provider calls on render; Dashboard and
+Reviews page preserved).
+Gate: Dashboard + Review gate — 214 tests / 870 assertions PASS
+(ReviewReportabilityResourceTest has 9 pre-existing failures, verified
+identical on the base commit, not chased per AGENTS.md).
+
+NO PROVIDER WRITES
+------------------
+NONE. No Google post/reply publication, no review request sends, no profile
+changes, no emails/SMS. Tests assert Http::assertNothingSent on render.
+
+EXACT DEV URLS
+--------------
+Dashboard: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Reviews:    https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews
+
+OPENAI_ON_RENDER: NO
+PROVIDER_CALLS_ON_RENDER: NO
+
+NEXT
+----
+Stop and visually inspect the Dashboard Manager and Review Manager after
+calibration. Do NOT start the Google Content Manager until this
+signal-calibration pattern is approved visually.
+================================================================

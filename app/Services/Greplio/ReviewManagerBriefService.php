@@ -4,8 +4,6 @@ namespace App\Services\Greplio;
 
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\ReviewReplyPublishStatus;
-use App\Constants\ReviewReportabilityStatus;
-use App\Constants\ReviewRiskAlertStatus;
 use App\Models\Location;
 use App\Models\Review;
 use App\Models\ReviewAnalysisResult;
@@ -41,16 +39,6 @@ class ReviewManagerBriefService
     public const STATUS_ONBOARDING = 'onboarding';
 
     /**
-     * Reportability states that require a human decision before any
-     * external action could be considered.
-     */
-    private const REPORTABLE_STATUSES = [
-        ReviewReportabilityStatus::LIKELY_REPORTABLE,
-        ReviewReportabilityStatus::POSSIBLY_REPORTABLE,
-        ReviewReportabilityStatus::NEEDS_HUMAN_REVIEW,
-    ];
-
-    /**
      * Complaint categories that are not real customer themes.
      */
     private const NON_THEME_CATEGORIES = ['general', 'low_rating'];
@@ -78,6 +66,7 @@ class ReviewManagerBriefService
     public function __construct(
         private readonly LocationAccessService $locationAccess,
         private readonly AiReplySettingsResolver $aiReplySettingsResolver,
+        private readonly ManagerSignalResolver $signals,
     ) {}
 
     /**
@@ -115,6 +104,7 @@ class ReviewManagerBriefService
         $theme = $this->recurringTheme($tenant, $locationIds);
         $status = $this->overallStatus($metrics);
         $autoDraftEnabled = $this->aiReplySettingsResolver->resolve($tenant)->enabled;
+        $decisionIds = $this->signals->needsHumanDecisionReviewIds($tenant, $locationIds);
 
         return [
             'status' => $status,
@@ -183,10 +173,18 @@ class ReviewManagerBriefService
             ->whereNull('owner_answer')
             ->whereNull('owner_reply_text');
 
-        $openRiskAlerts = $this->openRiskAlerts($tenant, $locationIds);
-        $openRiskReviewIds = $openRiskAlerts->pluck('review_id')->unique();
-        $openRiskHighCritical = $openRiskAlerts
-            ->filter(fn (array $alert): bool => in_array($alert['severity'], ['high', 'critical'], true));
+        $openRiskAlerts = $this->signals->openRiskAlertRows($tenant, $locationIds);
+        $riskSeverityByReview = $this->signals->effectiveSeverityByReview($openRiskAlerts);
+        $openRiskReviewIds = $riskSeverityByReview->keys();
+        $decisionReviewIds = $this->signals->needsHumanDecisionReviewIds($tenant, $locationIds);
+        $highCriticalUnansweredIds = $this->signals->highCriticalUnansweredReviewIds($tenant, $locationIds);
+        $reportableIds = $this->signals->reportableReviewIds($tenant, $locationIds);
+        $escalatedIds = $this->signals->escalatedDraftReviewIds($tenant, $locationIds)
+            ->diff($highCriticalUnansweredIds)
+            ->diff($reportableIds)
+            ->values();
+        $highCriticalUnansweredByLocation = $this->signals->countByLocation($highCriticalUnansweredIds, $tenant, $locationIds);
+        $topDecisionLocationId = $this->locationWithMostNeedsAttention($tenant, $locationIds, $unanswered, $decisionReviewIds);
 
         $oldestUnanswered = (clone $unanswered)
             ->orderBy('reviewed_at', 'asc')
@@ -225,6 +223,7 @@ class ReviewManagerBriefService
                 ->count(),
             'replies_ready_for_review' => $this->pendingReplyDrafts($tenant, $locationIds)->count(),
             'reviews_need_action' => $this->reviewsNeedActionCount($tenant, $locationIds),
+            'risky_alert_rows_open' => $openRiskAlerts->count(),
             'open_risk_reviews' => $openRiskReviewIds->count(),
             'open_risk_critical' => $openRiskAlerts
                 ->filter(fn (array $alert): bool => $alert['severity'] === 'critical')
@@ -236,18 +235,19 @@ class ReviewManagerBriefService
                 ->pluck('review_id')
                 ->unique()
                 ->count(),
-            'open_risk_high_critical' => $openRiskHighCritical->pluck('review_id')->unique()->count(),
+            'open_risk_high_critical' => $riskSeverityByReview
+                ->filter(fn (string $severity): bool => in_array($severity, ['high', 'critical'], true))
+                ->count(),
+            'risky_reviews_needing_decision' => $highCriticalUnansweredIds->count(),
+            'reviews_needing_human_decision' => $decisionReviewIds->count(),
+            'escalated_reviews_needing_decision' => $escalatedIds->count(),
             'risky_reviews_detected_30d' => ReviewRiskAlert::query()
                 ->where('tenant_id', $tenant->id)
                 ->whereIn('location_id', $locationIds)
                 ->where('created_at', '>=', now()->subDays(30))
                 ->distinct('review_id')
                 ->count('review_id'),
-            'reportability_needs_human' => Review::query()
-                ->where('tenant_id', $tenant->id)
-                ->whereIn('location_id', $locationIds)
-                ->whereHas('latestReportabilityAnalysis', fn (Builder $query): Builder => $query->whereIn('status', self::REPORTABLE_STATUSES))
-                ->count(),
+            'reportability_needs_human' => $reportableIds->count(),
             'reportability_checked_30d' => ReviewReportabilityAnalysis::query()
                 ->where('tenant_id', $tenant->id)
                 ->whereIn('location_id', $locationIds)
@@ -273,10 +273,21 @@ class ReviewManagerBriefService
             'oldest_unanswered_location_id' => $oldestUnanswered?->location_id,
             'unanswered_location_id' => $this->unansweredLocationId($tenant, $locationIds, $unanswered),
             'unanswered_location_count' => 0,
-            'location_with_most_needs_attention' => $this->locationWithMostNeedsAttention($tenant, $locationIds, $unanswered, $openRiskAlerts),
+            'unanswered_7d_location_id' => $this->recentUnansweredLocationId($tenant, $locationIds, $unanswered, 7),
+            'unanswered_7d_location_count' => 0,
+            'unanswered_age_0_7d' => (clone $unanswered)->where('reviewed_at', '>=', now()->subDays(7))->count(),
+            'unanswered_age_8_30d' => (clone $unanswered)->where('reviewed_at', '>=', now()->subDays(30))->where('reviewed_at', '<', now()->subDays(7))->count(),
+            'unanswered_age_31_90d' => (clone $unanswered)->where('reviewed_at', '>=', now()->subDays(90))->where('reviewed_at', '<', now()->subDays(30))->count(),
+            'unanswered_age_91_365d' => (clone $unanswered)->where('reviewed_at', '>=', now()->subDays(365))->where('reviewed_at', '<', now()->subDays(90))->count(),
+            'unanswered_age_over_365d' => (clone $unanswered)->where('reviewed_at', '<', now()->subDays(365))->count(),
+            'risky_decision_top_count' => $topDecisionLocationId !== null
+                ? ($highCriticalUnansweredByLocation[$topDecisionLocationId] ?? 0)
+                : 0,
+            'location_with_most_needs_attention' => $topDecisionLocationId,
         ];
 
         $metrics['unanswered_location_count'] = $this->locationCount($tenant, $locationIds, (int) ($metrics['unanswered_location_id'] ?? 0), $unanswered);
+        $metrics['unanswered_7d_location_count'] = $this->locationCount($tenant, $locationIds, (int) ($metrics['unanswered_7d_location_id'] ?? 0), $unanswered, 7);
 
         return $metrics;
     }
@@ -301,10 +312,14 @@ class ReviewManagerBriefService
             'eligible_without_draft' => 0,
             'replies_ready_for_review' => 0,
             'reviews_need_action' => 0,
+            'risky_alert_rows_open' => 0,
             'open_risk_reviews' => 0,
             'open_risk_critical' => 0,
             'open_risk_high' => 0,
             'open_risk_high_critical' => 0,
+            'risky_reviews_needing_decision' => 0,
+            'reviews_needing_human_decision' => 0,
+            'escalated_reviews_needing_decision' => 0,
             'risky_reviews_detected_30d' => 0,
             'reportability_needs_human' => 0,
             'reportability_checked_30d' => 0,
@@ -314,6 +329,13 @@ class ReviewManagerBriefService
             'oldest_unanswered_location_id' => null,
             'unanswered_location_id' => null,
             'unanswered_location_count' => 0,
+            'unanswered_7d_location_id' => null,
+            'unanswered_7d_location_count' => 0,
+            'unanswered_age_0_7d' => 0,
+            'unanswered_age_8_30d' => 0,
+            'unanswered_age_31_90d' => 0,
+            'unanswered_age_91_365d' => 0,
+            'unanswered_age_over_365d' => 0,
             'location_with_most_needs_attention' => null,
         ];
     }
@@ -323,11 +345,11 @@ class ReviewManagerBriefService
      */
     private function overallStatus(array $metrics): string
     {
-        if ($metrics['open_risk_high_critical'] > 0 || $metrics['reportability_needs_human'] > 0) {
+        if (($metrics['reviews_needing_human_decision'] ?? 0) > 0) {
             return self::STATUS_ACTION_REQUIRED;
         }
 
-        if ($metrics['unanswered_total'] > 0 || $metrics['replies_ready_for_review'] > 0) {
+        if (($metrics['unanswered_last_30d'] ?? 0) > 0 || ($metrics['replies_ready_for_review'] ?? 0) > 0) {
             return self::STATUS_NEEDS_ATTENTION;
         }
 
@@ -346,26 +368,22 @@ class ReviewManagerBriefService
 
         $topRiskLocation = $this->locationById($locations, $metrics['location_with_most_needs_attention']);
 
-        if ($metrics['open_risk_high_critical'] > 0) {
+        if (($metrics['risky_reviews_needing_decision'] ?? 0) > 0) {
             return $topRiskLocation !== null
                 ? __(':name has risky reviews that need your decision.', ['name' => $topRiskLocation->name])
                 : __('Risky reviews need your decision.');
         }
 
-        if ($metrics['reportability_needs_human'] > 0) {
+        if (($metrics['reportability_needs_human'] ?? 0) > 0) {
             return __('Some reviews may violate Google policy and need your decision.');
         }
 
-        if ($metrics['replies_ready_for_review'] > 0) {
-            return __('Suggested replies are ready for your review.');
-        }
-
-        if ($metrics['unanswered_total'] > 0) {
-            $unansweredLocation = $this->locationById($locations, $metrics['unanswered_location_id']);
+        if (($metrics['unanswered_last_30d'] ?? 0) > 0) {
+            $unansweredLocation = $this->locationById($locations, $metrics['unanswered_7d_location_id']);
 
             return $unansweredLocation !== null
-                ? __(':name has reviews still waiting for replies.', ['name' => $unansweredLocation->name])
-                : __('Reviews are still waiting for replies.');
+                ? __(':name has recent reviews still waiting for replies.', ['name' => $unansweredLocation->name])
+                : __('Recent reviews are still waiting for replies.');
         }
 
         return __('Your reputation looks healthy overall.');
@@ -383,20 +401,20 @@ class ReviewManagerBriefService
 
         $topRiskLocation = $this->locationById($locations, $metrics['location_with_most_needs_attention']);
 
-        if ($metrics['open_risk_high_critical'] > 0) {
+        if (($metrics['risky_reviews_needing_decision'] ?? 0) > 0) {
             $items[] = [
                 'key' => 'risky_reviews',
-                'text' => $topRiskLocation !== null
-                    ? __(':name has :count risky reviews needing attention.', [
+                'text' => $topRiskLocation !== null && ($metrics['risky_decision_top_count'] ?? 0) > 0
+                    ? __(':name has :count risky reviews needing your decision.', [
                         'name' => $topRiskLocation->name,
-                        'count' => $metrics['open_risk_high_critical'],
+                        'count' => $metrics['risky_decision_top_count'],
                     ])
-                    : __(':count risky reviews need attention.', ['count' => $metrics['open_risk_high_critical']]),
+                    : __(':count risky reviews need your decision.', ['count' => $metrics['risky_reviews_needing_decision']]),
                 'tone' => 'danger',
             ];
         }
 
-        if ($metrics['reportability_needs_human'] > 0 && count($items) < self::MAX_FINDINGS) {
+        if (($metrics['reportability_needs_human'] ?? 0) > 0 && count($items) < self::MAX_FINDINGS) {
             $items[] = [
                 'key' => 'reportability',
                 'text' => __(':count reviews may violate Google policy and need your decision.', [
@@ -406,22 +424,22 @@ class ReviewManagerBriefService
             ];
         }
 
-        if ($metrics['unanswered_total'] > 0 && count($items) < self::MAX_FINDINGS) {
-            $unansweredLocation = $this->locationById($locations, $metrics['unanswered_location_id']);
+        if (($metrics['unanswered_7d_location_count'] ?? 0) > 0 && count($items) < self::MAX_FINDINGS) {
+            $unansweredLocation = $this->locationById($locations, $metrics['unanswered_7d_location_id']);
 
-            if ($unansweredLocation !== null && $metrics['unanswered_location_count'] >= 3) {
+            if ($unansweredLocation !== null && ($metrics['unanswered_7d_location_count'] ?? 0) >= 3) {
                 $items[] = [
-                    'key' => 'unanswered_reviews',
-                    'text' => __(':name has :count reviews still waiting for replies.', [
+                    'key' => 'recent_unanswered',
+                    'text' => __(':name has :count reviews from this week still needing replies.', [
                         'name' => $unansweredLocation->name,
-                        'count' => $metrics['unanswered_location_count'],
+                        'count' => $metrics['unanswered_7d_location_count'],
                     ]),
                     'tone' => 'warning',
                 ];
             } elseif (count($items) < self::MAX_FINDINGS) {
                 $items[] = [
-                    'key' => 'unanswered_reviews',
-                    'text' => __(':count reviews still need replies.', ['count' => $metrics['unanswered_total']]),
+                    'key' => 'recent_unanswered',
+                    'text' => __(':count reviews from this week still need replies.', ['count' => $metrics['unanswered_7d_location_count']]),
                     'tone' => 'warning',
                 ];
             }
@@ -498,31 +516,30 @@ class ReviewManagerBriefService
     {
         $items = [];
         $topRiskLocation = $this->locationById($locations, $metrics['location_with_most_needs_attention']);
-        $unansweredLocation = $this->locationById($locations, $metrics['unanswered_location_id']);
-        $oldestUnansweredLocation = $this->locationById($locations, $metrics['oldest_unanswered_location_id']);
 
-        if ($metrics['open_risk_high_critical'] > 0) {
+        if (($metrics['risky_reviews_needing_decision'] ?? 0) > 0) {
             $items[] = [
                 'key' => 'risky_reviews',
-                'title' => $topRiskLocation !== null
-                    ? __(':name has :count risky reviews needing your decision', [
-                        'name' => $topRiskLocation->name,
-                        'count' => $metrics['open_risk_high_critical'],
-                    ])
-                    : __(':count risky reviews need your decision', ['count' => $metrics['open_risk_high_critical']]),
-                'count' => $metrics['open_risk_high_critical'],
-                'detail' => __('Review before replying.'),
+                'title' => trans_choice('{1} :count risky review needs your decision|[2,*] :count risky reviews need your decision',
+                    $metrics['risky_reviews_needing_decision'],
+                    ['count' => $metrics['risky_reviews_needing_decision']],
+                ),
+                'count' => $metrics['risky_reviews_needing_decision'],
+                'detail' => $topRiskLocation !== null
+                    ? __('Most at :name', ['name' => $topRiskLocation->name])
+                    : __('Review before replying.'),
                 'link' => 'risk_alerts',
                 'tone' => 'danger',
             ];
         }
 
-        if ($metrics['reportability_needs_human'] > 0) {
+        if (($metrics['reportability_needs_human'] ?? 0) > 0 && count($items) < self::MAX_NEEDS_YOU_ITEMS) {
             $items[] = [
                 'key' => 'reportability',
-                'title' => __(':count reviews may need a Google policy review', [
-                    'count' => $metrics['reportability_needs_human'],
-                ]),
+                'title' => trans_choice('{1} :count review may need a Google policy review|[2,*] :count reviews may need a Google policy review',
+                    $metrics['reportability_needs_human'],
+                    ['count' => $metrics['reportability_needs_human']],
+                ),
                 'count' => $metrics['reportability_needs_human'],
                 'detail' => __('Your decision is required before any report could be considered.'),
                 'link' => 'reportable',
@@ -530,49 +547,15 @@ class ReviewManagerBriefService
             ];
         }
 
-        if ($metrics['replies_ready_for_review'] > 0) {
+        if (($metrics['escalated_reviews_needing_decision'] ?? 0) > 0 && count($items) < self::MAX_NEEDS_YOU_ITEMS) {
             $items[] = [
-                'key' => 'replies_ready',
-                'title' => __(':count suggested replies are ready for your review', [
-                    'count' => $metrics['replies_ready_for_review'],
-                ]),
-                'count' => $metrics['replies_ready_for_review'],
-                'detail' => $unansweredLocation !== null
-                    ? __('Most from :name', ['name' => $unansweredLocation->name])
-                    : __('Prepared replies that are not published yet.'),
-                'link' => 'reviews',
-                'tone' => 'warning',
-            ];
-        }
-
-        if ($metrics['unanswered_total'] > 0 && count($items) < self::MAX_NEEDS_YOU_ITEMS) {
-            $items[] = [
-                'key' => 'unanswered',
-                'title' => $unansweredLocation !== null
-                    ? __(':name has :count reviews still waiting for a reply', [
-                        'name' => $unansweredLocation->name,
-                        'count' => $metrics['unanswered_location_count'],
-                    ])
-                    : __(':count reviews still wait for a reply', ['count' => $metrics['unanswered_total']]),
-                'count' => $metrics['unanswered_location_count'] ?: $metrics['unanswered_total'],
-                'detail' => __('Suggested replies are prepared; publish remains manual.'),
-                'link' => 'reviews',
-                'tone' => 'warning',
-            ];
-        }
-
-        if ($metrics['oldest_unanswered_age_days'] !== null
-            && $metrics['oldest_unanswered_age_days'] > 30
-            && count($items) < self::MAX_NEEDS_YOU_ITEMS) {
-            $items[] = [
-                'key' => 'old_unanswered',
-                'title' => __('Oldest unanswered review is :days days old', [
-                    'days' => $metrics['oldest_unanswered_age_days'],
-                ]),
-                'count' => $metrics['oldest_unanswered_age_days'],
-                'detail' => $oldestUnansweredLocation !== null
-                    ? __('Found at :name', ['name' => $oldestUnansweredLocation->name])
-                    : __('A reply is still waiting.'),
+                'key' => 'escalated_replies',
+                'title' => trans_choice('{1} :count review needs a human-written reply|[2,*] :count reviews need a human-written reply',
+                    $metrics['escalated_reviews_needing_decision'],
+                    ['count' => $metrics['escalated_reviews_needing_decision']],
+                ),
+                'count' => $metrics['escalated_reviews_needing_decision'],
+                'detail' => __('Greplio could not prepare a safe reply.'),
                 'link' => 'reviews',
                 'tone' => 'warning',
             ];
@@ -748,39 +731,37 @@ class ReviewManagerBriefService
 
     /**
      * @param  array<int, int>  $locationIds
-     * @param  Collection<int, array{location_id: int, severity: string, review_id: int}>  $openRiskAlerts
+     * @param  Collection<int, int>  $decisionReviewIds
      */
     private function locationWithMostNeedsAttention(
         Tenant $tenant,
         array $locationIds,
         Builder $unanswered,
-        Collection $openRiskAlerts,
+        Collection $decisionReviewIds,
     ): ?int {
-        $unansweredByLocation = (clone $unanswered)
+        $decisionsByLocation = $this->signals->countByLocation($decisionReviewIds, $tenant, $locationIds);
+
+        if ($decisionsByLocation !== []) {
+            arsort($decisionsByLocation);
+
+            return (int) array_key_first($decisionsByLocation);
+        }
+
+        // No current human decisions: point at the location with the most
+        // recent (30-day) unanswered workload so the briefing stays useful.
+        $recentUnanswered = (clone $unanswered)
+            ->where('reviewed_at', '>=', now()->subDays(30))
             ->pluck('location_id')
-            ->countBy();
-        $riskByLocation = $openRiskAlerts
-            ->groupBy('location_id')
-            ->map(fn (Collection $alerts): int => $alerts->pluck('review_id')->unique()->count());
+            ->countBy()
+            ->all();
 
-        $scores = collect($locationIds)
-            ->mapWithKeys(fn (int $locationId): array => [
-                $locationId => [
-                    'risk' => $riskByLocation[$locationId] ?? 0,
-                    'unanswered' => $unansweredByLocation[$locationId] ?? 0,
-                ],
-            ])
-            ->filter(fn (array $score): bool => $score['risk'] > 0 || $score['unanswered'] > 0);
-
-        if ($scores->isEmpty()) {
+        if ($recentUnanswered === []) {
             return null;
         }
 
-        $top = $scores->sort(function (array $a, array $b): int {
-            return [$b['risk'], $b['unanswered']] <=> [$a['risk'], $a['unanswered']];
-        })->keys()->first();
+        arsort($recentUnanswered);
 
-        return (int) $top;
+        return (int) array_key_first($recentUnanswered);
     }
 
     /**
@@ -805,16 +786,41 @@ class ReviewManagerBriefService
     /**
      * @param  array<int, int>  $locationIds
      */
-    private function locationCount(Tenant $tenant, array $locationIds, int $locationId, Builder $unanswered): int
+    private function recentUnansweredLocationId(Tenant $tenant, array $locationIds, Builder $unanswered, int $days): ?int
+    {
+        $counts = (clone $unanswered)
+            ->whereIn('location_id', $locationIds)
+            ->where('reviewed_at', '>=', now()->subDays($days))
+            ->selectRaw('location_id, count(*) as total')
+            ->groupBy('location_id')
+            ->orderByDesc('total')
+            ->pluck('total', 'location_id');
+
+        if ($counts->isEmpty()) {
+            return null;
+        }
+
+        return (int) $counts->keys()->first();
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     */
+    private function locationCount(Tenant $tenant, array $locationIds, int $locationId, Builder $unanswered, ?int $days = null): int
     {
         if ($locationId === 0) {
             return 0;
         }
 
-        return (clone $unanswered)
+        $query = (clone $unanswered)
             ->whereIn('location_id', $locationIds)
-            ->where('location_id', $locationId)
-            ->count();
+            ->where('location_id', $locationId);
+
+        if ($days !== null) {
+            $query->where('reviewed_at', '>=', now()->subDays($days));
+        }
+
+        return $query->count();
     }
 
     /**
@@ -906,23 +912,5 @@ class ReviewManagerBriefService
                 ->orWhereNotNull('owner_reply_text'))
             ->get(['id', 'location_id'])
             ->map(fn (ReviewReplyDraft $draft): array => ['location_id' => (int) $draft->location_id]);
-    }
-
-    /**
-     * @param  array<int, int>  $locationIds
-     * @return Collection<int, array{location_id: int, severity: string, review_id: int}>
-     */
-    private function openRiskAlerts(Tenant $tenant, array $locationIds): Collection
-    {
-        return ReviewRiskAlert::query()
-            ->where('tenant_id', $tenant->id)
-            ->whereIn('location_id', $locationIds)
-            ->where('status', ReviewRiskAlertStatus::OPEN)
-            ->get(['id', 'location_id', 'severity', 'review_id'])
-            ->map(fn (ReviewRiskAlert $alert): array => [
-                'location_id' => (int) $alert->location_id,
-                'severity' => (string) $alert->severity,
-                'review_id' => (int) $alert->review_id,
-            ]);
     }
 }
