@@ -8487,3 +8487,345 @@ Visibility, Review Growth Manager, Profile Manager, Next Best Action, or
 Trust Record UI. Review whether Greplio genuinely passes the seven-day-away
 test before moving on.
 ================================================================
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 4A — LOCAL VISIBILITY & COMPETITOR EVIDENCE FOUNDATION
+================================================================
+
+HEAD_BEFORE
+-----------
+510ef7fba04eb8ffc7e33b3b18a80c5bede3ab95
+
+HEAD_AFTER
+----------
+9313f80d58e8d1956ddb947a1c8edec24c155e6b (last code commit; docs/handoff commit follows)
+
+COMMITS
+-------
+- 9313f80d feat(visibility): local visibility evidence foundation (Step 4A)
+- (docs commit follows this section)
+
+WHY
+---
+Greplio understands a business's own Google state, but not "are you actually
+winning on Google?". Step 4A builds the trustworthy EXTERNAL evidence layer:
+which local searches matter, does the location appear, at what position,
+which real businesses appear above/around it, and which review/activity gaps
+are directly measurable. NO AI strategy, NO manager UI, NO Dashboard
+redesign, NO Content Manager or billing changes.
+
+CURRENT_CAPABILITY_AUDIT
+------------------------
+EXISTING_LOCAL_VISIBILITY_FEATURE: NO (before Step 4A)
+EXISTING_COMPETITOR_FEATURE: NO (only review reportability
+"competitor_or_comparison" classification)
+EXISTING_RANKING_MODEL: none
+EXISTING_DATAFORSEO_CAPABILITY:
+- DataForSeoClient (reviews, my_business_info, my_business_updates, organic
+  SERP debug) — no maps/local result endpoint was wired
+- DataForSeoReviewProvider, DataForSeoBusinessProfileProvider,
+  DataForSeoBusinessUpdatesProvider, DataForSeoLocalEventDiscoveryProvider
+- DataForSeoLocationParameterBuilder (location_coordinate "lat,lng,200")
+- DataForSeoRawPayloadSanitizer, DataForSeoDiagnosticsLogger,
+  DataForSeoConnectionCheckService, pingback controllers
+
+DATAFORSEO_API_AUDIT
+--------------------
+SELECTED_PROVIDER_ENDPOINT:
+POST /v3/serp/google/maps/live/advanced (Google Maps SERP Live Advanced)
+WHY_SELECTED:
+The only current DataForSEO API returning actual Google Maps local results
+with query, geographic origin, rank/order, business identity (place_id /
+feature_id), rating/review counts, and address. Verified against current
+DataForSEO docs (docs.dataforseo.com/v3/serp/google/maps/live/advanced/).
+WHAT_IT_RETURNS:
+Up to 100 Google Maps local results (maps_search items): rank_group,
+rank_absolute, title, place_id, feature_id, address/address_info, rating
+(value, votes_count, rating_max), category, phone, check_url, task id, cost.
+COST_UNIT:
+$0.002 per request (measured in the live DEV response; DataForSEO SERP
+pricing page is authoritative for production).
+ASYNC_OR_LIVE:
+Live — one synchronous POST, no task polling.
+LOCATION_PRECISION:
+location_coordinate "latitude,longitude,zoom" (max 7 decimals) with
+search_this_area semantics; deterministic origin at the location's own
+coordinates.
+LIMITATIONS:
+- se_results_count is not reliably populated for Maps (items_count is real).
+- search_places=true (DataForSEO default) collapses exact-match local
+  keywords into a single place card; must be false for local-intent terms.
+- Street-level zoom 17z produced degenerate 1-result windows for exact-match
+  rooftop terms in the pilot; 14z returns the local market context.
+
+PROVIDER_ABSTRACTION
+--------------------
+LocalVisibilityProvider contract + DataForSeoLocalVisibilityProvider
+adapter. Business/domain code consumes normalized DTOs
+(LocalVisibilitySearchData / LocalVisibilityResultData) and never touches
+raw DataForSEO JSON. The adapter owns endpoint, auth, request format,
+response normalization, and provider errors. No AI decides a rank or a
+competitor.
+
+TRACKED_TERM_MODEL
+------------------
+location_visibility_terms: tenant_id, location_id, term, source_type,
+source_id (nullable), is_active, metadata (provenance), timestamps.
+Provenance is REQUIRED: source_type (gbp_primary_category /
+gbp_additional_category / location_name / verified_service / customer_fact /
+explicit) + source_id + metadata.provenance explaining WHY the term is
+tracked. Terms come only from grounded Greplio data; unsupported generic
+terms ("near me", "best nearby") are rejected deterministically. Maximum 3
+tracked searches per pilot location.
+
+SEARCH_ORIGIN
+-------------
+One canonical search point per location: the location's own lat/lng at zoom
+14z (config GREPLIO_LOCAL_VISIBILITY_ZOOM, default 14z), stored on every
+snapshot (search_origin_latitude/longitude/label). WHY: 17z produced
+single-result windows for exact-match local terms (observed), while 14z
+returns the local market context around the business coordinates. No
+geo-grid, no multi-origin tracking.
+
+TARGET_MATCHING
+---------------
+Deterministic hierarchy, never business-name alone:
+1. exact Google place_id (ExternalLocationIdentity.place_id),
+2. exact feature_id,
+3. strong fallback: normalized name AND (street-level address overlap OR
+   coordinates within 0.5 km).
+Observed pilot method: exact_place_id on all three searches.
+
+RANK_SEMANTICS
+--------------
+Canonical position = provider result position in the selected Google Maps
+local result set (rank_absolute; rank_group preserved in metadata). Never
+organic rank, never local-pack rank, never the GBP profile health score.
+NOT FOUND is real data: target absent from the measured result window stores
+target_found = false with NO fabricated position.
+
+PERSISTENCE
+-----------
+Migration added (3 tables):
+- location_visibility_terms — grounded tracked terms (unique per
+  tenant/location/term, provenance required).
+- location_visibility_snapshots — append-only point-in-time evidence:
+  term, searched_at, search origin, provider, target_found, target_position,
+  result_count, provider_task_id, check_url, provider_cost, status,
+  error_class, error_summary, metadata.
+- location_visibility_results — normalized local results: position,
+  business_name, place_id, feature_id, address, lat/lng, rating_value,
+  rating_max, votes_count, is_target, result_type, metadata.
+Snapshots are never overwritten (history preserved for future rank movement
+and review velocity). No API keys, tokens, or full provider responses.
+
+REAL_DEV_PREFLIGHT
+------------------
+Location: RoofTop at Exchange Place (id 12, tenant 2, Jersey City NJ,
+place_id ChIJS41uHKlQwokRw7d-cj2eWew, lat 40.7157003, lng -74.0337627).
+Dry run: 0 provider calls.
+
+TERM: rooftop bar jersey city
+PROVENANCE: verified GBP business name token "rooftop" + primary GBP
+category "Lounge bar" + location city "Jersey City"
+WHY_RELEVANT: measures the location's own primary search intent
+LOCATION_ORIGIN: 40.7157003,-74.0337627,14z
+EXPECTED_CALLS: 1
+
+TERM: rooftop lounge jersey city
+PROVENANCE: primary GBP category "Lounge bar" + name token "rooftop" + city
+WHY_RELEVANT: measures lounge/rooftop intent from the primary category
+LOCATION_ORIGIN: 40.7157003,-74.0337627,14z
+EXPECTED_CALLS: 1
+
+TERM: bars jersey city
+PROVENANCE: primary GBP category bar intent + location city
+WHY_RELEVANT: broader measurable bar market (weak exact-match term
+"rooftop restaurant jersey city" was rejected after a 1-result window)
+LOCATION_ORIGIN: 40.7157003,-74.0337627,14z
+EXPECTED_CALLS: 1
+
+REAL_PROVIDER_PILOT
+-------------------
+FINAL PILOT RUN (official): 3 requests, 109 results returned, target found
+3/3 at position 1 (exact_place_id), 0 failures, measured cost $0.006
+($0.002/request). TEXT_AI_CALLS: 0 · IMAGE_AI_CALLS: 0.
+
+Data-quality tuning before the final run consumed 13 diagnostic requests
+(~$0.026) that confirmed: search_places must be false for local-intent
+terms, 17z collapses exact-match terms to one result, and 14z returns the
+market context. The official pilot run is the 3-request final scan.
+
+MANUAL_DATA_AUDIT
+-----------------
+SEARCH: rooftop bar jersey city
+TARGET_FOUND: YES
+TARGET_POSITION: 1
+TARGET_MATCH_METHOD: exact_place_id
+TOP_LOCAL_RESULTS: 1 RoofTop at Exchange Place (target, 4.2/3627),
+2 Greene Hook Bar & Kitchen (4.2/671), 3 maman (4.4/1335),
+4 The Ashford (4.0/1962), 5 Hudson & Co. (4.3/2656),
+6 Six26 - Lounge and Rooftop (4.3/1034)
+OBVIOUS_FALSE_MATCH: NO
+LOCATION_CORRECT: YES
+RESULT_TYPE_CORRECT: YES
+CUSTOMER_TRUSTWORTHY: YES
+
+SEARCH: rooftop lounge jersey city
+TARGET_FOUND: YES
+TARGET_POSITION: 1
+TARGET_MATCH_METHOD: exact_place_id
+TOP_LOCAL_RESULTS: 1 RoofTop at Exchange Place (target), 2 The Ashford,
+3 Six26 - Lounge and Rooftop
+OBVIOUS_FALSE_MATCH: NO
+LOCATION_CORRECT: YES
+RESULT_TYPE_CORRECT: YES
+CUSTOMER_TRUSTWORTHY: YES
+
+SEARCH: bars jersey city
+TARGET_FOUND: YES
+TARGET_POSITION: 1
+TARGET_MATCH_METHOD: exact_place_id
+TOP_LOCAL_RESULTS: 1 RoofTop at Exchange Place (target), 2 Greene Hook Bar &
+Kitchen, 3 No 75 Cocktail Bar (4.7/44), 4 dullboy (4.6/1000),
+5 The District (4.4/79), 6 Lighthorse Tavern (4.4/1688),
+7 Meximodo (4.6/2297), 8 Hudson Hall (4.3/1077), 9 Pint (4.4/466),
+10 Lucky 7 Tavern (4.4/779); 100 results stored (provider cap)
+OBVIOUS_FALSE_MATCH: NO
+LOCATION_CORRECT: YES
+RESULT_TYPE_CORRECT: YES
+CUSTOMER_TRUSTWORTHY: YES
+
+COMPETITOR_CANDIDATES
+---------------------
+(Repeated/direct co-occurrence only; at most 5; no permanent table yet.)
+BUSINESS: Greene Hook Bar & Kitchen
+SEARCHES_APPEARED_IN: rooftop bar jersey city (#2), bars jersey city (#2)
+PLACE_ID: ChIJ_wF6y6hQwokR93eRLW_odk0
+RATING/REVIEW_COUNT: 4.2 / 671
+WHY_CANDIDATE: top-2 in two tracked searches, same bar/rooftop intent.
+
+BUSINESS: The Ashford
+SEARCHES_APPEARED_IN: rooftop bar (#4), rooftop lounge (#2), bars (#20)
+PLACE_ID: ChIJB9HWJahRwokR6dECY63FexQ
+RATING/REVIEW_COUNT: 4.0 / 1962
+WHY_CANDIDATE: appears in all three tracked searches; direct rooftop bar
+competitor.
+
+BUSINESS: Six26 - Lounge and Rooftop
+SEARCHES_APPEARED_IN: rooftop bar (#6), rooftop lounge (#3), bars (#46)
+PLACE_ID: ChIJuUy6_VtRwokRl-bPuWAGD0A
+RATING/REVIEW_COUNT: 4.3 / 1034
+WHY_CANDIDATE: the only other rooftop-specific business; repeated
+co-occurrence in all three searches.
+
+Single-occurrence results (Hudson & Co., dullboy, No 75 Cocktail Bar) were
+NOT promoted to candidates — one arbitrary result is not evidence.
+
+DATA_QUALITY_VERDICT
+--------------------
+PASS — every result audited manually; target matched by exact place_id;
+locations and result types correct; no false matches; no fabricated
+positions. CUSTOMER_TRUSTWORTHY: YES. These three searches are safe to show
+a paying customer as "measured Google Maps local result evidence".
+
+COST/SCALE
+----------
+Measured unit cost: $0.002/request. Request volume model only: 100 locations
+x 5 tracked terms x weekly = 500 searches/week ≈ 2,000 searches/month. NOT
+activated: Step 4A has no scheduler and no recurring tracking.
+
+WHAT_CHANGED
+------------
+- LocalVisibilityProvider abstraction + DataForSeo Maps SERP Live Advanced
+  adapter (client method postGoogleMapsSerpLiveAdvanced added).
+- Grounded tracked-term model with required provenance and max 3 terms.
+- Deterministic target matcher (place_id -> feature_id -> name+address or
+  name+coords; never name-only).
+- Append-only visibility snapshots + normalized local results persistence.
+- Controlled command greplio:local-visibility:scan (explicit tenant +
+  location; --term / --dry-run / --limit; refuses global scope).
+- Config gate block services.greplio.local_visibility (provider, max terms,
+  depth, zoom 14z, search_this_area, search_places=false, language).
+- Step 4A artifact route /review/local-visibility-step4a-latest.txt.
+
+WHAT_DID_NOT_CHANGE
+-------------------
+Content Manager (3A-3D.1), Google Posts, Reviews/Review Manager, Profile
+Health, Suggestions, Review Requests, Dashboard (no new cards), billing.
+No auto-publish, no Google/Bundle write, no scheduler, no recurring
+tracking, no manager UI.
+
+FILES
+-----
+- app/Services/Greplio/LocalVisibility/Contracts/LocalVisibilityProvider.php (new)
+- app/Services/Greplio/LocalVisibility/DataForSeoLocalVisibilityProvider.php (new)
+- app/Services/Greplio/LocalVisibility/LocalVisibilityProviderException.php (new)
+- app/Services/Greplio/LocalVisibility/LocalVisibilityTargetMatcher.php (new)
+- app/Services/Greplio/LocalVisibility/LocationVisibilityTermService.php (new)
+- app/Services/Greplio/LocalVisibility/LocalVisibilityScanService.php (new)
+- app/Dto/LocalVisibilitySearchData.php, LocalVisibilityResultData.php (new)
+- app/Models/LocationVisibilityTerm.php,
+  LocationVisibilitySnapshot.php, LocationVisibilityResult.php (new)
+- database/factories/LocationVisibility*Factory.php (new)
+- app/Console/Commands/GreplioLocalVisibilityScanCommand.php (new)
+- app/Services/Greplio/ReviewProviders/DataForSeo/DataForSeoClient.php
+  (added postGoogleMapsSerpLiveAdvanced)
+- app/Providers/AppServiceProvider.php (LocalVisibilityProvider binding)
+- config/services.php (+ .env.example) (local_visibility config)
+- routes/web.php (Step 4A artifact route)
+- tests/Feature/LocalVisibilityStep4ATest.php (new, 30 tests)
+- docs/greplio-current-system.md (STEP 4A section)
+- review.txt (this section)
+- storage/app/greplio/review/local-visibility-step4a-latest.txt (new artifact)
+
+MIGRATIONS
+----------
+2026_08_30_191500_create_location_visibility_tables.php (new; terms,
+snapshots, results; tenant/location scoped indexes; append-only history).
+
+TESTS
+-----
+LocalVisibilityStep4ATest — 30 tests / 136 assertions PASS (DataForSEO
+mocked; zero paid calls). Covers provider normalization, no raw shape in
+domain code, tenant/location isolation, provenance required, unsupported
+term rejection, deterministic origin, exact place-id preference, fallback
+not name-only, position/not-found semantics, positions and identifiers
+retained, nullable-safe ratings, own rating truth canonical, competitor
+metric source explicit, append-only history, no fake position, no AI, no
+Google writes, scoped command refuses global run, provider error/timeout/
+malformed/empty safe, inactive excluded, no scheduler, Content Manager /
+Reviews / Profile Health / Dashboard / billing unchanged, paid results
+excluded from local evidence.
+
+Regression gates: Content Manager 3A / 3A.1 / 3B.1 / 3B.2 / 3C.1 / 3D.1 +
+Step 4A = 190 tests / 702 assertions PASS. Google Posts, AI router,
+Dashboard/managers, Suggestions, Profile Health = 182 passed; 1 pre-existing
+shared-state flake in ContentSuggestionsProfileHealthStep5Test (order-
+dependent; different test fails each run; passes in isolation; unrelated to
+Step 4A). Pint PASS · PHPStan clean for changed code (pre-existing env()
+warning in the untouched AppServiceProvider guard remains).
+
+SECRET SCAN
+-----------
+PASS — no DATAFORSEO_LOGIN/PASSWORD values, API keys, tokens, or full
+provider responses in staged diff, docs, review, artifact, or tests.
+
+EXACT DEV URLS
+--------------
+No new customer pages. Existing URLs unchanged:
+Google Posts: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+Dashboard:   https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/local-visibility-step4a-latest.txt
+served:  https://dev.greplio.com/review/local-visibility-step4a-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do NOT implement the Competitor / Local Visibility Manager UI yet.
+Review the real measured local-search evidence first.
+================================================================

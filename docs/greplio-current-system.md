@@ -8,7 +8,7 @@
 > Generated: 2026-08-27.
 > Original product baseline: `51135bfcbc08bee1217cbd8e4b2b9e5bee4480d9`.
 > Current branch: `greplio/original-product-evolution`.
-> Current HEAD: `04b91b85fa9a29cf311d8e0c3a03de878358b9e8`.
+> Current HEAD: `9313f80d58e8d1956ddb947a1c8edec24c155e6b` (Step 4A).
 
 ---
 
@@ -909,6 +909,175 @@ before publishing." when the image is attached. No dashboard technical cards
 were added.
 
 ---
+
+---
+
+## STEP 4A (implemented on this branch) — Local Visibility & Competitor Evidence Foundation
+
+### PURPOSE
+
+Give Greplio a trustworthy external definition of "are my locations actually
+winning on Google?" This is the EVIDENCE LAYER, not yet a Competitor
+Manager: which local searches matter, does the Greplio location appear, at
+what position, which real businesses appear above/around it, and which
+competitor/review/activity gaps are directly measurable.
+
+NO AI strategy, NO Next Best Action, NO Dashboard redesign, NO Content
+Manager changes, NO billing changes. Small / safe / evidence-first.
+
+### PROVIDER AND ENDPOINT
+
+- Provider: DataForSEO (existing account/credentials reused).
+- Endpoint: **Google Maps SERP Live Advanced** —
+  `POST /v3/serp/google/maps/live/advanced` (confirmed against current
+  DataForSEO docs).
+- Capability: one synchronous POST returns up to 100 Google Maps local
+  results for a keyword around a location coordinate (`search_this_area`
+  semantics). No task polling.
+- Why: this is the only current DataForSEO API that returns actual local
+  Maps search results with query, geographic origin, rank/order, business
+  identity (place_id / feature_id), rating/review counts, and address.
+- Cost unit: measured `$0.002` per request in the live DEV response
+  (DataForSEO SERP pricing page is authoritative for production; no
+  fabricated rates).
+- Location precision: `location_coordinate = "lat,lng,zoom"` (7 decimal
+  places max), deterministic origin at the location's own coordinates.
+- `search_places=false` is REQUIRED for local-intent keywords (DataForSEO
+  docs recommendation): with the default `true`, Google Maps returns a
+  single-place card for exact-match local terms instead of the local result
+  set (observed in the pilot).
+
+### PROVIDER ABSTRACTION
+
+`LocalVisibilityProvider` contract + `DataForSeoLocalVisibilityProvider`
+adapter. Business/domain code consumes normalized DTOs
+(`LocalVisibilitySearchData` / `LocalVisibilityResultData`) and never sees
+raw DataForSEO JSON. The adapter owns endpoint, auth, request format,
+response normalization, and provider errors. No AI decides any rank or
+competitor.
+
+### TRACKED-TERM FOUNDATION (GROUNDED, MAX 3)
+
+`location_visibility_terms` stores tracked searches with REQUIRED
+provenance: `source_type` (`gbp_primary_category`,
+`gbp_additional_category`, `location_name`, `verified_service`,
+`customer_fact`, `explicit`) + `source_id` + `metadata.provenance`
+explaining WHY the term is tracked. Terms are derived only from current
+Greplio data (GBP categories, verified name, city, verified services);
+never LLM-invented; generic "near me" style terms are rejected
+deterministically. Maximum 3 tracked searches per location.
+
+### SEARCH ORIGIN
+
+One canonical search point per location: the location's own coordinates at
+zoom `14z` (config `GREPLIO_LOCAL_VISIBILITY_ZOOM`, default `14z`), stored
+as `search_origin_latitude/longitude/label` on every snapshot. Why 14z:
+street-level `17z` produced degenerate 1-result windows for exact-match
+local terms (observed), while 14z returns the local market context (3–100
+results) centered on the business. No geo-grid, no multi-origin tracking.
+
+### TARGET MATCHING
+
+Deterministic hierarchy (never business-name alone):
+1. exact Google place_id,
+2. exact feature_id,
+3. strong fallback: normalized name AND (street-level address overlap OR
+   coordinates within 0.5 km).
+Observed pilot match method: `exact_place_id`.
+
+### RANK SEMANTICS
+
+Canonical position = provider result position in the selected Google Maps
+local result set (`rank_absolute`; `rank_group` preserved in metadata).
+Never organic rank, never local-pack rank, never the GBP profile health
+score. NOT FOUND is real data: target absent from the measured result
+window stores `target_found = false` with NO fabricated position.
+
+### PERSISTENCE (APPEND-ONLY)
+
+New migration adds three tables:
+
+- `location_visibility_terms` — grounded tracked terms (tenant/location
+  scoped, provenance required, unique per term).
+- `location_visibility_snapshots` — point-in-time evidence (term, search
+  origin, provider, target_found/position, result_count, provider task id,
+  check_url, provider cost, status/error class/summary, metadata).
+- `location_visibility_results` — normalized local results (position,
+  business name, place_id/feature_id, address, coords, rating_value,
+  rating_max, votes_count, is_target, result_type).
+
+Snapshots are never overwritten — history is append-only for future rank
+movement / review velocity. No API keys, tokens, or full provider responses
+are stored.
+
+### LOCAL RESULT EVIDENCE / COMPETITOR-CANDIDATE DEFINITION
+
+A result is first a `LOCAL_SEARCH_RESULT`; it becomes a competitor candidate
+only when repeated/direct local search co-occurrence supports it (same
+category/intent, same geographic market, appears in tracked results).
+Pilot candidates (3): Greene Hook Bar & Kitchen, The Ashford,
+Six26 - Lounge and Rooftop — each appeared in multiple tracked searches.
+No permanent competitor table yet; results alone are the evidence.
+
+### METRIC-SOURCE TRUTH
+
+Own business rating/review count remains canonical `BusinessProfileSnapshot`
+(official GBP owner/profile data) — never derived from the Maps result set.
+Competitor ratings/review counts are provider-reported fields from the Maps
+response, explicitly labeled `metric_source =
+provider_reported_google_maps_result`. Incompatible metrics are never
+silently compared.
+
+### PILOT RESULT (DEV, 2026-08-30)
+
+Pilot location: RoofTop at Exchange Place (location 12, tenant 2, Jersey
+City, NJ; verified place_id, lat 40.7157003 / lng -74.0337627).
+
+Final tracked terms (all grounded; 3 real requests, `$0.002` each):
+
+- `rooftop bar jersey city` (name token + primary GBP category "Lounge bar"
+  + city) → 6 results, target #1, exact_place_id.
+- `rooftop lounge jersey city` (name token + primary category + city) →
+  3 results, target #1, exact_place_id.
+- `bars jersey city` (primary category bar intent + city) → 100 results
+  (provider cap), target #1, exact_place_id.
+
+A weak initial term (`rooftop restaurant jersey city`, single-result window)
+was rejected/deactivated and replaced by the grounded broader term — weak
+terms STOP rather than being invented.
+
+REAL_PROVIDER_REQUESTS (final pilot): 3 · RESULTS_RETURNED: 109 ·
+TARGET_FOUND: 3/3 · TARGET_POSITION: 1 on all three · DATA_QUALITY: PASS ·
+CUSTOMER_TRUSTWORTHY: YES. Data-quality tuning additionally consumed 13
+diagnostic requests (~$0.026) to confirm the search_places/zoom semantics;
+the official pilot run is the 3-request final scan.
+
+### COST / REQUEST VOLUME MODEL
+
+Measured unit cost: `$0.002`/request. Model only: 100 locations × 5 terms ×
+weekly = 500 searches/week ≈ 2,000 searches/month. NOT activated — Step 4A
+has no scheduler and no recurring tracking.
+
+### CONTROLLED COMMAND
+
+`greplio:local-visibility:scan` requires explicit `--tenant`/`--tenant-id`
+AND `--location-id` (refuses global scope), with optional `--term=*`,
+`--dry-run`, `--limit` (default 3). It performs bounded read-only provider
+searches and stores append-only evidence. No scheduler registered; page
+renders never scan.
+
+### NO-AI / NO-WRITE BOUNDARY
+
+OPENAI_CALLS: 0 · DEEPSEEK_CALLS: 0 · IMAGE_AI_CALLS: 0. The only provider
+interaction is the explicit read-only DataForSEO Maps request. No Google or
+Bundle write, no auto-publish, no Content Manager changes.
+
+### FUTURE STEP 4B BOUNDARY
+
+If data quality passes review, FUTURE Step 4B will build the LOCAL
+VISIBILITY MANAGER ("Your location appears in 2 of 3 important searches",
+"Two nearby competitors consistently rank above you", "Your biggest
+measurable gap is review volume"). NOT implemented in Step 4A.
 
 ---
 
@@ -4598,6 +4767,15 @@ ranking/keyword/SEO/search visibility/nearby businesses/rank tracking:
 - No maps/SERP rank tracking, no keyword positions, no competitor list/comparison,
   no nearby-business discovery, no share-of-voice, no visibility score, no
   rank history table, no competitive alerts.
+
+## STEP 4A EVIDENCE FOUNDATION (implemented)
+
+As of Step 4A (2026-08-30), the first local visibility EVIDENCE layer IS
+implemented: grounded tracked terms, DataForSEO Google Maps SERP Live
+Advanced normalization, target matching, append-only visibility snapshots,
+and local result evidence — see `STEP 4A — LOCAL VISIBILITY & COMPETITOR
+EVIDENCE FOUNDATION` above. The Competitor / Local Visibility MANAGER UI,
+share-of-voice, visibility scores, and competitive alerts remain future.
 
 ---
 
