@@ -27,10 +27,10 @@ class GooglePostImageGenerator
     /**
      * @return array{path: string, url: string, prompt: string}
      */
-    public function generate(LocationSeoSuggestion $post): array
+    public function generate(LocationSeoSuggestion $post, ?string $visualDirection = null): array
     {
         $startedAt = microtime(true);
-        $prompt = $this->promptFor($post);
+        $prompt = $this->promptFor($post, $visualDirection);
 
         $response = $this->postWithRetry([
             'model' => $this->model(),
@@ -88,7 +88,7 @@ class GooglePostImageGenerator
         return 'Could not generate the image. Please try again.';
     }
 
-    private function promptFor(LocationSeoSuggestion $post): string
+    private function promptFor(LocationSeoSuggestion $post, ?string $visualDirection = null): string
     {
         /** @var Location|null $location */
         $location = $post->location;
@@ -117,6 +117,10 @@ class GooglePostImageGenerator
             $prompt .= " in {$city}";
         }
 
+        if (filled($visualDirection)) {
+            $prompt .= '. Visual direction: '.$visualDirection;
+        }
+
         if ($idea?->content) {
             $prompt .= '. The post is about: '.Str::limit($idea->content, 300);
         } elseif ($post->suggested_post_text) {
@@ -126,6 +130,10 @@ class GooglePostImageGenerator
         }
 
         $prompt .= '. Style: professional, natural, warm, no text or logos baked into the image, no fake review quotes, no invented products, no identifiable people as patients or customers, no before/after medical imagery, no misleading claims.';
+
+        if (filled($visualDirection)) {
+            $prompt .= ' Editorial/conceptual marketing artwork only — do NOT reproduce an exact storefront, exact interior, exact terrace, exact skyline geometry, or real staff/customers; no signage, prices, hours, names, quotes, or readable text.';
+        }
 
         return $prompt;
     }

@@ -392,9 +392,12 @@ class GoogleContentManagerDecisionService
         }
 
         if ($preparedPosts->isNotEmpty()) {
+            $withImages = $preparedPosts->every(fn (LocationSeoSuggestion $post): bool => $this->hasImage($post));
             $found[] = [
                 'key' => 'prepared_posts',
-                'text' => trans_choice('{1} 1 Google post is ready for review.|[2,*] :count Google posts are ready for review.', $preparedPosts->count(), ['count' => $preparedPosts->count()]),
+                'text' => $withImages
+                    ? trans_choice('{1} 1 Google post with an image is ready for review.|[2,*] :count Google posts with images are ready for review.', $preparedPosts->count(), ['count' => $preparedPosts->count()])
+                    : trans_choice('{1} 1 Google post is ready for review.|[2,*] :count Google posts are ready for review.', $preparedPosts->count(), ['count' => $preparedPosts->count()]),
                 'tone' => 'positive',
             ];
         }
@@ -490,6 +493,7 @@ class GoogleContentManagerDecisionService
                     'title' => (string) $post->title,
                     'language' => (string) ($post->language_code ?: ''),
                     'status' => (string) $post->publish_status,
+                    'has_image' => $this->hasImage($post),
                 ])
                 ->values()
                 ->all(),
@@ -529,7 +533,15 @@ class GoogleContentManagerDecisionService
             ])
             ->where('metadata->manager->prepared_by', GoogleContentManagerPreparationService::PREPARED_BY)
             ->orderByDesc('id')
-            ->get(['id', 'location_id', 'title', 'language_code', 'publish_status']);
+            ->get(['id', 'location_id', 'title', 'language_code', 'publish_status', 'generated_image_path', 'post_image_url', 'post_image_path']);
+    }
+
+    private function hasImage(LocationSeoSuggestion $post): bool
+    {
+        return filled($post->generated_image_path)
+            || filled($post->post_image_url)
+            || filled($post->post_image_path)
+            || $post->getMedia('post_image')->count() > 0;
     }
 
     /**
