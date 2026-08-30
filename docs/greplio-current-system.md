@@ -680,6 +680,93 @@ Re-verified on the real pilot posts: repeated preparation returns
 
 ---
 
+## STEP 3C.1 (implemented on this branch) — Controlled Google Post Image Preparation
+
+### IMAGE ELIGIBILITY (POST-BASED)
+
+Image preparation operates on EXISTING manager-prepared posts — never on
+`content_needed`. A post is eligible when: `metadata.manager.prepared_by =
+greplio_content_manager`, `publish_status = draft`, post text exists, no valid
+image attached (no media, no generated_image_path/post_image_url/
+post_image_path), candidate provenance exists, location is active. One image
+opportunity = one existing prepared post.
+
+### EXISTING IMAGE PIPELINE REUSE
+
+`GoogleContentManagerImagePreparationService` calls the EXISTING proven
+`GooglePostImageGenerator` (OpenAI account, `gpt-image-1`, `/images/generations`,
+b64 → durable PNG on the public disk under `google-posts/Y/m/d/`). The manager
+service never knows the OpenAI endpoint, API key, HTTP payload, or response
+format, never calls DeepSeek, never uploads to Bundle, and never publishes.
+The generator accepts an optional additive `visualDirection` used only by the
+manager path; the manual Generate/Regenerate flow is unchanged.
+
+### SETTINGS
+
+IMAGE_PROVIDER: OpenAI (existing account) · IMAGE_MODEL: gpt-image-1 ·
+IMAGE_SIZE: 1024x1024 · ASPECT_RATIO: 1:1 · FORMAT: png · QUALITY: medium ·
+STORAGE: public disk `google-posts/Y/m/d/<uuid>.png`.
+
+### VISUAL TRUTHFULNESS POLICY
+
+Generated images are editorial/conceptual marketing artwork, never documentary
+photos of the real business. Prompts forbid exact storefront/interior/terrace/
+skyline reproduction, real staff/customers, names, quotes, prices, hours,
+logos, signage, and readable text; no before/after or medical/dental imagery.
+
+### IMAGE PROMPT GROUNDING
+
+The manager prompt is built only from trusted context: post text, selected
+candidate, business category, location city, and a deterministic safe visual
+direction (rooftop-evening editorial, hospitality-feedback concept, healthcare
+concept, or generic category-appropriate atmosphere). Raw customer/review
+names, private information, API metadata, and debug data are never included.
+
+### PROVENANCE
+
+Stored in existing metadata (`metadata.manager.image`): manager_step
+`content_image`, post_id, candidate_type/id, image_prompt_version, provider
+(openai), model, size, image_path, prompt summary, prepared_at — plus row-level
+`generated_image_path` / `post_image_url` / `post_image_alt`. No migration.
+
+### IDEMPOTENCY
+
+Maximum one active manager-prepared image per post. Eligibility is rechecked
+before generation AND immediately before attach; if an image appeared during
+generation the temp file is deleted and the run returns
+SKIPPED_ALREADY_COVERED. Repeated command execution produces
+NEW_IMAGE_AI_CALLS = 0 and NEW_MEDIA = 0.
+
+### FAILURE BEHAVIOR
+
+Provider failure, invalid response, and persistence failure are distinct and
+safe: no partial image state, temp files cleaned, bounded transport retry (1
+initial + at most 1 retry via the existing generator). Aesthetically mediocre
+output is NOT auto-regenerated — that belongs to manual review/regenerate.
+
+### REAL DEV PILOT (2026-08-30)
+
+Posts 3493 (La Umbreluțe, warm hospitality/feedback concept, Iași) and 3494
+(RoofTop at Exchange Place, upscale rooftop-evening editorial concept, Jersey
+City) each received ONE OpenAI gpt-image-1 image (1024x1024 PNG). Both remain
+`draft` with no Bundle upload, no Google write. Real image calls: 2.
+Idempotency recheck: 0 additional calls, 0 duplicates. Structural checks PASS
+(valid TrueColor PNGs, correct dimensions, rich color variance); semantic
+visual review is the human gate — inspect the exact edit URLs before approval.
+
+### NO BUNDLE / NO GOOGLE / NO SCHEDULER
+
+BUNDLE_UPLOAD_CALLS: 0 · GOOGLE_WRITE_CALLS: 0 · AUTO_PUBLISH: NO ·
+RECURRING_SCHEDULER_ADDED: NO. Posts remain local drafts; the customer keeps
+the normal Google Posts edit/replace/regenerate/publish flow.
+
+### NEXT — STEP 3D.1 (FUTURE)
+
+Background orchestration + durable failure memory, cooldowns, idempotency, and
+scheduler-safe state will combine decision → text → image. Not implemented.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager

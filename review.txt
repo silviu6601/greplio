@@ -8030,3 +8030,174 @@ NEXT
 STOP. Do NOT implement image generation or recurring scheduler until Step
 3B.2 is reviewed.
 ================================================================
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 3C.1 — CONTROLLED GOOGLE POST IMAGE PREPARATION
+================================================================
+
+HEAD_BEFORE
+-----------
+115c86a822e6c83650cbf8a14e414ecc822ff610
+
+HEAD_AFTER
+----------
+92c7323a (Step 3C.1 feature 7103691b + preflight fix 92c7323a; docs/review
+handoff commit follows)
+
+COMMITS
+-------
+- 7103691b feat(content): controlled Google post image preparation (Step 3C.1)
+- 92c7323a fix(content): dry-run image preflight reports WOULD_PREPARE rows
+
+BRANCH
+------
+greplio/original-product-evolution
+
+EXISTING_IMAGE_PIPELINE_AUDIT
+-----------------------------
+GooglePostImageGenerator (existing, proven, live-tested): OpenAI account,
+POST /images/generations, gpt-image-1, 1024x1024 (1:1), quality medium,
+output_format png, b64 -> durable PNG on public disk
+(google-posts/Y/m/d/<uuid>.png). Manual Generate Image action reuses it;
+preview resolves media post_image -> generated_image_path -> post_image_url ->
+post_image_path; Bundle media upload + publish remain separate. Only change:
+optional additive visualDirection parameter used by the manager path; manual
+flow unchanged (verified by test + gate).
+
+IMAGE_ELIGIBILITY
+-----------------
+POST-BASED (never content_needed): prepared_by=greplio_content_manager,
+publish_status=draft, post text exists, no valid image attached, candidate
+provenance exists, location active. One image opportunity = one existing
+prepared post.
+
+SAFE_VISUAL_POLICY
+------------------
+Editorial/conceptual marketing artwork only; never exact storefront/interior/
+terrace/skyline reproduction; no real staff/customers, names, quotes, prices,
+hours, logos, signage, readable text; no before/after or medical/dental
+imagery. Prompt grounded only in trusted post text, candidate, category,
+city, and a deterministic safe visual direction.
+
+WHAT_WAS_REUSED
+---------------
+GooglePostImageGenerator, existing image settings (gpt-image-1, 1024x1024,
+png, medium, public disk), existing attach fields (generated_image_path /
+post_image_url / post_image_alt), existing Google Posts edit/preview/publish
+flow, metadata convention (no migration), safe review artifact route.
+
+NEW_ORCHESTRATION
+-----------------
+- GoogleContentManagerImagePreparationService: post-based eligibility, safe
+  visual direction, race-safe recheck before attach with temp cleanup,
+  provenance in metadata.manager.image, no OpenAI transport coupling, no
+  DeepSeek, no Bundle upload, no publish
+- greplio:content-manager:prepare-images command (explicit --tenant/
+  --tenant-id, optional --location-id/--post-id, --dry-run, --limit;
+  PREPARED/SKIPPED/BLOCKED/FAILED; refuses without tenant scope)
+
+REAL_DEV_PREFLIGHT (dry run, zero AI calls)
+-------------------------------------------
+POST 3493 · La Umbreluțe · text present · candidate #558
+(review_driven_content) · no image · direction: warm hospitality/feedback
+concept, Iași · expected calls 1
+POST 3494 · RoofTop at Exchange Place · text present · candidate #3268
+(google_post) · no image · direction: upscale rooftop-evening editorial
+concept, Jersey City · expected calls 1
+ELIGIBLE: 2 · EXPECTED_IMAGE_CALLS: 2.
+
+REAL_OPENAI_IMAGE_CALLS
+-----------------------
+2 (one per post, gpt-image-1, 1024x1024 png). REAL_DEEPSEEK_CALLS: 0 ·
+REAL_OPENAI_TEXT_CALLS: 0 · BUNDLE_UPLOAD_CALLS: 0 · GOOGLE_WRITE_CALLS: 0.
+
+POST_3493_IMAGE
+---------------
+google-posts/2026/08/30/43add4c1-d5d2-42a5-b17b-a0485cdfc6c7.png ·
+https://dev.greplio.com/storage/google-posts/2026/08/30/43add4c1-d5d2-42a5-b17b-a0485cdfc6c7.png ·
+openai / gpt-image-1 / 1024x1024 · metadata.manager.image (manager_step
+content_image, post 3493, candidate 558 review_driven_content, prompt version
+content-manager-image-v1, prepared_at 2026-08-30 12:54:39)
+
+POST_3494_IMAGE
+---------------
+google-posts/2026/08/30/aaf419e1-63f0-450f-9259-4d6d4a1bfd7e.png ·
+https://dev.greplio.com/storage/google-posts/2026/08/30/aaf419e1-63f0-450f-9259-4d6d4a1bfd7e.png ·
+openai / gpt-image-1 / 1024x1024 · metadata.manager.image (manager_step
+content_image, post 3494, candidate 3268 google_post, prompt version
+content-manager-image-v1, prepared_at 2026-08-30 12:54:57)
+
+MANUAL_VISUAL_AUDIT
+-------------------
+This session has NO image-input capability, so semantic visual QA was not
+possible here. Structural checks PASS for both (valid TrueColor 8-bit
+1024x1024 PNGs; 127k/160k unique colors; brightness consistent with requested
+evening/hospitality mood; no text/logo/face/exact-premises requests in
+prompts). NEEDS_MANUAL_REGENERATION: not set (no structural defect). Final
+relevance/aesthetic review is the human gate — inspect the exact edit URLs.
+
+IDEMPOTENCY
+-----------
+Post-level rerun: both blocked/image_already_exists. Batch rerun: 0 eligible,
+0 prepared. NEW_IMAGE_AI_CALLS: 0 · NEW_MEDIA: 0 (exactly 2 new files).
+
+CONTENT_MANAGER_BEFORE_AFTER
+----------------------------
+BEFORE: "2 Google posts are ready for review." (no images).
+AFTER: "2 Google posts with images are ready for review." + WHAT GREPLIO
+PREPARED lists both posts with images + NEEDS YOU review + connection.
+
+DASHBOARD_BEFORE_AFTER
+----------------------
+Unchanged executive surface — prepared post is the work item; no separate
+"image needs approval" card added (test-verified).
+
+NO_BUNDLE_UPLOAD
+----------------
+0.
+
+NO_GOOGLE_WRITE
+---------------
+0 · AUTO_PUBLISH: NO · posts remain draft.
+
+FILES
+-----
+- app/Services/Greplio/GoogleContentManagerImagePreparationService.php (new)
+- app/Console/Commands/GreplioContentManagerPrepareImagesCommand.php (new)
+- app/Services/Greplio/GooglePostImageGenerator.php (optional visualDirection)
+- app/Services/Greplio/GoogleContentManagerDecisionService.php (with-images
+  wording)
+- tests/Feature/GoogleContentManagerStep3C1Test.php (new, 27 tests)
+- docs/greplio-current-system.md (STEP 3C.1 section)
+- routes/web.php (step 3C.1 artifact route)
+- review.txt (this section)
+- storage/app/greplio/review/content-manager-step3c1-latest.txt (new artifact)
+
+TESTS
+-----
+Focused: GoogleContentManagerStep3C1Test — 27 tests / 68 assertions PASS
+(mocked OpenAI images only; no real credits).
+Gate: Google Posts / Content Manager 3A-3B.2 / AI router / Dashboard /
+Suggestions / Profile Health — 398 tests / 1365 assertions PASS.
+Pint PASS · PHPStan clean.
+
+EXACT_DEV_URLS
+--------------
+Google Posts: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+Edit 3493: .../google-posts/3493/edit · Edit 3494: .../google-posts/3494/edit
+Image 3493: https://dev.greplio.com/storage/google-posts/2026/08/30/43add4c1-d5d2-42a5-b17b-a0485cdfc6c7.png
+Image 3494: https://dev.greplio.com/storage/google-posts/2026/08/30/aaf419e1-63f0-450f-9259-4d6d4a1bfd7e.png
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/content-manager-step3c1-latest.txt
+served:  https://dev.greplio.com/review/content-manager-step3c1-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do NOT implement recurring scheduling or automatic publishing. Wait for
+independent visual review of the actual generated images. If approved, NEXT
+is STEP 3D.1 (background orchestration + failure memory).
+================================================================
