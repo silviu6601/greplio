@@ -8829,3 +8829,278 @@ NEXT
 STOP. Do NOT implement the Competitor / Local Visibility Manager UI yet.
 Review the real measured local-search evidence first.
 ================================================================
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 4A.1 — MARKET-POSITION VALIDITY & SEARCH-ORIGIN BIAS
+================================================================
+
+HEAD_BEFORE
+-----------
+3f441db16ee03bdde68464ea3d8dc7e970315884
+
+HEAD_AFTER
+----------
+84e400ced899a501b6ca3b1debd0e6b8f5743134 (last code commit; docs/handoff commit follows)
+
+COMMITS
+-------
+- 84e400ce feat(visibility): market-position validity and search-origin bias
+  calibration (Step 4A.1)
+- (docs commit follows this section)
+
+WHY
+---
+Step 4A measured all searches from the business's own coordinates and the
+pilot returned position #1 everywhere. Before any customer-facing Local
+Visibility / Competitor UI, Step 4A.1 verifies what that rank means: does #1
+mean the business wins across its local market, or only when searched from
+its own premises? This is an evidence-calibration step. NOT a geo-grid, no
+manager UI, no AI, no scheduler, no Content Manager or billing changes.
+
+STEP_4A_BASELINE
+----------------
+Pilot location: RoofTop at Exchange Place, Jersey City NJ (place_id
+ChIJS41uHKlQwokRw7d-cj2eWew; 40.7157003,-74.0337627; zoom 14z).
+Step 4A terms and positions (near premises, exact_place_id):
+rooftop bar jersey city #1 · rooftop lounge jersey city #1 ·
+bars jersey city #1.
+These snapshots remain valid NEAR-PREMISES LOCAL SEARCH EVIDENCE. They are
+not deleted, not invalidated, not reinterpreted.
+
+SEARCH_ORIGIN_RISK
+------------------
+A rank measured from the business's own coordinates must NOT automatically
+be described as "#1 in Jersey City" or "#1 across the local market". The
+truthful internal and customer wording is: "#1 for this measured Google Maps
+search from the location's local search point" / "Appeared #1 in the measured
+search near this location".
+
+SEARCH ORIGIN IS FIRST-CLASS EVIDENCE
+-------------------------------------
+Every new snapshot stores origin metadata in the existing JSON column (NO
+migration): origin_role (near_premises / market_reference; multi_point
+reserved), origin_type (location_coordinate / location_name / location_code),
+origin_label, origin_location_name/code. search_origin_label now carries the
+role + mechanism, e.g.
+near_premises:location_coordinate:40.7157003,-74.0337627,14z or
+market_reference:location_name:Jersey City,New Jersey,United States.
+Step 4A-era snapshots without origin metadata remain near-premises by
+documented default and are never rewritten.
+
+DATAFORSEO_LOCATION_SEMANTICS_AUDIT
+-----------------------------------
+AVAILABLE_LOCATION_SEMANTICS (Google Maps SERP Live Advanced):
+- location_coordinate "lat,lng,zoom" (search-this-area; used for
+  near-premises),
+- location_name (provider city/region name; validated live for Jersey City),
+- location_code (provider location code; reserved).
+SELECTED_MARKET_REFERENCE_METHOD: provider-supported location_name.
+MARKET_REFERENCE: Jersey City,New Jersey,United States.
+WHY_TRUSTWORTHY: provider-documented location parameter, validated live
+(status 20000, real Jersey City result sets), deterministic per city, not an
+arbitrary street corner. Cities without a validated reference refuse
+market-reference scans.
+
+TERM_INTENT_CLASSIFICATION
+--------------------------
+Deterministic classifier (LocationVisibilityTermService):
+- distinctive_name_overlap: term contains a distinctive token of the
+  verified business name,
+- generic_market: category/service words + market words only,
+- category_specific: category phrase without a market word (reserved).
+AUDIT: for RoofTop, "rooftop" is BOTH category/service intent and a
+distinctive business-name token. Such terms are labeled
+distinctive_name_overlap and treated as brand/distinctive-intent evidence,
+not generic market evidence.
+
+REAL_PROVIDER_PREFLIGHT
+-----------------------
+Dry runs (0 provider calls) for both origins, 3 terms each, confirmed:
+ORIGIN A (near_premises) = 40.7157003,-74.0337627,14z;
+ORIGIN B (market_reference) = location_name "Jersey City,New Jersey,United
+States". Expected official requests: 4 (3 market-reference + 1 near-premises
+for the new generic term "lounge bar jersey city"; near-premises snapshots
+for "bars jersey city" and "rooftop bar jersey city" reused).
+
+REAL_TWO_ORIGIN_PILOT
+---------------------
+Official new requests: 4. Reused Step 4A near-premises snapshots for bars and
+rooftop-bar terms. Optional second location (Berăria Veche, Iași) attempted
+once: DataForSEO rejected the unvalidated location name "Iași,Romania"
+(Invalid Field: 'location_name'); SECOND_LOCATION_USED: NO — no arbitrary
+reference was used and the provider failure is stored as evidence. Also
+found and fixed a term-normalization defect: non-ASCII letters ("iași") were
+being stripped ("ia i"); normalization now preserves Unicode letters.
+
+TERM: bars jersey city
+INTENT_CLASS: generic_market
+NEAR_PREMISES: found YES, position 1
+MARKET_REFERENCE: found YES, position 29
+POSITION_DELTA: +28
+TOP_SHARED_COMPETITORS: dullboy, Franklin Social, The Junto: Attic Bar,
+Pint, South House
+INTERPRETATION: strong near-premises visibility but weaker broader-market
+visibility for this generic search.
+
+TERM: lounge bar jersey city
+INTENT_CLASS: generic_market
+NEAR_PREMISES: found YES, position 1
+MARKET_REFERENCE: found YES, position 4
+POSITION_DELTA: +3
+TOP_SHARED_COMPETITORS: Six26 - Lounge and Rooftop, Franklin Social, The
+Ashford, Canopy Central Bar & Bistro
+INTERPRETATION: near-premises #1 and a top-5 market-reference position; the
+category search behaves consistently at both origins.
+
+TERM: rooftop bar jersey city
+INTENT_CLASS: distinctive_name_overlap
+NEAR_PREMISES: found YES, position 1
+MARKET_REFERENCE: found YES, position 1
+POSITION_DELTA: 0
+TOP_SHARED_COMPETITORS: The Ashford, Six26 - Lounge and Rooftop, Canopy
+Central Bar & Bistro, Sophia Rooftop
+INTERPRETATION: the measured rooftop-specific market is consistent at both
+origins; this is distinctive-intent evidence, not generic-market proof.
+
+PROXIMITY_BIAS
+--------------
+PROXIMITY_BIAS_OBSERVED: YES. A #1 near-premises position does NOT imply a
+city-wide #1 for generic terms ("bars jersey city": #1 near premises vs #29
+from the market reference). Rooftop-specific (distinctive) searches remain
+#1 at both origins. Generic vs distinctive behavior differs measurably.
+
+COMPETITOR_STABILITY
+--------------------
+Deterministic candidate rule: ≥2 (term x origin) pairs with best position
+≤20, OR both origins within top 10, OR adjacent to the target in any
+snapshot. Strength: strong = ≥2 origins AND ≥3 pairs AND best ≤10; moderate =
+≥2 pairs OR best ≤10 OR adjacent; weak = adjacency only. One-off results
+(e.g. #83 in a single window) are never promoted.
+
+Step 4A candidates after calibration:
+- Greene Hook Bar & Kitchen (ChIJ_wF6y6hQwokR93eRLW_odk0): 5 pairs, 2
+  origins, best #2, worst #36, 4.2/671 — STRONG (kept).
+- The Ashford (ChIJB9HWJahRwokR6dECY63FexQ): 6 pairs, 2 origins, best #2,
+  worst #20, 4.0/1962 — STRONG (kept).
+- Six26 - Lounge and Rooftop (ChIJuUy6_VtRwokRl-bPuWAGD0A): 6 pairs, 2
+  origins, best #2, worst #46, 4.3/1034 — STRONG (kept).
+New from the market-reference window: Canopy Central Bar & Bistro (5 pairs,
+best #4, 4.4/38) and Sophia Rooftop (5 pairs, best #6, 3.8/5).
+
+CUSTOMER_LANGUAGE_CONTRACT
+--------------------------
+Allowed: "Near your location, you appeared #1 for 'bars jersey city'." ·
+"From our Jersey City market reference, you appeared #29." · "You appeared in
+all measured searches." · "The Ashford appeared near the top across 3 tracked
+searches."
+Not allowed without stronger evidence: "You are #1 in Jersey City." · "You
+dominate Jersey City." · "You have 100% local visibility." · "You beat every
+competitor." · "Your SEO is excellent."
+
+DATA_QUALITY_VERDICT
+--------------------
+PROXIMITY_BIAS_OBSERVED: YES
+GENERIC_TERM_DATA_QUALITY: PASS
+MARKET_REFERENCE_DATA_QUALITY: PASS
+COMPETITOR_STABILITY: PASS
+CUSTOMER_LANGUAGE_SAFE: YES
+
+STEP_4B_READINESS
+-----------------
+CAN STEP 4B SAFELY SAY WHERE THE BUSINESS RANKS? YES (measured language)
+CAN IT DISTINGUISH NEAR-PREMISES FROM MARKET POSITION? YES
+CAN IT IDENTIFY REPEATED COMPETITOR CANDIDATES? YES
+CAN IT STATE FACTUAL REVIEW/RATING GAPS? YES
+CAN IT CLAIM CITY-WIDE DOMINANCE? NO unless evidence truly supports it
+STEP_4B_READY = YES.
+
+WHAT_CHANGED
+------------
+- Origin role is first-class evidence: LocalVisibilityOrigin DTO,
+  origin_role/type/label in snapshot metadata, origin-aware provider
+  payloads (location_name / location_code / location_coordinate).
+- LocalVisibilityMarketReferenceService: one deterministic market reference
+  per city (validated provider location names; unknown cities refuse).
+- LocalVisibilityEvidenceService: like-for-like position comparison
+  (position delta), deterministic competitor-candidate rule and evidence
+  strength.
+- Term intent classification (generic_market / category_specific /
+  distinctive_name_overlap) stored on terms; non-ASCII-safe normalization.
+- Command option --origin=near-premises|market-reference with market
+  reference guard.
+- Config: services.greplio.local_visibility.market_references (Jersey City
+  validated; Iași entry removed after provider rejection).
+- Step 4A.1 artifact route /review/local-visibility-step4a1-latest.txt.
+
+WHAT_DID_NOT_CHANGE
+-------------------
+Step 4A architecture (provider abstraction, persistence schema, target
+matching, append-only history), historical snapshots, Content Manager
+(3A-3D.1), Google Posts, Reviews, Profile Health, Suggestions, Dashboard,
+billing. No scheduler, no auto-publish, no Google/Bundle writes, no manager
+UI, no geo-grid.
+
+FILES
+-----
+- app/Dto/LocalVisibilityOrigin.php (new)
+- app/Services/Greplio/LocalVisibility/LocalVisibilityMarketReferenceService.php (new)
+- app/Services/Greplio/LocalVisibility/LocalVisibilityEvidenceService.php (new)
+- app/Services/Greplio/LocalVisibility/DataForSeoLocalVisibilityProvider.php
+  (origin-aware payloads)
+- app/Services/Greplio/LocalVisibility/LocalVisibilityScanService.php
+  (origin param, origin metadata, origin-role guard)
+- app/Services/Greplio/LocalVisibility/LocationVisibilityTermService.php
+  (intent classification, Unicode-safe normalization)
+- app/Dto/LocalVisibilitySearchData.php (origin fields)
+- app/Console/Commands/GreplioLocalVisibilityScanCommand.php (--origin)
+- config/services.php (market_references)
+- tests/Feature/LocalVisibilityStep4A1Test.php (new, 27 tests)
+- tests/Feature/LocalVisibilityStep4ATest.php (origin-aware label assertion)
+- docs/greplio-current-system.md (STEP 4A.1 section)
+- review.txt (this section)
+- storage/app/greplio/review/local-visibility-step4a1-latest.txt (new artifact)
+
+MIGRATIONS
+----------
+NONE — snapshot metadata JSON already distinguishes measurement context.
+MIGRATION_ADDED: NO.
+
+TESTS
+-----
+LocalVisibilityStep4A1Test — 27 tests / 83 assertions PASS (DataForSEO
+mocked; zero paid calls). Covers near-premises validity, market-reference
+distinction, no historical reclassification, deterministic intent
+classification, provenance, unsupported keywords, max terms/origins,
+deterministic market reference, place-id-first matching, no name-only match,
+per-origin positions, not-found null position, deterministic delta,
+competitor co-occurrence across origins, weak one-off not promoted, own
+rating truth, competitor metric source, append-only persistence, no AI, no
+scheduler, no Google writes, tenant/location isolation, command scoping,
+provider failure safe, Step 4A behavior default, and no regressions to
+Content Manager / Reviews / Profile Health / Dashboard / billing.
+Step 4A + 4A.1 = 57 tests / 221 assertions PASS. Regression gates (Content
+Manager 3A-3D.1, Google Posts, AI router, Dashboard/managers, Suggestions,
+Profile Health) = 298 tests / 1135 assertions PASS. Pint PASS · PHPStan
+clean for changed code.
+
+SECRET SCAN
+-----------
+PASS — no credentials, API keys, tokens, or full provider responses in
+staged diff, docs, review, or artifact.
+
+EXACT DEV URLS
+--------------
+No new customer pages. Existing URLs unchanged.
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/local-visibility-step4a1-latest.txt
+served:  https://dev.greplio.com/review/local-visibility-step4a1-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do NOT build Step 4B UI until the calibrated market-position evidence
+is reviewed.
+================================================================

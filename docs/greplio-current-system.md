@@ -8,7 +8,7 @@
 > Generated: 2026-08-27.
 > Original product baseline: `51135bfcbc08bee1217cbd8e4b2b9e5bee4480d9`.
 > Current branch: `greplio/original-product-evolution`.
-> Current HEAD: `9313f80d58e8d1956ddb947a1c8edec24c155e6b` (Step 4A).
+> Current HEAD: `84e400ced899a501b6ca3b1debd0e6b8f5743134` (Step 4A.1).
 
 ---
 
@@ -1078,6 +1078,148 @@ If data quality passes review, FUTURE Step 4B will build the LOCAL
 VISIBILITY MANAGER ("Your location appears in 2 of 3 important searches",
 "Two nearby competitors consistently rank above you", "Your biggest
 measurable gap is review volume"). NOT implemented in Step 4A.
+
+---
+
+## STEP 4A.1 (implemented on this branch) — Market-Position Validity & Search-Origin Bias
+
+### PURPOSE
+
+Step 4A measured every search from the business's own coordinates and the
+pilot returned position #1 for all tracked searches. Before any customer-
+facing Local Visibility UI, Step 4A.1 verifies what that rank means: does #1
+mean the business wins across its local market, or only when searched from
+its own premises? This is a small evidence-calibration step — not a geo-grid,
+no manager UI, no AI, no scheduler, no Content Manager or billing changes.
+
+### STEP 4A BASELINE REMAINS VALID
+
+The existing near-premises snapshots (RoofTop at Exchange Place, Jersey City,
+zoom 14z, exact_place_id matches) remain valid NEAR-PREMISES LOCAL SEARCH
+EVIDENCE. They are never deleted, reinterpreted, or reclassified.
+
+### SEARCH ORIGIN IS FIRST-CLASS EVIDENCE
+
+Every new snapshot records origin metadata (no migration — the existing
+`metadata` JSON column supports it):
+
+- `origin_role`: `near_premises` | `market_reference` (future `multi_point`
+  reserved),
+- `origin_type`: `location_coordinate` | `location_name` | `location_code`,
+- `origin_label` + `origin_location_name`/`origin_location_code`.
+
+`search_origin_label` now carries the role and mechanism
+(e.g. `near_premises:location_coordinate:40.7157003,-74.0337627,14z` or
+`market_reference:location_name:Jersey City,New Jersey,United States`).
+Step 4A-era snapshots without origin metadata are near-premises evidence by
+documented default and are never rewritten.
+
+### MARKET REFERENCE (DETERMINISTIC)
+
+Provider semantics audited: DataForSEO Google Maps SERP Live Advanced
+supports `location_name`, `location_code`, and `location_coordinate` as
+alternative origins. The trusted market reference for the pilot is the
+provider's documented city location name:
+
+MARKET_REFERENCE: `Jersey City,New Jersey,United States` (origin role
+`market_reference`, type `location_name`).
+
+WHY_TRUSTWORTHY: it is a provider-supported location parameter (not an
+arbitrary street corner), validated live (status 20000, real Jersey City
+result sets), and deterministic per city. Cities without a validated
+reference refuse market-reference scans (`LocalVisibilityMarketReferenceService`
+returns null; the command errors rather than inventing an origin).
+
+### TERM INTENT CLASSIFICATION
+
+Terms are classified deterministically (`LocationVisibilityTermService`):
+
+- `distinctive_name_overlap` — term contains a distinctive normalized token
+  of the verified business name (e.g. "rooftop" for RoofTop at Exchange
+  Place),
+- `generic_market` — category/service words + market words only (e.g. "bars
+  jersey city", "lounge bar jersey city"),
+- `category_specific` — category phrase without a market word (reserved).
+
+AUDIT: for RoofTop, "rooftop" is BOTH a category/service intent word and a
+distinctive business-name token; the classifier labels such terms
+`distinctive_name_overlap` and customer reporting must treat them as
+brand/distinctive-intent evidence, not generic market evidence.
+
+### TWO-ORIGIN COMPARISON (NOT A GEO-GRID)
+
+Maximum 2 origins per validation: near-premises (business coordinates, 14z)
+vs ONE deterministic market reference. Position delta = market_reference
+position − near_premises position (null when either origin did not find the
+target). No 3x3/5x5 grids, no heatmaps, no rank trackers.
+
+### CUSTOMER-SAFE LANGUAGE CONTRACT
+
+Allowed (future Step 4B): "Near your location, you appeared #1 for 'bars
+jersey city'." · "From our Jersey City market reference, you appeared #29."
+· "You appeared in all measured searches." · "The Ashford appeared near the
+top across 3 tracked searches."
+
+NOT allowed without stronger evidence: "You are #1 in Jersey City." · "You
+dominate Jersey City." · "You have 100% local visibility." · "You beat every
+competitor." · "Your SEO is excellent."
+
+### REAL CALIBRATED EVIDENCE (2026-08-30, RoofTop at Exchange Place)
+
+Official new requests: 4 (3 market-reference + 1 near-premises for the new
+generic term). Existing near-premises snapshots were reused for "bars jersey
+city" and "rooftop bar jersey city". Optional second-location sanity check:
+Berăria Veche (Iași) attempted once; DataForSEO rejected the unvalidated
+`Iași,Romania` location name — SECOND_LOCATION_USED: NO (no arbitrary
+reference used; the provider failure is stored as evidence).
+
+| TERM | INTENT_CLASS | NEAR | MARKET | DELTA |
+| --- | --- | --- | --- | --- |
+| bars jersey city | generic_market | #1 | #29 | +28 |
+| lounge bar jersey city | generic_market | #1 | #4 | +3 |
+| rooftop bar jersey city | distinctive_name_overlap | #1 | #1 | 0 |
+
+PROXIMITY_BIAS_OBSERVED: YES — a #1 near-premises position does NOT imply a
+city-wide #1 for generic terms ("bars jersey city" drops to #29 from the
+market reference). Rooftop-specific searches stay #1 at both origins.
+
+### COMPETITOR STABILITY
+
+Deterministic candidate rule: a business is a competitor candidate when it
+appears in ≥2 (term × origin) snapshot pairs with best position ≤20, OR in
+both origin roles within the top 10, OR adjacent to the target in any
+snapshot. Evidence strength: strong = ≥2 origins AND ≥3 pairs AND best ≤10;
+moderate = ≥2 pairs OR best ≤10 OR adjacent; weak = candidate by adjacency
+only. Step 4A candidates after calibration:
+
+- Greene Hook Bar & Kitchen — STRONG (5 pairs, 2 origins, best #2, worst #36,
+  4.2/671),
+- The Ashford — STRONG (6 pairs, 2 origins, best #2, worst #20, 4.0/1962),
+- Six26 - Lounge and Rooftop — STRONG (6 pairs, 2 origins, best #2, worst
+  #46, 4.3/1034).
+
+New candidates from the broader market-reference window: Canopy Central Bar
+& Bistro (5 pairs, best #4, 4.4/38) and Sophia Rooftop (5 pairs, best #6,
+3.8/5). One-off results (e.g. position #83 in a single window) are NOT
+promoted.
+
+### METRIC-SOURCE TRUTH (UNCHANGED)
+
+Own rating/review count remains canonical `BusinessProfileSnapshot` (4.2 /
+3625). Competitor rating/review counts are provider-reported Maps result
+fields, explicitly labeled `metric_source = provider_reported_google_maps_result`.
+Small timing discrepancies (e.g. 3627 vs 3625) are normal and documented.
+
+### DATA QUALITY VERDICT / STEP 4B READINESS
+
+PROXIMITY_BIAS_OBSERVED: YES · GENERIC_TERM_DATA_QUALITY: PASS ·
+MARKET_REFERENCE_DATA_QUALITY: PASS · COMPETITOR_STABILITY: PASS ·
+CUSTOMER_LANGUAGE_SAFE: YES.
+
+STEP_4B_READY: YES — Greplio can say where a business ranks with measured
+language, distinguish near-premises from market position, identify repeated
+competitor candidates, and state factual review/rating gaps. It CANNOT claim
+city-wide dominance without stronger evidence.
 
 ---
 
