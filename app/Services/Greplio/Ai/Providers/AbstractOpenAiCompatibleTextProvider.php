@@ -287,8 +287,14 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
                 }
 
                 foreach ($content as $part) {
-                    if (is_array($part) && ($part['type'] ?? null) === 'output_text') {
-                        return (string) ($part['text'] ?? '');
+                    if (! is_array($part)) {
+                        continue;
+                    }
+
+                    $type = $part['type'] ?? null;
+                    $text = $part['text'] ?? null;
+                    if (in_array($type, ['output_text', 'text'], true) && is_string($text)) {
+                        return $text;
                     }
                 }
             }
@@ -296,7 +302,34 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
 
         $outputText = data_get($json, 'output_text');
 
-        return is_string($outputText) ? $outputText : (string) data_get($json, 'text', '');
+        if (is_string($outputText)) {
+            return $outputText;
+        }
+
+        $text = data_get($json, 'text');
+        if (is_string($text)) {
+            return $text;
+        }
+
+        if (is_array($text)) {
+            $parts = [];
+
+            foreach ($text as $part) {
+                if (is_string($part)) {
+                    $parts[] = $part;
+
+                    continue;
+                }
+
+                if (is_array($part) && is_string($part['text'] ?? null)) {
+                    $parts[] = $part['text'];
+                }
+            }
+
+            return implode('', $parts);
+        }
+
+        return '';
     }
 
     /**

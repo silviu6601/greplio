@@ -105,8 +105,7 @@ class GoogleContentManagerPreparationService
                     'structured' => true,
                     'schema_name' => 'google_post_copy',
                     'schema' => $this->responseSchema(),
-                    'max_output_tokens' => 700,
-                    'reasoning_effort' => 'low',
+                    'max_output_tokens' => 2000,
                 ],
             );
         } catch (GreplioAiException $exception) {
