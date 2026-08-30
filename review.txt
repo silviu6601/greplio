@@ -5931,11 +5931,12 @@ agent, no chatbot, no LLM call on page load, no provider writes.
 
 HEAD_BEFORE
 -----------
-c98d43d7c61e9d198ff08fce66feb4bf8b144ac4
+6013a3ab6fefe474222e0b1d6d81e30477c22866
 
 HEAD_AFTER
 ----------
-12b3991506bd004be73c1c5249395b181c4c8549 (implementation + docs/handoff commits)
+<pending refresh commit> (handoff refresh; implementation unchanged since
+d9a7ad4f)
 
 BRANCH
 ------
@@ -5944,6 +5945,13 @@ greplio/original-product-evolution
 BACKUP_BRANCH (untouched)
 -------------------------
 greplio/backup-pre-specialized-ai-managers-2026-08-27
+
+REFRESHED
+---------
+2026-08-30 — Step 1 re-verified against current DEV data on this branch.
+Implementation commits unchanged (d9a7ad4f, 12b39915, 074241df); real-data
+numbers below are recomputed from live tenant records today. Focused tests
+and the Dashboard gate re-run and PASS.
 
 PRODUCT_CONCEPT
 ---------------
@@ -6026,37 +6034,37 @@ REAL DEV MANAGER BRIEF (tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8)
 LOCATIONS_ACCESSIBLE: 5
 LOCATIONS_HEALTHY: 1 (Dental Clinic Demo Postify)
 LOCATIONS_NEED_ATTENTION: 4
-REVIEWS_LAST_7D: 18
-REVIEWS_NEED_ACTION: 92 (matches Reviews page "Needs action" default view)
-RISKY_REVIEWS_OPEN: 176 open risk alerts (100 high/critical)
-REPORTABILITY_NEEDS_REVIEW: 5
-REPLIES_PREPARED: 54 (last 30 days)
-REPLIES_READY_FOR_REVIEW: 93
+REVIEWS_LAST_7D: 17
+REVIEWS_NEED_ACTION: 93 (matches Reviews page "Needs action" default view)
+RISKY_REVIEWS_OPEN: 178 open risk alerts (101 high/critical)
+REPORTABILITY_NEEDS_REVIEW: 4
+REPLIES_PREPARED: 47 (last 30 days)
+REPLIES_READY_FOR_REVIEW: 94
 GOOGLE_POSTS_DRAFT_READY: 1
 GOOGLE_POSTS_PUBLISHED_30D: 1 (provider-confirmed, 2026-08-27)
 PROFILE_HEALTH_ISSUES: 12 issues across 5 locations (3 locations with
-significant issues: missing phone/website/hours, stale 536-day post cadence)
-CONTENT_SUGGESTIONS_READY: 25 curated best / 24 ready now
+significant issues: missing core profile fields, stale posting cadence)
+CONTENT_SUGGESTIONS_READY: 25 curated best / 23 ready now
 REVIEW_REQUESTS_SENT_30D: 1
 OPEN_HIGH_PRIORITY_TASKS: 48
-CRITICAL_ALERTS: 99 open critical alerts
+CRITICAL_ALERTS: 100 open critical alerts
 QR_SCANS_30D: 1
 WEEKLY_REPORTS_30D: 4
-REVIEWS_ANALYZED: 215 (all synced reviews)
+REVIEWS_ANALYZED: 219 (all synced reviews)
 RISKY_REVIEWS_DETECTED_30D: 61
 
 RENDERED BRIEFING (real, no fabricated numbers):
 - STATUS: Action required
 - SUMMARY: 1 of 5 locations are healthy
-- WHAT I FOUND: RoofTop at Exchange Place has 77 risky reviews needing
+- WHAT I FOUND: RoofTop at Exchange Place has 78 risky reviews needing
   attention; RoofTop at Exchange Place has no recent Google post;
   La Umbreluțe needs Google profile attention.
-- WHAT GREPLIO HANDLED: 18 reviews monitored (last 7 days); 54 replies
+- WHAT GREPLIO HANDLED: 17 reviews monitored (last 7 days); 47 replies
   prepared (last 30 days); 61 risky reviews detected (last 30 days);
   25 content ideas ready; 1 Google post published (confirmed by Google);
   1 review request sent (last 30 days).
-- NEEDS YOU: 100 risky reviews need your attention (Risk Alerts); 5 reviews
-  may need a Google policy review (Reportable Reviews); 93 replies are ready
+- NEEDS YOU: 101 risky reviews need your attention (Risk Alerts); 4 reviews
+  may need a Google policy review (Reportable Reviews); 94 replies are ready
   for your review (Reviews); 1 Google post ready to review (Google Posts);
   Google profile needs attention at 3 locations (Profile Health).
 - NEXT OPPORTUNITY: Publish a fresh Google update — RoofTop at Exchange Place
@@ -6072,7 +6080,7 @@ VALUE MEASUREMENT FOUNDATION (measurable TODAY with existing records)
 - replies prepared: YES (ReviewReplyDraft rows, 30d)
 - replies actually published: YES (draft publish_status published; review
   owner-reply fields) — DEV: 2
-- risky reviews found: YES (ReviewRiskAlert open counts) — DEV: 176
+- risky reviews found: YES (ReviewRiskAlert open counts) — DEV: 178
 - review requests sent: YES (ReviewRequestCampaignRecipient sent_at) — DEV: 1
 - QR scans: YES (ReviewRequestAssetScanEvent + legacy scan_count) — DEV: 1
 - content suggestions prepared: YES (curated content queue) — DEV: 25
