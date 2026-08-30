@@ -216,6 +216,7 @@ return [
         'location_seo_raw_retention_days' => env('GREPLIO_LOCATION_SEO_RAW_RETENTION_DAYS', 180),
         'location_seo_event_intelligence_enabled' => env('GREPLIO_LOCATION_SEO_EVENT_INTELLIGENCE_ENABLED', true),
         'location_seo_event_lookahead_days' => env('GREPLIO_LOCATION_SEO_EVENT_LOOKAHEAD_DAYS', 45),
+        'google_content_manager_enabled' => env('GREPLIO_GOOGLE_CONTENT_MANAGER_ENABLED', true),
 
         'risk_triage_ai_enabled' => env('GREPLIO_RISK_TRIAGE_AI_ENABLED', false),
         'risk_triage_model' => env('GREPLIO_OPENAI_RISK_TRIAGE_MODEL'),

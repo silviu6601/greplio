@@ -212,6 +212,108 @@ closed or rewritten.
 
 ---
 
+## STEP 3 (implemented on this branch) — Google Content Manager
+
+### PURPOSE
+
+Greplio keeps a location's Google profile active by noticing when fresh
+content is needed, choosing a grounded opportunity, preparing the copy and
+image in the background, and asking the human only to review and publish.
+Serves MORE VISIBILITY and contributes to BETTER REPUTATION and BETTER
+BUSINESS. Automatic preparation is NOT automatic publishing.
+
+### CUSTOMER VALUE
+
+The Google Posts page shows a compact **Greplio Content Manager** above the
+existing table: WHAT I FOUND / WHAT I PREPARED / NEEDS YOU / WHAT HAPPENS
+NEXT. The customer returns to a small review/publish decision, not a backlog
+of drafts. The manager is not a chatbot and not a generator widget.
+
+### DETECTION (deterministic)
+
+A location "needs fresh Google content" only when ALL hold:
+
+- location status is active;
+- stored cadence data exists (no data → skip, never guess);
+- cadence is stale: zero provider posts ever, or no recent post for >= 45 days
+  (the canonical `GoogleProfileHealthService::CADENCE_DAYS_THRESHOLD`);
+- no `ready` draft, no `scheduled` post, and no active manager-prepared draft
+  already waiting;
+- a verified Google Business destination exists (disconnected/invalid binding
+  fails safely);
+- at least one safe grounded candidate exists (otherwise
+  `BLOCKED_NO_SAFE_CONTENT`).
+
+### SOURCE SELECTION
+
+Reuses `LocationSeoSuggestionQueueService::contentQueue()` (curated, fresh
+<=60 days, deduplicated, already excludes topics consumed by active/published
+posts). Ready-now candidates are preferred; otherwise a safe evergreen
+`google_post`/`review_driven_content` suggestion. Offer/event/seasonal
+verify-first content is not auto-prepared. Provenance is persisted on the
+post (`metadata.manager.source_id/source_type/source_title/cadence_status/
+why/selected_reason`) so every post answers "why did Greplio create this?".
+
+### BACKGROUND PREPARATION
+
+`GoogleContentManagerService` orchestrates; `PrepareGoogleContentForLocationJob`
+handles one location; `greplio:prepare-google-content` is the CLI. Scheduled
+daily at 03:50 (location SEO daily time +50 min, after suggestion generation
+at +40 min) behind `services.greplio.google_content_manager_enabled`. Each
+prepared item is a normal `LocationSeoSuggestion` Google Post draft.
+
+### COPY GENERATION
+
+Uses the existing live-proven `GooglePostTextGenerator` with the same
+grounding inputs as the manual flow (location, snapshot, growth plan, ideas,
+brand voice, source suggestion, approved capabilities). No second writer.
+
+### IMAGE GENERATION
+
+Uses the existing live-proven `GooglePostImageGenerator` (durable PNG on the
+public disk). One generation attempt per post; failure persists
+`metadata.manager.image_state=failed` (copy stays ready, draft remains
+editable, bounded retries up to 2).
+
+### IDEMPOTENCY / COST CONTROL
+
+- at most one active manager-prepared draft per location
+  (`publish_status` draft/ready + `metadata.manager.prepared_by`);
+- no generation when ready/scheduled/published content covers the location;
+- text and image each generated at most once (fields present → skip; failure
+  state + attempt counters → bounded retries, no runaway OpenAI usage);
+- per-location cache lock prevents concurrent job races.
+
+### HUMAN APPROVAL
+
+Manager posts flow through the exact existing Google Posts machinery (edit,
+improve, regenerate, upload, schedule, publish, reconcile). Publishing is
+always an explicit human action. Greplio never auto-publishes, never
+schedules externally, never uploads media for publication during preparation.
+
+### PROVIDER WRITE BOUNDARY
+
+Preparation performs NO Bundle/Google write: no post publication, no media
+upload for publishing, no profile change. Provider writes happen only through
+the existing explicit publish/schedule workflow.
+
+### FAILURE BEHAVIOR
+
+No snapshot, inactive location, cadence current, existing ready draft,
+existing scheduled post, active manager draft, no verified destination, no
+safe candidate, text failure, image failure — all fail safely and are
+recorded in command/summary output. No customer-facing stack traces.
+
+### CURRENT LIMITATIONS
+
+- Only locations with a verified Google destination are auto-prepared.
+- Only safe evergreen candidates (ready-now or google_post/review_driven)
+  are selected; offers/events require the human flow.
+- Image retry after failure is a bounded background retry; the human can
+  always upload/regenerate in the post editor.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager
