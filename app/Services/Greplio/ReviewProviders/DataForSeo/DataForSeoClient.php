@@ -63,6 +63,17 @@ class DataForSeoClient
         return $this->request('get', '/v3/serp/google/organic/task_get/regular/'.$taskId, [], [20000, 40401]);
     }
 
+    /**
+     * Google Maps SERP Live Advanced (Step 4A).
+     *
+     * One synchronous POST returns up to 100 Google Maps local results for
+     * the keyword around the given location coordinate — no task polling.
+     */
+    public function postGoogleMapsSerpLiveAdvanced(array $payload): array
+    {
+        return $this->request('post', '/v3/serp/google/maps/live/advanced', $payload);
+    }
+
     public function getUserData(): array
     {
         return $this->request('get', '/v3/appendix/user_data');

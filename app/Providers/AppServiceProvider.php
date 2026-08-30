@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Services\Greplio\BundleSocial\BundleSocialClientInterface;
 use App\Services\Greplio\BundleSocial\BundleSocialClientSelector;
+use App\Services\Greplio\LocalVisibility\Contracts\LocalVisibilityProvider;
+use App\Services\Greplio\LocalVisibility\DataForSeoLocalVisibilityProvider;
 use App\Services\Greplio\LocationSeoEvents\DataForSeoLocalEventDiscoveryProvider;
 use App\Services\Greplio\LocationSeoEvents\LocalEventDiscoveryProviderInterface;
 use App\Services\Greplio\LocationSeoSuggestions\LocationSeoAiGeneratorInterface;
@@ -59,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->bind(LocalEventDiscoveryProviderInterface::class, DataForSeoLocalEventDiscoveryProvider::class);
+        $this->app->bind(LocalVisibilityProvider::class, DataForSeoLocalVisibilityProvider::class);
         $bundleClientClass = BundleSocialClientSelector::resolve(
             (string) config('services.bundle_social.client_mode'),
             (bool) config('services.bundle_social.enabled'),

@@ -251,6 +251,30 @@ return [
         ],
 
         /*
+         * Step 4A — Local Visibility & Competitor Evidence Foundation.
+         *
+         * Conservative, controlled, evidence-first: no scheduler, no
+         * recurring tracking. Scans run only through the explicitly scoped
+         * `greplio:local-visibility:scan` command (required tenant +
+         * location). Provider: DataForSEO Google Maps SERP Live Advanced
+         * (deterministic local result evidence, no AI).
+         */
+        'local_visibility' => [
+            'provider' => env('GREPLIO_LOCAL_VISIBILITY_PROVIDER', 'dataforseo'),
+            'max_terms_per_location' => env('GREPLIO_LOCAL_VISIBILITY_MAX_TERMS', 3),
+            'maps_live_depth' => env('GREPLIO_LOCAL_VISIBILITY_DEPTH', 100),
+            // 14z is the deterministic pilot origin: street-level 17z
+            // produced degenerate single-result windows for exact-match
+            // local terms (observed in the Step 4A pilot), while 14z
+            // returns the local market context around the business
+            // coordinates.
+            'maps_live_zoom' => env('GREPLIO_LOCAL_VISIBILITY_ZOOM', '14z'),
+            'search_this_area' => env('GREPLIO_LOCAL_VISIBILITY_SEARCH_THIS_AREA', true),
+            'search_places' => env('GREPLIO_LOCAL_VISIBILITY_SEARCH_PLACES', false),
+            'language_name' => env('GREPLIO_LOCAL_VISIBILITY_LANGUAGE', 'English'),
+        ],
+
+        /*
          * Shared Greplio AI manager routing.
          *
          * Managers request business tasks (see App\Constants\GreplioAiTask)
