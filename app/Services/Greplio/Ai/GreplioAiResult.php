@@ -24,6 +24,7 @@ class GreplioAiResult
         public readonly ?string $requestId = null,
         public readonly ?int $inputTokens = null,
         public readonly ?int $outputTokens = null,
+        public readonly ?int $reasoningTokens = null,
         public readonly ?float $latencyMs = null,
         public readonly ?string $finishReason = null,
         public readonly ?string $errorCategory = null,

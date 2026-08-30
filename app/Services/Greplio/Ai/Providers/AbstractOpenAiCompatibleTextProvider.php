@@ -44,6 +44,14 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
         return 5;
     }
 
+    /**
+     * Transport retry bound: 1 initial request + at most 1 bounded retry.
+     * Retries happen ONLY for genuinely transient failures (connection
+     * errors and 5xx). Permanent 4xx, valid-but-empty semantic responses
+     * (e.g. reasoning-only output), and business/validation failures are
+     * NEVER retried — they fail visibly. There is no content regeneration
+     * loop and no runtime response-shape probing.
+     */
     protected function maxAttempts(): int
     {
         return 2;
@@ -109,6 +117,7 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
             requestId: $response->header('x-request-id') ?: data_get($json, 'id'),
             inputTokens: $this->inputTokens($json),
             outputTokens: $this->outputTokens($json),
+            reasoningTokens: $this->reasoningTokens($json),
             latencyMs: (microtime(true) - $startedAt) * 1000,
             finishReason: $this->finishReason($json),
         );
@@ -312,6 +321,12 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
         }
 
         if (is_array($text)) {
+            // DeepSeek Responses echoes the request's text configuration as
+            // {"format": ..., "verbosity": ...} — never treat that as content.
+            if (array_key_exists('format', $text) || array_key_exists('verbosity', $text)) {
+                return '';
+            }
+
             $parts = [];
 
             foreach ($text as $part) {
@@ -370,6 +385,24 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
         }
 
         $tokens = data_get($json, 'usage.output_tokens');
+
+        return is_numeric($tokens) ? (int) $tokens : null;
+    }
+
+    /**
+     * Provider-specific reasoning token accounting. DeepSeek Responses reports
+     * usage.output_tokens_details.reasoning_tokens and its output_tokens field
+     * INCLUDES reasoning tokens (visible text = output_tokens - reasoning_tokens).
+     *
+     * @param  array<string, mixed>  $json
+     */
+    private function reasoningTokens(array $json): ?int
+    {
+        if ($this->protocol() === self::PROTOCOL_CHAT_COMPLETIONS) {
+            return null;
+        }
+
+        $tokens = data_get($json, 'usage.output_tokens_details.reasoning_tokens');
 
         return is_numeric($tokens) ? (int) $tokens : null;
     }
@@ -448,6 +481,7 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
             'latency_ms' => (int) round($result->latencyMs ?? 0),
             'input_tokens' => $result->inputTokens,
             'output_tokens' => $result->outputTokens,
+            'reasoning_tokens' => $result->reasoningTokens,
             'request_id' => $result->requestId,
             'estimated_cost_usd' => null,
         ]);
@@ -473,6 +507,8 @@ abstract class AbstractOpenAiCompatibleTextProvider implements GreplioAiTextProv
             'http_status' => $response?->status(),
             'provider_error_code' => data_get($responseJson, 'error.code'),
             'provider_error_message' => Str::limit((string) data_get($responseJson, 'error.message'), 300),
+            'provider_status' => data_get($responseJson, 'status'),
+            'incomplete_details' => data_get($responseJson, 'incomplete_details'),
         ]);
     }
 }

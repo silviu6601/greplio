@@ -171,7 +171,7 @@ class GoogleContentManagerStep3A1Test extends FeatureTest
             'location_id' => $location->id,
             'posts_count' => 5,
             'latest_post_at' => now()->subDays(2),
-            'synced_at' => now(),
+            'synced_at' => now()->addSecond(),
         ]);
 
         $decision = $this->decisionService()->needsContent($location);
@@ -312,7 +312,7 @@ class GoogleContentManagerStep3A1Test extends FeatureTest
             'location_id' => $current->id,
             'posts_count' => 3,
             'latest_post_at' => now()->subDays(1),
-            'synced_at' => now(),
+            'synced_at' => now()->addSecond(),
         ]);
         $gap = $this->locationWithStaleCadence($tenant, 'Gap One', withDestination: false);
         $this->candidateFor($gap);
@@ -500,7 +500,7 @@ class GoogleContentManagerStep3A1Test extends FeatureTest
             'location_id' => $location->id,
             'posts_count' => 0,
             'latest_post_at' => null,
-            'synced_at' => now(),
+            'synced_at' => now()->subMinute(),
         ]);
         if ($withDestination) {
             $this->verifiedDestination($location);

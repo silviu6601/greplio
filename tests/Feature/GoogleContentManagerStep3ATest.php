@@ -139,7 +139,7 @@ class GoogleContentManagerStep3ATest extends FeatureTest
             'location_id' => $location->id,
             'posts_count' => 5,
             'latest_post_at' => now()->subDays(2),
-            'synced_at' => now(),
+            'synced_at' => now()->addSecond(),
         ]);
 
         $decision = $this->decisionService()->needsContent($location);
@@ -246,7 +246,7 @@ class GoogleContentManagerStep3ATest extends FeatureTest
             'location_id' => $location->id,
             'posts_count' => 5,
             'latest_post_at' => now()->subDays(1),
-            'synced_at' => now(),
+            'synced_at' => now()->addSecond(),
         ]);
 
         $decision = $this->decisionService()->needsContent($location);
@@ -533,7 +533,7 @@ class GoogleContentManagerStep3ATest extends FeatureTest
             'location_id' => $location->id,
             'posts_count' => 0,
             'latest_post_at' => null,
-            'synced_at' => now(),
+            'synced_at' => now()->subMinute(),
         ]);
         if ($withDestination) {
             $this->verifiedDestination($location);

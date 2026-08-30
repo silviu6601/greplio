@@ -316,7 +316,13 @@ class GoogleContentManagerDecisionService
             }
 
             if ($needA) {
-                return $this->needPriority($a['decision']) <=> $this->needPriority($b['decision']);
+                $priority = $this->needPriority($a['decision']) <=> $this->needPriority($b['decision']);
+
+                if ($priority !== 0) {
+                    return $priority;
+                }
+
+                return strcmp((string) $a['location']->name, (string) $b['location']->name);
             }
 
             $unknownA = $a['decision']['content_needed'] === self::CONTENT_NEEDED_UNKNOWN;

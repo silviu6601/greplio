@@ -83,7 +83,7 @@ class GoogleContentManagerPreparationService
             return $this->blocked('candidate_missing', $location, $decision);
         }
 
-        $context = $this->contextBuilder->build($candidate);
+        $context = $this->compactContext($this->contextBuilder->build($candidate));
         $language = $this->languageFor($location, $candidate, $context);
         $capabilities = is_array($context['approved_capabilities'] ?? null) ? $context['approved_capabilities'] : [];
 
@@ -105,7 +105,7 @@ class GoogleContentManagerPreparationService
                     'structured' => true,
                     'schema_name' => 'google_post_copy',
                     'schema' => $this->responseSchema(),
-                    'max_output_tokens' => 2000,
+                    'max_output_tokens' => (int) config('services.greplio.ai_manager.tasks.google_post_copy.max_output_tokens', 2000),
                 ],
             );
         } catch (GreplioAiException $exception) {
@@ -360,6 +360,62 @@ class GoogleContentManagerPreparationService
         )))), 220);
     }
 
+    /**
+     * Remove null/empty blocks and duplicated fields from the grounded
+     * context before it is sent to the model, so the manager path does not
+     * pay tokens for noise. All factual grounding is preserved.
+     *
+     * @param  array<string, mixed>  $context
+     * @return array<string, mixed>
+     */
+    private function compactContext(array $context): array
+    {
+        foreach (['customer_idea', 'greplio_suggestion', 'review_evidence'] as $key) {
+            if (blank($context[$key] ?? null)) {
+                unset($context[$key]);
+            }
+        }
+
+        if (
+            is_array($context['verified_source'] ?? null)
+            && collect($context['verified_source'])->every(fn (mixed $value): bool => blank($value))
+        ) {
+            unset($context['verified_source']);
+        }
+
+        if (blank($context['business_profile'] ?? null)) {
+            unset($context['business_profile']);
+        }
+
+        if (is_array($context['location'] ?? null)) {
+            $context['location'] = array_filter(
+                $context['location'],
+                fn (mixed $value): bool => filled($value),
+            );
+        }
+
+        if (blank($context['brand_voice'] ?? null)) {
+            unset($context['brand_voice']);
+        }
+
+        if (blank($context['business_type'] ?? null)) {
+            unset($context['business_type']);
+        }
+
+        if (is_array($context['post'] ?? null) && blank($context['post']['existing_draft'] ?? null)) {
+            unset($context['post']['existing_draft']);
+        }
+
+        if (is_array($context['approved_business_facts'] ?? null)) {
+            $context['approved_business_facts'] = array_filter(
+                $context['approved_business_facts'],
+                fn (mixed $value): bool => filled($value),
+            );
+        }
+
+        return $context;
+    }
+
     private function systemPrompt(string $language): string
     {
         return <<<PROMPT
@@ -473,6 +529,12 @@ PROMPT;
                     'language' => $language,
                     'prepared_at' => now()->toDateTimeString(),
                     'protocol' => $result->protocol,
+                    'task' => GreplioAiTask::GOOGLE_POST_COPY,
+                    'input_tokens' => $result->inputTokens,
+                    'output_tokens' => $result->outputTokens,
+                    'reasoning_tokens' => $result->reasoningTokens,
+                    'latency_ms' => (int) round($result->latencyMs ?? 0),
+                    'request_id' => $result->requestId,
                 ],
                 'source_snapshot' => [
                     'candidate_title' => (string) $candidate->title,

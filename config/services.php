@@ -250,7 +250,19 @@ return [
          */
         'ai_manager' => [
             'provider' => env('GREPLIO_AI_MANAGER_PROVIDER', 'deepseek'),
-            'tasks' => [],
+            /*
+             * Per-task overrides. google_post_copy is the first manager task
+             * with a task-specific output budget: 2000 tokens is the proven
+             * reliable bound for DeepSeek Flash (its output_tokens include
+             * reasoning tokens; smaller budgets produced reasoning-only
+             * responses). Providers may add 'provider'/'model' overrides here
+             * in the future without touching manager code.
+             */
+            'tasks' => [
+                'google_post_copy' => [
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_GOOGLE_POST_COPY_MAX_OUTPUT_TOKENS', 2000),
+                ],
+            ],
             'providers' => [
                 'deepseek' => [
                     'api_key' => env('DEEPSEEK_API_KEY'),

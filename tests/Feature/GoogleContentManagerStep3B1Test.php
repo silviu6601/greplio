@@ -12,6 +12,7 @@ use App\Constants\TenancyPermissionConstants;
 use App\Filament\Dashboard\Pages\GoogleProfileHealth;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\Reviews\ReviewResource;
+use App\Models\BusinessProfileSnapshot;
 use App\Models\Location;
 use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
@@ -252,6 +253,14 @@ class GoogleContentManagerStep3B1Test extends FeatureTest
 
         $tenant = $this->createTenant();
         $location = $this->locationWithStaleCadence($tenant, 'Context Town', withDestination: false);
+        BusinessProfileSnapshot::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'business_name' => 'Context Town',
+            'primary_category' => 'Restaurant',
+            'description' => 'Local context facts.',
+            'synced_at' => now(),
+        ]);
         $this->candidateFor($location, 'Context topic');
 
         $this->preparation()->prepareForLocation($location);
