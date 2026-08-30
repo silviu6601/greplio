@@ -12,7 +12,7 @@
                 {{ __('AI Google Reputation & Growth Manager') }}
             </p>
             <p class="mt-1 text-sm font-medium text-teal-700 dark:text-teal-400">
-                {{ __('Keeps your Google profile active with fresh content.') }}
+                {{ __('Knows when your locations need fresh Google content.') }}
             </p>
         </div>
 
@@ -28,34 +28,35 @@
                     <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                         {{ __('What I found') }}
                     </h3>
-                    @if (count($briefing['found'] ?? []) > 0)
-                        <ul class="mt-2 space-y-1">
-                            @foreach ($briefing['found'] as $item)
-                                <li class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
-                                    <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full {{ $item['tone'] === 'danger' ? 'bg-red-500' : ($item['tone'] === 'positive' ? 'bg-teal-500' : 'bg-amber-500') }}"></span>
-                                    {{ $item['text'] }}
-                                </li>
-                            @endforeach
-                        </ul>
-                    @else
-                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                            {{ __('Watching posting cadence for :count locations.', ['count' => $briefing['metrics']['locations_total'] ?? 0]) }}
-                        </p>
-                    @endif
+                    <ul class="mt-2 space-y-1">
+                        @foreach ($briefing['found'] as $item)
+                            <li class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full {{ $item['tone'] === 'danger' ? 'bg-red-500' : ($item['tone'] === 'positive' ? 'bg-teal-500' : 'bg-amber-500') }}"></span>
+                                {{ $item['text'] }}
+                            </li>
+                        @endforeach
+                    </ul>
                 </div>
 
-                @if (count($briefing['prepared'] ?? []) > 0)
+                @if (count($briefing['best_next_content'] ?? []) > 0)
                     <div>
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                            {{ __('What I prepared') }}
+                            {{ __('Best next content') }}
                         </h3>
-                        <div class="mt-2 flex flex-wrap gap-2">
-                            @foreach ($briefing['prepared'] as $item)
-                                <span class="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 px-3 py-1.5 text-sm text-gray-700 ring-1 ring-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:ring-gray-800">
-                                    <span class="font-semibold text-teal-700 dark:text-teal-400">{{ $item['value'] }}</span>
-                                    {{ $item['label'] }}
-                                    <span class="text-xs text-gray-400 dark:text-gray-500">({{ $item['period'] }})</span>
-                                </span>
+                        <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                            @foreach ($briefing['best_next_content'] as $item)
+                                @php $url = $this->createFromSuggestionUrl($item); @endphp
+                                <div class="rounded-lg bg-gray-50 px-3 py-2.5 ring-1 ring-gray-200 dark:bg-gray-950 dark:ring-gray-800">
+                                    <span class="block text-sm font-medium text-gray-900 dark:text-white">{{ $item['location_name'] }}</span>
+                                    <span class="mt-0.5 block text-sm text-gray-700 dark:text-gray-300">"{{ $item['candidate_title'] }}"</span>
+                                    <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">{{ $item['reason'] }} · {{ $item['why_selected'] }}</span>
+                                    @if ($url !== null)
+                                        <a href="{{ $url }}" class="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-teal-700 hover:text-teal-600 dark:text-teal-400" data-content-manager-create-post>
+                                            {{ __('Create the post') }}
+                                            <span aria-hidden="true">&rarr;</span>
+                                        </a>
+                                    @endif
+                                </div>
                             @endforeach
                         </div>
                     </div>
@@ -68,9 +69,8 @@
                         </h3>
                         <div class="mt-2 grid gap-2 sm:grid-cols-2">
                             @foreach ($briefing['needs_you'] as $item)
-                                @php $url = $this->googlePostsUrl(); @endphp
                                 <a
-                                    href="{{ $url }}"
+                                    href="{{ $this->googlePostsUrl() }}"
                                     class="group flex items-start justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2.5 ring-1 ring-gray-200 hover:bg-gray-100 dark:bg-gray-950 dark:ring-gray-800 dark:hover:bg-gray-900"
                                     data-content-manager-needs-you="{{ $item['key'] }}"
                                 >

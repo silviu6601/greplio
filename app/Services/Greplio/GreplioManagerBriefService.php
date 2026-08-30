@@ -10,7 +10,6 @@ use App\Constants\ReviewReplyPublishStatus;
 use App\Models\BusinessProfileSnapshot;
 use App\Models\GreplioAlert;
 use App\Models\Location;
-use App\Models\LocationSeoSnapshot;
 use App\Models\LocationSeoSuggestion;
 use App\Models\ReputationTask;
 use App\Models\Review;
@@ -66,6 +65,7 @@ class GreplioManagerBriefService
         private readonly GoogleProfileHealthService $profileHealth,
         private readonly LocationSeoSuggestionQueueService $suggestionQueue,
         private readonly ManagerSignalResolver $signals,
+        private readonly GoogleContentManagerDecisionService $contentDecision,
     ) {}
 
     /**
@@ -132,7 +132,10 @@ class GreplioManagerBriefService
         $topDecisionLocation = $this->locationWithMostIds($locations, $decisionReviewIds);
         $topUnansweredLocation = $this->locationWithMost($locations, $unanswered);
         $topSignificantIssueLocation = $this->locationWithMost($locations, $significantIssues);
-        $stalePostLocation = $this->stalePostLocation($locations);
+        $contentGapLocation = $this->contentGapLocation($locations);
+        $contentGapCandidate = $contentGapLocation !== null
+            ? $this->contentDecision->bestCandidate($contentGapLocation)
+            : null;
 
         $status = $this->overallStatus($metrics);
 
@@ -143,7 +146,7 @@ class GreplioManagerBriefService
                 $metrics,
                 $topDecisionLocation,
                 $decisionsByLocation,
-                $stalePostLocation,
+                $contentGapLocation,
                 $topUnansweredLocation,
                 $topSignificantIssueLocation,
             ),
@@ -153,7 +156,7 @@ class GreplioManagerBriefService
                 $topDecisionLocation,
                 $topSignificantIssueLocation,
             ),
-            'next_opportunity' => $this->nextOpportunity($metrics, $stalePostLocation, $topUnansweredLocation),
+            'next_opportunity' => $this->nextOpportunity($metrics, $contentGapLocation, $contentGapCandidate, $topUnansweredLocation),
             'locations' => $locations
                 ->map(fn (Location $location): array => [
                     'id' => $location->id,
@@ -554,7 +557,7 @@ class GreplioManagerBriefService
         array $metrics,
         ?Location $topDecisionLocation,
         array $decisionsByLocation,
-        ?Location $stalePostLocation,
+        ?Location $contentGapLocation,
         ?Location $topUnansweredLocation,
         ?Location $topSignificantIssueLocation,
     ): array {
@@ -571,10 +574,10 @@ class GreplioManagerBriefService
             ];
         }
 
-        if ($stalePostLocation !== null) {
+        if ($contentGapLocation !== null) {
             $items[] = [
-                'key' => 'stale_post',
-                'text' => __(':name has no recent Google post.', ['name' => $stalePostLocation->name]),
+                'key' => 'content_gap',
+                'text' => __(':name needs fresh Google content.', ['name' => $contentGapLocation->name]),
                 'tone' => 'warning',
             ];
         }
@@ -712,15 +715,13 @@ class GreplioManagerBriefService
      * @param  array<string, int>  $metrics
      * @return array{title: string, text: string, link: string, tone: string}|null
      */
-    private function nextOpportunity(array $metrics, ?Location $stalePostLocation, ?Location $topUnansweredLocation): ?array
+    private function nextOpportunity(array $metrics, ?Location $contentGapLocation, ?LocationSeoSuggestion $contentGapCandidate, ?Location $topUnansweredLocation): ?array
     {
-        if ($stalePostLocation !== null) {
+        if ($contentGapLocation !== null && $contentGapCandidate !== null) {
             return [
                 'title' => __('Publish a fresh Google update'),
-                'text' => $metrics['content_suggestions_ready_now'] > 0
-                    ? __(':name has no recent Google post. A content idea is available.', ['name' => $stalePostLocation->name])
-                    : __(':name has no recent Google post.', ['name' => $stalePostLocation->name]),
-                'link' => $metrics['content_suggestions_ready_now'] > 0 ? 'suggestions' : 'google_posts',
+                'text' => __(':name needs fresh Google content. A content idea is available.', ['name' => $contentGapLocation->name]),
+                'link' => 'suggestions',
                 'tone' => 'info',
             ];
         }
@@ -795,34 +796,25 @@ class GreplioManagerBriefService
     /**
      * @param  Collection<int, Location>  $locations
      */
-    private function stalePostLocation(Collection $locations): ?Location
+    private function contentGapLocation(Collection $locations): ?Location
     {
-        $candidates = $locations->map(function (Location $location): array {
-            $snapshot = LocationSeoSnapshot::query()
-                ->where('tenant_id', $location->tenant_id)
-                ->where('location_id', $location->id)
-                ->latest('synced_at')
-                ->first(['id', 'location_id', 'latest_post_at', 'posts_count']);
-
-            if ($snapshot === null) {
-                return ['location_id' => $location->id, 'days' => null];
-            }
-
-            $days = $snapshot->effectiveDaysSinceLatestPost();
-
-            if ($days !== null && $days >= 45) {
-                return ['location_id' => $location->id, 'days' => $days];
-            }
-
-            return ['location_id' => $location->id, 'days' => null];
-        })->filter(fn (array $row): bool => $row['days'] !== null);
-
-        $top = $candidates->sortByDesc('days')->first();
-
-        if ($top === null) {
+        if ($locations->isEmpty()) {
             return null;
         }
 
-        return $locations->firstWhere('id', $top['location_id']);
+        $tenant = Tenant::query()->find($locations->first()->tenant_id);
+
+        if ($tenant === null) {
+            return null;
+        }
+
+        $rows = $this->contentDecision->decisionsForLocations(
+            $tenant,
+            $locations->pluck('id')->map(fn (mixed $id): int => (int) $id)->all(),
+        );
+
+        $first = $rows->first(fn (array $row): bool => $row['decision']['state'] === GoogleContentManagerDecisionService::STATE_NEEDS_CONTENT);
+
+        return $first === null ? null : ($first['location'] ?? null);
     }
 }

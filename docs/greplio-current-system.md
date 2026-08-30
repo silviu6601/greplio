@@ -212,105 +212,89 @@ closed or rewritten.
 
 ---
 
-## STEP 3 (implemented on this branch) — Google Content Manager
+## STEP 3A (implemented on this branch) — Content Manager Decision Layer
 
 ### PURPOSE
 
-Greplio keeps a location's Google profile active by noticing when fresh
-content is needed, choosing a grounded opportunity, preparing the copy and
-image in the background, and asking the human only to review and publish.
-Serves MORE VISIBILITY and contributes to BETTER REPUTATION and BETTER
-BUSINESS. Automatic preparation is NOT automatic publishing.
+Greplio knows which locations need fresh Google content, explains why, and
+recommends the best existing grounded content opportunity. This is the
+MORE VISIBILITY manager's deterministic decision layer. It does NOT generate
+copy or images yet, and it never auto-publishes.
 
 ### CUSTOMER VALUE
 
 The Google Posts page shows a compact **Greplio Content Manager** above the
-existing table: WHAT I FOUND / WHAT I PREPARED / NEEDS YOU / WHAT HAPPENS
-NEXT. The customer returns to a small review/publish decision, not a backlog
-of drafts. The manager is not a chatbot and not a generator widget.
+existing table: WHAT I FOUND / BEST NEXT CONTENT / NEEDS YOU / WHAT HAPPENS
+NEXT. The customer understands which locations need content, why, and which
+idea to use next — without being handed a raw suggestion backlog. The
+manager is not a chatbot and not a generator widget.
 
-### DETECTION (deterministic)
+### CONTENT-NEEDED DECISION
 
-A location "needs fresh Google content" only when ALL hold:
+Deterministic per-location decision with three states:
 
-- location status is active;
-- stored cadence data exists (no data → skip, never guess);
-- cadence is stale: zero provider posts ever, or no recent post for >= 45 days
-  (the canonical `GoogleProfileHealthService::CADENCE_DAYS_THRESHOLD`);
-- no `ready` draft, no `scheduled` post, and no active manager-prepared draft
-  already waiting;
-- a verified Google Business destination exists (disconnected/invalid binding
-  fails safely);
-- at least one safe grounded candidate exists (otherwise
-  `BLOCKED_NO_SAFE_CONTENT`).
+- **CURRENT** — cadence is fresh, or a `ready` draft / `scheduled` post
+  already covers the need (suppression).
+- **NEEDS CONTENT** — cadence gap exists AND a valid grounded candidate is
+  available AND a verified Google destination exists.
+- **BLOCKED** — gap exists but no safe candidate (`no_safe_content_candidate`),
+  no verified destination (`no_verified_destination`), no cadence data
+  (`no_cadence_data`), or location inactive.
 
-### SOURCE SELECTION
+### CADENCE SOURCE
 
-Reuses `LocationSeoSuggestionQueueService::contentQueue()` (curated, fresh
-<=60 days, deduplicated, already excludes topics consumed by active/published
-posts). Ready-now candidates are preferred; otherwise a safe evergreen
-`google_post`/`review_driven_content` suggestion. Offer/event/seasonal
-verify-first content is not auto-prepared. Provenance is persisted on the
-post (`metadata.manager.source_id/source_type/source_title/cadence_status/
-why/selected_reason`) so every post answers "why did Greplio create this?".
+`LocationSeoSnapshot` (`posts_count` / `effectiveDaysSinceLatestPost`) with the
+canonical `GoogleProfileHealthService::CADENCE_DAYS_THRESHOLD` (45 days).
+Provider-confirmed publication state is canonical; creation timestamps are
+not used for freshness.
 
-### BACKGROUND PREPARATION
+### READY DRAFT / SCHEDULED SUPPRESSION
 
-`GoogleContentManagerService` orchestrates; `PrepareGoogleContentForLocationJob`
-handles one location; `greplio:prepare-google-content` is the CLI. Scheduled
-daily at 03:50 (location SEO daily time +50 min, after suggestion generation
-at +40 min) behind `services.greplio.google_content_manager_enabled`. Each
-prepared item is a normal `LocationSeoSuggestion` Google Post draft.
+`publish_status = ready` or `scheduled` (plus submitted/publishing/
+waiting_for_google) suppresses a new content-needed action, so no duplicate
+work is recommended.
 
-### COPY GENERATION
+### CANDIDATE SELECTION
 
-Uses the existing live-proven `GooglePostTextGenerator` with the same
-grounding inputs as the manual flow (location, snapshot, growth plan, ideas,
-brand voice, source suggestion, approved capabilities). No second writer.
+Reuses `LocationSeoSuggestionQueueService::contentQueue()`: curated, fresh
+(<=60 days), deduplicated, and already excludes used/consumed/dismissed
+sources. Ready-now candidates are preferred; otherwise a safe evergreen
+`google_post`/`review_driven_content` suggestion. No new idea is generated,
+no OpenAI, no web research. The action deep-links into the existing Google
+Posts create-from-suggestion flow (`?suggestion_id=...`); when a ready draft
+already exists the manager links to that draft instead.
 
-### IMAGE GENERATION
+### BLOCKED_NO_SAFE_CONTENT
 
-Uses the existing live-proven `GooglePostImageGenerator` (durable PNG on the
-public disk). One generation attempt per post; failure persists
-`metadata.manager.image_state=failed` (copy stays ready, draft remains
-editable, bounded retries up to 2).
+Returned when the location has a cadence gap but no currently valid grounded
+candidate (inactive, expired, dismissed, consumed, wrong-location, or
+verify-first-only). The manager never invents content.
 
-### IDEMPOTENCY / COST CONTROL
+### DASHBOARD INTEGRATION
 
-- at most one active manager-prepared draft per location
-  (`publish_status` draft/ready + `metadata.manager.prepared_by`);
-- no generation when ready/scheduled/published content covers the location;
-- text and image each generated at most once (fields present → skip; failure
-  state + attempt counters → bounded retries, no runaway OpenAI usage);
-- per-location cache lock prevents concurrent job races.
+The Dashboard Greplio Manager consumes the SAME
+`GoogleContentManagerDecisionService` for its "needs fresh Google content"
+signal and next-opportunity, so there is exactly ONE definition of
+content-needed across Dashboard and Google Posts.
 
-### HUMAN APPROVAL
+### NO-AI BOUNDARY
 
-Manager posts flow through the exact existing Google Posts machinery (edit,
-improve, regenerate, upload, schedule, publish, reconcile). Publishing is
-always an explicit human action. Greplio never auto-publishes, never
-schedules externally, never uploads media for publication during preparation.
+Step 3A performs zero OpenAI text generation, zero image generation, zero web
+search, and zero embedding calls. Page render is read-only (no DB writes).
 
-### PROVIDER WRITE BOUNDARY
+### NO-PROVIDER-WRITE BOUNDARY
 
-Preparation performs NO Bundle/Google write: no post publication, no media
-upload for publishing, no profile change. Provider writes happen only through
-the existing explicit publish/schedule workflow.
+No Bundle/Google write of any kind. Publishing remains the existing explicit
+Google Posts workflow.
 
-### FAILURE BEHAVIOR
+### NEXT PHASE — STEP 3B (FUTURE / NOT IMPLEMENTED)
 
-No snapshot, inactive location, cadence current, existing ready draft,
-existing scheduled post, active manager draft, no verified destination, no
-safe candidate, text failure, image failure — all fail safely and are
-recorded in command/summary output. No customer-facing stack traces.
-
-### CURRENT LIMITATIONS
-
-- Only locations with a verified Google destination are auto-prepared.
-- Only safe evergreen candidates (ready-now or google_post/review_driven)
-  are selected; offers/events require the human flow.
-- Image retry after failure is a bounded background retry; the human can
-  always upload/regenerate in the post editor.
+STEP 3B — BACKGROUND GOOGLE POST COPY PREPARATION is FUTURE and NOT
+implemented. It will reuse the existing live-proven
+`GooglePostTextGenerator` to prepare ONE Google Post draft per eligible
+location, only after Step 3A decision quality is approved. Step 3C (image
+preparation) and Step 3D (orchestration/approval refinements) are also
+FUTURE.
 
 ---
 

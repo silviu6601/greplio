@@ -6783,3 +6783,182 @@ Stop and visually inspect the Google Content Manager and the real prepared
 draft (#3491). Do NOT implement auto-publishing, Profile Manager, Review
 Growth Manager, or Competitor Manager until Step 3 is approved.
 ================================================================
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 3A — CONTENT MANAGER DECISION LAYER
+================================================================
+
+TASK
+----
+Small, safe, additive decision layer only: decide WHICH location needs fresh
+Google content, WHY, and WHICH existing grounded candidate is best. No copy
+generation, no image generation, no auto-publish, no background draft
+creation. Preserve all existing functionality.
+
+HEAD_BEFORE
+-----------
+a143dc0eb9d601719e27ef62f6d6e8f9024f4225
+
+HEAD_AFTER
+----------
+<pending refresh commit> (implementation + docs/handoff)
+
+BRANCH
+------
+greplio/original-product-evolution
+
+BACKUP_BRANCH (untouched)
+-------------------------
+greplio/backup-pre-specialized-ai-managers-2026-08-27
+
+WHY
+---
+The Content Manager was previously delivered as one full step (detect +
+prepare copy + prepare image + background job). We are intentionally
+splitting it: Step 3A establishes a reliable deterministic decision first,
+and only after decision quality is approved do we implement Step 3B
+(background copy preparation, FUTURE), 3C (image preparation, FUTURE), 3D
+(orchestration/approval, FUTURE). This task removed the premature background
+generation wiring so the shipped layer is decision-only.
+
+CURRENT CONTENT PIPELINE AUDIT
+------------------------------
+CURRENT_POST_CADENCE_SOURCE: LocationSeoSnapshot posts_count +
+  effectiveDaysSinceLatestPost; GoogleProfileHealthService
+  CADENCE_DAYS_THRESHOLD = 45.
+CURRENT_LATEST_POST_SOURCE: provider-confirmed LocationSeoSuggestion
+  (publish_status=published + provider_confirmed_at) and LocationSeoSnapshot
+  latest_post_at (provider data).
+CURRENT_CONTENT_SUGGESTION_SOURCE: LocationSeoSuggestion curated content
+  queue (LocationSeoSuggestionQueueService::contentQueue; <=60 days,
+  deduplicated, used-source excluded).
+CURRENT_READY_DRAFT_DEFINITION: publish_status=ready.
+CURRENT_SCHEDULED_POST_DEFINITION: publish_status=scheduled (+scheduled_for).
+CURRENT_PUBLISHED_POST_DEFINITION: publish_status=published +
+  provider_confirmed_at.
+CURRENT_LOCATION_SCOPING: LocationAccessService.accessibleLocationIds
+  (tenant + user).
+
+WHAT WAS IMPLEMENTED
+--------------------
+- App\Services\Greplio\GoogleContentManagerDecisionService: deterministic
+  decision layer (CURRENT / NEEDS CONTENT / BLOCKED), cadence + suppression +
+  destination + candidate gates, best-candidate selection from the curated
+  queue, per-location traceable decisions, workspace brief with
+  WHAT I FOUND / BEST NEXT CONTENT / NEEDS YOU / WHAT HAPPENS NEXT.
+- GoogleContentManagerWidget rewritten to the 3A structure; action deep-links
+  into the existing Google Posts create-from-suggestion flow
+  (suggestion_id) or the existing ready draft when one covers the need.
+- Dashboard Greplio Manager now consumes the SAME decision service for its
+  "needs fresh Google content" finding and next opportunity (ONE definition
+  of content-needed).
+- Focused tests: tests/Feature/GoogleContentManagerStep3ATest.php (26 tests).
+
+WHAT WAS REUSED
+---------------
+LocationSeoSuggestionQueueService (curated content queue + used-source
+exclusion), GoogleProfileHealthService cadence threshold,
+LocationAccessService, LocationSocialDestinationResolver (verified
+destination fail-safe), BundleGooglePostPublisher publish-status constants,
+existing Google Posts create/edit/publish flow, existing manager visual
+language.
+
+WHAT WAS NOT CHANGED
+--------------------
+- Google Posts composer, manual Create, Generate/Improve text, image
+  upload/generation, CTA, scheduling, publish confirmation, Bundle
+  publishing, reconciliation: unchanged.
+- Ideas & Sources, Content Suggestions, Google Profile Health, Dashboard
+  layout, Reviews / Review Manager / ManagerSignalResolver review semantics:
+  unchanged.
+- Billing, plans, Lemon Squeezy, pricing: unchanged.
+- REMOVED (premature Step 3 generation wiring, superseded by this split):
+  GoogleContentManagerService generation methods,
+  PrepareGoogleContentForLocationJob, GreplioPrepareGoogleContentCommand,
+  the daily prepare schedule, and the google_content_manager_enabled flag.
+
+REAL DEV LOCATION-BY-LOCATION AUDIT (tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8)
+----------------------------------------------------------------------------------
+Berăria Veche: latest confirmed NONE, cadence no_google_posts, ready drafts 1
+  (the Step 3 pilot draft #3491), scheduled 0, queue 5 ready_now, ideas 0 ->
+  state CURRENT (reason ready_draft_exists); best candidate #428 available.
+Dental Clinic Demo Postify: latest confirmed 2026-08-27 (2d), cadence
+  current, ready 0, scheduled 0 -> state CURRENT (cadence_current).
+La Umbreluțe: latest confirmed NONE, cadence no_google_posts, ready 0,
+  scheduled 0, dest NOT verified -> state BLOCKED
+  (no_verified_destination); best candidate #558 available.
+RoofTop at Exchange Place: latest confirmed NONE (538d since provider post),
+  cadence no_recent_google_post, ready 0, scheduled 0, dest NOT verified ->
+  state BLOCKED (no_verified_destination); best candidate #3268 available.
+Rooftop Bars NYC: latest confirmed NONE, cadence no_google_posts, ready 1,
+  scheduled 0 -> state CURRENT (ready_draft_exists); best candidate #414
+  available but suppressed by the existing ready draft.
+
+REAL DEV CONTENT MANAGER BRIEF
+------------------------------
+- WHAT I FOUND: "All locations have current or queued Google content." +
+  "2 locations have a content gap but no safe next step yet."
+- BEST NEXT CONTENT: (none currently — the only publish-ready location with a
+  gap already has a queued ready draft from the Step 3 pilot)
+- NEEDS YOU: "2 locations need a Google connection"
+  (La Umbreluțe, RoofTop at Exchange Place — connect the Google Business
+  Profile so content can be published)
+- WHAT HAPPENS NEXT: "Greplio will keep monitoring posting cadence and
+  recommend the next content idea when a location needs it."
+- METRICS: 5 total / 3 current / 0 needs content / 2 blocked
+  (0 blocked no-safe-content)
+
+FILES
+-----
+- app/Services/Greplio/GoogleContentManagerDecisionService.php (new)
+- app/Filament/Dashboard/Widgets/GoogleContentManagerWidget.php (rewritten)
+- resources/views/filament/dashboard/widgets/google-content-manager-widget.blade.php (rewritten)
+- app/Services/Greplio/GreplioManagerBriefService.php (shared decision logic)
+- app/Services/Greplio/GoogleContentManagerService.php (removed)
+- app/Jobs/Greplio/PrepareGoogleContentForLocationJob.php (removed)
+- app/Console/Commands/GreplioPrepareGoogleContentCommand.php (removed)
+- routes/console.php (prepare schedule removed)
+- config/services.php (flag removed)
+- tests/Feature/GoogleContentManagerStep3ATest.php (new, 26 tests)
+- tests/Feature/GoogleContentManagerStep3Test.php (removed, superseded)
+- docs/greplio-current-system.md (Step 3A section; 3B/3C FUTURE)
+- review.txt (this file)
+- storage/app/greplio/review/content-manager-step3a-latest.txt (new)
+
+TESTS
+-----
+Focused: GoogleContentManagerStep3ATest — 26 tests / 73 assertions PASS
+(manager above workflow; existing UI intact; manual create remains; publish
+flow untouched; recently published => CURRENT; stale => NEEDS CONTENT with
+candidate; stale without candidate => BLOCKED; ready draft suppresses;
+scheduled suppresses; provider-confirmed state used; candidate location-
+compatible; inactive/expired/consumed candidates skipped; deterministic best
+candidate; user location scoping; tenant scoping; inaccessible never appears;
+Dashboard shares content-needed semantics; no raw suggestion backlog in
+manager; no OpenAI/image/provider calls on render; no DB write on render;
+empty tenant safe; disconnected and no-data locations blocked safely; stale
+cadence does not break profile).
+Gates: Google Posts / Suggestions / Profile Health / Scorecard + manager +
+Dashboard — 199 tests / 846 assertions + 198 tests / 617 assertions PASS
+(one transient order-dependent profile-health failure reproduced once then
+passed in isolation and on re-run; not chased per AGENTS.md).
+
+OPENAI_CALLS = 0
+IMAGE_AI_CALLS = 0
+WEB_SEARCH_CALLS = 0
+PROVIDER_WRITES = 0
+AUTO_PUBLISH = NO
+
+EXACT DEV URL
+-------------
+Google Posts: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+
+NEXT
+----
+STOP. Visually inspect the Content Manager Step 3A. Do NOT implement copy
+generation yet. Only after Step 3A decision quality is approved should we
+implement STEP 3B — automatically prepare ONE Google post draft per eligible
+location by reusing the existing live-proven Google post text-generation
+pipeline.
+================================================================
