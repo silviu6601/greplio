@@ -8201,3 +8201,289 @@ STOP. Do NOT implement recurring scheduling or automatic publishing. Wait for
 independent visual review of the actual generated images. If approved, NEXT
 is STEP 3D.1 (background orchestration + failure memory).
 ================================================================
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 3D.1 — BACKGROUND CONTENT ORCHESTRATION + FAILURE MEMORY
+================================================================
+
+HEAD_BEFORE
+-----------
+846a42ed6f89e49d9f5f5ef937b7c3513266b350
+
+HEAD_AFTER
+----------
+<feature commit> (Step 3D.1 feature; docs/review handoff commit follows)
+
+COMMITS
+-------
+- 690747e feat(content): background Content Manager orchestration + failure memory (Step 3D.1)
+- docs commit follows (docs: record Step 3D.1 background orchestration handoff)
+
+WHY
+---
+The proven pieces (3A decision, 3B copy, 3C image) were only callable by
+hand. Step 3D.1 connects them in the background so a customer can leave
+Greplio alone for 7 days and return to a normal prepared Google Post draft —
+with deterministic eligibility, durable failure/cooldown memory, a per-run
+budget, manual-work priority, and rejection memory. No auto-publish, no
+Bundle writes, no Google writes.
+
+CURRENT_SCHEDULER_AUDIT
+-----------------------
+EXISTING_SCHEDULE:
+- app:generate-sitemap everyOddHour
+- app:metrics-beat daily 00:01
+- greplio:reconcile-google-posts every 5 min (withoutOverlapping)
+- greplio:monitor-daily daily 02:00
+- greplio:sync-location-seo-data daily 03:00
+- greplio:discover-location-seo-events daily 03:20
+- greplio:generate-location-seo-suggestions daily 03:40
+- dataforseo task checks every 5 min
+- review request campaigns every minute
+- overdue reminders hourly
+- monitoring watchdog hourly
+- weekly reports Monday 08:00
+- billing reminders/cleanup/seats daily/hourly
+QUEUE/HORIZON:
+- Redis queue via Horizon; supervisors process default/dataforseo/seo;
+  scheduler runs via `php artisan schedule:work`.
+POTENTIAL_COLLISION_WINDOWS:
+- Content preparation must run AFTER suggestions (03:40) so fresh curated
+  candidates exist; 03:50 slots cleanly between suggestion generation and
+  the 5-minute dataforseo task checks, with no other daily command at that
+  minute. withoutOverlapping guards variable-duration runs.
+CADENCE: daily (multi-day/week scale; not hourly).
+
+CURRENT_FAILURE_STORE_AUDIT
+---------------------------
+EXISTING_FAILURE_STORE_REUSED: NO
+Existing sync-run tables (ReviewSyncRun, BusinessProfileSyncRun,
+LocationInitialSetupSyncRun, BundleReviewImportRun) are provider-sync
+specific (status/started/finished/error per provider run) and do not model
+manager work stages, candidates, attempt counts, cooldowns, or outcome
+classes. A dedicated smallest-appropriate table was added instead.
+MIGRATION_ADDED: YES
+WHY: durable manager-work memory requires stage/status/attempt/cooldown
+fields not present in any existing generic table; justified forward
+migration (2026_08_30_182837_create_google_content_manager_work_items_table).
+
+ORCHESTRATOR
+------------
+GoogleContentManagerOrchestrator composes ONLY the proven services:
+GoogleContentManagerDecisionService (eligibility authority) →
+GoogleContentManagerPreparationService (existing draft) →
+GoogleContentManagerImagePreparationService (same post image).
+One tenant run: active locations → canonical decisions → copy where
+permitted → image for the resulting draft (or existing image-less manager
+drafts) → durable work item → stop. Never publishes.
+Tenant job: RunGoogleContentManagerForTenantJob (ShouldBeUnique per tenant,
+queue seo, timeout 180s, tries 1). Dispatcher:
+greplio:content-manager:automate (per eligible tenant; dry-run support).
+Explicit DEV command: greplio:content-manager:run --tenant/--tenant-id
+[--force] [--limit].
+
+FAILURE_MEMORY
+--------------
+New google_content_manager_work_items table + GoogleContentManagerWorkItem:
+tenant_id, location_id, work_type, stage, status, candidate_type,
+candidate_id, post_id (nullable), attempt_count, last_attempt_at,
+next_attempt_at, failure_class, failure_code, last_error_summary,
+resolved_at, metadata. No secrets, tokens, headers, or full provider
+responses — safe summaries only.
+
+FAILURE_CLASSES
+---------------
+success · partial_success_copy_only · already_covered · no_safe_content ·
+insufficient_grounding · validation_failed · transient_provider ·
+configuration · storage_failure · post_state_changed · suppressed ·
+superseded · running.
+
+COOLDOWN_POLICY
+---------------
+SUCCESS/ALREADY_COVERED/POST_STATE_CHANGED/SUPPRESSED/SUPERSEDED → resolved.
+NO_SAFE_CONTENT/INSUFFICIENT_GROUNDING/VALIDATION_FAILED/CONFIGURATION → long
+cooldown (7d default), no immediate AI retry.
+TRANSIENT_PROVIDER/STORAGE_FAILURE/PARTIAL_SUCCESS_COPY_ONLY → bounded retry
+(24h default). Provider transport retry (1+1) is separate from scheduler
+retries; they never combine into uncontrolled AI spend.
+
+RUN_BUDGET
+----------
+GREPLIO_CONTENT_MANAGER_MAX_NEW_POSTS_PER_RUN default 5 per tenant run
+(covers new copy preparations AND image completions). One active
+manager-prepared draft per location enforced by the decision layer.
+
+AUTOMATION_GATE
+---------------
+services.greplio.content_manager_automation_enabled (env
+GREPLIO_CONTENT_MANAGER_AUTOMATION_ENABLED), default false; controlled
+rollout via GREPLIO_CONTENT_MANAGER_AUTOMATION_TENANTS (comma-separated
+tenant UUID allowlist; empty = all under global gate). Business code reads
+config only; no APP_ENV === production checks.
+
+SCHEDULER_REGISTRATION
+----------------------
+SCHEDULER_JOB: greplio:content-manager:automate (dispatcher) +
+RunGoogleContentManagerForTenantJob (per tenant).
+SCHEDULER_CADENCE: daily.
+SCHEDULER_TIME: location_seo_daily_time + 50 min (default 03:50).
+OVERLAP_PROTECTION: withoutOverlapping on the dispatcher + ShouldBeUnique per
+tenant job (uniqueFor 3600).
+DEFAULT_ENABLED: false. DEV_ENABLED: true (allowlisted reference tenant).
+PRODUCTION_DEFAULT: false.
+MAX_NEW_POSTS_PER_RUN: 5.
+
+CONCURRENCY_PROTECTION
+----------------------
+One unique tenant job per tenant (uniqueId greplio:content-manager:tenant:{id},
+uniqueFor 3600); dispatcher withoutOverlapping; tenant job re-checks the
+automation gate; no redundant extra locking layers.
+
+REJECTION_MEMORY
+----------------
+When a customer rejects/cancels a manager-prepared post (publish_status
+rejected/archived, never published), the post row is moved to the existing
+'dismissed' suggestion lifecycle so the curated queue stops offering it, and
+a durable suppressed work item records the candidate (and post) id. The
+same candidate is never recreated on a later scheduled run.
+
+CANDIDATE_LIFECYCLE
+-------------------
+suggested/planned/needs_verification → selected (decision service) →
+converted (manager draft with post_source_record_id) → consumed (queue
+handled-topic exclusion once ready/submitted/scheduled/publishing/published/
+waiting) → dismissed (queue exclusion by status) → human rejection (durable
+suppression). AI failure never consumes a candidate prematurely: the work
+item cooldown expires and the same candidate may be retried.
+
+REAL_DEV_CURRENT_STATE_RUN
+--------------------------
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8 (2026-08-30), automation
+enabled + allowlisted, explicit orchestrator run:
+LOCATIONS_CHECKED: 5 · CONTENT_NEEDED: 0 · ELIGIBLE: 0
+POSTS_CREATED: 0 · IMAGES_CREATED: 0 · TEXT_AI_CALLS: 0 ·
+IMAGE_AI_CALLS: 0 · PARTIAL_SUCCESS: 0 · BLOCKED: 0 · FAILED: 0 ·
+SKIPPED: 5 (covered by existing manager drafts / current cadence)
+DURATION_MS: 620. Posts 3493 (La Umbreluțe) and 3494 (RoofTop at Exchange
+Place) remain untouched drafts with their images. Idempotent steady state
+proven on real data: zero AI calls, zero new posts, zero new media,
+zero provider writes.
+
+REAL_AI_CALLS
+-------------
+REAL_DEEPSEEK_CALLS_THIS_STEP: 0
+REAL_OPENAI_IMAGE_CALLS_THIS_STEP: 0
+PROVIDER_PUBLICATION_WRITES: 0 · BUNDLE_UPLOAD_CALLS: 0 ·
+GOOGLE_WRITE_CALLS: 0 · AUTO_PUBLISH: NO.
+
+SEVEN_DAY_TEST
+--------------
+IF CUSTOMER DOES NOT LOGIN FOR 7 DAYS:
+WILL GREPLIO CHECK CONTENT AUTOMATICALLY? YES (daily dispatcher + gate)
+WILL IT SELECT GROUNDED CONTENT? YES (canonical Step 3A decision)
+WILL IT PREPARE COPY? YES (Step 3B service through the orchestrator)
+WILL IT PREPARE IMAGE? YES (Step 3C service through the orchestrator)
+WILL IT AVOID DUPLICATES? YES (one active manager draft/location + queue
+consumption + work-item memory)
+WILL FAILURE COOLDOWN PREVENT REPEATED AI SPEND? YES
+WILL MANUAL CUSTOMER WORK WIN? YES
+WILL IT PUBLISH WITHOUT HUMAN APPROVAL? NO
+WHAT DOES THE CUSTOMER RETURN TO? ONE normal Google Post draft with prepared
+copy + image, "Greplio prepared this for you", review/edit/connect/publish
+via the existing workflow.
+
+CONTENT_MANAGER_BEFORE_AFTER
+----------------------------
+BEFORE: monitoring/next wording; prepared cards said "Copy prepared by
+Greplio — review before adding an image or publishing."
+AFTER: prepared cards with images say "Prepared by Greplio — review before
+publishing."; WHAT HAPPENS NEXT claims automatic checking ONLY when the
+automation gate is enabled for the tenant; otherwise monitoring wording is
+preserved.
+
+DASHBOARD_BEFORE_AFTER
+----------------------
+Unchanged executive surface. No scheduler health card, AI usage card,
+failure table, or technical queue card added (test-asserted). Prepared posts
+and connection needs continue to surface through the shared decision
+service.
+
+NO_AUTOPUBLISH
+--------------
+Bundle media upload: 0 · Bundle post creation: 0 · Google publish: 0 ·
+Google profile mutation: 0. Manager creates local prepared drafts only;
+existing explicit human publication remains authoritative. Google
+disconnected does NOT block preparation, only publication.
+
+FILES
+-----
+- app/Services/Greplio/GoogleContentManagerOrchestrator.php (new)
+- app/Services/Greplio/GoogleContentManagerWorkItemService.php (new)
+- app/Services/Greplio/GoogleContentManagerAutomationGate.php (new)
+- app/Jobs/Greplio/RunGoogleContentManagerForTenantJob.php (new)
+- app/Console/Commands/GreplioContentManagerAutomationCommand.php (new)
+- app/Console/Commands/GreplioContentManagerRunCommand.php (new)
+- app/Constants/GoogleContentManagerWorkItemStatus.php (new)
+- app/Models/GoogleContentManagerWorkItem.php (new)
+- database/migrations/2026_08_30_182837_create_google_content_manager_work_items_table.php (new)
+- app/Services/Greplio/GoogleContentManagerDecisionService.php (automation-aware wording)
+- resources/views/filament/dashboard/widgets/google-content-manager-widget.blade.php (image-aware card copy)
+- routes/console.php (daily dispatcher registration)
+- routes/web.php (step 3D.1 artifact route)
+- config/services.php (+ .env.example) (automation gate, budget, cooldowns)
+- .env (DEV enablement for allowlisted reference tenant)
+- tests/Feature/GoogleContentManagerStep3D1Test.php (new, 35 tests)
+- docs/greplio-current-system.md (STEP 3D.1 section)
+- review.txt (this section)
+- storage/app/greplio/review/content-manager-step3d1-latest.txt (new artifact)
+
+MIGRATIONS
+----------
+2026_08_30_182837_create_google_content_manager_work_items_table.php (new;
+work items, indexes incl. tenant/location/stage/status + next_attempt_at).
+
+TESTS
+-----
+Focused: GoogleContentManagerStep3D1Test — 35 tests / 161 assertions PASS
+(mocked DeepSeek + OpenAI images; no real credits). Covers: gate off zero
+work; current/ready/scheduled/recent-published zero AI; canonical decision;
+service composition + no provider transport in orchestrator; copy+image
+success; copy failure zero image calls; image failure keeps copy +
+partial_success stored; validation/insufficient_grounding/transient stored;
+cooldown blocks retry; expired cooldown retries; config not hammered;
+success resolves previous failure; manual work wins; rejection suppression;
+one-time candidate no duplicate; concurrent tenant protection; tenant and
+location isolation; inactive excluded; budget; scheduler registration +
+gate; page render zero AI; no Bundle/Google/auto-publish; disconnected
+preparation; publish blocker; wording gate; no duplicate technical cards;
+observability counters; stale failure superseded; legacy flows unchanged
+(manual text/image, publish/reconcile, Reviews, Profile Health, billing).
+Gate: Google Posts / Content Manager 3A / 3A.1 / 3B.1 / 3B.2 / 3C.1 /
+Dashboard managers / scheduled commands — 141 tests / 491 assertions PASS.
+Pint PASS · PHPStan clean (changed code).
+
+SECRET SCAN
+-----------
+PASS — no DEEPSEEK_API_KEY / GREPLIO_OPENAI_API_KEY values in staged diff,
+docs, review, artifact, or tests.
+
+EXACT DEV URLS
+--------------
+Google Posts:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/content-manager-step3d1-latest.txt
+served:  https://dev.greplio.com/review/content-manager-step3d1-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do NOT implement automatic publishing, Competitor Manager, Local
+Visibility, Review Growth Manager, Profile Manager, Next Best Action, or
+Trust Record UI. Review whether Greplio genuinely passes the seven-day-away
+test before moving on.
+================================================================

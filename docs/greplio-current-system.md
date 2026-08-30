@@ -760,10 +760,155 @@ BUNDLE_UPLOAD_CALLS: 0 · GOOGLE_WRITE_CALLS: 0 · AUTO_PUBLISH: NO ·
 RECURRING_SCHEDULER_ADDED: NO. Posts remain local drafts; the customer keeps
 the normal Google Posts edit/replace/regenerate/publish flow.
 
-### NEXT — STEP 3D.1 (FUTURE)
+## STEP 3D.1 (implemented on this branch) — Background Content Orchestration + Failure Memory
 
-Background orchestration + durable failure memory, cooldowns, idempotency, and
-scheduler-safe state will combine decision → text → image. Not implemented.
+### PURPOSE
+
+Connect the proven components (Step 3A decision → Step 3B copy → Step 3C
+image) safely in the background: a customer can leave Greplio alone for 7
+days and Greplio checks cadence, selects a safe grounded candidate, prepares
+copy, prepares an image, and leaves ONE normal Google Post draft ready for
+review — without duplicate work and without hammering failed work items.
+
+### ORCHESTRATION (COMPOSE, DO NOT REBUILD)
+
+`GoogleContentManagerOrchestrator` composes the existing proven services only:
+
+```
+GoogleContentManagerDecisionService
+  → content_needed=YES + can_prepare_post=true
+GoogleContentManagerPreparationService
+  → existing manager-prepared Google Post draft
+GoogleContentManagerImagePreparationService
+  → image attached to the same post
+```
+
+No second decision engine, writer, prompt builder, image generator, post
+model, or publisher was created. The orchestrator coordinates only.
+
+### TENANT SCOPING
+
+Every background run is tenant-scoped:
+
+- Daily dispatcher (`greplio:content-manager:automate`) obtains
+  automation-enabled tenants and dispatches ONE
+  `RunGoogleContentManagerForTenantJob` per tenant (`ShouldBeUnique` per
+  tenant, queue `seo`, timeout 180s, tries 1).
+- The tenant job re-checks the gate and evaluates only that tenant's active
+  locations; all queries are `tenant_id`-scoped and location-isolated.
+
+### AUTOMATION CONFIG GATE
+
+`services.greplio.content_manager_automation_enabled` (env
+`GREPLIO_CONTENT_MANAGER_AUTOMATION_ENABLED`, default `false`) — business code
+consumes config only, never `APP_ENV === production`. Controlled rollout:
+`GREPLIO_CONTENT_MANAGER_AUTOMATION_TENANTS` (comma-separated tenant UUIDs)
+restricts automation to an allowlist; empty allowlist = every tenant under
+the global gate. DEV reference workspace is allowlisted; production default
+stays OFF.
+
+### FAILURE PERSISTENCE (MIGRATION ADDED)
+
+New `google_content_manager_work_items` table + `GoogleContentManagerWorkItem`
+model: tenant_id, location_id, work_type (`content_preparation`), stage
+(`content_decision` / `copy_preparation` / `image_preparation`), status,
+candidate_type, candidate_id, post_id (nullable), attempt_count,
+last_attempt_at, next_attempt_at, failure_class, failure_code,
+last_error_summary, resolved_at, metadata. Secrets, Authorization headers,
+and full provider responses are never stored — only safe summaries.
+
+### FAILURE CLASSES
+
+success · partial_success_copy_only · already_covered · no_safe_content ·
+insufficient_grounding · validation_failed · transient_provider ·
+configuration · storage_failure · post_state_changed · suppressed ·
+superseded · running.
+
+### COOLDOWN POLICY
+
+- SUCCESS / ALREADY_COVERED / POST_STATE_CHANGED / SUPPRESSED / SUPERSEDED →
+  resolved (`resolved_at`, `next_attempt_at = null`).
+- NO_SAFE_CONTENT / INSUFFICIENT_GROUNDING / VALIDATION_FAILED /
+  CONFIGURATION → long cooldown (7 days default), no immediate AI retry.
+- TRANSIENT_PROVIDER / STORAGE_FAILURE / PARTIAL_SUCCESS_COPY_ONLY →
+  bounded retry after 24h default.
+- Provider-layer transport retry (1 + 1) stays separate from scheduler
+  retries; the two never combine into uncontrolled AI spend.
+
+### RUN BUDGET
+
+`GREPLIO_CONTENT_MANAGER_MAX_NEW_POSTS_PER_RUN` (default 5) bounds new copy
+preparations AND image completions per tenant run. If eligibility logic
+breaks, Greplio cannot create unbounded posts/images. One active
+manager-prepared draft per location is enforced by the decision layer.
+
+### MANUAL WORK WINS / REJECTION MEMORY
+
+Decisions are recomputed before copy and before image; manual drafts,
+scheduled/published posts, dismissed candidates, and inactive locations
+suppress generation. If the customer rejects/cancels a manager-prepared
+post, the post row is dismissed via the existing suggestion lifecycle and a
+durable `suppressed` work item records the candidate so the same candidate
+is never recreated on a later run.
+
+### CANDIDATE LIFECYCLE
+
+`suggested/planned/needs_verification` → selected by the decision service →
+converted into a manager draft (post_source_record_id) → consumed (queue
+exclusion via handled topic keys once active/published) → dismissed
+(excluded from the curated queue) → human rejection (durable suppression).
+AI failure never consumes a good candidate prematurely; it only records a
+cooldown, and the same candidate may be retried after expiry.
+
+### PARTIAL SUCCESS
+
+If copy succeeds but the image fails, the good copy draft is KEPT and the
+work item is `partial_success_copy_only`; the next run completes the image.
+Customer-facing wording stays truthful ("copy ready, image needs attention"),
+never "preparation failed".
+
+### OBSERVABILITY
+
+Each tenant run logs/records: TENANT, LOCATIONS_CHECKED, CONTENT_NEEDED,
+ELIGIBLE, POSTS_PREPARED, IMAGES_PREPARED, PARTIAL_SUCCESS, BLOCKED, FAILED,
+SKIPPED, TEXT_AI_CALLS, IMAGE_AI_CALLS, DURATION_MS. No secrets.
+
+### SCHEDULER
+
+Registered daily at location_seo_daily_time + 50 minutes (03:50 default,
+after suggestion generation at +40) with `withoutOverlapping`, gated by the
+automation config. Cheap steady state: when locations are current the run is
+read-only with zero AI calls.
+
+### PAGE RENDER SAFETY
+
+Dashboard, Google Posts, Content Manager widget, Reviews, and Profile Health
+render with zero AI calls (test-asserted).
+
+### SEVEN-DAY-AWAY BEHAVIOR
+
+With automation registered AND enabled for the tenant: Greplio checks
+locations automatically, selects grounded content, prepares copy, prepares
+the image, avoids duplicates, applies failure cooldowns, and lets manual
+customer work win. It NEVER publishes without human approval. The customer
+returns to a normal Google Post draft ("Greplio prepared this for you") and
+keeps the existing review/edit/connect/publish workflow.
+
+### NO-AUTOPUBLISH BOUNDARY
+
+No Bundle media upload, no Bundle post creation, no Google write, no profile
+mutation. Disconnected locations still get prepared locally; Google
+connection remains a publish-only blocker.
+
+### UX
+
+The Content Manager "WHAT HAPPENS NEXT" only claims automatic checking when
+the automation gate is truly enabled for the tenant; otherwise it keeps the
+monitoring wording. Prepared post cards say "Prepared by Greplio — review
+before publishing." when the image is attached. No dashboard technical cards
+were added.
+
+---
 
 ---
 
