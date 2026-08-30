@@ -143,7 +143,8 @@ class GoogleContentManagerImagePreparationService
         foreach ($posts as $post) {
             $preflight = $this->preflight($post);
             if ($dryRun) {
-                $results[] = $preflight + ['status_label' => 'would_prepare'];
+                $preflight['status_label'] = 'would_prepare';
+                $results[] = $preflight;
                 $counts[self::STATUS_PREPARED]++;
 
                 continue;
