@@ -7620,3 +7620,234 @@ google_post_copy -> DeepSeek Flash in DEV -> deterministic validation ->
 existing local Google Post draft. Publication remains the existing explicit
 workflow and enforces all Google/Bundle destination requirements.
 ================================================================
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 3B.1 — CONTROLLED GOOGLE POST COPY PREPARATION
+================================================================
+
+HEAD_BEFORE
+-----------
+807b270fd59790a9b096654f99bc6c6e6e0662d3
+
+HEAD_AFTER
+----------
+e324e100 (Step 3B.1 feature 14556d3f + real-response adapter fix e324e100;
+docs/review handoff commit follows)
+
+WHY
+---
+First real AI-manager work execution: move from "Greplio recommends work" to
+"Greplio prepared the work". Greplio notices a location needs fresh Google
+content, already knows the safest next topic, writes the post before the
+customer logs in, and leaves a normal reviewable Google Post draft.
+
+EXISTING WRITER AUDIT
+---------------------
+- GooglePostTextGenerator (legacy, OpenAI Responses): grounded context,
+  json_schema structured output, transactional-claim + CTA guards.
+- Extracted ONLY the provider-independent grounding into
+  GooglePostCopyContextBuilder (same context/capabilities/language/claim
+  rules) shared by both paths; legacy generator prompt/transport/validation
+  untouched and still OpenAI (verified by test).
+- Draft model audit: LocationBusinessPost is the DataForSEO READ model, NOT
+  the writable draft model. The existing Google Post draft is a
+  LocationSeoSuggestion post-type row; manager posts are persisted exactly
+  there (no parallel model/publisher).
+- Status semantics: ready requires copy AND image (existing composer rule);
+  manager-prepared copy-only posts use publish_status draft (reviewable,
+  awaiting image + human review).
+
+WHAT WAS REUSED
+---------------
+GoogleContentManagerDecisionService (eligibility authority only),
+LocationSeoSuggestionQueueService contentQueue, GooglePostCopyContextBuilder
+(same grounding as manual generator), language rules, transactional-claim
+rule table, LocationSeoSuggestion draft model + existing Google Posts
+workflow, BundleGooglePostPublisher status constants, GreplioAiRouter +
+DeepSeekTextProvider (committed in the previous step), safe review artifact
+route.
+
+NEW PREPARATION ORCHESTRATION
+-----------------------------
+- GoogleContentManagerPreparationService: decision-first, idempotent,
+  race-safe local draft preparation via GreplioAiRouter.
+- GooglePostCopyValidator: deterministic acceptance (empty/malformed/length/
+  placeholder/markdown/provider/prompt-leak/unsupported-claim/language).
+- greplio:content-manager:prepare command: explicit tenant/location scope,
+  --dry-run, --limit, PREPARED/SKIPPED/BLOCKED/FAILED output; refuses to run
+  without explicit tenant scope.
+- Decision service: active manager-prepared draft suppresses the gap
+  (manager_draft_exists); widget briefing gains WHAT GREPLIO PREPARED +
+  "Review the prepared posts" + connection needs-you.
+- Dashboard: manager-prepared drafts count as "Google posts ready to review";
+  "Google connection required before publication" signal covers prepared
+  drafts.
+
+AI ROUTER PATH
+--------------
+GoogleContentManagerPreparationService -> GreplioAiRouter::run(task:
+GreplioAiTask::GOOGLE_POST_COPY, structured json_schema {post_text}, bounded
+2000-token output) -> DeepSeek Flash (deepseek-v4-flash, responses) in DEV.
+Manager contains no provider transport; no OpenAI fallback; failures visible
+and safe.
+
+DETERMINISTIC VALIDATION
+------------------------
+Provider success is not draft acceptance. Rules: non-empty, <=1500 chars,
+no placeholder/markdown/system/provider-debug/prompt-leakage artifacts, no
+unsupported price/discount/guarantee/availability claims, language family
+check, transactional-claim stripping (same rule table as manual generator).
+Validation failure => no usable READY draft, no regeneration loop.
+
+IDEMPOTENCY
+-----------
+One active manager-prepared draft per location (metadata.manager.prepared_by
+= greplio_content_manager, draft/ready). Repeated invocation =>
+SKIPPED_ALREADY_PREPARED with zero AI calls. Decision recomputed immediately
+before persistence => SKIPPED_ALREADY_COVERED if another draft appeared during
+generation (race-safe).
+
+PRE-FLIGHT DEV DECISIONS (dry run, zero AI calls)
+-------------------------------------------------
+La Umbreluțe (id 11): CONTENT_NEEDED YES · CAN_PREPARE YES ·
+CAN_PUBLISH_NOW NO · candidate #558 (review_driven_content) · language ro ·
+source context: review-driven experience/feedback post · expected AI calls 1.
+RoofTop at Exchange Place (id 12): CONTENT_NEEDED YES · CAN_PREPARE YES ·
+CAN_PUBLISH_NOW NO · candidate #3268 (google_post) · language en ·
+source context: atmosphere-focused evergreen update · expected AI calls 1.
+ELIGIBLE_LOCATIONS: 2 · EXPECTED_AI_CALLS: 2.
+Other 3 locations not eligible (ready drafts / cadence current).
+
+REAL DEEPSEEK CALLS
+-------------------
+Total real DeepSeek Flash calls this task: 9 (2 draft-producing pilot calls +
+4 empty-response retry attempts + 3 bounded parse-debug probes). No OpenAI
+fallback at any point; zero credits burned in tests. Real provider debugging
+fixed two adapter issues:
+1) DeepSeek Responses top-level `text` is an array {format, verbosity};
+   the adapter now extracts output_text/text parts robustly and never casts
+   arrays to strings.
+2) With reasoning forced, DeepSeek Flash could consume the whole output
+   budget on reasoning and return no message; the manager task now uses a
+   2000-token budget without forcing reasoning effort, and reasoning-only
+   responses fail safely as empty.
+
+ACTUAL GENERATED COPY
+---------------------
+POST #3493 — La Umbreluțe (ro):
+"La Umbreluțe, în Iași, apreciem părerile clienților despre serviciu,
+atmosferă, personal, prețuri și mâncare. Ne ajută și observațiile despre
+timpul de așteptare: după vizită, spune-ne ce a mers bine și ce putem
+îmbunătăți. Feedbackul vostru ne ajută să oferim o experiență mai bună."
+
+POST #3494 — RoofTop at Exchange Place (en):
+"There's something special about watching the city lights from above. At
+RoofTop at Exchange Place, our retractable glass roof and skyline views create
+an atmosphere that guests often mention. We pair that with American fare and
+cocktails. We're a lounge bar and restaurant in Jersey City, open daily from
+4 PM."
+
+MANUAL QUALITY AUDIT
+--------------------
+POST #3493: GROUNDING PASS · BUSINESS FACT ACCURACY PASS · LANGUAGE PASS (ro)
+· TONE PASS · GOOGLE POST QUALITY PASS · HALLUCINATIONS NONE · UNSUPPORTED
+CLAIMS NONE · CUSTOMER_READY YES.
+POST #3494: GROUNDING PASS · BUSINESS FACT ACCURACY PASS (retractable glass
+roof, skyline views, American fare & cocktails, lounge bar/restaurant, Jersey
+City from snapshot/category/location; "open daily from 4 PM" verified against
+snapshot hours — every day opens 16:00) · LANGUAGE PASS (en) · TONE PASS ·
+GOOGLE POST QUALITY PASS · HALLUCINATIONS NONE · UNSUPPORTED CLAIMS NONE ·
+CUSTOMER_READY YES.
+
+CREATED POST IDS
+----------------
+3493 (La Umbreluțe), 3494 (RoofTop at Exchange Place). DUPLICATES: 0.
+
+BEFORE/AFTER CONTENT MANAGER
+----------------------------
+BEFORE: "2 locations need fresh Google content." (no prepared work).
+AFTER (real stored state): "All locations have current or queued Google
+content." + "2 Google posts are ready for review." + WHAT GREPLIO PREPARED
+(both posts) + NEEDS YOU: "Review the prepared posts" + "Google connection is
+required before publication" (both locations disconnected).
+
+BEFORE/AFTER DASHBOARD
+----------------------
+BEFORE: gap locations "need fresh Google content" + connection note.
+AFTER: prepared drafts cover the gaps → Dashboard no longer says "still needs
+content"; "Google posts ready to review" includes manager-prepared drafts;
+"Google connection required before publication" remains via the shared
+manager signal. No duplicate action cards.
+
+NO IMAGE
+--------
+IMAGE_AI_CALLS: 0. No GooglePostImageGenerator / gpt-image-1 calls. Step 3C
+(image preparation) is FUTURE.
+
+NO PROVIDER WRITE
+-----------------
+Bundle publish calls: 0 · Google writes: 0 · media upload: 0 · profile
+changes: 0 · AUTO_PUBLISH: NO. Both posts: publish_status draft,
+provider_post_id NULL, bundle_upload_id NULL, published_at NULL.
+
+FILES
+-----
+- app/Services/Greplio/GooglePostCopyContextBuilder.php (new)
+- app/Services/Greplio/GooglePostCopyValidator.php (new)
+- app/Services/Greplio/GoogleContentManagerPreparationService.php (new)
+- app/Console/Commands/GreplioContentManagerPrepareCommand.php (new)
+- app/Services/Greplio/GoogleContentManagerDecisionService.php
+- app/Services/Greplio/GreplioManagerBriefService.php
+- app/Services/Greplio/GooglePostTextGenerator.php
+- app/Services/Greplio/Ai/Providers/AbstractOpenAiCompatibleTextProvider.php
+- resources/views/filament/dashboard/widgets/google-content-manager-widget.blade.php
+- tests/Feature/GoogleContentManagerStep3B1Test.php (new, 31 tests)
+- docs/greplio-current-system.md (STEP 3B.1 section)
+- routes/web.php (step 3B.1 artifact route)
+- review.txt (this section)
+- storage/app/greplio/review/content-manager-step3b1-latest.txt (new artifact)
+
+TESTS
+-----
+Focused: GoogleContentManagerStep3B1Test — 31 tests / 113 assertions PASS
+(mocked DeepSeek HTTP only; no real credits in tests). Covers eligibility
+gating (can_prepare/content_needed), router task google_post_copy, DEV
+deepseek routing, no provider transport in manager, no silent OpenAI fallback,
+exact candidate + trusted context + language supply, thin-source blocking,
+valid/empty/malformed output, claims stripping, persistence as existing draft
+model, edit flow, provenance, idempotency (no second AI call), race skip,
+one-draft rule, disconnected preparation without publish, no Bundle/Google/
+image writes, render safety, tenant/user scope, command scope safety, DeepSeek
+error safe, legacy generator unchanged (still OpenAI), Reviews + Profile
+Health unchanged.
+Gate: Google Posts / Suggestions / Profile Health / Dashboard + managers /
+Step 3A / 3A.1 / router — 345 tests / 1212 assertions PASS.
+Pint PASS · PHPStan clean on all changed code.
+
+COST/USAGE
+----------
+La Umbreluțe: task google_post_copy · deepseek-v4-flash · responses ·
+latency 4066 ms · input 989 · output 379 · request 9f1e78e2-42ca-4ef0-846e-9e37e928464a.
+RoofTop at Exchange Place: task google_post_copy · deepseek-v4-flash ·
+responses · latency 15044 ms · input 1053 · output 1716 · request
+f87b3271-7059-4287-afdb-a076a87326cb.
+Estimated cost: not reliably available; not fabricated.
+
+EXACT DEV URL
+-------------
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/google-posts
+(posts 3493 and 3494 visible as Draft; edit pages .../google-posts/3493/edit
+and .../google-posts/3494/edit)
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/content-manager-step3b1-latest.txt
+served:  https://dev.greplio.com/review/content-manager-step3b1-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do NOT implement images or recurring scheduling. Wait for independent
+review of the actual DeepSeek-generated Google post copy.
+================================================================

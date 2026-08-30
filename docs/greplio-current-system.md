@@ -428,6 +428,151 @@ router owns provider, model, protocol, and normalized AI response.
 
 ---
 
+## STEP 3B.1 (implemented on this branch) — Controlled Google Post Copy Preparation
+
+### INPUT DECISION
+
+The ONLY automatic-preparation eligibility authority is
+`GoogleContentManagerDecisionService` (Step 3A.1). A location is prepared
+only when:
+
+```
+content_needed = YES
+AND can_prepare_post = true
+AND a safe grounded candidate exists
+```
+
+`can_publish_now` is intentionally NOT required — a missing Google connection
+blocks publication, never local preparation.
+
+### GREPLIO AI ROUTER
+
+Copy generation goes through `GreplioAiRouter::run()` with
+`GreplioAiTask::GOOGLE_POST_COPY`. The manager service contains no provider
+specific transport: it never knows the DeepSeek endpoint, API key, protocol,
+or wire format. DEV resolves to provider `deepseek`, model
+`deepseek-v4-flash`, protocol `responses`. There is NO silent OpenAI fallback:
+DeepSeek failures fail safely and visibly.
+
+### DEV DEEPSEEK FLASH
+
+DEV text provider is DeepSeek Flash (`deepseek-v4-flash`) through the
+configured DeepSeek OpenAI-compatible endpoint and `DEEPSEEK_PROTOCOL=responses`
+protocol. The manager task requests structured json_schema output
+(`post_text` only) and a bounded 2000-token budget so the model can emit the
+final JSON message after reasoning. Reasoning-only responses (no message) are
+treated as empty and never persisted.
+
+### GROUNDING
+
+`GooglePostCopyContextBuilder` builds provider-independent grounded context
+shared with the legacy manual generator (identical sources: selected
+candidate, location, BusinessProfileSnapshot, Business Facts, Ideas &
+Sources, Brand Voice, review themes, approved capabilities, language).
+DeepSeek may only write from that supplied context.
+
+### LANGUAGE
+
+The automatic draft follows the same language rules as the manual workflow
+(location country → ro/de/fr/it/es/en; candidate override respected). The
+generated copy must match the expected language.
+
+### VALIDATION
+
+`GooglePostCopyValidator` deterministically rejects: empty output, malformed
+JSON, text over 1500 characters, placeholder text, Markdown/system garbage,
+provider/debug artifacts, leaked prompt instructions, unsupported
+price/discount/guarantee/availability claims, language mismatch, and
+unsupported transactional claims (same rule table as the manual generator).
+Provider success is not draft acceptance.
+
+### DRAFT PERSISTENCE
+
+A successful result is persisted as a NORMAL existing Google Post draft
+(`LocationSeoSuggestion` post-type row, `suggestion_type=google_post`,
+`publish_status=draft`, `post_source=profile_opportunity`,
+`post_source_record_id=<candidate id>`). The existing Google Posts workflow
+owns the post afterward: open, edit, improve, regenerate manually, upload/generate
+image manually, CTA, schedule, publish, reconcile — all unchanged. No parallel
+post model, no parallel publisher. (`LocationBusinessPost` remains the
+DataForSEO read model, not the writable draft model.)
+
+`draft` was chosen over `ready`: in the existing product `ready` requires
+copy AND image; a manager-prepared copy-only post is a reviewable draft until
+an image is added (manually or in future Step 3C).
+
+### PROVENANCE
+
+Manager-prepared identity is stored in existing metadata (no migration):
+
+```json
+"metadata": {
+  "manager": {
+    "prepared_by": "greplio_content_manager",
+    "manager_step": "content",
+    "prompt_version": "content-manager-v1",
+    "decision_reason": "cadence_stale",
+    "candidate_type": "...",
+    "candidate_id": 558,
+    "language": "ro",
+    "prepared_at": "...",
+    "protocol": "responses"
+  },
+  "source_snapshot": { "candidate_title": "...", "candidate_reason": "...", "candidate_evidence": [...] }
+}
+```
+
+This supports future idempotency, trust records, and approval-rate metrics.
+
+### IDEMPOTENCY
+
+One active manager-prepared draft per location (draft/ready + manager marker)
+suppresses the content gap (decision service returns `manager_draft_exists`)
+and prevents duplicate generation. A repeated invocation returns
+`SKIPPED_ALREADY_PREPARED` without calling AI. Immediately before persistence
+the Step 3A.1 decision is recomputed: if another draft appeared during
+generation the run returns `SKIPPED_ALREADY_COVERED` (race-safe).
+
+### PUBLISH BOUNDARY
+
+Prepared posts never publish automatically. `can_publish_now` remains
+separate; the existing `BundleGooglePostPublisher` still enforces the exact
+verified destination before any Google/Bundle write. Disconnected locations
+prepare locally and show "Connect Google before publishing".
+
+### NO IMAGE
+
+STEP 3C IMAGE PREPARATION: FUTURE — no image automation, no
+`GooglePostImageGenerator`, no `gpt-image-1` calls in this step.
+
+### NO RECURRING SCHEDULE YET
+
+AUTOMATIC RECURRING PREPARATION: FUTURE. Step 3B.1 ships the smallest callable
+orchestration only: `GoogleContentManagerPreparationService` +
+`greplio:content-manager:prepare` (explicit `--tenant`/`--tenant-id` scope,
+optional `--location-id`, `--dry-run`, `--limit`, prints
+PREPARED/SKIPPED/BLOCKED/FAILED; refuses to run without explicit tenant
+scope).
+
+### REAL DEV PILOT
+
+Controlled pilot on workspace `49d2c5a6-157a-406a-a547-84cc376fd2c8`
+(2026-08-30), two eligible locations:
+
+- La Umbreluțe (candidate review_driven_content #558) → post 3493, Romanian.
+- RoofTop at Exchange Place (candidate google_post #3268) → post 3494,
+  English.
+
+Both posts are `draft`, provider DeepSeek Flash (`deepseek-v4-flash` /
+`responses`), grounded and validated; quality audit PASS on grounding,
+business-fact accuracy, language, tone, Google-post quality; no
+hallucinations or unsupported claims; not published (no destination required
+for preparation). Real provider integration debugging found and fixed two
+adapter issues (array `text` field parsing; reasoning-only responses under a
+small token budget). No images, no scheduler, no provider writes.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager
