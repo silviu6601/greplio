@@ -236,10 +236,19 @@ Deterministic per-location decision with three states:
 - **CURRENT** — cadence is fresh, or a `ready` draft / `scheduled` post
   already covers the need (suppression).
 - **NEEDS CONTENT** — cadence gap exists AND a valid grounded candidate is
-  available AND a verified Google destination exists.
+  available (see Step 3A.1: content need and publish readiness are separate).
+- **NEEDS CONNECTION** — content is needed, Greplio can prepare the post
+  locally, but Google must be connected before publication.
 - **BLOCKED** — gap exists but no safe candidate (`no_safe_content_candidate`),
-  no verified destination (`no_verified_destination`), no cadence data
-  (`no_cadence_data`), or location inactive.
+  no cadence data (`no_cadence_data`), or location inactive.
+- **UNKNOWN** — cadence cannot yet be determined safely (no snapshot).
+
+Step 3A.1 refined the decision model: **CONTENT NEED** (cadence + confirmed
+publication history + queued work) is independent from **PREPARATION
+READINESS** (content needed + active + safe candidate) and **PUBLISH
+READINESS** (adds the verified exact Google destination). A missing Google
+connection blocks publication, never local content preparation. See
+`STEP 3A.1 — CONTENT NEED VS PUBLISH READINESS` below.
 
 ### CADENCE SOURCE
 
@@ -290,11 +299,132 @@ Google Posts workflow.
 ### NEXT PHASE — STEP 3B (FUTURE / NOT IMPLEMENTED)
 
 STEP 3B — BACKGROUND GOOGLE POST COPY PREPARATION is FUTURE and NOT
-implemented. It will reuse the existing live-proven
-`GooglePostTextGenerator` to prepare ONE Google Post draft per eligible
-location, only after Step 3A decision quality is approved. Step 3C (image
-preparation) and Step 3D (orchestration/approval refinements) are also
-FUTURE.
+implemented. When approved, Step 3B will run:
+
+```
+decision = GoogleContentManagerDecisionService (Step 3A)
+if decision.can_prepare_post !== true: stop
+decision -> canonical candidate -> GreplioAiRouter
+  -> task google_post_copy (GreplioAiTask::GOOGLE_POST_COPY)
+  -> DEV text provider DeepSeek Flash (deepseek-v4-flash, responses protocol;
+     production OpenAI via GREPLIO_AI_MANAGER_PROVIDER=openai)
+  -> normalized GreplioAiResult
+  -> deterministic validation (existing grounding/transactional-claim/CTA
+     guards, same semantics as GooglePostTextGenerator)
+  -> existing Google Post draft (LocationSeoSuggestion post-type row)
+```
+
+Step 3A itself never calls GreplioAiRouter — the router exists for Step 3B+.
+Step 3C (image preparation) and Step 3D (orchestration/approval refinements)
+are also FUTURE.
+
+---
+
+## STEP 3A.1 (implemented on this branch) — Content Need vs Publish Readiness
+
+### CONTENT NEED ≠ PREPARATION READINESS ≠ PUBLISH READINESS
+
+The Content Manager decision layer answers three separate questions per
+location:
+
+1. **CONTENT NEED** — does the business need fresh Google content now?
+   Derived ONLY from content state: posting cadence, provider-confirmed
+   publication history, ready drafts, scheduled posts, and
+   submitted/publishing/waiting posts. It NEVER depends on whether Google is
+   connected. Values: `yes` / `no` / `unknown` (unknown when no reliable
+   cadence data exists — stale state is never fabricated).
+2. **PREPARATION READINESS** (`can_prepare_post`) — can Greplio safely
+   generate and save a LOCAL draft in future Step 3B? Requires content
+   needed = yes, active location, reliable cadence data, a safe grounded
+   candidate, and no existing queued work. A verified Google destination is
+   NOT required: the existing composer saves drafts without a destination;
+   publishing is the only destination-gated step.
+3. **PUBLISH READINESS** (`can_publish_now`) — can Greplio publish to Google
+   right now? Adds the verified exact Google destination (and the normal
+   publisher prerequisites). When the destination is missing:
+   `can_publish_now = NO`, `publish_blocker = GOOGLE_CONNECTION_REQUIRED` —
+   and this does NOT change content_needed or can_prepare_post.
+
+### DECISION MODEL
+
+Each location exposes: `state` (current / needs_content / needs_connection /
+blocked / unknown), `content_needed` (yes/no/unknown),
+`safe_candidate_available`, `can_prepare_post`, `can_publish_now`,
+`preparation_blocker` (nullable), `publish_blocker` (nullable),
+`latest_confirmed_post_at`, `days_since_latest_confirmed_post`,
+`ready_draft_exists`, `scheduled_post_exists`, `best_candidate` (type/id/
+title), and `candidate_selection_reason` (ready_now / safe_evergreen).
+No persistence is used; decisions are derived from canonical records.
+
+### CUSTOMER-FACING STATES
+
+- **CURRENT** — content is already current or queued.
+- **NEEDS CONTENT** — fresh content is needed and Greplio has a safe next
+  content candidate (and can publish).
+- **NEEDS CONNECTION** — fresh content is needed; Greplio can prepare the post
+  locally; Google must be connected before publication.
+- **BLOCKED** — fresh content is needed but Greplio cannot safely prepare it
+  (no safe content candidate / no cadence data / location inactive).
+- **UNKNOWN** — cadence cannot yet be determined safely.
+
+### BRIEFING (FIXED CONTRADICTION)
+
+The old briefing could claim "All locations have current or queued Google
+content" while also reporting content gaps. The corrected briefing tells one
+coherent story:
+
+- WHAT I FOUND: "3 locations are current. 2 locations need fresh Google
+  content." (never "all current" while gaps exist; unknown cadence is reported
+  separately).
+- BEST NEXT CONTENT: one deterministic grounded candidate per content-needed
+  location that Greplio can prepare.
+- NEEDS YOU: "Google connection is required before these posts can be
+  published" (content is preparable locally; connection blocks publication).
+- WHAT HAPPENS NEXT: "Greplio can prepare the content first, then wait for
+  Google connection before publication."
+
+### DASHBOARD SHARED SEMANTICS
+
+The Dashboard Greplio Manager consumes the SAME corrected
+`GoogleContentManagerDecisionService`. It distinguishes:
+
+- WHAT I FOUND: ":location needs fresh Google content."
+- WHAT GREPLIO CAN HANDLE: "A content idea is available."
+- NEEDS YOU: "Google connection required before publication" (links to
+  Locations) when the gap location can be prepared but cannot publish yet.
+
+### STEP 3B CONTRACT (FUTURE / NOT IMPLEMENTED)
+
+```
+decision = GoogleContentManagerDecisionService
+if decision.content_needed !== YES: stop
+if decision.can_prepare_post !== true: stop
+candidate
+  -> GreplioAiRouter -> task google_post_copy
+  -> DEV DeepSeek Flash (deepseek-v4-flash, responses protocol)
+  -> normalized GreplioAiResult
+  -> deterministic validation (existing grounding/transactional/CTA guards)
+  -> save into the existing local Google Post draft workflow
+```
+
+`decision.can_publish_now` does NOT need to be true for local draft
+preparation. Publication remains the existing explicit workflow and still
+enforces all Google/Bundle destination requirements. Step 3B is NOT
+implemented in this step.
+
+### AI PROVIDER ARCHITECTURE RULE
+
+`GreplioAiRouter` (`app/Services/Greplio/Ai/`) is now the provider-agnostic
+gateway for NEW manager AI work. Managers own business orchestration; the
+router owns provider, model, protocol, and normalized AI response.
+
+- DEV text provider: DeepSeek Flash (`deepseek-v4-flash`, `responses`).
+- PROD text provider: OpenAI / configurable
+  (`GREPLIO_AI_MANAGER_PROVIDER=openai`).
+- Images: existing OpenAI image pipeline retained for future Step 3C.
+- Legacy OpenAI flows (review replies, post copy/images, SEO suggestions,
+  reportability, risk triage) remain untouched; the router is not used by
+  them.
 
 ---
 
@@ -4393,3 +4523,100 @@ Base: `https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8`
   entries and stored logs; no new external writes were performed.
 - No code, migration, provider, or customer behavior was changed to produce
   this document.
+
+---
+
+# 28. AI Provider Architecture
+
+## PROVIDER-AGNOSTIC MANAGERS
+
+Greplio managers (Review Manager, Content Manager, Profile Manager, Review
+Growth Manager, Next Best Action, future Competitor/HQ managers) are
+provider-agnostic. Managers request a business task through the shared
+`GreplioAiRouter` (`app/Services/Greplio/Ai/GreplioAiRouter.php`) and receive
+a normalized `GreplioAiResult` (`provider`, `model`, `protocol`, `content`,
+optional `structured` payload, request id, token usage, latency, finish
+status). They never contain `if DeepSeek ...` / `if OpenAI ...` branches and
+never instantiate provider clients.
+
+Business tasks are defined in `App\Constants\GreplioAiTask`:
+`google_post_copy`, `review_reply`, `manager_reasoning`,
+`business_issue_analysis`.
+
+How a future manager calls AI:
+
+```php
+$result = $router->run(
+    task: GreplioAiTask::GOOGLE_POST_COPY,
+    input: [
+        'system' => '...',
+        'messages' => [['role' => 'user', 'content' => '...']],
+    ],
+    options: [
+        'structured' => true,
+        'schema_name' => 'google_post',
+        'schema' => [...],
+        'max_output_tokens' => 1200,
+        'reasoning_effort' => 'low',
+    ],
+);
+```
+
+Provider-specific adapters own endpoint, authentication, protocol mapping,
+request format, response normalization, usage, and provider errors:
+
+- `DeepSeekTextProvider` — DEV text provider (DeepSeek Flash).
+- `OpenAiTextProvider` — production/configurable text provider.
+
+Provider selection is configuration-driven
+(`services.greplio.ai_manager`), with optional per-task provider/model
+overrides reserved for the future. There is intentionally NO automatic
+fallback chain: a configured provider failure fails safely and visibly.
+
+## DEV
+
+DeepSeek Flash (`deepseek-v4-flash`) through the configured DeepSeek
+OpenAI-compatible endpoint and protocol (`DEEPSEEK_PROTOCOL=responses`).
+Model identifier is configurable via `DEEPSEEK_MODEL`.
+
+## PROD
+
+OpenAI / configurable. Production sets `GREPLIO_AI_MANAGER_PROVIDER=openai`
+to route manager text tasks to OpenAI using existing Greplio OpenAI
+configuration.
+
+## TEXT
+
+Provider routed (DeepSeek in DEV, OpenAI in production) via
+`GreplioAiRouter`. Structured output uses the provider's json-schema support
+when requested; generated output must still pass deterministic business
+validation (provider success is not business success).
+
+## IMAGE
+
+Existing OpenAI image pipeline currently retained
+(`GooglePostImageGenerator`, `gpt-image-1`). DeepSeek Flash is text/reasoning
+only; image generation is not routed through it. A future image provider can
+be introduced deliberately without forcing one provider to handle every
+modality.
+
+## PAGE LOAD
+
+Zero AI calls on ordinary page render. Managers render stored/deterministic
+state; AI belongs in background jobs, explicit generation actions, or
+scheduled bounded preparation.
+
+## AI TASKS
+
+Background or explicit action only, with idempotent bounded preparation:
+no uncontrolled regeneration per scheduler cycle, bounded retries on genuine
+failure only, stored/reused successful results, and explicit distinction
+between manual regenerate and automatic generation.
+
+## SECURITY
+
+Keys are server-side only (`DEEPSEEK_API_KEY`, `GREPLIO_OPENAI_API_KEY`).
+Never log, print, commit, or expose keys, tokens, Authorization headers, or
+raw authentication config. Observability logs record task, provider, model,
+protocol, success/failure, latency, token usage, and request id — never
+secrets.
