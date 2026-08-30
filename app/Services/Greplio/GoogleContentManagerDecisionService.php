@@ -101,6 +101,7 @@ class GoogleContentManagerDecisionService
     public function __construct(
         private readonly LocationSeoSuggestionQueueService $suggestionQueue,
         private readonly LocationSocialDestinationResolver $destinationResolver,
+        private readonly GoogleContentManagerAutomationGate $automationGate,
     ) {}
 
     /**
@@ -356,6 +357,7 @@ class GoogleContentManagerDecisionService
     public function briefFor(Tenant $tenant, User $user, array $locationIds): array
     {
         $rows = $this->decisionsForLocations($tenant, $locationIds);
+        $automationEnabled = $this->automationGate->isEnabledForTenant($tenant);
         $needing = $rows->filter(fn (array $row): bool => $row['decision']['content_needed'] === self::CONTENT_NEEDED_YES);
         $current = $rows->filter(fn (array $row): bool => $row['decision']['state'] === self::STATE_CURRENT);
         $unknown = $rows->filter(fn (array $row): bool => $row['decision']['state'] === self::STATE_UNKNOWN);
@@ -478,6 +480,9 @@ class GoogleContentManagerDecisionService
         }
         if ($needsConnection->isNotEmpty() || $preparedConnectionCount > 0) {
             $next[] = __('The posts can be published once Google is connected.');
+        }
+        if ($automationEnabled) {
+            $next[] = __('Greplio checks your locations automatically and prepares the next grounded Google post when one is needed.');
         }
         if ($next === []) {
             $next[] = __('Greplio will keep monitoring posting cadence and recommend the next content idea when a location needs it.');

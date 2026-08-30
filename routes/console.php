@@ -44,6 +44,12 @@ if (config('services.greplio.location_seo_daily_enabled', true)) {
     Schedule::command('greplio:generate-location-seo-suggestions --all-tenants')
         ->dailyAt(CarbonImmutable::parse($locationSeoDailyTime)->addMinutes(40)->format('H:i'))
         ->withoutOverlapping();
+
+    if (config('services.greplio.content_manager_automation_enabled', false)) {
+        Schedule::command('greplio:content-manager:automate')
+            ->dailyAt(CarbonImmutable::parse($locationSeoDailyTime)->addMinutes(50)->format('H:i'))
+            ->withoutOverlapping();
+    }
 }
 
 Schedule::command('greplio:check-dataforseo-review-tasks')

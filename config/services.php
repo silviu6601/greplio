@@ -230,6 +230,27 @@ return [
         'location_billing_default_max_locations' => env('GREPLIO_LOCATION_BILLING_DEFAULT_MAX_LOCATIONS', 0),
 
         /*
+         * Step 3D.1 — Content Manager background automation.
+         *
+         * Conservative by default: automation is OFF until
+         * GREPLIO_CONTENT_MANAGER_AUTOMATION_ENABLED=true. A controlled
+         * rollout can list tenant UUIDs (comma separated) in
+         * GREPLIO_CONTENT_MANAGER_AUTOMATION_TENANTS; when empty, the global
+         * gate applies to every tenant. Business code reads this config only
+         * (never APP_ENV === production checks).
+         */
+        'content_manager_automation_enabled' => env('GREPLIO_CONTENT_MANAGER_AUTOMATION_ENABLED', false),
+        'content_manager_automation_tenants' => env('GREPLIO_CONTENT_MANAGER_AUTOMATION_TENANTS', ''),
+        'content_manager_max_new_posts_per_run' => env('GREPLIO_CONTENT_MANAGER_MAX_NEW_POSTS_PER_RUN', 5),
+        'content_manager_cooldowns' => [
+            // Transient provider / storage failures retry after 24h.
+            'transient_provider_hours' => env('GREPLIO_CONTENT_MANAGER_TRANSIENT_COOLDOWN_HOURS', 24),
+            // No-safe-content / grounding / validation / configuration
+            // failures get a long cooldown and are never AI-hammered.
+            'permanent_days' => env('GREPLIO_CONTENT_MANAGER_PERMANENT_COOLDOWN_DAYS', 7),
+        ],
+
+        /*
          * Shared Greplio AI manager routing.
          *
          * Managers request business tasks (see App\Constants\GreplioAiTask)
