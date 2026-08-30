@@ -38,6 +38,28 @@
                     </ul>
                 </div>
 
+                @if (count($briefing['prepared_posts'] ?? []) > 0)
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            {{ __('What Greplio prepared') }}
+                        </h3>
+                        <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                            @foreach ($briefing['prepared_posts'] as $post)
+                                <div class="rounded-lg bg-teal-50 px-3 py-2.5 ring-1 ring-teal-100 dark:bg-teal-500/10 dark:ring-teal-500/20" data-content-manager-prepared-post>
+                                    <span class="block text-sm font-medium text-gray-900 dark:text-white">"{{ $post['title'] }}"</span>
+                                    <span class="mt-0.5 block text-sm text-gray-700 dark:text-gray-300">{{ $post['location_name'] }}</span>
+                                    <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">
+                                        {{ __('Copy prepared by Greplio — review before adding an image or publishing.') }}
+                                        @if (filled($post['language']))
+                                            · {{ strtoupper((string) $post['language']) }}
+                                        @endif
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
                 @if (count($briefing['best_next_content'] ?? []) > 0)
                     <div>
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">

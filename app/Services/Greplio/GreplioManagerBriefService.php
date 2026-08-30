@@ -465,7 +465,13 @@ class GreplioManagerBriefService
         return LocationSeoSuggestion::query()
             ->where('tenant_id', $tenant->id)
             ->whereIn('location_id', $locationIds)
-            ->where('publish_status', 'ready')
+            ->where(function (Builder $query): void {
+                $query->where('publish_status', 'ready')
+                    ->orWhere(function (Builder $query): void {
+                        $query->where('publish_status', 'draft')
+                            ->where('metadata->manager->prepared_by', GoogleContentManagerPreparationService::PREPARED_BY);
+                    });
+            })
             ->get(['id', 'location_id'])
             ->map(fn ($post): array => ['location_id' => (int) $post->location_id]);
     }
@@ -869,10 +875,33 @@ class GreplioManagerBriefService
             $locations->pluck('id')->map(fn (mixed $id): int => (int) $id)->all(),
         );
 
-        return $rows->contains(
+        $gapNeedsConnection = $rows->contains(
             fn (array $row): bool => $row['decision']['content_needed'] === GoogleContentManagerDecisionService::CONTENT_NEEDED_YES
                 && $row['decision']['can_prepare_post'] === true
                 && $row['decision']['can_publish_now'] === false,
         );
+
+        if ($gapNeedsConnection) {
+            return true;
+        }
+
+        $preparedLocationIds = LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locations->pluck('id'))
+            ->whereIn('publish_status', [
+                BundleGooglePostPublisher::STATUS_DRAFT,
+                BundleGooglePostPublisher::STATUS_READY,
+            ])
+            ->where('metadata->manager->prepared_by', GoogleContentManagerPreparationService::PREPARED_BY)
+            ->pluck('location_id');
+
+        foreach ($preparedLocationIds as $locationId) {
+            $location = $locations->firstWhere('id', (int) $locationId);
+            if ($location !== null && ! $this->contentDecision->hasVerifiedDestinationFor($location)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

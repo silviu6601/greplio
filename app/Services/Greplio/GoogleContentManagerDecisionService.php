@@ -223,6 +223,10 @@ class GoogleContentManagerDecisionService
             return $this->decision(self::STATE_CURRENT, self::CONTENT_NEEDED_NO, null, null, 'content_queued', $base);
         }
 
+        if ($this->hasManagerPreparedDraft($location)) {
+            return $this->decision(self::STATE_CURRENT, self::CONTENT_NEEDED_NO, null, null, 'manager_draft_exists', $base);
+        }
+
         if (! $hasCandidate) {
             return $this->decision(
                 self::STATE_BLOCKED,
@@ -352,6 +356,14 @@ class GoogleContentManagerDecisionService
         $needsConnection = $rows->filter(fn (array $row): bool => $row['decision']['state'] === self::STATE_NEEDS_CONNECTION);
         $blocked = $rows->filter(fn (array $row): bool => $row['decision']['state'] === self::STATE_BLOCKED);
         $blockedNoSafeContent = $blocked->filter(fn (array $row): bool => $row['decision']['preparation_blocker'] === self::PREPARATION_BLOCKER_NO_SAFE_CANDIDATE);
+        $preparedPosts = $this->managerPreparedPosts($tenant, $locationIds);
+        $preparedLocations = $this->locationsById($rows, $tenant, $locationIds);
+        $preparedConnectionCount = $preparedPosts
+            ->map(fn (LocationSeoSuggestion $post): int => (int) $post->location_id)
+            ->unique()
+            ->filter(fn (int $locationId): bool => ($preparedLocations[$locationId] ?? null) !== null
+                && ! $this->hasVerifiedDestinationFor($preparedLocations[$locationId]))
+            ->count();
 
         $found = [];
         if ($needing->isEmpty()) {
@@ -370,6 +382,14 @@ class GoogleContentManagerDecisionService
                 'key' => 'locations_need_content',
                 'text' => trans_choice('{1} 1 location needs fresh Google content.|[2,*] :count locations need fresh Google content.', $needing->count(), ['count' => $needing->count()]),
                 'tone' => 'warning',
+            ];
+        }
+
+        if ($preparedPosts->isNotEmpty()) {
+            $found[] = [
+                'key' => 'prepared_posts',
+                'text' => trans_choice('{1} 1 Google post is ready for review.|[2,*] :count Google posts are ready for review.', $preparedPosts->count(), ['count' => $preparedPosts->count()]),
+                'tone' => 'positive',
             ];
         }
 
@@ -403,6 +423,16 @@ class GoogleContentManagerDecisionService
             ->all();
 
         $needsYou = [];
+        if ($preparedPosts->isNotEmpty()) {
+            $needsYou[] = [
+                'key' => 'review_prepared_posts',
+                'title' => trans_choice('{1} Review the prepared post|[2,*] Review the prepared posts', $preparedPosts->count(), ['count' => $preparedPosts->count()]),
+                'count' => $preparedPosts->count(),
+                'detail' => __('Prepared by Greplio — review the copy before adding an image or publishing.'),
+                'tone' => 'warning',
+            ];
+        }
+
         if ($needsConnection->isNotEmpty()) {
             $needsYou[] = [
                 'key' => 'connection_required',
@@ -410,6 +440,16 @@ class GoogleContentManagerDecisionService
                 'count' => $needsConnection->count(),
                 'detail' => __('Greplio can prepare the content locally first. Connect Google to publish.'),
                 'tone' => 'warning',
+            ];
+        }
+
+        if ($preparedConnectionCount > 0) {
+            $needsYou[] = [
+                'key' => 'connection_required',
+                'title' => __('Google connection is required before publication'),
+                'count' => $preparedConnectionCount,
+                'detail' => __('The prepared posts can be published once Google is connected.'),
+                'tone' => 'info',
             ];
         }
 
@@ -423,12 +463,30 @@ class GoogleContentManagerDecisionService
             ];
         }
 
-        $next = $needsConnection->isNotEmpty()
-            ? [__('Greplio can prepare the content first, then wait for Google connection before publication.')]
-            : [__('Greplio will keep monitoring posting cadence and recommend the next content idea when a location needs it.')];
+        $next = [];
+        if ($preparedPosts->isNotEmpty()) {
+            $next[] = __('Review the prepared posts — Greplio never publishes automatically.');
+        }
+        if ($needsConnection->isNotEmpty() || $preparedConnectionCount > 0) {
+            $next[] = __('The posts can be published once Google is connected.');
+        }
+        if ($next === []) {
+            $next[] = __('Greplio will keep monitoring posting cadence and recommend the next content idea when a location needs it.');
+        }
 
         return [
             'found' => $found,
+            'prepared_posts' => $preparedPosts
+                ->map(fn (LocationSeoSuggestion $post): array => [
+                    'id' => (int) $post->id,
+                    'location_id' => (int) $post->location_id,
+                    'location_name' => (string) ($preparedLocations[(int) $post->location_id]?->name ?? ''),
+                    'title' => (string) $post->title,
+                    'language' => (string) ($post->language_code ?: ''),
+                    'status' => (string) $post->publish_status,
+                ])
+                ->values()
+                ->all(),
             'best_next_content' => $bestNextContent,
             'needs_you' => array_slice($needsYou, 0, 5),
             'next' => $next,
@@ -440,6 +498,7 @@ class GoogleContentManagerDecisionService
                 'locations_blocked' => $blocked->count(),
                 'locations_blocked_no_safe_content' => $blockedNoSafeContent->count(),
                 'locations_unknown' => $unknown->count(),
+                'prepared_posts' => $preparedPosts->count(),
             ],
             'decisions' => $rows
                 ->map(fn (array $row): array => $this->publicDecision($row['location'], $row['decision']))
@@ -447,6 +506,53 @@ class GoogleContentManagerDecisionService
                 ->all(),
             'empty' => $rows->isEmpty(),
         ];
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return Collection<int, LocationSeoSuggestion>
+     */
+    private function managerPreparedPosts(Tenant $tenant, array $locationIds): Collection
+    {
+        return LocationSeoSuggestion::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->whereIn('publish_status', [
+                BundleGooglePostPublisher::STATUS_DRAFT,
+                BundleGooglePostPublisher::STATUS_READY,
+            ])
+            ->where('metadata->manager->prepared_by', GoogleContentManagerPreparationService::PREPARED_BY)
+            ->orderByDesc('id')
+            ->get(['id', 'location_id', 'title', 'language_code', 'publish_status']);
+    }
+
+    /**
+     * @param  Collection<int, array{location: Location, decision: array<string, mixed>}>  $rows
+     * @param  array<int, int>  $locationIds
+     * @return array<int, Location>
+     */
+    private function locationsById(Collection $rows, Tenant $tenant, array $locationIds): array
+    {
+        $fromRows = $rows
+            ->mapWithKeys(fn (array $row): array => [(int) $row['location']->id => $row['location']])
+            ->all();
+
+        $missing = array_values(array_filter(
+            $locationIds,
+            fn (int $id): bool => ! isset($fromRows[$id]),
+        ));
+
+        if ($missing !== []) {
+            $fetched = Location::query()
+                ->where('tenant_id', $tenant->id)
+                ->whereIn('id', $missing)
+                ->get()
+                ->mapWithKeys(fn (Location $location): array => [(int) $location->id => $location])
+                ->all();
+            $fromRows = $fromRows + $fetched;
+        }
+
+        return $fromRows;
     }
 
     /**
@@ -525,6 +631,32 @@ class GoogleContentManagerDecisionService
         } catch (Throwable) {
             return false;
         }
+    }
+
+    /**
+     * Public destination-readiness helper used by the preparation layer and
+     * manager widgets to separate publish readiness from content need.
+     */
+    public function hasVerifiedDestinationFor(Location $location): bool
+    {
+        return $this->hasVerifiedDestination($location);
+    }
+
+    /**
+     * One active manager-prepared draft covers the content gap for this
+     * phase: no duplicate automatic work per location.
+     */
+    private function hasManagerPreparedDraft(Location $location): bool
+    {
+        return LocationSeoSuggestion::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereIn('publish_status', [
+                BundleGooglePostPublisher::STATUS_DRAFT,
+                BundleGooglePostPublisher::STATUS_READY,
+            ])
+            ->where('metadata->manager->prepared_by', GoogleContentManagerPreparationService::PREPARED_BY)
+            ->exists();
     }
 
     private function latestConfirmedPost(Location $location): ?LocationSeoSuggestion
