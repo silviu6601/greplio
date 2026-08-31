@@ -64,7 +64,7 @@ trait HasPageHelp
             return null;
         }
 
-        return new HtmlString(e($text).$this->getInlineHelpLink());
+        return new HtmlString(e($text).$this->getInlineHelpLink()->toHtml());
     }
 
     /**
@@ -275,6 +275,17 @@ trait HasPageHelp
 <li>'.__('A "Create Google post" action appears only for posting-cadence health issues.').'</li>
 </ul>
 <p><strong>'.__('Greplio does not:').'</strong> '.__('change your Google profile automatically or turn health issues into content by itself.').'</p>',
+            ],
+            'local_visibility' => [
+                'description' => __('Where your locations appear in sampled local Google searches near your business area.'),
+                'content' => '<p>'.__('Local Visibility shows measured observations from sampled local Google searches around each location — which tracked searches found the business, at what observed position, and which other businesses repeatedly appeared in the same samples.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Check the tracked search table to see where each location appears in the measured local search sample.').'</li>
+<li>'.__('Positions are observed at a specific time and search origin — they are not your exact Google ranking.').'</li>
+<li>'.__('Use the competitors table to see which businesses repeatedly appear in the same local searches.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('estimate positions without a real measurement, modify Google, or publish anything from this page.').'</p>',
             ],
             'location_growth_plans' => [
                 'description' => __('Approved promotion guardrails for a location.'),
