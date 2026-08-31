@@ -10015,3 +10015,282 @@ STOP. Do NOT implement AI competitor reasoning yet. If the deterministic
 priority, competitor selection and controllable-difference logic are
 approved, proceed to STEP 4B.2 — BOUNDED AI VISIBILITY EXPLANATION +
 RECOMMENDATION.
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 4B.2 — BOUNDED AI VISIBILITY EXPLANATION + RECOMMENDATION
+================================================================
+
+HEAD_BEFORE
+-----------
+db641064d630b505557ea2f1702b50dc18ec7445
+
+HEAD_AFTER
+----------
+165940de1ee51180929e67547b80271212877538 (last code commit; docs/handoff commits follow)
+
+COMMITS
+-------
+- 165940de feat(visibility): bounded AI visibility explanation + recommendation (Step 4B.2)
+- <docs commit> docs: record Step 4B.2 bounded AI explanation handoff
+
+WHY
+---
+Step 4B.1 was approved: the deterministic manager owns priority, competitors,
+and recommendation type. Step 4B.2 gives that decision a bounded, concise,
+business-friendly AI explanation through ONE manager_reasoning call, with
+deterministic claim validation and persisted, fingerprinted analysis. AI
+never re-decides anything; page render never calls AI; no content/profile/
+Google/provider writes; no global Next Best Action.
+
+DETERMINISTIC_INPUT
+-------------------
+LocalVisibilityManagerDecisionService decision for RoofTop at Exchange Place
+(recomputed from stored observations, not stale report text): state
+opportunity · priority 'bars jersey city' · reason strong_near_weak_market ·
+near #1 · market #31 · gap +30 · market trend DOWN from #29 ·
+recommendation content_relevance_opportunity · can_prepare YES
+(future_action_type content_preparation).
+
+AI_BOUNDARY
+-----------
+AI cannot choose the priority query, state, reason code, competitors,
+recommendation type, future action type, or whether customer action is
+required. Those remain deterministic manager outputs.
+
+EVIDENCE_PACKET
+---------------
+Compact approved-facts packet only: location facts, priority query +
+provenance, reason code, near/market positions, gap, trend + previous market
+position, strong comparison queries, our rating/review count, relevant
+competitors (name/place id/market position/recurrence/rating/reviews),
+controllable differences, recommendation type, can-prepare + future action,
+and cross-manager facts (content_manager_prepared_post,
+google_connection_verified). No raw provider payloads, no unrelated tenant
+data.
+
+CLAIM_VALIDATOR
+---------------
+LocalVisibilityManagerAnalysisValidator rejects: invented priority query
+(quoted phrases outside the known set), invented positions (#N outside
+allowed), invented rating/review counts, causal phrasing ("because",
+"outranks you because", "caused your", "Google favors"), ranking guarantees
+(positive claims only; the disclaimer "does not guarantee a ranking change"
+is allowed), keyword stuffing, unsupported category/ads/link-building
+recommendations, "get N reviews" and "more reviews will", review-gap advice
+contradicting our review advantage, exaggerated tiny rating differences,
+missing dual-origin truth for strong_near_weak_market, and duplicate content
+recommendations when prepared work exists.
+
+RECOMMENDATION_BOUNDARY
+-----------------------
+AI may phrase the deterministic recommendation only. content_relevance stays
+content_relevance; the validator blocks pivots to review/category/paid-ads/
+website/link-building advice.
+
+FINGERPRINT
+-----------
+SHA-256 over the evidence packet + prompt version (positions, trend,
+competitor identities + metrics, recommendation type, cross-manager facts;
+timestamps excluded). Unchanged fingerprint => reuse the latest accepted
+analysis with zero AI calls. Real recheck returned
+REUSED_CURRENT_ANALYSIS with 0 calls and 0 new analyses.
+
+PERSISTENCE
+-----------
+New table local_visibility_manager_analyses (tenant_id, location_id,
+decision_fingerprint, prompt_version, status accepted/failed, summary,
+why_it_matters, recommendation, greplio_next_step, caveat, provider, model,
+input/output/reasoning tokens, latency_ms, request_id, generated_at,
+failure_code, metadata). Append history; page reads the latest accepted row
+matching the current fingerprint. No secrets stored.
+
+INVALIDATION
+------------
+Changed rank/priority/competitor/cross-manager evidence => new fingerprint =>
+new analysis may be prepared; the page never shows an old explanation against
+a new decision. A race-safety recompute immediately before persistence
+returns STALE_DECISION instead of storing a stale explanation.
+
+FAILURE_FALLBACK
+----------------
+Provider failure, malformed output, and validation failure all persist a
+failed row (provider_* / validation_*) and leave the deterministic Step 4B.1
+manager fully intact — the page stays useful.
+
+REAL_DEV_PREFLIGHT
+------------------
+LOCATION: RoofTop at Exchange Place (id 12, tenant
+49d2c5a6-157a-406a-a547-84cc376fd2c8)
+DECISION_FINGERPRINT: 9860a2b23934258450333e50ae0223b39d6e5deee1ceaa6333a877f40e2a9773
+PRIORITY_QUERY: bars jersey city · PRIORITY_REASON: strong_near_weak_market
+NEAR_POSITION: 1 · MARKET_POSITION: 31 · POSITION_GAP: 30 · TREND: down
+(previous #29)
+COMPETITORS: The Junto: Attic Bar · Pint · No 75 Cocktail Bar
+CONTROLLABLE_DIFFERENCES: review_count_difference · rating_difference ·
+market_position_difference · posting_cadence_difference
+RECOMMENDATION_TYPE: content_relevance_opportunity
+CAN_GREPLIO_PREPARE_ACTION: true
+CROSS_MANAGER_FACTS: content_manager_prepared_post TRUE (draft id 3494) ·
+google_connection_verified FALSE
+EXPECTED_AI_CALLS: 1 (dry run: 0 calls).
+
+REAL_DEEPSEEK_ANALYSIS
+----------------------
+Calibration attempts (all safe, documented failures, no fabricated output):
+1. Strict JSON schema rejected by DeepSeek (HTTP 400 "Required properties
+   must match all properties") — fixed by requiring every schema property.
+2. 1600-token output budget exhausted by reasoning (status incomplete,
+   reason max_output_tokens, no visible output) — the documented Step 3B.2
+   failure mode; budget raised to the proven 2000 bound.
+3. SUCCESS: one accepted manager_reasoning analysis.
+
+FULL_GENERATED_TEXT
+-------------------
+SUMMARY:
+RoofTop at Exchange Place ranks #1 for rooftop bar/lounge searches but #31
+for "bars jersey city," down from #29. It has more reviews than all listed
+competitors, while its rating is lower (4.2 vs. 4.4-4.7).
+
+WHY_IT_MATTERS:
+Strong rooftop-specific visibility is not carrying over to the broader bar
+market, so relevance to the "bars jersey city" query appears to be the key
+opportunity.
+
+RECOMMENDATION:
+Treat this as a content relevance opportunity for the broader query. Greplio
+already has content prepared, so no new post creation is needed at this
+stage.
+
+GREPLIO_NEXT_STEP:
+Review the previously prepared content and reconnect the Google account,
+since google_connection_verified is currently false.
+
+CAVEAT:
+Review quantity is not the obvious gap in this sample, and these positions
+and metrics reflect the current evidence only.
+
+MANUAL_QUALITY_AUDIT
+--------------------
+FACTUAL_ACCURACY: PASS · PRESERVES_STRONG_AND_WEAK_TRUTHS: PASS ·
+CAUSAL_SEO_CLAIMS: NONE · UNSUPPORTED_FACTS: NONE ·
+UNSUPPORTED_RECOMMENDATIONS: NONE · COMPETITOR_FACTS_ACCURATE: PASS ·
+REVIEW_ADVICE_SENSIBLE: PASS · CONTENT_ADVICE_SENSIBLE: PASS ·
+DUPLICATES_EXISTING_MANAGER_WORK: NO · BUSINESS_VALUE: PASS ·
+CUSTOMER_READY: YES.
+
+IDEMPOTENCY_RECHECK
+-------------------
+Re-running the controlled command with unchanged evidence returned
+REUSED_CURRENT_ANALYSIS. AI_CALLS_ON_RECHECK: 0 · NEW_ANALYSES_ON_RECHECK: 0.
+
+AI_USAGE
+--------
+TASK: manager_reasoning · PROVIDER: deepseek · MODEL: deepseek-v4-flash ·
+PROTOCOL: responses · INPUT_TOKENS: 1410 · OUTPUT_TOKENS: 972 ·
+REASONING_TOKENS: 781 · VISIBLE_OUTPUT_TOKENS: 191 · LATENCY: 9976 ms ·
+REQUEST_ID: a070401a-ff3c-480a-9ab6-0696181ff86d · COST: not returned by
+the provider response — not fabricated. REAL_DEEPSEEK_CALLS: 3 total
+(2 documented calibration failures + 1 accepted). OPENAI_TEXT_CALLS: 0 ·
+OPENAI_IMAGE_CALLS: 0 · DATAFORSEO_CALLS_DURING_ANALYSIS: 0.
+
+LOCAL_VISIBILITY_PAGE_BEFORE_AFTER
+----------------------------------
+BEFORE: Step 4B.1 deterministic manager text above the dual-origin evidence.
+AFTER: when an accepted analysis matches the current decision fingerprint,
+WHAT I FOUND / WHY IT MATTERS / WHAT I RECOMMEND / WHAT HAPPENS NEXT use the
+persisted AI text; COMPETITORS TO WATCH stays factual/deterministic; without
+an accepted analysis the page renders the exact Step 4B.1 deterministic
+language. No second AI box; no AI branding beyond factual traceability.
+
+DASHBOARD_UNCHANGED
+-------------------
+The Dashboard continues to show at most one concise deterministic Local
+Visibility signal (no AI prose).
+
+ZERO_RENDER_CALLS
+-----------------
+DEEPSEEK_CALLS_ON_RENDER: 0 · OPENAI_CALLS_ON_RENDER: 0 ·
+DATAFORSEO_CALLS_ON_RENDER: 0 · DB_WRITES_ON_RENDER: 0.
+
+NO_PROVIDER_WRITES
+------------------
+PROVIDER_WRITES: 0 · GOOGLE_WRITES: 0 · BUNDLE_WRITES: 0.
+
+FILES
+-----
+- app/Services/Greplio/LocalVisibility/LocalVisibilityManagerAnalysisService.php
+  (new: evidence packet, fingerprint, reuse, router call, validation,
+  race recheck, persistence, page attach)
+- app/Services/Greplio/LocalVisibility/LocalVisibilityManagerAnalysisValidator.php
+  (new deterministic claim validator)
+- app/Models/LocalVisibilityManagerAnalysis.php (new)
+- database/migrations/2026_08_31_140000_create_local_visibility_manager_analyses_table.php
+  (new)
+- database/factories/LocalVisibilityManagerAnalysisFactory.php (new)
+- app/Console/Commands/GreplioLocalVisibilityPrepareManagerAnalysisCommand.php
+  (new controlled command, explicit tenant scope)
+- app/Services/Greplio/LocalVisibility/LocalVisibilityManagerDecisionService.php
+  (strong_comparison_queries on the decision contract)
+- app/Services/Greplio/LocalVisibility/LocalVisibilitySummaryService.php
+  (attach accepted AI analysis to page decisions)
+- resources/views/filament/dashboard/pages/local-visibility-manager.blade.php
+  (persisted AI text with deterministic fallback)
+- config/services.php (manager_reasoning task budget, default 2000)
+- routes/web.php (Step 4B.2 artifact route)
+- tests/Feature/LocalVisibilityAnalysisStep4B2Test.php (new, 29 tests)
+- docs/greplio-current-system.md (STEP 4B.2 section)
+- review.txt (this section)
+- storage/app/greplio/review/local-visibility-step4b2-latest.txt (artifact)
+
+MIGRATION
+---------
+MIGRATION_ADDED: YES — local_visibility_manager_analyses (smallest dedicated
+store; no existing table cleanly holds per-location manager analysis).
+
+TESTS
+-----
+Focused Step 4B.2: LocalVisibilityAnalysisStep4B2Test — 29 tests / 83
+assertions PASS (DeepSeek mocked; zero paid calls). Covers deterministic
+decision required, insufficient-data => no AI, manager owns priority/
+competitors/recommendation, manager_reasoning task + DeepSeek responses
+routing, no silent OpenAI fallback, bounded evidence packet, tenant data
+excluded, structured normalization, malformed/empty rejection, invented
+query/position/metric rejection, causal/guarantee/keyword-stuffing/category
+rejection, review advice respecting our advantage, no action execution,
+cross-manager prepared-content awareness + no duplicate recommendation,
+fingerprint stability, unchanged-evidence reuse (0 AI), changed rank/
+cross-manager fingerprints, stale race prevention, provider/validation
+fallback, page uses persisted analysis with 0 render calls/writes,
+deterministic competitors preserved, dashboard concise signal, command
+tenant scope + dry-run, tenant isolation.
+Full visibility + AI router + response-shape suites: 173 tests / 624
+assertions PASS. Regression gates (Dashboard/managers, Content Manager
+3A-3D.1, Google Posts, AI router, Review Manager, Suggestions, Profile
+Health, scheduled commands): 459 passed / 0 failed. Pint PASS · PHPStan
+clean for changed code.
+
+SECRET SCAN
+-----------
+PASS — no credentials, API keys, tokens, or full provider responses in
+staged diff, docs, review, artifact, or tests (request_id is a safe provider
+identifier).
+
+EXACT DEV URLS
+--------------
+Local Visibility page:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/local-visibility
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/local-visibility-step4b2-latest.txt
+served:  https://dev.greplio.com/review/local-visibility-step4b2-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do NOT execute visibility recommendations automatically. Wait for
+review of the real DeepSeek explanation. If approved, proceed to STEP 4C —
+VISIBILITY ACTION BRIDGE.

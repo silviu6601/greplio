@@ -1548,6 +1548,128 @@ deterministic manager owns those boundaries.
 
 ---
 
+## STEP 4B.2 (implemented on this branch) — Bounded AI Visibility Explanation + Recommendation
+
+### AI ROLE
+
+The AI has one narrow job: turn a deterministic visibility decision into
+clear, concise, business-friendly reasoning (WHAT IS HAPPENING / WHY IT
+MATTERS / WHAT TO FOCUS ON / WHAT GREPLIO CAN DO NEXT). It explains; it never
+decides.
+
+### DETERMINISTIC BOUNDARY
+
+`LocalVisibilityManagerDecisionService` continues to own: sufficient-data
+locations, priority query, reason code, positions, trend, competitors,
+controllable differences, recommendation type, future action type, and
+whether customer action is required. The AI input is a compact evidence
+packet derived ONLY from that decision + relevant cross-manager facts.
+
+### EVIDENCE PACKET
+
+LOCATION_FACTS · PRIORITY_QUERY · QUERY_PROVENANCE · PRIORITY_REASON_CODE ·
+NEAR/MARKET POSITIONS · POSITION_GAP · MARKET_TREND · PREVIOUS_MARKET_POSITION
+· STRONG_COMPARISON_QUERIES · OUR_PUBLIC_METRICS · RELEVANT_COMPETITORS ·
+CONTROLLABLE_DIFFERENCES · RECOMMENDATION_TYPE · CAN_GREPLIO_PREPARE_ACTION ·
+FUTURE_ACTION_TYPE · CROSS_MANAGER_FACTS. No raw provider payloads, no
+unrelated tenant data.
+
+### MANAGER_REASONING ROUTE
+
+One `manager_reasoning` call through `GreplioAiRouter` (task constant
+`GreplioAiTask::MANAGER_REASONING`). DEV routes to DeepSeek Flash
+(`deepseek-v4-flash`, protocol `responses`); provider transport lives only in
+the AI adapters — the visibility analysis service never touches HTTP or a
+provider directly, and there is no silent OpenAI fallback. Task-specific
+output budget: `GREPLIO_AI_MANAGER_MANAGER_REASONING_MAX_OUTPUT_TOKENS`
+(default 2000; DeepSeek output_tokens include reasoning — the proven reliable
+bound from Step 3B.2; 1600 was observed to exhaust in reasoning with no
+visible output).
+
+### CLAIM VALIDATION
+
+`LocalVisibilityManagerAnalysisValidator` deterministically rejects output
+that: changes the priority query/positions/competitors, invents ratings or
+review counts, claims ranking causation, promises ranking improvement,
+recommends keyword stuffing / category changes / paid ads / link building,
+says "get N reviews" when our review volume is not the gap, exaggerates tiny
+rating differences, contradicts strong-vs-weak dual-origin evidence, or
+recommends duplicating existing prepared content.
+
+### CAUSATION GUARD
+
+Forbidden: "you rank #31 because...", "competitor X outranks you because...",
+"more reviews will...", "posting will move you...", "Google favors...",
+"your stale posts caused...". Allowed: "Greplio can see...", "One
+controllable difference is...", "Competitors appearing ahead of you currently
+show...", "Improving this does not guarantee a ranking change."
+
+### RECOMMENDATION BOUNDARY
+
+The AI may phrase the deterministic recommendation but may NOT convert it
+into a different recommendation type (e.g. content relevance stays content
+relevance; no review/category/ads pivot). `can_greplio_prepare_action` +
+`future_action_type` are reported but never executed in this step.
+
+### CROSS-MANAGER FACTS
+
+The visibility service explicitly supplies only the relevant cross-manager
+facts: whether Content Manager already has a prepared post for the location
+and whether a verified Google destination exists. The real pilot found an
+existing manager-prepared draft + missing Google connection, so the accepted
+analysis says to review prepared content and reconnect Google rather than
+generate another post.
+
+### ANALYSIS FINGERPRINT
+
+A deterministic SHA-256 fingerprint over the evidence packet + prompt version
+(positions, trend, competitor identities/metrics, recommendation type,
+cross-manager facts; no timestamps). Unchanged fingerprint => reuse the latest
+accepted analysis with zero AI calls. Changed rank/priority/competitor/
+cross-manager state => new analysis may be prepared. AI never runs on page
+render or every scheduler tick.
+
+### PERSISTENCE
+
+New small table `local_visibility_manager_analyses` (tenant_id, location_id,
+decision_fingerprint, prompt_version, status accepted/failed, the five text
+fields, provider/model, input/output/reasoning tokens, latency, request_id,
+generated_at, failure_code, metadata). Page render reads stored accepted
+analysis only; no secrets or raw provider responses are stored.
+
+### INVALIDATION
+
+Stored analysis is only presented when its fingerprint still matches the
+current deterministic decision; otherwise the page falls back to Step 4B.1
+deterministic language. A race-safety recompute immediately before
+persistence prevents a stale explanation from being stored as current.
+
+### FALLBACK
+
+Provider failure, malformed output, and validation failure all leave the
+deterministic manager intact and the page useful. AI explanation is an
+enhancement, never a dependency.
+
+### REAL PILOT (2026-08-31)
+
+One controlled DeepSeek call for RoofTop at Exchange Place (tenant
+`49d2c5a6-157a-406a-a547-84cc376fd2c8`): task `manager_reasoning`, provider
+DeepSeek, model `deepseek-v4-flash`, protocol `responses`; input 1410 tokens,
+output 972 (781 reasoning + 191 visible), latency ~10s. Calibration attempts
+(all safe failures): strict-schema 400 (fixed: all properties required) and
+reasoning-exhausted empty response at 1600 budget (fixed: 2000). Accepted
+analysis preserves both truths, respects the existing prepared content, and
+notes the missing Google connection. Re-running with unchanged evidence
+returns REUSED_CURRENT_ANALYSIS with zero AI calls.
+
+### NO ACTION EXECUTION
+
+Step 4B.2 only reasons/explains. No content generation, no profile changes,
+no Google/provider writes, no global Next Best Action. Page render:
+DeepSeek 0 · OpenAI 0 · DataForSEO 0 · DB writes 0.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager
