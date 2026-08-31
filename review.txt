@@ -8209,7 +8209,7 @@ STEP 3D.1 — BACKGROUND CONTENT ORCHESTRATION + FAILURE MEMORY
 
 HEAD_BEFORE
 -----------
-da8868e997cd55971d077c2de121c971d34c5681
+846a42ed6f89e49d9f5f5ef937b7c3513266b350
 
 HEAD_AFTER
 ----------
@@ -8219,7 +8219,16 @@ COMMITS
 -------
 - 690747e feat(content): background Content Manager orchestration + failure memory (Step 3D.1)
 - 510ef7fb docs: record Step 3D.1 background orchestration handoff
-- this commit: docs: refresh Step 3D.1 handoff with verified re-run
+- 77f15f91 docs: refresh Step 3D.1 handoff with verified re-run
+
+VERIFIED_RE_RUN
+---------------
+Re-verified 2026-08-31 from HEAD da8868e9 (Step 3D.1 feature already at
+HEAD): focused suite 35/161 PASS, regression gate 401 passed / 3 failed
+(pre-existing DataForSEO credentials env baseline, unrelated), Pint PASS,
+PHPStan clean, real DEV steady-state run 5 locations / 0 AI calls / 0
+work records, artifact SHA-identical across localhost, dev.greplio.com and
+storage.
 
 WHY
 ---
