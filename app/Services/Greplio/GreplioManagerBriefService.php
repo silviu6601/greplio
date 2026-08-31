@@ -70,6 +70,8 @@ class GreplioManagerBriefService
         private readonly GoogleContentManagerDecisionService $contentDecision,
         private readonly LocalVisibilityManagerDecisionService $visibilityManager,
         private readonly GreplioNextBestActionService $nextBestAction,
+        private readonly GreplioNextBestActionExplanationService $executiveExplanation,
+        private readonly GreplioTrustSummaryService $trustSummary,
     ) {}
 
     /**
@@ -131,6 +133,7 @@ class GreplioManagerBriefService
         $metrics['next_best_action_priority_class'] = $nba['winner']['priority_class'] ?? null;
         $metrics['next_best_action_winner_action_type'] = $nba['winner']['action_type'] ?? null;
         $metrics['next_best_action_winner_location_name'] = $nba['winner']['target_location_name'] ?? null;
+        $metrics['next_best_action_explanation_present'] = $this->executiveExplanation->explanationForBrief($tenant, $nba) !== null;
 
         $healthyLocationIds = $this->healthyLocationIds(
             $locations,
@@ -172,6 +175,8 @@ class GreplioManagerBriefService
                 $contentConnectionRequired,
             ),
             'next_opportunity' => $this->opportunityFromWinner($nba['winner']),
+            'executive_explanation' => $this->executiveExplanation->explanationForBrief($tenant, $nba),
+            'trust_summary' => $this->trustSummary->summaryFor($tenant),
             'locations' => $locations
                 ->map(fn (Location $location): array => [
                     'id' => $location->id,
@@ -215,6 +220,8 @@ class GreplioManagerBriefService
                     'tone' => 'primary',
                 ]],
             'next_opportunity' => null,
+            'executive_explanation' => null,
+            'trust_summary' => null,
             'locations' => [],
             'metrics' => $this->emptyMetrics(),
             'empty' => true,
@@ -354,6 +361,7 @@ class GreplioManagerBriefService
             'profile_health_significant_locations' => 0,
             'visibility_signal_present' => false,
             'visibility_priority_query' => null,
+            'next_best_action_explanation_present' => false,
         ];
     }
 

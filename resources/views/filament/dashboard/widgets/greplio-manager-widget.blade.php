@@ -129,9 +129,24 @@
                             {{ __('Greplio\'s priority') }}
                         </h3>
                         <p class="mt-1 text-sm font-medium text-gray-900 dark:text-white">{{ $opportunity['title'] }}</p>
-                        <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-300">{{ $opportunity['text'] }}</p>
-                        @if (($opportunity['why_now'] ?? null) !== null)
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $opportunity['why_now'] }}</p>
+                        @php $explanation = $briefing['executive_explanation'] ?? null; @endphp
+                        @if ($explanation !== null)
+                            <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $explanation['priority_summary'] }}</p>
+                            <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('Why now') }}: {{ $explanation['why_now'] }}</p>
+                            @if (($explanation['greplio_already_did'] ?? null) !== null)
+                                <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('What Greplio already did') }}: {{ $explanation['greplio_already_did'] }}</p>
+                            @endif
+                            @if (($explanation['after_you_act'] ?? null) !== null)
+                                <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('After you act') }}: {{ $explanation['after_you_act'] }}</p>
+                            @endif
+                            @if (($explanation['caveat'] ?? null) !== null)
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $explanation['caveat'] }}</p>
+                            @endif
+                        @else
+                            <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-300">{{ $opportunity['text'] }}</p>
+                            @if (($opportunity['why_now'] ?? null) !== null)
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $opportunity['why_now'] }}</p>
+                            @endif
                         @endif
                         @if ($opportunityUrl !== null)
                             <a href="{{ $opportunityUrl }}" class="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-teal-700 hover:text-teal-600 dark:text-teal-400">
@@ -139,6 +154,12 @@
                                 <span aria-hidden="true">&rarr;</span>
                             </a>
                         @endif
+                    </div>
+                @endif
+
+                @if (($briefing['trust_summary']['customer_visible_signal'] ?? null) !== null)
+                    <div class="rounded-lg bg-gray-50 px-4 py-2.5 ring-1 ring-gray-100 dark:bg-white/5 dark:ring-white/10" data-manager-trust>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ $briefing['trust_summary']['customer_visible_signal'] }}</p>
                     </div>
                 @endif
             </div>
