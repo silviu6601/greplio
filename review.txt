@@ -11052,3 +11052,272 @@ automatically. Wait for review of the real executive explanation and real
 trust counts. If approved: freeze Next Best Action executive layer except
 regressions, then proceed to STEP 6A — REVIEW GROWTH CLOSED LOOP (or ISSUE
 → ACTION → OUTCOME foundation).
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 6A — REVIEW GROWTH + ISSUE → ACTION → OUTCOME V1
+================================================================
+
+HEAD_BEFORE
+-----------
+d82806a0fb46a6cb79c8e17dc6c42f2e947fa3d2
+
+HEAD_AFTER
+----------
+3aa0e66f8e456bc3e54f21c40362097ac48e1de8 (last code commit; docs/handoff commits follow)
+
+COMMITS
+-------
+- 3aa0e66f feat(growth): review growth + issue action outcome loop (Step 6A)
+- <docs commit> docs: record Step 6A review growth + outcomes handoff
+
+EPIC_GOAL
+---------
+Close the missing value loop: ISSUE/GROWTH SIGNAL → RECOMMENDED ACTION →
+PREPARED WORK → HUMAN DECISION → EXISTING EXECUTION WORKFLOW → VERIFICATION →
+OUTCOME → TRUST/PROOF OF VALUE. Delivered as one customer-value epic, not
+micro-hardening phases. No review gating, no 5-star asks, no incentives, no
+auto-publish, no external sends.
+
+CURRENT_SYSTEM_AUDIT
+--------------------
+REVIEWS: sync, ratings/counts, AI reply drafts, owner replies, risk alerts,
+reportable logic, ReviewAnalysisResult topics/complaint_categories,
+ManagerSignalResolver, ReviewManagerBriefService.
+REVIEW GROWTH: QR Review Assets, ReviewRequestCampaign (draft status),
+ReviewRequest templates/recipients/sending settings, send counts, review URL
+destinations.
+OPERATIONS: ReputationTask (staff tasks, source/source_key/metadata),
+Staff Schedules, Notifications, Alerts, HQ Reports.
+MANAGERS: NBA (5A), executive explanation + trust (5B), Content, Local
+Visibility, Profile Health.
+PROVIDERS: DataForSEO review sync, Bundle replies, email, Twilio, Google
+place identity, queue/scheduler patterns.
+No parallel versions of existing capabilities were built.
+
+REVIEW_GROWTH_MANAGER
+---------------------
+ReviewGrowthManagerDecisionService — deterministic per-location state
+(low_review_velocity · long_time_since_last_review ·
+review_growth_consistent · campaign_already_active · insufficient_data ·
+no_action_needed) + ONE growth priority per tenant. Actions:
+prepare_review_request_campaign · use_existing_qr_asset ·
+remind_staff_to_request_reviews · monitor · no_action.
+
+REVIEW_GROWTH_RULES
+-------------------
+Signals: rating, total reviews, last 7d/30d, previous comparable 30d, days
+since latest review, existing campaign, QR availability. Thresholds from
+config (low_velocity 5/30d, issue_min_current 2). No metric is fabricated.
+
+REVIEW_REQUEST_COMPLIANCE
+-------------------------
+Neutral requests only ("Thanks for visiting… honest feedback"); never
+"get more 5-star reviews", never happy-only filtering, never sentiment-based
+exclusion, never incentives, never gating. Draft campaigns carry compliance
+metadata and zero recipients; nothing is sent.
+
+ISSUE_MODEL
+-----------
+New durable `business_issues` table (tenant/location/issue_key unique).
+Outcome fields live on the issue; no raw review text is stored.
+
+ISSUE_DETECTION
+---------------
+Recurring negative themes from stored ReviewAnalysisResult complaint
+categories (distinct reviews), current 30d vs previous 30d. Requires more
+than one random complaint. `general`/`low_rating` excluded. Severity
+deterministic (current count + trend).
+
+ISSUE_LIFECYCLE
+---------------
+open → action_prepared → action_in_progress → monitoring → improving /
+resolved / dismissed. Duplicates update the same issue; resolved issues
+retained; recurrence reopens.
+
+REAL_ISSUES
+-----------
+9 durable issues created from real evidence; strongest: RoofTop at Exchange
+Place wait_time (current 10 vs previous 17, high severity) + RoofTop
+service (6 vs 6) + avoidance (6 vs 4) + Berăria wait_time (5 vs 7) + others.
+
+ACTION_ROUTING
+--------------
+Operational themes → existing ReputationTask
+(investigate_recurring_issue, source business_issue, provenance
+prepared_by=greplio_issue_manager + issue_id + evidence). Review growth →
+existing ReviewRequestCampaign (draft). No duplicate actions (source_key
+dedup; active campaign suppresses growth candidate).
+
+REAL_ACTION_PILOT
+-----------------
+6 staff tasks prepared (e.g. task #431: investigate wait time complaints at
+RoofTop at Exchange Place). EXTERNAL_ACTION_EXECUTED: NO.
+
+REVIEW_GROWTH_REAL_PILOT
+------------------------
+La Umbreluțe (1 review/30d, low velocity) → ONE draft email campaign (#6,
+neutral message, google_place_id review URL, sent_count 0). REVIEW_REQUEST_SENT:
+NO. REVIEW_REQUEST_COPY: "Thanks for visiting La Umbreluțe. We'd appreciate
+your honest feedback about your experience."
+COPY AUDIT: NEUTRAL_REQUEST PASS · ASK_FOR_HONEST_FEEDBACK YES ·
+ASK_FOR_5_STARS NO · POSITIVE_ONLY_FILTER NO · INCENTIVE NO · REVIEW_GATING NO
+· CUSTOMER_READY YES.
+
+OUTCOME_MODEL
+-------------
+Like-for-like windows: baseline = theme count 30d BEFORE action prepared;
+current = theme count since action prepared. Stored on the issue
+(outcome_metric, baseline_value, current_value, outcome_observed_at).
+
+OUTCOME_VERIFICATION
+--------------------
+States: action_not_started · awaiting_outcome_data · no_measurable_change ·
+signal_improving · signal_worsening · signal_not_recurring ·
+insufficient_data. Completed task never equals "success"; only observed
+signal movement is reported.
+
+PROOF_OF_VALUE
+--------------
+GreplioProofOfValueService — factual counts: issues detected/open/resolved/
+improving, actions prepared/completed, campaigns prepared/sent, posts
+published/verified, replies published. No revenue/ROI/accuracy. Reviews
+after action and attributable reviews: NOT_MEASURABLE (no attribution key).
+
+TRUST_RECORD_EXTENSION
+----------------------
+Lifecycle stages remain distinct (PREPARED · APPROVED · EDITED · REJECTED ·
+EXECUTED · VERIFIED · OUTCOME_OBSERVED). Step 5B trust summary extended with
+issue/action/campaign counts; small samples show counts only.
+
+NBA_INTEGRATION
+---------------
+Issue and growth candidates feed GreplioNextBestActionService:
+high-severity recurring issue → respond_to_active_customer_need; medium/low
+with prepared action → review_prepared_work; review growth →
+pursue_growth_opportunity. Real NBA after Step 6A: winner remains
+review_human_decision @ Berăria Veche (protect_customer_reputation) with 14
+candidates; recurring RoofTop wait_time issue enters as
+respond_to_active_customer_need runner-up region. Existing campaign
+suppressed the growth candidate (no duplicate).
+
+BACKGROUND_AUTOMATION
+---------------------
+greplio:review-growth-and-issues:refresh (explicit tenant scope,
+--all-tenants for the gated scheduler). Deterministic chain = 0 AI; AI copy
+gate separate (default false). Scheduler gated by GREPLIO_REVIEW_GROWTH_ENABLED
+default false, daily 04:30, withoutOverlapping.
+
+30_DAY_OWNER_TEST
+-----------------
+With the gate enabled: keep syncing reviews YES · detect review-growth
+weakness YES · detect recurring customer issues YES · prepare safe internal
+actions YES · avoid duplicate actions YES · track actions through existing
+workflows YES · verify when external work completed YES · observe whether
+signals changed afterward YES · avoid false causation YES · show what Greplio
+accomplished YES · leave human-gated external actions unexecuted YES.
+
+REAL_AI_CALLS
+-------------
+DEEPSEEK_CALLS: 0 · OPENAI_TEXT_CALLS: 0 · OPENAI_IMAGE_CALLS: 0 ·
+DATAFORSEO_CALLS_ADDED: 0 (detection/prioritization is deterministic; copy
+gate off for the pilot).
+
+NO_EXTERNAL_WRITES
+------------------
+GOOGLE_WRITES: 0 · BUNDLE_WRITES: 0 · PROFILE_WRITES: 0 ·
+REVIEW_REPLY_SENDS: 0 · REVIEW_REQUEST_SENDS: 0 · AUTO_PUBLISH: NO ·
+PAGE_RENDER_AI_CALLS: 0 · PAGE_RENDER_PROVIDER_CALLS: 0 ·
+PAGE_RENDER_MANAGER_WRITES: 0.
+
+FILES
+-----
+- app/Services/Greplio/ReviewGrowthManagerDecisionService.php (new)
+- app/Services/Greplio/ReviewGrowthCampaignPreparationService.php (new)
+- app/Services/Greplio/BusinessIssueManagerService.php (new)
+- app/Services/Greplio/GreplioProofOfValueService.php (new)
+- app/Services/Greplio/GrowthAndIssuesSummaryService.php (new)
+- app/Models/BusinessIssue.php (new)
+- database/migrations/2026_08_31_160000_create_business_issues_table.php (new)
+- database/factories/BusinessIssueFactory.php (new)
+- app/Console/Commands/GreplioReviewGrowthAndIssuesRefreshCommand.php (new)
+- app/Filament/Dashboard/Pages/GrowthAndIssues.php (new page)
+- resources/views/filament/dashboard/pages/growth-and-issues.blade.php (new)
+- app/Constants/ReputationTaskType.php (investigate_recurring_issue)
+- app/Services/Greplio/GreplioNextBestActionService.php (issue + growth
+  candidates)
+- app/Services/Greplio/GreplioManagerBriefService.php (proof summary +
+  mapping)
+- app/Filament/Dashboard/Widgets/GreplioManagerWidget.php (growth_and_issues
+  link)
+- resources/views/filament/dashboard/widgets/greplio-manager-widget.blade.php
+  (proof line)
+- app/Filament/Dashboard/Support/HasPageHelp.php (growth_and_issues help)
+- config/services.php (+.env.example) (review_growth block)
+- routes/console.php (gated daily refresh)
+- routes/web.php (Step 6A artifact route)
+- tests/Feature/GreplioStep6ATest.php (new, 22 tests)
+- docs/greplio-current-system.md (STEP 6A section)
+- review.txt (this section)
+- storage/app/greplio/review/review-growth-outcomes-step6a-latest.txt
+  (artifact)
+
+MIGRATIONS
+----------
+ISSUE_STORE: business_issues (new).
+ACTION_STORE: reused ReputationTask + ReviewRequestCampaign (no new tables).
+OUTCOME_STORE: outcome fields on business_issues (no new table).
+MIGRATIONS_ADDED: 1 (business_issues). WHY: durable Issue → Action → Outcome
+history requires a persistent, deduplicated issue entity; no existing model
+semantically covers recurring-theme lifecycle without raw review text.
+
+TESTS
+-----
+Focused Step 6A: GreplioStep6ATest — 22 tests / 67 assertions PASS (mocked,
+zero paid calls). Covers velocity/prior-period/no-history, low velocity
+signal, healthy no action, existing campaign suppression, neutral compliant
+copy (no 5-star/incentive/gating), no automatic send, tenant/location
+isolation, recurring theme creates one durable issue, duplicate updates
+same issue, single complaint does not invent issue, previous-window
+recurrence, staff-task routing + provenance, duplicate action suppression,
+completed task != successful outcome, like-for-like improving outcome,
+resolved retention + reopen, PII-minimized evidence, factual proof without
+fake ROI/accuracy, NBA issue candidate above growth, growth stays growth
+class, page render zero calls/writes, unchanged refresh zero AI.
+Regression gates (Step 5A/5B, Dashboard/managers, Review Manager, Content
+Manager 3A-3D.1, full Local Visibility suite, Google Posts, Suggestions,
+Profile Health, AI router, scheduled commands): 471 passed / 0 failed.
+Pint PASS · PHPStan clean for changed code.
+
+SECRET SCAN
+-----------
+PASS — no credentials, API keys, tokens, review text, or full provider
+responses in staged diff, docs, review, artifact, or tests.
+
+EXACT DEV URLS
+--------------
+Growth & Issues page:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/growth-and-issues
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/review-growth-outcomes-step6a-latest.txt
+served:  https://dev.greplio.com/review/review-growth-outcomes-step6a-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT_MAJOR_PRODUCT_RECOMMENDATION
+---------------------------------
+After Step 6A approval, the next highest-value capability is
+STEP 6B — OUTCOME VERIFICATION & PROOF OF VALUE HARDENING (making the
+signal → action → outcome chain observable over weeks: outcome windows for
+completed actions, campaign post-period review windows, and a durable
+Proof-of-Value history view). It is more valuable than new manager surfaces
+because it turns the loop just built into the customer trust story — while
+still avoiding fake attribution.
+
+NEXT
+----
+STOP. Do not split the next work into micro-hardening phases unless Step 6A
+reveals a real blocker. Review Step 6A as one customer-value milestone.

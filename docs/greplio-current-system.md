@@ -2012,6 +2012,135 @@ may expose detailed history.
 
 ---
 
+## STEP 6A (implemented on this branch) — Review Growth + Issue -> Action -> Outcome V1
+
+### REVIEW GROWTH MANAGER
+
+`ReviewGrowthManagerDecisionService` deterministically answers whether a
+location needs review-growth attention: current rating, total reviews,
+reviews last 7d/30d, previous comparable 30d, days since latest review,
+existing campaign state, QR availability. One growth priority per tenant.
+States: low_review_velocity · long_time_since_last_review ·
+review_growth_consistent · campaign_already_active · insufficient_data ·
+no_action_needed.
+
+### GROWTH SIGNALS
+
+All signals come from stored review/profile/request data. Unmeasurable
+metrics are never fabricated; attribution ("reviews after campaign") stays
+NOT_MEASURABLE unless a reliable key exists.
+
+### REVIEW REQUEST SAFETY
+
+Permanent rules: "Get more genuine reviews" — never "get more 5-star
+reviews"; review requests are neutral and compliant; no happy-customer-only
+filtering, no sentiment exclusion, no incentives, no review gating.
+`ReviewGrowthCampaignPreparationService` creates ONE DRAFT
+`ReviewRequestCampaign` per eligible location (existing workflow, zero
+recipients, nothing sent) with a neutral message and compliance metadata.
+
+### ISSUE DETECTION
+
+`BusinessIssueManagerService` detects recurring negative themes from stored
+`ReviewAnalysisResult` complaint categories (distinct reviews) in the last
+30d vs the previous 30d. A theme needs more than one random complaint
+(current >= 2, or >=1 with established previous recurrence). Severity is
+deterministic (current count + trend); themes `general`/`low_rating` are
+excluded.
+
+### ISSUE LIFECYCLE
+
+Durable `business_issues` rows keyed by (tenant, location, issue_key =
+`theme:<theme>`): OPEN → ACTION_PREPARED → ACTION_IN_PROGRESS → MONITORING →
+IMPROVING / RESOLVED / DISMISSED. Duplicate syncs update the same issue;
+resolved issues are retained; recurrence can reopen.
+
+### ACTION ROUTING
+
+Operational themes route to the EXISTING Staff Task system
+(`ReputationTask`, task_type `investigate_recurring_issue`, source
+`business_issue`, source_key = issue id) with provenance
+(prepared_by=greplio_issue_manager, issue_id, manager_reason, evidence).
+Review growth routes to the existing ReviewRequestCampaign workflow. No
+external send or auto-publish.
+
+### ACTION PROVENANCE
+
+Every prepared action records issue id, source evidence, manager reason,
+prepared_by, action type, prepared_at, target location, and
+owner/resource id — the beginning of the signal → diagnosis → action chain.
+
+### OUTCOME VERIFICATION
+
+Like-for-like: baseline = theme count in the 30d BEFORE the action was
+prepared; current = theme count since the action was prepared. States:
+action_not_started · awaiting_outcome_data · no_measurable_change ·
+signal_improving · signal_worsening · signal_not_recurring ·
+insufficient_data. A completed task is never labeled "success" — only
+observed signal movement.
+
+### BEFORE/AFTER SEMANTICS
+
+Only comparable windows are compared (same theme, same location, same
+metric). No incomparable periods.
+
+### NO CAUSAL ATTRIBUTION
+
+"After the action, X mentions were N (baseline M)" — never "the action
+caused N". Reviews after a campaign are observed, never attributed.
+
+### PROOF OF VALUE
+
+`GreplioProofOfValueService` derives factual counts: issues detected/open/
+resolved/improving, actions prepared/completed, campaigns prepared/sent,
+posts published/verified, replies published. No revenue/ROI/accuracy.
+
+### TRUST RECORD
+
+Lifecycle stages stay distinct: PREPARED · APPROVED · EDITED · REJECTED ·
+EXECUTED · VERIFIED · OUTCOME_OBSERVED. The Step 5B trust summary is
+extended with issue/action/campaign counts; small samples show counts only.
+
+### NBA INTEGRATION
+
+Issue and review-growth candidates feed `GreplioNextBestActionService`:
+high-severity recurring issues → respond_to_active_customer_need;
+medium/low with prepared action → review_prepared_work; review growth →
+pursue_growth_opportunity (never outranks customer-risk/reputation work).
+Existing campaign suppresses the growth candidate.
+
+### BACKGROUND OPERATION
+
+`greplio:review-growth-and-issues:refresh` runs the deterministic chain
+(growth signals, issues, actions, outcomes — 0 AI). Gated daily scheduler
+behind `GREPLIO_REVIEW_GROWTH_ENABLED` (default false). AI copy for neutral
+requests is a separate gate (default false).
+
+### 30-DAY OWNER TEST
+
+With the gate enabled, Greplio keeps syncing reviews, detecting growth
+weakness and recurring issues, preparing safe internal actions (draft
+campaigns/staff tasks), avoiding duplicates, verifying completed tasks, and
+observing like-for-like signal changes — without claiming causation and
+without executing human-gated external actions.
+
+### REAL DEV PILOTS (2026-08-31)
+
+Review growth: La Umbreluțe (1 review/30d, low velocity) → one DRAFT email
+campaign (#6, neutral message, google_place_id review URL, sent_count 0).
+Issues: 9 durable issues created (6 staff tasks prepared, 0 AI, 0 sends);
+strongest = RoofTop wait_time (current 10 vs previous 17, high severity,
+task #431). NBA winner after Step 6A: review_human_decision @ Berăria Veche
+(protect_customer_reputation) — the serious customer decision still outranks
+operational and growth candidates.
+
+### NO EXTERNAL WRITES
+
+GOOGLE_WRITES 0 · BUNDLE_WRITES 0 · PROFILE_WRITES 0 ·
+REVIEW_REPLY_SENDS 0 · REVIEW_REQUEST_SENDS 0 · AUTO_PUBLISH NO.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager
