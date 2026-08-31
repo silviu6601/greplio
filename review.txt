@@ -10312,7 +10312,8 @@ HEAD_AFTER
 COMMITS
 -------
 - 66690fb2 feat(visibility): Visibility Action Bridge to existing managers (Step 4C)
-- <docs commit> docs: record Step 4C visibility action bridge handoff
+- 29124c53 docs: record Step 4C visibility action bridge handoff
+- this commit: docs: fill Step 4C HEAD_AFTER
 
 WHY
 ---
