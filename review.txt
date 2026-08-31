@@ -9132,13 +9132,14 @@ a804e9569fd08ec53dfbdc8253c51842cc77b746
 
 HEAD_AFTER
 ----------
-4efccb75b29d8de7639cb7b0c11351bb884ccd88 (read-only Local Visibility page; docs/handoff commit follows)
+4caa5352c322c9c7b0fca953f5e28cf57106cb64 (feature commits; docs/handoff commit follows)
 
 COMMITS
 -------
 - 84e400ce feat(visibility): market-position validity and search-origin bias calibration (Step 4A.1) [prior]
 - 9313f80d feat(visibility): local visibility evidence foundation (Step 4A) [prior]
 - 4efccb75 feat(visibility): read-only Local Visibility page (Step 4A.1)
+- 4caa5352 feat(visibility): gated weekly local visibility automation + term cap (Step 4A.1)
 - <docs commit> docs: record Step 4A.1 Local Visibility page handoff
 
 WHY
@@ -9181,8 +9182,8 @@ selected Google Maps result set. Never organic rank, never a single
 QUERY_DERIVATION
 ----------------
 Deterministic, grounded: primary GBP category + city, business-name token
-term, additional categories (max 3 active terms/location, config
-GREPLIO_LOCAL_VISIBILITY_MAX_TERMS default 3). Unsupported/generic terms
+term, additional categories (max 5 active terms/location, config
+GREPLIO_LOCAL_VISIBILITY_MAX_TERMS default 5, hard cap 5). Unsupported/generic terms
 ("near me") are rejected; fewer queries are preferred over invented ones.
 AI_QUERY_GENERATION_CALLS: 0.
 
@@ -9251,19 +9252,24 @@ snapshots or either measurement missing. No causal claims ever.
 
 COST_GUARDRAILS
 ---------------
-Max 3 tracked queries/location (<= the 5-query hard limit), single origin
-per scan, depth bounded by config (default 100), no geo-grid, no hourly
-refresh, no AI calls. Provider cost recorded when returned (never
+Max 5 tracked queries/location (config default 5, hard cap 5), single
+origin per scan, depth bounded by config (default 100), no geo-grid, no
+hourly refresh, no AI calls. Provider cost recorded when returned (never
 fabricated).
 
 SCHEDULER / FEATURE_GATE
 ------------------------
-No scheduler and no recurring automation in this step (credentials
-absent). Scans run only through the explicit
-`greplio:local-visibility:scan --tenant --location-id [--origin]` command.
-Weekly cadence and GREPLIO_LOCAL_VISIBILITY_ENABLED gate are reserved for a
-future step once provider capability can be validated live. Production
-default stays: no automation.
+Implemented behind a config gate (no APP_ENV checks):
+GREPLIO_LOCAL_VISIBILITY_ENABLED (production default false) +
+GREPLIO_LOCAL_VISIBILITY_TENANTS allowlist. Weekly dispatcher
+`greplio:local-visibility:weekly` is registered in the scheduler ONLY when
+the gate is enabled (default Monday 04:00, withoutOverlapping); it queues
+one `RunLocalVisibilitySnapshotForLocationJob` per eligible location
+(ShouldBeUnique per tenant+location+day, queue seo, timeout 180s, tries 1).
+Each job re-checks the gate + allowlist, and one failing location never
+fails the tenant. While the gate is off: zero dispatch, zero provider
+calls. Scans also run explicitly via
+`greplio:local-visibility:scan --tenant --location-id [--origin]`.
 
 REAL_DEV_PREFLIGHT
 ------------------
@@ -9323,6 +9329,14 @@ FILES
 - app/Services/Greplio/LocalVisibility/LocalVisibilitySummaryService.php (new, pure-read summary)
 - app/Filament/Dashboard/Support/HasPageHelp.php (local_visibility help content + Htmlable fix)
 - tests/Feature/LocalVisibilityPageStep4A1Test.php (new, 7 tests)
+- app/Jobs/Greplio/RunLocalVisibilitySnapshotForLocationJob.php (new, per-location weekly job)
+- app/Console/Commands/GreplioLocalVisibilityWeeklyCommand.php (new, gated weekly dispatcher)
+- app/Services/Greplio/LocalVisibility/LocalVisibilityScanService.php (missing-coordinates guard)
+- app/Services/Greplio/LocalVisibility/LocationVisibilityTermService.php (configurable term cap, hard cap 5)
+- app/Services/Greplio/LocalVisibility/LocalVisibilitySummaryService.php (inactive locations excluded)
+- config/services.php (+.env.example) (gate, allowlist, weekly schedule, max terms 5)
+- routes/console.php (gate-guarded weekly schedule registration)
+- tests/Feature/LocalVisibilityFoundationStep4A1Test.php (new, 14 tests: gate/job/identity/safety)
 - docs/greplio-current-system.md (STEP 4A.1 page subsection)
 - review.txt (this section)
 - storage/app/greplio/review/local-visibility-step4a1-latest.txt (artifact)
@@ -9335,16 +9349,23 @@ MIGRATION_ADDED: NO.
 TESTS
 -----
 Focused Step 4A.1 (2026-08-31): LocalVisibilityStep4ATest +
-LocalVisibilityStep4A1Test + LocalVisibilityPageStep4A1Test — 64 tests /
-257 assertions PASS (DataForSEO mocked; zero paid calls). Page suite covers
-empty state, measured summary, like-for-like trends, bounded competitors,
-own-location exclusion, zero provider/AI calls, zero page writes, and
-permission denial. Regression gate (Content Manager 3A-3D.1, Google Posts,
-AI router, Suggestions, Profile Health, scheduled commands): 432 passed /
-3 failed — the 3 failures are the pre-existing DataForSEO-credentials env
-baseline in GoogleBusinessProfileReadinessTest. GreplioNavigationSmokeTest:
-1 pre-existing failure (Filament v5 Tab namespace in ReviewReplyDrafts,
-untouched). Pint PASS · PHPStan clean for changed code.
+LocalVisibilityStep4A1Test + LocalVisibilityPageStep4A1Test +
+LocalVisibilityFoundationStep4A1Test — 80 tests / 320 assertions PASS on an
+isolated test DB (DataForSEO mocked; zero paid calls). Covers grounded
+query derivation + provenance, hard term cap 5, geo origin persistence,
+provider abstraction, page render zero provider/AI/writes, stable
+place-id-first identity, own-location exclusion, name-collision safety,
+empty/inactive/missing-coordinate safety, credentials-missing safe,
+append-only history, like-for-like trends, bounded deterministic
+competitors, weekly gate (disabled ⇒ zero dispatch/provider calls), unique
+per-location job, tenant/location isolation, failing-location isolation,
+and scheduler gated registration. Regression gate (Content Manager
+3A-3D.1, Google Posts, AI router, Suggestions, Profile Health, Dashboard,
+scheduled commands, navigation): 440 passed / 4 failed — 3 are the
+pre-existing DataForSEO-credentials env baseline in
+GoogleBusinessProfileReadinessTest, 1 is the pre-existing Filament v5 Tab
+namespace failure in ReviewReplyDrafts (untouched). Pint PASS · PHPStan
+clean for changed code.
 
 SECRET SCAN
 -----------

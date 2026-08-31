@@ -1259,6 +1259,28 @@ user-location permission scoped). Page: `LocalVisibility` (Filament page),
 view `filament.dashboard.pages.local-visibility`. Dashboard gets no new
 widgets; navigation gains one read-only page.
 
+### WEEKLY AUTOMATION GATE (Step 4A.1)
+
+- Gate: `GREPLIO_LOCAL_VISIBILITY_ENABLED` (config
+  `services.greplio.local_visibility.enabled`), PRODUCTION DEFAULT false.
+  Business code consumes config only — no `APP_ENV` checks. Optional
+  rollout allowlist: `GREPLIO_LOCAL_VISIBILITY_TENANTS` (comma-separated
+  tenant UUIDs; empty = all tenants once the gate is on).
+- Weekly dispatcher: `greplio:local-visibility:weekly` — registered in the
+  scheduler ONLY when the gate is enabled, default Monday 04:00
+  (`GREPLIO_LOCAL_VISIBILITY_WEEKLY_DAY` / `_AT`), with
+  `withoutOverlapping`. While the gate is off the command exits with zero
+  provider calls.
+- Per-location job: `RunLocalVisibilitySnapshotForLocationJob`
+  (ShouldBeUnique per tenant+location+day, queue `seo`, timeout 180s,
+  tries 1, `uniqueFor` 604800). One location failure never fails the
+  tenant or queue. The job re-checks the gate and allowlist before any
+  provider call.
+- Term cap: `GREPLIO_LOCAL_VISIBILITY_MAX_TERMS` default 5 with a hard cap
+  of 5 per location (Step 4A's original pilot max was 3; 4A.1 raises the
+  bounded default). Coordinates are required for coordinate-origin scans;
+  missing coordinates block without a provider call.
+
 ---
 
 # Specialized Manager Evolution
