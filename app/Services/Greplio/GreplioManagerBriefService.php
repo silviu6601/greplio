@@ -69,6 +69,7 @@ class GreplioManagerBriefService
         private readonly ManagerSignalResolver $signals,
         private readonly GoogleContentManagerDecisionService $contentDecision,
         private readonly LocalVisibilityManagerDecisionService $visibilityManager,
+        private readonly GreplioNextBestActionService $nextBestAction,
     ) {}
 
     /**
@@ -125,6 +126,11 @@ class GreplioManagerBriefService
         $visibilitySignal = $this->visibilityManager->dashboardSignal($tenant, $user, $locationIds);
         $metrics['visibility_signal_present'] = $visibilitySignal !== null;
         $metrics['visibility_priority_query'] = $visibilitySignal['priority_query'] ?? null;
+        $nba = $this->nextBestAction->determineFor($tenant, $user);
+        $metrics['next_best_action_total_candidates'] = $nba['total_candidates'];
+        $metrics['next_best_action_priority_class'] = $nba['winner']['priority_class'] ?? null;
+        $metrics['next_best_action_winner_action_type'] = $nba['winner']['action_type'] ?? null;
+        $metrics['next_best_action_winner_location_name'] = $nba['winner']['target_location_name'] ?? null;
 
         $healthyLocationIds = $this->healthyLocationIds(
             $locations,
@@ -165,7 +171,7 @@ class GreplioManagerBriefService
                 $contentGapLocation,
                 $contentConnectionRequired,
             ),
-            'next_opportunity' => $this->nextOpportunity($metrics, $contentGapLocation, $contentGapCandidate, $topUnansweredLocation, $contentConnectionRequired, $visibilitySignal),
+            'next_opportunity' => $this->opportunityFromWinner($nba['winner']),
             'locations' => $locations
                 ->map(fn (Location $location): array => [
                     'id' => $location->id,
@@ -745,51 +751,48 @@ class GreplioManagerBriefService
     }
 
     /**
-     * @param  array<string, int>  $metrics
-     * @return array{title: string, text: string, link: string, tone: string}|null
+     * @param  array<string, mixed>|null  $winner
+     * @return array{title: string, text: string, link: string, tone: string, why_now: string}|null
      */
-    private function nextOpportunity(
-        array $metrics,
-        ?Location $contentGapLocation,
-        ?LocationSeoSuggestion $contentGapCandidate,
-        ?Location $topUnansweredLocation,
-        bool $contentConnectionRequired,
-        ?array $visibilitySignal,
-    ): ?array {
-        if ($contentGapLocation !== null && $contentGapCandidate !== null) {
-            $text = $contentConnectionRequired
-                ? __(':name needs fresh Google content. A content idea is available — connect Google before publishing.', ['name' => $contentGapLocation->name])
-                : __(':name needs fresh Google content. A content idea is available.', ['name' => $contentGapLocation->name]);
-
-            return [
-                'title' => __('Publish a fresh Google update'),
-                'text' => $text,
-                'link' => 'suggestions',
-                'tone' => 'info',
-            ];
+    private function opportunityFromWinner(?array $winner): ?array
+    {
+        if ($winner === null) {
+            return null;
         }
 
-        if ($topUnansweredLocation !== null && $metrics['reviews_need_action'] > 0) {
-            return [
-                'title' => __('Answer more reviews'),
-                'text' => __(':name has reviews that still need replies.', ['name' => $topUnansweredLocation->name]),
-                'link' => 'reviews',
-                'tone' => 'info',
-            ];
+        $actionType = (string) ($winner['action_type'] ?? '');
+        $title = (string) ($winner['title'] ?? '');
+        $text = (string) ($winner['summary'] ?? '');
+        $whyNow = (string) ($winner['why_now'] ?? '');
+
+        $link = match ($actionType) {
+            'review_human_decision', 'answer_review', 'review_reply_approval' => 'reviews',
+            'connect_google_for_prepared_post' => 'locations',
+            'connect_google_for_content' => 'suggestions',
+            'review_prepared_post' => 'google_posts',
+            'content_opportunity' => 'suggestions',
+            'profile_foundational_gap' => 'profile_health',
+            'visibility_opportunity' => 'local_visibility',
+            default => null,
+        };
+
+        if ($link === null) {
+            return null;
         }
 
-        if ($metrics['google_posts_draft_ready'] > 0) {
-            return [
-                'title' => __('Publish a prepared Google post'),
-                'text' => __('A Google post is ready for your review.'),
-                'link' => 'google_posts',
-                'tone' => 'info',
-            ];
-        }
+        $tone = match ($actionType) {
+            'review_human_decision' => 'danger',
+            'connect_google_for_prepared_post', 'connect_google_for_content', 'profile_foundational_gap' => 'warning',
+            default => 'info',
+        };
 
-        // Local visibility is a growth opportunity: it is surfaced only
-        // when no stronger review/content/publication action already exists.
-        return $visibilitySignal;
+        return [
+            'title' => $title,
+            'text' => $text,
+            'link' => $link,
+            'tone' => $tone,
+            'why_now' => $whyNow,
+        ];
     }
 
     /**

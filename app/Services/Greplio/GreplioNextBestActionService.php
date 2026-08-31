@@ -1,0 +1,673 @@
+<?php
+
+namespace App\Services\Greplio;
+
+use App\Constants\LocationStatus;
+use App\Constants\ReviewReplyDraftStatus;
+use App\Constants\SocialPlatform;
+use App\Dto\GreplioNextBestActionCandidate;
+use App\Models\Location;
+use App\Models\LocationSeoSuggestion;
+use App\Models\Review;
+use App\Models\ReviewReplyDraft;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\Greplio\Access\LocationAccessService;
+use App\Services\Greplio\BundleSocial\LocationSocialDestinationResolver;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityActionBridgeService;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityManagerDecisionService;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * Step 5A — Greplio Next Best Action foundation.
+ *
+ * Deterministic arbitration layer. It NEVER re-diagnoses reviews, content
+ * need, profile health, or visibility; it consumes canonical outputs from
+ * the existing specialized managers, removes duplicates/stale/resolved work,
+ * ranks by explicit named priority classes, applies deterministic
+ * tie-breaking, and returns ONE primary action (optionally with audit
+ * runner-up). No AI, no providers, no writes.
+ */
+class GreplioNextBestActionService
+{
+    public const PRIORITY_PROTECT_CUSTOMER_REPUTATION = 'protect_customer_reputation';
+
+    public const PRIORITY_UNBLOCK_PREPARED_VALUE = 'unblock_prepared_value';
+
+    public const PRIORITY_RESPOND_TO_ACTIVE_CUSTOMER_NEED = 'respond_to_active_customer_need';
+
+    public const PRIORITY_REVIEW_PREPARED_WORK = 'review_prepared_work';
+
+    public const PRIORITY_FIX_FOUNDATIONAL_PROFILE_GAP = 'fix_foundational_profile_gap';
+
+    public const PRIORITY_PURSUE_GROWTH_OPPORTUNITY = 'pursue_growth_opportunity';
+
+    public const PRIORITY_MONITOR = 'monitor';
+
+    /**
+     * Explicit priority bands (documented product heuristics, not an opaque
+     * score). Lower number = higher priority.
+     *
+     * @var array<string, int>
+     */
+    private const PRIORITY_ORDER = [
+        self::PRIORITY_PROTECT_CUSTOMER_REPUTATION => 1,
+        self::PRIORITY_UNBLOCK_PREPARED_VALUE => 2,
+        self::PRIORITY_RESPOND_TO_ACTIVE_CUSTOMER_NEED => 3,
+        self::PRIORITY_REVIEW_PREPARED_WORK => 4,
+        self::PRIORITY_FIX_FOUNDATIONAL_PROFILE_GAP => 5,
+        self::PRIORITY_PURSUE_GROWTH_OPPORTUNITY => 6,
+        self::PRIORITY_MONITOR => 7,
+    ];
+
+    /** Profile issues that materially affect the Google profile. */
+    private const SIGNIFICANT_PROFILE_CODES = [
+        'missing-website',
+        'missing-phone',
+        'missing-hours',
+        'missing-address',
+        'profile_completeness',
+    ];
+
+    public function __construct(
+        private readonly LocationAccessService $locationAccess,
+        private readonly ManagerSignalResolver $signals,
+        private readonly GoogleContentManagerDecisionService $contentDecision,
+        private readonly GoogleProfileHealthService $profileHealth,
+        private readonly LocalVisibilityManagerDecisionService $visibilityDecision,
+        private readonly LocalVisibilityActionBridgeService $visibilityBridge,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function determineFor(Tenant $tenant, User $user): array
+    {
+        $locationIds = $this->locationAccess->accessibleLocationIds($user, $tenant)
+            ->map(fn (int|string $id): int => (int) $id)
+            ->values()
+            ->all();
+
+        $candidates = collect([
+            ...$this->reviewCandidates($tenant, $locationIds),
+            ...$this->contentCandidates($tenant, $locationIds),
+            ...$this->profileCandidates($tenant, $user, $locationIds),
+            ...$this->visibilityCandidates($tenant, $locationIds),
+        ]);
+
+        $beforeDedupe = $candidates->count();
+        $unique = $this->dedupe($candidates);
+        $ranked = $unique
+            ->sortBy(fn (GreplioNextBestActionCandidate $candidate): string => $candidate->stableKey)
+            ->sortBy(fn (GreplioNextBestActionCandidate $candidate): string => (string) ($candidate->observedAt ?? '9999-12-31T00:00:00+00:00'))
+            ->sortBy(fn (GreplioNextBestActionCandidate $candidate): int => $this->sortKey($candidate))
+            ->values();
+
+        /** @var GreplioNextBestActionCandidate|null $winner */
+        $winner = $ranked->first();
+        /** @var GreplioNextBestActionCandidate|null $runnerUp */
+        $runnerUp = $ranked->get(1);
+
+        return [
+            'winner' => $winner?->toArray(),
+            'runner_up' => $runnerUp?->toArray(),
+            'total_candidates' => $unique->count(),
+            'candidates_considered' => $unique->map->toArray()->values()->all(),
+            'duplicates_suppressed' => max(0, $beforeDedupe - $unique->count()),
+            'monitoring_count' => $ranked
+                ->filter(fn (GreplioNextBestActionCandidate $candidate): bool => $candidate->needsHuman === false)
+                ->count(),
+            'why_winner_beat_runner_up' => $this->whyWinner($winner, $runnerUp),
+        ];
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, GreplioNextBestActionCandidate>
+     */
+    private function reviewCandidates(Tenant $tenant, array $locationIds): array
+    {
+        $candidates = [];
+        $decisionIds = $this->signals->needsHumanDecisionReviewIds($tenant, $locationIds);
+
+        if ($decisionIds->isNotEmpty()) {
+            $location = $this->locationOfMost($tenant, $locationIds, $decisionIds->all());
+            $oldest = Review::query()
+                ->whereIn('id', $decisionIds->all())
+                ->orderBy('reviewed_at')
+                ->first();
+
+            $candidates[] = new GreplioNextBestActionCandidate(
+                sourceManager: 'review_manager',
+                actionOwner: 'review_manager',
+                actionType: 'review_human_decision',
+                reasonCode: 'risky_or_reportable_review_needs_decision',
+                title: 'A review needs your decision',
+                summary: $location !== null
+                    ? __('A sensitive or reportable review for :location needs your decision.', ['location' => $location->name])
+                    : __('A sensitive or reportable review needs your decision.'),
+                priorityClass: self::PRIORITY_PROTECT_CUSTOMER_REPUTATION,
+                businessImpactType: 'customer_reputation',
+                urgency: 100,
+                needsHuman: true,
+                greplioAlreadyHandling: false,
+                preparedWorkExists: false,
+                blocksExistingValue: false,
+                targetLocationId: $location?->id,
+                targetLocationName: $location?->name,
+                targetResourceType: 'review',
+                targetResourceId: $oldest?->id,
+                deepLink: 'reviews',
+                freshness: 'current',
+                observedAt: $this->dateTimeOrNull($oldest?->reviewed_at),
+                stableKey: 'review:human_decision',
+                sourceEvidenceFingerprint: null,
+                whyNow: __('Protecting the customer relationship outranks growth work.'),
+            );
+        }
+
+        $unanswered = $this->signals->unansweredReviewIds($tenant, $locationIds)
+            ->diff($decisionIds)
+            ->diff($this->reviewsWithPendingDrafts($tenant, $locationIds))
+            ->values();
+
+        if ($unanswered->isNotEmpty()) {
+            $location = $this->locationOfMost($tenant, $locationIds, $unanswered->all());
+            $oldest = Review::query()
+                ->whereIn('id', $unanswered->all())
+                ->orderBy('reviewed_at')
+                ->first();
+
+            $candidates[] = new GreplioNextBestActionCandidate(
+                sourceManager: 'review_manager',
+                actionOwner: 'review_manager',
+                actionType: 'answer_review',
+                reasonCode: 'unanswered_review_needs_reply',
+                title: 'Answer more reviews',
+                summary: $location !== null
+                    ? __(':location has reviews that still need replies.', ['location' => $location->name])
+                    : __('Some reviews still need replies.'),
+                priorityClass: self::PRIORITY_RESPOND_TO_ACTIVE_CUSTOMER_NEED,
+                businessImpactType: 'customer_service',
+                urgency: 50,
+                needsHuman: true,
+                greplioAlreadyHandling: false,
+                preparedWorkExists: false,
+                blocksExistingValue: false,
+                targetLocationId: $location?->id,
+                targetLocationName: $location?->name,
+                targetResourceType: 'review',
+                targetResourceId: $oldest?->id,
+                deepLink: 'reviews',
+                freshness: 'current',
+                observedAt: $this->dateTimeOrNull($oldest?->reviewed_at),
+                stableKey: 'review:reply',
+                sourceEvidenceFingerprint: null,
+                whyNow: __('An active customer need is more urgent than growth work.'),
+            );
+        }
+
+        $pendingDrafts = $this->pendingReplyDrafts($tenant, $locationIds);
+        if ($pendingDrafts->isNotEmpty()) {
+            $draft = $pendingDrafts->first();
+            $location = Location::query()->find((int) ($draft->location_id ?? 0));
+
+            $candidates[] = new GreplioNextBestActionCandidate(
+                sourceManager: 'review_manager',
+                actionOwner: 'review_manager',
+                actionType: 'review_reply_approval',
+                reasonCode: 'prepared_reply_awaiting_approval',
+                title: 'Review prepared reply drafts',
+                summary: $location !== null
+                    ? __('Greplio prepared reply drafts for :location that are waiting for your approval.', ['location' => $location->name])
+                    : __('Greplio prepared reply drafts waiting for your approval.'),
+                priorityClass: self::PRIORITY_REVIEW_PREPARED_WORK,
+                businessImpactType: 'customer_service',
+                urgency: 40,
+                needsHuman: true,
+                greplioAlreadyHandling: false,
+                preparedWorkExists: true,
+                blocksExistingValue: false,
+                targetLocationId: $location?->id,
+                targetLocationName: $location?->name,
+                targetResourceType: 'reply_draft',
+                targetResourceId: (int) $draft->id,
+                deepLink: 'reviews',
+                freshness: 'current',
+                observedAt: $draft->created_at?->toDateTimeString(),
+                stableKey: 'review:reply_approval',
+                sourceEvidenceFingerprint: null,
+                whyNow: __('Prepared work is waiting on your review.'),
+            );
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, GreplioNextBestActionCandidate>
+     */
+    private function contentCandidates(Tenant $tenant, array $locationIds): array
+    {
+        $candidates = [];
+        $locations = Location::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('id', $locationIds)
+            ->where('status', LocationStatus::ACTIVE)
+            ->get();
+
+        foreach ($locations as $location) {
+            $prepared = $this->managerPreparedPost($location);
+            if ($prepared !== null) {
+                $connectionVerified = $this->hasGoogleDestination($location);
+
+                if (! $connectionVerified) {
+                    $candidates[] = new GreplioNextBestActionCandidate(
+                        sourceManager: 'content_manager',
+                        actionOwner: 'content_manager',
+                        actionType: 'connect_google_for_prepared_post',
+                        reasonCode: 'prepared_post_blocked_by_google_connection',
+                        title: 'Connect Google before publication',
+                        summary: __(':name has a prepared Google post waiting on Google connection.', ['name' => $location->name]),
+                        priorityClass: self::PRIORITY_UNBLOCK_PREPARED_VALUE,
+                        businessImpactType: 'unblock_prepared_value',
+                        urgency: 90,
+                        needsHuman: true,
+                        greplioAlreadyHandling: false,
+                        preparedWorkExists: true,
+                        blocksExistingValue: true,
+                        targetLocationId: (int) $location->id,
+                        targetLocationName: (string) $location->name,
+                        targetResourceType: 'google_post',
+                        targetResourceId: (int) $prepared->id,
+                        deepLink: 'locations',
+                        freshness: 'current',
+                        observedAt: $prepared->created_at?->toDateTimeString(),
+                        stableKey: 'content:connect_google:'.$location->id,
+                        sourceEvidenceFingerprint: null,
+                        whyNow: __('Greplio already prepared the post; Google connection is blocking it from being published.'),
+                    );
+                } else {
+                    $candidates[] = new GreplioNextBestActionCandidate(
+                        sourceManager: 'content_manager',
+                        actionOwner: 'content_manager',
+                        actionType: 'review_prepared_post',
+                        reasonCode: 'prepared_post_awaiting_review',
+                        title: 'Review the prepared Google post',
+                        summary: __('Greplio prepared a Google post for :name; it is waiting for your review.', ['name' => $location->name]),
+                        priorityClass: self::PRIORITY_REVIEW_PREPARED_WORK,
+                        businessImpactType: 'complete_prepared_work',
+                        urgency: 60,
+                        needsHuman: true,
+                        greplioAlreadyHandling: false,
+                        preparedWorkExists: true,
+                        blocksExistingValue: false,
+                        targetLocationId: (int) $location->id,
+                        targetLocationName: (string) $location->name,
+                        targetResourceType: 'google_post',
+                        targetResourceId: (int) $prepared->id,
+                        deepLink: 'google_posts',
+                        freshness: 'current',
+                        observedAt: $prepared->created_at?->toDateTimeString(),
+                        stableKey: 'content:prepared_post:'.$location->id,
+                        sourceEvidenceFingerprint: null,
+                        whyNow: __('Greplio already prepared the post; it is waiting for your review.'),
+                    );
+                }
+
+                continue;
+            }
+
+            $content = $this->contentDecision->needsContent($location);
+            if ($content['content_needed'] !== GoogleContentManagerDecisionService::CONTENT_NEEDED_YES) {
+                continue;
+            }
+
+            $connectionVerified = $this->hasGoogleDestination($location);
+
+            if ($content['can_prepare_post'] === true && ! $connectionVerified) {
+                $candidates[] = new GreplioNextBestActionCandidate(
+                    sourceManager: 'content_manager',
+                    actionOwner: 'content_manager',
+                    actionType: 'connect_google_for_content',
+                    reasonCode: 'content_gap_blocked_by_google_connection',
+                    title: 'Publish a fresh Google update',
+                    summary: __(':name needs fresh Google content. A content idea is available — connect Google before publishing.', ['name' => $location->name]),
+                    priorityClass: self::PRIORITY_UNBLOCK_PREPARED_VALUE,
+                    businessImpactType: 'unblock_prepared_value',
+                    urgency: 80,
+                    needsHuman: true,
+                    greplioAlreadyHandling: false,
+                    preparedWorkExists: false,
+                    blocksExistingValue: true,
+                    targetLocationId: (int) $location->id,
+                    targetLocationName: (string) $location->name,
+                    targetResourceType: 'google_connection',
+                    targetResourceId: null,
+                    deepLink: 'suggestions',
+                    freshness: 'current',
+                    observedAt: null,
+                    stableKey: 'content:connect_google:'.$location->id,
+                    sourceEvidenceFingerprint: null,
+                    whyNow: __('A content idea is available but Google must be connected before it can be published.'),
+                );
+            } elseif ($content['can_prepare_post'] === true) {
+                $candidates[] = new GreplioNextBestActionCandidate(
+                    sourceManager: 'content_manager',
+                    actionOwner: 'content_manager',
+                    actionType: 'content_opportunity',
+                    reasonCode: 'grounded_content_candidate_available',
+                    title: 'Fresh Google content opportunity',
+                    summary: __(':name could use fresh Google content; Greplio has a grounded candidate.', ['name' => $location->name]),
+                    priorityClass: self::PRIORITY_PURSUE_GROWTH_OPPORTUNITY,
+                    businessImpactType: 'growth',
+                    urgency: 30,
+                    needsHuman: false,
+                    greplioAlreadyHandling: true,
+                    preparedWorkExists: false,
+                    blocksExistingValue: false,
+                    targetLocationId: (int) $location->id,
+                    targetLocationName: (string) $location->name,
+                    targetResourceType: 'content_candidate',
+                    targetResourceId: null,
+                    deepLink: 'suggestions',
+                    freshness: 'current',
+                    observedAt: null,
+                    stableKey: 'content:opportunity:'.$location->id,
+                    sourceEvidenceFingerprint: null,
+                    whyNow: __('Content Manager is working on this; no human action is required yet.'),
+                );
+            }
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, GreplioNextBestActionCandidate>
+     */
+    private function profileCandidates(Tenant $tenant, User $user, array $locationIds): array
+    {
+        $issues = $this->profileHealth->issuesForTenant($tenant->id, $user, $tenant)
+            ->filter(fn (array $issue): bool => in_array($issue['code'] ?? null, self::SIGNIFICANT_PROFILE_CODES, true))
+            ->values();
+
+        if ($issues->isEmpty()) {
+            return [];
+        }
+
+        $locationId = $this->mostAffectedLocationId($issues->groupBy('location_id')->map->count());
+        $location = Location::query()->find($locationId);
+
+        return [new GreplioNextBestActionCandidate(
+            sourceManager: 'profile_health',
+            actionOwner: 'profile_health',
+            actionType: 'profile_foundational_gap',
+            reasonCode: 'foundational_profile_fields_missing',
+            title: 'Google profile needs attention',
+            summary: $location !== null
+                ? __(':location is missing foundational Google profile information.', ['location' => $location->name])
+                : __('A location is missing foundational Google profile information.'),
+            priorityClass: self::PRIORITY_FIX_FOUNDATIONAL_PROFILE_GAP,
+            businessImpactType: 'foundational_profile',
+            urgency: 45,
+            needsHuman: true,
+            greplioAlreadyHandling: false,
+            preparedWorkExists: false,
+            blocksExistingValue: false,
+            targetLocationId: $location?->id,
+            targetLocationName: $location?->name,
+            targetResourceType: 'profile',
+            targetResourceId: null,
+            deepLink: 'profile_health',
+            freshness: 'current',
+            observedAt: null,
+            stableKey: 'profile:foundational',
+            sourceEvidenceFingerprint: null,
+            whyNow: __('Foundational profile gaps are a human review item; Greplio never changes Google profile data itself.'),
+        )];
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, GreplioNextBestActionCandidate>
+     */
+    private function visibilityCandidates(Tenant $tenant, array $locationIds): array
+    {
+        $candidates = [];
+        $locations = Location::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('id', $locationIds)
+            ->where('status', LocationStatus::ACTIVE)
+            ->get();
+
+        foreach ($locations as $location) {
+            $decision = $this->visibilityDecision->decisionFor($location);
+
+            if ($decision['state'] === LocalVisibilityManagerDecisionService::STATE_INSUFFICIENT_DATA
+                || $decision['priority_query'] === null) {
+                continue;
+            }
+
+            $bridge = $this->visibilityBridge->routeFor($location, $decision, allowWrites: false);
+
+            // already_handled means the underlying content/other manager owns
+            // the action — never surface a duplicate visibility action.
+            if ($bridge['action_state'] === LocalVisibilityActionBridgeService::STATE_ALREADY_HANDLED) {
+                continue;
+            }
+
+            // A healthy strong-both decision is monitoring only — no action.
+            if ($decision['priority_reason_code'] === LocalVisibilityManagerDecisionService::REASON_STRONG_BOTH) {
+                continue;
+            }
+
+            $candidates[] = new GreplioNextBestActionCandidate(
+                sourceManager: 'local_visibility',
+                actionOwner: 'local_visibility',
+                actionType: 'visibility_opportunity',
+                reasonCode: (string) $decision['priority_reason_code'],
+                title: 'Broader local visibility opportunity',
+                summary: (string) ($bridge['action_reason'] ?? $decision['priority_reason']),
+                priorityClass: self::PRIORITY_PURSUE_GROWTH_OPPORTUNITY,
+                businessImpactType: 'growth',
+                urgency: 20,
+                needsHuman: false,
+                greplioAlreadyHandling: true,
+                preparedWorkExists: false,
+                blocksExistingValue: false,
+                targetLocationId: (int) $location->id,
+                targetLocationName: (string) $location->name,
+                targetResourceType: 'visibility',
+                targetResourceId: null,
+                deepLink: 'local_visibility',
+                freshness: (string) $decision['observation_freshness'],
+                observedAt: $decision['observed_at'],
+                stableKey: 'visibility:'.$location->id,
+                sourceEvidenceFingerprint: $bridge['visibility_fingerprint'],
+                whyNow: __('A local visibility opportunity is retained; it does not outrank human or reputation actions.'),
+            );
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * @param  Collection<int, GreplioNextBestActionCandidate>  $candidates
+     * @return Collection<int, GreplioNextBestActionCandidate>
+     */
+    private function dedupe(Collection $candidates): Collection
+    {
+        $seen = [];
+
+        return $candidates
+            ->filter(function (GreplioNextBestActionCandidate $candidate) use (&$seen): bool {
+                if (isset($seen[$candidate->stableKey])) {
+                    return false;
+                }
+
+                $seen[$candidate->stableKey] = true;
+
+                return true;
+            })
+            ->values();
+    }
+
+    /**
+     * Composite deterministic ordering key. Priority class dominates; within
+     * the same class: prepared-value blockers first, then human-need, then
+     * urgency (higher = more urgent). Stable sorts applied before this key
+     * preserve oldest-first and stable-key ordering within ties.
+     */
+    private function sortKey(GreplioNextBestActionCandidate $candidate): int
+    {
+        return (self::PRIORITY_ORDER[$candidate->priorityClass] ?? 99) * 100000
+            + ($candidate->blocksExistingValue ? 0 : 1) * 10000
+            + ($candidate->needsHuman ? 0 : 1) * 1000
+            + (1000 - $candidate->urgency);
+    }
+
+    private function whyWinner(?GreplioNextBestActionCandidate $winner, ?GreplioNextBestActionCandidate $runnerUp): ?string
+    {
+        if ($winner === null) {
+            return null;
+        }
+
+        if ($runnerUp === null) {
+            return __('Only one actionable candidate exists; it wins by default.');
+        }
+
+        if ($winner->priorityClass !== $runnerUp->priorityClass) {
+            return __(':winner priority class outranks :runner priority class.', [
+                'winner' => $this->priorityLabel($winner->priorityClass),
+                'runner' => $this->priorityLabel($runnerUp->priorityClass),
+            ]);
+        }
+
+        return __('Both candidates share the same priority class; deterministic tie-breaking (prepared-value blocker, human need, urgency, oldest first) selected :title.', ['title' => $winner->title]);
+    }
+
+    private function priorityLabel(string $priorityClass): string
+    {
+        return match ($priorityClass) {
+            self::PRIORITY_PROTECT_CUSTOMER_REPUTATION => 'protecting customer reputation',
+            self::PRIORITY_UNBLOCK_PREPARED_VALUE => 'unblocking prepared value',
+            self::PRIORITY_RESPOND_TO_ACTIVE_CUSTOMER_NEED => 'responding to an active customer need',
+            self::PRIORITY_REVIEW_PREPARED_WORK => 'reviewing prepared work',
+            self::PRIORITY_FIX_FOUNDATIONAL_PROFILE_GAP => 'fixing a foundational profile gap',
+            self::PRIORITY_PURSUE_GROWTH_OPPORTUNITY => 'pursuing a growth opportunity',
+            default => 'monitoring',
+        };
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @param  array<int, int>  $reviewIds
+     */
+    private function locationOfMost(Tenant $tenant, array $locationIds, array $reviewIds): ?Location
+    {
+        if ($reviewIds === []) {
+            return null;
+        }
+
+        $counts = Review::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->whereIn('id', $reviewIds)
+            ->selectRaw('location_id, count(*) as total')
+            ->groupBy('location_id')
+            ->pluck('total', 'location_id')
+            ->map(fn (mixed $count): int => (int) $count);
+
+        $locationId = $this->mostAffectedLocationId($counts);
+
+        return $locationId === null ? null : Location::query()->find($locationId);
+    }
+
+    /**
+     * Deterministic most-affected location: highest count, then lowest
+     * location id (never DB row order).
+     *
+     * @param  Collection<int, int>  $counts  location_id => count
+     */
+    private function mostAffectedLocationId(Collection $counts): ?int
+    {
+        if ($counts->isEmpty()) {
+            return null;
+        }
+
+        $max = $counts->max();
+
+        return $counts
+            ->filter(fn (int $count): bool => $count === $max)
+            ->keys()
+            ->sort()
+            ->first();
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return Collection<int, int<1, max>>
+     */
+    private function reviewsWithPendingDrafts(Tenant $tenant, array $locationIds): Collection
+    {
+        return ReviewReplyDraft::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->whereIn('status', [ReviewReplyDraftStatus::PENDING_REVIEW, ReviewReplyDraftStatus::NEEDS_APPROVAL])
+            ->pluck('review_id')
+            ->map(fn (mixed $id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->unique()
+            ->values();
+    }
+
+    private function dateTimeOrNull(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return Carbon::parse($value)->toDateTimeString();
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return Collection<int, ReviewReplyDraft>
+     */
+    private function pendingReplyDrafts(Tenant $tenant, array $locationIds): Collection
+    {
+        return ReviewReplyDraft::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->whereIn('status', [ReviewReplyDraftStatus::PENDING_REVIEW, ReviewReplyDraftStatus::NEEDS_APPROVAL])
+            ->orderBy('created_at')
+            ->get();
+    }
+
+    private function managerPreparedPost(Location $location): ?LocationSeoSuggestion
+    {
+        return LocationSeoSuggestion::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->whereIn('publish_status', ['draft', 'ready'])
+            ->where('metadata->manager->prepared_by', GoogleContentManagerPreparationService::PREPARED_BY)
+            ->latest('id')
+            ->first();
+    }
+
+    private function hasGoogleDestination(Location $location): bool
+    {
+        try {
+            app(LocationSocialDestinationResolver::class)
+                ->resolvePrimaryDestination($location, SocialPlatform::GOOGLE_BUSINESS);
+
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+}

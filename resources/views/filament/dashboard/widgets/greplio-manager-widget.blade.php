@@ -126,10 +126,13 @@
                     @endphp
                     <div class="rounded-lg bg-teal-50 px-4 py-3 ring-1 ring-teal-100 dark:bg-teal-500/10 dark:ring-teal-500/20" data-manager-next-opportunity>
                         <h3 class="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-                            {{ __('Next opportunity') }}
+                            {{ __('Greplio\'s priority') }}
                         </h3>
                         <p class="mt-1 text-sm font-medium text-gray-900 dark:text-white">{{ $opportunity['title'] }}</p>
                         <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-300">{{ $opportunity['text'] }}</p>
+                        @if (($opportunity['why_now'] ?? null) !== null)
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $opportunity['why_now'] }}</p>
+                        @endif
                         @if ($opportunityUrl !== null)
                             <a href="{{ $opportunityUrl }}" class="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-teal-700 hover:text-teal-600 dark:text-teal-400">
                                 {{ __('Open') }}
