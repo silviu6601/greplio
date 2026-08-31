@@ -9784,11 +9784,12 @@ c4d85ec5e79cd361ea92e408b94eee80011b897c
 
 HEAD_AFTER
 ----------
-7d4629e17faeb014a57e3111e5dc728a63ca49e5 (last code commit; docs/handoff commits follow)
+5f901d90d0aad5901bb658f2d2c23f87a77867e3 (last code commit; docs/handoff commits follow)
 
 COMMITS
 -------
 - 7d4629e1 feat(visibility): Local Visibility Manager decision layer (Step 4B.1)
+- 5f901d90 feat(visibility): include Local Visibility Manager section on page (Step 4B.1)
 - ec3357b5 docs: record Step 4B.1 manager decision layer handoff
 - this commit: docs: fill Step 4B.1 HEAD_AFTER
 
