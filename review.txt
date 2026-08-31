@@ -11322,3 +11322,308 @@ NEXT
 ----
 STOP. Do not split the next work into micro-hardening phases unless Step 6A
 reveals a real blocker. Review Step 6A as one customer-value milestone.
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 7A — MULTI-LOCATION HQ INTELLIGENCE + PROOF OF VALUE V1
+================================================================
+
+HEAD_BEFORE
+-----------
+2597c00eedc2f16b773c8f2ee0cf33161fc11caa
+
+HEAD_AFTER
+----------
+7b657ede091f1823327463886fde1a873787de51 (last code commit; docs/handoff commits follow)
+
+COMMITS
+-------
+- 7b657ede feat(hq): multi-location HQ intelligence + proof of value (Step 7A)
+- this commit: docs: record Step 7A HQ intelligence + proof of value handoff
+
+EPIC_GOAL
+---------
+HQ / portfolio management: across all locations, what needs attention, what
+is improving, what is getting worse, what Greplio has done, and where HQ
+should focus this week. Delivered as one customer-value epic, not
+micro-hardening phases. Deterministic aggregation of existing managers only;
+one canonical NBA; no opaque scores; no fake ROI/causation; no external
+writes.
+
+CURRENT_HQ_AUDIT
+----------------
+Existing HQ capability: HQ Reports (weekly_reports model/resource, HqReport
+mail delivery, HqReportLocationScope), Overview/Dashboard, Alerts, multi-
+location selectors, location access/roles (LocationAccessService), scheduled
+reports (SendWeeklyReportsCommand), review stats/rating history/review
+velocity, Profile Health, Content Manager state, Google post publication/
+verification, Local Visibility snapshots/trends/competitors, Review Growth,
+Business Issues + ReputationTask, Proof of Value (6A), Trust Summary (5B),
+Next Best Action (5A/5B), ManagerSignalResolver, notifications, email, and
+scheduled-command infrastructure.
+WHAT IS REAL DATA: persisted manager outputs listed above. WHAT IS STATIC/
+SHALLOW: there was no cross-location portfolio page and no per-period proof
+history; HQ reports were mail-only. WHAT CAN BE REUSED: everything listed
+above — no parallel manager architecture was built.
+
+HQ_INTELLIGENCE_SERVICE
+-----------------------
+GreplioHqIntelligenceService — deterministic read-only aggregation.
+Consumes Review Growth, Business Issue, Proof of Value, Trust Summary, and
+Next Best Action managers. Never re-diagnoses. No AI, no providers, no
+writes. Explicit dimensions only (healthy / attention / needs_attention /
+insufficient_data); never a blended location score.
+
+PORTFOLIO_SUMMARY
+-----------------
+Per active authorized location: rating, total reviews, reviews 30d, review
+growth state, open reputation risk, open issues + trend, prepared/completed
+actions, content state, Google connection, visibility priority, profile
+state, next action, attention state, proof events 30d, last meaningful
+activity. Executive line: "5 locations · 4 need attention · 1 recurring
+issue pattern · 7 pieces of work prepared · 0 completed · 3 verified."
+
+REAL_LOCATION_TABLE
+-------------------
+Berăria Veche: 4.5★ · 3191 total · 19/30d · campaign_already_active · 0 risk
+· 1 open issue · 1/0 actions · google verified · profile healthy · needs
+attention (review_human_decision).
+Dental Clinic Demo Postify: rating/total not synced (insufficient data) ·
+1/30d · insufficient_data · 0 issues · 0/0 actions · google verified ·
+healthy · no next action.
+La Umbreluțe: 3.7★ · 39 total · 1/30d · campaign_already_active · 0 issues ·
+0/0 actions · 1 prepared post · google NOT verified · profile needs
+attention · needs attention (connect_google_for_prepared_post).
+RoofTop at Exchange Place: 4.2★ · 3627 total · 47/30d ·
+review_growth_consistent · 2 reputation risk · 7 open issues · 4/0 actions ·
+1 prepared post · google NOT verified · profile healthy · needs attention
+(connect_google_for_prepared_post).
+Rooftop Bars NYC: 4.5★ · 194 total · 5/30d · review_growth_consistent ·
+0 risk · 1 open issue · 1/0 actions · google verified · profile needs
+attention · attention (review_reply_approval).
+
+HQ_PRIORITY_LOCATIONS
+---------------------
+Max 5, deterministic NBA-band sort (then issue burden, then location id):
+1) Berăria Veche — protect_customer_reputation (review_human_decision)
+2) RoofTop at Exchange Place — unblock_prepared_value (connect Google)
+3) La Umbreluțe — unblock_prepared_value (connect Google)
+4) Rooftop Bars NYC — review_prepared_work (reply drafts)
+Each exposes primary reason, source manager, action type, priority class,
+why now, needs_human, prepared_work_exists, deep link, secondary signals.
+Reputation/customer risk outranks growth; AI never ranks locations.
+
+CANONICAL_NBA
+-------------
+Unchanged single priority engine (GreplioNextBestActionService): winner
+review_human_decision @ Berăria Veche (protect_customer_reputation, source
+review_manager, reason risky_or_reportable_review_needs_decision,
+needs_human true). No HQNextBestActionService exists.
+
+CROSS_LOCATION_ISSUES
+---------------------
+organizationIssues() groups durable BusinessIssue rows by issue type across
+authorized locations; a pattern requires the same theme at 2+ locations;
+different themes are never merged; max 3 patterns; each reports affected
+locations, current/previous comparable counts, trend, open/completed actions,
+outcome state.
+
+REAL_ORGANIZATION_ISSUES
+------------------------
+One pattern: wait_time at 3 locations — current 17 vs previous 27 (improving),
+3 open actions, 0 completed, outcome_state action_not_started. No fabricated
+patterns; the other 9 durable issues are location-specific.
+
+PEER_BENCHMARKING
+-----------------
+Only comparable metrics (30d review velocity, rating, open issues) vs
+portfolio median with above/at/below wording. Visibility positions are never
+compared across different markets/origins. No "worst location" language.
+
+REAL_BENCHMARK_FINDINGS
+-----------------------
+Review velocity median 5/30d: RoofTop 47 and Berăria 19 above; Dental 1 and
+La Umbreluțe 1 below; Rooftop Bars at median. Rating median 4.35. Open issues
+median 1: RoofTop above (7). Dental/La Umbreluțe have no benchmarked signal
+for rating where the snapshot is missing.
+
+REVIEW_GROWTH_PORTFOLIO
+-----------------------
+healthy 2 (RoofTop, Rooftop Bars) · low_velocity none (La Umbreluțe already
+has a prepared draft campaign) · campaigns prepared 1 · awaiting approval 1 ·
+sent 0 · requests sent 0 · campaign recipients 0 · reviews_after_campaign
+NOT_MEASURABLE · attribution_available false.
+
+RECIPIENT_SOURCE_AUDIT
+----------------------
+REVIEW_REQUEST_RECIPIENT_SOURCE_AVAILABLE: YES — 2 legitimate
+ReviewRequestRecipient rows across 2 locations. Campaign #6 itself has 0
+recipients (truthfully reported; recipients_available 0 while
+recipient_source_count 2). No fake recipients were created.
+
+PROOF_OF_VALUE
+--------------
+GreplioProofOfValueService all-time counts + new per-period proof_counts
+(7d/30d/all_time): issues detected, actions prepared/completed, campaigns
+prepared, posts published/verified (provider-confirmed), replies published,
+visibility analyses accepted. No revenue/ROI/accuracy; reviews_after_action
+and attributable_reviews NOT_MEASURABLE.
+
+PROOF_TIMELINE
+--------------
+Bounded chronological events (max 50): issue_detected · action_prepared ·
+action_completed · review_campaign_prepared · post_prepared ·
+post_published_verified · reply_published · visibility_analysis_prepared.
+Each event: date, location, category, factual detail, source resource,
+verification/outcome state, deep link. 20 events currently for tenant 2.
+
+REAL_PROOF_COUNTS
+-----------------
+7d: issues 9 · actions 6/0 · campaigns 1 · posts verified 1 · replies 0 ·
+visibility accepted 1.
+30d: issues 9 · actions 6/0 · campaigns 1 · posts verified 1 · replies 1 ·
+visibility accepted 1.
+All-time: issues 9 (9 open, 0 resolved, 0 improving) · actions 6/0 ·
+campaigns 1 (0 sent) · posts published/verified 1 · replies published 2 ·
+visibility accepted 1.
+Trust record (Step 5B): content prepared 2, published_verified 1; replies
+prepared_ai 183, published 2; visibility analyses prepared 4, accepted 1;
+small-sample policy active; no AI accuracy score.
+
+REAL_OUTCOME_AUDIT
+------------------
+No action has a completed task yet: 6/6 prepared actions remain
+action_not_started / awaiting_outcome_data. Wait-time org pattern baseline
+27 → current 17 (like-for-like comparable windows) is reported as an observed
+signal improvement, CAUSALITY NOT_CLAIMED. All actions: AWAITING_OUTCOME_DATA
+until completed tasks + post-action windows exist.
+
+HQ_PAGE_BEFORE_AFTER
+--------------------
+BEFORE: HQ understanding required opening Reviews, Growth & Issues, Google
+Posts, Local Visibility, Profile Health, Locations, and HQ mail reports
+separately. AFTER: one HQ Intelligence page shows portfolio status, canonical
+NBA, bounded priority locations, location table, organization issues, peer
+benchmarks, review growth, proof counts, and recent activity — all
+deterministic, with deep links to existing workflows.
+
+WEEKLY_REPORT
+-------------
+GreplioWeeklyExecutiveReportBuilder + greplio:hq:generate-weekly-report:
+persists a real WeeklyReport row from canonical HQ facts (summary, metrics,
+priority locations, org issues, proof, review growth) and prints the preview
+URL. Reuses the existing WeeklyReport model/resource; no email sent by this
+path.
+
+REPORT_PREVIEW_AUDIT
+--------------------
+Real preview #99 generated for tenant 2: "5 locations · 4 need attention · 1
+recurring issue pattern · 7 pieces of work prepared · 0 completed · 3
+verified. Priority: A review needs your decision (Berăria Veche)."
+Audit: FACTUAL YES · CONCISE YES · NO DUPLICATE ITEMS YES · NO CAUSATION YES ·
+NO FAKE ROI YES · CUSTOMER_READY YES. REPORT_SENDS 0 (no mail queued).
+
+AI_USAGE
+--------
+REAL_DEEPSEEK_CALLS 0 (deterministic executive copy is already
+customer-ready; no AI summary call was needed). AI never ranks locations,
+never changes NBA, never invents metrics/outcomes/ROI.
+
+ACCESS_CONTROL
+--------------
+Tenant isolation + LocationAccessService scoping: admins see all active
+locations; restricted users see only authorized locations in rows, patterns,
+benchmarks, proof, and timeline. Page access requires
+tenancy: view locations.
+
+PERFORMANCE
+-----------
+PAGE_RENDER_AI_CALLS 0 · PAGE_RENDER_PROVIDER_CALLS 0 ·
+PAGE_RENDER_EXTERNAL_WRITES 0. Reads persisted manager state only; bounded
+queries; timeline capped at 50; no data warehouse. 100+ location safety:
+no provider/AI calls per row.
+
+30_DAY_HQ_TEST
+--------------
+WILL SPECIALIZED MANAGERS KEEP WORKING YES · WILL HQ AGGREGATE CURRENT STATE
+YES · IDENTIFY PRIORITY LOCATIONS YES · IDENTIFY CROSS-LOCATION ISSUES YES ·
+SHOW REVIEW-GROWTH WEAKNESS YES · SHOW GREPLIO'S PREPARED WORK YES ·
+DISTINGUISH EXECUTED/VERIFIED/OUTCOME YES · FACTUAL PROOF OF VALUE YES ·
+AVOID FALSE ATTRIBUTION YES · ONE CANONICAL NEXT BEST ACTION YES.
+
+999_DOLLAR_TEST
+---------------
+Operator with 20–100 locations: YES — opens HQ weekly instead of reviewing
+each location manually; bounded ≤5 priorities; cross-location patterns and
+proof of work/verification visible; after-action signal movement shown
+without pretending causation. Remaining major gap: compliant review-growth
+activation with real recipients + attributable outcomes.
+
+NO_EXTERNAL_WRITES
+------------------
+GOOGLE_WRITES 0 · BUNDLE_WRITES 0 · REVIEW_REQUEST_SENDS 0 ·
+REVIEW_REPLY_SENDS 0 · PROFILE_WRITES 0 · AUTO_PUBLISH NO · REPORT_SENDS 0.
+
+FILES
+-----
+- app/Services/Greplio/GreplioHqIntelligenceService.php
+- app/Filament/Dashboard/Pages/HqIntelligence.php
+- resources/views/filament/dashboard/pages/hq-intelligence.blade.php
+- app/Services/Greplio/GreplioWeeklyExecutiveReportBuilder.php
+- app/Console/Commands/GreplioHqGenerateWeeklyReportCommand.php
+- app/Filament/Dashboard/Support/HasPageHelp.php (hq_intelligence help)
+- routes/web.php (Step 7A artifact route)
+- tests/Feature/GreplioHqIntelligenceStep7ATest.php
+- docs/greplio-current-system.md (STEP 7A section)
+- review.txt + storage/public review mirrors + Step 7A artifact
+
+MIGRATIONS
+----------
+MIGRATIONS_ADDED: NO — HQ reuses persisted manager/issue/action/proof/trust
+state and the existing weekly_reports model. No new tables were necessary.
+
+TESTS
+-----
+GreplioHqIntelligenceStep7ATest: 14 tests / 45 assertions — active-location
+inclusion + inactive exclusion, tenant isolation, restricted-location access,
+reputation-outranks-growth priorities (max 5), cross-location aggregation +
+bounded max 3, different themes not merged, benchmark median + no shaming
+language, proof stages distinct + no fake ROI, proof period filters, timeline
+bounded/sorted, truthful recipient source, page render zero calls/writes,
+weekly report preview canonical + never sends.
+Regression gates run: Step 6A, NBA 5A/5B, Manager Step 1, Content Manager
+3A–3D.1, Google Posts, Local Visibility 4A–4C, Profile Health, Suggestions,
+Dashboard, AI router/shape, scheduled commands, HQ reports scope/export.
+Pint PASS · PHPStan (new files) PASS.
+Known unrelated baseline failures (reproduce without Step 7A, untouched
+paths): GoogleBusinessProfileReadinessTest 3× DataForSeoException (no
+credentials in test env); WeeklyReportScheduledCommandTest 4× + HqReport
+LocationScopeTest 1× in the existing send-weekly-reports/report view paths.
+
+NEXT_MAJOR_EPIC
+---------------
+Recommended: CUSTOMER/CONTACT ACQUISITION + COMPLIANT REVIEW GROWTH
+ACTIVATION — the real recipient source exists (2 recipients) but campaign
+activation, send tracking, and attributable outcomes are the missing value
+loop for growth. Runner-up: Trust Record / approval-autonomy controls.
+Not micro-hardening; chosen from the actual product gap.
+
+EXACT DEV URLS
+--------------
+HQ Intelligence page:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/hq-intelligence
+Weekly report preview:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/weekly-reports/99
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/hq-intelligence-proof-step7a-latest.txt
+served:  https://dev.greplio.com/review/hq-intelligence-proof-step7a-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do not propose micro-hardening as the default next roadmap. Review
+Step 7A as one major customer-value milestone.

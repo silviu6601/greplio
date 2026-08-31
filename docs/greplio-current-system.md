@@ -2141,6 +2141,164 @@ REVIEW_REPLY_SENDS 0 · REVIEW_REQUEST_SENDS 0 · AUTO_PUBLISH NO.
 
 ---
 
+## STEP 7A (implemented on this branch) — Multi-Location HQ Intelligence + Proof of Value V1
+
+### HQ PURPOSE
+
+One multi-location executive surface answers: which locations need attention,
+which are strong, which are deteriorating, which customer issues recur across
+locations, what Greplio prepared/completed, what was externally verified, and
+what HQ should focus on this week. It aggregates existing canonical managers
+only; it never re-diagnoses reviews, content, visibility, growth, or issues.
+
+### PORTFOLIO MODEL
+
+`GreplioHqIntelligenceService` builds one factual portfolio row per active
+authorized location: rating, total reviews, reviews last 30d, review growth
+state, open reputation risk, open issues + trend, prepared/completed actions,
+content state, Google connection, visibility priority, profile state, next
+action, attention state, proof events 30d, last meaningful activity. Health is
+explicit dimensions (healthy / attention / needs_attention / insufficient
+data), never a blended score.
+
+### PRIORITY LOCATIONS
+
+Deterministic ranked shortlist (max 5, sorted by the SAME NBA priority bands:
+protect_customer_reputation → unblock_prepared_value →
+respond_to_active_customer_need → review_prepared_work →
+fix_foundational_profile_gap → pursue_growth_opportunity), then issue burden,
+then location id. Each row exposes primary reason, source manager, action
+type, priority class, why-now, needs human, prepared work exists, deep link,
+and secondary signals. Growth never outranks reputation/customer risk. AI
+never ranks locations.
+
+### CROSS-LOCATION ISSUES
+
+`organizationIssues()` groups durable `business_issues` by issue type across
+authorized locations. A pattern requires the same theme at 2+ locations;
+semantically different themes are never merged. Max 3 patterns, ranked by
+locations affected then current evidence. Each row reports affected locations,
+current/previous comparable counts, trend, open/completed actions, outcome
+state.
+
+### PEER BENCHMARKING
+
+Only comparable metrics are benchmarked across the customer's OWN locations:
+review velocity (30d), rating, open issue count — each vs portfolio median with
+above/at/below wording. Visibility positions are never compared across
+different markets/origins. No "worst location" shaming; language is
+"needs attention" / "below portfolio median" / "strong relative performance".
+
+### REVIEW GROWTH PORTFOLIO
+
+Aggregates the Review Growth Manager outputs: healthy locations, low-velocity
+locations, campaigns prepared/awaiting approval/sent, requests sent, campaign
+recipients, available recipient source count, and observed reviews after
+campaign (NOT_MEASURABLE without a reliable attribution key). The real
+recipient source audit is explicit: `recipient_source_available` YES/NO and
+`recipient_source_count` — no fake recipient numbers.
+
+### PROOF OF VALUE
+
+`GreplioProofOfValueService` (all-time canonical counts) is expanded with a
+per-period factual breakdown (`proof_counts` 7d / 30d / all_time): issues
+detected, actions prepared/completed, campaigns prepared, posts
+published/verified (provider-confirmed), replies published, visibility
+analyses accepted. Prepared, executed, verified, and outcome stay distinct.
+No revenue, ROI, or accuracy numbers.
+
+### PROOF TIMELINE
+
+Bounded chronological event list (max 50): issue_detected, action_prepared,
+action_completed, review_campaign_prepared, post_prepared,
+post_published_verified, reply_published, visibility_analysis_prepared —
+each with date, location, category, factual detail, source resource, and
+verification/outcome state. Customer-meaningful only; no audit-log dump.
+
+### PREPARED / EXECUTED / VERIFIED / OUTCOME
+
+The four stages remain visually and semantically distinct: Greplio prepared
+work ≠ staff completed it ≠ external verification ≠ observed signal change.
+A completed staff task is never called a successful outcome.
+
+### NO CAUSAL ATTRIBUTION
+
+Allowed: "After the campaign, 8 reviews were received." Never: "the campaign
+generated 8 reviews" without reliable attribution. All real outcomes are
+reported with CAUSALITY NOT_CLAIMED; reviews_after_action and
+attributable_reviews are NOT_MEASURABLE until a reliable key exists.
+
+### HQ UI
+
+One read-only Filament page `HqIntelligence` (Reputation Overview group)
+with: portfolio status executive line, canonical NBA, bounded HQ priorities,
+location performance table, organization-wide issues, peer benchmarks,
+review growth + proof counts, and recent activity. Deep links point to the
+existing Reviews / Growth & Issues / Google Posts / Local Visibility /
+Profile Health / Locations workflows. No duplicate detail screens.
+
+### WEEKLY EXECUTIVE REPORT
+
+`GreplioWeeklyExecutiveReportBuilder` + `greplio:hq:generate-weekly-report`
+persist a real `WeeklyReport` row (existing model/resource) from the canonical
+HQ facts — summary, metrics, recommended actions, priority — and print the
+safe preview URL. No email is sent by this path; delivery remains the
+existing human-gated weekly-report workflow.
+
+### ACCESS CONTROL
+
+Tenant isolation and location access are enforced through
+`LocationAccessService`: admins see all active locations; restricted users see
+only assigned/authorized locations. Every HQ query is scoped to the tenant and
+to the accessible location ids; unauthorized locations never appear in rows,
+patterns, benchmarks, proof, or timeline.
+
+### PERFORMANCE
+
+PAGE_RENDER_AI_CALLS 0 · PAGE_RENDER_PROVIDER_CALLS 0 ·
+PAGE_RENDER_EXTERNAL_WRITES 0. HQ reads persisted manager state only; no
+provider refresh on render; bounded queries and eager-friendly aggregation;
+proof timeline is capped; no data warehouse.
+
+### 30-DAY HQ TEST
+
+Specialized managers keep working while an HQ user is away; HQ aggregates
+their current persisted state, identifies priority locations and
+cross-location issues, shows review-growth weakness, distinguishes
+prepared/executed/verified/outcome, shows factual proof of value, avoids
+false attribution, and always surfaces the ONE canonical Next Best Action.
+
+### $999/MONTH TEST
+
+With 20–100 locations the HQ view replaces manual per-location review:
+attention is bounded to ≤5 priority locations, cross-location issue patterns
+appear automatically, Greplio's actual work and verified outputs are visible,
+and after-action signal movement is shown without pretending causation.
+
+### REAL DEV RESULTS (2026-08-31)
+
+Reference tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8: 5 locations, 4 needing
+attention. Canonical NBA unchanged: review_human_decision @ Berăria Veche
+(protect_customer_reputation). HQ priorities: Berăria Veche (protect) →
+RoofTop at Exchange Place (unblock) → La Umbreluțe (unblock) → Rooftop Bars
+NYC (review_prepared_work). One organization-wide pattern: wait_time at 3
+locations (17 current vs 27 previous, improving; 3 open actions).
+Review-growth: RoofTop (47/30d) + Rooftop Bars (5/30d) consistent; Berăria
+campaign active; La Umbreluțe has the prepared draft campaign; Dental
+insufficient data. Peer medians: review velocity 5, rating 4.35, open issues
+1. Proof (all-time): 9 issues, 6 actions prepared / 0 completed, 1 campaign,
+1 post published/verified, 2 replies published, 1 accepted visibility
+analysis. Recipient source: YES (2 recipients). Weekly report preview #99
+generated; REPORT_SENDS 0. Zero real DeepSeek calls (deterministic copy is
+customer-ready).
+
+### NO EXTERNAL WRITES (Step 7A)
+
+GOOGLE_WRITES 0 · BUNDLE_WRITES 0 · REVIEW_REQUEST_SENDS 0 ·
+REVIEW_REPLY_SENDS 0 · PROFILE_WRITES 0 · AUTO_PUBLISH NO · REPORT_SENDS 0.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager
