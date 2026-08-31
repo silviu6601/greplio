@@ -1794,6 +1794,111 @@ GOOGLE_WRITES 0 · BUNDLE_WRITES 0 · PROFILE_WRITES 0 · REVIEW_REQUEST_SENDS 0
 
 ---
 
+## STEP 5A (implemented on this branch) — Greplio Next Best Action Foundation
+
+### PURPOSE
+
+One canonical answer to "what is the single most valuable thing Greplio
+should focus on now?" The executive layer selects ONE primary Next Best
+Action from the specialized managers' canonical outputs and optionally keeps
+the runner-up for audit. No executive to-do list of ten items.
+
+### SPECIALIZED MANAGER OWNERSHIP
+
+Next Best Action never re-diagnoses reviews, content need, profile health,
+or visibility. It consumes outputs from `ManagerSignalResolver`,
+`GoogleContentManagerDecisionService`, `GoogleProfileHealthService`,
+`LocalVisibilityManagerDecisionService` + `LocalVisibilityActionBridgeService`.
+Specialized managers remain authoritative; the action owner stays the
+specialized manager.
+
+### CANONICAL ACTION CANDIDATE
+
+`GreplioNextBestActionCandidate` (derived in memory, no duplicate persisted
+row): SOURCE_MANAGER · ACTION_OWNER · ACTION_TYPE · REASON_CODE · TITLE ·
+SUMMARY · PRIORITY_CLASS · BUSINESS_IMPACT_TYPE · URGENCY · NEEDS_HUMAN ·
+GREPLIO_ALREADY_HANDLING · PREPARED_WORK_EXISTS · BLOCKS_EXISTING_VALUE ·
+TARGET_LOCATION · TARGET_RESOURCE_TYPE/ID · DEEP_LINK · FRESHNESS ·
+OBSERVED_AT · STABLE_KEY · SOURCE_EVIDENCE_FINGERPRINT · WHY_NOW.
+
+### PRIORITY CLASSES
+
+A PROTECT_CUSTOMER_REPUTATION · B UNBLOCK_PREPARED_VALUE ·
+C RESPOND_TO_ACTIVE_CUSTOMER_NEED · D REVIEW_PREPARED_WORK ·
+E FIX_FOUNDATIONAL_PROFILE_GAP · F PURSUE_GROWTH_OPPORTUNITY · G MONITOR.
+Named documented bands — never an opaque 0-100 score. Growth is never called
+"critical".
+
+### ORDERING
+
+1 protect customer reputation · 2 resolve human-action blockers on prepared
+value · 3 respond to active customer needs · 4 review prepared work · 5 fix
+foundational profile gaps · 6 pursue growth opportunities · 7 monitor. These
+follow the audited existing manager semantics (the old brief's content >
+reviews > posts ordering is subsumed by the canonical service).
+
+### TIE BREAKERS
+
+Within a class: prepared-value blocker first, then needs-human, then higher
+urgency, then oldest observed, then stable key. Deterministic (lowest
+location id breaks location ties) — never DB row order.
+
+### FRESHNESS
+
+Every candidate uses the source manager's canonical freshness/status.
+Resolved reviews, published posts, reconnected Google, fixed profile issues,
+and resolved visibility opportunities disappear automatically — no manual
+completion state.
+
+### HUMAN VS GREPLIO-HANDLED WORK
+
+Candidates distinguish NEEDS_HUMAN from GREPLIO_ALREADY_HANDLING. Items
+Greplio is still safely working on are not presented as human tasks.
+
+### PREPARED VALUE BLOCKERS
+
+A Google connection (or publication blocker) on prepared work sets
+BLOCKS_EXISTING_VALUE=true and sits in class B — above creating yet another
+growth opportunity. Connection blockers are deduplicated: one primary
+customer action per chain.
+
+### CROSS-MANAGER DEDUP
+
+Visibility `already_handled` never duplicates a content action; the same
+prepared post produces one candidate; same resource/stable key is
+suppressed. The real RoofTop visibility opportunity was suppressed because
+Content Manager already owns the current slot.
+
+### DEEP LINKS
+
+Every primary action routes to the existing tenant-aware workflow (reviews,
+google_posts, locations, profile_health, local_visibility, suggestions). No
+new action screens.
+
+### DASHBOARD
+
+The existing Greplio manager area now shows "Greplio's priority" (one
+sentence + WHY NOW + action button), delegating the old next-opportunity
+logic to `GreplioNextBestActionService`. Specialized manager sections remain.
+
+### REAL TENANT PRIORITY (2026-08-31)
+
+5 candidates considered for tenant `49d2c5a6-157a-406a-a547-84cc376fd2c8`;
+winner: review_manager `review_human_decision` for Berăria Veche
+(PROTECT_CUSTOMER_REPUTATION) — a sensitive/reportable review needs a human
+decision. Runner-up: La Umbreluțe `connect_google_for_prepared_post`
+(UNBLOCK_PREPARED_VALUE, prepared post id 3493). RoofTop visibility was
+suppressed (already handled; prepared post id 3494 blocks on Google
+connection as a content-manager candidate).
+
+### NO AI / NO EXECUTION
+
+DEEPSEEK 0 · OPENAI 0 · DATAFORSEO 0 · GOOGLE_WRITES 0 · BUNDLE_WRITES 0 ·
+MANAGER_WRITES 0 · AUTO_PUBLISH NO. AI never selects the winner; future Step
+5B may add bounded executive explanation over the already-selected action.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager

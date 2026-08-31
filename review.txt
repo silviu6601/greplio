@@ -10538,3 +10538,237 @@ NEXT
 STOP. Do NOT implement global Next Best Action yet. If Step 4C is approved:
 freeze Competitor + Local Visibility except regressions and proceed to
 STEP 5A — GREPLIO NEXT BEST ACTION FOUNDATION.
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 5A — NEXT BEST ACTION FOUNDATION
+================================================================
+
+HEAD_BEFORE
+-----------
+5e53c323cc3e571fdbba4b88df3cb7f2b56085a1
+
+HEAD_AFTER
+----------
+c600a05f3428227650a583942b8ad3941164fe74 (last code commit; docs/handoff commits follow)
+
+COMMITS
+-------
+- c600a05f feat(manager): Next Best Action foundation (Step 5A)
+- <docs commit> docs: record Step 5A next best action foundation handoff
+
+WHY
+---
+Greplio now has several specialized managers (Reviews, Content, Profile
+Health, Local Visibility) that each identify important work. The customer
+should not choose between them. Step 5A builds ONE deterministic arbitration
+layer that selects the single most valuable thing to focus on now. No AI
+prioritization, no providers, no external writes, no new execution.
+
+CURRENT_PRIORITY_LOGIC_AUDIT
+----------------------------
+CURRENT_PRIORITY_SOURCES: GreplioManagerBriefService.nextOpportunity chain
+(content gap > reviews needing action > prepared posts > visibility fallback)
+plus needs_you ordering (review decisions > posts ready > profile health >
+connection). DUPLICATED_PRIORITY_LOGIC: visibility dashboardSignal was a
+second, separate fallback; content connection wording existed in two places.
+AMBIGUITIES: "review a post" vs "connect Google" for the same chain were not
+distinguished; visibility monitor vs opportunity were conflated.
+CONTRADICTIONS: none blocking, but ordering lived inline in the brief.
+RESOLUTION: GreplioNextBestActionService now owns ONE canonical ordering;
+the brief delegates next_opportunity to it (backward-compatible fields kept;
+existing manager tests green).
+
+NEXT_BEST_ACTION_SERVICE
+------------------------
+GreplioNextBestActionService — deterministic; collects candidates from
+existing managers, dedupes by stable key, drops resolved/stale work, ranks
+by named priority classes with stable tie-breakers, returns ONE winner +
+audit runner-up + why. No writes, no AI, no providers.
+
+CANDIDATE_CONTRACT
+------------------
+GreplioNextBestActionCandidate (DTO, in-memory): SOURCE_MANAGER ·
+ACTION_OWNER · ACTION_TYPE · REASON_CODE · TITLE · SUMMARY ·
+PRIORITY_CLASS · BUSINESS_IMPACT_TYPE · URGENCY · NEEDS_HUMAN ·
+GREPLIO_ALREADY_HANDLING · PREPARED_WORK_EXISTS · BLOCKS_EXISTING_VALUE ·
+TARGET_LOCATION · TARGET_RESOURCE_TYPE/ID · DEEP_LINK · FRESHNESS ·
+OBSERVED_AT · STABLE_KEY · SOURCE_EVIDENCE_FINGERPRINT · WHY_NOW.
+
+PRIORITY_CLASSES
+----------------
+A protect_customer_reputation · B unblock_prepared_value ·
+C respond_to_active_customer_need · D review_prepared_work ·
+E fix_foundational_profile_gap · F pursue_growth_opportunity · G monitor.
+
+ORDERING_RULES
+--------------
+1 protect customer reputation · 2 unblock prepared value · 3 respond to
+active customer needs · 4 review prepared work · 5 foundational profile
+gaps · 6 growth opportunities · 7 monitoring. Documented product heuristics,
+not opaque scores; growth is never called critical.
+
+TIE_BREAKERS
+------------
+Within a class: blocks_existing_value first, then needs_human, then higher
+urgency, then oldest observed_at, then stable key. Location ties break by
+lowest location id (deterministic; never DB row order).
+
+FRESHNESS
+---------
+Canonical manager freshness/status only. Resolved reviews, published posts,
+reconnected Google, fixed profile issues, and resolved visibility
+opportunities disappear automatically (derived state; no manual completion).
+
+SPECIALIZED_MANAGER_OWNERSHIP
+-----------------------------
+Next Best Action consumes outputs; it never re-diagnoses. Action owner
+remains the specialized manager. The bridge/manager internals were not
+refactored.
+
+CROSS_MANAGER_DEDUP
+-------------------
+Visibility already_handled never duplicates a content action; one prepared
+post = one candidate (stable key content:prepared_post:{location}); the
+Google connection blocker is a single customer action per chain. RoofTop
+visibility was suppressed (Content Manager owns the current slot).
+
+HUMAN_VS_GREPLIO_HANDLED
+------------------------
+Candidates carry needs_human / greplio_already_handling. Greplio-handled
+items (e.g. content_opportunity) are not shown as human tasks.
+
+REAL_TENANT_CANDIDATES
+----------------------
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8 — TOTAL_CANDIDATES: 5.
+1. SOURCE_MANAGER: review_manager · LOCATION: Berăria Veche · ACTION_TYPE:
+   review_human_decision · PRIORITY_CLASS: protect_customer_reputation ·
+   NEEDS_HUMAN: true · PREPARED_WORK_EXISTS: false ·
+   BLOCKS_EXISTING_VALUE: false · REASON: risky_or_reportable_review_needs_decision
+   · DEEP_LINK: reviews · FRESHNESS: current
+2. SOURCE_MANAGER: review_manager · LOCATION: Rooftop Bars NYC · ACTION_TYPE:
+   review_reply_approval · PRIORITY_CLASS: review_prepared_work ·
+   NEEDS_HUMAN: true · PREPARED_WORK_EXISTS: true ·
+   BLOCKS_EXISTING_VALUE: false · REASON: prepared_reply_awaiting_approval ·
+   DEEP_LINK: reviews · FRESHNESS: current
+3. SOURCE_MANAGER: content_manager · LOCATION: La Umbreluțe · ACTION_TYPE:
+   connect_google_for_prepared_post · PRIORITY_CLASS: unblock_prepared_value ·
+   NEEDS_HUMAN: true · PREPARED_WORK_EXISTS: true ·
+   BLOCKS_EXISTING_VALUE: true · REASON: prepared_post_blocked_by_google_connection
+   · DEEP_LINK: locations · FRESHNESS: current
+4. SOURCE_MANAGER: content_manager · LOCATION: RoofTop at Exchange Place ·
+   ACTION_TYPE: connect_google_for_prepared_post · PRIORITY_CLASS:
+   unblock_prepared_value · NEEDS_HUMAN: true · PREPARED_WORK_EXISTS: true ·
+   BLOCKS_EXISTING_VALUE: true · REASON: prepared_post_blocked_by_google_connection
+   · DEEP_LINK: locations · FRESHNESS: current
+5. SOURCE_MANAGER: profile_health · LOCATION: La Umbreluțe · ACTION_TYPE:
+   profile_foundational_gap · PRIORITY_CLASS: fix_foundational_profile_gap ·
+   NEEDS_HUMAN: true · PREPARED_WORK_EXISTS: false ·
+   BLOCKS_EXISTING_VALUE: false · REASON: foundational_profile_fields_missing
+   · DEEP_LINK: profile_health · FRESHNESS: current
+The RoofTop visibility opportunity was SUPPRESSED (bridge already_handled;
+prepared post id 3494 owns the slot) — no duplicate visibility action.
+
+WINNER
+------
+review_manager · review_human_decision · Berăria Veche ·
+protect_customer_reputation · reason risky_or_reportable_review_needs_decision
+· needs_human true · deep_link reviews · why_now "Protecting the customer
+relationship outranks growth work."
+
+RUNNER_UP
+---------
+content_manager · connect_google_for_prepared_post · La Umbreluțe ·
+unblock_prepared_value · prepared post id 3493 waiting on Google connection ·
+blocks_existing_value true.
+
+WHY_WINNER_BEAT_RUNNER_UP
+-------------------------
+protecting customer reputation priority class outranks unblocking prepared
+value priority class.
+
+DASHBOARD_BEFORE_AFTER
+----------------------
+BEFORE: brief next_opportunity used inline content > reviews > posts >
+visibility ordering. AFTER: the existing Greplio manager area shows
+"Greplio's priority" (one sentence + WHY NOW + action button) delegated to
+GreplioNextBestActionService; specialized manager sections unchanged; no
+second task list added.
+
+ZERO_AI
+-------
+DEEPSEEK_CALLS: 0 · OPENAI_TEXT_CALLS: 0 · OPENAI_IMAGE_CALLS: 0 ·
+AI_SELECTS_WINNER: NO.
+
+ZERO_PROVIDER_CALLS
+-------------------
+DATAFORSEO_CALLS: 0 · PAGE_RENDER_AI_CALLS: 0 ·
+PAGE_RENDER_PROVIDER_CALLS: 0 · PAGE_RENDER_MANAGER_WRITES: 0.
+
+ZERO_WRITES
+-----------
+GOOGLE_WRITES: 0 · BUNDLE_WRITES: 0 · MANAGER_WRITES: 0 · AUTO_PUBLISH: NO.
+
+FILES
+-----
+- app/Services/Greplio/GreplioNextBestActionService.php (new canonical
+  arbitration service)
+- app/Dto/GreplioNextBestActionCandidate.php (new candidate contract)
+- app/Services/Greplio/GreplioManagerBriefService.php (delegates
+  next_opportunity to the canonical NBA; metrics added)
+- resources/views/filament/dashboard/widgets/greplio-manager-widget.blade.php
+  ("Greplio's priority" + WHY NOW)
+- routes/web.php (Step 5A artifact route)
+- tests/Feature/GreplioNextBestActionStep5ATest.php (new, 21 tests)
+- docs/greplio-current-system.md (STEP 5A section)
+- review.txt (this section)
+- storage/app/greplio/review/next-best-action-step5a-latest.txt (artifact)
+
+MIGRATIONS
+----------
+MIGRATION_ADDED: NO — pure arbitration/read model; no new task system.
+
+TESTS
+-----
+Focused Step 5A: GreplioNextBestActionStep5ATest — 21 tests / 65 assertions
+PASS (mocked/no AI/provider; zero paid calls). Covers no-candidate safe
+state, visibility growth support, review outranks visibility, reputation
+risk outranks growth, prepared-post connection blocker high priority,
+prepared-post review support, visibility already_handled never duplicates a
+content action, profile gap support, reply-approval prepared work, resolved
+review/published post/reconnect Google/fixed profile/resolved visibility
+removal, cross-location arbitration, deterministic tie-breaking, same
+resource single candidate, AI prose cannot change priority, Greplio-handled
+not a human task, brief delegation to canonical NBA, dashboard single
+priority without a second task list, and zero render calls/writes.
+Regression gates (Dashboard/managers, Review Manager, Content Manager
+3A-3D.1, full Local Visibility suite, Google Posts, Suggestions, Profile
+Health, AI router + response shapes, scheduled commands): 473 passed /
+0 failed, plus ContentSuggestionsProfileHealthStep5Test re-run: intermittent
+known shared-state flake — fails on some whole-file runs, passes in
+isolation and on re-run (26/26); no Step 5A code path is involved. Pint PASS
+· PHPStan clean for changed code.
+
+SECRET SCAN
+-----------
+PASS — no credentials, API keys, tokens, or full provider responses in
+staged diff, docs, review, artifact, or tests.
+
+EXACT DEV URL
+-------------
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Local Visibility page:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/local-visibility
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/next-best-action-step5a-latest.txt
+served:  https://dev.greplio.com/review/next-best-action-step5a-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do NOT implement AI prioritization or action execution. First review
+whether Greplio chose the correct ONE real priority. If approved, proceed to
+STEP 5B — NEXT BEST ACTION EXECUTIVE EXPLANATION + TRUST SIGNALS.
