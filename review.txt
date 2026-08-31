@@ -9132,7 +9132,7 @@ a804e9569fd08ec53dfbdc8253c51842cc77b746
 
 HEAD_AFTER
 ----------
-4caa5352c322c9c7b0fca953f5e28cf57106cb64 (feature commits; docs/handoff commit follows)
+1eb912839d659f2d82fc8e711bb7fc5bca4b9522 (last code commit; docs/handoff commits follow)
 
 COMMITS
 -------
@@ -9140,7 +9140,10 @@ COMMITS
 - 9313f80d feat(visibility): local visibility evidence foundation (Step 4A) [prior]
 - 4efccb75 feat(visibility): read-only Local Visibility page (Step 4A.1)
 - 4caa5352 feat(visibility): gated weekly local visibility automation + term cap (Step 4A.1)
-- <docs commit> docs: record Step 4A.1 Local Visibility page handoff
+- 1eb91283 chore(visibility): gate config + weekly scheduler registration (Step 4A.1)
+- 827c7159 docs: record Step 4A.1 Local Visibility page handoff
+- afa88df4 docs: record Step 4A.1 Local Visibility + weekly gate handoff
+- this commit: docs: finalize Step 4A.1 handoff commit list
 
 WHY
 ---
