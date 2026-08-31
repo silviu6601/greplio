@@ -11640,11 +11640,12 @@ a929b0871849f2bfee9b7349ba2542dcfa2aef4a
 
 HEAD_AFTER
 ----------
-c76cb06608ac49d4b51a65f2cb22bad3416cc4f4 (last code commit; docs/handoff commits follow)
+955814282147c3b351390594d4201296e64c4bb0 (last code commit; docs/handoff commits follow)
 
 COMMITS
 -------
 - c76cb066 feat(growth): customer audience + compliant review growth activation (Step 8A)
+- 95581428 feat(growth): Step 8A review-growth UI surfaces
 - this commit: docs: record Step 8A handoff
 
 EPIC_GOAL
