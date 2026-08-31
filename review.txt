@@ -10032,7 +10032,8 @@ HEAD_AFTER
 COMMITS
 -------
 - 165940de feat(visibility): bounded AI visibility explanation + recommendation (Step 4B.2)
-- <docs commit> docs: record Step 4B.2 bounded AI explanation handoff
+- 97d96551 docs: record Step 4B.2 bounded AI explanation handoff
+- this commit: docs: fill Step 4B.2 HEAD_AFTER
 
 WHY
 ---
