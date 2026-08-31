@@ -1670,6 +1670,130 @@ DeepSeek 0 · OpenAI 0 · DataForSEO 0 · DB writes 0.
 
 ---
 
+## STEP 4C (implemented on this branch) — Visibility Action Bridge
+
+### MANAGER OWNERSHIP
+
+Local Visibility Manager owns observation, priority selection, competitor
+evidence, and the visibility recommendation category. It does NOT own
+whether another Google Post is needed, whether a review campaign is needed,
+or whether profile data should change. Existing managers
+(`GoogleContentManagerDecisionService`, Review Growth, Profile Health)
+remain authoritative. The bridge never bypasses them.
+
+### ACTION ROUTING
+
+`LocalVisibilityActionBridgeService` routes the deterministic
+recommendation to the existing owner: MONITOR/NO_CLEAR_ACTION → no action;
+CONTENT_RELEVANCE_OPPORTUNITY → Content Manager; REVIEW_GROWTH_OPPORTUNITY →
+Review Growth (future owner unavailable today → safe
+FUTURE_OWNER_NOT_AVAILABLE, never automatic sends); PROFILE_COMPLETENESS →
+Profile Health deep link + human review (no GBP write);
+CATEGORY_REVIEW_REQUIRED → human review only. AI prose never controls
+routing (tested); routing comes from deterministic fields + current
+target-manager state.
+
+### ACTION STATES
+
+`monitor` · `already_handled` · `deferred_until_eligible` ·
+`queued_for_existing_manager` · `needs_human` · `blocked` ·
+`no_clear_action` · `future_owner_not_available`. The page shows
+customer-friendly wording, not raw codes.
+
+### CONTENT MANAGER AUTHORITY
+
+The bridge first calls `GoogleContentManagerDecisionService::needsContent`
+for the exact location and never generates content immediately. It never
+calls `GoogleContentManagerPreparationService` merely because visibility is
+weak; the normal Content Manager background orchestration decides whether
+and when to prepare.
+
+### CONTENT SLOT VS VISIBILITY OPPORTUNITY
+
+Two distinct concepts: CONTENT SLOT COVERED (cadence current, ready/
+scheduled/queued post, recent confirmed publication) and VISIBILITY
+OPPORTUNITY ADDRESSED. The bridge never claims an existing post fixes the
+visibility issue — it says the opportunity is retained for the next
+appropriate content cycle.
+
+### DEFERRED VISIBILITY OPPORTUNITIES
+
+When the slot is covered, the bridge returns DEFERRED_UNTIL_ELIGIBLE (or
+ALREADY_HANDLED for a manager-prepared draft, with "review the post" +
+"reconnect Google" human actions when factual). No duplicate post is
+created, no DeepSeek/OpenAI copy or image call runs.
+
+### VISIBILITY-DERIVED CANDIDATE PROVENANCE
+
+When the slot is genuinely open AND an equivalent active visibility
+candidate does not exist, the bridge creates ONE existing-type
+`LocationSeoSuggestion` (suggestion_type google_post, status suggested,
+post_source `local_visibility`) with metadata: created_by
+`local_visibility_action_bridge`, priority query, reason code, near/market
+positions, trend, visibility fingerprint, observed_at, recommendation type.
+No raw provider payloads, no AI secrets, no causal SEO claims.
+
+### NO KEYWORD STUFFING / NO SEO CAUSATION
+
+The query is customer intent, not exact-match marketing copy. Candidate
+titles represent the intent naturally (e.g. category + city evenings) and
+contain no "rank", "SEO", competitor names, or ranking promises. Competitor
+evidence explains the market; customer content stays about the customer's
+own business.
+
+### FINGERPRINT / IDEMPOTENCY
+
+At most ONE active bridge candidate per (tenant, location, visibility
+fingerprint, action type). Repeated execution: NEW_ACTIONS 0 ·
+NEW_CANDIDATES 0 · AI_CALLS 0. Materially changed fingerprints supersede
+older active candidates (dismissed with provenance); a resolved opportunity
+dismisses deferred candidates; recently dismissed candidates are not
+recreated immediately.
+
+### CROSS-MANAGER DEDUPLICATION
+
+Before creating any handoff the bridge checks: Content Manager prepared
+draft, manual/ready draft, scheduled/queued post, recent confirmed post,
+equivalent visibility candidate, Profile Health issue, and existing Review
+Manager action. No duplicate tasks/cards are created.
+
+### BACKGROUND ANALYSIS HOOK
+
+The gated weekly job now runs the deterministic bridge after measurement,
+then — ONLY when `GREPLIO_LOCAL_VISIBILITY_AI_MANAGER_ENABLED` is true, the
+decision fingerprint differs from the accepted analysis, and the AI failure
+cooldown permits — prepares/reuses the AI explanation. UNCHANGED
+FINGERPRINT: 0 AI calls. AI failure cooldown is bounded
+(`GREPLIO_LOCAL_VISIBILITY_AI_FAILURE_COOLDOWN_HOURS`, default 24) using the
+latest failed analysis row's generated_at; no schema change was needed.
+
+### REAL ROOFTOP RESULT (2026-08-31)
+
+Recomputed: visibility priority 'bars jersey city' (strong_near_weak_market,
+near #1 / market #31, trend DOWN from #29); recommendation
+content_relevance_opportunity; accepted Step 4B.2 analysis reused;
+Content Manager state: manager-prepared draft exists (id 3494); Google
+connection not verified. Bridge: ACTION_OWNER content_manager ·
+ACTION_STATE ALREADY_HANDLED · NEW_VISIBILITY_CANDIDATE 0 · NEW_POSTS 0 ·
+TEXT_AI_CALLS 0 · IMAGE_AI_CALLS 0 · HUMAN_ACTION review prepared post +
+reconnect Google. That is a PASS.
+
+### 7-DAY TEST
+
+If the customer does not log in for 7 days: Greplio measures visibility
+(when the weekly gate is enabled) · identifies one priority · prepares/
+reuses the explanation only when evidence changes · routes the opportunity
+to the correct existing manager · avoids duplicate work · Content Manager
+still decides whether a post is actually needed · respects existing
+prepared work · never publishes automatically.
+
+### NO EXTERNAL WRITES
+
+GOOGLE_WRITES 0 · BUNDLE_WRITES 0 · PROFILE_WRITES 0 · REVIEW_REQUEST_SENDS 0
+· AUTO_PUBLISH NO · page render: AI 0, provider 0, bridge writes 0.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager

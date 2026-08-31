@@ -10295,3 +10295,245 @@ NEXT
 STOP. Do NOT execute visibility recommendations automatically. Wait for
 review of the real DeepSeek explanation. If approved, proceed to STEP 4C —
 VISIBILITY ACTION BRIDGE.
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 4C — VISIBILITY ACTION BRIDGE
+================================================================
+
+HEAD_BEFORE
+-----------
+16e3e4b20e49789411b6ebd200f9eebdd073827b
+
+HEAD_AFTER
+----------
+66690fb24637298b443cb8dda3444c226650595e (last code commit; docs/handoff commits follow)
+
+COMMITS
+-------
+- 66690fb2 feat(visibility): Visibility Action Bridge to existing managers (Step 4C)
+- <docs commit> docs: record Step 4C visibility action bridge handoff
+
+WHY
+---
+Step 4B.2 was approved: Greplio can OBSERVE, DECIDE, and EXPLAIN a local
+visibility opportunity. Step 4C connects that insight to EXISTING Greplio
+workflows so the customer no longer gets only "here is an interesting
+problem": the bridge determines whether something is already handling it,
+whether Greplio can safely prepare something, whether it should wait for the
+next content slot, whether a human must act, or whether monitoring is the
+correct action. Local Visibility Manager never becomes a second Content /
+Review / Profile / publishing system.
+
+ACTION_BRIDGE_SERVICE
+---------------------
+LocalVisibilityActionBridgeService — deterministic, no provider calls, no
+AI calls required to route, no external writes. Consumes the decision +
+accepted analysis (display only) + current target-manager state
+(GoogleContentManagerDecisionService first).
+
+ACTION_CONTRACT
+---------------
+ACTION_STATE · RECOMMENDATION_TYPE · ACTION_OWNER · ACTION_TYPE ·
+ACTION_REASON · VISIBILITY_FINGERPRINT · TARGET_LOCATION · TARGET_RESOURCE_ID
+· CAN_PREPARE_NOW · ALREADY_HANDLED · DEFERRED · NEEDS_HUMAN · HUMAN_REASON ·
+CONNECT_GOOGLE · NEXT_CHECK · DEEP_LINK · PROVENANCE.
+
+ROUTING_MAP
+-----------
+MONITOR / NO_CLEAR_ACTION -> no action (owner none).
+CONTENT_RELEVANCE_OPPORTUNITY -> Content Manager owns execution.
+REVIEW_GROWTH_OPPORTUNITY -> Review Growth (no safe owner yet ->
+FUTURE_OWNER_NOT_AVAILABLE; never sends review requests).
+PROFILE_COMPLETENESS_OPPORTUNITY -> Profile Health deep link + NEEDS_HUMAN
+(no GBP write).
+CATEGORY_REVIEW_REQUIRED -> human review only.
+AI prose NEVER controls routing (tested).
+
+CONTENT_MANAGER_AUTHORITY
+-------------------------
+The bridge calls GoogleContentManagerDecisionService for the exact location
+and never generates content immediately. It never calls
+GoogleContentManagerPreparationService merely because visibility is weak;
+the normal Content Manager orchestration remains the final decision
+authority on whether a post is actually needed.
+
+CONTENT_SLOT_VS_VISIBILITY_OPPORTUNITY
+--------------------------------------
+CONTENT SLOT COVERED (cadence current, ready/scheduled/queued post, recent
+confirmed publication) is distinct from VISIBILITY OPPORTUNITY ADDRESSED.
+The bridge never claims an existing post fixes the visibility issue.
+
+DEFERRED_ACTION_SEMANTICS
+-------------------------
+Slot covered => DEFERRED_UNTIL_ELIGIBLE (or ALREADY_HANDLED when a
+manager-prepared draft exists, with "review the post" + "reconnect Google"
+human actions when factual). The opportunity is retained for the next
+appropriate content cycle; no duplicate post, no DeepSeek/OpenAI copy or
+image call.
+
+CANDIDATE_REUSE
+---------------
+Visibility opportunities are represented as EXISTING
+LocationSeoSuggestion rows (suggestion_type google_post, status suggested,
+post_source local_visibility) inside the existing Content Manager queue. No
+second content-opportunity table was created.
+
+PROVENANCE
+----------
+metadata.created_by = local_visibility_action_bridge · priority_query ·
+priority_reason_code · near_position · market_position · market_trend ·
+visibility_fingerprint · observed_at · recommendation_type. No raw provider
+payload, no AI secret, no fabricated ranking causality.
+
+IDEMPOTENCY
+-----------
+At most one active bridge candidate per (tenant, location, fingerprint,
+action type). Repeated execution: NEW_ACTIONS 0 · NEW_CANDIDATES 0 ·
+AI_CALLS 0. Materially changed fingerprints supersede older active
+candidates (dismissed with provenance); resolved opportunities dismiss
+deferred candidates; recently dismissed candidates are not recreated
+immediately.
+
+CROSS_MANAGER_DEDUP
+-------------------
+Before any handoff the bridge checks Content Manager prepared draft, manual/
+ready draft, scheduled/queued post, recent confirmed post, equivalent
+visibility candidate, Profile Health issue, and Review Manager action. No
+duplicate tasks/cards are created.
+
+BACKGROUND_VISIBILITY_CHAIN
+---------------------------
+Weekly visibility observation -> deterministic manager decision -> if the
+decision fingerprint changed: prepare/reuse AI explanation (only when
+GREPLIO_LOCAL_VISIBILITY_AI_MANAGER_ENABLED, default false) -> deterministic
+action bridge -> existing target manager owns any future preparation. Page
+rendering never triggers this chain.
+
+AI_ANALYSIS_REUSE
+-----------------
+The weekly job calls LocalVisibilityManagerAnalysisService ONLY when the
+fingerprint differs from the accepted stored analysis and the AI failure
+cooldown permits. UNCHANGED FINGERPRINT: 0 AI calls. Cooldown uses the
+latest failed analysis row's generated_at
+(GREPLIO_LOCAL_VISIBILITY_AI_FAILURE_COOLDOWN_HOURS, default 24); no schema
+change was needed (reused existing fields).
+
+REAL_ROOFTOP_AUDIT
+------------------
+VISIBILITY_PRIORITY: bars jersey city (strong_near_weak_market, near #1,
+market #31, trend DOWN from #29).
+VISIBILITY_RECOMMENDATION: content_relevance_opportunity.
+ACCEPTED AI ANALYSIS: REUSED (fingerprint unchanged, 0 AI calls).
+CONTENT MANAGER STATE: manager-prepared draft exists (id 3494).
+CURRENT PREPARED POST: id 3494 (draft).
+GOOGLE CONNECTION: not verified.
+ACTION OWNER: content_manager.
+ACTION STATE: already_handled.
+NEW VISIBILITY CANDIDATE: 0. NEW POST: 0. TEXT_AI_CALLS: 0.
+IMAGE_AI_CALLS: 0.
+HUMAN ACTION: review the post Greplio already prepared; reconnect Google
+before publication.
+FUTURE ACTION: opportunity retained for a later eligible content cycle.
+WHY NO DUPLICATE: Content Manager already owns the current content slot and
+the bridge respects existing prepared work.
+
+7_DAY_TEST
+----------
+Customer absent 7 days: WILL GREPLIO MEASURE VISIBILITY: YES (when the
+weekly gate is enabled) · IDENTIFY ONE PRIORITY: YES · PREPARE/REUSE
+EXPLANATION ONLY WHEN EVIDENCE CHANGES: YES · ROUTE TO CORRECT EXISTING
+MANAGER: YES · AVOID DUPLICATE WORK: YES · CONTENT MANAGER STILL DECIDES
+WHETHER A POST IS NEEDED: YES · RESPECT EXISTING PREPARED WORK: YES ·
+PUBLISH AUTOMATICALLY: NO.
+
+PRODUCT_VALUE_TEST
+------------------
+OBSERVE -> DECIDE -> EXPLAIN -> ROUTE: YES · without duplicating another
+manager: YES · without inventing SEO causes: YES · without creating
+unnecessary work: YES.
+
+ZERO_EXTERNAL_WRITES
+--------------------
+GOOGLE_WRITES: 0 · BUNDLE_WRITES: 0 · PROFILE_WRITES: 0 ·
+REVIEW_REQUEST_SENDS: 0 · AUTO_PUBLISH: NO · PAGE_RENDER_AI_CALLS: 0 ·
+PAGE_RENDER_PROVIDER_CALLS: 0 · PAGE_RENDER_BRIDGE_WRITES: 0.
+
+FILES
+-----
+- app/Services/Greplio/LocalVisibility/LocalVisibilityActionBridgeService.php
+  (new deterministic routing service)
+- app/Console/Commands/GreplioLocalVisibilityActionBridgeCommand.php
+  (new controlled command, explicit tenant scope, --dry-run)
+- app/Jobs/Greplio/RunLocalVisibilitySnapshotForLocationJob.php
+  (background chain: bridge + gated/cooldown AI analysis after measurement)
+- app/Services/Greplio/LocalVisibility/LocalVisibilitySummaryService.php
+  (attach read-only action state to page decisions)
+- app/Models/LocationSeoSuggestion.php (post_source local_visibility label)
+- resources/views/filament/dashboard/pages/local-visibility-manager.blade.php
+  (compact action-state interpretation in WHAT HAPPENS NEXT)
+- config/services.php (+.env.example) (ai_manager_enabled default false,
+  ai_failure_cooldown_hours default 24)
+- routes/web.php (Step 4C artifact route)
+- tests/Feature/LocalVisibilityActionBridgeStep4CTest.php (new, 22 tests)
+- tests/Feature/LocalVisibilityFoundationStep4A1Test.php /
+  LocalVisibilityStep4A2Test.php (job handle signature)
+- docs/greplio-current-system.md (STEP 4C section)
+- review.txt (this section)
+- storage/app/greplio/review/local-visibility-step4c-latest.txt (artifact)
+
+MIGRATIONS
+----------
+MIGRATION_ADDED: NO — existing LocationSeoSuggestion + analysis tables reused
+(AI cooldown uses existing generated_at on failed rows).
+
+TESTS
+-----
+Focused Step 4C: LocalVisibilityActionBridgeStep4CTest — 22 tests / 65
+assertions PASS (all AI/provider calls mocked; zero paid calls). Covers
+deterministic recommendation consumed, AI prose never controls routing,
+content relevance routes to Content Manager, Content Manager remains
+authority, manager/manual drafts + scheduled + recent confirmed content
+prevent new work, slot covered never claims visibility resolved, deferred
+opportunity survives, eligible slot creates one grounded existing-type
+candidate, intent-not-stuffing, no ranking/causal/competitor-attack content,
+equivalent candidate dedup, same-fingerprint rerun zero duplicates, new
+fingerprint supersedes old, resolved issue dismisses deferred work, recently
+dismissed not recreated, tenant/location isolation, review route safe (no
+sends), profile route no GBP write, category route human review, page action
+state truthful with zero bridge writes, dashboard no duplicate action,
+unchanged-fingerprint background chain zero AI, failed-fingerprint cooldown,
+weekly chain never calls AI when fingerprint unchanged.
+Full visibility suite (4A + 4A.1 + 4A.2 + 4B.1 + 4B.2 + 4C): 176 tests /
+625 assertions PASS. Regression gates (Dashboard/managers, Content Manager
+3A-3D.1, Google Posts, AI router + response shapes, Review Manager,
+Suggestions, Profile Health, scheduled commands): 477 passed / 1 failed —
+the single failure is the known order-dependent ContentSuggestionsProfile
+HealthStep5Test shared-state flake (passes in isolation and on re-run;
+unrelated). Pint PASS · PHPStan clean for changed code (pre-existing
+LocationSeoSuggestion Spatie media stub error in an untouched method
+excluded as baseline).
+
+SECRET SCAN
+-----------
+PASS — no credentials, API keys, tokens, or full provider responses in
+staged diff, docs, review, artifact, or tests.
+
+EXACT DEV URLS
+--------------
+Local Visibility page:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/local-visibility
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/local-visibility-step4c-latest.txt
+served:  https://dev.greplio.com/review/local-visibility-step4c-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do NOT implement global Next Best Action yet. If Step 4C is approved:
+freeze Competitor + Local Visibility except regressions and proceed to
+STEP 5A — GREPLIO NEXT BEST ACTION FOUNDATION.
