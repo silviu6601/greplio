@@ -57,6 +57,88 @@
 
             <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
                 <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Review growth operating loop') }}</h2>
+                    <p class="mt-0.5 text-xs text-gray-400">{{ __('Audience, campaign approval, delivery/click evidence, and observed review activity. Nothing is sent without your approval.') }}</p>
+                </div>
+                <div class="divide-y divide-gray-950/5 dark:divide-white/5">
+                    <div class="px-4 py-3">
+                        <p class="text-sm font-medium text-gray-900 dark:text-white">{{ __('Eligible audience') }}</p>
+                        <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-300">
+                            {{ __(':email by email · :sms by SMS · :total total contacts', [
+                                'email' => $summary['audience_totals']['eligible_email'] ?? 0,
+                                'sms' => $summary['audience_totals']['eligible_sms'] ?? 0,
+                                'total' => $summary['audience_totals']['total'] ?? 0,
+                            ]) }}
+                        </p>
+                        <p class="mt-0.5 text-xs text-gray-400">
+                            {{ __(':suppressed suppressed · :cooldown in cooldown · :invalid invalid', [
+                                'suppressed' => $summary['audience_totals']['suppressed'] ?? 0,
+                                'cooldown' => $summary['audience_totals']['cooldown_excluded'] ?? 0,
+                                'invalid' => $summary['audience_totals']['invalid_contact'] ?? 0,
+                            ]) }}
+                        </p>
+                        @if (count($summary['audience'] ?? []) > 0)
+                            <div class="mt-3 overflow-x-auto">
+                                <table class="w-full text-left text-xs text-gray-600 dark:text-gray-300">
+                                    <thead class="text-gray-400">
+                                        <tr>
+                                            <th class="py-1 pr-3 font-medium">{{ __('Location') }}</th>
+                                            <th class="py-1 pr-3 font-medium">{{ __('Contacts') }}</th>
+                                            <th class="py-1 pr-3 font-medium">{{ __('Eligible email') }}</th>
+                                            <th class="py-1 pr-3 font-medium">{{ __('Eligible SMS') }}</th>
+                                            <th class="py-1 pr-3 font-medium">{{ __('Suppressed') }}</th>
+                                            <th class="py-1 font-medium">{{ __('Cooldown') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($summary['audience'] as $audienceRow)
+                                            <tr class="border-t border-gray-950/5 dark:border-white/5">
+                                                <td class="py-1.5 pr-3">{{ $audienceRow['location_name'] }}</td>
+                                                <td class="py-1.5 pr-3">{{ $audienceRow['counts']['total'] }}</td>
+                                                <td class="py-1.5 pr-3">{{ $audienceRow['counts']['eligible_email'] }}</td>
+                                                <td class="py-1.5 pr-3">{{ $audienceRow['counts']['eligible_sms'] }}</td>
+                                                <td class="py-1.5 pr-3">{{ $audienceRow['counts']['suppressed'] }}</td>
+                                                <td class="py-1.5">{{ $audienceRow['counts']['cooldown_excluded'] }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+                    </div>
+                    @forelse ($summary['campaign_detail'] as $campaign)
+                        <div class="px-4 py-3">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ __('Campaign') }}: {{ $campaign['location_name'] ?? '' }} ({{ $campaign['channel'] }})</p>
+                                <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ str_replace('_', ' ', $campaign['status']) }}</span>
+                                @if ($campaign['awaiting_approval'])
+                                    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">{{ __('Awaiting approval') }}</span>
+                                @elseif ($campaign['approved_at'] !== null)
+                                    <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">{{ __('Approved :at', ['at' => \Illuminate\Support\Carbon::parse($campaign['approved_at'])->toDateString()]) }}</span>
+                                @endif
+                            </div>
+                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $campaign['message_body'] }}</p>
+                            <p class="mt-0.5 text-xs text-gray-400">
+                                {{ __(':eligible eligible · :total attached · :sent sent · :failed failed · :clicks link clicks', [
+                                    'eligible' => $campaign['eligible_recipients_count'],
+                                    'total' => $campaign['total_recipients'],
+                                    'sent' => $campaign['sent_count'],
+                                    'failed' => $campaign['failed_count'],
+                                    'clicks' => $campaign['clicks'],
+                                ]) }}
+                            </p>
+                            @if (($campaign['outcome']['wording'] ?? null) !== null)
+                                <p class="mt-0.5 text-xs text-gray-400">{{ $campaign['outcome']['wording'] }}</p>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="px-4 py-3 text-sm text-gray-400">{{ __('No prepared review request campaigns yet.') }}</div>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
                     <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Greplio prepared') }}</h2>
                 </div>
                 <div class="divide-y divide-gray-950/5 dark:divide-white/5">
@@ -64,7 +146,13 @@
                         <div class="px-4 py-3">
                             <p class="text-sm font-medium text-gray-900 dark:text-white">{{ __('Review request campaign') }} ({{ $campaign['status'] }})</p>
                             <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-300">{{ $campaign['message_body'] }}</p>
-                            <p class="mt-0.5 text-xs text-gray-400">{{ __('Nothing was sent; this draft awaits your approval.') }}</p>
+                            <p class="mt-0.5 text-xs text-gray-400">
+                                @if ((int) $campaign['sent_count'] > 0)
+                                    {{ __(':count request(s) sent; outcomes are observed without claiming causation.', ['count' => $campaign['sent_count']]) }}
+                                @else
+                                    {{ __('Nothing was sent; this draft awaits your approval.') }}
+                                @endif
+                            </p>
                         </div>
                     @empty
                         <div class="px-4 py-3 text-sm text-gray-400">{{ __('No prepared review request campaigns yet.') }}</div>
