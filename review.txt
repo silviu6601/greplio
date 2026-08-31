@@ -9772,3 +9772,244 @@ STOP. Do NOT implement Step 4B (AI competitor analysis, recommendations,
 Next Best Action) yet. Review whether the real near-premises vs
 market-reference positions give a truthful picture of local visibility. If
 approved, proceed to STEP 4B — COMPETITOR + LOCAL VISIBILITY MANAGER.
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 4B.1 — COMPETITOR + LOCAL VISIBILITY MANAGER DECISION LAYER
+================================================================
+
+HEAD_BEFORE
+-----------
+c4d85ec5e79cd361ea92e408b94eee80011b897c
+
+HEAD_AFTER
+----------
+7d4629e17faeb014a57e3111e5dc728a63ca49e5 (last code commit; docs/handoff commits follow)
+
+COMMITS
+-------
+- 7d4629e1 feat(visibility): Local Visibility Manager decision layer (Step 4B.1)
+- <docs commit> docs: record Step 4B.1 manager decision layer handoff
+
+WHY
+---
+Steps 4A/4A.1/4A.2 produced trustworthy factual observations (grounded
+searches, dual-origin positions, origin trends, stable competitor
+identities, current recurrence, provider-returned metrics). Step 4B.1 turns
+those observations into ONE deterministic manager decision per location:
+what matters most, why it is worth attention, which competitors are
+relevant, and which factual differences Greplio can act on. NO AI, NO
+DeepSeek, NO OpenAI, NO provider calls on render, NO Google writes, NO
+global Next-Best-Action engine.
+
+INPUT_DATA
+----------
+Stored Step 4A/4A.1/4A.2 observations only: location_visibility_terms,
+location_visibility_snapshots (dual-origin, append-only),
+location_visibility_results, canonical BusinessProfileSnapshot (our
+rating/review/category/profile fields) and LocationSeoSnapshot (posting
+cadence). Zero new provider calls.
+
+MANAGER_CONTRACT
+----------------
+Per location: STATE · PRIORITY_QUERY · PRIORITY_REASON_CODE ·
+PRIORITY_REASON · NEAR_POSITION · MARKET_POSITION · POSITION_GAP ·
+MARKET_TREND · OBSERVATION_FRESHNESS · RELEVANT_COMPETITORS ·
+CONTROLLABLE_DIFFERENCES · RECOMMENDATION_TYPE · CAN_GREPLIO_PREPARE_ACTION
+· FUTURE_ACTION_TYPE · NEEDS_HUMAN · EVIDENCE_PACKET.
+States: HEALTHY / OPPORTUNITY / NEEDS_ATTENTION / INSUFFICIENT_DATA.
+
+PRIORITY_SELECTION_RULES
+------------------------
+Severity class first (transparent Greplio heuristics, not Google-defined):
+A market_not_found > B strong_near_weak_market (near <= 3, market > 10) >
+C market_declining (trend DOWN, market > 3) > D moderate_market_gap
+(market 4-10) > E strong_both. Tie-break: provenance bonus (primary
+category > additional/location name > verified service > explicit), then
+term id. A huge broad-market weakness is never hidden behind a weaker
+primary term.
+
+REASON_CODES
+------------
+market_not_found · strong_near_weak_market · market_declining ·
+moderate_market_gap · strong_both · insufficient_history ·
+insufficient_data (stable constants).
+
+EVIDENCE_PACKET
+---------------
+QUERY · QUERY_PROVENANCE · QUERY_PRIORITY · NEAR_POSITION ·
+MARKET_POSITION · POSITION_GAP · NEAR_TREND · MARKET_TREND ·
+PREVIOUS_MARKET_POSITION · OBSERVED_AT · OUR_RATING · OUR_REVIEW_COUNT ·
+TOP_RELEVANT_COMPETITORS (<=3; name, place_id, market position, near
+position, current recurrence, rating, review count).
+
+CONTROLLABLE_DIFFERENCE_RULES
+-----------------------------
+Only supported facts: review-count difference, rating difference (never
+described as meaningful below 0.5), market-position difference, profile
+completeness (website/phone/hours/description), posting-cadence staleness
+(>= 45 days), category completeness. No keyword stuffing, no "get N
+reviews", no ranking promises. When unsupported:
+NO_CLEAR_CONTROLLABLE_DIFFERENCE.
+
+COMPETITOR_SELECTION
+--------------------
+~3 businesses from the PRIORITY term's current market-reference snapshot
+(top non-target results, stable place id preferred) enriched with current
+tracked-term recurrence (present in the latest near OR market snapshot of
+each active term). Historical-only appearances never enter the brief; own
+business excluded at both origins.
+
+CAUSALITY_BOUNDARY
+------------------
+Greplio does not know Google's ranking algorithm. All wording is
+"observed difference" / "competitors consistently appearing in these
+results have..." / "one controllable gap Greplio can see is...". Zero
+causal ranking claims generated (tested).
+
+REAL_LOCATION_DECISIONS
+-----------------------
+LOCATIONS_WITH_SUFFICIENT_DATA: 1.
+
+LOCATION: RoofTop at Exchange Place (id 12)
+VISIBILITY_STATE: opportunity · DATA_FRESHNESS: current
+PRIORITY_QUERY: bars jersey city · PRIORITY_REASON_CODE:
+strong_near_weak_market
+NEAR_POSITION: 1 · MARKET_POSITION: 31 · POSITION_GAP: 30 ·
+MARKET_TREND: down (previous #29)
+RELEVANT_COMPETITORS: The Junto: Attic Bar (#1, recurrence 3, 4.4/242),
+Pint (#2, recurrence 2, 4.4/466), No 75 Cocktail Bar (#3, recurrence 2,
+4.7/44)
+CONTROLLABLE_DIFFERENCES: review-count differences (we lead), rating
+differences (No 75 4.7 vs 4.2 -> observable, others below 0.5 threshold),
+market-position differences, posting-cadence staleness (539 days)
+RECOMMENDATION_TYPE: content_relevance_opportunity
+CAN_GREPLIO_PREPARE_ACTION: YES (future action type:
+content_preparation) · NEEDS_HUMAN: NO
+
+LOCATION: Berăria Veche (10), Rooftop Bars NYC (9), La Umbreluțe (11),
+Dental Clinic Demo Postify (30)
+VISIBILITY_STATE: insufficient_data — NO fabricated decisions; Greplio
+needs more measurements before comparing origins.
+
+ROOFTOP_PRIORITY_AUDIT
+----------------------
+Recomputed from stored data (not hard-coded): 'bars jersey city' wins
+(strong_near_weak_market, near #1 vs market #31, gap +30, market trend
+DOWN #29 -> #31). Rooftop-specific searches remain strong at BOTH origins
+(rooftop bar #1/#1, rooftop lounge #1/#1). The manager preserves BOTH
+truths: specific rooftop discovery is strong; broader bar-category
+discovery is weaker. It says neither "RoofTop visibility is poor" nor
+"RoofTop dominates Jersey City".
+
+ROOFTOP_COMPETITOR_AUDIT
+------------------------
+For the priority query 'bars jersey city' at the market reference (current
+observations only): The Junto: Attic Bar (#1, 4.4/242, current recurrence
+3/4 terms) · Pint (#2, 4.4/466, recurrence 2) · No 75 Cocktail Bar (#3,
+4.7/44, recurrence 2). Selected because they currently appear ahead of the
+customer in this priority search with stable place ids; historical-only
+competitors are excluded.
+
+LOCAL_VISIBILITY_PAGE_BEFORE_AFTER
+----------------------------------
+BEFORE: page opened directly on the Step 4A.2 dual-origin evidence tables.
+AFTER: a compact "Local Visibility Manager" section sits ABOVE the same
+evidence (WHAT I FOUND / WHY IT MATTERS / COMPETITORS TO WATCH / WHAT I
+RECOMMEND / WHAT HAPPENS NEXT). The Step 4A.2 query table and competitor
+detail are fully preserved below; the page is not redesigned.
+
+DASHBOARD_BEFORE_AFTER
+----------------------
+BEFORE: no visibility signal in GreplioManagerBriefService. AFTER: at most
+ONE Local Visibility signal, surfaced only when meaningful and current and
+only when no stronger review/content/publication action already exists
+(lower urgency by design). Real tenant check: visibility_signal_present
+true ('bars jersey city') while next_opportunity correctly remains "Answer
+more reviews" for Berăria Veche — the visibility signal never crowds out
+stronger customer actions. Metrics added: visibility_signal_present,
+visibility_priority_query.
+
+ZERO_AI
+-------
+DEEPSEEK_CALLS: 0 · OPENAI_TEXT_CALLS: 0 · OPENAI_IMAGE_CALLS: 0 ·
+AI_ANALYSIS: NO. Step 4B.2 (bounded AI explanation consuming this decision
+contract) is NOT implemented.
+
+ZERO_PROVIDER_RENDER_CALLS
+--------------------------
+DATAFORSEO_CALLS_ON_RENDER: 0 · DB_WRITES_ON_RENDER: 0 ·
+PROVIDER_WRITES: 0 · GOOGLE_WRITES: 0 · BUNDLE_WRITES: 0.
+
+FILES
+-----
+- app/Services/Greplio/LocalVisibility/LocalVisibilityManagerDecisionService.php
+  (new deterministic manager decision layer)
+- app/Services/Greplio/LocalVisibility/LocalVisibilityEvidenceService.php
+  (origin-specific trendFor as single source of truth)
+- app/Services/Greplio/LocalVisibility/LocalVisibilitySummaryService.php
+  (manager briefing key on the page summary)
+- app/Services/Greplio/GreplioManagerBriefService.php (single visibility
+  signal + metrics, lower-urgency ordering)
+- app/Filament/Dashboard/Widgets/GreplioManagerWidget.php (local_visibility
+  link)
+- app/Filament/Dashboard/Pages/LocalVisibility.php (manager empty-state
+  contract)
+- resources/views/filament/dashboard/pages/local-visibility-manager.blade.php
+  (new compact manager section)
+- resources/views/filament/dashboard/pages/local-visibility.blade.php
+  (manager included above evidence)
+- routes/web.php (Step 4B.1 artifact route)
+- tests/Feature/LocalVisibilityManagerStep4B1Test.php (new, 24 tests)
+- docs/greplio-current-system.md (STEP 4B.1 section)
+- review.txt (this section)
+- storage/app/greplio/review/local-visibility-step4b1-latest.txt (artifact)
+
+MIGRATIONS
+----------
+MIGRATIONS_ADDED: NONE — the manager reads existing stored observations.
+
+TESTS
+-----
+Focused Step 4B.1: LocalVisibilityManagerStep4B1Test — 24 tests / 77
+assertions PASS (DataForSEO mocked; zero paid calls). Covers stored-data
+only, zero provider/AI calls, deterministic priority selection, market
+not-found priority, large gap, downward trend, strong-both not mislabeled,
+provenance + tie-breaks, priority-query competitor selection, current
+recurrence, historical-only exclusion, own-business exclusion, max 3
+competitors, factual review/rating differences, tiny rating delta not
+exaggerated, no causal claims, no keyword stuffing, no unsupported
+controllable difference, bounded recommendation types, no action executed,
+partial/failure/not-found/insufficient states, stale freshness, page
+manager above evidence, dashboard single meaningful signal, no duplication
+of stronger actions, tenant/access isolation, empty tenant, and zero writes.
+Full visibility suite (4A + 4A.1 + 4A.2 + 4B.1): 125 tests / 477 assertions
+PASS. Regression gates (Dashboard/managers, Content Manager 3A-3D.1,
+Google Posts, AI router, Suggestions, Profile Health, Review Manager,
+scheduled commands): 467 passed / 0 failed. Pint PASS · PHPStan clean for
+changed code.
+
+SECRET SCAN
+-----------
+PASS — no credentials, API keys, tokens, or full provider responses in
+staged diff, docs, review, artifact, or tests.
+
+EXACT DEV URLS
+--------------
+Local Visibility page:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/local-visibility
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/local-visibility-step4b1-latest.txt
+served:  https://dev.greplio.com/review/local-visibility-step4b1-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do NOT implement AI competitor reasoning yet. If the deterministic
+priority, competitor selection and controllable-difference logic are
+approved, proceed to STEP 4B.2 — BOUNDED AI VISIBILITY EXPLANATION +
+RECOMMENDATION.

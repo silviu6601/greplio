@@ -1441,6 +1441,113 @@ claims. Step 4B is NOT implemented.
 
 ---
 
+## STEP 4B.1 (implemented on this branch) — Competitor + Local Visibility Manager Decision Layer
+
+### MANAGER PURPOSE
+
+Answer one question: "What is the most important local visibility issue or
+opportunity Greplio sees right now?" — not a list of every ranking, not ten
+SEO tips, and not generic AI commentary. The manager is DETERMINISTIC and
+consumes only STORED Step 4A/4A.1/4A.2 observations plus existing Greplio
+facts. It never calls DataForSEO, DeepSeek, OpenAI, or a web search; pages
+rendering it make zero provider/AI calls and zero writes.
+
+### DETERMINISTIC PRIORITY SELECTION
+
+At most ONE priority tracked search per location. Severity class first
+(documented Greplio product heuristics, not Google-defined categories):
+
+1. `market_not_found` — target absent from the market-reference sample
+   (highest).
+2. `strong_near_weak_market` — near <= 3 AND market > 10.
+3. `market_declining` — market trend DOWN AND market > 3.
+4. `moderate_market_gap` — market 4–10.
+5. `strong_both` — near <= 3 AND market <= 10.
+
+Within the same severity class, provenance bonus applies (primary category >
+additional category/location name > verified service > explicit), then term
+id for a deterministic tie-break. A huge broad-market weakness is never
+hidden behind a weaker primary term.
+
+### PRIORITY TERM / REASON CODES / EVIDENCE PACKET
+
+The chosen term produces a bounded evidence packet: query, provenance,
+priority, near/market positions, gap, per-origin trends, previous market
+position, observed at, our rating/review count (canonical profile data), and
+top relevant competitors. Reason codes are stable constants
+(`market_not_found`, `strong_near_weak_market`, `market_declining`,
+`moderate_market_gap`, `strong_both`, `insufficient_history`,
+`insufficient_data`).
+
+### COMPETITOR SELECTION
+
+~3 competitors from the PRIORITY term's current market-reference snapshot
+(top non-target results, stable place id preferred), enriched with current
+tracked-term recurrence (business appears in latest near OR market snapshot
+of each active term). Historical-only appearances never enter the brief.
+Own business excluded at both origins.
+
+### CONTROLLABLE DIFFERENCES
+
+Only facts the data supports: review-count difference, rating difference
+(never called meaningful below 0.5), market-position difference, profile
+completeness (missing website/phone/hours/description), posting-cadence
+staleness, and category completeness. When nothing is supportable the
+manager says `NO_CLEAR_CONTROLLABLE_DIFFERENCE` instead of inventing SEO
+advice. No keyword-stuffing recommendations. No "get N reviews" or
+"reviews will move you to #1" promises.
+
+### RECOMMENDATION TYPES
+
+Bounded set: `monitor`, `review_growth_opportunity`,
+`profile_completeness_opportunity`, `content_relevance_opportunity`,
+`category_review_required`, `no_clear_action`. The decision layer never
+executes the action; it only reports `can_greplio_prepare_action`
+(YES/NO) + `future_action_type`. Google category changes require human
+review and are never automatic.
+
+### CAUSALITY BOUNDARY
+
+Greplio does not know Google's ranking algorithm. Wording is limited to
+"observed difference", "competitors consistently appearing in these results
+have...", "one controllable gap Greplio can see is..." — never "this is why
+they outrank you".
+
+### FRESHNESS
+
+Deterministic freshness from the configured weekly cadence (default 7 days):
+`current` / `stale` / `insufficient`. Stale measurements never produce
+"current" claims and never surface a Dashboard signal.
+
+### LOCAL VISIBILITY PAGE MANAGER
+
+Compact manager layer above the existing Step 4A.2 evidence: WHAT I FOUND
+(2–3 findings) · WHY IT MATTERS · COMPETITORS TO WATCH · WHAT I RECOMMEND ·
+WHAT HAPPENS NEXT. The full query table and competitor detail remain below.
+
+### DASHBOARD SINGLE SIGNAL
+
+`GreplioManagerBriefService` surfaces AT MOST ONE Local Visibility signal
+(next-opportunity), only when the priority reason is meaningful and current,
+and only when no stronger review/content/publication action already exists
+(visibility is a growth opportunity with lower urgency). Metrics expose
+`visibility_signal_present` + `visibility_priority_query`.
+
+### NO AI
+
+DEEPSEEK_CALLS: 0 · OPENAI_TEXT_CALLS: 0 · OPENAI_IMAGE_CALLS: 0 ·
+AI_ANALYSIS: NO. Provider writes, Google writes, and Bundle writes remain 0.
+
+### FUTURE 4B.2 CONTRACT
+
+Step 4B.2 will hand this bounded decision contract to GreplioAiRouter for a
+normalized explanation with deterministic claim validation. The AI will NOT
+choose raw competitors, invent measurements, change the priority term,
+claim ranking causation, or invent services/recommendations — the
+deterministic manager owns those boundaries.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager
