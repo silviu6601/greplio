@@ -30,8 +30,11 @@ class ReviewRequestCampaignLeadImportController extends Controller
                 'mimetypes:text/csv,text/plain,application/csv,application/vnd.ms-excel',
             ],
             'csv_content' => ['nullable', 'string'],
+            'attestation' => ['required', 'accepted'],
         ], [
             'csv_file.required_without' => __('Upload a CSV file or paste CSV content.'),
+            'attestation.required' => __('Confirm that you have permission to contact these customers before importing.'),
+            'attestation.accepted' => __('Confirm that you have permission to contact these customers before importing.'),
         ]);
 
         $csvContent = $this->csvContent($request);

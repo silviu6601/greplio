@@ -14,6 +14,13 @@ use Illuminate\Support\Facades\Http;
 
 class ReviewRequestBulkSendingTest extends FeatureTest
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('services.greplio.review_request_sending.enabled', true);
+    }
+
     public function test_bulk_sms_send_continues_when_one_lead_fails(): void
     {
         Http::fakeSequence()

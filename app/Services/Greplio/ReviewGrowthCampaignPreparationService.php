@@ -64,7 +64,28 @@ class ReviewGrowthCampaignPreparationService
             ];
         }
 
+        $recentRejected = ReviewRequestCampaign::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('metadata->created_by', self::PREPARED_BY)
+            ->where('status', ReviewRequestCampaignStatus::CANCELLED)
+            ->where('created_at', '>=', now()->subDays((int) config('services.greplio.review_request_sending.recipient_cooldown_days', 90)))
+            ->latest('id')
+            ->first();
+
+        if ($recentRejected !== null) {
+            return [
+                'status' => self::STATUS_BLOCKED,
+                'reason' => 'recent_cancelled_campaign',
+                'campaign_id' => (int) $recentRejected->id,
+                'location_id' => (int) $location->id,
+            ];
+        }
+
         if ($dryRun) {
+            $audience = app(ReviewRequestAudienceService::class);
+            $counts = $audience->countsForLocation($location);
+
             return [
                 'status' => self::STATUS_PREPARED,
                 'dry_run' => true,
@@ -72,6 +93,7 @@ class ReviewGrowthCampaignPreparationService
                 'channel' => (string) config('services.greplio.review_growth.default_channel', 'email'),
                 'copy_source' => (bool) config('services.greplio.review_growth.ai_copy_enabled', false) ? 'ai' : 'deterministic',
                 'expected_campaign_id' => null,
+                'audience' => $counts,
             ];
         }
 
@@ -108,6 +130,8 @@ class ReviewGrowthCampaignPreparationService
                 ],
             ]);
 
+            app(ReviewRequestCampaignService::class)->syncAudienceFromRecipients($campaign->refresh());
+
             Log::info('greplio.review_growth.campaign_prepared', [
                 'tenant_id' => $tenant->id,
                 'location_id' => $location->id,
@@ -124,6 +148,7 @@ class ReviewGrowthCampaignPreparationService
                 'copy_source' => $copy['source'],
                 'ai_usage' => $copy['usage'] ?? null,
                 'sent' => false,
+                'audience' => app(ReviewRequestAudienceService::class)->countsForLocation($location),
             ];
         } catch (Throwable $exception) {
             Log::warning('greplio.review_growth.campaign_prepare_failed', [

@@ -78,6 +78,10 @@ class ReviewRequestSendingReadinessService
         $selectedEligibleLeadsCount = 0;
         $setting = $tenant->reviewRequestSendingSetting;
 
+        if (! (bool) config('services.greplio.review_request_sending.enabled', false)) {
+            $errors[] = 'Review request sending is currently disabled for this workspace.';
+        }
+
         if ($setting === null) {
             $errors[] = 'Review request sending settings have not been configured.';
         }
@@ -153,6 +157,43 @@ class ReviewRequestSendingReadinessService
                 true,
                 $campaign->scheduledAtInTimezone()?->toDayDateTimeString() ?? 'Not scheduled',
             );
+        }
+
+        return $this->result($errors, $warnings, $info, $selectedEligibleLeadsCount, $checklist);
+    }
+
+    /**
+     * Approval readiness: message, review link, compliance, and an eligible
+     * audience. Intentionally excludes the send gate and sender credentials,
+     * because approving a campaign must remain possible while the rollout
+     * gate is still off.
+     *
+     * @return array{is_ready: bool, selected_eligible_leads_count: int, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>, checklist: array<string, array{label: string, status: string, message: string}>}
+     */
+    public function checkForApproval(Tenant $tenant, ReviewRequestCampaign $campaign): array
+    {
+        $errors = [];
+        $warnings = [];
+        $info = [];
+        $checklist = [];
+        $selectedEligibleLeadsCount = 0;
+
+        $campaign = $campaign->fresh(['tenant.reviewRequestSendingSetting']) ?? $campaign;
+
+        $reviewLinkReady = filled($campaign->review_url);
+        if (! $reviewLinkReady) {
+            $errors[] = 'This location does not have a review link yet.';
+        }
+
+        $messageResult = app(ReviewRequestComplianceValidator::class)
+            ->validateTemplate((string) $campaign->message_body, $campaign->subject, null, $campaign->channel);
+        if (! $messageResult['valid']) {
+            $errors[] = $messageResult['errors'][0] ?? 'Unsafe wording found.';
+        }
+
+        $selectedEligibleLeadsCount = $this->eligibleSelectedLeadCount($campaign);
+        if ($selectedEligibleLeadsCount === 0) {
+            $errors[] = 'No selected eligible leads';
         }
 
         return $this->result($errors, $warnings, $info, $selectedEligibleLeadsCount, $checklist);

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class ReviewRequestRecipient extends Model
@@ -125,5 +126,39 @@ class ReviewRequestRecipient extends Model
     public function campaignRecipients(): HasMany
     {
         return $this->hasMany(ReviewRequestCampaignRecipient::class, 'recipient_id');
+    }
+
+    public function lastReviewRequestAt(): ?Carbon
+    {
+        if ($this->relationLoaded('campaignRecipients')) {
+            $latest = $this->campaignRecipients
+                ->filter(fn (ReviewRequestCampaignRecipient $row): bool => $row->sent_at !== null)
+                ->sortByDesc('sent_at')
+                ->first();
+
+            if ($latest !== null) {
+                return $latest->sent_at;
+            }
+        }
+
+        return $this->last_sent_at;
+    }
+
+    public function isSuppressed(?string $channel = null): bool
+    {
+        if ($this->opted_out_at !== null) {
+            return true;
+        }
+
+        return match ($channel) {
+            'email' => $this->email_opted_out_at !== null,
+            'sms' => $this->sms_opted_out_at !== null,
+            default => false,
+        };
+    }
+
+    public function suppressionReason(): ?string
+    {
+        return $this->opt_out_reason;
     }
 }

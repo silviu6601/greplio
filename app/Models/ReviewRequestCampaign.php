@@ -37,6 +37,11 @@ class ReviewRequestCampaign extends Model
         'scheduled_at',
         'scheduled_timezone',
         'created_by_user_id',
+        'approved_by_user_id',
+        'approved_at',
+        'audience_frozen_at',
+        'campaign_started_at',
+        'campaign_completed_at',
         'sent_by_user_id',
         'metadata',
     ];
@@ -61,6 +66,10 @@ class ReviewRequestCampaign extends Model
             'failed_count' => 'integer',
             'last_sent_at' => 'datetime',
             'scheduled_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'audience_frozen_at' => 'datetime',
+            'campaign_started_at' => 'datetime',
+            'campaign_completed_at' => 'datetime',
             'metadata' => 'array',
         ];
     }
@@ -103,6 +112,11 @@ class ReviewRequestCampaign extends Model
         return $this->belongsTo(User::class, 'created_by_user_id');
     }
 
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_user_id');
+    }
+
     public function sentBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sent_by_user_id');
@@ -111,6 +125,23 @@ class ReviewRequestCampaign extends Model
     public function campaignRecipients(): HasMany
     {
         return $this->hasMany(ReviewRequestCampaignRecipient::class, 'campaign_id');
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->approved_at !== null;
+    }
+
+    public function awaitingApproval(): bool
+    {
+        return in_array($this->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY], true)
+            && $this->approved_at === null;
+    }
+
+    public function greplioHandling(): bool
+    {
+        return in_array($this->status, [ReviewRequestCampaignStatus::SCHEDULED, ReviewRequestCampaignStatus::SENDING], true)
+            && $this->approved_at !== null;
     }
 
     public static function normalizeTimezone(?string $timezone): string

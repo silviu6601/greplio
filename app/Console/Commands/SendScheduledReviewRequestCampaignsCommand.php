@@ -8,6 +8,7 @@ use App\Services\Greplio\ReviewRequestCampaignService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Throwable;
 
 #[Signature('greplio:send-scheduled-review-request-campaigns')]
@@ -21,6 +22,16 @@ class SendScheduledReviewRequestCampaignsCommand extends Command
     {
         $processed = 0;
         $failed = 0;
+        $deferred = 0;
+
+        if (! (bool) config('services.greplio.review_request_sending.enabled', false)) {
+            $this->components->info('Review request sending is disabled. No scheduled campaigns were processed.');
+
+            return self::SUCCESS;
+        }
+
+        $quietStart = (string) config('services.greplio.review_request_sending.quiet_hours_start', '09:00');
+        $quietEnd = (string) config('services.greplio.review_request_sending.quiet_hours_end', '19:00');
 
         ReviewRequestCampaign::query()
             ->where('status', ReviewRequestCampaignStatus::SCHEDULED)
@@ -28,9 +39,20 @@ class SendScheduledReviewRequestCampaignsCommand extends Command
             ->where('scheduled_at', '<=', now('UTC'))
             ->orderBy('scheduled_at')
             ->with('tenant')
-            ->chunkById(50, function ($campaigns) use ($campaignService, &$processed, &$failed): void {
+            ->chunkById(50, function ($campaigns) use ($campaignService, &$processed, &$failed, &$deferred, $quietStart, $quietEnd): void {
                 foreach ($campaigns as $campaign) {
                     try {
+                        $localScheduledAt = $campaign->scheduledAtInTimezone();
+
+                        if ($localScheduledAt !== null && ! $this->insideQuietWindow($localScheduledAt, $quietStart, $quietEnd)) {
+                            $campaign->update([
+                                'scheduled_at' => $this->nextAllowedTime($localScheduledAt, $quietStart, $quietEnd, (string) ($campaign->scheduled_timezone ?: config('app.timezone'))),
+                            ]);
+                            $deferred++;
+
+                            continue;
+                        }
+
                         $campaignService->sendCampaign($campaign);
                         $processed++;
                     } catch (Throwable $throwable) {
@@ -46,8 +68,28 @@ class SendScheduledReviewRequestCampaignsCommand extends Command
                 }
             });
 
-        $this->components->info("Scheduled review request campaigns processed: {$processed}; failed: {$failed}.");
+        $this->components->info("Scheduled review request campaigns processed: {$processed}; failed: {$failed}; deferred to next allowed time: {$deferred}.");
 
         return self::SUCCESS;
+    }
+
+    private function insideQuietWindow(Carbon $localTime, string $start, string $end): bool
+    {
+        $startTime = Carbon::parse($localTime->toDateString().' '.$start, $localTime->timezoneName);
+        $endTime = Carbon::parse($localTime->toDateString().' '.$end, $localTime->timezoneName);
+
+        return $localTime->gte($startTime) && $localTime->lt($endTime);
+    }
+
+    private function nextAllowedTime(Carbon $localTime, string $start, string $end, string $timezone): Carbon
+    {
+        $startTime = Carbon::parse($localTime->toDateString().' '.$start, $timezone);
+        $endTime = Carbon::parse($localTime->toDateString().' '.$end, $timezone);
+
+        $candidate = $localTime->lt($startTime)
+            ? $startTime
+            : $endTime->copy()->addDay()->setTimeFromTimeString($start);
+
+        return $candidate->utc();
     }
 }

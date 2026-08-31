@@ -17,8 +17,13 @@ class ReviewRequestTemplateRenderer
     /**
      * @return array{subject: ?string, body: string}
      */
-    public function render(ReviewRequestCampaign $campaign, ReviewRequestRecipient $recipient, ?ReviewRequestSendingSetting $setting = null, ?string $optOutLink = null): array
-    {
+    public function render(
+        ReviewRequestCampaign $campaign,
+        ReviewRequestRecipient $recipient,
+        ?ReviewRequestSendingSetting $setting = null,
+        ?string $optOutLink = null,
+        ?string $reviewLink = null,
+    ): array {
         $campaign->loadMissing('location.tenant');
         $locationName = filled($campaign->location?->name)
             ? (string) $campaign->location->name
@@ -32,8 +37,8 @@ class ReviewRequestTemplateRenderer
             '{{LastName}}' => (string) ($recipient->last_name ?? ''),
             '{{Location Name}}' => $locationName,
             '{{LocationName}}' => $locationName,
-            '{{Review Link}}' => (string) $campaign->review_url,
-            '{{ReviewLink}}' => (string) $campaign->review_url,
+            '{{Review Link}}' => (string) ($reviewLink ?? $campaign->review_url),
+            '{{ReviewLink}}' => (string) ($reviewLink ?? $campaign->review_url),
             '{{Company Name}}' => $companyName,
             '{{CompanyName}}' => $companyName,
             '{{Opt Out Link}}' => $optOutUrl,
@@ -56,14 +61,24 @@ class ReviewRequestTemplateRenderer
         return preg_match('/{{\s*(Review\s*Link|ReviewLink|Location\s*Name|LocationName|Company\s*Name|CompanyName|Opt\s*Out\s*Link|OptOutLink)\s*}}/i', $body) === 1;
     }
 
-    public function snapshotCampaignRecipient(ReviewRequestCampaignRecipient $campaignRecipient, ?ReviewRequestSendingSetting $setting = null): ReviewRequestCampaignRecipient
-    {
+    public function snapshotCampaignRecipient(
+        ReviewRequestCampaignRecipient $campaignRecipient,
+        ?ReviewRequestSendingSetting $setting = null,
+        ?string $trackedUrl = null,
+    ): ReviewRequestCampaignRecipient {
         $campaignRecipient->loadMissing('campaign.location.tenant', 'recipient');
+
+        $reviewLink = $trackedUrl;
+        if ($reviewLink === null && filled($campaignRecipient->campaign?->review_url)) {
+            $reviewLink = app(ReviewRequestTrackedLinkService::class)->trackedUrl($campaignRecipient);
+        }
+
         $rendered = $this->render(
             $campaignRecipient->campaign,
             $campaignRecipient->recipient,
             $setting,
             route('review-requests.opt-out', ['token' => $campaignRecipient->recipient->unsubscribe_token]),
+            $reviewLink,
         );
 
         $campaignRecipient->fill([

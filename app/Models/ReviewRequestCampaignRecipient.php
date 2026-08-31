@@ -7,6 +7,7 @@ use Database\Factories\ReviewRequestCampaignRecipientFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 class ReviewRequestCampaignRecipient extends Model
 {
@@ -32,6 +33,12 @@ class ReviewRequestCampaignRecipient extends Model
         'personalized_subject',
         'personalized_body',
         'sent_at',
+        'tracking_token',
+        'clicked_at',
+        'click_count',
+        'provider_message_id',
+        'delivery_state',
+        'provider_state_at',
         'metadata',
     ];
 
@@ -43,6 +50,9 @@ class ReviewRequestCampaignRecipient extends Model
     {
         return [
             'sent_at' => 'datetime',
+            'clicked_at' => 'datetime',
+            'click_count' => 'integer',
+            'provider_state_at' => 'datetime',
             'is_selected' => 'boolean',
             'excluded_at' => 'datetime',
             'unsubscribed_at' => 'datetime',
@@ -84,5 +94,15 @@ class ReviewRequestCampaignRecipient extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);
+    }
+
+    public function hasTrackedClick(): bool
+    {
+        return $this->clicked_at !== null;
+    }
+
+    public function lastReviewRequestAt(): ?Carbon
+    {
+        return $this->sent_at;
     }
 }

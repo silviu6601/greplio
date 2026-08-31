@@ -270,6 +270,14 @@ class ReviewRequestCampaignResource extends Resource
                         ReviewRequestCampaignStatus::FAILED, ReviewRequestCampaignStatus::CANCELLED => 'danger',
                         default => 'gray',
                     }),
+                TextColumn::make('approval_state')
+                    ->label(__('Approval'))
+                    ->state(fn (ReviewRequestCampaign $record): string => $record->approved_at !== null
+                        ? __('Approved :at', ['at' => $record->approved_at->format(config('app.date_format', 'Y-m-d'))])
+                        : __('Awaiting approval'))
+                    ->badge()
+                    ->color(fn (ReviewRequestCampaign $record): string => $record->approved_at !== null ? 'success' : 'warning')
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('approved_at', $direction)),
                 TextColumn::make('eligible_recipients_count')->label(__('Selected leads'))->tooltip(__('Customers selected for this request.'))->sortable(),
                 TextColumn::make('sent_count')->label(__('Sent'))->tooltip(__('How many requests have been sent.'))->sortable(),
                 TextColumn::make('scheduled_at')
@@ -493,6 +501,30 @@ class ReviewRequestCampaignResource extends Resource
         $record = $record->fresh(['tenant']) ?? $record;
 
         return app(ReviewRequestSendingReadinessService::class)->check($record->tenant, $record);
+    }
+
+    /**
+     * Approval readiness excludes the rollout send gate so users can
+     * preview, approve, and schedule while actual dispatch stays blocked.
+     *
+     * @return array{is_ready: bool, selected_eligible_leads_count: int, errors: array<int, string>, warnings: array<int, string>, info: array<int, string>, checklist: array<string, array{label: string, status: string, message: string}>}
+     */
+    public static function approvalReadiness(?ReviewRequestCampaign $record): array
+    {
+        if ($record === null) {
+            return [
+                'is_ready' => false,
+                'selected_eligible_leads_count' => 0,
+                'errors' => [__('Save campaign first')],
+                'warnings' => [],
+                'info' => [],
+                'checklist' => [],
+            ];
+        }
+
+        $record = $record->fresh(['tenant']) ?? $record;
+
+        return app(ReviewRequestSendingReadinessService::class)->checkForApproval($record->tenant, $record);
     }
 
     private static function readinessMessage(?ReviewRequestCampaign $record, string $key): string

@@ -44,6 +44,22 @@ class EditReviewRequestCampaign extends EditRecord
                     ->action(fn (): mixed => $this->save())
             ),
             GreplioActionStyle::secondary(
+                Action::make('approve')
+                    ->label(__('Approve'))
+                    ->icon('heroicon-o-check-badge')
+                    ->requiresConfirmation()
+                    ->visible(fn (): bool => in_array($this->record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::FAILED], true) && $this->record->approved_at === null)
+                    ->action(function (): void {
+                        app(ReviewRequestCampaignService::class)->approve($this->record, auth()->user());
+
+                        Notification::make()
+                            ->title(__('Campaign approved'))
+                            ->body(__('The audience is frozen and the campaign is ready. Sending still requires the send gate. Nothing was sent.'))
+                            ->success()
+                            ->send();
+                    })
+            ),
+            GreplioActionStyle::secondary(
                 Action::make('preview')
                     ->label(__('Preview'))
                     ->icon('heroicon-o-eye')
@@ -74,10 +90,10 @@ class EditReviewRequestCampaign extends EditRecord
                 Action::make('schedule')
                     ->label(__('Schedule'))
                     ->icon('heroicon-o-calendar-days')
-                    ->disabled(fn (): bool => ! ReviewRequestCampaignResource::readiness($this->record)['is_ready'])
-                    ->tooltip(fn (): ?string => ReviewRequestCampaignResource::readiness($this->record)['is_ready']
+                    ->disabled(fn (): bool => ! ReviewRequestCampaignResource::approvalReadiness($this->record)['is_ready'])
+                    ->tooltip(fn (): ?string => ReviewRequestCampaignResource::approvalReadiness($this->record)['is_ready']
                         ? null
-                        : (ReviewRequestCampaignResource::readiness($this->record)['errors'][0] ?? __('Sending is not ready yet')))
+                        : (ReviewRequestCampaignResource::approvalReadiness($this->record)['errors'][0] ?? __('Sending is not ready yet')))
                     ->visible(fn (): bool => in_array($this->record->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::FAILED], true))
                     ->schema([
                         DateTimePicker::make('scheduled_at')
@@ -110,10 +126,15 @@ class EditReviewRequestCampaign extends EditRecord
                             ]);
                         }
 
-                        $this->record->update([
+                        app(ReviewRequestCampaignService::class)->syncAudienceFromRecipients($this->record);
+
+                        $this->record->refresh()->update([
                             'scheduled_at' => $scheduledAtUtc,
                             'scheduled_timezone' => $data['scheduled_timezone'],
                             'status' => ReviewRequestCampaignStatus::SCHEDULED,
+                            'approved_by_user_id' => $this->record->approved_by_user_id ?? auth()->id(),
+                            'approved_at' => $this->record->approved_at ?? now(),
+                            'audience_frozen_at' => $this->record->audience_frozen_at ?? now(),
                         ]);
 
                         Notification::make()

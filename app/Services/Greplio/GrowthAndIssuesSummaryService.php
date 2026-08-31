@@ -2,14 +2,18 @@
 
 namespace App\Services\Greplio;
 
+use App\Constants\LocationStatus;
+use App\Constants\ReviewRequestRecipientStatus;
 use App\Models\BusinessIssue;
 use App\Models\Location;
 use App\Models\ReputationTask;
 use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Step 6A — "Growth & Issues" page summary (read-only).
@@ -25,6 +29,8 @@ class GrowthAndIssuesSummaryService
         private readonly ReviewGrowthManagerDecisionService $reviewGrowth,
         private readonly BusinessIssueManagerService $issueManager,
         private readonly GreplioProofOfValueService $proof,
+        private readonly ReviewRequestAudienceService $audience,
+        private readonly ReviewRequestCampaignOutcomeService $outcome,
     ) {}
 
     /**
@@ -57,6 +63,7 @@ class GrowthAndIssuesSummaryService
             ->whereIn('location_id', $locationIds)
             ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
             ->orderByDesc('id')
+            ->with('location.reviewRequestCampaignRecipients')
             ->get();
         $actions = ReputationTask::query()
             ->where('tenant_id', $tenant->id)
@@ -64,6 +71,50 @@ class GrowthAndIssuesSummaryService
             ->where('source', 'business_issue')
             ->orderByDesc('id')
             ->get();
+        $audienceRows = Location::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('id', $locationIds)
+            ->where('status', LocationStatus::ACTIVE)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Location $location): array => [
+                'location_id' => (int) $location->id,
+                'location_name' => (string) $location->name,
+                'counts' => $this->audience->countsForLocation($location),
+            ])
+            ->values();
+        $campaignDetail = $campaigns->map(function (ReviewRequestCampaign $campaign): array {
+            $recipients = $campaign->location?->reviewRequestCampaignRecipients
+                ?->filter(fn (ReviewRequestCampaignRecipient $row): bool => (int) $row->campaign_id === (int) $campaign->id)
+                ?? collect();
+
+            return [
+                'id' => (int) $campaign->id,
+                'location_id' => (int) $campaign->location_id,
+                'location_name' => $campaign->location?->name,
+                'status' => (string) $campaign->status,
+                'channel' => (string) $campaign->channel,
+                'message_body' => (string) $campaign->message_body,
+                'review_url' => (string) $campaign->review_url,
+                'approved_at' => $this->dateTimeOrNull($campaign->approved_at),
+                'awaiting_approval' => $campaign->awaitingApproval(),
+                'sent_count' => (int) $campaign->sent_count,
+                'eligible_recipients_count' => (int) $campaign->eligible_recipients_count,
+                'total_recipients' => (int) $campaign->total_recipients,
+                'failed_count' => (int) $campaign->failed_count,
+                'skipped_count' => (int) $campaign->skipped_count,
+                'delivery_state' => $recipients
+                    ->filter(fn (ReviewRequestCampaignRecipient $row): bool => $row->status === ReviewRequestRecipientStatus::SENT && filled($row->delivery_state))
+                    ->pluck('delivery_state')
+                    ->unique()
+                    ->values()
+                    ->all(),
+                'clicks' => (int) $recipients->sum('click_count'),
+                'clicked_recipients' => $recipients->filter(fn (ReviewRequestCampaignRecipient $row): bool => $row->clicked_at !== null)->count(),
+                'outcome' => $this->outcome->outcomeFor($campaign),
+                'prepared_at' => $this->dateTimeOrNull($campaign->created_at),
+            ];
+        })->values();
 
         return [
             'measured' => $growth->isNotEmpty(),
@@ -82,6 +133,9 @@ class GrowthAndIssuesSummaryService
                 'sent_count' => (int) $campaign->sent_count,
                 'prepared_at' => $this->dateTimeOrNull($campaign->created_at),
             ])->all(),
+            'campaign_detail' => $campaignDetail->all(),
+            'audience' => $audienceRows->all(),
+            'audience_totals' => $this->audienceTotals($audienceRows),
             'actions' => $actions->map(fn (ReputationTask $task): array => [
                 'id' => (int) $task->id,
                 'location_id' => (int) $task->location_id,
@@ -93,6 +147,31 @@ class GrowthAndIssuesSummaryService
             'proof' => $this->proof->summaryFor($tenant),
             'empty' => $growth->isEmpty() && $issues->isEmpty(),
         ];
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return array<string, int>
+     */
+    private function audienceTotals(Collection $rows): array
+    {
+        $totals = [
+            'total' => 0,
+            'eligible_email' => 0,
+            'eligible_sms' => 0,
+            'eligible_any' => 0,
+            'suppressed' => 0,
+            'cooldown_excluded' => 0,
+            'invalid_contact' => 0,
+        ];
+
+        foreach ($rows as $row) {
+            foreach ($totals as $key => $value) {
+                $totals[$key] += (int) ($row['counts'][$key] ?? 0);
+            }
+        }
+
+        return $totals;
     }
 
     /**

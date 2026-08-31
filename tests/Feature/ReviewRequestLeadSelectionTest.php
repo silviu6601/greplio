@@ -21,6 +21,13 @@ use Livewire\Livewire;
 
 class ReviewRequestLeadSelectionTest extends FeatureTest
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('services.greplio.review_request_sending.enabled', true);
+    }
+
     public function test_deselected_leads_are_not_sent(): void
     {
         Mail::fake();

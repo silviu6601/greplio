@@ -52,21 +52,44 @@ class GreplioWeeklyExecutiveReportBuilder
             ->values()
             ->all();
 
-        $summary = $hq['executive_summary'].($winner !== null ? ' Priority: '.$winner['title'].' ('.$winner['target_location_name'].').' : '');
+        $growth = $hq['review_growth'] ?? [];
+        $growthLine = sprintf(
+            ' Review growth: %d campaign(s) awaiting approval, %d eligible recipient(s), %d request(s) sent in the last 30 days, %d link click(s).',
+            (int) ($growth['campaigns_awaiting_approval'] ?? 0),
+            (int) ($growth['eligible_review_request_recipients'] ?? 0),
+            (int) ($growth['requests_sent_30d'] ?? 0),
+            (int) ($growth['link_clicks_30d'] ?? 0),
+        );
 
-        $report = WeeklyReport::create([
-            'tenant_id' => $tenant->id,
-            'period_type' => 'week',
+        $summary = $hq['executive_summary'].($winner !== null ? ' Priority: '.$winner['title'].' ('.$winner['target_location_name'].').' : '').$growthLine;
+
+        $report = WeeklyReport::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('period_type', 'week')
+            ->where('location_scope', 'all')
+            ->where('location_scope_key', 'all')
+            ->whereDate('period_start', now()->subDays(7)->toDateString())
+            ->first();
+
+        $attributes = [
             'period_start' => now()->subDays(7)->startOfDay(),
             'period_end' => now()->endOfDay(),
-            'location_scope' => 'all',
             'location_ids' => collect($hq['locations'])->pluck('location_id')->values()->all(),
-            'location_scope_key' => 'all',
             'summary_text' => $summary,
             'metrics' => $metrics,
             'recommended_actions' => $recommendedActions,
             'generated_at' => now(),
-        ]);
+        ];
+
+        $report = $report === null
+            ? WeeklyReport::query()->create([
+                'tenant_id' => $tenant->id,
+                'period_type' => 'week',
+                'location_scope' => 'all',
+                'location_scope_key' => 'all',
+                ...$attributes,
+            ])
+            : tap($report)->update($attributes);
 
         $previewUrl = WeeklyReportResource::getUrl('view', ['record' => $report], true, 'dashboard', tenant: $tenant);
 

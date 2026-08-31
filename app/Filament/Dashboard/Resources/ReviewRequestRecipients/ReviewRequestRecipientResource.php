@@ -10,12 +10,15 @@ use App\Filament\Dashboard\Resources\ReviewRequestRecipients\Pages\EditReviewReq
 use App\Filament\Dashboard\Resources\ReviewRequestRecipients\Pages\ListReviewRequestRecipients;
 use App\Filament\Dashboard\Support\LocationScopedDashboardResource;
 use App\Models\ReviewRequestRecipient;
+use App\Services\Greplio\ReviewRequestOptOutService;
 use App\Services\TenantPermissionService;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -64,12 +67,35 @@ class ReviewRequestRecipientResource extends Resource
                 TextColumn::make('first_name')->searchable(),
                 TextColumn::make('last_name')->searchable(),
                 TextColumn::make('email')->searchable(),
-                TextColumn::make('phone')->searchable(),
+                TextColumn::make('phone')
+                    ->label(__('Phone'))
+                    ->state(fn (ReviewRequestRecipient $record): ?string => $record->phone_normalized
+                        ? '•••• ••'.substr(preg_replace('/\D+/', '', (string) $record->phone_normalized) ?: '', -2)
+                        : $record->phone)
+                    ->placeholder(__('—')),
                 IconColumn::make('email_consent')->boolean(),
                 IconColumn::make('sms_consent')->boolean(),
                 TextColumn::make('opted_out_at')->dateTime(config('app.datetime_format')),
                 TextColumn::make('last_sent_at')->dateTime(config('app.datetime_format')),
-            ])->defaultSort('updated_at', 'desc');
+            ])
+            ->recordActions([
+                Action::make('suppress')
+                    ->label(__('Suppress'))
+                    ->icon('heroicon-o-no-symbol')
+                    ->requiresConfirmation()
+                    ->visible(fn (ReviewRequestRecipient $record): bool => $record->opted_out_at === null)
+                    ->action(function (ReviewRequestRecipient $record): void {
+                        app(ReviewRequestOptOutService::class)->markEmailOptedOut($record->refresh(), 'manual_suppression');
+                        app(ReviewRequestOptOutService::class)->markSmsOptedOut($record->refresh(), 'manual_suppression');
+
+                        Notification::make()
+                            ->title(__('Recipient suppressed'))
+                            ->body(__('This contact will not receive future review request campaigns. Suppression is only removed manually.'))
+                            ->success()
+                            ->send();
+                    }),
+            ])
+            ->defaultSort('updated_at', 'desc');
     }
 
     public static function getEloquentQuery(): Builder

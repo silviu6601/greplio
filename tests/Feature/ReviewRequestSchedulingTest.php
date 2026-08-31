@@ -19,6 +19,15 @@ use Livewire\Livewire;
 
 class ReviewRequestSchedulingTest extends FeatureTest
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('services.greplio.review_request_sending.enabled', true);
+        config()->set('services.greplio.review_request_sending.quiet_hours_start', '00:00');
+        config()->set('services.greplio.review_request_sending.quiet_hours_end', '23:59');
+    }
+
     public function test_schedule_action_accepts_valid_timezone_and_rejects_invalid_timezone(): void
     {
         $tenant = $this->createTenant();

@@ -31,6 +31,8 @@ class ReviewRequestCampaignService
         private ReviewRequestSendingReadinessService $readinessService,
         private ReviewRequestEmailSender $emailSender,
         private ReviewRequestSmsSender $smsSender,
+        private ReviewRequestAudienceService $audienceService,
+        private ReviewRequestTrackedLinkService $trackedLinkService,
     ) {}
 
     /**
@@ -177,7 +179,15 @@ class ReviewRequestCampaignService
     {
         $campaign->loadMissing('tenant', 'location');
 
-        $summary = app(ReviewRequestRecipientImportService::class)->import($campaign->tenant, $campaign->location, $csvContent);
+        $attestation = $this->importAttestation(auth()->user());
+
+        $summary = app(ReviewRequestRecipientImportService::class)->import(
+            $campaign->tenant,
+            $campaign->location,
+            $csvContent,
+            source: ReviewRequestRecipientSource::CSV,
+            attestation: $attestation,
+        );
 
         ReviewRequestRecipient::query()
             ->where('tenant_id', $campaign->tenant_id)
@@ -189,6 +199,99 @@ class ReviewRequestCampaignService
         $this->refreshCounts($campaign->refresh());
 
         return $summary;
+    }
+
+    /**
+     * Build the audience for a prepared campaign from the canonical
+     * recipient pool. Eligible recipients are selected; ineligible ones are
+     * attached with an exclusion reason so previews are truthful. The
+     * audience is frozen once the campaign is approved.
+     */
+    public function syncAudienceFromRecipients(ReviewRequestCampaign $campaign): ReviewRequestCampaign
+    {
+        $campaign->loadMissing('tenant', 'location');
+
+        if ($campaign->audience_frozen_at !== null) {
+            return $campaign;
+        }
+
+        if (! in_array($campaign->status, [
+            ReviewRequestCampaignStatus::DRAFT,
+            ReviewRequestCampaignStatus::READY,
+            ReviewRequestCampaignStatus::FAILED,
+        ], true)) {
+            return $campaign;
+        }
+
+        $recipients = ReviewRequestRecipient::query()
+            ->where('tenant_id', $campaign->tenant_id)
+            ->where('location_id', $campaign->location_id)
+            ->get();
+
+        foreach ($recipients as $recipient) {
+            $eligibility = $this->audienceService->eligibilityFor($recipient, $campaign->location, (string) $campaign->channel);
+
+            $campaignRecipient = ReviewRequestCampaignRecipient::query()->firstOrNew([
+                'campaign_id' => $campaign->id,
+                'recipient_id' => $recipient->id,
+            ]);
+
+            $campaignRecipient->fill([
+                'tenant_id' => $campaign->tenant_id,
+                'location_id' => $campaign->location_id,
+                'channel' => $campaign->channel,
+                'is_selected' => $eligibility['eligible'],
+                'excluded_at' => $eligibility['eligible'] ? null : now(),
+                'excluded_reason' => $eligibility['eligible'] ? null : implode(',', $eligibility['exclusion_reasons']),
+                'consent_snapshot' => $this->consentSnapshot($recipient),
+            ]);
+
+            if (! $campaignRecipient->exists || in_array($campaignRecipient->status, [ReviewRequestRecipientStatus::PENDING, ReviewRequestRecipientStatus::SKIPPED], true)) {
+                $campaignRecipient->status = ReviewRequestRecipientStatus::PENDING;
+                $campaignRecipient->skip_reason = null;
+                $campaignRecipient->failure_reason = null;
+            }
+
+            $campaignRecipient->save();
+        }
+
+        $this->refreshCounts($campaign->refresh());
+
+        return $campaign;
+    }
+
+    /**
+     * Explicit human approval. Freezes the intended audience and marks the
+     * campaign ready without sending anything.
+     */
+    public function approve(ReviewRequestCampaign $campaign, User $user): ReviewRequestCampaign
+    {
+        $campaign->loadMissing('tenant');
+
+        if (! in_array($campaign->status, [ReviewRequestCampaignStatus::DRAFT, ReviewRequestCampaignStatus::READY, ReviewRequestCampaignStatus::FAILED], true)) {
+            throw new \RuntimeException('Only draft or ready campaigns can be approved.');
+        }
+
+        $this->syncAudienceFromRecipients($campaign);
+
+        $approvalReadiness = $this->readinessService->checkForApproval($campaign->tenant, $campaign);
+        if (! $approvalReadiness['is_ready']) {
+            throw new \RuntimeException(implode(' ', $approvalReadiness['errors']));
+        }
+
+        $campaign->update([
+            'status' => ReviewRequestCampaignStatus::READY,
+            'approved_by_user_id' => $user->id,
+            'approved_at' => now(),
+            'audience_frozen_at' => now(),
+        ]);
+
+        $metadata = $campaign->metadata ?? [];
+        $metadata['approved_at'] = now()->toISOString();
+        $metadata['approved_by_user_id'] = $user->id;
+        $campaign->update(['metadata' => $metadata]);
+
+        return $campaign->refresh();
     }
 
     /**
@@ -230,6 +333,15 @@ class ReviewRequestCampaignService
         $campaign->loadMissing('tenant.reviewRequestSendingSetting');
         $setting = $campaign->tenant->reviewRequestSendingSetting;
 
+        if (! (bool) config('services.greplio.review_request_sending.enabled', false)) {
+            throw new \RuntimeException('Review request sending is disabled. Enable GREPLIO_REVIEW_REQUEST_SENDING_ENABLED before sending.');
+        }
+
+        if ($campaign->status === ReviewRequestCampaignStatus::COMPLETED
+            && ! $campaign->campaignRecipients()->where('status', ReviewRequestRecipientStatus::PENDING)->where('is_selected', true)->exists()) {
+            return $campaign;
+        }
+
         if (! $setting instanceof ReviewRequestSendingSetting) {
             throw new \RuntimeException('Review request sending settings have not been configured.');
         }
@@ -248,6 +360,10 @@ class ReviewRequestCampaignService
         $campaign->update([
             'status' => ReviewRequestCampaignStatus::SENDING,
             'sent_by_user_id' => $sentBy?->id,
+            'approved_by_user_id' => $sentBy?->id,
+            'approved_at' => $campaign->approved_at ?? now(),
+            'audience_frozen_at' => $campaign->audience_frozen_at ?? now(),
+            'campaign_started_at' => $campaign->campaign_started_at ?? now(),
         ]);
 
         $campaign->campaignRecipients()
@@ -269,7 +385,7 @@ class ReviewRequestCampaignService
 
                 if ($skipReason !== null) {
                     $campaignRecipient->update([
-                        'status' => $skipReason === 'Recipient has opted out.' ? ReviewRequestRecipientStatus::OPTED_OUT : ReviewRequestRecipientStatus::SKIPPED,
+                        'status' => $this->optedOutStatus($skipReason),
                         'skip_reason' => $skipReason,
                     ]);
                 }
@@ -277,11 +393,18 @@ class ReviewRequestCampaignService
 
         $this->refreshCounts($campaign);
 
+        $outcome = app(ReviewRequestCampaignOutcomeService::class)->outcomeFor($campaign->refresh());
+        $metadata = $campaign->metadata ?? [];
+        $metadata['outcome_snapshot'] = $outcome;
+        $metadata['audience_frozen'] = true;
+
         $campaign->update([
             'status' => $campaign->failed_count > 0 && $campaign->sent_count === 0
                 ? ReviewRequestCampaignStatus::FAILED
                 : ReviewRequestCampaignStatus::COMPLETED,
             'last_sent_at' => now(),
+            'campaign_completed_at' => now(),
+            'metadata' => $metadata,
         ]);
 
         return $campaign->refresh();
@@ -294,7 +417,7 @@ class ReviewRequestCampaignService
 
         if ($skipReason !== null) {
             $campaignRecipient->update([
-                'status' => $skipReason === 'Recipient has opted out.' ? ReviewRequestRecipientStatus::OPTED_OUT : ReviewRequestRecipientStatus::SKIPPED,
+                'status' => $this->optedOutStatus($skipReason),
                 'skip_reason' => $skipReason,
             ]);
 
@@ -313,21 +436,35 @@ class ReviewRequestCampaignService
         }
 
         try {
+            $trackedUrl = $this->trackedLinkService->trackedUrl($campaignRecipient->refresh());
+            if ($trackedUrl !== null) {
+                $this->renderer->snapshotCampaignRecipient($campaignRecipient->refresh(), $setting, $trackedUrl);
+            }
+
             if ($campaignRecipient->campaign->channel === ReviewRequestChannel::EMAIL) {
                 $this->emailSender->send($campaignRecipient, $setting);
-                $metadata = $campaignRecipient->metadata ?? [];
+                $metadata = [
+                    ...($campaignRecipient->metadata ?? []),
+                    'delivery_evidence' => 'provider_accepted_smtp',
+                ];
+                $deliveryState = 'provider_accepted';
+                $providerMessageId = null;
             } else {
                 $providerMessageId = $this->smsSender->send($campaignRecipient, $setting);
                 $metadata = [
                     ...($campaignRecipient->metadata ?? []),
                     'provider_message_id' => $providerMessageId,
                 ];
+                $deliveryState = 'provider_accepted';
             }
 
             $campaignRecipient->update([
                 'status' => ReviewRequestRecipientStatus::SENT,
                 'sent_at' => now(),
                 'metadata' => $metadata,
+                'delivery_state' => $deliveryState,
+                'provider_message_id' => $providerMessageId,
+                'provider_state_at' => now(),
             ]);
             $campaignRecipient->recipient->update([
                 'last_sent_at' => now(),
@@ -385,7 +522,32 @@ class ReviewRequestCampaignService
             }
         }
 
+        if ($campaignRecipient->campaign->location !== null
+            && $this->audienceService->eligibilityFor($recipient, $campaignRecipient->campaign->location, $channel)['cooldown_excluded']) {
+            return 'Recipient is in review request cooldown.';
+        }
+
         return null;
+    }
+
+    private function optedOutStatus(string $skipReason): string
+    {
+        return str_contains(strtolower($skipReason), 'opted out')
+            ? ReviewRequestRecipientStatus::OPTED_OUT
+            : ReviewRequestRecipientStatus::SKIPPED;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function importAttestation(?User $user): array
+    {
+        return [
+            'attested_by_user_id' => $user?->id,
+            'attested_at' => now()->toISOString(),
+            'communication_basis' => 'business_customer_relationship',
+            'attestation' => 'I confirm I have a legitimate right to contact these customers for honest feedback.',
+        ];
     }
 
     public function refreshCounts(ReviewRequestCampaign $campaign): void

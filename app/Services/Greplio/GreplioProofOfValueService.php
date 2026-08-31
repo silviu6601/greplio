@@ -4,8 +4,10 @@ namespace App\Services\Greplio;
 
 use App\Constants\ReputationTaskStatus;
 use App\Models\BusinessIssue;
+use App\Models\Location;
 use App\Models\ReputationTask;
 use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\Tenant;
 
 /**
@@ -43,6 +45,29 @@ class GreplioProofOfValueService
             ->where('tenant_id', $tenant->id)
             ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
             ->count();
+        $campaignsApproved = ReviewRequestCampaign::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
+            ->whereNotNull('approved_at')
+            ->count();
+        $requestsSent = ReviewRequestCampaign::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
+            ->sum('sent_count');
+        $requestsQueued = ReviewRequestCampaignRecipient::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('is_selected', true)
+            ->where('status', 'pending')
+            ->whereHas('campaign', fn ($query) => $query->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY))
+            ->count();
+        $linkClicks = ReviewRequestCampaignRecipient::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereHas('campaign', fn ($query) => $query->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY))
+            ->sum('click_count');
+        $outcome = app(ReviewRequestCampaignOutcomeService::class)->portfolioOutcome(
+            $tenant,
+            Location::query()->where('tenant_id', $tenant->id)->pluck('id')->map(fn (mixed $id): int => (int) $id)->all(),
+        );
 
         $trust = app(GreplioTrustSummaryService::class)->summaryFor($tenant);
 
@@ -54,11 +79,19 @@ class GreplioProofOfValueService
             'actions_prepared' => $actionsPrepared,
             'actions_completed' => $actionsCompleted,
             'campaigns_prepared' => $campaignsPrepared,
+            'campaigns_approved' => $campaignsApproved,
             'campaigns_sent' => ReviewRequestCampaign::query()
                 ->where('tenant_id', $tenant->id)
                 ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
                 ->where('sent_count', '>', 0)
                 ->count(),
+            'requests_queued' => $requestsQueued,
+            'requests_sent' => $requestsSent,
+            'requests_delivered' => 0,
+            'requests_delivered_provable' => false,
+            'request_link_clicks' => $linkClicks,
+            'campaigns_with_review_activity' => $outcome['campaigns_with_observation'],
+            'reviews_observed_after_campaign' => $outcome['reviews_observed_after_campaign'],
             'posts_published_verified' => $trust['content']['published_verified'],
             'replies_published' => $trust['reviews']['published'],
             'reviews_after_action' => null,

@@ -18,6 +18,13 @@ use Illuminate\Support\Facades\Mail;
 
 class ReviewRequestSendingTest extends FeatureTest
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('services.greplio.review_request_sending.enabled', true);
+    }
+
     public function test_campaign_cannot_send_without_email_configuration_or_compliance(): void
     {
         $tenant = $this->createTenant();
@@ -171,6 +178,11 @@ class ReviewRequestSendingTest extends FeatureTest
         app(ReviewRequestCampaignService::class)->attachRecipient($secondCampaign, $recipient);
 
         app(ReviewRequestCampaignService::class)->sendCampaign($firstCampaign);
+
+        // Step 8A cooldown: the same recipient is not re-requested within the
+        // cooldown window. Simulate cooldown expiry so the original
+        // cross-campaign eligibility intent still holds.
+        $recipient->update(['last_sent_at' => null]);
 
         $readiness = app(ReviewRequestCampaignService::class)->validateReadiness($secondCampaign->refresh());
         $this->assertTrue($readiness['is_ready']);

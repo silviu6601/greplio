@@ -22,6 +22,13 @@ use Livewire\Livewire;
 
 class ReviewRequestReadinessTest extends FeatureTest
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('services.greplio.review_request_sending.enabled', true);
+    }
+
     public function test_selected_pending_sms_lead_counts_as_eligible(): void
     {
         [$campaign] = $this->readySmsCampaignWithRecipient();

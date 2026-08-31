@@ -15,6 +15,7 @@ use App\Models\ReputationTask;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
 use App\Models\ReviewRequestCampaign;
+use App\Models\ReviewRequestCampaignRecipient;
 use App\Models\ReviewRequestRecipient;
 use App\Models\Tenant;
 use App\Models\User;
@@ -128,6 +129,26 @@ class GreplioHqIntelligenceService
             ->when($since !== null, fn ($query) => $query->where('completed_at', '>=', $since))
             ->count();
         $campaigns = $scope(ReviewRequestCampaign::query()->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY))->count();
+        $campaignsApproved = ReviewRequestCampaign::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
+            ->when($since !== null, fn ($query) => $query->where('approved_at', '>=', $since))
+            ->whereNotNull('approved_at')
+            ->count();
+        $requestsSent = ReviewRequestCampaign::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
+            ->when($since !== null, fn ($query) => $query->where('last_sent_at', '>=', $since))
+            ->sum('sent_count');
+        $linkClicks = ReviewRequestCampaignRecipient::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->when($since !== null, fn ($query) => $query->where('clicked_at', '>=', $since))
+            ->whereHas('campaign', fn ($query) => $query->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY))
+            ->sum('click_count');
+        $reviewActivityObserved = app(ReviewRequestCampaignOutcomeService::class)->portfolioOutcome($tenant, $locationIds)['campaigns_with_observation'];
 
         $verifiedPosts = LocationSeoSuggestion::query()
             ->where('tenant_id', $tenant->id)
@@ -156,6 +177,10 @@ class GreplioHqIntelligenceService
             'actions_prepared' => $actionsPrepared,
             'actions_completed' => $actionsCompleted,
             'campaigns_prepared' => $campaigns,
+            'campaigns_approved' => $campaignsApproved,
+            'requests_sent' => $requestsSent,
+            'request_link_clicks' => $linkClicks,
+            'review_activity_observed_after_campaign' => $reviewActivityObserved,
             'posts_published_verified' => $verifiedPosts,
             'replies_published' => $publishedReplies,
             'visibility_analyses_accepted' => $visibilityAnalyses,
@@ -386,6 +411,24 @@ class GreplioHqIntelligenceService
             ->where('tenant_id', $tenant->id)
             ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
             ->get();
+        $audience = app(ReviewRequestAudienceService::class)->portfolioCounts(
+            $tenant,
+            Location::query()->where('tenant_id', $tenant->id)->where('status', LocationStatus::ACTIVE)->pluck('id')->map(fn (mixed $id): int => (int) $id)->all(),
+        );
+        $outcome = app(ReviewRequestCampaignOutcomeService::class)->portfolioOutcome(
+            $tenant,
+            Location::query()->where('tenant_id', $tenant->id)->pluck('id')->map(fn (mixed $id): int => (int) $id)->all(),
+        );
+        $clicks30d = ReviewRequestCampaignRecipient::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('clicked_at', '>=', now()->subDays(30))
+            ->whereHas('campaign', fn ($query) => $query->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY))
+            ->sum('click_count');
+        $sent30d = ReviewRequestCampaign::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
+            ->where('last_sent_at', '>=', now()->subDays(30))
+            ->sum('sent_count');
 
         return [
             'healthy' => $rows->filter(fn (array $row): bool => $row['review_growth_state'] === ReviewGrowthManagerDecisionService::STATE_CONSISTENT)->count(),
@@ -397,10 +440,25 @@ class GreplioHqIntelligenceService
             'campaigns_awaiting_approval' => $campaigns->filter(fn (ReviewRequestCampaign $c): bool => in_array($c->status, ['draft', 'ready'], true))->count(),
             'campaigns_sent' => $campaigns->filter(fn (ReviewRequestCampaign $c): bool => (int) $c->sent_count > 0)->count(),
             'requests_sent_total' => $campaigns->sum('sent_count'),
+            'requests_sent_30d' => (int) $sent30d,
+            'link_clicks_30d' => (int) $clicks30d,
             'recipients_available' => $campaigns->sum('total_recipients'),
             'recipient_source_count' => ReviewRequestRecipient::query()
                 ->where('tenant_id', $tenant->id)
                 ->count(),
+            'eligible_review_request_recipients' => (int) $audience['eligible_any'],
+            'eligible_by_email' => (int) $audience['eligible_email'],
+            'eligible_by_sms' => (int) $audience['eligible_sms'],
+            'locations_with_low_review_velocity' => $rows->filter(fn (array $row): bool => in_array($row['review_growth_state'], [
+                ReviewGrowthManagerDecisionService::STATE_LOW_REVIEW_VELOCITY,
+                ReviewGrowthManagerDecisionService::STATE_LONG_TIME_SINCE_LAST_REVIEW,
+            ], true))->pluck('location_name')->values()->all(),
+            'post_campaign_review_activity' => [
+                'campaigns_with_observation' => $outcome['campaigns_with_observation'],
+                'campaigns_awaiting_review_data' => $outcome['campaigns_awaiting_review_data'],
+                'reviews_observed_after_campaign' => $outcome['reviews_observed_after_campaign'],
+                'attribution_available' => false,
+            ],
             'reviews_after_campaign' => null,
             'attribution_available' => false,
         ];
@@ -445,9 +503,41 @@ class GreplioHqIntelligenceService
             ->where('tenant_id', $tenant->id)
             ->whereIn('location_id', $locationIds)
             ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
-            ->where('created_at', '>=', $since)
             ->get() as $campaign) {
-            $events[] = $this->event($campaign->created_at, $locationNames[$campaign->location_id] ?? null, 'Reviews', 'review_campaign_prepared', $campaign->name, 'Neutral review request campaign prepared (draft, nothing sent).', 'review_request_campaign', (int) $campaign->id, $campaign->status, null, 'growth_and_issues');
+            if ($campaign->created_at >= $since) {
+                $events[] = $this->event($campaign->created_at, $locationNames[$campaign->location_id] ?? null, 'Reviews', 'review_campaign_prepared', $campaign->name, 'Neutral review request campaign prepared (nothing sent).', 'review_request_campaign', (int) $campaign->id, $campaign->status, null, 'growth_and_issues');
+            }
+            if ($campaign->approved_at !== null && $campaign->approved_at >= $since) {
+                $events[] = $this->event($campaign->approved_at, $locationNames[$campaign->location_id] ?? null, 'Reviews', 'campaign_approved', $campaign->name, 'Campaign approved by a human; audience frozen.', 'review_request_campaign', (int) $campaign->id, 'approved', null, 'growth_and_issues');
+            }
+            if ($campaign->last_sent_at !== null && $campaign->last_sent_at >= $since && (int) $campaign->sent_count > 0) {
+                $events[] = $this->event($campaign->last_sent_at, $locationNames[$campaign->location_id] ?? null, 'Reviews', 'requests_sent', $campaign->name, sprintf('%d review request(s) sent.', (int) $campaign->sent_count), 'review_request_campaign', (int) $campaign->id, $campaign->status, null, 'growth_and_issues');
+            }
+        }
+
+        foreach (ReviewRequestCampaignRecipient::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->where('clicked_at', '>=', $since)
+            ->with('campaign')
+            ->get() as $campaignRecipient) {
+            $campaign = $campaignRecipient->campaign;
+            if ($campaign === null || ($campaign->metadata['created_by'] ?? null) !== ReviewGrowthCampaignPreparationService::PREPARED_BY) {
+                continue;
+            }
+            $events[] = $this->event(
+                $campaignRecipient->clicked_at,
+                $locationNames[$campaignRecipient->location_id] ?? null,
+                'Reviews',
+                'request_link_clicked',
+                $campaign->name,
+                'A recipient clicked the review link (a click, not a submitted review).',
+                'review_request_campaign_recipient',
+                (int) $campaignRecipient->id,
+                'clicked',
+                null,
+                'growth_and_issues',
+            );
         }
 
         foreach (LocationSeoSuggestion::query()

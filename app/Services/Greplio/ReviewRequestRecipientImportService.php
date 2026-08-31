@@ -32,7 +32,11 @@ class ReviewRequestRecipientImportService
     /**
      * @return array{total_rows: int, imported_rows: int, skipped_rows: int, invalid_rows: int, duplicate_rows: int, recipient_ids: array<int, int>, row_errors: array<int, array<string, mixed>>}
      */
-    public function import(Tenant $tenant, Location $location, string $csvContent, string $source = ReviewRequestRecipientSource::CSV): array
+    /**
+     * @param  array<string, mixed>|null  $attestation
+     * @return array{total_rows: int, imported_rows: int, skipped_rows: int, invalid_rows: int, duplicate_rows: int, recipient_ids: array<int, int>, row_errors: array<int, array<string, mixed>>}
+     */
+    public function import(Tenant $tenant, Location $location, string $csvContent, string $source = ReviewRequestRecipientSource::CSV, ?array $attestation = null): array
     {
         if ($location->tenant_id !== $tenant->id) {
             throw new \InvalidArgumentException('Location does not belong to tenant.');
@@ -137,9 +141,16 @@ class ReviewRequestRecipientImportService
                     'tenant_id' => $tenant->id,
                     'location_id' => $location->id,
                     'source' => $source,
+                    'metadata' => $this->importMetadata($attestation),
                 ]);
             } else {
-                $recipient->fill($this->mergeableRecipientData($recipient, $normalized));
+                $recipient->fill([
+                    ...$this->mergeableRecipientData($recipient, $normalized),
+                    'metadata' => [
+                        ...($recipient->metadata ?? []),
+                        ...$this->importMetadata($attestation),
+                    ],
+                ]);
                 $recipient->save();
             }
 
@@ -150,6 +161,22 @@ class ReviewRequestRecipientImportService
         $summary['recipient_ids'] = array_values(array_unique($summary['recipient_ids']));
 
         return $summary;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $attestation
+     * @return array<string, mixed>
+     */
+    private function importMetadata(?array $attestation): array
+    {
+        return [
+            'import_attestation' => $attestation ?? [
+                'attested_by_user_id' => null,
+                'attested_at' => now()->toISOString(),
+                'communication_basis' => 'business_customer_relationship',
+                'attestation' => 'I confirm I have a legitimate right to contact these customers for honest feedback.',
+            ],
+        ];
     }
 
     /**

@@ -339,6 +339,21 @@ return [
         ],
 
         /*
+         * Step 8A — Customer audience + compliant review-growth activation.
+         *
+         * Deterministic audience eligibility and campaign preparation are
+         * always available. Actual external sends (email/SMS) are gated by
+         * GREPLIO_REVIEW_REQUEST_SENDING_ENABLED (default false) AND explicit
+         * human approval on the campaign. No APP_ENV business logic.
+         */
+        'review_request_sending' => [
+            'enabled' => env('GREPLIO_REVIEW_REQUEST_SENDING_ENABLED', false),
+            'recipient_cooldown_days' => max(1, (int) env('GREPLIO_REVIEW_REQUEST_RECIPIENT_COOLDOWN_DAYS', 90)),
+            'quiet_hours_start' => env('GREPLIO_REVIEW_REQUEST_QUIET_HOURS_START', '09:00'),
+            'quiet_hours_end' => env('GREPLIO_REVIEW_REQUEST_QUIET_HOURS_END', '19:00'),
+        ],
+
+        /*
          * Shared Greplio AI manager routing.
          *
          * Managers request business tasks (see App\Constants\GreplioAiTask)

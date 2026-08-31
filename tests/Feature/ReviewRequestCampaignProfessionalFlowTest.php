@@ -15,6 +15,13 @@ use Livewire\Livewire;
 
 class ReviewRequestCampaignProfessionalFlowTest extends FeatureTest
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('services.greplio.review_request_sending.enabled', true);
+    }
+
     public function test_review_requests_index_has_clear_actions(): void
     {
         $tenant = $this->createTenant();

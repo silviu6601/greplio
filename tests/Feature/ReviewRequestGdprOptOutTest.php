@@ -18,6 +18,13 @@ use Illuminate\Support\Facades\Mail;
 
 class ReviewRequestGdprOptOutTest extends FeatureTest
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('services.greplio.review_request_sending.enabled', true);
+    }
+
     public function test_consent_fields_are_stored_and_exported(): void
     {
         $tenant = $this->createTenant();

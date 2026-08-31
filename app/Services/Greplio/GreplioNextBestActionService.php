@@ -11,6 +11,7 @@ use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Review;
 use App\Models\ReviewReplyDraft;
+use App\Models\ReviewRequestCampaign;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\Access\LocationAccessService;
@@ -561,6 +562,45 @@ class GreplioNextBestActionService
      */
     private function reviewGrowthCandidates(Tenant $tenant, array $locationIds): array
     {
+        $campaign = ReviewRequestCampaign::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
+            ->whereIn('status', ['draft', 'ready'])
+            ->whereNull('approved_at')
+            ->latest('id')
+            ->first();
+
+        if ($campaign !== null) {
+            $location = $campaign->location;
+
+            return [new GreplioNextBestActionCandidate(
+                sourceManager: 'review_growth',
+                actionOwner: 'review_growth',
+                actionType: 'review_growth_approval',
+                reasonCode: 'prepared_campaign_awaiting_approval',
+                title: 'Review growth opportunity',
+                summary: __(':location has a neutral review request campaign awaiting your approval.', ['location' => $location?->name ?? __('this location')]),
+                priorityClass: self::PRIORITY_PURSUE_GROWTH_OPPORTUNITY,
+                businessImpactType: 'growth',
+                urgency: 25,
+                needsHuman: true,
+                greplioAlreadyHandling: false,
+                preparedWorkExists: true,
+                blocksExistingValue: false,
+                targetLocationId: (int) $campaign->location_id,
+                targetLocationName: $location?->name,
+                targetResourceType: 'review_request_campaign',
+                targetResourceId: (int) $campaign->id,
+                deepLink: 'growth_and_issues',
+                freshness: 'current',
+                observedAt: null,
+                stableKey: 'review_growth:'.$campaign->location_id,
+                sourceEvidenceFingerprint: null,
+                whyNow: __('Approve the prepared campaign to start review growth; this never outranks customer-risk or reputation work.'),
+            )];
+        }
+
         $priority = $this->reviewGrowth->priorityDecision($tenant, $locationIds);
 
         if ($priority === null || ! in_array($priority['action_type'], [
