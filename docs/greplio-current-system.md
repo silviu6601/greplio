@@ -1326,6 +1326,121 @@ implemented.
 
 ---
 
+## STEP 4A.2 (implemented on this branch) — Dual-Origin Local Visibility Calibration
+
+### WHY
+
+The Step 4A.1 real pilot found RoofTop at Exchange Place at #1 for all four
+tracked queries from the near-premises origin, while an earlier
+market-reference observation for "bars jersey city" showed ~#29. This is
+expected local-search behavior: proximity strongly favors the business
+immediately around its premises. One origin must never be presented as the
+whole market, so Greplio now samples BOTH canonical origins for the SAME
+tracked terms and exposes the two observations separately.
+
+### NEAR PREMISES
+
+Unchanged from Step 4A/4A.1: the business's actual coordinates at zoom 14z
+(`location_coordinate`). Answers "how visible is this business to someone
+searching very close to the business?"
+
+### MARKET REFERENCE
+
+One reproducible broader-market origin per location: the validated provider
+`location_name` ("Jersey City,New Jersey,United States") from the config map
+(`location_code` supported as an alternative). Unknown/unvalidated cities
+refuse market-reference scans — no arbitrary city-center coordinates are
+ever invented. Origin role/type/label are persisted on every snapshot.
+
+### LOCAL-RANKING LIMITATIONS
+
+Local results vary by searcher location, time, device, and personalization.
+Neither origin is "the exact Google ranking"; near-premises strength does
+not imply city-wide strength. The page explains this in plain English.
+
+### DUAL-ORIGIN OBSERVATION
+
+Same tracked terms (max 5) at both origins: 5 x 2 = 10 provider
+observations/location/refresh, hard bound. No rings, grids, neighborhoods,
+or device variants.
+
+### ORIGIN-SPECIFIC HISTORY
+
+Trends are origin-specific and like-for-like: query + origin role + origin
+method compared against the same combination historically. A near-premises
+#1 yesterday is never compared to a market-reference #20 today as a trend.
+
+### POSITION GAP
+
+`ORIGIN_GAP` = market position - near position, ONLY when both are numeric
+for the same query. Example: near #1, market #29 -> gap +28. When one side
+is not found or a measurement failed, the state is truthful
+(`near_not_found` / `market_not_found` / `measurement_failed`) — a numeric
+gap is never fabricated. Descriptive states (STRONG_BOTH,
+STRONG_NEAR_WEAKER_MARKET, MARKET_STRONGER, MODERATE_BOTH,
+NOT_FOUND_NEAR/MARKET/BOTH, MEASUREMENT_FAILED, INSUFFICIENT_DATA) use
+simple explicit thresholds (near <= 3, market <= 10) and are Greplio
+internal categories, never Google-defined and never AI.
+
+### COMPETITOR ORIGIN CONTEXT
+
+Competitors retain origin context: `current_terms_seen_near`,
+`current_terms_seen_market`, `current_terms_seen_anywhere`,
+`active_query_origin_pairs_seen`, `historical_observations`, plus
+near/market best observed positions. A competitor can appear near-only,
+market-only, or both without collapsing that information.
+
+### RECURRENCE SEMANTICS
+
+The ambiguous "appears in 7 of 4 searches" wording is gone. Customer-facing
+metrics are current-scoped: presence = "X of N current tracked searches"
+separately per origin, and pair counts are labeled
+`active_query_origin_pairs_seen`. Historical observations are counted
+separately (`historical_observations`) and never drive the current
+competitor list; current recurrence (latest snapshot per term x origin)
+drives it, still bounded to 5.
+
+### COST BOUND
+
+Max 10 observations/location/refresh (5 terms x 2 origins). Weekly
+cadence only. Provider cost is taken from the provider response, never
+assumed. Observed unit cost at pilot time: $0.002/request.
+
+### WEEKLY AUTOMATION
+
+The gated `RunLocalVisibilitySnapshotForLocationJob` now observes each
+active term at BOTH origins in one run (near-premises + resolved market
+reference). ShouldBeUnique per tenant+location+day prevents duplicate paid
+scans; gate and tenant allowlist preserved; production default remains
+false.
+
+### REAL PILOT (2026-08-31)
+
+Location 12 (RoofTop at Exchange Place, Jersey City), tenant
+`49d2c5a6-157a-406a-a547-84cc376fd2c8`, 4 grounded terms. Same-day
+near-premises observations reused; 4 new market-reference requests
+($0.002 each, total $0.008):
+
+| QUERY | NEAR | MARKET | GAP |
+| --- | --- | --- | --- |
+| rooftop bar jersey city | #1 | #1 | 0 |
+| rooftop lounge jersey city | #1 | #1 | 0 |
+| bars jersey city | #1 | #31 | +30 |
+| lounge bar jersey city | #1 | #8 | +7 |
+
+NEAR SUMMARY: 4/4 found, avg #1.0 · MARKET SUMMARY: 4/4 found, avg #10.3.
+Market trends: "bars jersey city" DOWN (#29 Aug 30 -> #31 Aug 31) and
+"lounge bar jersey city" DOWN (#4 -> #8). Top current competitors with
+origin presence are listed in review.txt.
+
+### NO AI
+
+DEEPSEEK_CALLS: 0 · OPENAI_TEXT_CALLS: 0 · OPENAI_IMAGE_CALLS: 0 ·
+AI_ANALYSIS: NO. No recommendations, no "why they beat you", no causal
+claims. Step 4B is NOT implemented.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager

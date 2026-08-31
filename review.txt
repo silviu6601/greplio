@@ -9472,3 +9472,302 @@ Best Action, manager UI) yet. Review the real query set, sampled
 positions, competitor identities, and the Local Visibility page (live
 pilot data above) first. If approved, proceed to STEP 4B — COMPETITOR +
 LOCAL VISIBILITY MANAGER.
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 4A.2 — DUAL-ORIGIN LOCAL VISIBILITY CALIBRATION
+================================================================
+
+HEAD_BEFORE
+-----------
+a56c45f2b74044a93c699ae8fd9fd6afcfb257a4
+
+HEAD_AFTER
+----------
+ab3e8c63b878a5d7983ac69701e4977a3eef264b (code commit; docs/handoff commits follow)
+
+COMMITS
+-------
+- ab3e8c63 feat(visibility): dual-origin local visibility calibration (Step 4A.2)
+- <docs commit> docs: record Step 4A.2 dual-origin calibration handoff
+
+WHY
+---
+Step 4A.1 was approved as the observation foundation and showed RoofTop at
+Exchange Place at #1 for all four tracked queries near-premises while a
+prior market-reference observation for "bars jersey city" was ~#29. That is
+expected local-search behavior — proximity strongly favors the business
+around its own premises — so one origin must never be presented as the
+whole market. Step 4A.2 adds a small, trustworthy two-origin calibration
+(NEAR_PREMISES + MARKET_REFERENCE) for the SAME tracked terms, exposing both
+observations separately. No search grid, no AI, no recommendations, no
+Google/provider writes.
+
+STEP_4A1_REAL_FINDING
+---------------------
+Near-premises (14z): rooftop bar #1 · rooftop lounge #1 · bars #1 ·
+lounge bar #1. Prior market-reference observation: bars jersey city ~#29.
+PROXIMITY_BIAS_OBSERVED: YES. One origin alone never represents the market.
+
+ORIGIN_MODEL
+------------
+Two canonical origin roles only: `near_premises` (business coordinates,
+zoom 14z) and `market_reference` (one validated provider target). Origin
+role/type/label persisted on every snapshot; no schema rename, no new
+tables, no composite "visibility score" anywhere.
+
+NEAR_PREMISES
+-------------
+Unchanged from Step 4A/4A.1: `location_coordinate = lat,lng,14z` at the
+business's own coordinates. Answers "how visible to someone searching very
+close to the business?".
+
+MARKET_REFERENCE
+----------------
+Reproducible broader-market origin: provider `location_name`
+"Jersey City,New Jersey,United States" from the validated config map
+(`location_code` alternative). Unknown cities refuse — no invented
+city-center coordinates. Persisted metadata identifies exactly how the
+reference was resolved.
+
+PROVIDER_MAPPING
+----------------
+DataForSEO Google Maps SERP Live Advanced (`POST
+/v3/serp/google/maps/live/advanced`): near = `location_coordinate`; market
+= `location_name`. Same endpoint, same normalized DTOs, same
+`LocalVisibilityProvider` abstraction. No undocumented request shapes.
+
+DATA_REUSE
+----------
+Same-day (2026-08-31 08:55 UTC) near-premises observations reused per
+freshness convention; only the 4 new market-reference observations were
+paid for. No duplicate paid observations were created for reporting.
+
+COST_BOUND
+----------
+Hard bound: 5 terms x 2 origins = 10 observations/location/refresh. Weekly
+cadence only. Provider cost taken from the response, never assumed.
+Observed unit cost at pilot time: $0.002/request.
+
+REAL_DEV_PREFLIGHT
+------------------
+LOCATION: RoofTop at Exchange Place (id 12, tenant
+49d2c5a6-157a-406a-a547-84cc376fd2c8)
+PLACE_ID: ChIJS41uHKlQwokRw7d-cj2eWew
+COORDINATES: 40.7157003,-74.0337627
+TRACKED_TERMS: rooftop bar jersey city, rooftop lounge jersey city, bars
+jersey city, lounge bar jersey city (same set at both origins)
+NEAR_PREMISES_ORIGIN: near_premises:location_coordinate:40.7157003,-74.0337627,14z
+MARKET_REFERENCE_ORIGIN: market_reference:location_name:Jersey City,New
+Jersey,United States
+EXPECTED_OBSERVATIONS: 8 · EXPECTED_MAX_PROVIDER_REQUESTS: 8
+Dry-run preflight: 0 provider calls. Same-day near observations reused;
+actual new provider requests: 4.
+
+REAL_DUAL_ORIGIN_RESULTS
+------------------------
+QUERY: rooftop bar jersey city
+NEAR_PREMISES: FOUND YES · POSITION 1 · OBSERVED_AT 2026-08-31 08:55:25 UTC
+MARKET_REFERENCE: FOUND YES · POSITION 1 · OBSERVED_AT 2026-08-31 09:22:48 UTC
+POSITION_GAP: 0
+NEAR_TOP_COMPETITORS: 2 Six26 - Lounge and Rooftop · 3 The Exchange ·
+4 Greene Hook Bar & Kitchen
+MARKET_TOP_COMPETITORS: 2 Six26 - Lounge and Rooftop · 3 Sophia Rooftop ·
+4 The Ashford
+
+QUERY: rooftop lounge jersey city
+NEAR_PREMISES: FOUND YES · POSITION 1 · OBSERVED_AT 2026-08-31 08:55:26 UTC
+MARKET_REFERENCE: FOUND YES · POSITION 1 · OBSERVED_AT 2026-08-31 09:22:50 UTC
+POSITION_GAP: 0
+NEAR_TOP_COMPETITORS: 2 Six26 - Lounge and Rooftop · 3 The Ashford
+MARKET_TOP_COMPETITORS: 2 Six26 - Lounge and Rooftop · 3 The Ashford
+
+QUERY: bars jersey city
+NEAR_PREMISES: FOUND YES · POSITION 1 · OBSERVED_AT 2026-08-31 08:55:29 UTC
+MARKET_REFERENCE: FOUND YES · POSITION 31 · OBSERVED_AT 2026-08-31 09:22:54 UTC
+POSITION_GAP: +30
+NEAR_TOP_COMPETITORS: 2 No 75 Cocktail Bar · 3 The District ·
+4 Greene Hook Bar & Kitchen
+MARKET_TOP_COMPETITORS: 1 The Junto: Attic Bar · 2 Pint ·
+3 No 75 Cocktail Bar · 4 Franklin Social
+
+QUERY: lounge bar jersey city
+NEAR_PREMISES: FOUND YES · POSITION 1 · OBSERVED_AT 2026-08-31 08:55:32 UTC
+MARKET_REFERENCE: FOUND YES · POSITION 8 · OBSERVED_AT 2026-08-31 09:22:59 UTC
+POSITION_GAP: +7
+NEAR_TOP_COMPETITORS: 2 The District · 3 No 75 Cocktail Bar ·
+4 Six26 - Lounge and Rooftop
+MARKET_TOP_COMPETITORS: 1 Six26 - Lounge and Rooftop · 2 The Junto: Attic
+Bar · 3 143 Social · 4 No 75 Cocktail Bar
+
+Weak market positions are NOT hidden: "bars jersey city" is #31 from the
+market reference — exactly the calibration signal this step exists to
+surface. Provider task ids are stored on each snapshot.
+
+POSITION_GAPS
+-------------
+rooftop bar jersey city: 0 · rooftop lounge jersey city: 0 ·
+bars jersey city: +30 · lounge bar jersey city: +7.
+Gap is market - near, only when both numeric. All four were numeric.
+
+NEAR_SUMMARY: FOUND 4/4 · AVG POSITION 1.0
+MARKET_SUMMARY: FOUND 4/4 · AVG POSITION 10.3
+STRONG_NEAR_WEAKER_MARKET_TERMS: bars jersey city (near #1 vs market #31).
+Market trends: bars jersey city DOWN (#29 Aug 30 -> #31 Aug 31) · lounge
+bar jersey city DOWN (#4 -> #8) · rooftop bar UNCHANGED (#1) ·
+rooftop lounge INSUFFICIENT_HISTORY.
+
+REAL_COMPETITOR_ORIGIN_AUDIT
+----------------------------
+Current-scoped (latest snapshot per term x origin), exposed max 5, own
+location excluded (exact place_id):
+
+BUSINESS: Six26 - Lounge and Rooftop
+PLACE_ID: ChIJuUy6_VtRwokRl-bPuWAGD0A
+CURRENT_TERMS_SEEN_NEAR: 4/4 · CURRENT_TERMS_SEEN_MARKET: 4/4 ·
+ACTIVE_PAIRS: 8 · HISTORICAL_OBSERVATIONS: 15 · BEST: #1 (near #2, market
+#1) · RATING: 4.3 · REVIEWS: 1034
+
+BUSINESS: The Ashford
+PLACE_ID: ChIJB9HWJahRwokR6dECY63FexQ
+CURRENT_TERMS_SEEN_NEAR: 4/4 · CURRENT_TERMS_SEEN_MARKET: 4/4 ·
+ACTIVE_PAIRS: 8 · HISTORICAL_OBSERVATIONS: 15 · BEST: #3 (near #3, market
+#3) · RATING: 4.0 · REVIEWS: 1962
+
+BUSINESS: The Junto: Attic Bar
+PLACE_ID: ChIJ1RZPDppRwokR0As_k7KkUOo
+CURRENT_TERMS_SEEN_NEAR: 2/4 · CURRENT_TERMS_SEEN_MARKET: 3/4 ·
+ACTIVE_PAIRS: 5 · HISTORICAL_OBSERVATIONS: 9 · BEST: #1 (near #5, market
+#1) · RATING: 4.4 · REVIEWS: 242
+
+BUSINESS: Sophia Rooftop
+PLACE_ID: ChIJuWW1HfZRwokRzO3cDFefH-0
+CURRENT_TERMS_SEEN_NEAR: 2/4 · CURRENT_TERMS_SEEN_MARKET: 3/4 ·
+ACTIVE_PAIRS: 5 · HISTORICAL_OBSERVATIONS: 10 · BEST: #3 (near #35, market
+#3) · RATING: 3.8 · REVIEWS: 5
+
+BUSINESS: Greene Hook Bar & Kitchen
+PLACE_ID: ChIJ_wF6y6hQwokR93eRLW_odk0
+CURRENT_TERMS_SEEN_NEAR: 3/4 · CURRENT_TERMS_SEEN_MARKET: 2/4 ·
+ACTIVE_PAIRS: 5 · HISTORICAL_OBSERVATIONS: 10 · BEST: #4 (near #4, market
+#37) · RATING: 4.2 · REVIEWS: 671
+
+Own location never appears as a competitor at either origin.
+
+COMPETITOR_RECURRENCE_AUDIT
+---------------------------
+The ambiguous "appears in 7 of 4 searches" metric is fixed. Clean metrics:
+CURRENT_TERMS_SEEN_NEAR / CURRENT_TERMS_SEEN_MARKET /
+CURRENT_TERMS_SEEN_ANYWHERE (bounded by active tracked terms, page says
+"X of N current tracked searches"), ACTIVE_QUERY_ORIGIN_PAIRS_SEEN (current
+pairs, labeled), HISTORICAL_OBSERVATIONS (all-time, separate). Current
+recurrence drives the current competitor list; ancient historical
+appearances never dominate it (e.g. Canopy Central Bar & Bistro fell out of
+the current top-5 after the current-scoping fix; The Junto: Attic Bar rose
+to #1 in the market window).
+
+PAGE_BEFORE_AFTER
+-----------------
+BEFORE: single "Observed position" column (latest snapshot, any origin) and
+ambiguous "Appears across N searches". AFTER: per-query dual columns
+"Near your location" and "Market reference" with per-origin positions,
+origin labels, mini trends, a GAP column (+N positions, market vs near, or a
+truthful state), summary cards "Near your location X/Y" and "Market
+reference X/Y" with per-origin averages (no 0-100 score), and a competitor
+table with NEAR PRESENCE and MARKET PRESENCE as "X of N current tracked
+searches". Explanation note added about search-origin variation. Page
+render: 0 provider calls, 0 AI calls, 0 writes.
+
+WEEKLY_AUTOMATION
+-----------------
+`RunLocalVisibilitySnapshotForLocationJob` now observes each active term at
+BOTH origins in one run (near-premises + resolved market reference), with a
+hard bound of 10 observations/location/week. ShouldBeUnique per
+tenant+location+day prevents duplicate paid scans; the weekly dispatcher
+and scheduler registration remain behind GREPLIO_LOCAL_VISIBILITY_ENABLED
+(production default false) with the tenant allowlist preserved. Explicit
+manual scans unchanged.
+
+NO_AI
+-----
+DEEPSEEK_CALLS: 0 · OPENAI_TEXT_CALLS: 0 · OPENAI_IMAGE_CALLS: 0 ·
+AI_ANALYSIS: NO. No competitor explanations, recommendations, Next Best
+Action, or causal claims.
+
+NO_WRITES
+---------
+PROVIDER_WRITES: 0 · GOOGLE_WRITES: 0 · BUNDLE_WRITES: 0. Read-only
+provider measurement only.
+
+FILES
+-----
+- app/Services/Greplio/LocalVisibility/LocalVisibilityEvidenceService.php
+  (position gap + derived states; current-scoped competitor origin metrics)
+- app/Services/Greplio/LocalVisibility/LocalVisibilitySummaryService.php
+  (dual-origin summary + per-origin trends/gap/state)
+- app/Jobs/Greplio/RunLocalVisibilitySnapshotForLocationJob.php
+  (dual-origin weekly run, max 10 observations/location)
+- app/Console/Commands/GreplioLocalVisibilityWeeklyCommand.php (message)
+- app/Filament/Dashboard/Pages/LocalVisibility.php (docblock/empty summary)
+- resources/views/filament/dashboard/pages/local-visibility.blade.php
+  (dual-origin page)
+- resources/views/filament/dashboard/pages/local-visibility-origin-cell.blade.php
+  (new origin cell partial)
+- routes/web.php (Step 4A.2 artifact route)
+- tests/Feature/LocalVisibilityStep4A2Test.php (new, 21 tests)
+- tests/Feature/LocalVisibilityFoundationStep4A1Test.php (job handle args,
+  observation cap 10, pair metric rename)
+- tests/Feature/LocalVisibilityPageStep4A1Test.php (not-seen wording)
+- tests/Feature/LocalVisibilityStep4A1Test.php (pair metric rename)
+- docs/greplio-current-system.md (STEP 4A.2 section)
+- review.txt (this section)
+- storage/app/greplio/review/local-visibility-step4a2-latest.txt (artifact)
+
+MIGRATIONS
+----------
+MIGRATIONS_ADDED: NONE — existing Step 4A tables and origin metadata reused.
+
+TESTS
+-----
+Focused Step 4A.2 (2026-08-31): LocalVisibilityStep4A2Test — 21 tests / 80
+assertions PASS; full visibility suite (Step4A + Step4A1 + Page +
+Foundation + Step4A2) = 101 tests / 400 assertions PASS (DataForSEO mocked;
+zero paid calls). Covers same terms both origins, max 5 terms, exactly two
+canonical origins, near uses business coordinates, market uses validated
+provider target, unknown market target safe, origin metadata persisted, no
+hidden composite score, per-query positions separate, gap only when both
+numeric, not-found never fabricates gap, origin-matched trends, gap never a
+trend, provider failure distinct from not-found, competitor origin context,
+own location excluded at both origins, current vs historical recurrence not
+conflated, presence never exceeds tracked terms, max 10 observations/location,
+duplicate scheduler protection, partial-origin data safe, page render zero
+calls, empty state, weekly gate, tenant allowlist, and no Dashboard /
+Content Manager / Reviews / Profile Health / billing changes.
+Regression gates (Content Manager 3A-3D.1, Google Posts, AI router,
+Suggestions, Profile Health, Dashboard, scheduled commands): 435 passed /
+4 failed — all 4 are the PRE-EXISTING WeeklyReportScheduledCommandTest
+baseline failures, reproduced on the untouched baseline (unrelated).
+Pint PASS · PHPStan clean for changed code.
+
+SECRET SCAN
+-----------
+PASS — no credentials, API keys, tokens, or full provider responses in
+staged diff, docs, review, artifact, or tests.
+
+EXACT DEV URL
+-------------
+Local Visibility page:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/local-visibility
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/local-visibility-step4a2-latest.txt
+served:  https://dev.greplio.com/review/local-visibility-step4a2-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do NOT implement Step 4B (AI competitor analysis, recommendations,
+Next Best Action) yet. Review whether the real near-premises vs
+market-reference positions give a truthful picture of local visibility. If
+approved, proceed to STEP 4B — COMPETITOR + LOCAL VISIBILITY MANAGER.
