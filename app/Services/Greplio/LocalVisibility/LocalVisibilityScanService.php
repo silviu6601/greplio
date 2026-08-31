@@ -42,7 +42,7 @@ class LocalVisibilityScanService
         Tenant $tenant,
         Location $location,
         array $termOverrides = [],
-        int $limit = 3,
+        ?int $limit = null,
         bool $dryRun = false,
         ?LocalVisibilityOrigin $origin = null,
     ): array {
@@ -75,6 +75,24 @@ class LocalVisibilityScanService
             return $this->outcome($startedAt, [
                 'status' => 'blocked',
                 'reason' => 'location_not_in_tenant',
+                'terms_checked' => 0,
+                'provider_requests' => 0,
+                'target_found_count' => 0,
+                'target_not_found_count' => 0,
+                'results_stored' => 0,
+                'failed' => 0,
+                'skipped' => 1,
+                'provider_cost_total' => 0.0,
+            ]);
+        }
+
+        $needsCoordinates = $origin->type === LocalVisibilityOrigin::TYPE_COORDINATE
+            || $origin->role === LocalVisibilityOrigin::ROLE_NEAR_PREMISES;
+
+        if ($needsCoordinates && ($location->latitude === null || $location->longitude === null)) {
+            return $this->outcome($startedAt, [
+                'status' => 'blocked',
+                'reason' => 'missing_coordinates',
                 'terms_checked' => 0,
                 'provider_requests' => 0,
                 'target_found_count' => 0,

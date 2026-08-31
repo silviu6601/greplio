@@ -112,6 +112,38 @@ class LocalVisibilityPageStep4A1Test extends FeatureTest
         Http::assertNothingSent();
     }
 
+    public function test_legacy_step_4a_snapshots_count_as_near_premises_history(): void
+    {
+        $tenant = $this->createTenant();
+        $location = $this->visibilityLocation($tenant);
+        $term = $this->term($location, 'bars jersey city');
+
+        // Step 4A-era snapshot: no origin metadata (near-premises by
+        // documented default).
+        LocationVisibilitySnapshot::factory()->create([
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'tracked_term_id' => $term->id,
+            'searched_at' => now()->subHours(2),
+            'search_origin_latitude' => 40.7157003,
+            'search_origin_longitude' => -74.0337627,
+            'search_origin_label' => '40.7157003,-74.0337627,14z',
+            'target_found' => true,
+            'target_position' => 5,
+            'result_count' => 10,
+            'metadata' => ['term_provenance' => 'legacy test snapshot'],
+        ]);
+        $this->snapshot($term, found: true, position: 3, hoursAgo: 1);
+
+        $user = $this->adminFor($tenant);
+        $this->actingAsDashboardUser($user, $tenant);
+
+        $rows = collect(app(LocalVisibilitySummaryService::class)->summary($tenant, $user)['rows'])->keyBy('search');
+
+        $this->assertSame(LocalVisibilitySummaryService::TREND_UP, $rows['bars jersey city']['trend']);
+        Http::assertNothingSent();
+    }
+
     public function test_competitors_bounded_and_own_location_excluded(): void
     {
         $tenant = $this->createTenant();

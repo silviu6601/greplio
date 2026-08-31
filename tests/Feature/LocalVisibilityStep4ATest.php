@@ -45,7 +45,7 @@ class LocalVisibilityStep4ATest extends FeatureTest
         config()->set('services.dataforseo.login', 'dataforseo-login');
         config()->set('services.dataforseo.password', 'dataforseo-password');
         config()->set('services.dataforseo.base_url', 'https://api.dataforseo.test');
-        config()->set('services.greplio.local_visibility.max_terms_per_location', 3);
+        config()->set('services.greplio.local_visibility.max_terms_per_location', 5);
         config()->set('services.greplio.local_visibility.maps_live_depth', 100);
         config()->set('services.greplio.local_visibility.maps_live_zoom', '17z');
         config()->set('services.greplio.local_visibility.search_this_area', true);
@@ -161,7 +161,7 @@ class LocalVisibilityStep4ATest extends FeatureTest
             $this->assertNotSame('', $row['source_type']);
             $this->assertStringContainsString('Derived from', $row['provenance']);
         }
-        $this->assertLessThanOrEqual(3, count($derived));
+        $this->assertLessThanOrEqual(5, count($derived));
         $this->assertSame((int) $snapshot->id, $derived[0]['source_id']);
     }
 

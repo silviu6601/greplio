@@ -26,7 +26,7 @@ class GreplioLocalVisibilityScanCommand extends Command
         {--location-id= : Single location id to scan (required)}
         {--term=* : Explicit grounded tracked term(s) for this scan (optional)}
         {--dry-run : Print preflight without any provider call or write}
-        {--limit=3 : Maximum tracked terms to scan this run}
+        {--limit=5 : Maximum tracked terms to scan this run (hard cap 5)}
         {--origin=near-premises : Search origin role: near-premises|market-reference}';
 
     protected $description = 'Scan local Google Maps visibility for ONE tenant+location (Step 4A, read-only, no AI)';

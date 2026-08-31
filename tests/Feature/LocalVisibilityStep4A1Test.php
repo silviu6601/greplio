@@ -42,7 +42,7 @@ class LocalVisibilityStep4A1Test extends FeatureTest
         config()->set('services.dataforseo.login', 'dataforseo-login');
         config()->set('services.dataforseo.password', 'dataforseo-password');
         config()->set('services.dataforseo.base_url', 'https://api.dataforseo.test');
-        config()->set('services.greplio.local_visibility.max_terms_per_location', 3);
+        config()->set('services.greplio.local_visibility.max_terms_per_location', 5);
         config()->set('services.greplio.local_visibility.maps_live_depth', 100);
         config()->set('services.greplio.local_visibility.maps_live_zoom', '14z');
         config()->set('services.greplio.local_visibility.search_this_area', true);
@@ -191,11 +191,29 @@ class LocalVisibilityStep4A1Test extends FeatureTest
             $tenant,
             $location,
             ['bars jersey city', 'lounge bar jersey city', 'cocktail bar jersey city', 'restaurant jersey city'],
-            3,
+            5,
         );
 
-        $this->assertSame(3, $result['terms_checked']);
-        $this->assertSame(3, $result['provider_requests']);
+        $this->assertSame(4, $result['terms_checked']);
+        $this->assertSame(4, $result['provider_requests']);
+    }
+
+    public function test_hard_cap_of_five_active_tracked_terms(): void
+    {
+        Http::fake([self::MAPS_ENDPOINT => Http::response($this->mapsResponse([$this->mapsItem(1, 'Other')]))]);
+
+        $tenant = $this->createTenant();
+        $location = $this->visibilityLocation($tenant);
+
+        $result = app(LocalVisibilityScanService::class)->scan(
+            $tenant,
+            $location,
+            ['bars jersey city', 'lounge bar jersey city', 'cocktail bar jersey city', 'restaurant jersey city', 'dinner spot jersey city', 'pub crawl jersey city'],
+            5,
+        );
+
+        $this->assertSame(5, $result['terms_checked']);
+        $this->assertSame(5, $result['provider_requests']);
     }
 
     public function test_maximum_origin_set_enforced(): void

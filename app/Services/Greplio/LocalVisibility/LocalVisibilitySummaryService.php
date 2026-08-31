@@ -2,6 +2,7 @@
 
 namespace App\Services\Greplio\LocalVisibility;
 
+use App\Constants\LocationStatus;
 use App\Dto\LocalVisibilityOrigin;
 use App\Models\Location;
 use App\Models\LocationVisibilitySnapshot;
@@ -48,6 +49,7 @@ class LocalVisibilitySummaryService
         $locations = Location::query()
             ->where('tenant_id', $tenant->id)
             ->whereIn('id', $locationIds)
+            ->where('status', LocationStatus::ACTIVE)
             ->orderBy('name')
             ->get();
 
@@ -160,8 +162,21 @@ class LocalVisibilitySummaryService
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
             ->where('tracked_term_id', $term->id)
-            ->where('metadata->origin_role', $role)
-            ->where('metadata->origin_type', $type)
+            ->where(function ($query) use ($role, $type): void {
+                $query->where(function ($origin) use ($role, $type): void {
+                    $origin->where('metadata->origin_role', $role)
+                        ->where('metadata->origin_type', $type);
+                });
+
+                // Step 4A-era snapshots carry no origin metadata; they are
+                // near-premises coordinate evidence by documented default.
+                if ($role === LocalVisibilityOrigin::ROLE_NEAR_PREMISES) {
+                    $query->orWhere(function ($legacy): void {
+                        $legacy->whereNull('metadata->origin_role')
+                            ->whereNull('metadata->origin_type');
+                    });
+                }
+            })
             ->where('searched_at', '<', $latest->searched_at)
             ->latest('searched_at')
             ->first();

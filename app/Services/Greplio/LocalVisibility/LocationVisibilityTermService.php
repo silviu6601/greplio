@@ -14,12 +14,12 @@ use Illuminate\Support\Str;
  * Candidate searches come ONLY from current Greplio data: GBP categories,
  * the verified location name, verified services/business facts, or explicit
  * operator terms. No keyword is invented by an LLM and no generic
- * "category near me" assumption is made. Maximum 3 tracked searches per
- * location.
+ * "category near me" assumption is made. 3-5 tracked searches per location
+ * via config `max_terms_per_location` (hard cap 5 — no keyword grids).
  */
 class LocationVisibilityTermService
 {
-    private const MAX_TERMS_PER_LOCATION = 3;
+    private const MAX_TERMS_HARD_CAP = 5;
 
     public const INTENT_GENERIC_MARKET = 'generic_market';
 
@@ -38,14 +38,14 @@ class LocationVisibilityTermService
      *
      * @return Collection<int, LocationVisibilityTerm>
      */
-    public function activeTerms(Location $location, int $limit = self::MAX_TERMS_PER_LOCATION): Collection
+    public function activeTerms(Location $location, ?int $limit = null): Collection
     {
         return LocationVisibilityTerm::query()
             ->where('tenant_id', $location->tenant_id)
             ->where('location_id', $location->id)
             ->where('is_active', true)
             ->orderBy('id')
-            ->limit(max(1, $limit))
+            ->limit($this->termLimit($limit))
             ->get();
     }
 
@@ -56,7 +56,7 @@ class LocationVisibilityTermService
      * @param  array<int, string>  $overrides
      * @return Collection<int, LocationVisibilityTerm>
      */
-    public function resolveTerms(Location $location, array $overrides = [], int $limit = self::MAX_TERMS_PER_LOCATION): Collection
+    public function resolveTerms(Location $location, array $overrides = [], ?int $limit = null): Collection
     {
         $trimmedOverrides = array_values(array_filter(
             array_map(fn (mixed $term): string => trim((string) $term), $overrides),
@@ -68,7 +68,7 @@ class LocationVisibilityTermService
                 ->map(fn (string $term): string => trim($term))
                 ->filter(fn (string $term): bool => $this->isSupportedTerm($term))
                 ->unique()
-                ->take($limit)
+                ->take($this->termLimit($limit))
                 ->map(fn (string $term): LocationVisibilityTerm => $this->upsertExplicitTerm($location, $term))
                 ->values();
 
@@ -83,16 +83,16 @@ class LocationVisibilityTermService
             return $existing;
         }
 
-        return $this->ensureDerivedTerms($location, $limit);
+        return $this->ensureDerivedTerms($location, $this->termLimit($limit));
     }
 
     /**
      * @return Collection<int, LocationVisibilityTerm>
      */
-    public function ensureDerivedTerms(Location $location, int $limit = self::MAX_TERMS_PER_LOCATION): Collection
+    public function ensureDerivedTerms(Location $location, ?int $limit = null): Collection
     {
         $derived = collect($this->deriveTerms($location))
-            ->take(max(1, $limit))
+            ->take($this->termLimit($limit))
             ->map(function (array $row) use ($location): LocationVisibilityTerm {
                 return LocationVisibilityTerm::firstOrCreate(
                     [
@@ -184,7 +184,7 @@ class LocationVisibilityTermService
             );
         }
 
-        return array_slice($rows, 0, self::MAX_TERMS_PER_LOCATION);
+        return array_slice($rows, 0, $this->termLimit());
     }
 
     /**
@@ -310,6 +310,16 @@ class LocationVisibilityTermService
         }
 
         return '';
+    }
+
+    /**
+     * Bounded, configurable tracked-term cap (hard max 5 per location).
+     */
+    private function termLimit(?int $limit = null): int
+    {
+        $configured = max(1, (int) config('services.greplio.local_visibility.max_terms_per_location', 5));
+
+        return min($configured, self::MAX_TERMS_HARD_CAP, max(1, $limit ?? $configured));
     }
 
     private function normalizeTerm(string $term): string
