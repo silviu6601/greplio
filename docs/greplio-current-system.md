@@ -817,6 +817,14 @@ last_attempt_at, next_attempt_at, failure_class, failure_code,
 last_error_summary, resolved_at, metadata. Secrets, Authorization headers,
 and full provider responses are never stored — only safe summaries.
 
+### WORK IDENTITY
+
+The canonical work stream is `tenant_id + location_id + work_type`
+(`content_preparation`); one open work item per stream is reused (stage and
+attempts are updated in place) instead of inserting duplicate attempt rows.
+The chosen candidate/post and decision snapshot are recorded on the item so
+outcome memory stays stable across daily runs.
+
 ### FAILURE CLASSES
 
 success · partial_success_copy_only · already_covered · no_safe_content ·

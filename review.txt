@@ -8209,16 +8209,17 @@ STEP 3D.1 — BACKGROUND CONTENT ORCHESTRATION + FAILURE MEMORY
 
 HEAD_BEFORE
 -----------
-846a42ed6f89e49d9f5f5ef937b7c3513266b350
+da8868e997cd55971d077c2de121c971d34c5681
 
 HEAD_AFTER
 ----------
-<feature commit> (Step 3D.1 feature; docs/review handoff commit follows)
+690747ee2ac9429a4073dac48b6b94f2b846134b
 
 COMMITS
 -------
 - 690747e feat(content): background Content Manager orchestration + failure memory (Step 3D.1)
-- docs commit follows (docs: record Step 3D.1 background orchestration handoff)
+- 510ef7fb docs: record Step 3D.1 background orchestration handoff
+- this commit: docs: refresh Step 3D.1 handoff with verified re-run
 
 WHY
 ---
@@ -8359,15 +8360,16 @@ item cooldown expires and the same candidate may be retried.
 
 REAL_DEV_CURRENT_STATE_RUN
 --------------------------
-Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8 (2026-08-30), automation
-enabled + allowlisted, explicit orchestrator run:
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8 (verified re-run 2026-08-31),
+automation enabled + allowlisted, explicit orchestrator run:
 LOCATIONS_CHECKED: 5 · CONTENT_NEEDED: 0 · ELIGIBLE: 0
 POSTS_CREATED: 0 · IMAGES_CREATED: 0 · TEXT_AI_CALLS: 0 ·
 IMAGE_AI_CALLS: 0 · PARTIAL_SUCCESS: 0 · BLOCKED: 0 · FAILED: 0 ·
 SKIPPED: 5 (covered by existing manager drafts / current cadence)
-DURATION_MS: 620. Posts 3493 (La Umbreluțe) and 3494 (RoofTop at Exchange
-Place) remain untouched drafts with their images. Idempotent steady state
-proven on real data: zero AI calls, zero new posts, zero new media,
+WORK_RECORDS_CREATED_OR_UPDATED: 0 · DURATION_MS: 431.
+Posts 3493 (La Umbreluțe) and 3494 (RoofTop at Exchange Place) remain
+untouched drafts with their images. Idempotent steady state proven on real
+data: zero AI calls, zero new posts, zero new media, zero work records,
 zero provider writes.
 
 REAL_AI_CALLS
@@ -8445,23 +8447,28 @@ work items, indexes incl. tenant/location/stage/status + next_attempt_at).
 
 TESTS
 -----
-Focused: GoogleContentManagerStep3D1Test — 35 tests / 161 assertions PASS
-(mocked DeepSeek + OpenAI images; no real credits). Covers: gate off zero
-work; current/ready/scheduled/recent-published zero AI; canonical decision;
-service composition + no provider transport in orchestrator; copy+image
-success; copy failure zero image calls; image failure keeps copy +
-partial_success stored; validation/insufficient_grounding/transient stored;
-cooldown blocks retry; expired cooldown retries; config not hammered;
-success resolves previous failure; manual work wins; rejection suppression;
-one-time candidate no duplicate; concurrent tenant protection; tenant and
-location isolation; inactive excluded; budget; scheduler registration +
-gate; page render zero AI; no Bundle/Google/auto-publish; disconnected
-preparation; publish blocker; wording gate; no duplicate technical cards;
-observability counters; stale failure superseded; legacy flows unchanged
-(manual text/image, publish/reconcile, Reviews, Profile Health, billing).
-Gate: Google Posts / Content Manager 3A / 3A.1 / 3B.1 / 3B.2 / 3C.1 /
-Dashboard managers / scheduled commands — 141 tests / 491 assertions PASS.
-Pint PASS · PHPStan clean (changed code).
+Focused re-run (2026-08-31): GoogleContentManagerStep3D1Test — 35 tests /
+161 assertions PASS (mocked DeepSeek + OpenAI images; no real credits).
+Covers: gate off zero work; current/ready/scheduled/recent-published zero
+AI; canonical decision; service composition + no provider transport in
+orchestrator; copy+image success; copy failure zero image calls; image
+failure keeps copy + partial_success stored; validation/insufficient_
+grounding/transient stored; cooldown blocks retry; expired cooldown
+retries; config not hammered; success resolves previous failure; manual
+work wins; rejection suppression; one-time candidate no duplicate;
+concurrent tenant protection; tenant and location isolation; inactive
+excluded; budget; scheduler registration + gate; page render zero AI; no
+Bundle/Google/auto-publish; disconnected preparation; publish blocker;
+wording gate; no duplicate technical cards; observability counters; stale
+failure superseded; legacy flows unchanged (manual text/image,
+publish/reconcile, Reviews, Profile Health, billing).
+Regression gate: Google Posts (Step 1/2/Studio/Posts-Step-3), Content
+Manager 3A / 3A.1 / 3B.1 / 3B.2 / 3C.1 / 3D.1, Greplio AI router + response
+shapes, Dashboard smoke, Suggestions, Profile Health, scheduled commands —
+401 passed / 3 failed (1285 assertions). The 3 failures are pre-existing
+environment-config failures in GoogleBusinessProfileReadinessTest (DataForSEO
+credentials not configured in this workspace), unrelated to Step 3D.1.
+Pint PASS (no PHP files changed) · PHPStan clean on Step 3D.1 code.
 
 SECRET SCAN
 -----------
