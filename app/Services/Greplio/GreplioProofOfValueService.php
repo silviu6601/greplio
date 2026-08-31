@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Services\Greplio;
+
+use App\Constants\ReputationTaskStatus;
+use App\Models\BusinessIssue;
+use App\Models\ReputationTask;
+use App\Models\ReviewRequestCampaign;
+use App\Models\Tenant;
+
+/**
+ * Step 6A — deterministic Proof of Value summary.
+ *
+ * Factual lifecycle counts only. Never claims revenue, ROI, or causation;
+ * "reviews after action" is only reported as observed, never attributed.
+ */
+class GreplioProofOfValueService
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function summaryFor(Tenant $tenant): array
+    {
+        $issues = BusinessIssue::query()->where('tenant_id', $tenant->id);
+        $openStatuses = [
+            BusinessIssue::STATUS_OPEN,
+            BusinessIssue::STATUS_ACTION_PREPARED,
+            BusinessIssue::STATUS_ACTION_IN_PROGRESS,
+            BusinessIssue::STATUS_MONITORING,
+            BusinessIssue::STATUS_IMPROVING,
+        ];
+
+        $actionsPrepared = ReputationTask::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('source', 'business_issue')
+            ->count();
+        $actionsCompleted = ReputationTask::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('source', 'business_issue')
+            ->where('status', ReputationTaskStatus::COMPLETED)
+            ->count();
+        $campaignsPrepared = ReviewRequestCampaign::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
+            ->count();
+
+        $trust = app(GreplioTrustSummaryService::class)->summaryFor($tenant);
+
+        return [
+            'issues_detected' => (clone $issues)->count(),
+            'issues_open' => (clone $issues)->whereIn('status', $openStatuses)->count(),
+            'issues_resolved' => (clone $issues)->where('status', BusinessIssue::STATUS_RESOLVED)->count(),
+            'issues_improving' => (clone $issues)->where('status', BusinessIssue::STATUS_IMPROVING)->count(),
+            'actions_prepared' => $actionsPrepared,
+            'actions_completed' => $actionsCompleted,
+            'campaigns_prepared' => $campaignsPrepared,
+            'campaigns_sent' => ReviewRequestCampaign::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
+                ->where('sent_count', '>', 0)
+                ->count(),
+            'posts_published_verified' => $trust['content']['published_verified'],
+            'replies_published' => $trust['reviews']['published'],
+            'reviews_after_action' => null,
+            'attributable_reviews' => null,
+            'no_attribution_available' => true,
+            'dashboard_line' => $this->dashboardLine((clone $issues)->whereIn('status', $openStatuses)->count(), $actionsPrepared, $actionsCompleted),
+        ];
+    }
+
+    private function dashboardLine(int $openIssues, int $actionsPrepared, int $actionsCompleted): ?string
+    {
+        if ($openIssues === 0) {
+            return null;
+        }
+
+        return sprintf(
+            'Greplio is tracking %d recurring customer issue%s%s.',
+            $openIssues,
+            $openIssues === 1 ? '' : 's',
+            $actionsPrepared > 0 ? '; '.$actionsCompleted.' of '.$actionsPrepared.' operational action(s) completed' : '',
+        );
+    }
+}

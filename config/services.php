@@ -321,6 +321,24 @@ return [
         ],
 
         /*
+         * Step 6A — Review Growth + Issue -> Action -> Outcome V1.
+         *
+         * Deterministic detection is always free (0 AI). The refresh
+         * scheduler gate defaults false; DEV runs the controlled command.
+         * AI copy generation for neutral review requests is a separate
+         * subordinate gate (default false).
+         */
+        'review_growth' => [
+            'enabled' => env('GREPLIO_REVIEW_GROWTH_ENABLED', false),
+            'ai_copy_enabled' => env('GREPLIO_REVIEW_GROWTH_AI_COPY_ENABLED', false),
+            'default_channel' => env('GREPLIO_REVIEW_GROWTH_DEFAULT_CHANNEL', 'email'),
+            'campaign_duration_days' => (int) env('GREPLIO_REVIEW_GROWTH_CAMPAIGN_DURATION_DAYS', 30),
+            'low_velocity_threshold' => max(1, (int) env('GREPLIO_REVIEW_GROWTH_LOW_VELOCITY_THRESHOLD', 5)),
+            'issue_min_current_reviews' => max(2, (int) env('GREPLIO_REVIEW_GROWTH_ISSUE_MIN_CURRENT', 2)),
+            'refresh_time' => env('GREPLIO_REVIEW_GROWTH_REFRESH_TIME', '04:30'),
+        ],
+
+        /*
          * Shared Greplio AI manager routing.
          *
          * Managers request business tasks (see App\Constants\GreplioAiTask)

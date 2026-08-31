@@ -162,6 +162,11 @@
                         <p class="text-xs text-gray-500 dark:text-gray-400">{{ $briefing['trust_summary']['customer_visible_signal'] }}</p>
                     </div>
                 @endif
+                @if (($briefing['proof_summary']['dashboard_line'] ?? null) !== null)
+                    <div class="rounded-lg bg-gray-50 px-4 py-2.5 ring-1 ring-gray-100 dark:bg-white/5 dark:ring-white/10" data-manager-proof>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ $briefing['proof_summary']['dashboard_line'] }}</p>
+                    </div>
+                @endif
             </div>
         @endif
     </x-filament::section>

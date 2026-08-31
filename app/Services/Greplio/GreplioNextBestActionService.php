@@ -6,6 +6,7 @@ use App\Constants\LocationStatus;
 use App\Constants\ReviewReplyDraftStatus;
 use App\Constants\SocialPlatform;
 use App\Dto\GreplioNextBestActionCandidate;
+use App\Models\BusinessIssue;
 use App\Models\Location;
 use App\Models\LocationSeoSuggestion;
 use App\Models\Review;
@@ -77,6 +78,8 @@ class GreplioNextBestActionService
         private readonly GoogleProfileHealthService $profileHealth,
         private readonly LocalVisibilityManagerDecisionService $visibilityDecision,
         private readonly LocalVisibilityActionBridgeService $visibilityBridge,
+        private readonly BusinessIssueManagerService $issueManager,
+        private readonly ReviewGrowthManagerDecisionService $reviewGrowth,
     ) {}
 
     /**
@@ -94,6 +97,8 @@ class GreplioNextBestActionService
             ...$this->contentCandidates($tenant, $locationIds),
             ...$this->profileCandidates($tenant, $user, $locationIds),
             ...$this->visibilityCandidates($tenant, $locationIds),
+            ...$this->issueCandidates($tenant, $locationIds),
+            ...$this->reviewGrowthCandidates($tenant, $locationIds),
         ]);
 
         $beforeDedupe = $candidates->count();
@@ -493,6 +498,103 @@ class GreplioNextBestActionService
         }
 
         return $candidates;
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, GreplioNextBestActionCandidate>
+     */
+    private function issueCandidates(Tenant $tenant, array $locationIds): array
+    {
+        $candidates = [];
+        $issues = $this->issueManager->issuesFor($tenant, $locationIds)
+            ->filter(fn (BusinessIssue $issue): bool => in_array($issue->status, [
+                BusinessIssue::STATUS_OPEN,
+                BusinessIssue::STATUS_ACTION_PREPARED,
+                BusinessIssue::STATUS_ACTION_IN_PROGRESS,
+                BusinessIssue::STATUS_MONITORING,
+                BusinessIssue::STATUS_IMPROVING,
+            ], true))
+            ->values();
+
+        foreach ($issues as $issue) {
+            /** @var Location|null $location */
+            $location = $issue->location;
+            $severe = $issue->severity === 'high';
+            $candidates[] = new GreplioNextBestActionCandidate(
+                sourceManager: 'business_issue',
+                actionOwner: 'business_issue',
+                actionType: 'recurring_issue',
+                reasonCode: $severe ? 'recurring_high_severity_issue' : 'recurring_issue',
+                title: __('Investigate :theme complaints', ['theme' => str_replace('_', ' ', (string) $issue->issue_type)]),
+                summary: (string) $issue->summary,
+                priorityClass: $severe
+                    ? self::PRIORITY_RESPOND_TO_ACTIVE_CUSTOMER_NEED
+                    : self::PRIORITY_REVIEW_PREPARED_WORK,
+                businessImpactType: 'customer_experience',
+                urgency: $severe ? 85 : 35,
+                needsHuman: true,
+                greplioAlreadyHandling: false,
+                preparedWorkExists: $issue->action_resource_id !== null,
+                blocksExistingValue: false,
+                targetLocationId: (int) $issue->location_id,
+                targetLocationName: $location?->name,
+                targetResourceType: 'business_issue',
+                targetResourceId: (int) $issue->id,
+                deepLink: 'growth_and_issues',
+                freshness: 'current',
+                observedAt: $this->dateTimeOrNull($issue->last_observed_at),
+                stableKey: 'issue:'.$issue->id,
+                sourceEvidenceFingerprint: $issue->source_fingerprint,
+                whyNow: $severe
+                    ? __('A recurring customer experience issue needs attention before growth work.')
+                    : __('A prepared operational action is waiting to be completed.'),
+            );
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * @param  array<int, int>  $locationIds
+     * @return array<int, GreplioNextBestActionCandidate>
+     */
+    private function reviewGrowthCandidates(Tenant $tenant, array $locationIds): array
+    {
+        $priority = $this->reviewGrowth->priorityDecision($tenant, $locationIds);
+
+        if ($priority === null || ! in_array($priority['action_type'], [
+            ReviewGrowthManagerDecisionService::ACTION_PREPARE_CAMPAIGN,
+            ReviewGrowthManagerDecisionService::ACTION_USE_QR,
+        ], true)) {
+            return [];
+        }
+
+        return [new GreplioNextBestActionCandidate(
+            sourceManager: 'review_growth',
+            actionOwner: 'review_growth',
+            actionType: 'review_growth_approval',
+            reasonCode: (string) $priority['state'],
+            title: 'Review growth opportunity',
+            summary: __(':location has low recent review activity; Greplio prepared a neutral review request campaign awaiting your approval.', ['location' => $priority['location_name']]),
+            priorityClass: self::PRIORITY_PURSUE_GROWTH_OPPORTUNITY,
+            businessImpactType: 'growth',
+            urgency: 25,
+            needsHuman: true,
+            greplioAlreadyHandling: false,
+            preparedWorkExists: true,
+            blocksExistingValue: false,
+            targetLocationId: (int) $priority['location_id'],
+            targetLocationName: (string) $priority['location_name'],
+            targetResourceType: 'review_request_campaign',
+            targetResourceId: null,
+            deepLink: 'growth_and_issues',
+            freshness: 'current',
+            observedAt: null,
+            stableKey: 'review_growth:'.$priority['location_id'],
+            sourceEvidenceFingerprint: null,
+            whyNow: __('Review growth never outranks customer-risk or reputation work.'),
+        )];
     }
 
     /**

@@ -93,6 +93,16 @@ if (config('services.greplio.local_visibility.enabled', false)) {
         ->withoutOverlapping();
 }
 
+/*
+ * Step 6A — deterministic Review Growth + Issue refresh (gate default false).
+ * Detection/outcomes are 0 AI; campaign copy AI stays behind its own gate.
+ */
+if (config('services.greplio.review_growth.enabled', false)) {
+    Schedule::command('greplio:review-growth-and-issues:refresh --all-tenants')
+        ->dailyAt((string) config('services.greplio.review_growth.refresh_time', '04:30'))
+        ->withoutOverlapping();
+}
+
 Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:01');
 
 Schedule::command('app:cleanup-local-subscription-statuses')->hourly();

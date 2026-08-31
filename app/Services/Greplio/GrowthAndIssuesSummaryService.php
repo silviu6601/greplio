@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Services\Greplio;
+
+use App\Models\BusinessIssue;
+use App\Models\Location;
+use App\Models\ReputationTask;
+use App\Models\ReviewRequestCampaign;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\Greplio\Access\LocationAccessService;
+use Illuminate\Support\Carbon;
+
+/**
+ * Step 6A — "Growth & Issues" page summary (read-only).
+ *
+ * Aggregates deterministic review-growth decisions, durable issues, prepared
+ * campaigns/actions, and observed outcomes. Zero provider calls, zero AI
+ * calls, zero writes on render.
+ */
+class GrowthAndIssuesSummaryService
+{
+    public function __construct(
+        private readonly LocationAccessService $locationAccess,
+        private readonly ReviewGrowthManagerDecisionService $reviewGrowth,
+        private readonly BusinessIssueManagerService $issueManager,
+        private readonly GreplioProofOfValueService $proof,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function summaryFor(Tenant $tenant, User $user): array
+    {
+        $locationIds = $this->locationAccess->accessibleLocationIds($user, $tenant)
+            ->map(fn (int|string $id): int => (int) $id)
+            ->values()
+            ->all();
+
+        $growth = $this->reviewGrowth->decisionsForLocations($tenant, $locationIds);
+        $growthPriority = $this->reviewGrowth->priorityDecision($tenant, $locationIds);
+        $issues = $this->issueManager->issuesFor($tenant, $locationIds)
+            ->sortByDesc('last_observed_at')
+            ->values();
+        $activeIssues = $issues
+            ->filter(fn (BusinessIssue $issue): bool => in_array($issue->status, [
+                BusinessIssue::STATUS_OPEN,
+                BusinessIssue::STATUS_ACTION_PREPARED,
+                BusinessIssue::STATUS_ACTION_IN_PROGRESS,
+                BusinessIssue::STATUS_MONITORING,
+                BusinessIssue::STATUS_IMPROVING,
+            ], true))
+            ->take(5)
+            ->values();
+        $campaigns = ReviewRequestCampaign::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->where('metadata->created_by', ReviewGrowthCampaignPreparationService::PREPARED_BY)
+            ->orderByDesc('id')
+            ->get();
+        $actions = ReputationTask::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('location_id', $locationIds)
+            ->where('source', 'business_issue')
+            ->orderByDesc('id')
+            ->get();
+
+        return [
+            'measured' => $growth->isNotEmpty(),
+            'review_growth' => [
+                'locations' => $growth->all(),
+                'priority' => $growthPriority,
+            ],
+            'issues' => $issues->map(fn (BusinessIssue $issue): array => $this->issueRow($issue))->all(),
+            'active_issues' => $activeIssues->map(fn (BusinessIssue $issue): array => $this->issueRow($issue))->all(),
+            'campaigns' => $campaigns->map(fn (ReviewRequestCampaign $campaign): array => [
+                'id' => (int) $campaign->id,
+                'location_id' => (int) $campaign->location_id,
+                'status' => (string) $campaign->status,
+                'channel' => (string) $campaign->channel,
+                'message_body' => (string) $campaign->message_body,
+                'sent_count' => (int) $campaign->sent_count,
+                'prepared_at' => $this->dateTimeOrNull($campaign->created_at),
+            ])->all(),
+            'actions' => $actions->map(fn (ReputationTask $task): array => [
+                'id' => (int) $task->id,
+                'location_id' => (int) $task->location_id,
+                'title' => (string) $task->title,
+                'status' => (string) $task->status,
+                'issue_id' => (int) ($task->metadata['issue_id'] ?? 0),
+                'completed_at' => $this->dateTimeOrNull($task->completed_at),
+            ])->all(),
+            'proof' => $this->proof->summaryFor($tenant),
+            'empty' => $growth->isEmpty() && $issues->isEmpty(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function issueRow(BusinessIssue $issue): array
+    {
+        /** @var Location|null $location */
+        $location = $issue->location;
+        $task = $issue->action_resource_id !== null
+            ? ReputationTask::query()->find((int) $issue->action_resource_id)
+            : null;
+
+        return [
+            'id' => (int) $issue->id,
+            'location_id' => (int) $issue->location_id,
+            'location_name' => $location?->name,
+            'issue_type' => (string) $issue->issue_type,
+            'title' => (string) $issue->title,
+            'summary' => (string) $issue->summary,
+            'severity' => (string) $issue->severity,
+            'status' => (string) $issue->status,
+            'current_period_count' => (int) $issue->current_period_count,
+            'previous_period_count' => (int) $issue->previous_period_count,
+            'first_observed_at' => $this->dateTimeOrNull($issue->first_observed_at),
+            'last_observed_at' => $this->dateTimeOrNull($issue->last_observed_at),
+            'trend' => $issue->previous_period_count > 0
+                ? ($issue->current_period_count < (int) ($issue->previous_period_count * 0.5)
+                    ? 'improving'
+                    : ($issue->current_period_count > $issue->previous_period_count ? 'worsening' : 'stable'))
+                : ($issue->current_period_count > 0 ? 'new' : 'stable'),
+            'action' => $task === null ? null : [
+                'id' => (int) $task->id,
+                'title' => (string) $task->title,
+                'status' => (string) $task->status,
+                'completed_at' => $this->dateTimeOrNull($task->completed_at),
+            ],
+            'outcome_state' => (string) $issue->outcome_state,
+            'baseline_value' => $issue->baseline_value,
+            'current_value' => $issue->current_value,
+            'outcome_observed_at' => $this->dateTimeOrNull($issue->outcome_observed_at),
+        ];
+    }
+
+    private function dateTimeOrNull(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return Carbon::parse($value)->toDateTimeString();
+    }
+}

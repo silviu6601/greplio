@@ -134,6 +134,7 @@ class GreplioManagerBriefService
         $metrics['next_best_action_winner_action_type'] = $nba['winner']['action_type'] ?? null;
         $metrics['next_best_action_winner_location_name'] = $nba['winner']['target_location_name'] ?? null;
         $metrics['next_best_action_explanation_present'] = $this->executiveExplanation->explanationForBrief($tenant, $nba) !== null;
+        $metrics['next_best_action_winner_action_type'] = $nba['winner']['action_type'] ?? null;
 
         $healthyLocationIds = $this->healthyLocationIds(
             $locations,
@@ -177,6 +178,7 @@ class GreplioManagerBriefService
             'next_opportunity' => $this->opportunityFromWinner($nba['winner']),
             'executive_explanation' => $this->executiveExplanation->explanationForBrief($tenant, $nba),
             'trust_summary' => $this->trustSummary->summaryFor($tenant),
+            'proof_summary' => app(GreplioProofOfValueService::class)->summaryFor($tenant),
             'locations' => $locations
                 ->map(fn (Location $location): array => [
                     'id' => $location->id,
@@ -781,6 +783,7 @@ class GreplioManagerBriefService
             'content_opportunity' => 'suggestions',
             'profile_foundational_gap' => 'profile_health',
             'visibility_opportunity' => 'local_visibility',
+            'recurring_issue', 'review_growth_approval' => 'growth_and_issues',
             default => null,
         };
 
@@ -790,6 +793,7 @@ class GreplioManagerBriefService
 
         $tone = match ($actionType) {
             'review_human_decision' => 'danger',
+            'recurring_issue' => 'warning',
             'connect_google_for_prepared_post', 'connect_google_for_content', 'profile_foundational_gap' => 'warning',
             default => 'info',
         };

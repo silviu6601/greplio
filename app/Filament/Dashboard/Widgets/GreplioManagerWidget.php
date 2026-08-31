@@ -3,6 +3,7 @@
 namespace App\Filament\Dashboard\Widgets;
 
 use App\Filament\Dashboard\Pages\GoogleProfileHealth;
+use App\Filament\Dashboard\Pages\GrowthAndIssues;
 use App\Filament\Dashboard\Pages\LocalVisibility;
 use App\Filament\Dashboard\Resources\GooglePosts\GooglePostResource;
 use App\Filament\Dashboard\Resources\Locations\LocationResource;
@@ -57,6 +58,7 @@ class GreplioManagerWidget extends Widget
             'suggestions' => LocationSeoSuggestionResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'profile_health' => GoogleProfileHealth::getUrl([], true, 'dashboard', tenant: $tenant),
             'local_visibility' => LocalVisibility::getUrl([], true, 'dashboard', tenant: $tenant),
+            'growth_and_issues' => GrowthAndIssues::getUrl([], true, 'dashboard', tenant: $tenant),
             'locations' => LocationResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'staff_tasks' => ReputationTaskResource::getUrl('index', [], true, 'dashboard', tenant: $tenant),
             'add_location' => LocationResource::getUrl('add-from-google', [], true, 'dashboard', tenant: $tenant),

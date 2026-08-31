@@ -20,6 +20,8 @@ class ReputationTaskType
 
     public const REVIEW_RISK_ALERTS = 'review_risk_alerts';
 
+    public const INVESTIGATE_RECURRING_ISSUE = 'investigate_recurring_issue';
+
     /**
      * @return array<string, string>
      */

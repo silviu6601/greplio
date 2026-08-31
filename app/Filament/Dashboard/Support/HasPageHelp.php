@@ -287,6 +287,17 @@ trait HasPageHelp
 </ul>
 <p><strong>'.__('Greplio does not:').'</strong> '.__('estimate positions without a real measurement, modify Google, or publish anything from this page.').'</p>',
             ],
+            'growth_and_issues' => [
+                'description' => __('Review growth opportunities, recurring customer issues, prepared actions, and observed outcomes.'),
+                'content' => '<p>'.__('Growth & Issues combines the review growth manager, durable business issues, prepared internal actions, and like-for-like outcome windows. Every number comes from stored review and manager evidence.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Review the growth priority and approve prepared campaigns when ready.').'</li>
+<li>'.__('Work the operational staff tasks created from recurring issues.').'</li>
+<li>'.__('Outcomes compare like-for-like windows and never claim causation.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('send review requests, publish posts, or modify Google without your approval.').'</p>',
+            ],
             'location_growth_plans' => [
                 'description' => __('Approved promotion guardrails for a location.'),
                 'content' => '<p>'.__('A Growth Plan tells Greplio what each location is actually allowed to promote — real services, products, offers, and events.').'</p>
