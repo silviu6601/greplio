@@ -26,18 +26,19 @@ use Illuminate\Support\Collection;
  */
 class LocalVisibilitySummaryService
 {
-    public const TREND_UP = 'up';
+    public const TREND_UP = LocalVisibilityEvidenceService::TREND_UP;
 
-    public const TREND_DOWN = 'down';
+    public const TREND_DOWN = LocalVisibilityEvidenceService::TREND_DOWN;
 
-    public const TREND_UNCHANGED = 'unchanged';
+    public const TREND_UNCHANGED = LocalVisibilityEvidenceService::TREND_UNCHANGED;
 
-    public const TREND_INSUFFICIENT_HISTORY = 'insufficient_history';
+    public const TREND_INSUFFICIENT_HISTORY = LocalVisibilityEvidenceService::TREND_INSUFFICIENT_HISTORY;
 
     public function __construct(
         private readonly LocationAccessService $locationAccess,
         private readonly LocationVisibilityTermService $termService,
         private readonly LocalVisibilityEvidenceService $evidenceService,
+        private readonly LocalVisibilityManagerDecisionService $managerDecision,
     ) {}
 
     /**
@@ -145,6 +146,11 @@ class LocalVisibilitySummaryService
                     (int) $location->id => $this->termService->activeTerms($location)->pluck('term')->values()->all(),
                 ])
                 ->all(),
+            'manager' => $this->managerDecision->briefFor(
+                $tenant,
+                $user,
+                $locationIds->map(fn (int|string $id): int => (int) $id)->values()->all(),
+            ),
         ];
     }
 
@@ -287,7 +293,7 @@ class LocalVisibilitySummaryService
             'last_checked' => $snapshot->searched_at === null
                 ? null
                 : Carbon::parse($snapshot->searched_at)->toDateTimeString(),
-            'trend' => $this->trendForOrigin($location, $term, $role, $type, $snapshot),
+            'trend' => $this->evidenceService->trendFor($location, $term, $role, $type),
         ];
     }
 
@@ -296,55 +302,7 @@ class LocalVisibilitySummaryService
         $role = (string) ($latest->metadata['origin_role'] ?? LocalVisibilityOrigin::ROLE_NEAR_PREMISES);
         $type = (string) ($latest->metadata['origin_type'] ?? LocalVisibilityOrigin::TYPE_COORDINATE);
 
-        return $this->trendForOrigin($location, $term, $role, $type, $latest);
-    }
-
-    private function trendForOrigin(
-        Location $location,
-        LocationVisibilityTerm $term,
-        string $role,
-        string $type,
-        LocationVisibilitySnapshot $latest,
-    ): string {
-        $previous = LocationVisibilitySnapshot::query()
-            ->where('tenant_id', $location->tenant_id)
-            ->where('location_id', $location->id)
-            ->where('tracked_term_id', $term->id)
-            ->where(function ($query) use ($role, $type): void {
-                $query->where(function ($origin) use ($role, $type): void {
-                    $origin->where('metadata->origin_role', $role)
-                        ->where('metadata->origin_type', $type);
-                });
-
-                // Step 4A-era snapshots carry no origin metadata; they are
-                // near-premises coordinate evidence by documented default.
-                if ($role === LocalVisibilityOrigin::ROLE_NEAR_PREMISES) {
-                    $query->orWhere(function ($legacy): void {
-                        $legacy->whereNull('metadata->origin_role')
-                            ->whereNull('metadata->origin_type');
-                    });
-                }
-            })
-            ->where('searched_at', '<', $latest->searched_at)
-            ->latest('searched_at')
-            ->first();
-
-        if ($previous === null || ! $latest->target_found || ! $previous->target_found) {
-            return self::TREND_INSUFFICIENT_HISTORY;
-        }
-
-        $latestPosition = (int) $latest->target_position;
-        $previousPosition = (int) $previous->target_position;
-
-        if ($latestPosition < $previousPosition) {
-            return self::TREND_UP;
-        }
-
-        if ($latestPosition > $previousPosition) {
-            return self::TREND_DOWN;
-        }
-
-        return self::TREND_UNCHANGED;
+        return $this->evidenceService->trendFor($location, $term, $role, $type);
     }
 
     private function mostRecent(?LocationVisibilitySnapshot $near, ?LocationVisibilitySnapshot $market): ?LocationVisibilitySnapshot

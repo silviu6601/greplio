@@ -74,6 +74,12 @@ class LocalVisibility extends Page
                 'rows' => [],
                 'competitors' => [],
                 'tracked_terms_by_location' => [],
+                'manager' => [
+                    'decisions' => [],
+                    'locations_with_sufficient_data' => 0,
+                    'weekly_enabled' => false,
+                    'empty' => true,
+                ],
             ];
         }
 

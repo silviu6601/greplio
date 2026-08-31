@@ -23,6 +23,14 @@ class LocalVisibilityEvidenceService
 {
     public const CANDIDATE_MAX_BEST_POSITION = 20;
 
+    public const TREND_UP = 'up';
+
+    public const TREND_DOWN = 'down';
+
+    public const TREND_UNCHANGED = 'unchanged';
+
+    public const TREND_INSUFFICIENT_HISTORY = 'insufficient_history';
+
     public const STATE_STRONG_BOTH = 'strong_both';
 
     public const STATE_STRONG_NEAR_WEAKER_MARKET = 'strong_near_weaker_market';
@@ -152,6 +160,63 @@ class LocalVisibilityEvidenceService
             'position_gap' => $near !== null && $market !== null ? $market - $near : null,
             'state' => $this->stateFor($near, $market, $nearSnapshot, $marketSnapshot),
         ];
+    }
+
+    /**
+     * Origin-specific trend for a term: compares the two latest observed
+     * snapshots for the SAME origin role and origin method only. A
+     * near-premises position is never compared against a market-reference
+     * position as a trend.
+     */
+    public function trendFor(
+        Location $location,
+        LocationVisibilityTerm $term,
+        string $originRole,
+        string $originType,
+    ): string {
+        $latest = $this->latestSnapshot($location, $term, $originRole);
+
+        if ($latest === null || ! $latest->target_found) {
+            return self::TREND_INSUFFICIENT_HISTORY;
+        }
+
+        $previous = LocationVisibilitySnapshot::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('tracked_term_id', $term->id)
+            ->where(function ($query) use ($originRole, $originType): void {
+                $query->where(function ($origin) use ($originRole, $originType): void {
+                    $origin->where('metadata->origin_role', $originRole)
+                        ->where('metadata->origin_type', $originType);
+                });
+
+                if ($originRole === LocalVisibilityOrigin::ROLE_NEAR_PREMISES) {
+                    $query->orWhere(function ($legacy): void {
+                        $legacy->whereNull('metadata->origin_role')
+                            ->whereNull('metadata->origin_type');
+                    });
+                }
+            })
+            ->where('searched_at', '<', $latest->searched_at)
+            ->latest('searched_at')
+            ->first();
+
+        if ($previous === null || ! $previous->target_found) {
+            return self::TREND_INSUFFICIENT_HISTORY;
+        }
+
+        $latestPosition = (int) $latest->target_position;
+        $previousPosition = (int) $previous->target_position;
+
+        if ($latestPosition < $previousPosition) {
+            return self::TREND_UP;
+        }
+
+        if ($latestPosition > $previousPosition) {
+            return self::TREND_DOWN;
+        }
+
+        return self::TREND_UNCHANGED;
     }
 
     /**

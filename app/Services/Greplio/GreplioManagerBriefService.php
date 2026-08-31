@@ -22,7 +22,9 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\WeeklyReport;
 use App\Services\Greplio\Access\LocationAccessService;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityManagerDecisionService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -66,6 +68,7 @@ class GreplioManagerBriefService
         private readonly LocationSeoSuggestionQueueService $suggestionQueue,
         private readonly ManagerSignalResolver $signals,
         private readonly GoogleContentManagerDecisionService $contentDecision,
+        private readonly LocalVisibilityManagerDecisionService $visibilityManager,
     ) {}
 
     /**
@@ -119,6 +122,9 @@ class GreplioManagerBriefService
         $metrics['profile_health_issues'] = $healthIssues->count();
         $metrics['profile_health_locations'] = $issuesByLocation->count();
         $metrics['profile_health_significant_locations'] = $significantIssuesByLocation->count();
+        $visibilitySignal = $this->visibilityManager->dashboardSignal($tenant, $user, $locationIds);
+        $metrics['visibility_signal_present'] = $visibilitySignal !== null;
+        $metrics['visibility_priority_query'] = $visibilitySignal['priority_query'] ?? null;
 
         $healthyLocationIds = $this->healthyLocationIds(
             $locations,
@@ -159,7 +165,7 @@ class GreplioManagerBriefService
                 $contentGapLocation,
                 $contentConnectionRequired,
             ),
-            'next_opportunity' => $this->nextOpportunity($metrics, $contentGapLocation, $contentGapCandidate, $topUnansweredLocation, $contentConnectionRequired),
+            'next_opportunity' => $this->nextOpportunity($metrics, $contentGapLocation, $contentGapCandidate, $topUnansweredLocation, $contentConnectionRequired, $visibilitySignal),
             'locations' => $locations
                 ->map(fn (Location $location): array => [
                     'id' => $location->id,
@@ -306,7 +312,7 @@ class GreplioManagerBriefService
     }
 
     /**
-     * @return array<string, int>
+     * @return array<string, int|bool|string|null>
      */
     private function emptyMetrics(): array
     {
@@ -340,6 +346,8 @@ class GreplioManagerBriefService
             'profile_health_issues' => 0,
             'profile_health_locations' => 0,
             'profile_health_significant_locations' => 0,
+            'visibility_signal_present' => false,
+            'visibility_priority_query' => null,
         ];
     }
 
@@ -410,7 +418,7 @@ class GreplioManagerBriefService
 
     /**
      * @param  array<int, int>  $locationIds
-     * @return Collection<int, array{location_id: int}>
+     * @return Collection<int, array{location_id: int<0, max>}>
      */
     private function openCriticalAlerts(Tenant $tenant, array $locationIds): Collection
     {
@@ -425,7 +433,7 @@ class GreplioManagerBriefService
 
     /**
      * @param  array<int, int>  $locationIds
-     * @return Collection<int, array{location_id: int}>
+     * @return Collection<int, array{location_id: int<0, max>}>
      */
     private function unansweredReviews(Tenant $tenant, array $locationIds): Collection
     {
@@ -439,7 +447,7 @@ class GreplioManagerBriefService
 
     /**
      * @param  array<int, int>  $locationIds
-     * @return Collection<int, array{location_id: int}>
+     * @return Collection<int, array{location_id: int<0, max>}>
      */
     private function pendingReplyDrafts(Tenant $tenant, array $locationIds): Collection
     {
@@ -513,7 +521,7 @@ class GreplioManagerBriefService
                     return false;
                 }
 
-                if ($snapshot->synced_at !== null && $snapshot->synced_at->lt(now()->subDays(7))) {
+                if ($snapshot->synced_at !== null && Carbon::parse($snapshot->synced_at)->lt(now()->subDays(7))) {
                     return false;
                 }
 
@@ -746,6 +754,7 @@ class GreplioManagerBriefService
         ?LocationSeoSuggestion $contentGapCandidate,
         ?Location $topUnansweredLocation,
         bool $contentConnectionRequired,
+        ?array $visibilitySignal,
     ): ?array {
         if ($contentGapLocation !== null && $contentGapCandidate !== null) {
             $text = $contentConnectionRequired
@@ -778,7 +787,9 @@ class GreplioManagerBriefService
             ];
         }
 
-        return null;
+        // Local visibility is a growth opportunity: it is surfaced only
+        // when no stronger review/content/publication action already exists.
+        return $visibilitySignal;
     }
 
     /**
