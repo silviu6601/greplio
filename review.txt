@@ -9484,12 +9484,13 @@ a56c45f2b74044a93c699ae8fd9fd6afcfb257a4
 
 HEAD_AFTER
 ----------
-ab3e8c63b878a5d7983ac69701e4977a3eef264b (code commit; docs/handoff commits follow)
+ab3e8c63b878a5d7983ac69701e4977a3eef264b (code commit; docs/handoff commit follows)
 
 COMMITS
 -------
 - ab3e8c63 feat(visibility): dual-origin local visibility calibration (Step 4A.2)
-- <docs commit> docs: record Step 4A.2 dual-origin calibration handoff
+- 1192b8a1 docs: record Step 4A.2 dual-origin calibration handoff
+- this commit: docs: fill Step 4A.2 HEAD_AFTER
 
 WHY
 ---
