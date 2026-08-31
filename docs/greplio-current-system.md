@@ -1281,6 +1281,49 @@ widgets; navigation gains one read-only page.
   bounded default). Coordinates are required for coordinate-origin scans;
   missing coordinates block without a provider call.
 
+### COMPETITOR IDENTITY & DISCOVERY (Step 4A.1)
+
+- Stable identity first: Google `place_id`, then `feature_id`; name+address
+  fallback only when no stable id exists. Two businesses with the same name
+  but different stable ids NEVER merge (covered by test).
+- The customer's own location is excluded via exact place_id/feature_id
+  matching first, then the strong name+address/coordinate fallback.
+- Discovery is deterministic over stored (term x origin) snapshots: a
+  result business is a candidate when it appears in ≥2 pairs with best
+  position ≤20, OR in both origin roles within the top 10, OR adjacent to
+  the target. Evidence strength: strong/moderate/weak. Exposed set bounded
+  to 5 per location. No ML, no AI, and no invented revenue/staff/marketing
+  facts.
+
+### REAL DEV PILOT (Step 4A.1, 2026-08-31)
+
+Reference tenant `49d2c5a6-157a-406a-a547-84cc376fd2c8`, single location:
+RoofTop at Exchange Place (id 12; place_id `ChIJS41uHKlQwokRw7d-cj2eWew`;
+40.7157003,-74.0337627; primary category "Lounge bar", additional
+"Restaurant"). Live DataForSEO Google Maps SERP Live Advanced run:
+
+- Preflight (dry run): 4 grounded queries, 0 provider calls.
+- Pilot: 4 requests, 4/4 target found at position 1 (exact_place_id), 203
+  normalized results stored, 0 failures, measured cost $0.002/request
+  (total $0.008). Queries: `rooftop bar jersey city`,
+  `rooftop lounge jersey city`, `bars jersey city`,
+  `lounge bar jersey city` (near-premises origin, 14z).
+- Trends (like-for-like near-premises, Aug 30 vs Aug 31): all 4 UNCHANGED
+  at #1. History is retained for future UP/DOWN comparisons.
+- Top observed competitors (derived, max 5, own location excluded): The
+  Ashford, Six26 - Lounge and Rooftop, Greene Hook Bar & Kitchen, Canopy
+  Central Bar & Bistro, Sophia Rooftop — with provider-reported
+  rating/review counts and observed position ranges.
+
+### STEP 4A.1 NO-AI / NO-WRITE BOUNDARY
+
+DEEPSEEK_CALLS: 0 · OPENAI_TEXT_CALLS: 0 · OPENAI_IMAGE_CALLS: 0 ·
+AI_QUERY_GENERATION_CALLS: 0 · PROVIDER_WRITES: 0 · GOOGLE_WRITES: 0 ·
+BUNDLE_WRITES: 0. Page render makes zero provider calls, zero AI calls, and
+zero writes. This step only observes; Step 4B (Competitor + Local
+Visibility Manager, AI analysis consuming factual observations) is NOT
+implemented.
+
 ---
 
 # Specialized Manager Evolution

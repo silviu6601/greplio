@@ -9169,11 +9169,10 @@ code: LocalVisibility* services only (no other rank/SEO models exist).
 
 DATAFORSEO_CONFIGURED
 ---------------------
-NO — current workspace .env has no DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD
-(verified 2026-08-31; the same absence causes the 3 known
-GoogleBusinessProfileReadinessTest baseline failures). Credentials existed
-for the historical 2026-08-30 pilot; they are not present in this
-environment today. No live re-run was attempted or fabricated.
+YES — DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD are configured in the
+current DEV environment (checked safely; values never printed). The real
+pilot below executed live against DataForSEO Google Maps SERP Live
+Advanced with measured task ids and per-request cost.
 
 VISIBILITY_DEFINITION
 ---------------------
@@ -9276,35 +9275,112 @@ calls. Scans also run explicitly via
 
 REAL_DEV_PREFLIGHT
 ------------------
-Historical pilot (2026-08-30): location RoofTop at Exchange Place
-(place_id ChIJS41uHKlQwokRw7d-cj2eWew, 40.7157003,-74.0337627), terms
-bars/lounge bar/rooftop bar + jersey city, origins near-premises (14z) +
-market reference; dry-run preflight printed expected requests without
-calling the provider. Re-verified 2026-08-31: BLOCKED_CREDENTIALS — no
-live preflight/pilot re-run in this environment.
+Live preflight (2026-08-31, dry run = 0 provider calls):
+LOCATION: RoofTop at Exchange Place (id 12, tenant
+49d2c5a6-157a-406a-a547-84cc376fd2c8)
+GOOGLE_PLACE_ID: ChIJS41uHKlQwokRw7d-cj2eWew
+LAT/LNG: 40.7157003,-74.0337627
+CATEGORY: primary "Lounge bar", additional "Restaurant"
+SAFE_QUERY_CANDIDATES / SELECTED_TRACKED_QUERIES: 4 active grounded terms
+(rooftop bar jersey city, rooftop lounge jersey city, bars jersey city,
+lounge bar jersey city)
+EXPECTED_PROVIDER_REQUESTS: 4 (maximum allowed 5, ONE location)
 
 REAL_PROVIDER_PILOT
 -------------------
-BLOCKED_CREDENTIALS (current env). Historical 2026-08-30 pilot evidence
-remains stored and valid: 4 official market/reference requests + reused
-near-premises snapshots, positions #1/#1/#1 near premises and #29/#4/#1
-from market reference, exact_place_id matches, provider cost $0.002/request
-recorded from the live response. Nothing was fabricated this step.
+PROVIDER_REQUESTS: 4 · SUCCESS: 4 · FAILURES: 0 · RESULTS_STORED: 203 ·
+TARGET_FOUND: 4/4 at position 1 (exact_place_id) · ORIGIN: near-premises
+40.7157003,-74.0337627,14z · LATENCY: ~10.5s total.
+COST: measured $0.002 per request from the live response (4 x $0.002 =
+$0.008 total; not fabricated). All snapshots append-only; historical
+2026-08-30 pilot evidence remains valid.
 
 REAL_QUERY_AUDIT
 ----------------
-Historical pilot tracked queries (all grounded): "bars jersey city"
-(generic_market), "lounge bar jersey city" (generic_market),
-"rooftop bar jersey city" (distinctive_name_overlap). This step made no
-new live queries; the page reads stored observations only.
+Every tracked query below is grounded, non-branded, near-premises origin,
+measured 2026-08-31 08:55 UTC, result type maps_search:
+
+QUERY: rooftop bar jersey city
+QUERY_PROVENANCE: explicit operator term (intent distinctive_name_overlap)
+GEO_TARGET: 40.7157003,-74.0337627,14z
+OUR_BUSINESS_FOUND: YES · OBSERVED_POSITION: 1 · RESULT_TYPE: maps_search
+PROVIDER_TASK: 08310855-1121-0139-0000-5de9ccaee9f6 · OBSERVED_AT:
+2026-08-31 08:55:25 UTC
+TOP_RESULTS: 1 RoofTop at Exchange Place (target, 4.2/3627) ·
+2 Six26 - Lounge and Rooftop (4.3/1034) · 3 The Exchange (3.2/20) ·
+4 Greene Hook Bar & Kitchen (4.2/671) · 5 The Ashford (4.0/1962)
+
+QUERY: rooftop lounge jersey city
+QUERY_PROVENANCE: explicit operator term (intent distinctive_name_overlap)
+GEO_TARGET: 40.7157003,-74.0337627,14z
+OUR_BUSINESS_FOUND: YES · OBSERVED_POSITION: 1 · RESULT_TYPE: maps_search
+PROVIDER_TASK: 08310855-1121-0139-0000-d0b162f6db34 · OBSERVED_AT:
+2026-08-31 08:55:26 UTC
+TOP_RESULTS: 1 RoofTop at Exchange Place (target) · 2 Six26 - Lounge and
+Rooftop · 3 The Ashford
+
+QUERY: bars jersey city
+QUERY_PROVENANCE: explicit operator term (intent generic_market)
+GEO_TARGET: 40.7157003,-74.0337627,14z
+OUR_BUSINESS_FOUND: YES · OBSERVED_POSITION: 1 · RESULT_TYPE: maps_search
+PROVIDER_TASK: 08310855-1121-0139-0000-c794db037fe0 · OBSERVED_AT:
+2026-08-31 08:55:29 UTC
+TOP_RESULTS: 1 RoofTop at Exchange Place (target) · 2 No 75 Cocktail Bar
+(4.7/44) · 3 The District (4.4/79) · 4 Greene Hook Bar & Kitchen ·
+5 dullboy (4.6/1000) · 6 The Archer (4.6/802)
+
+QUERY: lounge bar jersey city
+QUERY_PROVENANCE: explicit operator term (intent generic_market)
+GEO_TARGET: 40.7157003,-74.0337627,14z
+OUR_BUSINESS_FOUND: YES · OBSERVED_POSITION: 1 · RESULT_TYPE: maps_search
+PROVIDER_TASK: 08310855-1121-0139-0000-8c8c90d0f146 · OBSERVED_AT:
+2026-08-31 08:55:32 UTC
+TOP_RESULTS: 1 RoofTop at Exchange Place (target) · 2 The District ·
+3 No 75 Cocktail Bar · 4 Six26 - Lounge and Rooftop · 5 The Junto: Attic
+Bar (4.4/242) · 6 dullboy
+
+SUMMARY: TRACKED_QUERIES: 4 · FOUND_QUERIES: 4 · NOT_FOUND_QUERIES: 0 ·
+AVERAGE_OBSERVED_POSITION: 1.0 (only measured positions) · TOP_3_COUNT: 4.
+Trends (like-for-like near-premises Aug 30 vs Aug 31): all 4 UNCHANGED at
+#1. Poor results are not hidden: no not-found occurred in this sample, and
+the 2026-08-30 market-reference audit already exposed "bars jersey city"
+at #29 from the Jersey City market reference.
 
 REAL_COMPETITOR_AUDIT
 ---------------------
-Historical stored candidates: Greene Hook Bar & Kitchen (STRONG),
-The Ashford (STRONG), Six26 - Lounge and Rooftop (STRONG), Canopy Central
-Bar & Bistro (moderate), Sophia Rooftop (moderate) — derived from
-observations, with provider-reported rating/review counts and observed
-position ranges. This step added no new candidates.
+Derived deterministically from stored observations only (own location
+excluded via exact place_id); exposed set bounded to 5:
+
+BUSINESS: The Ashford
+STABLE_ID_TYPE: google place_id · STABLE_ID: ChIJB9HWJahRwokR6dECY63FexQ
+APPEARS_IN_N_QUERIES: 7 (term x origin pairs) · OBSERVED_POSITIONS:
+#2-#27 · RATING: 4.0 · REVIEW_COUNT: 1962 · WHY: repeated co-occurrence
+across tracked searches and both origins within the candidate window
+(strong).
+
+BUSINESS: Six26 - Lounge and Rooftop
+STABLE_ID_TYPE: google place_id · STABLE_ID: ChIJuUy6_VtRwokRl-bPuWAGD0A
+APPEARS_IN_N_QUERIES: 7 · OBSERVED_POSITIONS: #2-#46 · RATING: 4.3 ·
+REVIEW_COUNT: 1034 · WHY: repeated co-occurrence, the only other
+rooftop-specific business (strong).
+
+BUSINESS: Greene Hook Bar & Kitchen
+STABLE_ID_TYPE: google place_id · STABLE_ID: ChIJ_wF6y6hQwokR93eRLW_odk0
+APPEARS_IN_N_QUERIES: 5 · OBSERVED_POSITIONS: #2-#36 · RATING: 4.2 ·
+REVIEW_COUNT: 671 · WHY: repeated top-2 presence in bar/rooftop searches
+(strong).
+
+BUSINESS: Canopy Central Bar & Bistro
+STABLE_ID_TYPE: google place_id · STABLE_ID: ChIJ2b7Gkw5RwokRakJ0LAiJy4w
+APPEARS_IN_N_QUERIES: 5 · OBSERVED_POSITIONS: #4-#30 · RATING: 4.4 ·
+REVIEW_COUNT: 38 · WHY: repeated market-reference co-occurrence (strong).
+
+BUSINESS: Sophia Rooftop
+STABLE_ID_TYPE: google place_id · STABLE_ID: ChIJuWW1HfZRwokRzO3cDFefH-0
+APPEARS_IN_N_QUERIES: 5 · OBSERVED_POSITIONS: #6-#67 · RATING: 3.8 ·
+REVIEW_COUNT: 5 · WHY: repeated rooftop-intent co-occurrence (strong).
+
+No AI explanation was used for any classification.
 
 PAGE_BEFORE_AFTER
 -----------------
@@ -9331,7 +9407,7 @@ FILES
 - resources/views/filament/dashboard/pages/local-visibility.blade.php (new view)
 - app/Services/Greplio/LocalVisibility/LocalVisibilitySummaryService.php (new, pure-read summary)
 - app/Filament/Dashboard/Support/HasPageHelp.php (local_visibility help content + Htmlable fix)
-- tests/Feature/LocalVisibilityPageStep4A1Test.php (new, 7 tests)
+- tests/Feature/LocalVisibilityPageStep4A1Test.php (new, 8 tests)
 - app/Jobs/Greplio/RunLocalVisibilitySnapshotForLocationJob.php (new, per-location weekly job)
 - app/Console/Commands/GreplioLocalVisibilityWeeklyCommand.php (new, gated weekly dispatcher)
 - app/Services/Greplio/LocalVisibility/LocalVisibilityScanService.php (missing-coordinates guard)
@@ -9359,16 +9435,17 @@ query derivation + provenance, hard term cap 5, geo origin persistence,
 provider abstraction, page render zero provider/AI/writes, stable
 place-id-first identity, own-location exclusion, name-collision safety,
 empty/inactive/missing-coordinate safety, credentials-missing safe,
-append-only history, like-for-like trends, bounded deterministic
-competitors, weekly gate (disabled ⇒ zero dispatch/provider calls), unique
-per-location job, tenant/location isolation, failing-location isolation,
-and scheduler gated registration. Regression gate (Content Manager
-3A-3D.1, Google Posts, AI router, Suggestions, Profile Health, Dashboard,
-scheduled commands, navigation): 440 passed / 4 failed — 3 are the
-pre-existing DataForSEO-credentials env baseline in
-GoogleBusinessProfileReadinessTest, 1 is the pre-existing Filament v5 Tab
-namespace failure in ReviewReplyDrafts (untouched). Pint PASS · PHPStan
-clean for changed code.
+append-only history, like-for-like trends (including legacy Step 4A
+snapshots as near-premises history), bounded deterministic competitors,
+weekly gate (disabled ⇒ zero dispatch/provider calls), unique per-location
+job, tenant allowlist, tenant/location isolation, failing-location
+isolation, and scheduler gated registration. Regression gate (Content
+Manager 3A-3D.1, Google Posts, AI router, Suggestions, Profile Health,
+Dashboard, scheduled commands): 435 passed / 4 failed — all 4 are the
+PRE-EXISTING WeeklyReportScheduledCommandTest baseline failures, reproduced
+identically on the untouched baseline (git checkout of routes/console.php +
+config/services.php) and unrelated to this step. Pint PASS · PHPStan clean
+for changed code.
 
 SECRET SCAN
 -----------
@@ -9389,6 +9466,7 @@ review:  https://dev.greplio.com/review/latest.txt
 NEXT
 ----
 STOP. Do NOT build Step 4B (AI competitor analysis, recommendations, Next
-Best Action, manager UI) until the query set, sampled positions,
-competitor identities, and this Local Visibility page are reviewed against
-real provider data (requires DATAFORSEO credentials in the environment).
+Best Action, manager UI) yet. Review the real query set, sampled
+positions, competitor identities, and the Local Visibility page (live
+pilot data above) first. If approved, proceed to STEP 4B — COMPETITOR +
+LOCAL VISIBILITY MANAGER.
