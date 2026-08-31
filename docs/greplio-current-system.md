@@ -1229,6 +1229,36 @@ language, distinguish near-premises from market position, identify repeated
 competitor candidates, and state factual review/rating gaps. It CANNOT claim
 city-wide dominance without stronger evidence.
 
+### READ-ONLY LOCAL VISIBILITY PAGE (Step 4A.1)
+
+A small read-only `Local Visibility` page (dashboard panel, Locations
+group) renders the measured evidence with no provider calls, no AI calls,
+and no writes on render:
+
+- Summary: TRACKED SEARCHES, SEEN IN LOCAL RESULTS (found/tracked), and
+  AVERAGE OBSERVED POSITION (only across positions that were actually
+  measured; null when nothing is measured yet).
+- Per-search table: LOCATION · SEARCH · OBSERVED POSITION · TREND ·
+  LAST CHECKED, with the deterministic search-origin label under each
+  search. Trend is UP / DOWN / UNCHANGED only when the two latest
+  snapshots are like-for-like (same term, same origin role + type);
+  otherwise INSUFFICIENT_HISTORY. NOT FOUND is a real observation with no
+  fabricated rank; a term with no snapshot says "Not measured yet".
+- TOP COMPETITORS (max 5 per location): business, appears-across count,
+  observed position range, provider-reported rating/review count. Derived
+  deterministically from stored observations only; the customer's own
+  location is excluded.
+- Wording contract: "Observed position", "Based on a local Google search
+  sample from your business area" — never "Your exact Google ranking".
+- Empty state: "Local visibility hasn't been measured yet." plus the list
+  of tracked searches that are ready to measure. No zeros implying poor
+  performance.
+
+Backing service: `LocalVisibilitySummaryService` (pure reads, tenant +
+user-location permission scoped). Page: `LocalVisibility` (Filament page),
+view `filament.dashboard.pages.local-visibility`. Dashboard gets no new
+widgets; navigation gains one read-only page.
+
 ---
 
 # Specialized Manager Evolution
