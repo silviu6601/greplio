@@ -9789,7 +9789,8 @@ HEAD_AFTER
 COMMITS
 -------
 - 7d4629e1 feat(visibility): Local Visibility Manager decision layer (Step 4B.1)
-- <docs commit> docs: record Step 4B.1 manager decision layer handoff
+- ec3357b5 docs: record Step 4B.1 manager decision layer handoff
+- this commit: docs: fill Step 4B.1 HEAD_AFTER
 
 WHY
 ---
