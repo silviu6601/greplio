@@ -9132,7 +9132,7 @@ a804e9569fd08ec53dfbdc8253c51842cc77b746
 
 HEAD_AFTER
 ----------
-1eb912839d659f2d82fc8e711bb7fc5bca4b9522 (last code commit; docs/handoff commits follow)
+83199e6a4c140a117260e25b10fac9d894be3344 (this handoff; docs/finalize commit follows)
 
 COMMITS
 -------
@@ -9143,7 +9143,9 @@ COMMITS
 - 1eb91283 chore(visibility): gate config + weekly scheduler registration (Step 4A.1)
 - 827c7159 docs: record Step 4A.1 Local Visibility page handoff
 - afa88df4 docs: record Step 4A.1 Local Visibility + weekly gate handoff
-- this commit: docs: finalize Step 4A.1 handoff commit list
+- 77e6d1c8 docs: finalize Step 4A.1 handoff commit list
+- 83199e6a docs: record Step 4A.1 real pilot + competitor discovery handoff
+- this commit: docs: fill Step 4A.1 HEAD_AFTER
 
 WHY
 ---
