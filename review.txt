@@ -10790,7 +10790,8 @@ HEAD_AFTER
 COMMITS
 -------
 - 50f0f59d feat(manager): Next Best Action executive explanation + trust signals (Step 5B)
-- <docs commit> docs: record Step 5B executive explanation + trust signals handoff
+- b7636688 docs: record Step 5B executive explanation + trust signals handoff
+- this commit: docs: fill Step 5B HEAD_AFTER
 
 WHY
 ---
