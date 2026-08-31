@@ -298,6 +298,17 @@ trait HasPageHelp
 </ul>
 <p><strong>'.__('Greplio does not:').'</strong> '.__('send review requests, publish posts, or modify Google without your approval.').'</p>',
             ],
+            'hq_intelligence' => [
+                'description' => __('Portfolio status, priority locations, cross-location issues, peer benchmarks, and proof of value across all locations.'),
+                'content' => '<p>'.__('HQ Intelligence aggregates the existing specialized managers into one factual portfolio view: which locations need attention, which patterns recur across locations, what Greplio prepared/completed, and what was externally verified.').'</p>
+<p><strong>'.__('How to use it:').'</strong></p>
+<ul>
+<li>'.__('Review the bounded HQ priority list (max 5) and open the deep-linked workflow.').'</li>
+<li>'.__('Use peer benchmarks to spot below-median locations without shaming language.').'</li>
+<li>'.__('Proof of value keeps prepared, executed, verified, and outcome distinct — never claims causation.').'</li>
+</ul>
+<p><strong>'.__('Greplio does not:').'</strong> '.__('score locations, invent outcomes, or attribute results without real evidence.').'</p>',
+            ],
             'location_growth_plans' => [
                 'description' => __('Approved promotion guardrails for a location.'),
                 'content' => '<p>'.__('A Growth Plan tells Greplio what each location is actually allowed to promote — real services, products, offers, and events.').'</p>

@@ -1,0 +1,160 @@
+<x-filament-panels::page>
+    @php $hq = $this->intelligence('30d'); @endphp
+    <div class="space-y-6">
+        <div class="rounded-lg border border-gray-950/10 bg-white px-4 py-3 text-sm text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">
+            {{ __('HQ Intelligence aggregates the existing specialized managers. Every number is factual; no scores, no invented outcomes, and nothing is ever attributed to Greplio without real evidence.') }}
+        </div>
+
+        @if (($hq['total_locations'] ?? 0) === 0)
+            <div class="rounded-lg border border-gray-950/10 bg-white px-6 py-10 text-center dark:border-white/10 dark:bg-white/5">
+                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('No locations available.') }}</h2>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('HQ Intelligence appears once locations are connected and monitored.') }}</p>
+            </div>
+        @else
+            <div class="rounded-xl border border-teal-950/10 bg-teal-50/60 px-4 py-3 dark:border-white/10 dark:bg-teal-500/5">
+                <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Portfolio status') }}</h2>
+                <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $hq['executive_summary'] }}</p>
+                @if (($hq['canonical_nba'] ?? null) !== null)
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        {{ __('Greplio\'s priority') }}: {{ $hq['canonical_nba']['title'] }} · {{ $hq['canonical_nba']['target_location_name'] ?? '' }}
+                    </p>
+                @endif
+            </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('HQ priorities') }}</h2>
+                    <p class="mt-0.5 text-xs text-gray-400">{{ __('Bounded cross-location operational list (max 5).') }}</p>
+                </div>
+                <div class="divide-y divide-gray-950/5 dark:divide-white/5">
+                    @forelse ($hq['priority_locations'] as $priority)
+                        <div class="px-4 py-3">
+                            <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $priority['location_name'] }}</p>
+                            <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-300">{{ $priority['primary_reason'] }}</p>
+                            <p class="mt-0.5 text-xs text-gray-400">{{ $priority['why_now'] }}</p>
+                        </div>
+                    @empty
+                        <div class="px-4 py-3 text-sm text-gray-400">{{ __('No location currently needs HQ attention.') }}</div>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Location performance') }}</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="border-b border-gray-950/10 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">
+                            <tr>
+                                <th class="px-4 py-3 font-medium">{{ __('Location') }}</th>
+                                <th class="px-4 py-3 font-medium">{{ __('Rating') }}</th>
+                                <th class="px-4 py-3 font-medium">{{ __('Reviews 30d') }}</th>
+                                <th class="px-4 py-3 font-medium">{{ __('Growth') }}</th>
+                                <th class="px-4 py-3 font-medium">{{ __('Issues') }}</th>
+                                <th class="px-4 py-3 font-medium">{{ __('Actions') }}</th>
+                                <th class="px-4 py-3 font-medium">{{ __('Google') }}</th>
+                                <th class="px-4 py-3 font-medium">{{ __('Status') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-950/5 dark:divide-white/5">
+                            @foreach ($hq['locations'] as $row)
+                                <tr>
+                                    <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">{{ $row['location_name'] }}</td>
+                                    <td class="px-4 py-3 text-gray-700 dark:text-gray-300">{{ $row['rating'] !== null ? number_format($row['rating'], 1) : '—' }}</td>
+                                    <td class="px-4 py-3 text-gray-700 dark:text-gray-300">{{ $row['reviews_last_30d'] }}</td>
+                                    <td class="px-4 py-3 text-gray-700 dark:text-gray-300">{{ str_replace('_', ' ', $row['review_growth_state']) }}</td>
+                                    <td class="px-4 py-3 text-gray-700 dark:text-gray-300">{{ $row['open_issues'] }}</td>
+                                    <td class="px-4 py-3 text-gray-700 dark:text-gray-300">{{ $row['prepared_actions'] }}/{{ $row['completed_actions'] }}</td>
+                                    <td class="px-4 py-3 text-gray-700 dark:text-gray-300">{{ $row['google_connection'] }}</td>
+                                    <td class="px-4 py-3">
+                                        <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium {{ $row['attention_state'] === 'healthy' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300' }}">
+                                            {{ str_replace('_', ' ', $row['attention_state']) }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="grid gap-4 lg:grid-cols-2">
+                <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                    <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                        <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Organization-wide issues') }}</h2>
+                    </div>
+                    <div class="divide-y divide-gray-950/5 dark:divide-white/5">
+                        @forelse ($hq['organization_issues'] as $issue)
+                            <div class="px-4 py-3">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $issue['issue_type'] }} · {{ $issue['locations_affected'] }} {{ __('location(s)') }}</p>
+                                <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                    {{ __('Current') }}: {{ $issue['current_evidence_count'] }} · {{ __('Previous') }}: {{ $issue['previous_comparable_count'] }} · {{ __('Trend') }}: {{ $issue['trend'] }}
+                                </p>
+                            </div>
+                        @empty
+                            <div class="px-4 py-3 text-sm text-gray-400">{{ __('No theme recurs across multiple locations yet.') }}</div>
+                        @endforelse
+                    </div>
+                </div>
+
+                <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                    <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                        <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Peer benchmarks') }}</h2>
+                        <p class="mt-0.5 text-xs text-gray-400">{{ __('Portfolio median comparisons for comparable metrics only.') }}</p>
+                    </div>
+                    <div class="divide-y divide-gray-950/5 dark:divide-white/5">
+                        <div class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                            {{ __('Review velocity median') }}: {{ $hq['peer_benchmarks']['review_velocity_median'] ?? '—' }}
+                        </div>
+                        <div class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                            {{ __('Open issues median') }}: {{ $hq['peer_benchmarks']['open_issues_median'] ?? '—' }}
+                        </div>
+                        <div class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                            {{ __('Rating median') }}: {{ $hq['peer_benchmarks']['rating_median'] !== null ? number_format($hq['peer_benchmarks']['rating_median'], 1) : '—' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="overflow-hidden rounded-xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-white/5">
+                <div class="border-b border-gray-950/10 px-4 py-3 dark:border-white/10">
+                    <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Proof of value') }}</h2>
+                    <p class="mt-0.5 text-xs text-gray-400">{{ __('Factual lifecycle counts; prepared, executed, verified and outcome remain distinct.') }}</p>
+                </div>
+                <div class="grid gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Issues detected') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['proof']['issues_detected'] }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Actions prepared/completed') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['proof']['actions_prepared'] }}/{{ $hq['proof']['actions_completed'] }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Posts published/verified') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['proof']['posts_published_verified'] }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Replies published') }}</p>
+                        <p class="text-lg font-semibold text-gray-950 dark:text-white">{{ $hq['proof']['replies_published'] }}</p>
+                    </div>
+                </div>
+
+                @if (count($hq['proof_timeline']) > 0)
+                    <div class="border-t border-gray-950/10 px-4 py-3 dark:border-white/10">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Recent activity') }}</h3>
+                        <ul class="mt-2 space-y-1.5">
+                            @foreach (array_slice($hq['proof_timeline'], 0, 8) as $event)
+                                <li class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                                    <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-500"></span>
+                                    <span>{{ $event['title'] }}@if ($event['location']) · {{ $event['location'] }}@endif · {{ \Illuminate\Support\Carbon::parse($event['event_date'])->diffForHumans() }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </div>
+        @endif
+    </div>
+</x-filament-panels::page>

@@ -698,6 +698,22 @@ Route::get('/review/review-growth-outcomes-step6a-latest.txt', function () {
     ]);
 });
 
+Route::get('/review/hq-intelligence-proof-step7a-latest.txt', function () {
+    $path = storage_path('app/greplio/review/hq-intelligence-proof-step7a-latest.txt');
+    if (! file_exists($path)) {
+        return response('No HQ Intelligence + Proof of Value Step 7A artifact available yet.', 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+        ]);
+    }
+
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'text/plain; charset=utf-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma' => 'no-cache',
+        'Expires' => '0',
+    ]);
+});
+
 Route::get('/review/greplio-current-system-latest.txt', function () {
     $path = storage_path('app/greplio/review/greplio-current-system-latest.txt');
     if (! file_exists($path)) {
