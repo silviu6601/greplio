@@ -32,6 +32,9 @@
                 <div class="space-y-4 px-4 py-4">
                     <div>
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('What I found') }}</h3>
+                        @if (($decision['ai']['summary'] ?? null) !== null)
+                            <p class="mt-1 text-sm font-medium text-gray-900 dark:text-white">{{ $decision['ai']['summary'] }}</p>
+                        @endif
                         <ul class="mt-2 space-y-1.5">
                             @foreach ($decision['findings'] as $finding)
                                 <li class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
@@ -44,7 +47,7 @@
 
                     <div>
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Why it matters') }}</h3>
-                        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $decision['why_it_matters'] }}</p>
+                        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $decision['ai']['why_it_matters'] ?? $decision['why_it_matters'] }}</p>
                     </div>
 
                     @if (count($decision['relevant_competitors']) > 0)
@@ -81,7 +84,10 @@
 
                     <div>
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('What I recommend') }}</h3>
-                        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $decision['recommendation_text'] }}</p>
+                        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $decision['ai']['recommendation'] ?? $decision['recommendation_text'] }}</p>
+                        @if (($decision['ai']['caveat'] ?? null) !== null)
+                            <p class="mt-1 text-xs text-gray-400">{{ $decision['ai']['caveat'] }}</p>
+                        @endif
                         @if ($decision['can_greplio_prepare_action'])
                             <p class="mt-1 text-xs text-gray-400">{{ __('Greplio can prepare this in a later step — nothing is executed automatically.') }}</p>
                         @endif
@@ -92,7 +98,7 @@
 
                     <div>
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('What happens next') }}</h3>
-                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $decision['what_happens_next'] }}</p>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $decision['ai']['greplio_next_step'] ?? $decision['what_happens_next'] }}</p>
                     </div>
                 </div>
             </div>

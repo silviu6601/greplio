@@ -215,6 +215,11 @@ class LocalVisibilityManagerDecisionService
             (string) $chosenTerm->source_type,
         );
         $findings = $this->findings($location, $candidates, $chosen);
+        $strongComparisonQueries = $candidates
+            ->filter(fn (array $row): bool => $row['reason_code'] === self::REASON_STRONG_BOTH)
+            ->pluck('term')
+            ->values()
+            ->all();
 
         return [
             'location_id' => (int) $location->id,
@@ -239,6 +244,7 @@ class LocalVisibilityManagerDecisionService
             'future_action_type' => $recommendation['future_action_type'],
             'needs_human' => $recommendation['needs_human'],
             'findings' => $findings,
+            'strong_comparison_queries' => $strongComparisonQueries,
             'why_it_matters' => $this->whyItMatters($location, $chosen),
             'what_happens_next' => $this->whatHappensNext(),
             'evidence_packet' => $this->evidencePacket($location, $chosenTerm, $chosen, $ownFacts, $competitors),
@@ -868,6 +874,7 @@ class LocalVisibilityManagerDecisionService
             'future_action_type' => null,
             'needs_human' => false,
             'findings' => [__('Local visibility hasn\'t been measured enough for :location yet.', ['location' => $location->name])],
+            'strong_comparison_queries' => [],
             'why_it_matters' => __('More measurements are needed before Greplio can compare near and market visibility.'),
             'what_happens_next' => $this->whatHappensNext(),
             'evidence_packet' => [],

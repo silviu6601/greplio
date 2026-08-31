@@ -39,6 +39,7 @@ class LocalVisibilitySummaryService
         private readonly LocationVisibilityTermService $termService,
         private readonly LocalVisibilityEvidenceService $evidenceService,
         private readonly LocalVisibilityManagerDecisionService $managerDecision,
+        private readonly LocalVisibilityManagerAnalysisService $managerAnalysis,
     ) {}
 
     /**
@@ -146,12 +147,27 @@ class LocalVisibilitySummaryService
                     (int) $location->id => $this->termService->activeTerms($location)->pluck('term')->values()->all(),
                 ])
                 ->all(),
-            'manager' => $this->managerDecision->briefFor(
-                $tenant,
-                $user,
-                $locationIds->map(fn (int|string $id): int => (int) $id)->values()->all(),
-            ),
+            'manager' => $this->managerWithAi($tenant, $user, $locationIds),
         ];
+    }
+
+    /**
+     * @param  Collection<int, int|string>  $locationIds
+     * @return array<string, mixed>
+     */
+    private function managerWithAi(Tenant $tenant, User $user, Collection $locationIds): array
+    {
+        $brief = $this->managerDecision->briefFor(
+            $tenant,
+            $user,
+            $locationIds->map(fn (int|string $id): int => (int) $id)->values()->all(),
+        );
+
+        $brief['decisions'] = $this->managerAnalysis
+            ->attachToDecisions(collect($brief['decisions']))
+            ->all();
+
+        return $brief;
     }
 
     /**

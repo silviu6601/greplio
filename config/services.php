@@ -341,6 +341,19 @@ return [
                 'google_post_copy' => [
                     'max_output_tokens' => env('GREPLIO_AI_MANAGER_GOOGLE_POST_COPY_MAX_OUTPUT_TOKENS', 2000),
                 ],
+                /*
+                 * Step 4B.2 — short structured manager reasoning.
+                 *
+                 * DeepSeek Flash output_tokens INCLUDE reasoning tokens; the
+                 * proven safe floor from Step 3B.2 was ~1200-2000. The
+                 * manager_reasoning task is intentionally bounded below the
+                 * Google-post budget but high enough that reasoning cannot
+                 * exhaust the budget before visible output (short JSON
+                 * schema, no essays).
+                 */
+                'manager_reasoning' => [
+                    'max_output_tokens' => env('GREPLIO_AI_MANAGER_MANAGER_REASONING_MAX_OUTPUT_TOKENS', 2000),
+                ],
             ],
             'providers' => [
                 'deepseek' => [
