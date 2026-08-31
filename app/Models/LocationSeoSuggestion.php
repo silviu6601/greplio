@@ -213,6 +213,7 @@ class LocationSeoSuggestion extends Model implements HasMedia
             'offer' => 'Offer',
             'event' => 'Event',
             'product_service' => 'Product or service',
+            'local_visibility' => 'Local visibility opportunity',
             default => $this->suggestion_type === 'event_post_draft' ? 'Local opportunity' : 'Greplio recommendation',
         };
     }

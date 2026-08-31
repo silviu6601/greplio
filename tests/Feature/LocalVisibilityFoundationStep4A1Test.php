@@ -13,7 +13,10 @@ use App\Models\LocationVisibilitySnapshot;
 use App\Models\LocationVisibilityTerm;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityActionBridgeService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityEvidenceService;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityManagerAnalysisService;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityManagerDecisionService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityMarketReferenceService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityScanService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilitySummaryService;
@@ -258,6 +261,9 @@ class LocalVisibilityFoundationStep4A1Test extends FeatureTest
         (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $location->id))->handle(
             app(LocalVisibilityScanService::class),
             app(LocalVisibilityMarketReferenceService::class),
+            app(LocalVisibilityManagerDecisionService::class),
+            app(LocalVisibilityManagerAnalysisService::class),
+            app(LocalVisibilityActionBridgeService::class),
         );
 
         $this->assertSame(0, LocationVisibilitySnapshot::query()->where('location_id', $location->id)->count());
@@ -280,6 +286,9 @@ class LocalVisibilityFoundationStep4A1Test extends FeatureTest
         (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $location->id))->handle(
             app(LocalVisibilityScanService::class),
             app(LocalVisibilityMarketReferenceService::class),
+            app(LocalVisibilityManagerDecisionService::class),
+            app(LocalVisibilityManagerAnalysisService::class),
+            app(LocalVisibilityActionBridgeService::class),
         );
 
         $snapshots = LocationVisibilitySnapshot::query()->where('location_id', $location->id)->get();
@@ -315,10 +324,16 @@ class LocalVisibilityFoundationStep4A1Test extends FeatureTest
         (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $good->id))->handle(
             app(LocalVisibilityScanService::class),
             app(LocalVisibilityMarketReferenceService::class),
+            app(LocalVisibilityManagerDecisionService::class),
+            app(LocalVisibilityManagerAnalysisService::class),
+            app(LocalVisibilityActionBridgeService::class),
         );
         (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $bad->id))->handle(
             app(LocalVisibilityScanService::class),
             app(LocalVisibilityMarketReferenceService::class),
+            app(LocalVisibilityManagerDecisionService::class),
+            app(LocalVisibilityManagerAnalysisService::class),
+            app(LocalVisibilityActionBridgeService::class),
         );
 
         $goodSnapshot = LocationVisibilitySnapshot::query()->where('location_id', $good->id)->first();

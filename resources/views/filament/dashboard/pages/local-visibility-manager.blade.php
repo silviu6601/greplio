@@ -99,6 +99,15 @@
                     <div>
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('What happens next') }}</h3>
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $decision['ai']['greplio_next_step'] ?? $decision['what_happens_next'] }}</p>
+                        @if (($decision['action']['action_reason'] ?? null) !== null)
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $decision['action']['action_reason'] }}</p>
+                        @endif
+                        @if (($decision['action']['human_reason'] ?? null) !== null)
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $decision['action']['human_reason'] }}</p>
+                        @endif
+                        @if (($decision['action']['action_state'] ?? null) !== null)
+                            <p class="mt-1 text-xs text-gray-400">{{ __('Action state') }}: {{ str_replace('_', ' ', $decision['action']['action_state']) }}</p>
+                        @endif
                     </div>
                 </div>
             </div>

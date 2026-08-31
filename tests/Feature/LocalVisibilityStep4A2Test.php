@@ -14,7 +14,10 @@ use App\Models\LocationVisibilitySnapshot;
 use App\Models\LocationVisibilityTerm;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityActionBridgeService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityEvidenceService;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityManagerAnalysisService;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityManagerDecisionService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityMarketReferenceService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityScanService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilitySummaryService;
@@ -78,6 +81,9 @@ class LocalVisibilityStep4A2Test extends FeatureTest
         (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $location->id))->handle(
             app(LocalVisibilityScanService::class),
             app(LocalVisibilityMarketReferenceService::class),
+            app(LocalVisibilityManagerDecisionService::class),
+            app(LocalVisibilityManagerAnalysisService::class),
+            app(LocalVisibilityActionBridgeService::class),
         );
 
         $pairs = LocationVisibilitySnapshot::query()
@@ -165,6 +171,9 @@ class LocalVisibilityStep4A2Test extends FeatureTest
         (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $location->id))->handle(
             app(LocalVisibilityScanService::class),
             app(LocalVisibilityMarketReferenceService::class),
+            app(LocalVisibilityManagerDecisionService::class),
+            app(LocalVisibilityManagerAnalysisService::class),
+            app(LocalVisibilityActionBridgeService::class),
         );
 
         $this->assertSame(1, LocationVisibilitySnapshot::query()->where('location_id', $location->id)->count());
@@ -424,6 +433,9 @@ class LocalVisibilityStep4A2Test extends FeatureTest
         (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $location->id))->handle(
             app(LocalVisibilityScanService::class),
             app(LocalVisibilityMarketReferenceService::class),
+            app(LocalVisibilityManagerDecisionService::class),
+            app(LocalVisibilityManagerAnalysisService::class),
+            app(LocalVisibilityActionBridgeService::class),
         );
 
         $this->assertLessThanOrEqual(10, LocationVisibilitySnapshot::query()->where('location_id', $location->id)->count());

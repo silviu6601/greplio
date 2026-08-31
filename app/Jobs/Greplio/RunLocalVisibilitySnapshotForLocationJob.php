@@ -3,13 +3,18 @@
 namespace App\Jobs\Greplio;
 
 use App\Constants\LocationStatus;
+use App\Models\LocalVisibilityManagerAnalysis;
 use App\Models\Location;
 use App\Models\Tenant;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityActionBridgeService;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityManagerAnalysisService;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityManagerDecisionService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityMarketReferenceService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityScanService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -56,6 +61,9 @@ class RunLocalVisibilitySnapshotForLocationJob implements ShouldBeUnique, Should
     public function handle(
         LocalVisibilityScanService $scanService,
         LocalVisibilityMarketReferenceService $marketReferenceService,
+        LocalVisibilityManagerDecisionService $decisionService,
+        LocalVisibilityManagerAnalysisService $analysisService,
+        LocalVisibilityActionBridgeService $actionBridge,
     ): void {
         if (! (bool) config('services.greplio.local_visibility.enabled', false)) {
             Log::info('greplio.local_visibility.job_gate_disabled', [
@@ -88,6 +96,7 @@ class RunLocalVisibilitySnapshotForLocationJob implements ShouldBeUnique, Should
         try {
             $nearResult = $scanService->scan($tenant, $location);
             $marketResult = $this->marketScan($scanService, $marketReferenceService, $tenant, $location);
+            $this->runBackgroundChain($tenant, $location, $decisionService, $analysisService, $actionBridge);
 
             Log::info('greplio.local_visibility.location_job_completed', [
                 'tenant_id' => $tenant->id,
@@ -128,6 +137,75 @@ class RunLocalVisibilitySnapshotForLocationJob implements ShouldBeUnique, Should
         )));
 
         return $allowlist === [] || in_array((string) $tenant->uuid, $allowlist, true);
+    }
+
+    private function runBackgroundChain(
+        Tenant $tenant,
+        Location $location,
+        LocalVisibilityManagerDecisionService $decisionService,
+        LocalVisibilityManagerAnalysisService $analysisService,
+        LocalVisibilityActionBridgeService $actionBridge,
+    ): void {
+        $decision = $decisionService->decisionFor($location);
+
+        if ($decision['state'] === LocalVisibilityManagerDecisionService::STATE_INSUFFICIENT_DATA
+            || $decision['priority_query'] === null) {
+            return;
+        }
+
+        // Step 4C — deterministic action bridge (cheap, no AI; may create a
+        // grounded visibility candidate for the existing Content Manager).
+        $bridge = $actionBridge->routeFor($location, $decision, allowWrites: true);
+        Log::info('greplio.local_visibility.bridge_routed', [
+            'tenant_id' => $tenant->id,
+            'location_id' => $location->id,
+            'action_state' => $bridge['action_state'],
+            'action_owner' => $bridge['action_owner'],
+            'target_resource_id' => $bridge['target_resource_id'],
+            'visibility_fingerprint' => $bridge['visibility_fingerprint'],
+        ]);
+
+        // Step 4B.2 — background AI explanation ONLY when the decision
+        // fingerprint differs from the accepted analysis, the subordinate
+        // cost gate is enabled, and the failure cooldown allows a retry.
+        if (! (bool) config('services.greplio.local_visibility.ai_manager_enabled', false)) {
+            return;
+        }
+
+        $fingerprint = $analysisService->fingerprint($analysisService->evidencePacket($location, $decision));
+        $accepted = $analysisService->latestAccepted((int) $tenant->id, (int) $location->id);
+
+        if ($accepted !== null && $accepted['decision_fingerprint'] === $fingerprint) {
+            return;
+        }
+
+        if (! $this->cooldownAllows($location, $fingerprint)) {
+            Log::info('greplio.local_visibility.analysis_cooldown_skip', [
+                'tenant_id' => $tenant->id,
+                'location_id' => $location->id,
+                'visibility_fingerprint' => $fingerprint,
+            ]);
+
+            return;
+        }
+
+        $analysisService->prepare($tenant, $location);
+    }
+
+    private function cooldownAllows(Location $location, string $fingerprint): bool
+    {
+        $cooldownHours = max(1, (int) config('services.greplio.local_visibility.ai_failure_cooldown_hours', 24));
+        $latestFailed = LocalVisibilityManagerAnalysis::query()
+            ->where('tenant_id', $location->tenant_id)
+            ->where('location_id', $location->id)
+            ->where('decision_fingerprint', $fingerprint)
+            ->where('status', LocalVisibilityManagerAnalysis::STATUS_FAILED)
+            ->latest('generated_at')
+            ->first();
+
+        return $latestFailed === null
+            || $latestFailed->generated_at === null
+            || Carbon::parse($latestFailed->generated_at)->lt(now()->subHours($cooldownHours));
     }
 
     /**

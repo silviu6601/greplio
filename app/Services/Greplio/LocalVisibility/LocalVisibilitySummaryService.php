@@ -40,6 +40,7 @@ class LocalVisibilitySummaryService
         private readonly LocalVisibilityEvidenceService $evidenceService,
         private readonly LocalVisibilityManagerDecisionService $managerDecision,
         private readonly LocalVisibilityManagerAnalysisService $managerAnalysis,
+        private readonly LocalVisibilityActionBridgeService $actionBridge,
     ) {}
 
     /**
@@ -165,6 +166,7 @@ class LocalVisibilitySummaryService
 
         $brief['decisions'] = $this->managerAnalysis
             ->attachToDecisions(collect($brief['decisions']))
+            ->pipe(fn (Collection $decisions): Collection => $this->actionBridge->attachToDecisions($decisions))
             ->all();
 
         return $brief;

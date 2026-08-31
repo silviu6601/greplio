@@ -284,6 +284,18 @@ return [
             'weekly_schedule_day' => (int) env('GREPLIO_LOCAL_VISIBILITY_WEEKLY_DAY', 1),
             'weekly_schedule_at' => env('GREPLIO_LOCAL_VISIBILITY_WEEKLY_AT', '04:00'),
             'max_terms_per_location' => env('GREPLIO_LOCAL_VISIBILITY_MAX_TERMS', 5),
+            /*
+             * Step 4C — subordinate cost-control gate for the BACKGROUND
+             * AI manager analysis hook (weekly chain only). Default false;
+             * controlled command-line preparation is unaffected.
+             */
+            'ai_manager_enabled' => env('GREPLIO_LOCAL_VISIBILITY_AI_MANAGER_ENABLED', false),
+            /*
+             * Bounded retry cooldown for a FAILED AI analysis fingerprint
+             * (background chain): the same fingerprint cannot hammer
+             * DeepSeek every scheduler run.
+             */
+            'ai_failure_cooldown_hours' => (int) env('GREPLIO_LOCAL_VISIBILITY_AI_FAILURE_COOLDOWN_HOURS', 24),
             'maps_live_depth' => env('GREPLIO_LOCAL_VISIBILITY_DEPTH', 100),
             // 14z is the deterministic pilot origin: street-level 17z
             // produced degenerate single-result windows for exact-match
