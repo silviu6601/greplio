@@ -261,7 +261,29 @@ return [
          */
         'local_visibility' => [
             'provider' => env('GREPLIO_LOCAL_VISIBILITY_PROVIDER', 'dataforseo'),
-            'max_terms_per_location' => env('GREPLIO_LOCAL_VISIBILITY_MAX_TERMS', 3),
+            /*
+             * Step 4A.1 automation gate.
+             *
+             * PRODUCTION DEFAULT: false. DEV may enable only with real
+             * provider credentials and a controlled reference tenant. The
+             * weekly dispatcher and the per-location job both re-check this
+             * gate and refuse provider work while it is false. No APP_ENV
+             * checks exist inside business logic.
+             */
+            'enabled' => env('GREPLIO_LOCAL_VISIBILITY_ENABLED', false),
+            /*
+             * Optional tenant allowlist during rollout (comma-separated
+             * tenant UUIDs). Empty = all tenants are eligible once the gate
+             * is enabled.
+             */
+            'tenant_allowlist' => array_values(array_filter(array_map(
+                'trim',
+                explode(',', (string) env('GREPLIO_LOCAL_VISIBILITY_TENANTS', '')),
+            ))),
+            'refresh_cadence_days' => (int) env('GREPLIO_LOCAL_VISIBILITY_REFRESH_DAYS', 7),
+            'weekly_schedule_day' => (int) env('GREPLIO_LOCAL_VISIBILITY_WEEKLY_DAY', 1),
+            'weekly_schedule_at' => env('GREPLIO_LOCAL_VISIBILITY_WEEKLY_AT', '04:00'),
+            'max_terms_per_location' => env('GREPLIO_LOCAL_VISIBILITY_MAX_TERMS', 5),
             'maps_live_depth' => env('GREPLIO_LOCAL_VISIBILITY_DEPTH', 100),
             // 14z is the deterministic pilot origin: street-level 17z
             // produced degenerate single-result windows for exact-match

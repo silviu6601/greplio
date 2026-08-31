@@ -76,6 +76,23 @@ Schedule::command('greplio:send-weekly-reports')
     ->weeklyOn(1, '08:00')
     ->withoutOverlapping();
 
+/*
+ * Step 4A.1 — conservative weekly local visibility measurement.
+ *
+ * Registered ONLY when the feature gate is enabled (production default
+ * false). Weekly cadence is sufficient for local ranking trends; no hourly
+ * refresh, no search-grid scanning. Each location runs as its own unique,
+ * bounded job.
+ */
+if (config('services.greplio.local_visibility.enabled', false)) {
+    Schedule::command('greplio:local-visibility:weekly')
+        ->weeklyOn(
+            (int) config('services.greplio.local_visibility.weekly_schedule_day', 1),
+            (string) config('services.greplio.local_visibility.weekly_schedule_at', '04:00'),
+        )
+        ->withoutOverlapping();
+}
+
 Schedule::command('app:local-subscription-expiring-soon-reminder')->dailyAt('00:01');
 
 Schedule::command('app:cleanup-local-subscription-statuses')->hourly();
