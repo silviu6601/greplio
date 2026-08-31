@@ -10555,7 +10555,8 @@ c600a05f3428227650a583942b8ad3941164fe74 (last code commit; docs/handoff commits
 COMMITS
 -------
 - c600a05f feat(manager): Next Best Action foundation (Step 5A)
-- <docs commit> docs: record Step 5A next best action foundation handoff
+- 49a8be3f docs: record Step 5A next best action foundation handoff
+- this commit: docs: fill Step 5A HEAD_AFTER
 
 WHY
 ---
