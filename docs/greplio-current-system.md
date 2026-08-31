@@ -1899,6 +1899,119 @@ MANAGER_WRITES 0 · AUTO_PUBLISH NO. AI never selects the winner; future Step
 
 ---
 
+## STEP 5B (implemented on this branch) — Next Best Action Executive Explanation + Trust Signals
+
+### DETERMINISTIC NBA AUTHORITY
+
+`GreplioNextBestActionService` remains the single authority for the winner,
+priority class, action type, location, deep link, runner-up, and the
+"why winner beats runner-up" explanation. The AI never chooses or changes
+the winner.
+
+### AI EXPLANATION ROLE
+
+`GreplioNextBestActionExplanationService` turns the ALREADY-SELECTED action
+into concise executive copy: WHAT TO DO · WHY NOW · WHAT GREPLIO ALREADY DID
+· WHAT HAPPENS AFTER YOU ACT · optional caveat. One `manager_reasoning` call
+through `GreplioAiRouter` (DEV DeepSeek Flash, deepseek-v4-flash, responses
+protocol; no silent OpenAI fallback).
+
+### EVIDENCE PACKET
+
+Compact immutable packet: tenant · winner (all deterministic fields) ·
+deterministic why-now · runner-up · why-winner-beats-runner-up · bounded
+owner facts · Greplio-already-did · customer action · trust context. No raw
+unrelated tenant data.
+
+### PRIVACY / REVIEW DATA MINIMIZATION
+
+For a review winner, the AI receives only bounded facts: rating, review age,
+classification ("risky_or_reportable_needs_human_decision"), whether a reply
+draft exists. No review text, reviewer identity, email, phone, or internal
+notes. The validator rejects PII patterns.
+
+### CLAIM VALIDATION
+
+`GreplioNextBestActionExplanationValidator` rejects output that changes the
+winner/location/class, promotes the runner-up, invents ROI/revenue/
+guarantees, overstates a policy classification ("violates Google policy"),
+claims Greplio published/sent anything, leaks PII, or asks for an unrelated
+action. The real pilot's "no confirmed Google policy violation is implied"
+caveat passed validation.
+
+### FINGERPRINT
+
+SHA-256 over the evidence packet + prompt version (winner stable key, reason,
+class, location, needs_human, prepared-work/blocker flags, freshness,
+runner-up, owner facts, trust context). Unchanged fingerprint reuses the
+latest accepted explanation with 0 AI calls.
+
+### PERSISTENCE
+
+New small table `next_best_action_explanations` (tenant_id,
+winner_stable_key, decision_fingerprint, prompt_version, status,
+priority_summary, why_now, greplio_already_did, after_you_act, caveat,
+provider/model/tokens/latency/request_id, generated_at, failure_code,
+metadata). Dashboard renders only the latest accepted row matching the
+current fingerprint.
+
+### INVALIDATION
+
+Winner change (review resolved, post published, Google reconnects, profile
+gap wins, visibility rises) changes the fingerprint; the old explanation
+remains in history but never renders as current.
+
+### FAILURE FALLBACK
+
+Provider failure, invalid output, validation failure, or stale race all leave
+the deterministic Step 5A copy (priority + why now + action button) intact.
+The executive manager is never blanked.
+
+### TRUST DATA AUDIT
+
+Measurable now: CONTENT prepared (2) · published verified (1) · rejected (0)
+· REVIEWS AI-prepared replies (183) · approved (0) · rejected (0) ·
+published (2) · VISIBILITY analyses prepared (4, 1 accepted — internal
+validation, not customer approval). NOT_MEASURABLE_YET: approved-unchanged /
+edited for posts and replies (no reliable original-snapshot edit detection),
+and per-issue profile-fixed history.
+
+### TRUST SUMMARY
+
+`GreplioTrustSummaryService` derives factual counts read-only. No AI
+accuracy/confidence scores. Small-sample policy: counts only; no rate is
+shown below a minimum sample of 5, and prepared != approved != published.
+
+### SMALL-SAMPLE SAFETY
+
+Real tenant signal is counts-based, never a percentage:
+"Greplio has prepared 2 Google posts for review; 1 published and verified on
+Google. Greplio prepared 183 reply drafts; 2 published."
+
+### PREPARED VS APPROVED VS PUBLISHED
+
+Distinct stages are never collapsed: prepared != approved != published !=
+business outcome. Publication counts use only provider-confirmed / canonical
+published state (draft/scheduled/submitted never count).
+
+### REAL DEV PILOT (2026-08-31)
+
+Current deterministic winner: review_human_decision @ Berăria Veche
+(protect_customer_reputation); runner-up connect_google_for_prepared_post @
+La Umbreluțe. One real DeepSeek call (input 1107, output 590, reasoning 442,
+visible 148, latency 6.6s). Accepted explanation preserves winner/location/
+class, uses the runner-up only as why-now context, states "may involve a
+reportable/policy issue" (no confirmed violation), and withholds review
+PII. Idempotency recheck: REUSED_CURRENT_EXPLANATION, 0 AI calls.
+
+### NO ACTION EXECUTION
+
+No review-reply sends, no posts, no profile writes, no Google/Bundle writes,
+no auto-publish. Step 5B explains only; a future Step 5C/Trust/Proof step
+may expose detailed history.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager

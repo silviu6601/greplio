@@ -10773,3 +10773,281 @@ NEXT
 STOP. Do NOT implement AI prioritization or action execution. First review
 whether Greplio chose the correct ONE real priority. If approved, proceed to
 STEP 5B — NEXT BEST ACTION EXECUTIVE EXPLANATION + TRUST SIGNALS.
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 5B — NEXT BEST ACTION EXECUTIVE EXPLANATION + TRUST SIGNALS
+================================================================
+
+HEAD_BEFORE
+-----------
+4237fa31c004dd1a1fb7cba20da6a0c88c6a8be3
+
+HEAD_AFTER
+----------
+50f0f59df8dacc707ef34b52afc4d80985e6690c (last code commit; docs/handoff commits follow)
+
+COMMITS
+-------
+- 50f0f59d feat(manager): Next Best Action executive explanation + trust signals (Step 5B)
+- <docs commit> docs: record Step 5B executive explanation + trust signals handoff
+
+WHY
+---
+Step 5A approved the deterministic arbitration layer. Step 5B adds (1) a
+bounded AI executive explanation of the ALREADY-SELECTED action and (2)
+initial trust signals from real Greplio lifecycle facts. AI never chooses or
+changes the winner; no action execution; no fake accuracy scores.
+
+DETERMINISTIC_NBA_INPUT
+-----------------------
+Winner recomputed at pilot time: review_manager · review_human_decision ·
+Berăria Veche (id 10, review id 96) · protect_customer_reputation ·
+risky_or_reportable_review_needs_decision · needs_human true · deep_link
+reviews · freshness current. Runner-up: content_manager ·
+connect_google_for_prepared_post · La Umbreluțe (post id 3493).
+WHY_WINNER_BEAT_RUNNER_UP: protecting customer reputation outranks
+unblocking prepared value.
+
+AI_BOUNDARY
+-----------
+AI explains the selected action only. It cannot change source manager,
+winner action, location, priority class, action type, reason code, deep
+link, runner-up, or action owner (all validated).
+
+EVIDENCE_PACKET
+---------------
+TENANT · WINNER (all deterministic fields) · WHY_NOW_DETERMINISTIC ·
+RUNNER_UP · WHY_WINNER_BEAT_RUNNER_UP · OWNER_FACTS (bounded) ·
+GREPLIO_ALREADY_DID · CUSTOMER_ACTION · TRUST_CONTEXT. No unrelated tenant
+data, no raw manager internals.
+
+PRIVACY_MINIMIZATION
+--------------------
+Review winner owner facts: review_rating (1), review_age_days (820),
+classification risky_or_reportable_needs_human_decision, reply_prepared
+(true), pii_minimized true. No review text, reviewer identity, email, phone,
+or internal notes. Validator rejects PII patterns.
+
+CLAIM_VALIDATOR
+---------------
+GreplioNextBestActionExplanationValidator rejects: changed winner/location/
+class, runner-up promotion, fabricated ROI/revenue/guarantees, overstated
+policy violation ("violates Google policy"), invented Greplio execution
+("Greplio published/sent"), review PII, unrelated actions, and missing
+review-decision wording for a review winner.
+
+FINGERPRINT
+-----------
+SHA-256 over evidence + prompt version. Real fingerprint:
+7c6de2949241… (winner stable key, class, location, runner-up, owner facts,
+trust context). Unchanged fingerprint => REUSED_CURRENT_EXPLANATION with 0
+AI calls.
+
+ANALYSIS_STORE
+--------------
+New table next_best_action_explanations (tenant_id, winner_stable_key,
+decision_fingerprint, prompt_version, status accepted/failed, the five text
+fields, provider/model/input/output/reasoning tokens/latency/request_id,
+generated_at, failure_code, metadata). No secrets, no review text.
+
+INVALIDATION
+------------
+Winner change changes the fingerprint; old explanations stay in history but
+never render as current. Race recheck before persistence returns
+STALE_DECISION instead of storing a stale explanation.
+
+FAILURE_FALLBACK
+----------------
+Provider failure, malformed/invalid output, validation failure, and stale
+race all leave the deterministic Step 5A copy (priority + why now + action
+button) intact.
+
+REAL_DEV_PREFLIGHT
+------------------
+WINNER: review_human_decision · SOURCE: review_manager · LOCATION: Berăria
+Veche · CLASS: protect_customer_reputation · REASON:
+risky_or_reportable_review_needs_decision · WHY_NOW_DETERMINISTIC:
+protecting the customer relationship outranks growth work · RUNNER_UP:
+connect_google_for_prepared_post @ La Umbreluțe · WHY_WINNER_BEAT_RUNNER_UP:
+protect > unblock · OWNER_FACTS: rating 1, age 820 days, reply draft exists
+· GREPLIO_ALREADY_DID: review analyzed, reply draft prepared ·
+CUSTOMER_ACTION: open Reviews · DECISION_FINGERPRINT: 7c6de2949241… ·
+EXPECTED_AI_CALLS: 1 (dry run 0).
+
+REAL_AI_EXPLANATION
+-------------------
+One real DeepSeek call (task manager_reasoning, provider deepseek, model
+deepseek-v4-flash, protocol responses).
+
+FULL_GENERATED_TEXT
+-------------------
+PRIORITY_SUMMARY:
+A review at Berăria Veche needs your decision: a 1-star review that may
+involve a reportable/policy issue takes priority to protect customer
+reputation.
+
+WHY_NOW:
+Protecting the customer relationship outranks growth work, so this review
+decision comes before the prepared Google post for La Umbreluțe.
+
+GREPLIO_ALREADY_DID:
+Greplio analyzed the flagged review and prepared a reply draft for your
+approval.
+
+AFTER_YOU_ACT:
+Your decision finalizes the response path, making the approved reply ready
+for submission before the next prioritized task surfaces.
+
+CAVEAT:
+No confirmed Google policy violation is implied; review text and reviewer
+identity are withheld.
+
+MANUAL_QUALITY_AUDIT
+--------------------
+WINNER_PRESERVED: PASS · LOCATION_PRESERVED: PASS ·
+PRIORITY_CLASS_PRESERVED: PASS · REVIEW_CLASSIFICATION_PRESERVED: PASS
+("may involve", not "violates") · FACTUAL_ACCURACY: PASS (rating 1, draft
+exists, open risk alerts 3) · OVERSTATED_RISK: NO · UNSUPPORTED_FACTS: NONE
+· UNSUPPORTED_OUTCOMES: NONE · UNSUPPORTED_ACTIONS: NONE ·
+RUNNER_UP_INCORRECTLY_PROMOTED: NO · CUSTOMER_READY: YES.
+
+IDEMPOTENCY_RECHECK
+-------------------
+REUSED_CURRENT_EXPLANATION · AI_CALLS_ON_RECHECK: 0 ·
+NEW_ANALYSES_ON_RECHECK: 0.
+
+AI_USAGE
+--------
+INPUT_TOKENS: 1107 · OUTPUT_TOKENS: 590 · REASONING_TOKENS: 442 ·
+VISIBLE_OUTPUT_TOKENS: 148 · LATENCY: 6583 ms · REQUEST_ID:
+6d5694c2-e201-468f-89f4-47f54ebcc082 · COST: not returned by the provider —
+not fabricated. REAL_DEEPSEEK_CALLS: 1 (accepted). OPENAI_CALLS: 0 ·
+DATAFORSEO_CALLS: 0.
+
+TRUST_DATA_AUDIT
+----------------
+CONTENT: PREPARED 2 · APPROVED_UNCHANGED NOT_MEASURABLE ·
+APPROVED_EDITED NOT_MEASURABLE · REJECTED 0 · PUBLISHED_VERIFIED 1 ·
+RELIABLE_EDIT_DETECTION NO (no original-snapshot versioning).
+REVIEWS: PREPARED_AI 183 · APPROVED 0 · APPROVED_UNCHANGED/EDITED
+NOT_MEASURABLE · REJECTED 0 · PUBLISHED 2 · RELIABLE_EDIT_DETECTION NO.
+PROFILE: NOT_MEASURABLE_YET (no canonical per-issue fixed history).
+VISIBILITY: analyses prepared 4 (accepted 1; internal validation, not
+customer approval). Draft/scheduled/submitted never counted as published.
+
+TRUST_SUMMARY
+-------------
+GreplioTrustSummaryService — read-only, no AI/provider/writes. Counts only;
+no accuracy/confidence scores; no rate below a minimum sample of 5.
+
+CUSTOMER_VISIBLE_TRUST_SIGNAL
+-----------------------------
+"Greplio has prepared 2 Google posts for review; 1 published and verified on
+Google. Greplio prepared 183 reply drafts; 2 published." Counts-based and
+factual; safe for the small current sample.
+
+SMALL_SAMPLE_POLICY
+-------------------
+Counts shown as facts; no approval/acceptance rate below a minimum sample of
+5; prepared != approved != published; no "AI accuracy" metric exists.
+
+DASHBOARD_BEFORE_AFTER
+----------------------
+BEFORE: deterministic "Greplio's priority" (title/text/why-now/button).
+AFTER: the same single executive surface uses the accepted AI explanation
+(priority summary, why now, what Greplio already did, after you act, caveat)
+with the deterministic fallback, plus a subtle trust line when meaningful.
+No second widget, no AI badge, no task list.
+
+ZERO_RENDER_AI
+--------------
+DASHBOARD_RENDER: DEEPSEEK 0 · OPENAI 0 · DATAFORSEO 0 · DB_WRITES 0.
+
+ZERO_EXTERNAL_WRITES
+--------------------
+GOOGLE_WRITES: 0 · BUNDLE_WRITES: 0 · PROFILE_WRITES: 0 ·
+REVIEW_REPLY_SENDS: 0 · AUTO_PUBLISH: NO.
+
+FILES
+-----
+- app/Services/Greplio/GreplioNextBestActionExplanationService.php
+  (new bounded executive explanation service)
+- app/Services/Greplio/GreplioNextBestActionExplanationValidator.php
+  (new deterministic claim validator)
+- app/Services/Greplio/GreplioTrustSummaryService.php (new read-only trust
+  summary)
+- app/Models/NextBestActionExplanation.php (new)
+- database/migrations/2026_08_31_150000_create_next_best_action_explanations_table.php
+  (new)
+- database/factories/NextBestActionExplanationFactory.php (new)
+- app/Console/Commands/GreplioManagerPrepareNextBestActionExplanationCommand.php
+  (new controlled command)
+- app/Services/Greplio/GreplioManagerBriefService.php (executive_explanation
+  + trust_summary + metric)
+- resources/views/filament/dashboard/widgets/greplio-manager-widget.blade.php
+  (explanation fields + trust line)
+- routes/web.php (Step 5B artifact route)
+- tests/Feature/GreplioNextBestActionStep5BTest.php (new, 20 tests)
+- docs/greplio-current-system.md (STEP 5B section)
+- review.txt (this section)
+- storage/app/greplio/review/next-best-action-step5b-latest.txt (artifact)
+
+MIGRATIONS
+----------
+MIGRATION_ADDED: YES — next_best_action_explanations (smallest dedicated
+store; no generic event/task system).
+
+TESTS
+-----
+Focused Step 5B: GreplioNextBestActionStep5BTest — 20 tests / 66 assertions
+PASS (DeepSeek mocked; zero paid calls). Covers no-winner => no AI,
+manager_reasoning via shared router (DeepSeek responses), no silent OpenAI
+fallback, bounded PII-minimized evidence packet, runner-up promotion
+rejected, fabricated ROI rejected, overstated policy violation rejected,
+invented Greplio execution rejected, structured normalization + persistence,
+malformed rejection with deterministic NBA intact, fingerprint reuse (0 AI),
+winner change + runner-up change fingerprints, stale race prevention,
+provider failure fallback, Dashboard persisted-explanation-only with zero
+render calls/writes, trust counts factual (prepared/published/rejected),
+draft/scheduled never published, tenant isolation, brief attachment.
+Regression gates (Step 5A, Dashboard/managers, Review Manager, Content
+Manager 3A-3D.1, full Local Visibility suite, Google Posts, Suggestions,
+Profile Health, AI router + response shapes, scheduled commands):
+471 passed / 0 failed; ContentSuggestionsProfileHealthStep5Test whole-file
+run passed 26/26 (known intermittent flake not reproduced). Pint PASS ·
+PHPStan clean for changed code.
+
+SECRET SCAN
+-----------
+PASS — no credentials, API keys, tokens, review text, or full provider
+responses in staged diff, docs, review, artifact, or tests.
+
+EXACT DEV URL
+-------------
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/next-best-action-step5b-latest.txt
+served:  https://dev.greplio.com/review/next-best-action-step5b-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT_PRODUCT_RECOMMENDATION
+---------------------------
+After Step 5B approval, the highest-value next capability is STEP 6A —
+REVIEW GROWTH CLOSED LOOP / ISSUE → ACTION → OUTCOME (Proof of Value
+foundation). Rationale: Greplio now observes, decides, explains, routes, and
+prepares; the missing link that creates customer value is closing the loop
+between prepared work, human decisions, verified external outcomes, and
+long-run trust history — which also strengthens the Trust signals this step
+started, without inventing attribution.
+
+NEXT
+----
+STOP. Do NOT add AI prioritization. Do NOT execute the selected human action
+automatically. Wait for review of the real executive explanation and real
+trust counts. If approved: freeze Next Best Action executive layer except
+regressions, then proceed to STEP 6A — REVIEW GROWTH CLOSED LOOP (or ISSUE
+→ ACTION → OUTCOME foundation).
