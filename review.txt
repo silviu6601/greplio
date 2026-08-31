@@ -11628,3 +11628,375 @@ NEXT
 ----
 STOP. Do not propose micro-hardening as the default next roadmap. Review
 Step 7A as one major customer-value milestone.
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 8A — CUSTOMER AUDIENCE + COMPLIANT REVIEW GROWTH ACTIVATION V1
+================================================================
+
+HEAD_BEFORE
+-----------
+a929b0871849f2bfee9b7349ba2542dcfa2aef4a
+
+HEAD_AFTER
+----------
+c76cb06608ac49d4b51a65f2cb22bad3416cc4f4 (last code commit; docs/handoff commits follow)
+
+COMMITS
+-------
+- c76cb066 feat(growth): customer audience + compliant review growth activation (Step 8A)
+- this commit: docs: record Step 8A handoff
+
+EPIC_GOAL
+---------
+Close the review-growth value loop: customer/visit source → eligible
+audience → neutral campaign → human approval → existing email/SMS execution
+→ delivery/click evidence → continued Google review observation →
+post-campaign outcome observation → trust/proof of value. One customer-value
+epic, not micro-hardening. No fake recipients, no review gating, no fake
+attribution, no real DEV sends.
+
+CURRENT_SYSTEM_AUDIT
+--------------------
+Reused the full existing review-request stack: ReviewGrowthManagerDecision
+Service, ReviewRequestCampaign/Recipient/CampaignRecipient/SendingSetting/
+Template models + migrations, ReviewRequestCampaignService, RecipientImport
+Service, ComplianceValidator, TemplateRenderer, EmailSender, SmsSender
+(Twilio), SendingReadinessService, OptOutService + Twilio STOP webhook,
+ReviewLinkResolver, ReviewRequestAsset scan tracking, SendReviewRequest
+CampaignJob, scheduled command, Growth & Issues page, ProofOfValue,
+TrustSummary, HQ Intelligence, and Next Best Action. No parallel
+replacement architecture was built.
+
+CAMPAIGN_6_AUDIT
+----------------
+Real ReviewRequestCampaign #6 (La Umbreluțe, Greplio-prepared email draft):
+recipients = 0 is truthful — La Umbreluțe has zero ReviewRequestRecipient
+rows. The tenant's 2 legitimate CSV recipients belong to Berăria Veche (1,
+eligible by email) and RoofTop at Exchange Place (1, in 90-day cooldown).
+No unrelated recipients were forced into #6; it remains a real 0-would-send
+campaign awaiting approval.
+
+CONTACT_SOURCES
+---------------
+ReviewRequestRecipient pool (manual + CSV import) is the canonical audience
+source. No CRM connector exists; none was invented. Real DEV source count:
+2 CSV recipients across 2 locations.
+
+AUDIENCE_MODEL
+--------------
+ReviewRequestRecipient remains the single recipient/audience record
+(tenant/location, contact methods, consent, opt-out, source, last request,
+GDPR marker). ReviewRequestCampaignRecipient snapshots the frozen campaign
+audience (is_selected, exclusion reason, consent snapshot, send/delivery/
+click state).
+
+ELIGIBILITY_RULES
+-----------------
+ReviewRequestAudienceService: active location, valid channel contact, explicit
+channel consent, not suppressed, outside cooldown (default 90 days),
+campaign-level dedupe. Deterministic; no AI; no providers; no writes.
+
+NO_REVIEW_GATING
+----------------
+Eligibility never uses sentiment, satisfaction, NPS, prior feedback,
+predicted rating, star rating, or complaint absence. Negative customers
+remain eligible under the same neutral rules. Tests protect this.
+
+PERMISSION_RULES
+----------------
+EMAIL requires email_consent. SMS requires explicit sms_consent evidence;
+SMS_PERMISSION_RULE = explicit canonical consent only;
+UNKNOWN_PERMISSION_SMS_ELIGIBLE = NO. A phone number alone never enables
+SMS. Imported audiences require attestation (actor, timestamp, communication
+basis) recorded per recipient.
+
+SUPPRESSION
+-----------
+Global + per-channel opt-out (opted_out_at, email_opted_out_at,
+sms_opted_out_at, reason, unsubscribe token), Twilio STOP webhook, manual
+Suppress action on the Recipients resource. Suppression is never automatic-
+ally reversed.
+
+COOLDOWN
+--------
+GREPLIO_REVIEW_REQUEST_RECIPIENT_COOLDOWN_DAYS = 90 (configurable, default
+90). Enforced in audience eligibility, campaign audience sync, and the send
+path skip guard. Same recipient is not re-requested across weekly campaigns.
+
+IMPORT_FLOW
+-----------
+Existing campaign import extended with mandatory attestation ("I confirm I
+have a legitimate right to contact these customers...") stored on each
+imported recipient; per-row results (imported/duplicate/invalid/skipped);
+email-only and phone-only rows; validation before commit. Import preview
+remains on the existing page.
+
+CAMPAIGN_LIFECYCLE
+------------------
+draft → ready(approved) → scheduled/sending → completed/failed/cancelled.
+New fields: approved_by_user_id, approved_at, audience_frozen_at,
+campaign_started_at, campaign_completed_at. Draft ≠ approved ≠ sent ≠
+delivered ≠ clicked ≠ review observed.
+
+COPY_SAFETY
+-----------
+ReviewRequestComplianceValidator extended: blocks "great review", "if you
+were happy/satisfied", "if you had a good experience", "google if happy"
+private-feedback gating, plus existing 5-star/incentive/positive-only rules.
+Neutral copy asks for honest feedback only.
+
+SEND_ARCHITECTURE
+-----------------
+Existing SendReviewRequestCampaignJob (now ShouldBeUnique, exponential
+backoff, tries 3) + ReviewRequestCampaignService::sendCampaign with:
+approval + gate guards, idempotent completed-campaign no-op, per-recipient
+isolation, cooldown/suppression skip guards, tracked-link rendering, and
+delivery/provider state persistence.
+
+SEND_GATE
+---------
+GREPLIO_REVIEW_REQUEST_SENDING_ENABLED default false; checked in service,
+job, and scheduled command. UI can prepare/preview/approve/schedule while
+the gate is off. DEFAULT false · DEV false · PRODUCTION false until enabled.
+
+EMAIL_PATH
+----------
+Tenant SMTP mailer (existing ReviewRequestEmailSender + Mailable). Queued,
+tenant/campaign/recipient scoped, idempotent; delivery_state =
+provider_accepted (SMTP acceptance); delivered is never fabricated.
+
+SMS_PATH
+--------
+Twilio (existing sender) for explicit-consent recipients only. Provider
+message id persisted; delivery_state = provider_accepted; STOP integrated.
+No real SMS in this step.
+
+DELIVERY_TRACKING
+-----------------
+Truthful states: pending → provider_accepted → (failed/bounced where known)
+→ clicked. No delivered state without provider confirmation. Email
+callbacks absent by design — strongest provable state only.
+
+CLICK_TRACKING
+--------------
+Opaque 40-char token per campaign recipient; /r/t/{token} records the click
+and redirects to the canonical Google review URL. Token contains no PII.
+Click ≠ review submitted.
+
+ATTRIBUTION_MODEL
+-----------------
+NONE / TEMPORAL_ASSOCIATION / DIRECTLY_ATTRIBUTED (reserved; never used yet).
+Name matches and click-then-review timing are explicitly insufficient.
+
+OUTCOME_MODEL
+-------------
+ReviewRequestCampaignOutcomeService: like-for-like baseline/post windows
+(default 30 days), states AWAITING_SEND / SENDING / AWAITING_REVIEW_DATA /
+REVIEW_ACTIVITY_OBSERVED / NO_MEASURABLE_CHANGE / INSUFFICIENT_DATA,
+causality NOT_CLAIMED, factual wording only.
+
+PROOF_OF_VALUE
+--------------
+GreplioProofOfValueService extended: campaigns_prepared/approved, requests_
+queued/sent, requests_delivered only when provable, request_link_clicks,
+campaigns_with_review_activity, reviews_observed_after_campaign. Prepared /
+sent / delivered / clicked / review observed stay distinct.
+
+HQ_INTEGRATION
+--------------
+Existing HQ Intelligence page (no new page): campaigns awaiting approval,
+eligible recipients (distinct), requests sent 30d, link clicks 30d,
+locations with low review velocity, post-campaign review activity; proof
+timeline adds campaign_approved, requests_sent, request_link_clicked,
+review_activity_observed_after_campaign.
+
+NBA_INTEGRATION
+---------------
+Prepared campaign awaiting approval becomes review_growth_approval human
+action (same single priority engine; growth never outranks reputation risk).
+Approved scheduled/sending campaigns are Greplio-handled, not human tasks.
+
+REAL_AUDIENCE_AUDIT
+-------------------
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8 (5 active locations):
+Berăria Veche: 1 recipient, valid email, sms_perm present, 0 suppressed, 0
+cooldown, eligible_email 1, eligible_sms 0.
+Dental Clinic Demo Postify: 0 recipients.
+La Umbreluțe: 0 recipients.
+RoofTop at Exchange Place: 1 recipient, valid email, cooldown 1,
+eligible_email 0, eligible_sms 0.
+Rooftop Bars NYC: 0 recipients.
+No recipients fabricated.
+
+REAL_CAMPAIGN_PREVIEW
+---------------------
+LOCATION La Umbreluțe · CAMPAIGN_ID 6 · CHANNEL email · ELIGIBLE 0 ·
+EXCLUDED 0 · MESSAGE "Thanks for visiting La Umbreluțe. We'd appreciate
+your honest feedback about your experience." · REVIEW_DESTINATION
+search.google.com/local/writereview?placeid=ChIJx4r1hkb7ykARZmolp8Kn9lA ·
+APPROVAL_STATUS draft (awaiting approval) · SEND_GATE disabled ·
+WOULD_SEND_COUNT 0. A truthful 0 is reported instead of manufacturing
+contacts.
+
+REAL_AI_CALLS
+-------------
+0 (deterministic neutral copy already strong; no DeepSeek call needed).
+
+REAL_SENDS
+----------
+REAL_EMAIL_SENDS 0 · REAL_SMS_SENDS 0 · REAL_REVIEW_REQUEST_SENDS 0.
+Weekly report preview #99 regenerated (REPORT_SENDS 0).
+
+30_DAY_TEST
+-----------
+WILL KEEP MEASURING REVIEW VELOCITY YES · DETECT GROWTH OPPORTUNITIES YES ·
+PREPARE CAMPAIGN YES · BUILD LEGITIMATE ELIGIBLE AUDIENCE YES · AVOID
+SUPPRESSED/INELIGIBLE YES · AVOID REVIEW GATING YES · AVOID DUPLICATE
+CAMPAIGNS YES · NO SENDING WITHOUT HUMAN APPROVAL YES · EXISTING QUEUE CAN
+EXECUTE AFTER APPROVAL YES · PROVABLE DELIVERY/CLICK STATES YES · OBSERVE
+REVIEW ACTIVITY AFTERWARD YES · AVOID FALSE ATTRIBUTION YES.
+
+999_DOLLAR_TEST
+---------------
+Run review growth without manually assembling recipients YES · HQ shows
+locations needing campaigns YES · HQ shows campaigns awaiting approval YES ·
+provable who-was-contacted YES · suppression/cooldown enforced YES ·
+deliveries/clicks where provable YES · post-campaign review activity without
+fake conversion YES. True major blocker: scalable compliant contact
+acquisition + attributable outcomes.
+
+NO_EXTERNAL_DEV_SENDS
+---------------------
+GOOGLE_WRITES 0 · BUNDLE_WRITES 0 · REVIEW_REQUEST_SENDS 0 ·
+REVIEW_REPLY_SENDS 0 · EMAIL_SENDS 0 · SMS_SENDS 0 · AUTO_PUBLISH NO ·
+REPORT_SENDS 0.
+
+FILES
+-----
+- app/Services/Greplio/ReviewRequestAudienceService.php (new)
+- app/Services/Greplio/ReviewRequestTrackedLinkService.php (new)
+- app/Services/Greplio/ReviewRequestCampaignOutcomeService.php (new)
+- app/Http/Controllers/Greplio/ReviewRequestTrackedLinkController.php (new)
+- app/Services/Greplio/ReviewRequestCampaignService.php (gate, approval,
+  audience sync, tracked links, delivery state, idempotent completion)
+- app/Services/Greplio/ReviewRequestTemplateRenderer.php (tracked link)
+- app/Services/Greplio/ReviewRequestSendingReadinessService.php (gate +
+  checkForApproval)
+- app/Services/Greplio/ReviewRequestRecipientImportService.php (attestation)
+- app/Services/Greplio/ReviewRequestComplianceValidator.php (gating phrases)
+- app/Services/Greplio/ReviewGrowthCampaignPreparationService.php (audience
+  attach + cancelled-campaign suppression)
+- app/Services/Greplio/GreplioProofOfValueService.php (campaign lifecycle)
+- app/Services/Greplio/GreplioHqIntelligenceService.php (review-growth
+  portfolio + timeline events)
+- app/Services/Greplio/GreplioNextBestActionService.php (campaign approval
+  candidate)
+- app/Services/Greplio/GrowthAndIssuesSummaryService.php (audience +
+  campaign detail)
+- app/Services/Greplio/GreplioWeeklyExecutiveReportBuilder.php (idempotent
+  + review-growth summary line)
+- app/Jobs/Greplio/SendReviewRequestCampaignJob.php (ShouldBeUnique)
+- app/Console/Commands/SendScheduledReviewRequestCampaignsCommand.php (gate
+  + quiet hours)
+- app/Models/ReviewRequestCampaign/CampaignRecipient/Recipient (new fields/
+  helpers)
+- app/Filament/Dashboard/Resources/ReviewRequestCampaigns/* (approve action,
+  approval column, schedule approval)
+- app/Filament/Dashboard/Resources/ReviewRequestRecipients/* (suppress
+  action, phone masking)
+- app/Http/Controllers/Greplio/ReviewRequestCampaignLeadImportController.php
+  (attestation required)
+- resources/views/.../growth-and-issues.blade.php (review-growth operating
+  loop)
+- resources/views/.../hq-intelligence.blade.php (review-growth + proof
+  counts)
+- resources/views/.../import-review-request-campaign-leads.blade.php
+  (attestation)
+- config/services.php (send gate, cooldown, quiet hours)
+- routes/web.php (tracked link + Step 8A artifact route)
+- database/migrations/2026_08_31_201528_* (tracking/delivery + approval)
+- tests/Feature/GreplioReviewGrowthActivationStep8ATest.php (new)
+- docs/greplio-current-system.md (STEP 8A section)
+- review.txt + storage/public mirrors + Step 8A artifact
+
+MIGRATIONS
+----------
+1) add_tracking_and_delivery_to_review_request_campaign_recipients_table:
+tracking_token (unique), clicked_at, click_count, provider_message_id,
+delivery_state, provider_state_at. WHY: opaque click token + provider
+identity + truthful delivery state have no existing column. INDEXES:
+unique tracking_token. TENANT/LOCATION isolation: rows inherit existing
+tenant/location FKs. RETENTION: cascade with campaign deletion.
+2) add_approval_and_audience_freeze_to_review_request_campaigns_table:
+approved_by_user_id (FK users, nullOnDelete), approved_at,
+audience_frozen_at, campaign_started_at, campaign_completed_at. WHY: human
+approval + audience freeze + outcome windows need durable fields; existing
+metadata was not queryable. INDEXES: FK index via constrained();
+approved_at used in proof counts. RETENTION: cascades with tenant.
+No generic CRM or marketing-automation tables were created.
+
+TESTS
+-----
+GreplioReviewGrowthActivationStep8ATest: 55 tests / 162 assertions —
+audience discovery/isolation/inactive exclusion, email/phone eligibility,
+SMS permission rule, suppression + channel suppression, cooldown (audience +
+send path), duplicate contact + no name-merging, negative customer remains
+eligible, no rating/sentiment fields, truthful counts, CSV import +
+attestation (valid, invalid, controller-required), review-growth authority,
+campaign dedupe, cancelled-campaign suppression, audience freeze, neutral
+copy (blocks 5-star/happy/satisfied/great-review/incentive/gating), approval
+required, send gate required, suppressed/cooldown never sent, email + SMS
+send once + provider_accepted, double-send/worker-retry idempotency,
+per-recipient failure isolation, SMS permission + provider id, STOP state,
+opaque token no PII, click recorded + redirect + click≠review, invalid token
+safe, provider_accepted≠delivered, outcome windows + temporal association +
+awaiting data + insufficient data + no name/click attribution, proof of
+value lifecycle, HQ counts, weekly report growth facts, NBA approval
+candidate + Greplio-handled + reputation-over-growth, Growth & Issues + HQ
+render zero calls/writes, quiet-hours roll.
+Regression gates run: Step 6A, Step 7A HQ, NBA 5A/5B, Review Manager Step 2,
+WeeklyReportService, ReviewRequest readiness/sending/bulk/scheduling/GDPR/
+filament/lead-selection/compliance/import, Content Manager 3D.1/3B.1,
+Local Visibility 4B.1/4B.2/4C, Profile Health 5.2 — all pass.
+Pint PASS. PHPStan: project-wide baseline remains red (1000+ pre-existing
+relation-property errors at HEAD); new Audience/Import services clean.
+Known unrelated pre-existing baseline failures (reproduced at HEAD,
+untouched paths): ReviewRequestGdprOptOutTest rendered-body opt-out
+assertion; ReviewRequestCampaignProfessionalFlowTest 'Email is not ready'
+assertion; HqReportLocationScopeTest report-tables view; WeeklyReport
+ScheduledCommandTest send-weekly-reports paths; GoogleBusinessProfile
+ReadinessTest DataForSeoException (no credentials).
+
+NEXT_MAJOR_EPIC
+---------------
+Customer/contact acquisition + attributable review-growth outcomes: the
+canonical audience pipeline, approval, gate, tracked links, suppression,
+cooldown, and outcome observation are now real; the remaining product gap is
+a scalable compliant contact source and a defensible direct-attribution key
+for review outcomes. Runner-up: Trust Record / approval-autonomy controls.
+Not micro-hardening.
+
+EXACT DEV URLS
+--------------
+Growth & Issues (review-growth operating loop):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/growth-and-issues
+HQ Intelligence:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/hq-intelligence
+Weekly report preview:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/weekly-reports/99
+Campaign #6:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/review-request-campaigns/6/edit
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+STEP ARTIFACT
+-------------
+storage: /root/project/greplio/storage/app/greplio/review/review-growth-activation-step8a-latest.txt
+served:  https://dev.greplio.com/review/review-growth-activation-step8a-latest.txt
+review:  https://dev.greplio.com/review/latest.txt
+
+NEXT
+----
+STOP. Do not propose micro-hardening as the default next roadmap. Review
+Step 8A as one complete customer-value epic.

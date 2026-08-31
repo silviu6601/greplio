@@ -2299,6 +2299,209 @@ REVIEW_REPLY_SENDS 0 · PROFILE_WRITES 0 · AUTO_PUBLISH NO · REPORT_SENDS 0.
 
 ---
 
+## STEP 8A (implemented on this branch) — Customer Audience + Compliant Review Growth Activation V1
+
+### CURRENT REVIEW GROWTH GAP
+
+Greplio could detect low review velocity, recommend review growth, and
+prepare a compliant ReviewRequestCampaign, but the real prepared campaign
+could carry zero recipients. Review growth was not yet a complete customer
+value loop: audience → eligible contacts → campaign → human approval →
+existing email/SMS execution → delivery/click evidence → continued Google
+review observation → post-campaign outcome observation → proof of value.
+
+### AUDIENCE SOURCES
+
+The canonical audience pool is the existing `review_request_recipients`
+table (manual single recipients and CSV imports). No CRM connector is
+invented; the real DEV tenant has 2 legitimate CSV recipients. Imported
+audiences require an explicit attestation that the user has a right to
+contact the customers, recorded with actor, timestamp, and communication
+basis on each imported recipient.
+
+### RECIPIENT MODEL
+
+`ReviewRequestRecipient` remains the one canonical recipient/audience
+record: tenant + location, first/last name, email, normalized E.164 phone,
+channel preference, email/SMS consent + consent source/date, opt-out state
+(global + per channel), source, last review-request time, GDPR deletion
+marker. No parallel email/SMS/campaign contact systems were created.
+
+### ELIGIBILITY
+
+`ReviewRequestAudienceService` is the deterministic eligibility engine: an
+active location, a valid contact method for the channel, explicit consent,
+not suppressed, and outside the recipient cooldown. It NEVER considers
+review sentiment, satisfaction, complaint status, predicted rating, or
+whether the customer is "happy".
+
+### PERMISSION
+
+Email eligibility requires `email_consent`; SMS eligibility requires
+explicit `sms_consent` evidence (`consent_source`/`consented_at` where
+available). A phone number alone never makes a recipient SMS-eligible.
+
+### SMS SAFETY
+
+SMS_PERMISSION_RULE: explicit canonical consent required; UNKNOWN
+permission → SMS eligibility false. Twilio STOP/STOPALL-style inbound
+webhooks mark `sms_opted_out_at`; channel opt-outs map to the OPTED_OUT
+recipient status and are never automatically reversed.
+
+### SUPPRESSION
+
+Durable suppression at recipient level (global + email/SMS channel) with
+opt-out reason, unsubscribe token, Twilio STOP handling, and a manual
+Suppress action on the Recipients resource. Suppression is only removed
+manually.
+
+### COOLDOWN
+
+`GREPLIO_REVIEW_REQUEST_RECIPIENT_COOLDOWN_DAYS` (default 90) prevents
+re-requesting the same customer after a recent request, in the audience
+service, in campaign audience sync, and in the send-path skip guard.
+
+### CSV / MANUAL IMPORT
+
+The existing campaign import flow is kept and extended: CSV upload/paste,
+email-only or phone-only rows, validation (email syntax, E.164 phone,
+location ownership, duplicates, empty rows), per-row result reporting, and
+mandatory attestation before import. Import preview happens before commit
+through the existing page flow.
+
+### CAMPAIGN LIFECYCLE
+
+Existing states (draft / ready / scheduled / sending / completed / failed /
+cancelled) are kept. New durable fields: `approved_by_user_id`,
+`approved_at`, `audience_frozen_at`, `campaign_started_at`,
+`campaign_completed_at`. Draft ≠ approved ≠ sent ≠ delivered ≠ clicked ≠
+review observed.
+
+### HUMAN APPROVAL
+
+Campaigns are prepared automatically but never send automatically. The
+explicit Approve action (or Send Now / Schedule) records the approving
+user and time and freezes the intended audience. Sending requires both
+approval and the rollout gate.
+
+### EMAIL EXECUTION
+
+Existing tenant SMTP path reused. Sends are campaign/recipient scoped,
+idempotent (unique campaign-recipient identity, completed-campaign no-op,
+unique job), and record `delivery_state = provider_accepted` with no
+fabricated `delivered` state (no email delivery callbacks exist).
+
+### SMS EXECUTION
+
+Existing Twilio path reused for recipients with explicit SMS permission.
+Provider message id is stored (`provider_message_id`); `delivery_state =
+provider_accepted`; STOP handling is integrated via the existing inbound
+webhook. No real SMS is sent during this step.
+
+### SEND GATE
+
+`GREPLIO_REVIEW_REQUEST_SENDING_ENABLED` (default false, no APP_ENV logic)
+guards every actual dispatch — service, job, and scheduled command. The UI
+may still prepare, preview, approve, and schedule while the gate is off.
+DEFAULT false · DEV false · PRODUCTION false until explicitly enabled.
+
+### TRACKED REVIEW LINK
+
+One opaque random token per campaign recipient (`tracking_token`) with a
+redirect route (`/r/t/{token}`) that records the click and immediately
+redirects to the SAME canonical Google review destination for the campaign.
+Tokens never contain email, phone, name, tenant, or location identifiers.
+A click means "review link clicked", never "review submitted".
+
+### DELIVERY EVIDENCE
+
+Truthful states only: pending → provider_accepted (SMTP/Twilio acceptance),
+failed/bounced where known, clicked via tracked links. `delivered` is never
+claimed without provider confirmation.
+
+### ATTRIBUTION LEVELS
+
+NONE (no campaign start) / TEMPORAL_ASSOCIATION (like-for-like windows
+around an activated campaign) / DIRECTLY_ATTRIBUTED (never used yet — only
+with a genuine first-party technical key). Name matches and click-then-
+review timing are explicitly insufficient for direct attribution.
+
+### OUTCOME OBSERVATION
+
+`ReviewRequestCampaignOutcomeService` compares baseline and post-campaign
+windows (default 30 days) with factual wording ("5 reviews were observed in
+the comparable period after the campaign"), states AWAITING_SEND / SENDING /
+AWAITING_REVIEW_DATA / REVIEW_ACTIVITY_OBSERVED / NO_MEASURABLE_CHANGE /
+INSUFFICIENT_DATA, causality always NOT_CLAIMED.
+
+### PROOF OF VALUE
+
+`GreplioProofOfValueService` extended with campaign lifecycle facts:
+campaigns prepared/approved, requests queued/sent, requests delivered only
+when provable, link clicks, and reviews observed after campaigns —
+prepared/sent/delivered/clicked/review-observed stay distinct. No revenue,
+ROI, accuracy, or conversion metrics.
+
+### HQ INTEGRATION
+
+The existing HQ Intelligence page (no new HQ page) shows campaigns awaiting
+approval, eligible recipients (distinct), requests sent 30d, link clicks
+30d, locations needing review growth, and post-campaign review activity;
+the proof timeline adds campaign_approved, requests_sent, request_link_
+clicked, and review_activity_observed_after_campaign events.
+
+### NBA INTEGRATION
+
+The single `GreplioNextBestActionService` surfaces a prepared campaign
+awaiting human approval as `review_growth_approval` (growth band; never
+outranks reputation/customer risk). Approved scheduled/sending campaigns
+are Greplio-handled and do not appear as human tasks.
+
+### BACKGROUND LOOP
+
+Review sync → velocity evaluation → ReviewGrowthManagerDecisionService →
+prepare/reuse campaign with real eligible audience → human approval →
+queued execution (gate) → delivery/click evidence → review sync →
+post-campaign observation → proof/HQ. Nothing is sent from page render;
+detection/preparation continue automatically under existing conventions.
+
+### PRIVACY
+
+Only the data needed for eligibility, delivery, suppression, and proof is
+stored. Phone numbers are masked in list views; logs contain campaign,
+tenant, location, and recipient internal ids, never full email/phone,
+message secrets, tracking tokens, or provider auth. Import attestation is
+stored per recipient.
+
+### 30-DAY TEST
+
+While an owner is away, Greplio keeps measuring velocity, detects growth
+opportunities, prepares campaigns with a legitimate eligible audience,
+avoids suppressed/ineligible contacts and gating, avoids duplicate
+campaigns, never sends without human approval, and can observe review
+activity afterward without false attribution.
+
+### $999 TEST
+
+A multi-location operator can prepare and run review growth without
+manually assembling recipients: HQ shows which locations need campaigns and
+which campaigns await approval; who was contacted and when is provable;
+suppression/cooldown are enforced; delivery/clicks are shown where
+provable; post-campaign review activity is shown without fake conversion
+claims. Remaining major gap: a scalable compliant contact source plus
+attributable outcomes.
+
+### REAL DEV PILOT (2026-09-01)
+
+Reference tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8: 5 active locations,
+2 legitimate CSV recipients (Berăria Veche 1 eligible by email; RoofTop 1 in
+cooldown; La Umbreluțe 0). Campaign #6 (La Umbreluțe, Greplio-prepared)
+truthfully has 0 recipients and 0 would-send; Berăria Veche has 1 eligible
+email recipient. Weekly report preview #99 regenerated with review-growth
+facts; REPORT_SENDS 0. Real email/SMS sends 0; real AI calls 0.
+
+---
+
 # Specialized Manager Evolution
 
 ## Step 2 — Review Manager
