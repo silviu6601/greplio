@@ -14,11 +14,12 @@ use Illuminate\Contracts\Support\Htmlable;
 use UnitEnum;
 
 /**
- * Step 4A.1 — read-only Local Visibility page.
+ * Step 4A.2 — read-only Local Visibility page.
  *
- * Shows measured local-search observations (sampled Google Maps searches
- * from the business area), never "exact ranking". Pure database reads: zero
- * provider calls, zero AI calls, zero writes on render.
+ * Shows measured local-search observations from BOTH canonical origins
+ * (near your location and market reference), never "exact ranking" and
+ * never a combined visibility score. Pure database reads: zero provider
+ * calls, zero AI calls, zero writes on render.
  */
 class LocalVisibility extends Page
 {
@@ -64,6 +65,12 @@ class LocalVisibility extends Page
                 'tracked_searches' => 0,
                 'found_searches' => 0,
                 'average_observed_position' => null,
+                'near_premises_tracked' => 0,
+                'near_premises_found' => 0,
+                'near_premises_avg_position' => null,
+                'market_reference_tracked' => 0,
+                'market_reference_found' => 0,
+                'market_reference_avg_position' => null,
                 'rows' => [],
                 'competitors' => [],
                 'tracked_terms_by_location' => [],

@@ -14,6 +14,7 @@ use App\Models\LocationVisibilityTerm;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityEvidenceService;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityMarketReferenceService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityScanService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilitySummaryService;
 use App\Services\Greplio\LocalVisibility\LocationVisibilityTermService;
@@ -174,7 +175,7 @@ class LocalVisibilityFoundationStep4A1Test extends FeatureTest
         $candidates = app(LocalVisibilityEvidenceService::class)->competitorCandidates($location, collect([$termA, $termB]));
 
         $this->assertSame(['Recurring Rival'], $candidates->pluck('business_name')->values()->all());
-        $this->assertSame(2, $candidates->first()['term_cooccurrence_count']);
+        $this->assertSame(2, $candidates->first()['active_query_origin_pairs_seen']);
         $this->assertTrue($candidates->pluck('business_name')->doesntContain('One Off'));
     }
 
@@ -254,7 +255,10 @@ class LocalVisibilityFoundationStep4A1Test extends FeatureTest
         $location = $this->visibilityLocation($tenant);
         $this->profileSnapshot($location);
 
-        (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $location->id))->handle(app(LocalVisibilityScanService::class));
+        (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $location->id))->handle(
+            app(LocalVisibilityScanService::class),
+            app(LocalVisibilityMarketReferenceService::class),
+        );
 
         $this->assertSame(0, LocationVisibilitySnapshot::query()->where('location_id', $location->id)->count());
         Http::assertNothingSent();
@@ -273,11 +277,14 @@ class LocalVisibilityFoundationStep4A1Test extends FeatureTest
         $location = $this->visibilityLocation($tenant);
         $this->profileSnapshot($location);
 
-        (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $location->id))->handle(app(LocalVisibilityScanService::class));
+        (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $location->id))->handle(
+            app(LocalVisibilityScanService::class),
+            app(LocalVisibilityMarketReferenceService::class),
+        );
 
         $snapshots = LocationVisibilitySnapshot::query()->where('location_id', $location->id)->get();
         $this->assertNotEmpty($snapshots);
-        $this->assertLessThanOrEqual(5, $snapshots->count());
+        $this->assertLessThanOrEqual(10, $snapshots->count());
         $this->assertTrue($snapshots->every(fn (LocationVisibilitySnapshot $snapshot): bool => $snapshot->status === LocationVisibilitySnapshot::STATUS_SUCCESS));
         $this->assertGreaterThanOrEqual(1, LocationVisibilityResult::query()->whereIn('snapshot_id', $snapshots->pluck('id'))->count());
     }
@@ -305,8 +312,14 @@ class LocalVisibilityFoundationStep4A1Test extends FeatureTest
             },
         ]);
 
-        (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $good->id))->handle(app(LocalVisibilityScanService::class));
-        (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $bad->id))->handle(app(LocalVisibilityScanService::class));
+        (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $good->id))->handle(
+            app(LocalVisibilityScanService::class),
+            app(LocalVisibilityMarketReferenceService::class),
+        );
+        (new RunLocalVisibilitySnapshotForLocationJob((int) $tenant->id, (int) $bad->id))->handle(
+            app(LocalVisibilityScanService::class),
+            app(LocalVisibilityMarketReferenceService::class),
+        );
 
         $goodSnapshot = LocationVisibilitySnapshot::query()->where('location_id', $good->id)->first();
         $badSnapshot = LocationVisibilitySnapshot::query()->where('location_id', $bad->id)->first();

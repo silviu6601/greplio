@@ -347,7 +347,7 @@ class LocalVisibilityStep4A1Test extends FeatureTest
         $this->assertCount(1, $candidates);
         $row = $candidates->first();
         $this->assertSame('Greene Hook Bar & Kitchen', $row['business_name']);
-        $this->assertSame(2, $row['term_cooccurrence_count']);
+        $this->assertSame(2, $row['active_query_origin_pairs_seen']);
         $this->assertSame(2, $row['origin_cooccurrence_count']);
         $this->assertSame(2, $row['best_position']);
     }

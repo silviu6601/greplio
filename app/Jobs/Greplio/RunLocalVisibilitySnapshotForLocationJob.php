@@ -5,6 +5,7 @@ namespace App\Jobs\Greplio;
 use App\Constants\LocationStatus;
 use App\Models\Location;
 use App\Models\Tenant;
+use App\Services\Greplio\LocalVisibility\LocalVisibilityMarketReferenceService;
 use App\Services\Greplio\LocalVisibility\LocalVisibilityScanService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -13,13 +14,17 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Step 4A.1 — one tenant+location local visibility snapshot run.
+ * Step 4A.2 — one tenant+location dual-origin local visibility snapshot
+ * run.
  *
  * The weekly dispatcher queues one job per eligible location. Each job
- * re-checks the automation gate and the tenant allowlist, then performs a
- * bounded read-only provider scan (max 5 tracked terms per location). Unique
- * per tenant+location per day so a slow weekly run never overlaps another.
- * A failing location never fails its tenant.
+ * re-checks the automation gate and the tenant allowlist, then performs
+ * bounded read-only provider scans for BOTH canonical origins: near-premises
+ * (business coordinates) and market-reference (validated provider target
+ * when one exists). Maximum 5 tracked terms x 2 origins = 10 provider
+ * observations per location per week. One run covers both origins (unique
+ * per tenant+location per day), so duplicate paid scans never happen. A
+ * failing location never fails its tenant.
  */
 class RunLocalVisibilitySnapshotForLocationJob implements ShouldBeUnique, ShouldQueue
 {
@@ -48,8 +53,10 @@ class RunLocalVisibilitySnapshotForLocationJob implements ShouldBeUnique, Should
     /**
      * Execute the job.
      */
-    public function handle(LocalVisibilityScanService $scanService): void
-    {
+    public function handle(
+        LocalVisibilityScanService $scanService,
+        LocalVisibilityMarketReferenceService $marketReferenceService,
+    ): void {
         if (! (bool) config('services.greplio.local_visibility.enabled', false)) {
             Log::info('greplio.local_visibility.job_gate_disabled', [
                 'tenant_id' => $this->tenantId,
@@ -79,16 +86,20 @@ class RunLocalVisibilitySnapshotForLocationJob implements ShouldBeUnique, Should
         }
 
         try {
-            $result = $scanService->scan($tenant, $location);
+            $nearResult = $scanService->scan($tenant, $location);
+            $marketResult = $this->marketScan($scanService, $marketReferenceService, $tenant, $location);
+
             Log::info('greplio.local_visibility.location_job_completed', [
                 'tenant_id' => $tenant->id,
                 'location_id' => $location->id,
-                'status' => $result['status'],
-                'terms_checked' => $result['terms_checked'],
-                'provider_requests' => $result['provider_requests'],
-                'target_found_count' => $result['target_found_count'],
-                'target_not_found_count' => $result['target_not_found_count'],
-                'failed' => $result['failed'],
+                'status' => $nearResult['status'],
+                'near_terms_checked' => $nearResult['terms_checked'],
+                'near_provider_requests' => $nearResult['provider_requests'],
+                'market_provider_requests' => $marketResult['provider_requests'] ?? 0,
+                'provider_requests_total' => $nearResult['provider_requests'] + ($marketResult['provider_requests'] ?? 0),
+                'target_found_count' => $nearResult['target_found_count'] + ($marketResult['target_found_count'] ?? 0),
+                'target_not_found_count' => $nearResult['target_not_found_count'] + ($marketResult['target_not_found_count'] ?? 0),
+                'failed' => $nearResult['failed'] + ($marketResult['failed'] ?? 0),
             ]);
         } catch (Throwable $exception) {
             // One location's failure never fails the tenant or the queue.
@@ -117,5 +128,22 @@ class RunLocalVisibilitySnapshotForLocationJob implements ShouldBeUnique, Should
         )));
 
         return $allowlist === [] || in_array((string) $tenant->uuid, $allowlist, true);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function marketScan(
+        LocalVisibilityScanService $scanService,
+        LocalVisibilityMarketReferenceService $marketReferenceService,
+        Tenant $tenant,
+        Location $location,
+    ): ?array {
+        $marketOrigin = $marketReferenceService->resolveFor($location);
+        if ($marketOrigin === null) {
+            return null;
+        }
+
+        return $scanService->scan($tenant, $location, origin: $marketOrigin);
     }
 }

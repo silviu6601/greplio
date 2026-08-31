@@ -73,7 +73,7 @@ class LocalVisibilityPageStep4A1Test extends FeatureTest
         $response->assertOk();
         $html = (string) $response->getContent();
         $this->assertStringContainsString('#3', $html);
-        $this->assertStringContainsString('Not found in this sample', $html);
+        $this->assertStringContainsString('Not seen in sampled results', $html);
         $this->assertStringContainsString('near_premises:location_coordinate', $html);
         Http::assertNothingSent();
     }

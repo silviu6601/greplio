@@ -10,13 +10,15 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Queue;
 
 /**
- * Step 4A.1 — conservative weekly local visibility dispatcher.
+ * Step 4A.2 — conservative weekly dual-origin local visibility dispatcher.
  *
  * Registered behind the GREPLIO_LOCAL_VISIBILITY_ENABLED gate only
  * (production default false). When disabled the command exits immediately
  * with zero provider calls. When enabled it queues one bounded, unique,
- * tenant+location scoped snapshot job per eligible location; a failing
- * location never fails the tenant.
+ * tenant+location scoped snapshot job per eligible location; each job
+ * observes BOTH canonical origins (near-premises + market reference) with a
+ * hard bound of 5 terms x 2 origins = 10 observations/location/week; a
+ * failing location never fails the tenant.
  */
 class GreplioLocalVisibilityWeeklyCommand extends Command
 {
@@ -55,7 +57,7 @@ class GreplioLocalVisibilityWeeklyCommand extends Command
             }
         }
 
-        $this->line(sprintf('LOCAL_VISIBILITY_WEEKLY: DISPATCHED %d location job(s). Provider calls are bounded per job (max 5 terms/location).', $dispatched));
+        $this->line(sprintf('LOCAL_VISIBILITY_WEEKLY: DISPATCHED %d location job(s). Provider observations bounded per job (max 5 terms x 2 origins = 10/location).', $dispatched));
 
         return self::SUCCESS;
     }
