@@ -5,6 +5,8 @@
             {{ __('Local Google results vary based on where someone searches from. Greplio samples results near your business and from a broader market reference so one favorable search point doesn\'t tell the whole story. Positions are observed at a specific time and are never your exact Google ranking.') }}
         </div>
 
+        @include('filament.dashboard.pages.local-visibility-manager', ['manager' => $summary['manager'] ?? []])
+
         @if (! $summary['measured'])
             <div class="rounded-lg border border-gray-950/10 bg-white px-6 py-10 text-center dark:border-white/10 dark:bg-white/5">
                 <x-heroicon-o-magnifying-glass class="mx-auto h-10 w-10 text-gray-400 dark:text-gray-500" />
