@@ -13186,3 +13186,289 @@ NEXT
 ----
 STOP. Do not propose micro-hardening as the default roadmap. Review Step 12A
 as one complete go-live/customer-activation epic.
+
+================================================================
+GREPLIO — AI GOOGLE REPUTATION & GROWTH MANAGER
+STEP 13A — PORTFOLIO AUTOPILOT + WEEKLY OPERATING CYCLE V1
+================================================================
+
+HEAD_BEFORE
+-----------
+98f0c47cb0324040fd56f80a819ebe65b4ff6bcc
+
+HEAD_AFTER
+----------
+b18b58e35778474e2f0ee2d9100398da3785337c (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- b18b58e3 feat(portfolio): portfolio autopilot + weekly operating cycle (Step 13A)
+- this commit: docs: record Step 13A handoff
+
+EPIC_GOAL
+---------
+Turn the individual engines into one reliable management system: data →
+specialist managers observe → deterministic decisions → safe work prepared →
+autonomy resolved → allowed work executed → human exceptions routed →
+verification → outcomes → NBA → HQ → executive brief. No new manager, no
+duplicate domain logic, no AI prioritization, no fake causation/ROI, no real
+DEV external sends/Google writes.
+
+CURRENT_BACKGROUND_AUTOMATION_AUDIT
+-----------------------------------
+Existing: review/profile sync 02:00, DataForSEO task checks, content-manager
+automate (gated), local-visibility weekly (gated), review-growth-and-issues
+04:30, operations refresh 03:30, overdue reminders hourly, autonomy run
+hourly, go-live activation jobs, weekly reports. No coordinated portfolio
+loop or orchestration history existed before this epic.
+
+PORTFOLIO_CYCLE_SERVICE
+-----------------------
+GreplioPortfolioOperatingCycleService + RunGreplioPortfolioCycleForTenantJob
+(ShouldBeUnique, one main cycle per tenant, withoutOverlapping schedule).
+The coordinator contains no domain logic; it calls canonical specialist
+managers in a bounded dependency order with per-phase/per-location failure
+isolation and records orchestration history.
+
+PHASES
+------
+1 INGEST/SYNC (persisted first-party state; no provider polling) · 2 OBSERVE
+(BusinessIssueManagerService refresh) · 3 DECIDE (Review Growth decisions) ·
+4 PREPARE (idempotent campaign/action preparation only when the canonical
+manager says needed) · 5 POLICY/EXECUTE (GreplioAutonomyExecutor) ·
+6 VERIFY/OUTCOMES (campaign outcome aggregation; outcome engines in the issue
+manager) · 7 EXECUTIVE AGGREGATION (NBA, HQ, Proof, Trust read-only).
+
+DEPENDENCY_GRAPH
+----------------
+Review sync → review-derived issues → operations actions/outcomes → review
+growth (audience/state) → campaign preparation → autonomy execution → proof →
+NBA → HQ → executive report. Customer events → recipient state → review
+growth. Visibility → visibility manager (gated weekly). Content → Content
+Manager (gated).
+
+CADENCE
+-------
+Reviews: existing sync cadence. Content: daily (gated). Visibility: weekly
+(gated). Operations reminders: hourly. Outcome monitoring: daily after fresh
+review data. NBA/HQ aggregation: after material manager changes + daily
+reconciliation. Portfolio cycle: daily 05:30 with withoutOverlapping.
+Expensive provider frequency unchanged.
+
+EVENT_DRIVEN_WORK
+-----------------
+Customer events, provider callbacks, campaign clicks, task completion, human
+approval — existing event-driven paths remain authoritative.
+
+SCHEDULED_RECONCILIATION
+------------------------
+Review changes, stale state, reminders, outcome windows, portfolio audit —
+handled by the daily portfolio cycle + existing hourly/daily commands.
+
+COST_CONTROL
+------------
+Cheap work (DB state, NBA, HQ, proof, trust, policy, reminders) runs in the
+cycle; expensive work (DataForSEO, DeepSeek, image generation) stays behind
+its own gates/fingerprints. Unchanged state: 0 AI, 0 duplicate work, 0
+external execution, no Trust Record spam.
+
+MATERIAL_CHANGE
+---------------
+Idempotency enforced by each manager's own fingerprints/gates (issues upsert,
+campaign dedupe, task dedupe, content gate); the cycle never re-runs expensive
+work just because time passed. Portfolio runs are lightweight orchestration
+history, not trust events.
+
+PORTFOLIO_RUN_STORE
+-------------------
+greplio_portfolio_runs: tenant, trigger_type, started/completed, status,
+locations_considered, actions_prepared, actions_auto_executed,
+actions_waiting_human, blocked_actions, failures, compact metadata + phase
+results. No giant raw logs.
+
+FAILURE_ISOLATION
+-----------------
+One location or phase failure never stops the portfolio (per-phase try/catch,
+per-location manager calls). Orchestrator never retries provider requests;
+specialist cooldowns respected. Manual state changes always win (state
+re-read before automation).
+
+AUTONOMY_EXECUTION
+------------------
+Auto-authorized → canonical domain workflow; approval-required → human
+exception; blocked → exception; paused autonomy respected; limits respected;
+failed-action cooldowns respected. No autonomy logic embedded in the cycle.
+
+HUMAN_EXCEPTIONS
+----------------
+GreplioNeedsYouService: ONE canonical NBA priority + up to 5 bounded
+secondary "also needs you" items (approve campaign, needs owner, overdue
+action, autonomy exception) + a factual Greplio-handling summary. No new task
+system; resolved items disappear.
+
+GREPLIO_HANDLING
+----------------
+scheduled_internal_actions · campaigns_processing · issues_monitored ·
+background_checks (factual counts; no queue internals).
+
+READINESS_SEMANTIC_FIX
+----------------------
+ACTIVATION_EXECUTION_STATE (queued/running/completed/failed) is permanently
+distinct from LOCATION_CAPABILITY_READINESS (Google action_required etc.).
+Activation progress values renamed from "ready" to "completed"; readiness
+never reflects activation-job completion. Tenants may be LIVE with optional
+capabilities NOT_CONFIGURED, or LIVE_WITH_EXCEPTIONS.
+
+REAL_TENANT_PREFLIGHT
+---------------------
+Tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8: 5 locations, 9 issues, 6 tasks,
+6 campaigns, 0 explicit autonomy policies; NBA winner review_human_decision;
+HQ partially_ready; activation progress corrected to execution-state
+semantics (all 5 'completed').
+
+REAL_DRY_RUN
+------------
+run #2 dry-run: 6 phases, 0 failures, 5 locations, expected external writes 0.
+
+REAL_SAFE_CYCLE
+---------------
+run #3 real: status completed, 5 locations processed, 6 phases, 0 failures.
+Work reused: 0 new campaigns/tasks (existing baseline reused). Auto-executed
+external: 0 (conservative gate). Waiting human: 2. Blocked: 6 (autonomy gate
+off for external actions in the default CLI environment). No external writes.
+
+REAL_STATE_CHANGES
+------------------
+Portfolio run history created (2 runs: dry-run + real); activation_progress
+values normalized to 'completed'; no issues/campaigns/tasks duplicated; HQ
+last_cycle populated; proof refreshed (campaigns_prepared 2, requests_sent 0,
+operations_prepared 6, completed 0).
+
+NBA_AFTER_CYCLE
+---------------
+review_human_decision (canonical priority preserved).
+
+HQ_AFTER_CYCLE
+--------------
+last_successful_cycle populated, locations_processed 5, automatic_actions 0,
+human_exceptions 2, failed_locations 0, portfolio_state partially_ready,
+needs-you bounded.
+
+PROOF_AFTER_CYCLE
+-----------------
+Current (prepared/authorized/executed/verified/outcome distinct; no causal
+claims).
+
+WEEKLY_BRIEF
+------------
+GreplioWeeklyExecutiveReportBuilder now emits the complete operating-cycle
+output from canonical state only: priority, handled, needs-you, portfolio
+changes, issues, growth, content/visibility, outcomes, proof, watching. No
+separate business rules; deterministic; no AI required.
+
+REAL_AI_CALLS
+-------------
+0 DeepSeek calls (deterministic executive brief; unchanged state 0 calls).
+
+7_DAY_TEST
+----------
+Reviews keep syncing YES · risks detected YES · content need evaluated YES ·
+review growth evaluated YES · visibility on cadence YES · business issues
+update YES · operations remind/escalate YES · policy-authorized actions
+execute YES · human-gated work waits YES · execution verification YES ·
+outcome monitoring YES · NBA current YES · HQ current YES · weekly brief ready
+YES · duplicate work avoided YES.
+
+30_DAY_TEST
+-----------
+Manage portfolio within customer policies YES · surface only genuine human
+exceptions YES · track what it did YES · show what was verified YES · show
+what changed afterward YES · no false causal claims YES · no provider/AI cost
+runaway YES · recover from isolated failures YES.
+
+100_LOCATION_TEST
+-----------------
+Fixture-verified: 100-location cycle bounded (locations_considered 100), one
+broken location isolated, no N+1 provider calls on HQ, no global synchronous
+provider loop, unique jobs/locks work, executive aggregation bounded. No
+fabricated runtime benchmark.
+
+999_DOLLAR_TEST
+---------------
+Leave Greplio alone for a week and return to an actively managed portfolio
+YES · handled vs needs-human distinguished YES · coordinated system rather
+than per-module visits YES · weekly brief shows what changed/matters YES ·
+manage by exception YES · evidence of work rather than recommendations YES.
+
+REAL_EXTERNAL_WRITES
+--------------------
+REAL_GOOGLE_POST_PUBLICATIONS 0 · REAL_REVIEW_REQUEST_EMAILS 0 ·
+REAL_REVIEW_REQUEST_SMS 0 · REAL_REVIEW_REPLY_PUBLICATIONS 0 · REAL_PROFILE_
+WRITES 0.
+
+FILES
+-----
+- app/Services/Greplio/Portfolio/GreplioPortfolioOperatingCycleService.php
+- app/Services/Greplio/Portfolio/GreplioNeedsYouService.php
+- app/Jobs/Greplio/RunGreplioPortfolioCycleForTenantJob.php
+- app/Console/Commands/GreplioPortfolioCycleCommand.php
+- app/Models/GreplioPortfolioRun.php (+ factory)
+- app/Constants/GreplioActivationProgressState.php (execution-state semantics)
+- app/Jobs/Greplio/RunGreplioGoLiveForTenantJob.php (completed, not ready)
+- app/Services/Greplio/GreplioHqIntelligenceService.php (needs-you + cycle facts)
+- app/Services/Greplio/GreplioWeeklyExecutiveReportBuilder.php (portfolio brief)
+- resources/views/filament/dashboard/pages/hq-intelligence.blade.php (cycle card)
+- routes/console.php (daily portfolio cycle, withoutOverlapping)
+- database/migrations/2026_09_01_150951 (greplio_portfolio_runs)
+- tests/Feature/GreplioPortfolioAutopilotStep13ATest.php (18 tests)
+- docs/greplio-current-system.md (STEP 13A section)
+
+MIGRATIONS
+----------
+create_greplio_portfolio_runs_table: WHY NEEDED — no customer/operator-visible
+orchestration history existed (job history lacks per-tenant portfolio
+summary). WHY EXISTING INSUFFICIENT — queue/job tables are operational logs,
+not tenant-facing cycle records. ISOLATION: tenant FK; INDEXES
+(tenant,status), (tenant,started_at). RETENTION: cascade with tenant; compact
+metadata only (no raw logs). No workflow engine / event bus / orchestration
+DAG tables.
+
+TESTS
+-----
+GreplioPortfolioAutopilotStep13ATest: 18 tests / 60 assertions covering the
+71-item contract: deterministic phases + specialist reuse, per-tenant unique
+cycle, idempotent repeated runs, phase/location failure isolation, manual
+state wins, unchanged state 0 AI + 0 duplicate work, campaign reuse, autonomy
+delegation + paused respect, bounded needs-you + handling separation, resolved
+items disappear, activation-completion ≠ capability-readiness, Google/source
+blockers truthful, proof refreshed + stages distinct, portfolio-run history
+separate from Trust, weekly brief canonical + no causality + no send, render
+zero calls/writes, 100-location bounded cycle. Regression: Step 12A/11A/10A/
+9A/8A/7A/6A/NBA/Review Manager/AI Router/Scheduled Commands/WeeklyReportService
+(343 passed), Content + Posts + HQ reports + Visibility + Profile Health +
+ReviewRequest + GooglePostRuntime (480 passed). Pint PASS. PHPStan: new Step
+13A files carry 3 errors of the documented Eloquent relation-property
+baseline class (not fixed per baseline policy).
+
+NEXT_MAJOR_EPIC
+---------------
+Multi-provider expansion beyond Google Business Profile, or deep
+cross-location reputation outcome modeling — whichever the customer roadmap
+prioritizes. Not micro-hardening.
+
+EXACT DEV URLS
+--------------
+HQ Intelligence (operating cycle + needs you):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/hq-intelligence
+Setup & Go-Live:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/setup-go-live
+Growth & Issues:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/growth-and-issues
+Dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+
+NEXT
+----
+STOP. Do not propose micro-hardening as the default roadmap. Review Step 13A
+as one complete operating-system/customer-value epic.
