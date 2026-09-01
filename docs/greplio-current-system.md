@@ -3241,6 +3241,154 @@ opportunities route into existing execution managers YES · duplicate work
 suppressed YES · HQ sees what changed afterward YES · 100-location portfolio
 avoids manual competitor checking YES.
 
+## STEP 16A (implemented on this branch) — Agency + Franchise Command Center V1
+
+### COMMERCIAL GOAL
+Let one operator manage many client organizations or a large franchise
+network without logging into each account: a cross-client command center,
+delegated access, reusable policy templates, branded client reporting, and
+agency proof. No cross-tenant data leakage, no global client score, no fake
+benchmarks, no shared PII, no billing rewrite, Lemon Squeezy preserved.
+
+### CURRENT TENANCY AUDIT
+SaaSykit multi-tenant model: Tenant <-> User (many-to-many via TenantUser
+pivot with Spatie roles/permissions), Filament tenancy + tenant switcher
+(UUID routes), tenant-scoped Teams, LocationUserAssignment/LocationTeamAssignment,
+invitations, per-tenant Lemon Squeezy subscriptions. No agency/parent,
+location-group, or cross-tenant command-center concept existed. Agency mode
+reuses the existing tenancy model; client tenants remain the canonical
+business-data boundary.
+
+### AGENCY MODEL
+AgencyAccount (uuid, name, slug, owner_user_id, status, branding fields).
+AgencyTenant relationships (status requested/accepted/revoked, relationship
+type, display-name override, managed since). AgencyUserAssignment with a small
+role model (AGENCY_OWNER / AGENCY_MANAGER / AGENCY_ANALYST) and optional
+restricted client scopes via agency_user_tenant_scopes. Authorization is
+always derived from the relationship + assignment — never from URL/email
+guessing.
+
+### CLIENT TENANT RELATIONSHIP
+Link requires tenant-owner authorization for existing tenants. Revocation
+removes agency access and scopes only; tenant data, billing, and automation
+remain intact. Duplicate links prevented by unique (agency_id, tenant_id).
+No duplicate tenant records are created.
+
+### FRANCHISE MODEL
+One normal tenant with many locations remains the franchise/corporate model.
+No separate franchise-tenant architecture. Agency relationships are optional
+parent access on top.
+
+### LOCATION GROUPS
+LocationGroup (tenant, name, type: region/district/brand/division) with
+location membership and regional-manager user assignment. One simple grouping
+layer; no nested organization trees. LocationAccessService now includes group
+membership in accessible locations; HQ (view-all) is unchanged.
+
+### ACCESS CONTROL
+Agency owner sees all accepted managed clients; managers see assigned clients
+only; analysts view only. Client users never see agency surfaces or other
+clients. Every aggregate query derives authorized tenant ids from the agency
+relationship + user assignment.
+
+### COMMAND CENTER
+GreplioAgencyCommandCenterService derives client summaries from canonical HQ
+intelligence, portfolio runs, weekly reports, proof, risk alerts, issues, and
+operations — persisted into AgencyClientSummary as a read model. Priority
+classes (reputation risk > automation failure > operations attention > human
+action required > setup blocked > growth opportunity > management active) are
+deterministic; at most 10 attention clients; no opaque score. The page reads
+persisted state only (zero provider/AI calls on render) and deep-links into
+each tenant's canonical pages. Scheduled aggregation (gated) refreshes the
+read model; one tenant's failure never fails the agency.
+
+### TENANT SWITCHING
+Agency staff with tenant membership use the existing Filament tenant
+switcher; command-center deep links open the canonical tenant surface with
+authorization enforced per tenant.
+
+### POLICY TEMPLATES
+ManagementTemplate (agency/tenant scope, autonomy / review_growth /
+operations / reporting / branding, versioned JSON settings). Apply is a
+snapshot: preview shows scope, changes, unchanged keys, and blocked targets;
+explicit client overrides remain authoritative. Provider credentials and
+location-specific identities are rejected. External autonomy (auto-publish /
+auto-send) requires explicit confirmation. No provider writes from template
+application.
+
+### TEMPLATE SAFETY
+Autonomy templates write tenant GreplioAutonomyPolicies via the canonical
+policy service; review-growth templates update sending defaults (never
+webhook/SMTP credentials); operations templates set the tenant owner fallback;
+reporting templates store report profile/approval/recipients on the
+relationship; branding templates update agency report branding.
+
+### BRANDING / WHITE LABEL
+Agency display name, logo path, report header/footer, contact email, and
+accent color render on agency surfaces and client report previews; default
+Greplio branding is the fallback. White-label never hides provider consent or
+legal identity.
+
+### CUSTOM DOMAIN STATUS
+DEFERRED. No existing custom-domain/tenant-routing infrastructure; DNS,
+certificate, and tenant routing work are out of scope for V1.
+
+### WEEKLY REPORTING
+Reuses the canonical weekly executive report builder (now period-aware:
+week default, month supported) with branded previews per client. Previews
+only in V1 — REAL_REPORT_EMAIL_SENDS 0. No causal language, no fake ROI.
+
+### MONTHLY REPORTING
+Monthly previews use the same canonical 30-day HQ facts and WeeklyReport
+period_type = month.
+
+### PROOF OF VALUE
+Agency aggregate: clients managed, locations managed, actions prepared,
+auto-executed, verified, outcomes observed, clients needing attention,
+reports generated — factual sums over client summaries, no ROI, no fake
+benchmark. Client proof stays tenant-isolated; cross-client benchmarking is
+off by default.
+
+### BILLING BOUNDARY
+Lemon Squeezy subscriptions remain per tenant and untouched.
+AGENCY_CONSOLIDATED_BILLING: DEFERRED.
+
+### SECURITY
+Agency audit events (linked, unlinked, template applied, branding changed,
+report generated) live in a separate agency audit context; tenant Trust
+Records receive only tenant-relevant events. URL/agency/client/template/
+report id swapping is rejected by relationship-scoped authorization; tests
+cover all swapping vectors. No secrets or PII in audit metadata.
+
+### REAL DEV PILOT
+One real DEV agency ("Greplio DEV Agency") owned by the reference operator
+links the reference tenant (5 locations). Real command center: priority
+reputation_risk (open review risk alerts), NBA "A review needs your decision",
+last cycle completed, proof 5 locations / 8 actions prepared / 2 verified.
+Weekly + monthly branded previews generated (no sends). Fixture clients used
+only in automated scale tests.
+
+### 30-DAY AGENCY TEST
+Client portfolio cycles keep running YES · client autonomy policies keep
+working YES · client operations keep working YES · client reports keep
+generating YES · client failures isolated YES · command center shows current
+exceptions on return YES · client tenants isolated YES · reports client-scoped
+YES · templates avoid overriding client customization YES.
+
+### FRANCHISE TEST
+100-location single tenant: group locations YES · delegate regional access YES
+· apply safe portfolio templates YES · keep location overrides YES · HQ
+intelligence YES · operations exceptions YES · competitive growth YES ·
+branded executive reports YES.
+
+### COMMERCIAL TEST
+Manage 20+ independent clients from one command center YES · restrict
+individual managers to assigned clients YES · clients retain independent
+data/access/config YES · standardize safe management defaults with templates
+YES · generate client-ready branded reports YES · see which clients need
+attention without opening every tenant YES · client can remove agency access
+without losing business data YES.
+
 ## STEP 13A (implemented on this branch) — Portfolio Autopilot + Weekly Operating Cycle V1
 
 ### PRODUCT GOAL

@@ -14060,3 +14060,326 @@ NEXT
 ----
 STOP. Do not propose micro-hardening as the default roadmap. Review Step 15A
 as one complete customer-value / competitive-moat epic.
+
+================================================================
+GREPLIO — AI REPUTATION & GROWTH MANAGER
+STEP 16A — AGENCY + FRANCHISE COMMAND CENTER V1
+================================================================
+
+HEAD_BEFORE
+-----------
+d0f1b7e4e7b6e69475ba6c352eed2af15576a56c
+
+HEAD_AFTER
+----------
+5e65c7574b78847c7992f0380456a07142816bf2 (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- 5e65c757 feat(agency): agency + franchise command center V1 (Step 16A)
+- this commit: docs: record Step 16A agency + franchise command center handoff
+
+EPIC_GOAL
+---------
+One operator manages many client organizations or a large franchise network
+without logging into each account: cross-client command center, delegated
+access, reusable policy templates, branded client reports, agency proof. No
+cross-tenant data leakage, no global client score, no fake benchmarks, no
+shared PII, no billing rewrite, Lemon Squeezy preserved.
+
+CURRENT_TENANCY_AUDIT
+---------------------
+SaaSykit multi-tenant model: Tenant <-> User (many-to-many TenantUser pivot,
+Spatie roles/permissions), Filament tenancy + tenant switcher (UUID routes),
+tenant-scoped Teams, LocationUserAssignment/LocationTeamAssignment,
+invitations, per-tenant Lemon Squeezy subscriptions. No agency/parent,
+location-group, or cross-tenant command-center concept existed; the epic adds
+a bounded commercial layer on top. Client tenants remain the canonical
+business-data boundary.
+
+AGENCY_MODEL
+------------
+AgencyAccount (uuid, name, slug, owner_user_id, status, branding fields) +
+AgencyTenant relationships (requested/accepted/revoked, relationship type,
+display-name override, managed_since) + AgencyUserAssignment (small role
+model: agency_owner / agency_manager / agency_analyst) with optional
+restricted client scopes (agency_user_tenant_scopes).
+
+FRANCHISE_MODEL
+---------------
+One normal tenant with many locations remains the franchise/corporate model.
+No separate franchise-tenant architecture; agency relationships are optional
+parent access on top.
+
+LOCATION_GROUPS
+---------------
+LocationGroup (tenant, name, type: region/district/brand/division) with
+location membership and regional-manager user assignment. One simple grouping
+layer; LocationAccessService includes group membership; HQ view-all unchanged.
+
+ACCESS_MODEL
+------------
+Agency owner sees all accepted managed clients; managers see assigned clients
+only; analysts view only. Client users never see agency surfaces or other
+clients. Every aggregate query derives authorized tenant ids from the agency
+relationship + user assignment; URL/email guessing is never used.
+
+AGENCY_ROLES
+------------
+AGENCY_OWNER (manage relationships/branding/templates), AGENCY_MANAGER
+(operate assigned clients), AGENCY_ANALYST (read reports/summaries).
+
+CLIENT_ASSIGNMENTS
+------------------
+Restricted managers see only their assigned client tenants via
+agency_user_tenant_scopes; owner/analyst default to all accepted clients.
+
+COMMAND_CENTER_SERVICE
+----------------------
+GreplioAgencyCommandCenterService derives client summaries from canonical HQ
+intelligence, portfolio runs, weekly reports, proof, risk alerts, issues, and
+operations; persists them as AgencyClientSummary read models; deterministic
+priority classes (reputation risk > automation failure > operations attention
+> human action required > setup blocked > growth opportunity > management
+active); bounded top-10 attention clients; no opaque score. Aggregate proof:
+clients/locations managed, actions prepared, auto-executed, verified,
+outcomes, clients needing attention, reports generated. Zero provider/AI
+calls on render.
+
+CLIENT_SUMMARY
+--------------
+Per client: locations, go-live state, portfolio readiness, canonical NBA,
+human exceptions, autonomous actions 30d, reputation risks, active issues,
+overdue operations, review growth state, content state, visibility and
+competitive opportunities, proof 30d, last portfolio cycle, last executive
+report, reports 30d, deterministic state + priority + deep links.
+
+PRIORITY_CLIENTS
+----------------
+At most 10 clients needing attention, ordered by the documented priority
+classes; no client health score.
+
+CLIENT_SWITCHING
+----------------
+Reuses the existing Filament tenant switcher for staff with tenant
+membership; command-center deep links open canonical tenant pages with
+relationship-scoped authorization.
+
+POLICY_TEMPLATES
+----------------
+ManagementTemplate (agency/tenant scope; autonomy / review_growth /
+operations / reporting / branding; versioned JSON settings) with
+ManagementTemplateApplication records. Provider credentials and
+location-specific identities are rejected; external autonomy requires
+explicit confirmation.
+
+TEMPLATE_APPLICATION
+--------------------
+Apply is a snapshot: preview shows scope, changes, unchanged keys, blocked
+targets, and confirmation requirements. Explicit client overrides remain
+authoritative. Autonomy writes canonical GreplioAutonomyPolicies;
+review-growth updates sending defaults (never credentials); operations sets
+tenant owner fallback; reporting stores profile/approval/recipients;
+branding updates agency report branding. No provider writes.
+
+AUTONOMY_TEMPLATE_SAFETY
+------------------------
+Auto-publish / auto-send modes require explicit confirmation, scope review,
+and existing feature gates; client policy stays conservative.
+
+BRANDING
+--------
+Agency display name, logo path, report header/footer, contact email, accent
+color on agency surfaces + client report previews; default Greplio branding
+fallback; no cross-client leak; provider consent/legal identity never hidden.
+
+CUSTOM_DOMAIN
+-------------
+DEFERRED. No existing custom-domain/tenant-routing infrastructure; DNS,
+certificate, and tenant routing are out of V1 scope.
+
+REPORTING
+---------
+Canonical weekly executive builder is now period-aware (week default; month
+supported over 30-day HQ facts) and branded per client. WeeklyReport
+period_type month persists. Previews only; no live sends.
+
+REPORT_PREVIEWS
+---------------
+Real branded weekly (report #104) and monthly (#105) previews generated for
+the reference tenant with delivery preview_only, causality not_claimed, no
+fake ROI. Zero emails sent.
+
+PROOF_OF_VALUE
+--------------
+Agency aggregate over authorized clients only: clients_managed 1, locations
+5, actions prepared 8, verified 2, outcomes 0, clients needing attention 1,
+reports generated 6 (real DEV). no_roi_claim and no_fake_benchmark true.
+Client underlying proof stays tenant-isolated.
+
+BILLING_BOUNDARY
+----------------
+Lemon Squeezy subscriptions remain per tenant and untouched.
+AGENCY_CONSOLIDATED_BILLING: DEFERRED. Billing changed: NO.
+
+REAL_DEV_AGENCY
+---------------
+YES — AgencyAccount "Greplio DEV Agency" (id 1, uuid
+4812774c-ff3f-44c9-8e9e-3c0c23447f8d), owner user 4 (reference operator),
+status active, branding header/footer/contact configured.
+
+REAL_CLIENTS
+------------
+1 real client tenant linked (reference tenant 2 / DEV UUID
+49d2c5a6-157a-406a-a547-84cc376fd2c8), status accepted, relationship
+managed_client. Fixture clients (20 / 100 tenants) used only in automated
+scale tests.
+
+REAL_COMMAND_CENTER
+-------------------
+Client: Tom Toe workspace #1 · locations 5 · priority reputation_risk (real
+open review risk alerts) · NBA "A review needs your decision" · last cycle
+completed 2026-09-01 15:23:22 (0 failures) · proof 30d actions prepared 8 ·
+reports generated 6. Render: zero provider calls, zero AI calls.
+
+SECURITY_AUDIT
+--------------
+Tests cover URL tenant swapping, agency id swapping, client id swapping,
+template target swapping, report scoping, and location-group access; all
+rejected by relationship-scoped authorization. Cross-tenant leaks: 0. No
+secrets/PII in audit metadata.
+
+30_DAY_AGENCY_TEST
+------------------
+Client portfolio cycles keep running YES · autonomy policies keep working
+YES · operations keep working YES · reports keep generating YES · failures
+isolated YES · command center shows current exceptions on return YES · client
+tenants isolated YES · reports client-scoped YES · templates avoid overriding
+client customization YES.
+
+FRANCHISE_TEST
+--------------
+100-location single tenant: group locations YES · delegate regional access
+YES · apply safe portfolio templates YES · keep location overrides YES · HQ
+intelligence YES · operations exceptions YES · competitive growth YES ·
+branded executive reports YES.
+
+COMMERCIAL_LEVERAGE_TEST
+------------------------
+Manage 20+ independent clients from one command center YES · restrict
+individual managers to assigned clients YES · clients retain independent
+data/access/config YES · standardize safe defaults with templates YES ·
+generate client-ready branded reports YES · see which clients need attention
+without opening every tenant YES · client can remove agency access without
+losing business data YES. Greplio is materially more sellable to franchise
+groups, multi-brand operators, agencies, and reputation providers with a
+clear higher-tier product and branded factual reports — no new AI features.
+
+REAL_EXTERNAL_WRITES
+--------------------
+REAL_GOOGLE_WRITES 0 · REAL_REVIEW_REQUEST_SENDS 0 · REAL_REVIEW_REPLY_WRITES
+0 · REAL_PROFILE_WRITES 0 · REAL_CLIENT_REPORT_EMAIL_SENDS 0.
+
+FILES
+-----
+- database/migrations/2026_09_01_224200/224210/224220 (agency core, location
+  groups, management tables)
+- app/Constants: AgencyRole, AgencyTenantStatus, AgencyRelationshipType,
+  AgencyClientPriority, AgencyClientState, LocationGroupType,
+  ManagementTemplateType, AgencyAuditEventType, ReportProfile,
+  ReportApprovalMode
+- app/Models + factories: AgencyAccount, AgencyTenant, AgencyUserAssignment,
+  AgencyAuditEvent, AgencyClientSummary, LocationGroup, ManagementTemplate,
+  ManagementTemplateApplication
+- app/Services/Greplio/Agency: AgencyAccessService, AgencyRelationshipService,
+  LocationGroupService, GreplioAgencyCommandCenterService,
+  ManagementTemplateService, GreplioAgencyReportService
+- app/Jobs/Greplio/AggregateAgencyClientsJob + GreplioAgencyAggregateCommand
+- app/Providers/Filament/AgencyPanelProvider + bootstrap/providers.php
+- app/Filament/Agency/Pages: AgencyCommandCenter, AgencyClients, AgencyStaff,
+  AgencySettings, AgencyTemplates (+ blades)
+- app/Filament/Dashboard/Pages/LocationGroups (+ blade)
+- app/Services/Greplio/Access/LocationAccessService.php (group access)
+- app/Services/Greplio/GreplioWeeklyExecutiveReportBuilder.php (period-aware)
+- config/services.php + routes/console.php (gated aggregation schedule)
+- tests/Feature/GreplioAgencyFranchiseStep16ATest.php (31 tests)
+- docs/greplio-current-system.md (STEP 16A section)
+
+MIGRATIONS
+----------
+1) agency_accounts + agency_tenants + agency_user_assignments +
+agency_user_tenant_scopes + agency_audit_events. WHY: no parent/operator
+concept existed; client tenants must stay canonical. AGENCY AUTHORIZATION:
+relationship + assignment scopes; unique (agency, tenant). DELETION: cascade
+agency; revocation keeps tenant intact. BILLING: none. PRIVACY: audit stores
+no secrets/PII.
+2) location_groups + location_group_locations +
+location_group_user_assignments. WHY: no grouping concept for large single
+tenants. ISOLATION: tenant FKs + tenant-scope validation. INDEXES:
+(tenant,type,name), (group,location), (user,tenant).
+3) management_templates + management_template_applications +
+agency_client_summaries. WHY: versioned settings snapshots + persisted read
+model needed. TENANT ISOLATION: FK + authorization checks on every apply;
+unique (agency,tenant) summaries. RETENTION: applications keep snapshots;
+summaries refresh on schedule.
+
+TESTS
+-----
+GreplioAgencyFranchiseStep16ATest: 31 tests / 102 assertions covering the
+90-item contract: agency model + duplicate link prevention + link
+authorization + revocation keeps tenant/billing/automation intact; owner /
+restricted manager / viewer access; client user sees nothing; URL/agency/
+client/report/template swapping rejected; factual persisted client summary;
+deterministic priorities (reputation first, failure, growth lower); bounded
+top-10; tenant switching authorization; location groups + regional access +
+HQ; autonomy/operations/reporting templates + apply snapshot + overrides
+preserved + bulk authorized only + external autonomy confirmation +
+credentials/location identities rejected; branded weekly + monthly previews
+client-scoped with no send/no causality/no fake ROI; agency proof aggregates
+with client isolation + no fake benchmark; per-tenant cycle independence +
+failure isolation; render 0 provider/AI calls; 20-client fixture with
+restricted managers; 100-client/500-location linear aggregation + O(1)
+persisted read; agency audit events + tenant trust not polluted; no secrets
+in metadata.
+Regression gates: Step 15A/14A/13A/HQ 7A/NBA 5A/5B (109 passed),
+Steps 12A/11A/10A/9A/8A/6A + Visibility stack (320 passed), Content Manager/
+Posts/Review Manager/AI Router/Scheduled Commands/Notifications (163 passed)
+— all green. Pint PASS. PHPStan: new Step 16A files carry 9 errors of the
+documented Eloquent relation-property baseline class (not fixed per baseline
+policy) + 1 pre-existing pivot-method baseline error in LocationAccessService.
+
+NEXT_MAJOR_EPIC
+---------------
+Live competitive action-outcome loop and live multi-provider reputation
+rollout, then commercial packaging of the agency tier (plan entitlements)
+once the command center is proven with real agency customers. Not
+micro-hardening.
+
+EXACT DEV URLS
+--------------
+Agency Command Center:
+https://dev.greplio.com/agency/agency-command-center
+Agency Clients:
+https://dev.greplio.com/agency/agency-clients
+Agency Staff:
+https://dev.greplio.com/agency/agency-staff
+Agency Templates:
+https://dev.greplio.com/agency/agency-templates
+Agency Branding:
+https://dev.greplio.com/agency/agency-settings
+Location Groups (reference tenant):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/location-groups
+Reference tenant dashboard:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8
+Reference tenant HQ:
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/hq-intelligence
+Review:
+https://dev.greplio.com/review/latest.txt
+Step 16A artifact:
+https://dev.greplio.com/review/agency-franchise-command-step16a-latest.txt
+
+NEXT
+----
+STOP. Do not propose micro-hardening as the default roadmap. Review Step 16A
+as one complete commercial-expansion epic.
