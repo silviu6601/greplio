@@ -45,6 +45,8 @@ class ReviewRequestMultipartImportTest extends FeatureTest
     {
         [$tenant, $user, $campaign] = $this->readyEmailCampaignForImport();
 
+        config()->set('services.greplio.review_request_sending.enabled', true);
+
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($tenant);
@@ -56,6 +58,7 @@ class ReviewRequestMultipartImportTest extends FeatureTest
                 'Mark,Example,smocanu1@mailinator.com,,yes,no,email,csv,2026-06-01 10:00:00,Asked after visit',
                 'Sara,Example,,+15555550102,no,yes,sms,csv,2026-06-01 10:00:00,Asked at front desk',
             ])),
+            'attestation' => '1',
         ]);
 
         $response->assertRedirect(ReviewRequestCampaignResource::getUrl('edit', ['record' => $campaign->id], panel: 'dashboard', tenant: $tenant));
@@ -88,6 +91,7 @@ class ReviewRequestMultipartImportTest extends FeatureTest
                 'first_name,last_name,email,phone,email_consent,sms_consent,channel_preference,consent_source,consented_at,consent_note',
                 'Paste,Lead,paste@example.com,,yes,no,email,csv,,',
             ]),
+            'attestation' => '1',
         ])->assertRedirect();
 
         $this->assertDatabaseHas('review_request_recipients', [
@@ -142,6 +146,7 @@ class ReviewRequestMultipartImportTest extends FeatureTest
                 'first_name,last_name,email,phone,email_consent,sms_consent,channel_preference',
                 'Existing,Lead,existing-import@example.com,,yes,no,email',
             ]),
+            'attestation' => '1',
         ])->assertRedirect();
 
         $this->assertSame(1, ReviewRequestRecipient::query()->where('email', 'existing-import@example.com')->count());
@@ -178,6 +183,8 @@ class ReviewRequestMultipartImportTest extends FeatureTest
     {
         [$tenant, $user, $campaign] = $this->readyEmailCampaignForImport();
 
+        config()->set('services.greplio.review_request_sending.enabled', true);
+
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('dashboard'));
         Filament::setTenant($tenant);
@@ -187,6 +194,7 @@ class ReviewRequestMultipartImportTest extends FeatureTest
                 'first_name,last_name,email,phone,email_consent,sms_consent,channel_preference',
                 'Ready,Lead,ready-import@example.com,,yes,no,email',
             ]),
+            'attestation' => '1',
         ])->assertRedirect();
 
         Livewire::test(EditReviewRequestCampaign::class, ['record' => $campaign->id])
