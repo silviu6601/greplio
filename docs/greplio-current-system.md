@@ -2766,6 +2766,8 @@ Greplio-handled work YES · customer sees exactly what happened YES.
 REAL_GOOGLE_POST_PUBLICATIONS 0 · REAL_REVIEW_REQUEST_SENDS 0 ·
 REAL_REVIEW_REPLY_PUBLICATIONS 0 · REAL_PROFILE_WRITES 0.
 
+DEV URL: https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/autonomy-settings
+
 ---
 
 ## Step 2 — Review Manager

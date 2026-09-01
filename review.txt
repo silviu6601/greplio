@@ -12613,7 +12613,7 @@ prioritizes.
 EXACT DEV URLS
 --------------
 Autonomy settings:
-https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/autonomy
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/autonomy-settings
 Trust & Activity:
 https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/trust-activity
 HQ Intelligence:
