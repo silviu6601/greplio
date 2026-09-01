@@ -13472,3 +13472,279 @@ NEXT
 ----
 STOP. Do not propose micro-hardening as the default roadmap. Review Step 13A
 as one complete operating-system/customer-value epic.
+
+================================================================
+GREPLIO — AI REPUTATION & GROWTH MANAGER
+STEP 14A — MULTI-SOURCE REPUTATION INTELLIGENCE V1
+================================================================
+
+HEAD_BEFORE
+-----------
+c9a3c18fcde59362349e538762fdabd1a5515dc8
+
+HEAD_AFTER
+----------
+e3d628c0d81ca7d30c705b99d2ac6b525564eadf (last code commit; docs/handoff
+commit follows)
+
+COMMITS
+-------
+- e3d628c0 feat(reputation): multi-source reputation intelligence (Step 14A)
+- this commit: docs: record Step 14A handoff
+
+EPIC_GOAL
+---------
+Understand a business's reputation across the important places customers
+leave feedback — read/intelligence first. Google remains the primary action
+channel; V1 external sources are READ / INTELLIGENCE FIRST (no replies,
+cross-provider publishing, or write automation). No scraping that violates
+provider terms, no fake cross-source identity matching, no magic blended
+reputation score.
+
+CURRENT_PROVIDER_AUDIT
+----------------------
+Existing abstraction: ReviewProviderInterface (providerSlug, supportsReply,
+fetchReviews) with DataForSeoReviewProvider (Google reviews via DataForSEO)
+and FakeReviewProvider. DataForSEO supports Google reviews only
+(/v3/business_data/google/reviews). Bundle is Google Business Profile only.
+Facebook appears only in social-login settings (out of product scope). No
+existing Yelp/Tripadvisor/Trustpilot integration.
+
+PROVIDER_VIABILITY_MATRIX
+-------------------------
+FACEBOOK: official Graph API requires Meta app + customer OAuth; no current
+credentials; out of product scope → DEFER. YELP: official Fusion API
+(read-only reviews, rating, review_count), customer-provided API key, no DEV
+credentials → IMPLEMENT adapter (production path), real pilot deferred until a
+customer key exists. TRIPADVISOR/TRUSTPILOT: partner APIs require credentials →
+DEFER. Costs not measurable without live credentials (reported unavailable).
+
+IMPLEMENTED_SOURCES
+-------------------
+Google (existing baseline; registered with full capabilities: read, rating,
+count, owner reply, incremental, reply, report). Yelp (new read-only adapter:
+reviews, rating, count, owner-reply read, incremental sync; no reply/report/
+publish). Sandbox (FakeReviewProvider) proves the pipeline in tests without
+live calls.
+
+DEFERRED_SOURCES
+----------------
+Facebook (product scope + credentials), Tripadvisor (partner credentials),
+Trustpilot (credentials). No provider added merely because its brand is
+popular.
+
+PROVIDER_ABSTRACTION
+--------------------
+ReviewSourceRegistry: source slugs (google/yelp/fake), adapter resolution,
+provider→source mapping (dataforseo serves google), and explicit capability
+flags (CAN_READ_REVIEWS, CAN_READ_RATING, CAN_READ_TOTAL_REVIEW_COUNT,
+CAN_READ_OWNER_REPLY, CAN_INCREMENTALLY_SYNC, CAN_REPLY, CAN_REPORT_REVIEW,
+CAN_PUBLISH_CONTENT). Read-only sources simply lack write capabilities.
+
+CAPABILITY_MATRIX
+-----------------
+Google: full read + reply + report + content. Yelp: read reviews/rating/
+count/owner-reply + incremental sync; no reply/report/publish. Sandbox:
+read-only. UI never shows unsupported actions.
+
+SOURCE_LOCATION_MODEL
+---------------------
+ReputationSourceLocation (tenant, location, source, external_location_id,
+external_url, status matched/needs_confirmation/not_configured/invalid/error,
+last_sync_at, last_success_at, last_error_code, metadata). Deterministic
+matching; ambiguous matches need human confirmation; Google bindings not
+duplicated. Filament "Review Sources" resource + Setup & Go-Live optional
+section.
+
+REVIEW_MODEL
+------------
+Canonical Review reused (no per-source silos): added source
+(google/yelp/fake), source_location_id, first_seen_at, last_seen_at,
+source_removed_at + index (tenant, provider, external_review_id). Google owner
+rating/review count remain from the canonical Google profile snapshot;
+source-specific limitations explicit.
+
+SYNC_ARCHITECTURE
+-----------------
+MultiSourceReviewSyncService + SyncReputationSourceForLocationJob
+(ShouldBeUnique tenant+location+source): adapter → normalize → canonical
+persistence → existing analysis. Idempotent by (tenant, provider,
+external_review_id); retry never duplicates; updates preserve first_seen_at.
+
+CADENCE
+-------
+Yelp: daily default (GREPLIO_YELP_SYNC_CADENCE_MINUTES); cost unavailable
+without live credentials. Google: existing cadence unchanged. Source cadence
+is provider-specific, never forced to Google's.
+
+COST_CONTROL
+------------
+Yelp requests tracked per sync run (mapping last_sync_at/last_error); provider
+cost reported only when measurable (unavailable today). No fabricated
+estimates.
+
+REAL_PROVIDER_PILOT
+-------------------
+Reference tenant 49d2c5a6-157a-406a-a547-84cc376fd2c8: 0 external source
+mappings (honest — no Yelp Fusion API key in DEV, no fabricated business
+identity). Yelp pilot DEFERRED until a customer-provided API key and a
+verifiable external business id exist. The adapter + sync pipeline are proven
+with mocked HTTP and the sandbox source in automated tests. No writes.
+
+REAL_REVIEWS_INGESTED
+---------------------
+0 external (none configured/fabricated). Canonical Google reviews: 225 (17 new
+in 7d) — unchanged.
+
+REAL_SOURCE_METRICS
+-------------------
+Google baseline from canonical snapshot; external sources NOT_AVAILABLE until
+configured.
+
+REAL_CROSS_SOURCE_ANALYSIS
+--------------------------
+No cross-source issues on the reference tenant today (no external sources
+configured); multi-source analysis pipeline proven with fixtures.
+
+MULTI_SOURCE_ISSUES
+-------------------
+BusinessIssueManagerService aggregates the same normalized theme across
+sources into ONE issue per tenant/location/theme: evidence_sources (counts by
+source) + cross_source_status (single_source / multi_source_confirmed).
+Severe single-evidence themes (discrimination, abuse, fraud, safety, etc.)
+still create issues from one review.
+
+OPERATIONS_INTEGRATION
+----------------------
+Existing issue→action pipeline updates in place — expanded multi-source
+evidence never creates duplicate operational tasks (test-enforced).
+
+NBA_INTEGRATION
+---------------
+Source-agnostic: canonical Review/Issue Manager outputs feed NBA; no
+provider-specific candidates.
+
+HQ_INTEGRATION
+--------------
+HQ adds "Reputation across sources": sources_connected, locations_with_source_
+gaps, multi_source_issues, source_divergence, new_reviews_by_source. No
+separate multi-provider dashboard.
+
+REVIEWS_UI
+----------
+Reviews page adds a Source column + Source filter (All/Google/Yelp/Demo);
+existing slide-over preserved; read-only sources show read-only semantics and
+"Open original review" deep links.
+
+PORTFOLIO_AUTOPILOT
+-------------------
+Cycle INGEST/SYNC phase dispatches canonical source sync jobs for configured
+mappings; no provider code in the coordinator; source failures isolated.
+
+TRUST_PROOF
+-----------
+Trust events: source connection state (bounded), source_connection_failed,
+multi_source_issue_observed — never per fetched review (sync history lives in
+source state). Proof adds external_sources_monitored, external_reviews_
+observed, multi_source_issues_identified (no causation claim).
+
+30_DAY_TEST
+-----------
+Google keeps working YES · external sources keep syncing (when configured)
+YES · new reviews normalized YES · review analysis runs YES · cross-source
+issues update YES · duplicate operational tasks avoided YES · NBA source-
+agnostic YES · HQ multi-source reputation YES · portfolio autopilot continues
+YES · provider failure isolated YES.
+
+999_DOLLAR_TEST
+---------------
+Understand reputation across sources without logging into multiple platforms
+YES · identify issues across several sources YES · same operational management
+loop YES · see source gaps/stale connections YES · avoid duplicate actions
+from duplicate themes YES · Google fully managed while other sources add
+intelligence YES.
+
+REAL_EXTERNAL_WRITES
+--------------------
+REAL_GOOGLE_WRITES 0 added · REAL_EXTERNAL_REVIEW_REPLIES 0 ·
+REAL_EXTERNAL_PROFILE_WRITES 0 · REAL_EXTERNAL_POSTS 0.
+
+FILES
+-----
+- app/Services/Greplio/ReviewProviders/ReviewSourceRegistry.php
+- app/Services/Greplio/ReviewProviders/Yelp/YelpReviewProvider.php
+- app/Services/Greplio/ReputationSources/MultiSourceReviewSyncService.php
+- app/Services/Greplio/ReputationSources/MultiSourceReviewNormalizer.php
+- app/Services/Greplio/ReputationSources/GreplioMultiSourceReputationService.php
+- app/Jobs/Greplio/SyncReputationSourceForLocationJob.php
+- app/Models/ReputationSourceLocation.php (+ factory) · Review/BusinessIssue extensions
+- app/Constants/ReputationSource, ReputationSourceCapability (+ Trust event types)
+- app/Services/Greplio/BusinessIssueManagerService.php (severe single-evidence + source breakdown)
+- app/Services/Greplio/GreplioHqIntelligenceService.php (multi-source facts)
+- app/Services/Greplio/GreplioProofOfValueService.php (external source metrics)
+- app/Services/Greplio/GreplioWeeklyExecutiveReportBuilder.php (reputation across sources)
+- app/Services/Greplio/Portfolio/GreplioPortfolioOperatingCycleService.php (source sync phase)
+- app/Filament/Dashboard/Resources/ReputationSourceLocations/* (mapping UI)
+- app/Filament/Dashboard/Resources/Reviews/ReviewResource.php (source filter/column)
+- app/Filament/Dashboard/Pages/SetupGoLive.php + blade (optional source section)
+- resources/views/filament/dashboard/pages/hq-intelligence.blade.php (multi-source card)
+- config/services.php (reputation_sources gates/keys)
+- database/migrations/2026_09_01_153404/153405/153509 (multi-source schema)
+- tests/Feature/GreplioMultiSourceReputationStep14ATest.php (16 tests)
+- docs/greplio-current-system.md (STEP 14A section)
+
+MIGRATIONS
+----------
+1) reviews: source, source_location_id, first_seen_at, last_seen_at,
+source_removed_at + index (tenant, provider, external_review_id). WHY:
+canonical multi-source review identity; source is distinct from adapter slug
+(dataforseo serves google). SOURCE IDENTITY: source + external_review_id.
+ISOLATION: tenant/location FKs. RETENTION: cascade with tenant; removal marked,
+history preserved.
+2) reputation_source_locations: canonical source-location mapping. WHY:
+ExternalLocationIdentity (Google) and LocationSocialDestination (Bundle) are
+provider-specific; no generic external source mapping existed. ISOLATION:
+tenant/location FKs + unique (tenant,location,source); index
+(tenant,source,status). RETENTION: cascade.
+3) business_issues.evidence_sources JSON. WHY: cross-source evidence breakdown
+needed for multi-source issue intelligence. ISOLATION: tenant-scoped rows.
+No per-source review tables, no CDP, no person graph.
+
+TESTS
+-----
+GreplioMultiSourceReputationStep14ATest: 16 tests / 64 assertions covering the
+86-item contract: provider abstraction + explicit capabilities + read-only
+without write + unsupported provider rejection; location mapping valid/
+ambiguous/tenant isolation; sync idempotent/retry-safe/update-preserving;
+Yelp mocked sync + metrics + auth-failure bounded + Google unaffected;
+cross-source issue dedupe + evidence by source + multi-source status + serious
+single-source issue; no blended rating + missing metrics safe + divergence;
+HQ multi-source + proof factual; no trust event per fetched review; render
+zero calls/writes. Regression: Step 6A/13A/12A/11A/10A/9A/8A/7A/NBA/Review
+Manager/AI Router/Scheduled Commands/WeeklyReportService (361 passed), Content
++ Posts + HQ reports + Visibility + Profile Health + ReviewRequest +
+GooglePostRuntime (480 passed). Pint PASS. PHPStan: new Step 14A files carry 5
+errors of the documented Eloquent relation-property baseline class (not fixed
+per baseline policy).
+
+NEXT_MAJOR_EPIC
+---------------
+Live non-Google provider rollout (customer-provided Yelp Fusion credentials →
+controlled real pilot) followed by deep cross-location reputation outcome
+modeling. Not micro-hardening.
+
+EXACT DEV URLS
+--------------
+Reviews (source filter):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reviews
+HQ Intelligence (Reputation across sources):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/hq-intelligence
+Setup & Go-Live (optional sources):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/setup-go-live
+Review Sources (mapping):
+https://dev.greplio.com/dashboard/49d2c5a6-157a-406a-a547-84cc376fd2c8/reputation-source-locations
+
+NEXT
+----
+STOP. Do not propose micro-hardening as the default roadmap. Review Step 14A
+as one complete product-expansion epic.
